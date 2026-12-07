@@ -1,41 +1,12 @@
 
-
-/* Call screen text */
-"call_reaching" = "ⵉⵇⵇⴰⵔ...";
-/* Login screen text */
-"login_or_label" = "ⵏⵉⵖ";
-/* Login screen text */
-"create_account" = "ⵙⴽⵔ ⴽⵔⴰ ⵏ ⵓⵎⵉⴹⴰⵏ";
 /* Login screen text */
 "import_profile" = "ⵙⵙⴽⵛⵎ ⴽⵔⴰ ⵏ ⵓⵎⵉⴹⴰⵏ";
 /* Password field */
 "password" = "ⵉⵏⵉⴳⵍ ⵏ ⵡⴰⴷⴰⴼ";
 /* Login button */
-"log_in" = "ⴽⵛⵎ";
-/* Login screen text */
-"create_profile" = "ⵙⴽⵔ ⴽⵔⴰ ⵏ ⵓⵎⵉⴹⴰⵏ";
-/* Login screen text */
-"import_to_khandaq" = "ⴷⴷⵓ ⵖⵔ khandaq";
-/* Login screen text */
-"create_account_username_title" = "ⵎⴰⵎⴽ ⴰ ⵔⴰⴷ ⴽ ⵥⵕⵏ ⵉⵎⴰⵡⴰⴹⵏ ⵏⵏⴽ?";
-/* Login screen text */
-"create_account_username_placeholder" = "ⵉⵙⵎ ⵏ ⵓⵏⵙⵙⵎⵔⵙ";
-/* Login screen text */
-"create_account_profile_title" = "ⵎⴰⵎⴽ ⴰ ⵔⴰⴷ ⵜⵖⵔⴷ ⵉ ⵓⵎⵉⴹⴰⵏ ⴰⴷ?";
-/* Login screen text */
-"create_account_profile_placeholder" = "ⵉⵙⵎ ⵏ ⵓⵎⵉⴹⴰⵏ";
-/* Login screen text */
-"create_account_profile_hint" = "ⵙ ⵓⵎⴷⵢⴰ ⵜⴰⴷⴷⴰⵔⵜ, ⴰⵢⴼⵓⵏ";
-/* Login screen text */
-"set_password_title" = "ⵙⵔⵙ ⵉⵏⵉⴳⵍ ⵏ ⵡⴰⴷⴰⴼ";
-/* Login screen text */
-"set_password_hint" = "ⵉⵡⴰⵜⵜⵙ ⵉⵏⵉⴳⵍ ⵏ ⵡⴰⴷⴰⴼ ⴰⴼⵔⴰⴳ ⵏ ⵜⵎⵓⵛⴰ ⵏⵏⴽ ⵜⵉⵏⵉⵎⴰⵏⵉⵏ. ⵃⴹⵓ ⵜⵏⵜ - ⵎⵛ ⴰⴽ ⴷⴷⴰⵏⵜ ⵓⵔ ⵜⵣⵎⵎⴰⵔⴷ ⴰⴷ ⵜⵔⴰⵔⴷ ⴰⵎⵉⴹⴰⵏ.";
-/* Login button */
 "create_account_next_button" = "ⵢⴰⴹⵏ";
 /* Login button */
 "create_account_go_button" = "ⵙⵙⵏⵜ";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "ⵙⵙⵉⴷⴼ PIN ⵏⵏⴽ ⵉ ⵓⵕⵥⴰⵎ";
@@ -47,30 +18,12 @@
 "pin_do_not_match" = "ⵓⵔ ⵎⵙⴰⵙⴰⵏ ⵡⵓⵟⵟⵓⵏⵏ, ⴰⵍⵙ ⴷⴰⵖ";
 /* PIN screen error */
 "pin_incorrect" = "PIN ⴷ ⴰⵔⵎⵉⴷⵉ";
-/* PIN screen error details */
-"pin_failed_attempts" = "ⵉⵔⵉⵎⵏ ⵉⵏⴳⵓⴼⵏ: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "ⴽⵉⴳⴰⵏ ⵏ ⵉⵔⵉⵎⵏ ⵉⵏⴳⵓⴼⵏ. ⵉⵜⵜⵡⴰⵣⵎⵎⴻⵎ ⵡⵓⴼⵓⵖ ⵏⵏⴽ.";
 /* PIN screen screen */
 "pin_enabled" = "ⴰⵙⵎⵀⵍ ⵏ PIN";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "ⴰⵙⵎⵀⵍ ⵏ ⵜⵎⴰⴳⵉⵜ ⵙ ⵓⵙⵍⴰⵢ";
-/* PIN screen screen */
-"pin_description" = "ⵏⵀⵕ ⴰⵡⴰⴹ ⵏⵏⴰ ⵓⵔ ⵉⵜⵜⵓⵙⵙⵓⴳⵔⵏ ⵖⵔ Khandaq ⵙ ⵓⵙⵎⵔⵙ ⵏ PIN.";
-/* PIN screen screen */
 "pin_touch_id_description" = "ⵙⵎⵔⵙ ⵜⵉⵡⴳⴳⴹⵜ ⴰⵎ ⵜⵉⵎⴽⴽⵉⵙⵉⵜ ⵏ ⵓⵙⵉⴷⴼ ⵏ PIN.";
-/* PIN screen screen */
-"pin_lock_timeout" = "ⴰⵣⵎⵣ ⵏ ⵓⵔⴳⴰⵍ";
-/* PIN screen screen */
-"pin_lock_immediately" = "ⴷⵖⵉ";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 ⵏ ⵜⵙⵉⵏⵜ";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 ⵏ ⵜⵓⵙⴷⵉⴷⵜ";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 ⵏ ⵜⵓⵙⴷⵉⴷⵉⵏ";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 ⵏ ⵜⵓⵙⴷⵉⴷⵉⵏ";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "ⴳ ⵉⴼⵉⵍⵉ...";
@@ -139,34 +92,18 @@
 "my_tox_id" = "Tox ID ⵉⵏⵓ";
 /* User public key text */
 "public_key" = "ⵜⴰⵙⴰⵔⵓⵜ ⵜⴰⴳⴷⵓⴷⴰⵏⵜ";
-/* Share Tox ID text */
-"show_qr" = "ⵎⵍ ⵉⵏⵉⴳⵍ ⵏ QR";
 /* Profile menu item / screen name */
 "profile_details" = "ⵉⴼⵔⵓⵔⵉⵜⵏ ⵏ ⵓⵎⵉⴹⴰⵏ";
-/* Profile button */
-"logout_button" = "ⴼⴼⵖ";
 
 /* QR code screen button */
 "qr_close_button" = "ⵇⵇⵏ";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "ⵓⵔ ⵉⵍⵍⵉ ⴽⵔⴰ ⵏ ⵓⵎⵙⴰⵡⴰⵍ";
 /* Chats screen message text */
 "chat_outgoing_file" = "ⴰⴼⴰⵢⵍⵓ ⵉⴼⴼⵖⵏ:";
 /* Chats screen message text */
 "chat_incoming_file" = "ⴰⴼⴰⵢⵍⵓ ⵓⴽⵛⵉⵎ:";
-/* Chats screen message text */
-"chat_call_finished" = "ⵜⵙⵎⴷ ⵜⵖⵓⵔⵉ";
-/* Chats screen message text */
-"chat_unanwered_call" = "ⵓⵔ ⵉⵍⵍⵉ ⵓⵙⴰⴷⵎⵔ ⵅⴼ ⵜⵖⵓⵔⵉ ⴰⴷ";
 /* Chat button */
 "chat_send_button" = "ⴰⵣⵏ";
-/* Chat notification toast */
-"chat_new_messages" = "ⵜⵉⴱⵔⴰⵜⵉⵏ ⵜⵉⵎⴰⵢⵏⵓⵜⵉⵏ";
-/* Chat call information */
-"chat_call_message" = "ⵖⵔ، ";
-/* Chat call information */
-"chat_missed_call_message" = "ⵓⵔ ⵉⵍⵍⵉ ⵓⵙⴰⴷⵎⵔ ⵅⴼ ⵜⵖⵓⵔⵉ ⴰⴷ";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "ⵓⴳⴰⵔ";
 /* Message shown on chat list when contact is typing */
@@ -196,8 +133,6 @@
 "settings_about" = "ⵅⴼ";
 /* Settings menu / screen name */
 "settings_faq" = "ⵜⵉⵖⵍⴰⴼ";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "ⵜⵉⵙⵖⴰⵍ ⵉⵣⵡⴰⵔⵏ";
 /* About screen menu */
 "settings_khandaq_version" = "ⵜⵓⵏⵖⵉⵍⵜ ⵏ Khandaq";
 /* About screen menu */
@@ -209,19 +144,9 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "ⵉⴼⴰⵢⵍⵓⵜⵏ ⵏ ⵡⴰⴳⴰⵎ ⴰⵡⵓⵔⵎⴰⵏ";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "ⴰⴳⴰⵎ ⴰⵡⵓⵔⵎⴰⵏ ⵏ ⵉⴼⴰⵢⵍⵓⵜⵏ ⵓⴽⵛⵉⵎⵏ.";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "ⴰⴼⵙⴰⵔ ⵏ ⵉⵏⵖⵎⵉⵙⵏ";
-/* Settings screen menu */
-"settings_notifications_description" = "ⴰⴷⴷⴰⵢ ⵜⴽⵛⵎ ⵜⵙⵏⵙⵉ ⴳ ⵓⵡⵔⵏ, ⵔⴰⴷ ⵢⵉⵍⵉ ⵓⴼⵙⴰⵔ ⵏ ⵉⵏⵖⵎⵉⵙⵏ ⴰⵔ 10 ⵏ ⵜⵓⵙⴷⵉⴷⵉⵏ.";
-/* Settings screen menu */
 "settings_udp_enabled" = "ⴰⵙⵎⵀⵍ ⵏ UDP";
-/* Settings screen menu */
-"settings_restore_default" = "ⵉⵔⵉⵔ ⵏ ⵜⵙⵖⴰⵍ ⵜⵉⵎⵔⴷⴰ";
 /* Settings screen autodownload images option */
 "settings_never" = "ⵓⵀⵓ";
-/* Settings screen autodownload images option */
-"settings_wifi" = "ⴰⵙⵎⵔⵙ ⵏ ⵡⵉⴼⵉ";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "ⵡⵉⴼⵉ";
 /* Settings screen autodownload images option */
@@ -229,14 +154,6 @@
 
 /* Profile settings menu */
 "change_password" = "ⵙⵏⴼⵍ ⵉⵏⵉⴳⵍ ⵏ ⵡⴰⴷⴰⴼ";
-/* Profile settings menu */
-"delete_password" = "ⴽⴽⵙ ⵉⵏⵉⴳⵍ ⵏ ⵡⴰⴷⴰⴼ";
-/* Profile settings menu */
-"old_password" = "ⵉⵏⵉⴳⵍ ⴰⵇⴱⵓⵔ ⵏ ⵡⴰⴷⴰⴼ";
-/* Change password text */
-"new_password" = "ⵉⵏⵉⴳⵍ ⴰⵎⴰⵢⵏⵓ ⵏ ⵡⴰⴷⴰⴼ";
-/* Change password text */
-"repeat_password" = "ⴰⵍⵙ ⵉⵏⵉⴳⵍ ⵏ ⵡⴰⴷⴰⴼ";
 /* Change password button */
 "change_password_done" = "ⵙⵎⴷ";
 /* Change password error */
@@ -258,26 +175,6 @@
 
 /* Profile menu item */
 "export_profile" = "ⵃⴹⵓ ⴰⵎⵉⴹⴰⵏ ⴰⵏⵉⵎⴰⵏ";
-/* Profile menu item */
-"delete_profile" = "ⴽⴽⵙ ⴰⵎⵉⴹⴰⵏ ⴰⵏⵉⵎⴰⵏ";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "ⵉⵙ ⵜⵔⵉⴷ ⴰⴷ ⵜⴽⴽⵙⴷ ⴰⵎⵉⴹⴰⵏ ⴰⵏⵉⵎⴰⵏ?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "ⵉⵙ ⵜⵃⵇⵇⵉⴷ?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "ⵜⴰⵎⵀⵍⵜ ⴰⴷ ⵓⵔ ⴷⵉⴳⵙ ⴰⴱⵕⵕⴰⵎ";
-
-/* Call screen text */
-"call_incoming" = "ⵜⴰⵖⵓⵔⵉ ⵜⵓⴽⵛⵉⵎⵜ";
-/* Call screen text */
-"call_ended" = "ⵜⵙⵎⴷ ⵜⵖⵓⵔⵉ";
-
-/* File message text */
-"chat_file_cancelled" = "ⵉⵜⵜⵓⵙⵙⵔ";
-/* File message text */
-"chat_waiting" = "ⴰⴳⴰⵏⵉ...";
-/* File message text */
-"chat_paused" = "ⴱⴷⴷ ⵉⵎⵉⴽ";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "ⴽⴽⵙ ⴰⵎⵙⴰⵡⴰⵍ ⴰⴷ ⴷ ⵜⴱⵔⴰⵜⵉⵏ ⵏⵏⴰ ⴷⵉⴳⵙ ⵉⵜⵜⵓⵃⴹⵓⵏ?";
@@ -295,11 +192,6 @@
 "alert_delete" = "ⴽⴽⵙ";
 /* Delete button */
 "alert_cancel" = "ⵙⵙⵔ";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "ⵙⵙⵉⴷⴼ ⵉⵙⵎ ⵏ ⵓⵏⵙⵙⵎⵔⵙ ⴷ ⵢⵉⵙⵎ ⵏ ⵓⵎⵉⴹⴰⵏ ⴰⵏⵉⵎⴰⵏ.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "ⵉⵍⵍⴰ ⵢⵉⵙⵎ ⴰⴷ ⵏ ⵓⵎⵉⴹⴰⵏ ⴰⵏⵉⵎⴰⵏ";
 
 /* General error title */
 "error_title" = "ⵜⴰⵣⴳⵍⵜ";
@@ -376,8 +268,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "ⵓⵔ ⵉⵣⵔⵉ ⵓⴽⵛⴰⵎ ⵙ ⵜⴼⵔⵙⵜ, ⵜⴰⵍⵖⴰ ⴷ ⵜⴰⵔⵎⵉⴷⵉⵜ";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "ⵉⵎⵙⴰⵡⴰⵍⵏ ⵓⵔ ⵉⵜⵜⵡⴰⵖⵔⵉⵏ";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "ⵜⴰⵡⵍⴰⴼⵜ";
 /* Avatar button hint in settings */
@@ -396,10 +286,6 @@
 "accessibility_video_button_hint" = "ⵙⴽⵔ ⴰⵎⵢⴰⵡⴰⴹ ⴰⵎⵡⴰⵍⴰⵏ.";
 /* Tap to copy hint */
 "accessibility_show_copy_hint" = "ⵜⴰⵙⵎⵎⴰⵍⵜⵏ ⵜⵍⴳⴰⵎⵜ ⵏ ⵜⵓⵏⵖⵉⵍⵜ.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "ⵜⴰⴱⵔⴰⵜ";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "ⵜⴰⴱⵔⴰⵜ ⵏⵏⴽ";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "ⵉⵙⴳⴳⴷⵏ ⵏ ⵡⴰⵜⵉⴳ.";
 "group_live_audio_toggle" = "Live audio";
@@ -417,16 +303,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Unknown";
 
 "microphone_access_denied_message" = "Microphone access is disabled. Allow microphone access in Settings to use this feature.";

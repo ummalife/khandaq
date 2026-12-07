@@ -1,41 +1,14 @@
 
-
 /* Contact request button */
 "contact_request_accept" = "Acceptar";
-/* Login screen text */
-"login_or_label" = "o";
-/* Login button */
-"log_in" = "Iniciar sessió";
-/* Login screen text */
-"create_account" = "Crear compte";
 /* Password field */
 "password" = "Contrasenya";
 /* Login screen text */
-"create_profile" = "Crear perfil";
-/* Login screen text */
-"create_account_username_title" = "Com et veuran els contactes?";
-/* Login screen text */
-"create_account_username_placeholder" = "Nom d'usuari";
-/* Login screen text */
-"create_account_profile_placeholder" = "Nom del perfil";
-/* Login screen text */
 "import_profile" = "Importar perfil";
-/* Login screen text */
-"import_to_khandaq" = "Importar a Khandaq";
-/* Login screen text */
-"create_account_profile_hint" = "per exemple: Casa, iPhone";
-/* Login screen text */
-"set_password_title" = "Establir contrasenya";
 /* PIN screen error */
 "pin_do_not_match" = "Els PIN no coincideixen. Torna-ho a provar";
 /* PIN screen error */
 "pin_incorrect" = "PIN incorrecte";
-/* PIN screen error details */
-"pin_failed_attempts" = "Intents fallits: %@";
-/* PIN screen screen */
-"pin_lock_immediately" = "Immediatament";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 segons";
 /* Login button */
 "create_account_go_button" = "Anar";
 /* PIN screen text */
@@ -45,15 +18,7 @@
 /* PIN screen screen */
 "pin_enabled" = "Activar el PIN";
 /* PIN screen screen */
-"pin_description" = "Evitar l'accés no autoritzat a Khandaq amb un PIN.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Utilitzar l'empremta com a alternativa al PIN.";
-/* PIN screen screen */
-"pin_touch_id_enabled" = "Activar Touch ID";
-/* PIN screen screen */
-"pin_lock_timeout" = "Temps d'autobloqueig";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 minuts";
 
 /* Tab name and screen name */
 "contacts_title" = "Contactes";
@@ -74,8 +39,6 @@
 "contact_request_decline" = "Rebutjar";
 /* No contacts placeholder text */
 "contact_no_contacts_add_contact" = "Afegir un contacte\no\n";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 minuts";
 /* No contacts placeholder text */
 "contact_no_contacts_share_tox_id" = "compartir el teu Tox ID";
 /* Text shown when contact was deleted */
@@ -111,26 +74,16 @@
 "public_key" = "Clau pública";
 /* Profile menu item / screen name */
 "profile_details" = "Detalls del perfil";
-/* Profile button */
-"logout_button" = "Sortir";
 
 /* QR code screen button */
 "qr_close_button" = "Tancar";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Sense xats";
 /* Chats screen message text */
 "chat_outgoing_file" = "Fitxer sortint:";
 /* Chats screen message text */
 "chat_incoming_file" = "Fitxer entrant:";
 /* Chat button */
 "chat_send_button" = "Enviar";
-/* Chat notification toast */
-"chat_new_messages" = "↓ Missatges nous";
-/* Chat call information */
-"chat_call_message" = "Trucada, ";
-/* Chat call information */
-"chat_missed_call_message" = "Trucada perduda";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "Més";
 /* Message shown on chat list when contact is typing */
@@ -151,10 +104,6 @@
 "add_contact_tox_id_placeholder" = "Introduïr el Tox ID";
 /* Add contat button */
 "add_contact_use_qr" = "Utilitzar el codi QR";
-/* Share Tox ID text */
-"show_qr" = "Mostrar el QR";
-/* Chats screen message text */
-"chat_unanwered_call" = "Trucada sense resposta";
 /* Notification text */
 "notification_is_calling" = "està trucant";
 /* Notification text */
@@ -173,30 +122,14 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Descàrrega automàtica de fitxers";
 /* Settings screen menu */
-"settings_notifications_message_preview" = "Previsualitzar les notificacions";
-/* Settings screen menu */
-"settings_notifications_description" = "Quan l'aplicació passa a segon pla, rebràs notificacions durant 10 minuts.";
-/* Settings screen menu */
 "settings_udp_enabled" = "Activar UDP";
-/* Settings screen menu */
-"settings_restore_default" = "Restaurar la configuració predeterminada";
 /* Settings screen autodownload images option */
 "settings_never" = "Mai";
 /* Settings screen autodownload images option */
-"settings_wifi" = "Wi-Fi";
-/* Settings screen autodownload images option */
 "settings_using_wifi" = "Utilitzant Wi-Fi";
-/* Profile settings menu */
-"delete_password" = "Eliminar contrasenya";
 
 /* Profile settings menu */
 "change_password" = "Canviar contrasenya";
-/* Profile settings menu */
-"old_password" = "Contrasenya antiga";
-/* Change password text */
-"new_password" = "Contrasenya nova";
-/* Change password text */
-"repeat_password" = "Repetir contrasenya";
 /* Change password button */
 "change_password_done" = "Fet";
 /* Change password error */
@@ -218,37 +151,16 @@
 
 /* Profile menu item */
 "export_profile" = "Exportar perfil";
-/* Profile menu item */
-"delete_profile" = "Eliminar perfil";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Estàs segur?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "Aquesta operació no es pot desfer";
 
-/* Call screen text */
-"call_incoming" = "Trucada entrant";
-/* Call screen text */
-"call_ended" = "Trucada finalitzada";
 /* About screen menu */
 "settings_acknowledgements" = "Agraïments";
 
-/* File message text */
-"chat_file_cancelled" = "Cancel·lat";
-/* File message text */
-"chat_waiting" = "En espera...";
-/* File message text */
-"chat_paused" = "En pausa";
 /* Deleting multiple messages in chat. */
 "delete_multiple_messages" = "Eliminar missatges";
 /* Delete button */
 "alert_delete" = "Eliminar";
 /* Delete button */
 "alert_cancel" = "Cancel·lar";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Introduir el nom d'usuari i el nom del perfil.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Ja existeix un perfil amb aquest nom";
 
 /* General error title */
 "error_title" = "Error";
@@ -315,8 +227,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "No es pot obrir el tema, format incorrecte";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "xats no llegits";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Avatar";
 /* Avatar button hint in settings */
@@ -333,26 +243,16 @@
 "accessibility_show_copy_hint" = "Mostrar el menú de còpia.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Modificar el valor.";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "El teu missatge";
 /* Video button hint in contact screen */
 "accessibility_video_button_hint" = "Fer una trucada de vídeo.";
 /* Error */
 "error_general_bad_format_message" = "El fitxer té un format incorrecte o està corrupte.";
 /* Error */
 "error_contact_request_bad_checksum" = "Suma de comprovació incorrecta, comprova el Tox ID introduït";
-/* Login screen text */
-"create_account_profile_title" = "Nom d'aquest perfil?";
-/* Login screen text */
-"set_password_hint" = "La contrasenya és necessària per a protegir les teves dades. Guarda-la bé: un cop perduda, no es pot recuperar.";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 /* Login button */
 "create_account_next_button" = "Següent";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Massa intents fallits. La sessió s'ha tancat.";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 minut";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Connectant...";
@@ -367,22 +267,12 @@
 "contact_request_delete_title" = "Eliminar la sol·licitud de contacte?";
 /* Text shown in chat when there are undelivered faux offline messages */
 "chat_pending_faux_offline_messages" = "Els missatges no lliurats s'enviaran quan el teu amic i tu estigueu connectats.";
-/* Chats screen message text */
-"chat_call_finished" = "Trucada finalitzada";
 /* Notification text */
 "notification_incoming_contact_request" = "Sol·licitud de contacte entrant";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Configuració avançada";
-/* Settings screen menu */
-"settings_autodownload_images_description" = "Descàrregar automàticament fitxers entrants.";
 /* Settings screen autodownload images option */
 "settings_always" = "Sempre";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Eliminar aquest perfil?";
 /* Deleting contat confirmation */
 "delete_contact_title" = "Eliminar aquest contacte?\nEs perdrà l'historial de xat.";
-/* Call screen text */
-"call_reaching" = "Contactant...";
 /* Deleting all messages in chat. */
 "delete_all_messages" = "Eliminar-ho tot";
 /* Error */
@@ -394,8 +284,6 @@
 
 /* Call error */
 "call_error_already_in_call" = "Ja en una trucada";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Missatge";
 /* Call button hint in contact screen */
 "accessibility_call_button_hint" = "Fer una trucada d'àudio.";
 /* Deleting single message in chat */
@@ -417,16 +305,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Desconegut";
 
 "microphone_access_denied_message" = "L'accés al micròfon està desactivat. Permet el micròfon a Configuració per usar aquesta funció.";

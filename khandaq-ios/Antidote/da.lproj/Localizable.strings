@@ -12,39 +12,13 @@
 */
 
 /* Login screen text */
-"login_or_label" = "eller";
-/* Login screen text */
-"create_account" = "Opret en konto";
-/* Login screen text */
 "import_profile" = "Importer profil";
 /* Password field */
 "password" = "Adgangskode";
 /* Login button */
-"log_in" = "Log ind";
-/* Login screen text */
-"create_profile" = "Opret profil";
-/* Login screen text */
-"import_to_khandaq" = "Importer til Khandaq";
-/* Login screen text */
-"create_account_username_title" = "Hvordan kontakter vil se dig?";
-/* Login screen text */
-"create_account_username_placeholder" = "Brugernavn";
-/* Login screen text */
-"create_account_profile_title" = "Hvordan du ringer til denne profil?";
-/* Login screen text */
-"create_account_profile_placeholder" = "Profilnavn";
-/* Login screen text */
-"create_account_profile_hint" = "f.eks. Hjem, iPhone";
-/* Login screen text */
-"set_password_title" = "Indtast adgangskode";
-/* Login screen text */
-"set_password_hint" = "Adgangskoden er krævet for at beskytte dine data. Opbevar det et sikkert sted - hvis du mister det kan det ikke gendannes.";
-/* Login button */
 "create_account_next_button" = "Næste";
 /* Login button */
 "create_account_go_button" = "Gå til";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Indtast din PIN-kode for at låse op";
@@ -56,30 +30,12 @@
 "pin_do_not_match" = "PIN-koderne er ikke ens. Prøv igen";
 /* PIN screen error */
 "pin_incorrect" = "Forkert PIN-kode";
-/* PIN screen error details */
-"pin_failed_attempts" = "Mislykkedes forsøg: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Det var for mange mislykkede forsøg. Du er blevet logget ud.";
 /* PIN screen screen */
 "pin_enabled" = "Aktiver PIN";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "Aktiver Touch ID";
-/* PIN screen screen */
-"pin_description" = "Forhindre uautoriseret adgang til Khandaq med en PIN-kode.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Brug dit fingeraftryk som et alternativ til indtastning af en PIN-kode.";
-/* PIN screen screen */
-"pin_lock_timeout" = "Låsnings-timeout";
-/* PIN screen screen */
-"pin_lock_immediately" = "Øjeblikkeligt";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 sekunder";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 minut";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 minutter";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 minutter";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Forbinder...";
@@ -148,34 +104,18 @@
 "my_tox_id" = "Mit Tox-ID";
 /* User public key text */
 "public_key" = "Offentlig nøgle";
-/* Share Tox ID text */
-"show_qr" = "Vis QR";
 /* Profile menu item / screen name */
 "profile_details" = "Profil-detaljer";
-/* Profile button */
-"logout_button" = "Log ud";
 
 /* QR code screen button */
 "qr_close_button" = "Luk";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "ingen samtaler";
 /* Chats screen message text */
 "chat_outgoing_file" = "Udgående fil:";
 /* Chats screen message text */
 "chat_incoming_file" = "Indkommende fil:";
-/* Chats screen message text */
-"chat_call_finished" = "Opkald afsluttet";
-/* Chats screen message text */
-"chat_unanwered_call" = "Ubesvaret opkald";
 /* Chat button */
 "chat_send_button" = "Send";
-/* Chat notification toast */
-"chat_new_messages" = "↓ Nye beskeder";
-/* Chat call information */
-"chat_call_message" = "Opkald,";
-/* Chat call information */
-"chat_missed_call_message" = "Mistet opkald";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "Mere";
 
@@ -201,8 +141,6 @@
 "settings_about" = "Om";
 /* Settings menu / screen name */
 "settings_faq" = "FAQ";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Avancerede indstillinger";
 /* About screen menu */
 "settings_khandaq_version" = "Khandaq version";
 /* About screen menu */
@@ -214,19 +152,9 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Hent billeder automatisk";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "Hent automatisk indkommende billeder.";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "Notifikations-forevisning";
-/* Settings screen menu */
-"settings_notifications_description" = "Når appen er i baggrunden vil du stadig modtage notifikationer i op til 10 minutter.";
-/* Settings screen menu */
 "settings_udp_enabled" = "Aktiver UDP";
-/* Settings screen menu */
-"settings_restore_default" = "Gendan standardindstillinger";
 /* Settings screen autodownload images option */
 "settings_never" = "Aldrig";
-/* Settings screen autodownload images option */
-"settings_wifi" = "Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "Ved brug af Wi-Fi";
 /* Settings screen autodownload images option */
@@ -234,14 +162,6 @@
 
 /* Profile settings menu */
 "change_password" = "Skift adgangskode";
-/* Profile settings menu */
-"delete_password" = "Slet adgangskode";
-/* Profile settings menu */
-"old_password" = "Gammel adgangskode";
-/* Change password text */
-"new_password" = "Ny adgangskode";
-/* Change password text */
-"repeat_password" = "Gentag ny adgangskode";
 /* Change password button */
 "change_password_done" = "Færdig";
 /* Change password error */
@@ -263,28 +183,6 @@
 
 /* Profile menu item */
 "export_profile" = "Eksporter profil";
-/* Profile menu item */
-"delete_profile" = "Slet profil";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Slet denne profil?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Er du sikker?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "Denne handling kan ikke fortrydes";
-
-/* Call screen text */
-"call_incoming" = "Indkommende opkald";
-/* Call screen text */
-"call_ended" = "Opkald afsluttet";
-/* Call screen text */
-"call_reaching" = "Rækker ud...";
-
-/* File message text */
-"chat_file_cancelled" = "Annulleret";
-/* File message text */
-"chat_waiting" = "Venter...";
-/* File message text */
-"chat_paused" = "Sat på pause";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Slet denne chat og besked-historikken?";
@@ -302,11 +200,6 @@
 "alert_delete" = "Slet";
 /* Delete button */
 "alert_cancel" = "Annuller";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Indtast venligst både brugernavn og profil-navn.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "En profil med det angivne navn eksisterer allerede";
 
 /* General error title */
 "error_title" = "Fejl";
@@ -383,8 +276,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "Tema kan ikke åbnes, forkert format";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "Ulæste samtaler";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Avatar";
 /* Avatar button hint in settings */
@@ -405,10 +296,7 @@
 "accessibility_show_copy_hint" = "Viser kopier-menu.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Redigerer værdi.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Besked";
 /* Outgoing message label */
-"accessibility_outgoing_message_label" = "Din besked";
 "group_live_audio_toggle" = "Live-lyd";
 "group_live_video_toggle" = "Live-video";
 "group_live_video_quality_toggle" = "Videokvalitet";
@@ -424,16 +312,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Ukendt";
 
 "microphone_access_denied_message" = "Mikrofonadgang er deaktiveret. Tillad mikrofon i Indstillinger for at bruge denne funktion.";

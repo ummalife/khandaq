@@ -36,7 +36,6 @@
  "brand_free": {
   "ru": {
    "ios": [
-    "Localizable:import_to_khandaq",
     "Localizable:settings_khandaq_build",
     "Localizable:settings_khandaq_version",
     "Localizable:settings_restore_appearance_message"

@@ -12,39 +12,13 @@
 */
 
 /* Login screen text */
-"login_or_label" = "或";
-/* Login screen text */
-"create_account" = "创建账户";
-/* Login screen text */
 "import_profile" = "导入档案";
 /* Password field */
 "password" = "密码";
 /* Login button */
-"log_in" = "登录";
-/* Login screen text */
-"create_profile" = "建立用户档案";
-/* Login screen text */
-"import_to_khandaq" = "导入到 Khandaq";
-/* Login screen text */
-"create_account_username_title" = "你的联系人将怎样看到你？";
-/* Login screen text */
-"create_account_username_placeholder" = "用户名";
-/* Login screen text */
-"create_account_profile_title" = "如何为用户档案命名？";
-/* Login screen text */
-"create_account_profile_placeholder" = "档案名";
-/* Login screen text */
-"create_account_profile_hint" = "例如：家庭，iPhone";
-/* Login screen text */
-"set_password_title" = "设置密码";
-/* Login screen text */
-"set_password_hint" = "密码用于保护你的数据。至少 8 个字符，包含字母和数字。请妥善保管：一旦丢失将无法恢复。";
-/* Login button */
 "create_account_next_button" = "下一步";
 /* Login button */
 "create_account_go_button" = "前进";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "输入 PIN 码解锁";
@@ -56,34 +30,12 @@
 "pin_do_not_match" = "两次输入的 PIN 码不一致，请重试";
 /* PIN screen error */
 "pin_incorrect" = "PIN 码错误";
-/* PIN screen error details */
-"pin_failed_attempts" = "失败次数：%@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "失败次数过多，你已退出登录。";
-/* PIN screen text shown while entering is blocked after too many failed attempts */
-"pin_locked_out" = "PIN 码输入已被锁定";
-/* PIN screen details, %@ is the remaining time */
-"pin_locked_out_remaining" = "请在 %@ 后重试";
 /* PIN screen screen */
 "pin_enabled" = "启用 PIN 码";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "启用触控 ID";
-/* PIN screen screen */
-"pin_description" = "用 PIN 码防止他人未经允许打开 Khandaq。";
-/* PIN screen screen */
 "pin_touch_id_description" = "可以用指纹代替输入 PIN 码。";
-/* PIN screen screen */
-"pin_lock_timeout" = "自动锁定";
-/* PIN screen screen */
-"pin_lock_immediately" = "立即";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 秒";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 分钟";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 分钟";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 分钟";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "连接中 ...";
@@ -152,34 +104,18 @@
 "my_tox_id" = "你的 ID";
 /* User public key text */
 "public_key" = "公钥";
-/* Share Tox ID text */
-"show_qr" = "显示二维码";
 /* Profile menu item / screen name */
 "profile_details" = "档案详情";
-/* Profile button */
-"logout_button" = "安全退出";
 
 /* QR code screen button */
 "qr_close_button" = "关闭";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "没有聊天";
 /* Chats screen message text */
 "chat_outgoing_file" = "发送的文件：";
 /* Chats screen message text */
 "chat_incoming_file" = "接收的文件：";
-/* Chats screen message text */
-"chat_call_finished" = "完成的语音通话";
-/* Chats screen message text */
-"chat_unanwered_call" = "未接的语音通话";
 /* Chat button */
 "chat_send_button" = "发送";
-/* Chat notification toast */
-"chat_new_messages" = "新的消息";
-/* Chat call information */
-"chat_call_message" = "呼叫， ";
-/* Chat call information */
-"chat_missed_call_message" = "错过的语音通话";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "更多";
 
@@ -205,8 +141,6 @@
 "settings_about" = "关于";
 /* Settings menu / screen name */
 "settings_faq" = "常见问题";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "高级设置";
 /* About screen menu */
 "settings_khandaq_version" = "Khandaq 版本";
 /* About screen menu */
@@ -218,35 +152,17 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "下载附件";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "自动下载收到的文件。";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "通知预览";
-/* Settings screen menu */
-"settings_notifications_description" = "当应用程序进入后台之后，您仍会接收到 10 分钟以内的通知。";
-/* Settings screen menu */
 "settings_udp_enabled" = "使用 UDP";
-/* Settings screen menu */
-"settings_restore_default" = "恢复默认设置";
 /* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
 "air_settings_network_restored" = "网络设置已恢复";
 /* Settings screen autodownload images option */
 "settings_never" = "从不";
-/* Settings screen autodownload images option */
-"settings_wifi" = "无线网络";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "仅限 Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_always" = "始终";
 /* Profile settings menu */
 "change_password" = "修改密码";
-/* Profile settings menu */
-"delete_password" = "删除密码";
-/* Profile settings menu */
-"old_password" = "原密码";
-/* Change password text */
-"new_password" = "新密码";
-/* Change password text */
-"repeat_password" = "重复新密码";
 /* Change password button */
 "change_password_done" = "完成";
 /* Change password error */
@@ -267,28 +183,6 @@
 
 /* Profile menu item */
 "export_profile" = "导出档案";
-/* Profile menu item */
-"delete_profile" = "删除用户档案";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "删除这个档案？";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "你确定？";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "这个操作无法被撤销";
-
-/* Call screen text */
-"call_incoming" = "呼入的语音通话";
-/* Call screen text */
-"call_ended" = "通话结束";
-/* Call screen text */
-"call_reaching" = "连接中 ...";
-
-/* File message text */
-"chat_file_cancelled" = "已取消";
-/* File message text */
-"chat_waiting" = "正在等待 ...";
-/* File message text */
-"chat_paused" = "已暂停";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "删除这个聊天及所有消息记录？";
@@ -306,11 +200,6 @@
 "alert_delete" = "删除";
 /* Delete button */
 "alert_cancel" = "取消";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "请输入用户名与用户档案名。";
-/* Error while creating new profile */
-"login_profile_already_exists" = "档案名已存在";
 
 /* General error title */
 "error_title" = "错误";
@@ -387,8 +276,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "无法开启主题，格式错误";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "个未读聊天";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "头像";
 /* Avatar button hint in settings */
@@ -409,10 +296,6 @@
 "accessibility_show_copy_hint" = "显示复制菜单。";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "编辑此项。";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "消息";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "你的消息";
 /* Text shown in chat when there are undelivered faux offline messages */
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "正在打字...";
@@ -430,71 +313,38 @@
 "group_video_join_message" = "向群组中的所有人发送您的视频和音频？";
 "group_video_join_confirm" = "是，开始视频";
 "group_video_join_decline" = "否";
-"group_send_voice_confirm_title" = "发送语音消息？";
-"group_send_voice_confirm_message" = "将此语音消息发送到群组？";
-"group_incoming_message_error" = "无法处理收到的群组消息。";
-"group_image_shrink_failed" = "无法准备要发送的图片。";
-"group_incoming_file_error" = "无法处理收到的群组文件。";
-"chat_file_too_large" = "文件太大。";
-"chat_incoming_file_too_large" = "收到的文件太大。";
-"chat_opening_file_failed" = "无法打开文件。";
-"group_file_prepare_failed" = "无法准备要发送的文件。";
-"group_peer_unknown" = "未知";
 "group_live_video_stream_unknown_peer" = "未知";
 
 "microphone_access_denied_message" = "麦克风访问已关闭。请在设置中允许麦克风以使用此功能。";
 
 /* KHANDAQ (#248): completed localization */
-"import_step_1" = "通过邮件、Dropbox 或其他方式，把 .tox 文件传到你的设备上";
-"import_step_2" = "点按 \"打开\"";
-"import_step_3" = "在可用应用列表中选择 Khandaq";
-"import_step_4" = "确认新资料的名称，然后点按“确定”";
-"onboarding_no_number_title" = "无需手机号";
-"onboarding_no_number_subtitle" = "注册即可使用，无需绑定手机号";
-"onboarding_encryption_title" = "强加密保护";
-"onboarding_encryption_subtitle" = "所有消息都用 Tox 协议加密，除了你和对方，谁都看不到";
-"onboarding_decentralized_title" = "只有你和对方";
-"onboarding_decentralized_subtitle" = "消息不会存在服务器上，完全去中心化";
 "onboarding_next" = "下一步";
 "onboarding_create_account" = "创建账号";
 "contacts_copy_myid" = "复制 ID";
 "chat_encryption_badge" = "Tox 协议";
 "chat_encryption_info" = "所有聊天数据都受 Tox 端到端加密保护，除了你和对方，谁都看不到";
-"create_account_screen_title" = "创建资料";
 "pin_delete" = "删除";
-"pin_face_id_enabled" = "启用 Face ID";
 "pin_biometrics_unavailable" = "此设备不支持生物识别解锁。";
 "pin_biometrics_failed" = "生物识别验证失败，请重试或使用 PIN。";
-"conn_state_offline" = "无连接";
-"conn_state_connected" = "在线";
-"conn_state_weak" = "连接较弱";
-"conn_state_stable" = "连接稳定";
 "conn_quality_strong" = "强";
 "conn_quality_medium" = "中";
 "conn_quality_weak" = "弱";
 "conn_quality_offline" = "离线";
-"chat_filter_groups" = "群组";
 "chat_filter_favorites" = "收藏";
 "chat_filter_add_favorite" = "加入收藏";
 "chat_filter_remove_favorite" = "取消收藏";
-"theme_toggle_accessibility" = "切换深色模式";
 "voice_recording_cancel" = "取消";
 "voice_recording_send" = "发送语音消息";
 "voice_recording_pause" = "暂停录音";
 "voice_recording_resume" = "继续录音";
-"voice_recording_slide_to_cancel" = "‹ 滑动取消";
 "voice_recording_slide_hint" = "‹ 取消   ⌃ 锁定";
 "voice_recording_release_to_cancel" = "松开取消";
-"global_search_placeholder" = "搜索所有聊天和消息";
-"global_search_section_chats" = "联系人和群组：";
-"global_search_section_messages" = "消息：";
 "global_search_no_results" = "未找到结果";
 "add_contact_own_id_error" = "不能添加自己的 ID。请在第二台设备上使用另一个资料，或者导出／导入同一个资料（同一时间只能有一台设备在线）。";
 "add_contact_myid_label" = "对方的 ID";
 "add_contact_use_qr_gallery" = "从相册选取 QR 码";
 "add_contact_paste" = "从剪贴板粘贴";
 "add_contact_paste_short" = "粘贴";
-"add_contact_help_text" = "在上方输入框粘贴好友的 ID，或点按 QR 码按钮，用相机扫描对方的 QR 码。";
 "add_contact_invalid_id_format" = "ID 格式无效";
 "add_contact_already_friend" = "该联系人已在你的列表中。";
 "add_contact_request_already_pending" = "已向该联系人发送过好友请求，正在等待对方确认。";
@@ -510,11 +360,8 @@
 "settings_website" = "官网";
 "settings_longer_bg_mode" = "延长后台运行";
 "settings_longer_bg_mode_description" = "离开应用后，消息有更多时间发出，但通知服务器会知道这台设备连接的网络。";
-"settings_profile_backup_description" = "导出或导入你的 Tox 资料（.tox）。其中只包含你的 ID 和联系人，聊天记录不会一起转移。";
 "settings_import_profile_invalid_file" = "所选文件不是有效的 Tox 资料（.tox）。";
-"settings_dark_theme" = "深色主题";
 "settings_group_system_messages" = "群组系统消息";
-"settings_group_system_messages_description" = "在群聊中显示加入、退出等系统提示。";
 "settings_call_audio_vpio" = "回声消除与降噪";
 "settings_call_audio_vpio_detail" = "Apple 的语音处理会去掉麦克风中的扬声器声音和稳定噪声。从下一次通话起生效。";
 "settings_call_agc" = "麦克风自动音量";
@@ -541,10 +388,6 @@
 "attach_location" = "位置";
 "file_send_to_group" = "发送到群组";
 "group_select_no_groups" = "暂无群组";
-"share_extension_preparing" = "正在准备分享...";
-"share_extension_open_app" = "正在打开 Khandaq...";
-"share_extension_failed" = "无法分享到 Khandaq";
-"chat_file_download_failed" = "下载失败";
 "delete_selected_chats_title" = "删除所选的 %d 个聊天？";
 "unread_messages_separator" = "未读消息";
 "group_create_select_contacts" = "创建群组";
@@ -562,12 +405,10 @@
 "video_send_preparing" = "正在准备视频...";
 "media_pick_loading" = "正在从图库获取文件...";
 "video_send_preparation_failed" = "无法准备要发送的视频。";
-"video_send_too_large" = "视频太大（最大 500 MB）。";
 "video_send_busy" = "还有一个视频正在准备中，请稍候。";
 "video_send_too_long" = "视频太长（最长 10 分钟）。";
 "video_send_cancel" = "取消";
 "file_transfer_stalled" = "文件传输卡住了，可以取消后重试。";
-"media_send_button" = "发送";
 "media_send_caption_hint" = "添加说明...";
 "media_send_counter_format" = "%1$d / %2$d";
 "media_send_chosen_format" = "已选：%1$d / %2$d";
@@ -598,27 +439,18 @@
 "permission_denied_title" = "需要权限";
 "camera_access_denied_message" = "相机权限已关闭。请在设置中允许访问相机以使用此功能。";
 "open_settings" = "设置";
-"group_add_button" = "添加群组";
 "group_create_public" = "创建公开群组";
 "group_create_private" = "创建私密群组";
 "group_create_private_hint" = "设置密码，只有受邀成员才能加入。";
 "group_create_private_failed" = "无法创建私密群组。";
-"group_join_by_id" = "通过聊天ID加入";
 "group_name_placeholder" = "群组名称";
-"group_chat_id_placeholder" = "64位聊天ID";
-"group_join_hint" = "粘贴从其他设备复制的群组聊天ID。";
-"group_join_clipboard_prompt" = "在剪贴板中发现群组聊天ID，是否加入该群组？";
-"group_join_action" = "加入";
-"group_join_invalid_id" = "聊天ID必须是64位十六进制字符。";
 "group_create_failed" = "无法创建群组。";
 "group_create_in_progress" = "正在创建群组...";
 "launch_loading" = "加载中...";
 "group_join_failed" = "无法加入群组。";
 "group_join_fail_peer_limit" = "该群组已满，人数已达上限。";
 "group_join_fail_invalid_password" = "群组密码不正确。";
-"group_join_password_hint" = "如有需要，请输入群组密码。";
 "group_join_invalid_qr" = "该QR码不包含有效的群组聊天ID。";
-"group_scan_qr" = "扫描群组QR码";
 "group_chat_default_title" = "群组";
 "group_chat_list_subtitle" = "群聊";
 "group_chat_list_private" = "私密";
@@ -629,23 +461,13 @@
 "group_member_count_format" = "%d名成员";
 "group_member_online_count_format" = "%d名成员，%d人在线";
 "group_send_observer_role" = "你在该群组中是观察者，无法发送消息。请让管理员将你的角色改为成员。";
-"group_my_peer_name_header" = "你在群组中的名称";
-"group_my_peer_name_placeholder" = "输入显示名称";
 "group_my_peer_name_set_failed" = "无法更新你在群组中的名称。";
 "group_system_peer_renamed" = "%@修改了名称";
 "group_system_privacy_changed" = "隐私设置已改为：%@";
 "group_system_privacy_public" = "公开";
 "group_system_privacy_private" = "私密";
 "group_info_button" = "信息";
-"group_info_title" = "群组信息";
-"group_chat_id_header" = "聊天ID";
-"group_chat_id_footer" = "分享此ID，其他人即可加入群组。";
-"group_chat_id_loading" = "加载中...";
-"group_members_header" = "成员";
-"group_members_empty" = "暂无成员";
 "group_member_status_offline" = "离线";
-"group_member_action_private_msg" = "群内私信";
-"group_member_action_open_chat" = "打开单聊";
 "group_member_action_add_friend_sent" = "好友请求已发送。";
 "group_member_action_copy_id" = "复制ID";
 "group_member_action_copy_done" = "ID已复制";
@@ -653,14 +475,12 @@
 "chat_search_counter_format" = "第 %1$d 条，共 %2$d 条";
 "chat_search_older" = "上一个结果";
 "chat_search_newer" = "下一个结果";
-"group_messages_quote_action" = "引用";
 "chat_reply_action" = "回复";
 "chat_forward_action" = "转发";
 "chat_pin_action" = "置顶";
 "chat_report_action" = "举报";
 "chat_pinned_banner_title" = "置顶消息";
 "chat_pinned_banner_title_format" = "置顶消息 %1$d/%2$d";
-"chat_copy_action" = "复制";
 "chat_select_action" = "选择";
 "chat_copy_text_action" = "复制文本";
 "chat_copy_photo_action" = "复制照片";
@@ -678,7 +498,6 @@
 "chat_forwarded_from_format" = "转发自%@";
 "chat_forwarded_noname" = "已转发";
 "saved_messages_title" = "收藏夹";
-"chat_reply_cancel" = "取消回复";
 "chat_reply_header" = "回复%@";
 "chat_reply_self_name" = "你";
 "chat_reply_header_self" = "回复自己";
@@ -691,7 +510,6 @@
 "group_messages_select_action" = "选择消息";
 "group_messages_copy_action" = "复制";
 "network_connections_title" = "网络连接";
-"network_connections_summary" = "DHT、中继、重连日志";
 "network_connections_loading" = "正在加载网络状态...";
 "network_connections_beta_notice" = "连接事件日志与运行质量指标。iOS上暂不支持完整的UDP/TCP转储。";
 "group_peer_fallback_format" = "成员%d";
@@ -705,14 +523,8 @@
 "group_invite_accept_failed" = "无法加入该群组。";
 "group_invite_accept_bad_invite" = "邀请无效或已过期。";
 "group_invite_unknown_friend" = "某位联系人";
-"group_invite_friend_action" = "邀请好友";
-"group_invite_friend_success" = "邀请已发送。";
 "group_invite_friend_failed" = "邀请好友失败。";
 "group_invite_friend_not_found" = "未找到该好友。";
-"group_invite_friends_empty" = "没有可邀请的在线好友。";
-"group_invite_picker_title" = "邀请好友";
-"group_invite_confirm_format" = "邀请（%d）";
-"group_invite_multi_success_format" = "已发送邀请：%d";
 "group_error_password" = "群组密码不正确。";
 "group_file_attach" = "文件";
 "group_share_location" = "发送位置";
@@ -729,32 +541,20 @@
 "media_label_audio" = "音频";
 "group_file_too_large" = "文件过大（最大200MB）。";
 "group_file_send_failed" = "文件发送失败。";
-"group_notifications_header" = "通知";
-"group_notifications_mute" = "关闭群通知";
 "group_peer_notifications_mute" = "关闭该成员的通知";
 "group_peer_notifications_unmute" = "开启该成员的通知";
 "group_peer_notifications_muted" = "已静音";
 "group_peer_kick" = "移出群组";
-"group_peer_kick_confirm_format" = "将 %@ 移出该群组？";
 "group_peer_kick_failed" = "无法移出该成员。";
 "group_peer_kick_not_found" = "群里没有找到该成员。";
 "group_leave_action" = "退出群组";
-"group_leave_confirm_message" = "你将退出该群组，聊天也会从列表中移除。";
-"group_leave_part_message_placeholder" = "告别留言（可选）";
-"group_leave_footer" = "之后可以用聊天 ID 重新加入。";
 "group_leave_failed" = "退出群组失败。";
 "group_clear_history_action" = "清空聊天记录";
-"group_clear_history_confirm_message" = "该群的所有消息将在本设备上删除，你仍会留在群里。";
 "group_delete_chat_title" = "删除群聊";
 "group_delete_chat_message" = "只清除本机消息，还是直接退出群组？";
-"group_danger_header" = "聊天操作";
-"group_danger_footer" = "清空记录只删除本机消息。退出后聊天会从列表中移除，你可以用聊天 ID 重新加入。";
 "group_danger_footer_with_system_format" = "清空记录只删除本机消息。%ld 条系统消息可以单独删除。";
-"group_delete_system_msgs_action" = "删除系统消息";
 "group_delete_system_msgs_count_format" = "%ld 条消息";
 "group_delete_system_msgs_title" = "删除系统消息";
-"group_delete_system_msgs_message" = "永久删除该群的所有系统消息（加入/退出）？";
-"group_delete_system_msgs_confirm" = "删除";
 "group_info_member_online" = "在线";
 "group_member_last_seen_just_now" = "刚刚在线";
 "group_member_last_seen_minutes_format" = "%d 分钟前在线";
@@ -776,12 +576,6 @@
 "group_role_set_failed" = "无法修改成员身份。";
 "group_role_set_invalid" = "该成员不能设置为此身份。";
 "group_role_set_self" = "不能修改自己的身份。";
-"group_topic_header" = "群主题";
-"group_topic_placeholder" = "输入群主题";
-"group_topic_footer" = "所有成员可见，确认后保存。";
-"group_topic_footer_locked" = "主题已锁定，普通成员不能修改主题。";
-"group_topic_footer_locked_moderator" = "主题已锁定，你作为管理员可以修改主题。";
-"group_topic_footer_no_permission" = "只有创建者和管理员可以修改主题。";
 "group_peer_private_unread_format" = "%d 条未读私聊";
 "group_private_message_unread_action_format" = "私聊（%d 条未读）";
 "group_topic_set_failed" = "无法更新群主题。";
@@ -789,31 +583,15 @@
 "group_name_too_long" = "名称太长了。";
 "group_password_header" = "群密码";
 "group_password_placeholder" = "设置或修改密码";
-"group_password_footer" = "仅限创建者。留空即可取消密码。";
 "group_password_set_failed" = "无法更新群密码。";
 "group_password_too_long" = "密码太长了。";
-"group_topic_lock_header" = "主题锁定";
-"group_topic_lock_label" = "仅创建者和管理员可设置主题";
-"group_topic_lock_footer" = "开启后，普通成员不能修改群主题。";
 "group_topic_lock_set_failed" = "无法更新主题锁定。";
-"group_peer_limit_header" = "人数上限";
-"group_peer_limit_label" = "最多成员数";
-"group_peer_limit_value_format" = "上限：%d";
-"group_peer_limit_placeholder" = "100";
-"group_peer_limit_footer" = "仅限创建者。群内允许的最大成员数量。";
-"group_peer_limit_at_capacity_footer" = "群成员已达上限，新成员可能无法加入。";
 "group_peer_limit_set_failed" = "无法更新人数上限。";
-"group_privacy_header" = "隐私";
-"group_privacy_private_label" = "私密群组";
-"group_privacy_footer" = "加入私密群组需要密码。";
 "group_privacy_set_failed" = "无法更新隐私设置。";
-"group_voice_header" = "语音权限";
-"group_voice_footer" = "设置群内谁可以发送语音消息。";
 "group_voice_all" = "所有成员";
 "group_voice_moderator" = "管理员和创建者";
 "group_voice_founder" = "仅创建者";
 "group_voice_set_failed" = "无法更改谁可以发言。";
-"group_show_invite_qr" = "显示邀请二维码";
 "group_peer_limit_invalid" = "请输入大于零的数字。";
 "group_private_message_action" = "私聊";
 "group_private_message_failed" = "私聊消息发送失败。";
@@ -841,7 +619,6 @@
 
 /* KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the sender name when relayed
    history names an author whose signing key is stale. The row is kept; the identity is not. */
-"group_msg_relayed_unattributed" = "转发的历史记录，作者未验证";
 
 /* KHANDAQ redesign (B): the theme is a choice of three; a sheet names the current choice. */
 "settings_theme" = "主题";
@@ -1042,7 +819,6 @@
 "air_dossier_link_none" = "当前未连接。消息会在传送中等待，之后自动发出。";
 "air_dossier_link_relay" = "经中继服务器。它只转发加密消息，看不到内容。";
 "air_dossier_link_title" = "连接";
-"air_dossier_mute" = "静音";
 "air_dossier_not_verified" = "尚未核对密钥。";
 "air_dossier_notifications_title" = "通知";
 "air_dossier_push_off" = "不会有通知：对方的应用没有开启通知。对方打开 Khandaq 时消息才会送达。";

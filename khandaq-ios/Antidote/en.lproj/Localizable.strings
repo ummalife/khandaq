@@ -7,23 +7,8 @@
 */
 
 /* Login screen text */
-"login_or_label" = "or";
-/* Login screen text */
-"create_account" = "Create account";
-/* Login screen text */
 "import_profile" = "Import profile";
-/* Import profile instruction steps (Figma) */
-"import_step_1" = "Send the .tox file to your device (using email, Dropbox, or another method)";
-"import_step_2" = "Tap \"Open\"";
-"import_step_3" = "Choose Khandaq from the list of available apps";
-"import_step_4" = "Check the new profile name and tap OK";
 /* Onboarding walkthrough (Figma) */
-"onboarding_no_number_title" = "No phone number";
-"onboarding_no_number_subtitle" = "Sign up for the messenger with no need to link a phone number";
-"onboarding_encryption_title" = "Strong encryption";
-"onboarding_encryption_subtitle" = "All messages are encrypted with the Tox protocol and are accessible to no one but you and the recipient";
-"onboarding_decentralized_title" = "Just you and the recipient";
-"onboarding_decentralized_subtitle" = "Your messages are not stored on servers. Enjoy full decentralization";
 "onboarding_next" = "Next";
 "onboarding_create_account" = "Create account";
 "contacts_copy_myid" = "Copy ID";
@@ -32,32 +17,9 @@
 /* Password field */
 "password" = "Password";
 /* Login button */
-"log_in" = "Log in";
-/* Login screen text */
-"create_profile" = "Create profile";
-"create_account_screen_title" = "Create profile";
-/* Login screen text */
-"import_to_khandaq" = "Import to Khandaq";
-/* Login screen text */
-"create_account_username_title" = "How contacts will see you?";
-/* Login screen text */
-"create_account_username_placeholder" = "Username";
-/* Login screen text */
-"create_account_profile_title" = "How to call this profile?";
-/* Login screen text */
-"create_account_profile_placeholder" = "Profile name";
-/* Login screen text */
-"create_account_profile_hint" = "e.g. Home, iPhone";
-/* Login screen text */
-"set_password_title" = "Set Password";
-/* Login screen text */
-"set_password_hint" = "Password is required to protect your data. Use at least 8 characters with letters and numbers. Keep it safe: once lost, it cannot be restored.";
-/* Login button */
 "create_account_next_button" = "Next";
 /* Login button */
 "create_account_go_button" = "Go";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Enter your PIN to unlock";
@@ -71,44 +33,18 @@
 "pin_incorrect" = "Incorrect PIN";
 /* PIN pad delete key */
 "pin_delete" = "Delete";
-/* PIN screen error details */
-"pin_failed_attempts" = "Failed attempts: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Too many failed attempts. You have been logged out.";
-/* PIN screen text shown while entering is blocked after too many failed attempts */
-"pin_locked_out" = "PIN entry is blocked";
-/* PIN screen details, %@ is the remaining time */
-"pin_locked_out_remaining" = "Try again in %@";
 /* PIN screen screen */
 "pin_enabled" = "Enable PIN";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "Enable Touch ID";
-"pin_face_id_enabled" = "Enable Face ID";
 "pin_biometrics_unavailable" = "Biometric unlock is not available on this device.";
 "pin_biometrics_failed" = "Biometric authentication failed. Try again or use your PIN.";
 /* PIN screen screen */
-"pin_description" = "Prevent unauthorized access to Khandaq with a PIN.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Use your fingerprint as an alternative to entering a PIN.";
-/* PIN screen screen */
-"pin_lock_timeout" = "Lock Timeout";
-/* PIN screen screen */
-"pin_lock_immediately" = "Immediately";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 Seconds";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 Minute";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 Minutes";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 Minutes";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Connecting...";
-"conn_state_offline" = "No connection";
-"conn_state_connected" = "Online";
-"conn_state_weak" = "Weak connection";
-"conn_state_stable" = "Connection stable";
 "conn_quality_strong" = "strong";
 "conn_quality_medium" = "medium";
 "conn_quality_weak" = "weak";
@@ -118,21 +54,15 @@
 "contacts_title" = "Contacts";
 /* Tab name and screen name */
 "chats_title" = "Chats";
-"chat_filter_groups" = "Groups";
 "chat_filter_favorites" = "Favorites";
 "chat_filter_add_favorite" = "Add to favorites";
 "chat_filter_remove_favorite" = "Remove from favorites";
-"theme_toggle_accessibility" = "Toggle dark mode";
 "voice_recording_cancel" = "Cancel";
 "voice_recording_send" = "Send voice message";
 "voice_recording_pause" = "Pause recording";
 "voice_recording_resume" = "Resume recording";
-"voice_recording_slide_to_cancel" = "‹ slide to cancel";
 "voice_recording_slide_hint" = "‹ cancel   ⌃ lock";
 "voice_recording_release_to_cancel" = "Release to cancel";
-"global_search_placeholder" = "Search all chats and messages";
-"global_search_section_chats" = "Contacts and groups:";
-"global_search_section_messages" = "Messages:";
 "global_search_no_results" = "Nothing found";
 /* Tab name and screen name */
 "settings_title" = "Settings";
@@ -180,7 +110,6 @@
 "add_contact_use_qr_gallery" = "QR code from gallery";
 "add_contact_paste" = "Paste from clipboard";
 "add_contact_paste_short" = "Paste";
-"add_contact_help_text" = "Paste your friend's ID in the field above, or tap a QR-code button to scan their code with the camera.";
 /* Add contat placeholder text */
 "add_contact_default_message_title" = "Message";
 /* Add contat default text sended to contact */
@@ -207,34 +136,18 @@
 "qr_my_id_subtitle" = "Friends can message you by scanning your QR code";
 /* User public key text */
 "public_key" = "Public Key";
-/* Share Tox ID text */
-"show_qr" = "Show QR";
 /* Profile menu item / screen name */
 "profile_details" = "Profile Details";
-/* Profile button */
-"logout_button" = "Log Out";
 
 /* QR code screen button */
 "qr_close_button" = "Close";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Your chats will appear here. Write first or reply to a message to start chatting.";
 /* Chats screen message text */
 "chat_outgoing_file" = "Outgoing file:";
 /* Chats screen message text */
 "chat_incoming_file" = "Incoming file:";
-/* Chats screen message text */
-"chat_call_finished" = "Call finished";
-/* Chats screen message text */
-"chat_unanwered_call" = "Unanswered call";
 /* Chat button */
 "chat_send_button" = "Send";
-/* Chat notification toast */
-"chat_new_messages" = "New messages";
-/* Chat call information */
-"chat_call_message" = "Call, ";
-/* Chat call information */
-"chat_missed_call_message" = "Missed call";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "More";
 /* Message shown on chat list when contact is typing */
@@ -268,8 +181,6 @@
 "settings_about" = "About";
 /* Settings menu / screen name */
 "settings_faq" = "FAQ";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Advanced Settings";
 /* About screen menu */
 "settings_khandaq_version" = "Khandaq Version";
 /* About screen menu */
@@ -283,18 +194,11 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Download attachments";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "Automatically download incoming files.";
 "settings_longer_bg_mode" = "Longer background mode";
 "settings_longer_bg_mode_description" = "Messages get more time to go out after you leave the app, but the notification server learns which network this device is on.";
-"settings_profile_backup_description" = "Export or import your Tox profile (.tox). Only your ID and contacts are included; chat history is not transferred.";
 "settings_import_profile_invalid_file" = "The selected file is not a valid Tox profile (.tox).";
 /* Settings screen menu */
-"settings_dark_theme" = "Dark theme";
-"settings_notifications_message_preview" = "Notification Preview";
 "settings_group_system_messages" = "Group system messages";
-"settings_group_system_messages_description" = "Show join/leave and other system lines in group chats.";
-/* Settings screen menu */
-"settings_notifications_description" = "When application goes to background, you will still receive notifications up to 10 minutes.";
 /* Settings screen menu */
 "settings_udp_enabled" = "Use UDP";
 "settings_call_audio_vpio" = "Echo and noise reduction";
@@ -316,28 +220,16 @@
 "settings_udp_restart_disable_message" = "The app will restart to apply network settings. Stay in Khandaq until restart completes.";
 "settings_udp_restart_confirm" = "Restart";
 "settings_udp_restart_failed_message" = "Could not restart the network stack. Tap OK to try again.";
-/* Settings screen menu */
-"settings_restore_default" = "Restore default settings";
 /* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
 "air_settings_network_restored" = "Network settings restored";
 /* Settings screen autodownload images option */
 "settings_never" = "Never";
-/* Settings screen autodownload images option */
-"settings_wifi" = "Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "Using Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_always" = "Always";
 /* Profile settings menu */
 "change_password" = "Change Password";
-/* Profile settings menu */
-"delete_password" = "Delete Password";
-/* Profile settings menu */
-"old_password" = "Old Password";
-/* Change password text */
-"new_password" = "New Password";
-/* Change password text */
-"repeat_password" = "Repeat Password";
 /* Change password button */
 "change_password_done" = "Done";
 /* Change password error */
@@ -364,35 +256,9 @@
 "file_send_to_contact" = "Send to contact";
 "file_send_to_group" = "Send to group";
 "group_select_no_groups" = "No groups yet";
-"share_extension_preparing" = "Preparing share...";
-"share_extension_open_app" = "Opening Khandaq...";
-"share_extension_failed" = "Could not share to Khandaq";
 
 /* Profile menu item */
 "export_profile" = "Export profile";
-/* Profile menu item */
-"delete_profile" = "Delete Profile";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Delete this profile?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Are you sure?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "This operation cannot be undone";
-
-/* Call screen text */
-"call_incoming" = "Incoming call";
-/* Call screen text */
-"call_ended" = "Call ended";
-/* Call screen text */
-"call_reaching" = "Reaching...";
-
-/* File message text */
-"chat_file_cancelled" = "Cancelled";
-"chat_file_download_failed" = "Download failed";
-/* File message text */
-"chat_waiting" = "Waiting...";
-/* File message text */
-"chat_paused" = "Paused";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Delete this chat and message history?";
@@ -430,11 +296,6 @@
 /* OK button */
 "alert_ok" = "OK";
 
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Please enter both username and profile name.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Profile with given name already exists";
-
 /* General error title */
 "error_title" = "Error";
 /* General error button */
@@ -451,12 +312,10 @@
 "video_send_preparing" = "Preparing video...";
 "media_pick_loading" = "Getting the files from the library...";
 "video_send_preparation_failed" = "Could not prepare video for sending.";
-"video_send_too_large" = "Video is too large (max 500 MB).";
 "video_send_busy" = "Another video is still being prepared. Please wait.";
 "video_send_too_long" = "Video is too long (max 10 minutes).";
 "video_send_cancel" = "Cancel";
 "file_transfer_stalled" = "File transfer stalled. You can cancel and try again.";
-"media_send_button" = "Send";
 "media_send_caption_hint" = "Add a caption...";
 "media_send_counter_format" = "%1$d / %2$d";
 "media_send_chosen_format" = "Chosen: %1$d of %2$d";
@@ -556,8 +415,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "Cannot open theme, wrong format";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "unread chats";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Avatar";
 /* Avatar button hint in settings */
@@ -578,33 +435,20 @@
 "accessibility_show_copy_hint" = "Shows copy menu.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Edits value.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Message";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "Your message";
 
 /* NGC groups */
-"group_add_button" = "Add group";
 "group_create_public" = "Create public group";
 "group_create_private" = "Create private group";
 "group_create_private_hint" = "Set a password so only invited members can join.";
 "group_create_private_failed" = "Could not create private group.";
-"group_join_by_id" = "Join by chat ID";
 "group_name_placeholder" = "Group name";
-"group_chat_id_placeholder" = "64-character chat ID";
-"group_join_hint" = "Paste the group chat ID from another device.";
-"group_join_clipboard_prompt" = "A group chat ID was found in your clipboard. Join this group?";
-"group_join_action" = "Join";
-"group_join_invalid_id" = "Chat ID must be 64 hex characters.";
 "group_create_failed" = "Could not create group.";
 "group_create_in_progress" = "Creating group...";
 "launch_loading" = "Loading...";
 "group_join_failed" = "Could not join group.";
 "group_join_fail_peer_limit" = "This group is full. The peer limit has been reached.";
 "group_join_fail_invalid_password" = "Invalid group password.";
-"group_join_password_hint" = "Enter the group password if required.";
 "group_join_invalid_qr" = "This QR code does not contain a valid group chat ID.";
-"group_scan_qr" = "Scan group QR";
 "group_chat_default_title" = "Group";
 "group_chat_list_subtitle" = "Group chat";
 "group_chat_list_private" = "Private";
@@ -615,23 +459,13 @@
 "group_member_count_format" = "%d members";
 "group_member_online_count_format" = "%d members, %d online";
 "group_send_observer_role" = "You are an observer in this group and cannot send messages. Ask a moderator to change your role to Member.";
-"group_my_peer_name_header" = "Your name in group";
-"group_my_peer_name_placeholder" = "Enter display name";
 "group_my_peer_name_set_failed" = "Could not update your group name.";
 "group_system_peer_renamed" = "%@ changed their name";
 "group_system_privacy_changed" = "Privacy changed to: %@";
 "group_system_privacy_public" = "Public";
 "group_system_privacy_private" = "Private";
 "group_info_button" = "Info";
-"group_info_title" = "Group info";
-"group_chat_id_header" = "Chat ID";
-"group_chat_id_footer" = "Share this ID so others can join the group.";
-"group_chat_id_loading" = "Loading...";
-"group_members_header" = "Members";
-"group_members_empty" = "No members yet";
 "group_member_status_offline" = "Offline";
-"group_member_action_private_msg" = "Private group message";
-"group_member_action_open_chat" = "Open direct chat";
 "group_member_action_add_friend_sent" = "Friend request sent.";
 "group_member_action_copy_id" = "Copy ID";
 "group_member_action_copy_done" = "ID copied";
@@ -639,14 +473,12 @@
 "chat_search_counter_format" = "%1$d of %2$d";
 "chat_search_older" = "Earlier result";
 "chat_search_newer" = "Later result";
-"group_messages_quote_action" = "Quote";
 "chat_reply_action" = "Reply";
 "chat_forward_action" = "Forward";
 "chat_pin_action" = "Pin";
 "chat_report_action" = "Report";
 "chat_pinned_banner_title" = "Pinned Message";
 "chat_pinned_banner_title_format" = "Pinned Message %1$d of %2$d";
-"chat_copy_action" = "Copy";
 "chat_select_action" = "Select";
 "chat_copy_text_action" = "Copy Text";
 "chat_copy_photo_action" = "Copy Photo";
@@ -664,7 +496,6 @@
 "chat_forwarded_from_format" = "Forwarded from %@";
 "chat_forwarded_noname" = "Forwarded";
 "saved_messages_title" = "Saved Messages";
-"chat_reply_cancel" = "Cancel reply";
 "chat_reply_header" = "In reply to %@";
 "chat_reply_self_name" = "You";
 "chat_reply_header_self" = "In reply to yourself";
@@ -677,7 +508,6 @@
 "group_messages_select_action" = "Select messages";
 "group_messages_copy_action" = "Copy";
 "network_connections_title" = "Network connections";
-"network_connections_summary" = "DHT, relays, reconnect log";
 "network_connections_loading" = "Loading network status...";
 "network_connections_beta_notice" = "Connection event log and runtime quality metrics. Full UDP/TCP dump is not available on iOS yet.";
 "group_peer_fallback_format" = "Peer %d";
@@ -691,14 +521,8 @@
 "group_invite_accept_failed" = "Could not join the group.";
 "group_invite_accept_bad_invite" = "The invite is invalid or has expired.";
 "group_invite_unknown_friend" = "A contact";
-"group_invite_friend_action" = "Invite friend";
-"group_invite_friend_success" = "Invite sent.";
 "group_invite_friend_failed" = "Could not invite friend.";
 "group_invite_friend_not_found" = "Friend not found.";
-"group_invite_friends_empty" = "No connected friends to invite.";
-"group_invite_picker_title" = "Invite friends";
-"group_invite_confirm_format" = "Invite (%d)";
-"group_invite_multi_success_format" = "Invites sent: %d";
 "group_error_password" = "Invalid group password.";
 "group_file_attach" = "File";
 "group_share_location" = "Share location";
@@ -715,16 +539,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Unknown";
 "group_live_media_not_connected" = "Group is not connected. Wait until the group is online, then try again.";
 "group_live_media_start_failed" = "Could not start live media in this group.";
@@ -740,32 +554,20 @@
 "media_label_audio" = "Audio";
 "group_file_too_large" = "File is too large (max 200 MB).";
 "group_file_send_failed" = "Could not send the file.";
-"group_notifications_header" = "Notifications";
-"group_notifications_mute" = "Mute group notifications";
 "group_peer_notifications_mute" = "Mute notifications from member";
 "group_peer_notifications_unmute" = "Unmute notifications from member";
 "group_peer_notifications_muted" = "Muted";
 "group_peer_kick" = "Remove from group";
-"group_peer_kick_confirm_format" = "Remove %@ from this group?";
 "group_peer_kick_failed" = "Could not remove member.";
 "group_peer_kick_not_found" = "Member not found in group.";
 "group_leave_action" = "Leave group";
-"group_leave_confirm_message" = "You will leave this group and the chat will be removed from your list.";
-"group_leave_part_message_placeholder" = "Goodbye message (optional)";
-"group_leave_footer" = "You can rejoin later using the chat ID.";
 "group_leave_failed" = "Could not leave group.";
 "group_clear_history_action" = "Clear chat history";
-"group_clear_history_confirm_message" = "All messages in this group will be deleted on this device. You will stay in the group.";
 "group_delete_chat_title" = "Delete group chat";
 "group_delete_chat_message" = "Clear local messages or leave the group entirely?";
-"group_danger_header" = "Chat actions";
-"group_danger_footer" = "Clear history removes messages locally. Leaving removes the chat from your list; you can rejoin with the chat ID.";
 "group_danger_footer_with_system_format" = "Clear history removes messages locally. %ld system messages can be deleted separately.";
-"group_delete_system_msgs_action" = "Delete system messages";
 "group_delete_system_msgs_count_format" = "%ld messages";
 "group_delete_system_msgs_title" = "Delete system messages";
-"group_delete_system_msgs_message" = "Delete all system messages (join/leave) in this group permanently?";
-"group_delete_system_msgs_confirm" = "Delete";
 "group_info_member_online" = "Online";
 "group_member_last_seen_just_now" = "Last seen just now";
 "group_member_last_seen_minutes_format" = "Last seen %d min ago";
@@ -787,12 +589,6 @@
 "group_role_set_failed" = "Could not change member role.";
 "group_role_set_invalid" = "Invalid role for this member.";
 "group_role_set_self" = "You cannot change your own role.";
-"group_topic_header" = "Group topic";
-"group_topic_placeholder" = "Enter group topic";
-"group_topic_footer" = "Visible to all members. Saved when you confirm.";
-"group_topic_footer_locked" = "Topic lock is on. Regular members cannot change the topic.";
-"group_topic_footer_locked_moderator" = "Topic lock is on. You can change the topic as a moderator.";
-"group_topic_footer_no_permission" = "Only founder and moderators can change the topic.";
 "group_peer_private_unread_format" = "%d unread PM";
 "group_private_message_unread_action_format" = "Private message (%d unread)";
 "group_topic_set_failed" = "Could not update group topic.";
@@ -800,31 +596,15 @@
 "group_name_too_long" = "The name is too long.";
 "group_password_header" = "Group password";
 "group_password_placeholder" = "Set or change password";
-"group_password_footer" = "Founder only. Leave empty to remove password.";
 "group_password_set_failed" = "Could not update group password.";
 "group_password_too_long" = "Password is too long.";
-"group_topic_lock_header" = "Topic lock";
-"group_topic_lock_label" = "Only founder and moderators can set topic";
-"group_topic_lock_footer" = "When enabled, regular members cannot change the group topic.";
 "group_topic_lock_set_failed" = "Could not update topic lock.";
-"group_peer_limit_header" = "Peer limit";
-"group_peer_limit_label" = "Maximum members";
-"group_peer_limit_value_format" = "Limit: %d";
-"group_peer_limit_placeholder" = "100";
-"group_peer_limit_footer" = "Founder only. Maximum number of peers allowed in the group.";
-"group_peer_limit_at_capacity_footer" = "The group is at its peer limit. New members may not be able to join.";
 "group_peer_limit_set_failed" = "Could not update peer limit.";
-"group_privacy_header" = "Privacy";
-"group_privacy_private_label" = "Private group";
-"group_privacy_footer" = "Private groups require a password to join.";
 "group_privacy_set_failed" = "Could not update privacy state.";
-"group_voice_header" = "Voice permissions";
-"group_voice_footer" = "Controls who may send voice messages in the group.";
 "group_voice_all" = "All members";
 "group_voice_moderator" = "Moderators and founder";
 "group_voice_founder" = "Founder only";
 "group_voice_set_failed" = "Could not change who can write.";
-"group_show_invite_qr" = "Show invite QR code";
 "group_peer_limit_invalid" = "Enter a number greater than zero.";
 "group_private_message_action" = "Private message";
 "group_private_message_failed" = "Could not send private message.";
@@ -852,7 +632,6 @@
 
 /* KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the sender name when relayed
    history names an author whose signing key is stale. The row is kept; the identity is not. */
-"group_msg_relayed_unattributed" = "Relayed history, author not verified";
 
 /* KHANDAQ redesign (B): the theme is a choice of three; a sheet names the current choice. */
 "settings_theme" = "Theme";
@@ -1053,7 +832,6 @@
 "air_dossier_link_none" = "No link right now. Messages wait in transit and go on their own.";
 "air_dossier_link_relay" = "Via a relay. It passes on encrypted messages and cannot see what they say.";
 "air_dossier_link_title" = "Link";
-"air_dossier_mute" = "Mute";
 "air_dossier_not_verified" = "The key is not verified.";
 "air_dossier_notifications_title" = "Notifications";
 "air_dossier_push_off" = "No notifications: the other person's app has not turned them on. Messages arrive when they open Khandaq.";

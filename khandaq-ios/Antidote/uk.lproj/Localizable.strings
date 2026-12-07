@@ -14,16 +14,6 @@
 "group_video_join_message" = "Надіслати своє відео та аудіо всім у групі?";
 "group_video_join_confirm" = "Так, почати відео";
 "group_video_join_decline" = "Ні";
-"group_send_voice_confirm_title" = "Надіслати голосове?";
-"group_send_voice_confirm_message" = "Надіслати це голосове повідомлення в групу?";
-"group_incoming_message_error" = "Не вдалося обробити вхідне групове повідомлення.";
-"group_image_shrink_failed" = "Не вдалося підготувати зображення до надсилання.";
-"group_incoming_file_error" = "Не вдалося обробити вхідний груповий файл.";
-"chat_file_too_large" = "Файл занадто великий.";
-"chat_incoming_file_too_large" = "Вхідний файл занадто великий.";
-"chat_opening_file_failed" = "Не вдалося відкрити файл.";
-"group_file_prepare_failed" = "Не вдалося підготувати файл до надсилання.";
-"group_peer_unknown" = "Невідомо";
 "group_live_video_stream_unknown_peer" = "Невідомо";
 
 "microphone_access_denied_message" = "Доступ до мікрофона вимкнено. Дозвольте мікрофон у Налаштуваннях, щоб використовувати цю функцію.";

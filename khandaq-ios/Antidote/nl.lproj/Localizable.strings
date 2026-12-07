@@ -12,39 +12,13 @@
 */
 
 /* Login screen text */
-"login_or_label" = "of";
-/* Login screen text */
-"create_account" = "Maak een Account";
-/* Login screen text */
 "import_profile" = "Importeer Profiel";
 /* Password field */
 "password" = "Wachtwoord";
 /* Login button */
-"log_in" = "Inloggen";
-/* Login screen text */
-"create_profile" = "Maak een profiel";
-/* Login screen text */
-"import_to_khandaq" = "Importeer naar Khandaq";
-/* Login screen text */
-"create_account_username_title" = "Hoe zullen je contacten je zien?";
-/* Login screen text */
-"create_account_username_placeholder" = "Gebruikersnaam";
-/* Login screen text */
-"create_account_profile_title" = "Beschrijving van dit profiel?";
-/* Login screen text */
-"create_account_profile_placeholder" = "Profielnaam";
-/* Login screen text */
-"create_account_profile_hint" = "bijv. Thuis, iPhone";
-/* Login screen text */
-"set_password_title" = "Wachtwoord instellen";
-/* Login screen text */
-"set_password_hint" = "Een wachtwoord is vereist om je data te beveiligen. Hou het veilig - je data kan niet worden hersteld als je deze kwijtraakt.";
-/* Login button */
 "create_account_next_button" = "Volgende";
 /* Login button */
 "create_account_go_button" = "Ga";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Ontgrendel met je toegangscode";
@@ -56,30 +30,12 @@
 "pin_do_not_match" = "De toegangscodes komen niet overeen. Probeer opnieuw";
 /* PIN screen error */
 "pin_incorrect" = "Verkeerde toegangscode";
-/* PIN screen error details */
-"pin_failed_attempts" = "Failed attempts: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Too many failed attempts. You have been logged out.";
 /* PIN screen screen */
 "pin_enabled" = "Gebruik een toegangscode";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "Gebruik Touch ID";
-/* PIN screen screen */
-"pin_description" = "Prevent unauthorized access to Khandaq with a PIN.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Use your fingerprint as an alternative to entering a PIN.";
-/* PIN screen screen */
-"pin_lock_timeout" = "Lock Timeout";
-/* PIN screen screen */
-"pin_lock_immediately" = "Immediately";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 seconden";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 minuut";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 minuten";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 minuten";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Verbinden...";
@@ -148,34 +104,18 @@
 "my_tox_id" = "Mijn Tox ID";
 /* User public key text */
 "public_key" = "Publieke sleutel";
-/* Share Tox ID text */
-"show_qr" = "Bekijk QR-code";
 /* Profile menu item / screen name */
 "profile_details" = "Profiel details";
-/* Profile button */
-"logout_button" = "Uitloggen";
 
 /* QR code screen button */
 "qr_close_button" = "Sluit";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Geen chats";
 /* Chats screen message text */
 "chat_outgoing_file" = "Uitgaand bestand:";
 /* Chats screen message text */
 "chat_incoming_file" = "Inkomend bestand:";
-/* Chats screen message text */
-"chat_call_finished" = "Gesprek beëindigd";
-/* Chats screen message text */
-"chat_unanwered_call" = "Onbeantwoord gesprek";
 /* Chat button */
 "chat_send_button" = "Stuur";
-/* Chat notification toast */
-"chat_new_messages" = "↓ Nieuwe berichten";
-/* Chat call information */
-"chat_call_message" = "Gesprek,";
-/* Chat call information */
-"chat_missed_call_message" = "Gemist gesprek";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "Meer";
 
@@ -201,8 +141,6 @@
 "settings_about" = "Over";
 /* Settings menu / screen name */
 "settings_faq" = "FAQ";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Geavanceerde instellingen";
 /* About screen menu */
 "settings_khandaq_version" = "Khandaq Versie";
 /* About screen menu */
@@ -214,19 +152,9 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Download bestanden automatisch";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "Automatisch inkomende bestanden downloaden.";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "Notificatie Voorbeeld";
-/* Settings screen menu */
-"settings_notifications_description" = "When application goes to background, you will still receive notifications up to 10 minutes.";
-/* Settings screen menu */
 "settings_udp_enabled" = "Gebruik UDP";
-/* Settings screen menu */
-"settings_restore_default" = "Standaardinstellingen herstellen";
 /* Settings screen autodownload images option */
 "settings_never" = "Nooit";
-/* Settings screen autodownload images option */
-"settings_wifi" = "Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "Via WiFi";
 /* Settings screen autodownload images option */
@@ -234,14 +162,6 @@
 
 /* Profile settings menu */
 "change_password" = "Verander wachtwoord";
-/* Profile settings menu */
-"delete_password" = "Verwijder wachtwoord";
-/* Profile settings menu */
-"old_password" = "Oud wachtwoord";
-/* Change password text */
-"new_password" = "Nieuw wachtwoord";
-/* Change password text */
-"repeat_password" = "Herhaal wachtwoord";
 /* Change password button */
 "change_password_done" = "Klaar";
 /* Change password error */
@@ -263,28 +183,6 @@
 
 /* Profile menu item */
 "export_profile" = "Exporteer profiel";
-/* Profile menu item */
-"delete_profile" = "Verwijder profiel";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Dit profiel verwijderen?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Weet je het zeker?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "Deze actie kan niet worden hersteld";
-
-/* Call screen text */
-"call_incoming" = "Inkomend gesprek";
-/* Call screen text */
-"call_ended" = "Gesprek beëindigd";
-/* Call screen text */
-"call_reaching" = "Reaching...";
-
-/* File message text */
-"chat_file_cancelled" = "Geannuleerd";
-/* File message text */
-"chat_waiting" = "Wachten...";
-/* File message text */
-"chat_paused" = "Gepauzeerd";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Verwijder deze chat en gesprek geschiedenis?";
@@ -302,11 +200,6 @@
 "alert_delete" = "Verwijder";
 /* Delete button */
 "alert_cancel" = "Annuleren";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Please enter both username and profile name.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Een profiel met deze naam bestaat al";
 
 /* General error title */
 "error_title" = "Fout";
@@ -383,8 +276,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "Kan het thema niet openen, verkeerd formaat";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "unread chats";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Avatar";
 /* Avatar button hint in settings */
@@ -405,10 +296,6 @@
 "accessibility_show_copy_hint" = "Shows copy menu.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Edits value.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Message";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "Your message";
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "aan het typen...";
 /* Text shown in chat when there are undelivered faux offline messages */
@@ -428,16 +315,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Onbekend";
 
 "microphone_access_denied_message" = "Microfoontoegang is uitgeschakeld. Sta microfoon toe in Instellingen om deze functie te gebruiken.";

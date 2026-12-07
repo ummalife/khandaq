@@ -12,39 +12,13 @@
 */
 
 /* Login screen text */
-"login_or_label" = "pe";
-/* Login screen text */
-"create_account" = "Krouiñ ur gont";
-/* Login screen text */
 "import_profile" = "Enporzhiañ ur Profil";
 /* Password field */
 "password" = "Ger-tremen";
 /* Login button */
-"log_in" = "Kevreañ";
-/* Login screen text */
-"create_profile" = "Krouiñ ur profil";
-/* Login screen text */
-"import_to_khandaq" = "Enporzhiañ en Khandaq";
-/* Login screen text */
-"create_account_username_title" = "Penaos e viot gwelet gant ho tarempredoù ?";
-/* Login screen text */
-"create_account_username_placeholder" = "Anv-Implijer";
-/* Login screen text */
-"create_account_profile_title" = "Penaos pellgomz d'ar profil-mañ ?";
-/* Login screen text */
-"create_account_profile_placeholder" = "Anv ar profil";
-/* Login screen text */
-"create_account_profile_hint" = "da sk. Home, iPhone";
-/* Login screen text */
-"set_password_title" = "Termeniñ ur ger-tremen";
-/* Login screen text */
-"set_password_hint" = "Rekis eo kaout ur ger-tremen evit gwareziñ ho roadennoù. Mirit anezhañ sur - ma vez dianket n'hallo bet bezañ assavet.";
-/* Login button */
 "create_account_next_button" = "War-lerc'h";
 /* Login button */
 "create_account_go_button" = "Mont";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Merkit ho PIN evit dibrennañ";
@@ -56,30 +30,12 @@
 "pin_do_not_match" = "Ne glot ket ar PINoù. Klaskit adarre";
 /* PIN screen error */
 "pin_incorrect" = "PIN fall";
-/* PIN screen error details */
-"pin_failed_attempts" = "Taolioù c'hwitet : %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Re a daolioù c'hwitet. Digevreet oc'h bet.";
 /* PIN screen screen */
 "pin_enabled" = "Gweredekaat ar PIN";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "Gweredekaat Touch ID";
-/* PIN screen screen */
-"pin_description" = "Gant ur c'hod PIN e c'hallit mirout ouzh ar monedoù anaotreet war Khandaq.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Kuit d'ober gant ur c'hod PIN e c'hallit implijout louc'h ho piz.";
-/* PIN screen screen */
-"pin_lock_timeout" = "Termen prennañ";
-/* PIN screen screen */
-"pin_lock_immediately" = "Diouzhtu-dak";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 eilenn";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 vunutenn";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 vunutenn";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 munutenn";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "O kevreañ...";
@@ -148,34 +104,18 @@
 "my_tox_id" = "Ma identelezh Tox";
 /* User public key text */
 "public_key" = "Alc'hwez Foran";
-/* Share Tox ID text */
-"show_qr" = "Diskouez QR";
 /* Profile menu item / screen name */
 "profile_details" = "Munudoù ar profil";
-/* Profile button */
-"logout_button" = "Digevreañ";
 
 /* QR code screen button */
 "qr_close_button" = "Serriñ";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Kaozeadenn ebet";
 /* Chats screen message text */
 "chat_outgoing_file" = "Restr o vont er-maez :";
 /* Chats screen message text */
 "chat_incoming_file" = "Restr o tont e-barzh :";
-/* Chats screen message text */
-"chat_call_finished" = "Pellgomzadenn echuet";
-/* Chats screen message text */
-"chat_unanwered_call" = "Pellgomzadenn chomet direspont";
 /* Chat button */
 "chat_send_button" = "Kas";
-/* Chat notification toast */
-"chat_new_messages" = "↓ Kemennadennoù nevez";
-/* Chat call information */
-"chat_call_message" = "Pellgomz, ";
-/* Chat call information */
-"chat_missed_call_message" = "Pellgomzadenn c'hwitet";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "Muioc'h";
 
@@ -201,8 +141,6 @@
 "settings_about" = "Diwar-benn";
 /* Settings menu / screen name */
 "settings_faq" = "FAG";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Arventennoù araokaet";
 /* About screen menu */
 "settings_khandaq_version" = "Stumm Khandaq";
 /* About screen menu */
@@ -214,19 +152,9 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Pellgargañ ar restroù ent emgefre";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "Pellgargañ ent emgefreek ar restroù o tont e-barzh.";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "Rakwel ar c'hemennadennoù";
-/* Settings screen menu */
-"settings_notifications_description" = "Pa vo an arload en drekleur e resevot c'hoazh kemennadennoù e-pad dek munutenn.";
-/* Settings screen menu */
 "settings_udp_enabled" = "Gweredekaat an UDP";
-/* Settings screen menu */
-"settings_restore_default" = "Assevel an arventennoù dre ziouer";
 /* Settings screen autodownload images option */
 "settings_never" = "Morse";
-/* Settings screen autodownload images option */
-"settings_wifi" = "Wi-fi";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "Oc'h implijout ar Wi-fi";
 /* Settings screen autodownload images option */
@@ -234,14 +162,6 @@
 
 /* Profile settings menu */
 "change_password" = "Cheñch ger-tremen";
-/* Profile settings menu */
-"delete_password" = "Dilemel ar ger-tremen";
-/* Profile settings menu */
-"old_password" = "Ger-tremen kozh";
-/* Change password text */
-"new_password" = "Ger-tremen nevez";
-/* Change password text */
-"repeat_password" = "Adlakaat ar ger-tremen";
 /* Change password button */
 "change_password_done" = "Graet";
 /* Change password error */
@@ -263,28 +183,6 @@
 
 /* Profile menu item */
 "export_profile" = "Ezporzhiañ ar Profil";
-/* Profile menu item */
-"delete_profile" = "Dilemel ar profil";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "dilemel ar profil ?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Ha sur oc'h ?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "N'haller ket dizober an oberiadenn-mañ";
-
-/* Call screen text */
-"call_incoming" = "Pellgomzadenn o tont tre";
-/* Call screen text */
-"call_ended" = "Pellgomzadenn echuet";
-/* Call screen text */
-"call_reaching" = "O c'hortoz...";
-
-/* File message text */
-"chat_file_cancelled" = "Nullet";
-/* File message text */
-"chat_waiting" = "O C'hortoz...";
-/* File message text */
-"chat_paused" = "Ehanet";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Dilemel ar gaozeadenn-mañ hag istor ar c'hemennadennoù ?";
@@ -302,11 +200,6 @@
 "alert_delete" = "Dilemel";
 /* Delete button */
 "alert_cancel" = "Nullañ";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Merkit un anv implijer hag un anv profil.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Bez' ez eus eus ar profil-mañ c'hoazh";
 
 /* General error title */
 "error_title" = "Fazi";
@@ -383,8 +276,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "Dibosupl eo digeriñ an tem, furmad fall";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "Kaozeadennoù anlennet";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Avatar";
 /* Avatar button hint in settings */
@@ -405,10 +296,6 @@
 "accessibility_show_copy_hint" = "Diskouez al lañser eilañ.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Kemmañ an dalvoudegezh.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Kemennadenn";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "Ho kemennadenn";
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "zo o skrivañ...";
 /* Text shown in chat when there are undelivered faux offline messages */
@@ -428,16 +315,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Dianav";
 
 "microphone_access_denied_message" = "An aotre ar c'hroñs-labour zo lazhet. Aotreit ar c'hroñs-labour e Arventennoù evit implijout an arc'hweladenn-mañ.";

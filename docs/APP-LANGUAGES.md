@@ -13,6 +13,9 @@ languages of the iOS, Android and desktop apps, says what "translated" means, an
 | `tools/app-languages/exceptions.json` | reviewed exceptions to the rules, per language, client and key |
 | `tools/app-languages/tm.py` | the translation memory: seed, export, import into the files of every client, check (section 6) |
 | `tools/app-languages/tm/<code>.json` | the translation memory of a language: unique English text to its translation |
+| `tools/app-languages/offered.json` | the languages each client offers, in the order of the set |
+| `tools/app-languages/digits.json` | the digits of every language of the set (section 2.5) |
+| `tools/app-languages/gen_language_lists.py` | writes from those two and the set the lists every client reads (batch 0); `--check` in design/check.sh |
 
 The coordinator's decisions of 07.12.2026 are written in where they apply and listed in section 7. The words MUST and
 SHOULD are used as usual. Where this document and the checker disagree, the checker wins and the

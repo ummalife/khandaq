@@ -1,0 +1,42 @@
+{
+ "comment": "The digits of the apps' words in each language of the set (docs/APP-LANGUAGES.md 2.5, decided by the coordinator 07.12.2026; design/DESIGN.md, Digits): the current CLDR default numbering system of the language, as the ICU of macOS 27 (ICU 78) gives it, except Arabic, which keeps Arabic-Indic. Each client holds it as a fixed zero per language, written by tools/app-languages/gen_language_lists.py; the checker requires a row for every language of the set. A language added to the set takes its CLDR default here. systems: the zero of each numbering system; the other nine digits follow it.",
+ "systems": {
+  "latn": "0",
+  "arab": "\u0660",
+  "arabext": "\u06f0"
+ },
+ "languages": {
+  "ru": "latn",
+  "en": "latn",
+  "ar": "arab",
+  "tr": "latn",
+  "id": "latn",
+  "ms": "latn",
+  "ur": "latn",
+  "fa": "arabext",
+  "hi": "latn",
+  "bn": "latn",
+  "uz": "latn",
+  "kk": "latn",
+  "ky": "latn",
+  "tg": "latn",
+  "az": "latn",
+  "tk": "latn",
+  "uk": "latn",
+  "bs": "latn",
+  "sq": "latn",
+  "fr": "latn",
+  "de": "latn",
+  "es": "latn",
+  "pt": "latn",
+  "it": "latn",
+  "nl": "latn",
+  "sw": "latn",
+  "am": "latn",
+  "so": "latn",
+  "ha": "latn",
+  "ps": "arabext",
+  "zh": "latn",
+  "ja": "latn"
+ }
+}

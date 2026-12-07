@@ -12,6 +12,8 @@ protocol AirLockSettingsControllerDelegate: class {
     func airLockSettingsChangeTimeout(_ controller: AirLockSettingsController)
     /// KHANDAQ (task 18, I5): Face ID or Touch ID turned on over the vault: the current PIN first.
     func airLockSettingsTurnOnBiometrics(_ controller: AirLockSettingsController)
+    /// KHANDAQ (task 18, I7): level 2 of the main space on or off: the current PIN first.
+    func airLockSettings(_ controller: AirLockSettingsController, levelTwo on: Bool)
 }
 
 /**
@@ -30,6 +32,9 @@ final class AirLockSettingsController: AirScrollController {
 
     private let pinSwitch = UISwitch()
     private let biometricSwitch = UISwitch()
+    private let levelTwoSwitch = UISwitch()
+    /// KHANDAQ (task 18, I7): Open the profile only with the PIN, with the vault.
+    private(set) var levelTwoRow: AirSettingRow!
     private(set) var timeoutRow: AirSettingRow!
     private(set) var changePinRow: AirSettingRow!
     private(set) var biometricRow: AirSettingRow?
@@ -74,6 +79,11 @@ final class AirLockSettingsController: AirScrollController {
             biometricRow = row
             rows.append(row)
         }
+        // KHANDAQ (task 18, I7; DESIGN-spaces.md 5.6): level 2, by the person's choice.
+        levelTwoRow = makeToggleRow(title: String(localized: "air_lock_level2_row"),
+                                    detail: String(localized: "air_lock_level2_note"), toggle: levelTwoSwitch,
+                                    identifier: "air.security.level2", action: #selector(levelTwoChanged))
+        rows.append(levelTwoRow)
         let section = addSection(String(localized: "air_security_pin_section"), rows: rows,
                                  note: String(localized: "air_security_pin_note"))
         // What the lock keeps out of the app switcher (9.7).
@@ -116,6 +126,46 @@ final class AirLockSettingsController: AirScrollController {
         // setting of the builds before.
         let biometricOn = LockSession.vaultOn ? makeSession(objects).hasBiometric : settings.useTouchID
         biometricSwitch.setOn(isPinEnabled && biometricOn, animated: biometricSwitch.window != nil)
+        // Level 2 comes with the vault (14), for the profile open now.
+        levelTwoRow.isHidden = !(LockSession.vaultOn && isPinEnabled && profilePath != nil)
+        levelTwoSwitch.setOn(isLevelTwo, animated: levelTwoSwitch.window != nil)
+    }
+
+    /// The folder of the profile open now.
+    var profilePath: String? {
+        return UserDefaultsManager().lastActiveProfile.map { ProfileManager().pathForProfileWithName($0) }
+    }
+
+    /// The profile open now is at level 2: its marker, and key.bin beside the vault.
+    var isLevelTwo: Bool {
+        guard let path = profilePath else {
+            return false
+        }
+        return makeSession(objects).levelTwo && LockLevelTwo.isOn(profilePath: path)
+    }
+
+    @objc private func levelTwoChanged() {
+        guard LockSession.vaultOn else {
+            return
+        }
+        if levelTwoSwitch.isOn {
+            // What a forgotten PIN costs, said first (5.6).
+            let sheet = AirConfirm.sheet(title: String(localized: "air_lock_level2_question"),
+                                         message: String(localized: "air_lock_level2_warning"),
+                                         verb: String(localized: "air_lock_level2_verb"), style: .default,
+                                         source: levelTwoRow) { [weak self] in
+                guard let self = self else {
+                    return
+                }
+                self.delegate?.airLockSettings(self, levelTwo: true)
+            }
+            present(sheet, animated: true) { [weak self] in
+                self?.refresh()
+            }
+            return
+        }
+        delegate?.airLockSettings(self, levelTwo: false)
+        refresh()
     }
 
     @objc private func profileSettingsDidChange() {
@@ -149,6 +199,21 @@ final class AirLockSettingsController: AirScrollController {
             // The switch shows on while the PIN is set on its sheet; the settings notification puts it back when the
             // sheet is closed without one.
             delegate?.airLockSettingsSetPin(self)
+            return
+        }
+        if isLevelTwo {
+            // KHANDAQ (task 18, I7): the lock holds the only way into the profile; level 2 goes first.
+            pinSwitch.setOn(true, animated: true)
+            let sheet = AirConfirm.sheet(title: String(localized: "air_lock_level2_first_question"),
+                                         message: String(localized: "air_lock_level2_first_note"),
+                                         verb: String(localized: "air_lock_level2_off_verb"), style: .default,
+                                         source: pinSwitch) { [weak self] in
+                guard let self = self else {
+                    return
+                }
+                self.delegate?.airLockSettings(self, levelTwo: false)
+            }
+            present(sheet, animated: true, completion: nil)
             return
         }
         // KHANDAQ (task 18, I3): the lock taken away with it: the vault and its key (with the vault on), the wrong tries.
@@ -239,6 +304,8 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
     private var changing: LockVault.Slot?
     /// KHANDAQ (task 18, I5): the current PIN is asked to turn on Face ID or Touch ID, not to change the PIN.
     private var bindingBiometrics = false
+    /// KHANDAQ (task 18, I7): the current PIN is asked to move level 2 on (true) or off (false).
+    private var movingLevel: Bool?
 
     init(theme: Theme, objects: OCTSubmanagerObjects?, navigationController: UINavigationController) {
         self.theme = theme
@@ -257,6 +324,7 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         changing = nil
         bindingBiometrics = false
+        movingLevel = nil
         NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
     }
 
@@ -293,6 +361,7 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
         return { [weak self] in
             self?.changing = nil
             self?.bindingBiometrics = false
+            self?.movingLevel = nil
             self?.navigationController?.dismiss(animated: true) {
                 NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
             }
@@ -304,6 +373,7 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
     func airLockSettingsSetPin(_ controller: AirLockSettingsController) {
         changing = nil
         bindingBiometrics = false
+        movingLevel = nil
         // KHANDAQ (task 18, I3; DESIGN-spaces.md 7.2): a new lock is 6 digits with the vault on; without it, the PIN
         // record of 4 digits as before.
         presentSheet(makeNewPinController(format: newLockFormat))
@@ -317,6 +387,7 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         }
         changing = nil
         bindingBiometrics = false
+        movingLevel = nil
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -337,6 +408,23 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
         current.descriptionText = String(localized: "air_lock_biometric_turn_on")
+        current.delegate = self
+        current.closeHandler = makePinSheetCloseHandler()
+        presentSheet(current)
+    }
+
+    /// KHANDAQ (task 18, I7; DESIGN-spaces.md 5.6): level 2 on or off, after the current PIN.
+    func airLockSettings(_ controller: AirLockSettingsController, levelTwo on: Bool) {
+        guard LockSession.vaultOn, let format = lockSession().format else {
+            return
+        }
+        changing = nil
+        bindingBiometrics = false
+        movingLevel = on
+        let current = EnterPinController(theme: theme, state: .unlock, format: format)
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+                                                                               : "air_lock_current_pin")
+        current.descriptionText = String(localized: on ? "air_lock_level2_question" : "air_lock_level2_first_question")
         current.delegate = self
         current.closeHandler = makePinSheetCloseHandler()
         presentSheet(current)
@@ -394,16 +482,20 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             let result = session.attempt(entered)
             let early = lastKey + 0.6 - ProcessInfo.processInfo.systemUptime
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
-                self?.currentAnswered(result, controller: controller)
+                self?.currentAnswered(result, typed: entered, controller: controller)
             }
         }
     }
 
-    private func currentAnswered(_ result: LockSession.Result, controller: EnterPinController) {
+    private func currentAnswered(_ result: LockSession.Result, typed: String, controller: EnterPinController) {
         guard let navigation = controller.navigationController else {
             return
         }
         controller.inputEnabled = true
+        if result.right, let opened = result.opened, let on = movingLevel {
+            moveLevel(on, main: opened, typed: typed, controller: controller)
+            return
+        }
         if result.right, let opened = result.opened, bindingBiometrics {
             bindingBiometrics = false
             bindBiometrics(opened)
@@ -513,6 +605,63 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                     objects.saveProfileSettings(settings)
                 }
                 self.finish(changed: main != nil)
+            }
+        }
+    }
+
+    /**
+     KHANDAQ (task 18, I7): the moves keep a copy somewhere at every step. To level 2: key.bin read back, the main slot
+     sealed at level 2, then the device copies go. Back: the device copies written and read back, then key.bin goes and
+     the slot is sealed at level 1; one that does not read back keeps key.bin.
+     */
+    private func moveLevel(_ on: Bool, main: LockVault.Slot, typed: String, controller: EnterPinController) {
+        movingLevel = nil
+        guard let name = UserDefaultsManager().lastActiveProfile else {
+            return
+        }
+        let path = ProfileManager().pathForProfileWithName(name)
+        let session = lockSession()
+        controller.inputEnabled = false
+        let secret = on ? LockLevelTwo.currentSecret(profilePath: path) : nil
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let done: Bool
+            var opened: Data?
+            if on {
+                done = secret.map { session.writeProfileSecret(main, secret: $0) } == true
+                    && session.setLevel(main, typed: typed, level: 2)
+            } else {
+                opened = session.profileSecret(main)
+                done = opened != nil
+            }
+            DispatchQueue.main.async {
+                guard let self = self else {
+                    return
+                }
+                controller.inputEnabled = true
+                guard done else {
+                    if on {
+                        session.removeProfileSecret()
+                    }
+                    controller.refuse(String(localized: "air_lock_not_written"))
+                    return
+                }
+                if on {
+                    // The secret stays in memory while the profile is open; every device copy goes.
+                    if let secret = secret {
+                        LockLevelTwo.hold(secret)
+                    }
+                    _ = LockLevelTwo.removeDeviceCopies(profilePath: path)
+                } else if let opened = opened {
+                    guard LockLevelTwo.restoreDeviceCopies(opened, profilePath: path) else {
+                        controller.refuse(String(localized: "air_lock_not_written"))
+                        return
+                    }
+                    session.removeProfileSecret()
+                    PinAuthorizationCoordinator.work.async {
+                        _ = session.setLevel(main, typed: typed, level: 1)
+                    }
+                }
+                self.finish(changed: false)
             }
         }
     }

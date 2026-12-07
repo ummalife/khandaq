@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Tant que le verrouillage est activé, le sélecteur d’apps affiche Khandaq masqué, y compris pendant un appel.";
 
+"air_lock_level2_row" = "Ouvrir le profil uniquement avec le code PIN";
+
+"air_lock_level2_note" = "Après un redémarrage, Khandaq reste hors ligne jusqu’à ce que vous saisissiez le code PIN. Une copie des données de ce téléphone ne peut pas ouvrir le profil sans le code PIN.";
+
+"air_lock_level2_question" = "Ouvrir le profil uniquement avec le code PIN ?";
+
+"air_lock_level2_warning" = "Si vous oubliez le code PIN, le profil ne s’ouvre qu’avec sa clé de récupération, ou avec son mot de passe s’il en a un. Sans eux, il est perdu.";
+
+"air_lock_level2_verb" = "Activer";
+
+"air_lock_open_failed" = "Impossible d’ouvrir le profil. Réessayez.";
+
+"air_level2_no_password_change" = "Tant que le profil ne s’ouvre qu’avec le code PIN, son mot de passe ne peut pas être modifié. Désactivez d’abord cette option dans Paramètres, Confidentialité, Verrouillage de l’application.";
+
+"air_lock_level2_first_question" = "Ouvrir d’abord le profil sans le code PIN ?";
+
+"air_lock_level2_first_note" = "Le profil ne s’ouvre qu’avec le code PIN, le verrouillage reste donc activé tant que cette option n’est pas désactivée. Vous pourrez ensuite désactiver le verrouillage.";
+
+"air_lock_level2_off_verb" = "Désactiver";
+
 "air_security_lock_note" = "Compté à partir du moment où vous quittez Khandaq.";
 
 "air_security_face_id" = "Déverrouiller avec Face ID";

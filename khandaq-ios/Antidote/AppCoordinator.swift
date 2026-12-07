@@ -347,9 +347,15 @@ extension AppCoordinator: RunningCoordinatorDelegate {
         let profileManager = ProfileManager()
 
         let name = userDefaults.lastActiveProfile!
+        // KHANDAQ (task 18, I7): a profile at level 2 takes its key.bin and its secret in memory with it.
+        let atLevelTwo = LockLevelTwo.isOn(profilePath: profileManager.pathForProfileWithName(name))
 
         do {
             try profileManager.deleteProfileWithName(name)
+            if atLevelTwo {
+                LockSession.app(oldPin: LockNoOldPin()).removeProfileSecret()
+            }
+            LockLevelTwo.drop()
 
             // KHANDAQ (0.2.64): the push previews go with the profile (LoginCoordinator.deleteProfile).
             OCTPushPreview.resetAll()
@@ -372,7 +378,14 @@ extension AppCoordinator: RunningCoordinatorDelegate {
 extension AppCoordinator: LoginCoordinatorDelegate {
     func loginCoordinatorDidLogin(_ coordinator: LoginCoordinator, manager: OCTManager, password: String, options: CoordinatorOptions?) {
         let keychainManager = KeychainManager()
-        keychainManager.toxPasswordForActiveAccount = password
+        // KHANDAQ (task 18, I7; DESIGN-spaces.md 5.1): a profile at level 2 keeps no copy that opens it without the PIN;
+        // the password typed is held in memory while it is open.
+        if let name = UserDefaultsManager().lastActiveProfile,
+           LockLevelTwo.isOn(profilePath: ProfileManager().pathForProfileWithName(name)) {
+            LockLevelTwo.hold(Data(password.utf8))
+        } else {
+            keychainManager.toxPasswordForActiveAccount = password
+        }
         // KHANDAQ (audit #11): the profile password is strictly stronger than the 4-digit pin, so a
         // successful password login is proof the owner is here, so drop any running pin lockout, else the
         // owner can be refused for up to an hour with no way out.
@@ -488,6 +501,27 @@ private extension AppCoordinator {
                                                                     options: options,
                                                                     skipAuthorizationChallenge: skipAuthorizationChallenge)
             onToxOptionsRestartComplete?(true)
+            return
+        }
+
+        // KHANDAQ (task 18, I7; DESIGN-spaces.md 5.6): at level 2 the PIN opens the profile's secret before anything
+        // opens the profile; then the start goes on with the secret held in memory.
+        if LockLevelTwo.startWaitsForPin(session: LockSession.app(oldPin: LockNoOldPin())) {
+            ThemeAppearance.closeProfile()
+            takeThemeInForce()
+            let start = LevelTwoStartCoordinator(window: window, session: LockSession.app(oldPin: LockNoOldPin())) {
+                [weak self] url in
+                guard let self = self else {
+                    return
+                }
+                if let url = url {
+                    self.pendingInboxURL = url
+                }
+                self.recreateActiveCoordinator(options: options, skipAuthorizationChallenge: true,
+                                               onToxOptionsRestartComplete: onToxOptionsRestartComplete)
+            }
+            start.startWithOptions(options)
+            activeCoordinator = start
             return
         }
 

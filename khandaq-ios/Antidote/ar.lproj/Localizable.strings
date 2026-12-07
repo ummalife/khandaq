@@ -1577,6 +1577,16 @@
 "air_security_lock_timeout" = "مهلة القفل";
 "air_lock_now" = "قفل الآن";
 "air_lock_switcher_note" = "عندما يكون القفل مفعّلًا، يظهر Khandaq مغطّى في مبدّل التطبيقات، وأثناء المكالمات أيضًا.";
+"air_lock_level2_row" = "فتح الملف الشخصي برمز PIN فقط";
+"air_lock_level2_note" = "بعد إعادة التشغيل يبقى Khandaq غير متصل حتى تُدخل رمز PIN. لا تستطيع نسخة من بيانات هذا الهاتف فتح الملف الشخصي دون رمز PIN.";
+"air_lock_level2_question" = "فتح الملف الشخصي برمز PIN فقط؟";
+"air_lock_level2_warning" = "إذا نسيت رمز PIN فلن يُفتح الملف الشخصي إلا بمفتاح الاسترداد، أو بكلمة مروره إن كانت له. ومن دونهما يضيع.";
+"air_lock_level2_verb" = "تفعيل";
+"air_lock_open_failed" = "لم يُفتح الملف الشخصي. حاول مرة أخرى.";
+"air_level2_no_password_change" = "ما دام الملف الشخصي يُفتح برمز PIN فقط، لا يمكن تغيير كلمة مروره. أوقف ذلك أولًا من الإعدادات، الخصوصية، القفل.";
+"air_lock_level2_first_question" = "فتح الملف الشخصي دون رمز PIN أولًا؟";
+"air_lock_level2_first_note" = "يُفتح الملف الشخصي برمز PIN فقط، لذا يبقى القفل حتى يُوقَف ذلك. بعدها يمكنك إيقاف القفل.";
+"air_lock_level2_off_verb" = "إيقاف";
 "air_security_lock_note" = "يبدأ العدّ من لحظة مغادرتك Khandaq.";
 "air_security_face_id" = "الفتح عبر Face ID";
 "air_security_touch_id" = "الفتح عبر Touch ID";

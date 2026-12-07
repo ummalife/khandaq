@@ -259,7 +259,7 @@ final class LockSession {
                                                             salt: primitives.random(LockVault.saltSize),
                                                             binding: binder.binding, format: format))
         let sk = primitives.random(LockVault.keySize)
-        guard let slot = sealMain(header: header, input: input, binder: binder, sk: sk),
+        guard let slot = sealMain(header: header, input: input, binder: binder, sk: sk, level: 1),
               write(LockVault.buildVault(primitives, header: header, slots: [slot, nil, nil, nil])) else {
             return nil
         }
@@ -292,7 +292,9 @@ final class LockSession {
             return false
         }
         let head = Data(vault.prefix(LockVault.headerSize))
-        guard let slot = sealMain(header: head, input: input, binder: binding.binder, sk: main.sk) else {
+        // KHANDAQ (task 18, I7): the level sealed in the slot stays what it was.
+        guard let slot = sealMain(header: head, input: input, binder: binding.binder, sk: main.sk,
+                                  level: main.level == 2 ? 2 : 1) else {
             return false
         }
         // The main slot sealed again; the other slots drawn anew, so the file changes the same way whatever it holds.
@@ -306,12 +308,79 @@ final class LockSession {
     func remove() {
         if vaultOn {
             try? FileManager.default.removeItem(at: vaultURL)
+            // KHANDAQ (task 18, I7): key.bin goes with the lock; the caller writes the device copies first (5.6).
+            try? FileManager.default.removeItem(at: keyURL)
             binding.deleteKey()
         }
         // KHANDAQ (task 18, I5): the biometric copy goes with the lock (13.3).
         biometric?.delete()
         state.delete()
         oldPin.clear()
+    }
+
+    // MARK: - Level 2 (task 18, I7; DESIGN-spaces.md 5.1, 5.6)
+
+    /**
+     key.bin of the main space, beside the vault until the spaces have folders of their own (I8): the profile secret
+     (the password of the profile, or its key from this device) under the space's SK. It exists only at level 2, so it
+     is also what says, before any PIN, that the main space is at level 2: the level in the slot can be read only with
+     the PIN. Its file protection is Complete, as the vault's.
+     */
+    var keyURL: URL {
+        return vaultURL.deletingLastPathComponent().appendingPathComponent("key.bin")
+    }
+
+    /// The main space is at level 2: the vault in use and key.bin there. Counted by the file, as the vault is.
+    var levelTwo: Bool {
+        return vaultOn && FileManager.default.fileExists(atPath: keyURL.path)
+    }
+
+    /// The profile secret of the main space, from key.bin; nil when there is none or it does not open.
+    func profileSecret(_ main: LockVault.Slot) -> Data? {
+        guard vaultOn, main.index == 0, let sealed = try? Data(contentsOf: keyURL) else {
+            return nil
+        }
+        return LockVault.openProfileSecret(primitives, sk: main.sk, spaceId: main.spaceId, data: sealed)
+    }
+
+    /// key.bin written for the open main space: the profile secret under its SK, read back; false when it could not be.
+    func writeProfileSecret(_ main: LockVault.Slot, secret: Data) -> Bool {
+        guard vaultOn, main.index == 0, !secret.isEmpty,
+              let sealed = LockVault.sealProfileSecret(primitives, sk: main.sk, spaceId: main.spaceId,
+                                                       nonce: primitives.random(LockVault.nonceSize),
+                                                       secret: secret),
+              write(sealed, to: keyURL) else {
+            return false
+        }
+        return profileSecret(main) == secret
+    }
+
+    /// key.bin taken away: back at level 1, once a device copy of the secret was written again.
+    func removeProfileSecret() {
+        try? FileManager.default.removeItem(at: keyURL)
+    }
+
+    /**
+     The main slot sealed again with `level`, under the same PIN, typed: checked first to open the same space, so a level
+     never moves with a PIN that is not the one in force. False when it does not open it, or the binding or the file
+     refuses.
+     */
+    func setLevel(_ main: LockVault.Slot, typed: String, level: UInt8) -> Bool {
+        guard let vault = vault(), let header = LockVault.readHeader(vault), main.index == 0,
+              main.kind == LockVault.kindMain, level == 1 || level == 2 else {
+            return false
+        }
+        let opening = open(vault, typed: typed)
+        guard let check = opening.slot, check.index == 0, check.sk == main.sk,
+              let input = LockVault.normalizeInput(typed, format: header.format) else {
+            return false
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        guard let slot = sealMain(header: head, input: input, binder: binding.binder, sk: main.sk, level: level) else {
+            return false
+        }
+        // The vault holds the main slot alone until the second space (I9) and the recovery keys (I11), as in changePin.
+        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, nil, nil]))
     }
 
     // MARK: - Private
@@ -335,7 +404,7 @@ final class LockSession {
         return (LockVault.unlockWithY(primitives, vault: vault, y: y), false)
     }
 
-    private func sealMain(header: Data, input: Data, binder: LockVaultBinder, sk: Data) -> Data? {
+    private func sealMain(header: Data, input: Data, binder: LockVaultBinder, sk: Data, level: UInt8) -> Data? {
         var full = header
         full.append(Data(count: LockVault.vaultSize - header.count))
         guard let read = LockVault.readHeader(full),
@@ -345,19 +414,23 @@ final class LockSession {
             return nil
         }
         let key = LockVault.unlockKey(y, index: 0)
-        let plain = LockVault.slotPlain(kind: LockVault.kindMain, level: 1, spaceId: Data(count: LockVault.spaceIdSize),
-                                        sk: sk)
+        let plain = LockVault.slotPlain(kind: LockVault.kindMain, level: level,
+                                        spaceId: Data(count: LockVault.spaceIdSize), sk: sk)
         return LockVault.sealSlot(primitives, header: header, kind: LockVault.unlock, index: 0, key: key,
                                   nonce: primitives.random(LockVault.nonceSize), plain: plain)
     }
 
     /// Written beside and moved over, with the file protection Complete: the old vault or the new one, never half.
     private func write(_ bytes: Data) -> Bool {
+        return write(bytes, to: vaultURL)
+    }
+
+    private func write(_ bytes: Data, to url: URL) -> Bool {
         do {
-            try FileManager.default.createDirectory(at: vaultURL.deletingLastPathComponent(),
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true,
                                                     attributes: [.protectionKey: FileProtectionType.complete])
-            try bytes.write(to: vaultURL, options: [.atomic, .completeFileProtection])
+            try bytes.write(to: url, options: [.atomic, .completeFileProtection])
             return true
         } catch {
             return false

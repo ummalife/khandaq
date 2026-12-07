@@ -1577,6 +1577,16 @@
 "air_security_lock_timeout" = "自动锁定时间";
 "air_lock_now" = "立即锁定";
 "air_lock_switcher_note" = "开启锁定后，应用切换器中的 Khandaq 会被遮住，通话时也一样。";
+"air_lock_level2_row" = "仅凭 PIN 码打开档案";
+"air_lock_level2_note" = "重启后，在您输入 PIN 码之前 Khandaq 保持离线。没有 PIN 码，此手机数据的副本无法打开档案。";
+"air_lock_level2_question" = "仅凭 PIN 码打开档案？";
+"air_lock_level2_warning" = "如果忘记 PIN 码，档案只能用恢复密钥打开，或用其密码打开（如果设置了密码）。两者都没有，档案将无法找回。";
+"air_lock_level2_verb" = "开启";
+"air_lock_open_failed" = "档案未能打开，请重试。";
+"air_level2_no_password_change" = "档案仅凭 PIN 码打开时，无法更改其密码。请先在“设置”“隐私”“锁定”中关闭此项。";
+"air_lock_level2_first_question" = "先改为无需 PIN 码打开档案？";
+"air_lock_level2_first_note" = "档案仅凭 PIN 码打开，因此在关闭此项之前锁定会保持开启。之后即可关闭锁定。";
+"air_lock_level2_off_verb" = "关闭";
 "air_security_lock_note" = "从离开 Khandaq 时开始计时。";
 "air_security_face_id" = "使用面容 ID 解锁";
 "air_security_touch_id" = "使用触控 ID 解锁";

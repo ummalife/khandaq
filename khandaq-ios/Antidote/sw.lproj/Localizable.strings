@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Kufuli ikiwa imewashwa, kibadilishaji cha programu huonyesha Khandaq ikiwa imefunikwa, hata wakati wa simu.";
 
+"air_lock_level2_row" = "Fungua wasifu kwa PIN pekee";
+
+"air_lock_level2_note" = "Baada ya kuanzisha upya, Khandaq hubaki nje ya mtandao hadi uweke PIN. Nakala ya data ya simu hii haiwezi kufungua wasifu bila PIN.";
+
+"air_lock_level2_question" = "Ufungue wasifu kwa PIN pekee?";
+
+"air_lock_level2_warning" = "Ukisahau PIN, wasifu hufunguka kwa ufunguo wa kurejesha pekee, au kwa nenosiri lake ikiwa una nenosiri. Bila hivyo, wasifu unapotea.";
+
+"air_lock_level2_verb" = "Washa";
+
+"air_lock_open_failed" = "Imeshindwa kufungua wasifu. Jaribu tena.";
+
+"air_level2_no_password_change" = "Wasifu ukiwa unafunguka kwa PIN pekee, nenosiri lake haliwezi kubadilishwa. Kwanza zima hilo kwenye “Mipangilio, Faragha, Kufuli ya programu”.";
+
+"air_lock_level2_first_question" = "Ufungue wasifu bila PIN kwanza?";
+
+"air_lock_level2_first_note" = "Wasifu unafunguka kwa PIN pekee, kwa hiyo kufuli hubaki imewashwa hadi hilo lizimwe. Kisha unaweza kuzima kufuli.";
+
+"air_lock_level2_off_verb" = "Zima";
+
 "air_security_lock_note" = "Huhesabiwa kuanzia unapotoka kwenye Khandaq.";
 
 "air_security_face_id" = "Fungua kwa Face ID";

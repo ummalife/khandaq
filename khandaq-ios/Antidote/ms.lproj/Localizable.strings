@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Semasa kunci aplikasi dihidupkan, penukar apl memaparkan Khandaq bertutup, termasuk semasa panggilan.";
 
+"air_lock_level2_row" = "Buka profil hanya dengan PIN";
+
+"air_lock_level2_note" = "Selepas dimulakan semula, Khandaq kekal luar talian sehingga anda memasukkan PIN. Salinan data telefon ini tidak dapat membuka profil tanpa PIN.";
+
+"air_lock_level2_question" = "Buka profil hanya dengan PIN?";
+
+"air_lock_level2_warning" = "Jika anda terlupa PIN, profil hanya boleh dibuka dengan kunci pemulihan, atau dengan kata laluannya jika ada. Tanpa kedua-duanya, profil akan hilang.";
+
+"air_lock_level2_verb" = "Hidupkan";
+
+"air_lock_open_failed" = "Profil tidak dapat dibuka. Cuba lagi.";
+
+"air_level2_no_password_change" = "Selagi profil dibuka hanya dengan PIN, kata laluannya tidak boleh ditukar. Matikan tetapan itu dahulu dalam Tetapan, Privasi, Kunci aplikasi.";
+
+"air_lock_level2_first_question" = "Buka profil tanpa PIN dahulu?";
+
+"air_lock_level2_first_note" = "Profil dibuka hanya dengan PIN, jadi kunci aplikasi kekal hidup sehingga tetapan itu dimatikan. Selepas itu anda boleh mematikan kunci aplikasi.";
+
+"air_lock_level2_off_verb" = "Matikan";
+
 "air_security_lock_note" = "Dikira dari saat anda meninggalkan Khandaq.";
 
 "air_security_face_id" = "Buka kunci dengan Face ID";

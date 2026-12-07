@@ -73,6 +73,16 @@ final class ProfileDetailsController: AirScrollController {
         passwordRow.titleLabel.text = title
         passwordRow.setValue(nil)
         passwordNote.text = String(localized: hasDeviceKey ? "air_security_device_key_note" : "air_security_password_note")
+        // KHANDAQ (task 18, I7; DESIGN-spaces.md 5.6): at level 2 the password is not changed, until its change can seal
+        // key.bin again; the row says where level 2 is turned off.
+        let atLevelTwo = ProfileDeviceKey.activeProfilePath.map {
+            LockLevelTwo.isOn(profilePath: $0) && LockSession.app(oldPin: LockNoOldPin()).levelTwo
+        } ?? false
+        passwordRow.isEnabled = !atLevelTwo
+        passwordRow.alpha = atLevelTwo ? 0.5 : 1
+        if atLevelTwo {
+            passwordNote.text = String(localized: "air_level2_no_password_change")
+        }
     }
 
     @objc private func profileSettingsDidChange() {

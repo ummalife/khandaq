@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "ロックがオンのあいだは、AppスイッチャーでKhandaqが隠れて表示されます。通話中も同じです。";
 
+"air_lock_level2_row" = "PINでのみプロファイルを開く";
+
+"air_lock_level2_note" = "再起動後は、PINを入力するまでKhandaqはオフラインのままです。このスマートフォンのデータのコピーでは、PINなしでプロファイルを開けません。";
+
+"air_lock_level2_question" = "PINでのみプロファイルを開きますか？";
+
+"air_lock_level2_warning" = "PINを忘れると、プロファイルは復旧キーか、パスワードがある場合はそのパスワードでのみ開けます。どちらもない場合、プロファイルは失われます。";
+
+"air_lock_level2_verb" = "オンにする";
+
+"air_lock_open_failed" = "プロファイルを開けませんでした。もう一度お試しください。";
+
+"air_level2_no_password_change" = "PINでのみプロファイルを開く設定の間は、パスワードを変更できません。先に「設定」の「プライバシー」の「アプリのロック」でこれをオフにしてください。";
+
+"air_lock_level2_first_question" = "先にPINなしでプロファイルを開くようにしますか？";
+
+"air_lock_level2_first_note" = "プロファイルはPINでのみ開くため、この設定をオフにするまでロックはオンのままです。その後、ロックをオフにできます。";
+
+"air_lock_level2_off_verb" = "オフにする";
+
 "air_security_lock_note" = "Khandaqを離れた時点から数えます。";
 
 "air_security_face_id" = "Face IDでロックを解除";

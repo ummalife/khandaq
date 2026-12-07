@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Mientras el bloqueo está activado, el selector de apps muestra Khandaq cubierto, también durante las llamadas.";
 
+"air_lock_level2_row" = "Abrir el perfil solo con el PIN";
+
+"air_lock_level2_note" = "Tras un reinicio, Khandaq sigue sin conexión hasta que escribas el PIN. Una copia de los datos de este teléfono no puede abrir el perfil sin el PIN.";
+
+"air_lock_level2_question" = "¿Abrir el perfil solo con el PIN?";
+
+"air_lock_level2_warning" = "Si olvidas el PIN, el perfil solo se abre con su clave de recuperación o con su contraseña, si tiene una. Sin ellas, se pierde.";
+
+"air_lock_level2_verb" = "Activar";
+
+"air_lock_open_failed" = "No se ha podido abrir el perfil. Inténtalo de nuevo.";
+
+"air_level2_no_password_change" = "Mientras el perfil solo se abre con el PIN, su contraseña no se puede cambiar. Desactiva eso primero en Ajustes, Privacidad, Bloqueo de la app.";
+
+"air_lock_level2_first_question" = "¿Abrir primero el perfil sin el PIN?";
+
+"air_lock_level2_first_note" = "El perfil solo se abre con el PIN, así que el bloqueo sigue activado hasta que eso se desactive. Después podrás desactivar el bloqueo.";
+
+"air_lock_level2_off_verb" = "Desactivar";
+
 "air_security_lock_note" = "Se cuenta desde el momento en que sales de Khandaq.";
 
 "air_security_face_id" = "Desbloquear con Face ID";

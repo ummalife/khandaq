@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Kilit etkinken uygulama değiştiricide Khandaq örtülü görünür, aramalar sırasında da.";
 
+"air_lock_level2_row" = "Profili yalnızca PIN ile aç";
+
+"air_lock_level2_note" = "Yeniden başlatmadan sonra Khandaq, siz PIN’i girene kadar çevrimdışı kalır. Bu telefonun verilerinin bir kopyası profili PIN olmadan açamaz.";
+
+"air_lock_level2_question" = "Profil yalnızca PIN ile açılsın mı?";
+
+"air_lock_level2_warning" = "PIN’i unutursanız profil yalnızca kurtarma anahtarıyla ya da, varsa, parolasıyla açılır. Bunlar olmadan profil kaybolur.";
+
+"air_lock_level2_verb" = "Etkinleştir";
+
+"air_lock_open_failed" = "Profil açılamadı. Yeniden deneyin.";
+
+"air_level2_no_password_change" = "Profil yalnızca PIN ile açılırken parolası değiştirilemez. Önce bunu “Ayarlar”, “Gizlilik”, “Uygulama kilidi” bölümünden kapatın.";
+
+"air_lock_level2_first_question" = "Önce profil PIN olmadan açılsın mı?";
+
+"air_lock_level2_first_note" = "Profil yalnızca PIN ile açıldığından bu ayar kapatılana kadar kilit etkin kalır. Ardından kilidi kapatabilirsiniz.";
+
+"air_lock_level2_off_verb" = "Kapat";
+
 "air_security_lock_note" = "Khandaq’tan çıktığınız andan itibaren sayılır.";
 
 "air_security_face_id" = "Face ID ile kilidi aç";

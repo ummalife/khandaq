@@ -212,7 +212,7 @@ The binding therefore takes `X` as its input, so each guess costs one operation 
 |---|---|
 | Android | `HMAC-SHA256` with the Keystore key over `X`. |
 | iOS, macOS (signed) | `s` = `HKDF(X, info "khandaq lock p256 v1")` read as a P-256 scalar (reduced mod n; zero is replaced by 1); `P = s·G`; `Z = ECDH(SE key, P)` in the Secure Enclave; `Y = HKDF(X ‖ Z, info "khandaq lock bind v1")`. |
-| Windows | `HMAC-SHA256(pepper, X)`, pepper from DPAPI. Not per guess: it stops a vault copied to another computer or account, not code running as the person. A TPM key through NCrypt's Platform Crypto Provider would be per guess with the TPM's own anti-hammering; to be checked in phase S1 (assumption). |
+| Windows | `HMAC-SHA256(pepper, X)`, pepper from DPAPI. Not per guess: it stops a vault copied to another computer or account, not code running as the person. A TPM key through NCrypt's Platform Crypto Provider would be per guess with the TPM's own anti-hammering (assumption); D5 had no Windows computer with a TPM to try it on, so the pepper stays (O3). |
 | macOS (not signed), Linux | `Y = X`. The KDF alone protects a copied vault. |
 
 What this buys, stated plainly: with binding, an attacker who copies the files cannot test PINs anywhere but on the
@@ -432,7 +432,7 @@ counter, the same settings in the main space either way (13). Beyond the lock sc
   | Android 8.0, 8.1 | None: the PIN only (F7) |
   | iOS | Face ID or Touch ID through `LocalAuthentication` and a Keychain item whose `SecAccessControl` has `.biometryCurrentSet` |
   | macOS | Touch ID the same way, once the app is Developer ID signed (O2) |
-  | Windows | Windows Hello (`KeyCredentialManager` or NCrypt's Passport provider), if the MinGW build reaches it (O3) |
+  | Windows | Windows Hello through NCrypt's Passport provider, once `tools/spaces/hello-probe` passes on a PC with Windows Hello; the PIN only until then (O3) |
   | Linux | None: `fprintd` releases no key (below) |
 - **The target.** Biometrics open one space, the target. By default it is the main space, when the person turns
   biometrics on there. The second space's settings have "Unlock this space with biometrics"; turning it on moves the
@@ -449,8 +449,9 @@ counter, the same settings in the main space either way (13). Beyond the lock sc
 - A new enrolment invalidates the key: the target's PIN is asked, then biometrics can be turned on again.
 - **Where they are not offered.** Android 8.0 and 8.1 (API 26, 27): the platform has no `BiometricPrompt` and we add no
   library (F7), so the PIN only, written in PARITY SEC-03. macOS: only once the app is Developer ID signed with a
-  Keychain access group (`DESKTOP-SIGNING.md` §3), which waits for the owner. Windows: Windows Hello only if the MinGW
-  cross build can reach it (checked in S1, D5); if not, the PIN only, written in PARITY. Linux: `fprintd` answers yes
+  Keychain access group (`DESKTOP-SIGNING.md` §3), which waits for the owner. Windows: the PIN only for now, written in PARITY: the MinGW
+  cross build reaches Windows Hello's key provider, and no PC with Windows Hello was at hand to make and use a key with
+  it (D5, O3). Linux: `fprintd` answers yes
   or no over D-Bus and releases no key, which is the boolean this section rules out, so not offered.
 - A successful biometric unlock counts as a right PIN for section 6.
 
@@ -930,7 +931,7 @@ Still open:
 |---|---|---|---|
 | O1 | libsodium 1.0.18 on iOS | The owner's yes | I1 to I11 |
 | O2 | Developer ID signing of the macOS app | The owner (`DESKTOP-SIGNING.md`) | Touch ID and the Secure Enclave binding on macOS; binding 0 there until then |
-| O3 | Windows Hello and a TPM key from the MinGW build | The check in D5 | Windows biometrics (else the PIN only, in PARITY) and a per-guess binding on Windows (else the DPAPI pepper) |
+| O3 | Windows Hello and a TPM key from the MinGW build | Checked in D5 (7 December 2026) as far as the computers at hand allow. MinGW-w64 has NCrypt and not WinRT's `KeyCredentialManager`, so the way is NCrypt's Microsoft Passport Key Storage Provider. `tools/spaces/hello-probe`, built with the Windows builder image's MinGW, opens that provider on the Windows node (Windows Server 2022, no TPM, Windows Hello not set up) and can make no key there (`NTE_BAD_KEYSET`). Left: the probe on a Windows 10 or 11 PC with Windows Hello (the owner's), and a TPM key on a computer that has a TPM | Windows biometrics: the PIN only until the probe passes (PARITY SEC-03); a per-guess binding on Windows: the DPAPI pepper until then |
 | O4 | Argon2id time on phones | A1, I1 | The calibration of 5.2 |
 
 ## 20. New dependencies
@@ -942,7 +943,7 @@ None is added by this contract; each needs the owner's yes.
 | libsodium for iOS (now 1.0.12, pulled by the toxcore pod) | 1.0.18, the version Android and Windows use | ISC | About the same as 1.0.12 | Argon2id came in 1.0.13, and F4 takes no fallback. CommonCrypto and CryptoKit have no Argon2. The CocoaPods trunk stops at 1.0.12, so a local podspec in `local_pod_repo/libsodium`, as toxcore has, at commit 45b09a607d596e40adbff9ab812e47d85175c053 of github.com (Android's). The owner said yes (O1); done in I1. |
 | JNI functions in `jni-c-toxcore` | — | GPL, the project's | A few KB in the native library | Not a library: libsodium is linked already. Needs a native rebuild for every ABI. |
 | macOS `LocalAuthentication.framework`, Security `SecAccessControl` | system | — | — | System frameworks; usable for keys only once the app is Developer ID signed with a Keychain access group (O2). |
-| Windows Hello: WinRT `KeyCredentialManager`, or NCrypt's Microsoft Passport key storage provider; DPAPI (`crypt32`) | system | — | — | System libraries. Whether the MinGW cross build reaches WinRT is checked in D5 (O3); NCrypt and DPAPI are in MinGW-w64. |
+| Windows Hello: WinRT `KeyCredentialManager`, or NCrypt's Microsoft Passport key storage provider; DPAPI (`crypt32`) | system | — | — | System libraries. NCrypt and DPAPI are in MinGW-w64; WinRT's `KeyCredentialManager` is not (D5, O3). |
 | `androidx.biometric:biometric` | — | — | — | **Not added** (F7): the platform's `BiometricPrompt` from API 28 needs nothing. |
 | libsecret (Linux) | — | — | — | **Not added**: a login-keyring secret is no hardware binding and adds little to the KDF. |
 | Argon2 for the Python reference | — | — | — | **Not needed**: written on `hashlib.blake2b`; libsodium through `ctypes` only cross-checks when present. |

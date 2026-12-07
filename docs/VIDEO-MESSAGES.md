@@ -23,9 +23,10 @@ and can test is in `tools/video-messages/video_messages.py`, with its vectors in
 - **H.264 and AAC-LC in MP4**: the one pair every platform can encode with its own system codecs (iOS AVFoundation,
   Android MediaCodec) and every client can decode (the phones' players; the desktop's FFmpeg has the H.264 and AAC
   decoders and the MOV/MP4 demuxer). Opus in MP4 is out: the desktop's FFmpeg has no Opus decoder.
-- **The desktop plays circles but does not record them in v1.** Recording needs an H.264 encoder and an MP4 writer,
-  which the desktop's FFmpeg is built without (section 7). Building them in changes the FFmpeg the desktop ships on
-  macOS, Windows and Linux. **That waits for the owner's yes.**
+- **The desktop records circles too** (decided 07.12.2026, after playback): the pictures coded by x264 itself, the
+  library every desktop build already ships for the H.264 of calls, the sound by FFmpeg's own AAC encoder, the MP4
+  written by the app's own box writer, as its voice notes are (section 7). The FFmpeg the desktop ships does not
+  change.
 
 ## 1. Recording on the phones
 
@@ -180,23 +181,46 @@ to the system's player (MED-04).
   Nothing of a circle is written before Send but its own file in the app's private storage, deleted on Delete or
   Cancel. Logs name no path, no file name and no length of a person's circle beyond the step that failed.
 
-## 7. The desktop: what its build has
+## 7. The desktop: what its build has, and how it records
 
-Measured on the build scripts at `59aaee991`:
+Measured on the build scripts at `59aaee991`, and again at `256da196c`:
 - Qt Multimedia is not linked (`cmake/Dependencies.cmake`); the camera comes from FFmpeg's `libavdevice`
   (`video/camerasource.cpp`: AVFoundation, DirectShow, V4L2), the microphone from OpenAL.
-- macOS and Windows (`buildscripts/build_ffmpeg.sh`): encoders `aac` only; muxers none; decoders `aac, h264, mjpeg,
-  rawvideo`; demuxers `h264, mjpeg, mov`.
+- macOS releases (`scripts/build-macos-deps.sh`; `buildscripts/build_ffmpeg.sh` is the qTox CI path on macOS, which
+  the monorepo does not run): encoders `aac, libx264`; muxers none; VideoToolbox off on purpose.
+- Windows (`buildscripts/build_ffmpeg.sh`): encoders `aac` only; muxers none; decoders `aac, h264, mjpeg, rawvideo`;
+  demuxers `h264, mjpeg, mov`. x264 (build 165) is in the image for toxav, and `libx264-165.dll` ships.
 - Linux (`buildscripts/build_ffmpeg_linux.sh`): encoders `aac, libx264`; muxers none; decoders as above with `hevc`;
   demuxer `mov`.
+- About 40 FFmpeg advisories are waived in `security-waivers.json` on the fact that no muxer is built.
 
-So the desktop can **play** a circle (H.264, AAC, MP4 through the MOV demuxer) and can capture the camera and the
-microphone, but cannot **write** one: no H.264 encoder on macOS and Windows, no MP4 muxer anywhere. Writing would need,
-in FFmpeg's own configure, `--enable-muxer=mp4` everywhere and an H.264 encoder: VideoToolbox on macOS
-(`--enable-videotoolbox --enable-encoder=h264_videotoolbox`, the system's framework) and Media Foundation on Windows
-(`--enable-mediafoundation --enable-encoder=h264_mf`), Linux's `libx264` being there already. No new library comes in,
-but the FFmpeg every desktop build ships changes, and with it the release kit. **Desktop recording waits for the
-owner's yes**; its button stays the microphone alone until then.
+So the desktop records without changing its FFmpeg (decided 07.12.2026, task 26):
+- **the pictures** by x264 itself (`x264_encoder_open`, as toxav calls it), linked through pkg-config as vpx is: the
+  same file the bundle, the installer and the AppImage already carry for calls. H.264 Main at level 3.1, 480 by 480,
+  30 frames a second, ABR at 1000 kbit/s held under 1200 by a VBV of 1200 kbit, no B pictures, a picture that needs
+  no other every two seconds, one thread, lengths before the units (`AirCircleEncoder`);
+- **the sound** by FFmpeg's own AAC encoder, as a voice note's: AAC-LC, one channel, at the microphone's rate (48 kHz
+  where it gives that), 64 kbit/s;
+- **the file** by the app's own box writer (`AirMp4::Boxes`, shared with the voice notes): `ftyp` (isom), `moov`
+  first (the pictures as track 1 with `avc1`/`avcC`, the sound as track 2 with `mp4a`/`esds` and the edit list of the
+  voice notes), then `mdat`, the two interleaved a second at a time; no times, no `udta`, no metadata;
+- **the camera** of calls (`CameraSource`), its centre square scaled to 480, not mirrored in the file and mirrored on
+  the screen; Switch camera turns to the next camera that is not a screen. **The microphone** of calls, every frame
+  heard. The microphone is the clock: the recording starts with the first picture, and for each 30th of a second of
+  sound the latest picture is coded, so the pictures last as long as the sound;
+- over the cap the pictures are decoded with FFmpeg's H.264 decoder and coded again at 600 kbit/s (section 2);
+- the tag says the length the file says (its `mvhd`), so the tail of a group's BEGIN made from the file says the
+  same (`docs/LARGE-FILES.md` 11.3).
+
+**The button on the desktop** is the phones' (section 1), with a mouse: a click (let go within 250 ms without moving)
+switches it between the microphone and the camera, kept on the computer; held, it records what it shows and let go it
+sends; slid up 48 px it locks, slid 96 px towards the start edge it cancels. Enter, Space and a screen reader start a
+recording locked at once; its menu offers the switch; its tooltip says what a click and a hold do. A click recorded a
+voice note on the desktop before, so the first switch says so once ("Hold to record. Click to switch between voice and
+video messages.") and the button lights up a moment at every switch. While held, a lock stands above the button and
+the row says "Slide to cancel"; locked, a voice note keeps the bar it had (the cross, the pause, Send), a circle has the
+trash, its red dot and time, and Stop; Stop shows the preview (it plays with sound, looping) with the trash (Delete)
+and Send. To a person offline no recording starts, as for a voice note.
 
 ## 8. Words
 
@@ -234,5 +258,5 @@ Send, Delete, Cancel, Play, Pause, Download and Open Settings keep the words the
 
 ## 10. Not in v1
 
-Recording on the desktop (section 7); pausing a recording; a seek bar on a circle; telling the sender a circle was
-played; a push kind of its own; circles in Khandaq Community's history.
+Pausing a recording; a seek bar on a circle; telling the sender a circle was played; a push kind of its own; circles
+in Khandaq Community's history.

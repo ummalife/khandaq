@@ -245,13 +245,18 @@ protected:
     void sendPreparedFiles(const QStringList& paths) override;
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
     QString voiceRefusal() const override;
+    /** KHANDAQ (task 26): a circle goes as a Tox file whose id is its tag. */
+    void sendCircle(const QString& path, const QByteArray& tag) override;
+    bool offersCircles() const override;
     /**
      * KHANDAQ (30.11.2026): sendLocalFiles, and the files that pass its checks go as one album
      * when asAlbum and they can (Air::Album::plan): each under its tag as its Tox file id and a
      * name of its own, the reply on the first, the caption with its tag after them. caption, not
-     * empty, goes once something went: the album's, or words after the last file.
+     * empty, goes once something went: the album's, or words after the last file. fileId:
+     * KHANDAQ (task 26), the Tox file id of a file that goes alone, a circle's tag; none by default.
      */
-    void sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum);
+    void sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum,
+                           const QByteArray& fileId = QByteArray());
     /**
      * KHANDAQ (wave 1, 30.11.2026): Delete for Everyone on a message or a file of ours with its
      * 32-byte id, as the phones send it: packet 187 (Air::friendDeletePacket) goes before the

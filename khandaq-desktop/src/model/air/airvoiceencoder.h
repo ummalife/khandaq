@@ -19,10 +19,15 @@
 
 #pragma once
 
+#include <QByteArray>
 #include <QString>
 
 #include <cstdint>
 #include <vector>
+
+namespace AirMp4 {
+class Boxes;
+}
 
 /**
  * KHANDAQ (0.2.60): the voice notes the desktop records, written as the phones write theirs: AAC-LC
@@ -49,5 +54,52 @@ bool encode(const std::vector<int16_t>& samples, int sampleRate, const QString& 
 
 /** A new name for a note: "voice_" and eight random hexadecimal digits, then ".file.m4a". */
 QString newNoteName();
+
+// ---- KHANDAQ (task 26): the sound of a video message is coded and boxed the same way ----
+
+/** What FFmpeg's AAC encoder makes of a stretch of sound: raw AAC frames and how to read them. */
+struct Aac
+{
+    std::vector<QByteArray> frames;
+    /** The AudioSpecificConfig of the stream (ISO 14496-3), for the esds box. */
+    QByteArray config;
+    /** Samples of the encoder's delay at the start (1024 for AAC), which the edit list skips. */
+    int priming = 0;
+    int frameSize = 1024;
+};
+
+/**
+ * Codes samples (one channel of 16 bits at sampleRate) as AAC-LC frames of one channel at bitRate;
+ * false on any error or for no samples.
+ */
+bool codeAac(const std::vector<int16_t>& samples, int sampleRate, int bitRate, Aac* out);
+
+/**
+ * Where the sound lies in the coded frames. The priming of the encoder comes first; the last frame
+ * kept holds the end of the sound and lasts only to it, so the track is as long as the priming and
+ * the sound together. Apple's reader (that of iOS) takes the edit list only then; otherwise it
+ * guesses 2112 samples of priming and cuts the start of the sound.
+ */
+struct AacSpan
+{
+    /** Samples of sound the edit list shows after the priming. */
+    uint32_t shown = 0;
+    /** The length of the track in samples: the priming and the sound. */
+    uint32_t length = 0;
+    /** The frames the file keeps; any after them hold only the padding of the encoder. */
+    uint32_t frames = 0;
+};
+
+AacSpan spanOf(const Aac& coded, uint32_t soundSamples);
+
+/**
+ * The trak of the sound, as the phones and iTunes write it: an edit list that skips the priming, so
+ * the length is that of the sound; times zero. The movie's timescale must be sampleRate: Android
+ * before 10 reads the start of the edit in the timescale of the movie. The kept frames lie in
+ * chunks of chunkCounts frames each, starting at chunkOffsets in the file.
+ */
+void writeAudioTrak(AirMp4::Boxes& out, const Aac& coded, int sampleRate, const AacSpan& span,
+                    uint32_t trackId, int bitRate, const std::vector<uint32_t>& chunkCounts,
+                    const std::vector<uint32_t>& chunkOffsets);
 
 } // namespace AirVoiceEncoder

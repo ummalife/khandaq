@@ -931,7 +931,9 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   many as fit, the first ones. On the phones a note is at most 240 wide, as wide as a photo, however
   wide its bubble may be (inbox #134: a tablet's bubble of 520 stretched it).
 - **Recording a voice note on the desktop** (0.2.60, users asked for it): the microphone follows the
-  emoji in the row of the field. A click starts the note; the kq-progress bar takes the place of the
+  emoji in the row of the field. Since task 26 (07.12.2026) it is held, as on the phones and in Telegram: held, it
+  records, and let go it sends; slid up it locks; a click switches it to the camera (video messages). Locked, or
+  started by Enter, Space or a screen reader, the kq-progress bar takes the place of the
   field (the microphone glyph, "Recording a voice message", the time in tabular figures and the share
   of the longest note), the cross takes the place of the paperclip and cancels it (Esc too), and Send
   sends it (Enter too). Nothing blinks. A note under a second is not sent; at five minutes, which keeps
@@ -940,8 +942,8 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   offline no note is started: the toast says that it goes only while both are online, as a file does.
 - **A video message, a circle** (task 26, 06.12.2026): recorded with the voice note's button switched to the camera,
   an MP4 sent as a file whose id is the circle tag, shown round and played in the log; the contract is
-  `docs/VIDEO-MESSAGES.md`, the reference and vectors `tools/video-messages/`. The desktop plays circles and records
-  none until the owner says yes to the FFmpeg it would need (that document, section 7).
+  `docs/VIDEO-MESSAGES.md`, the reference and vectors `tools/video-messages/`. The desktop records them too, with x264
+  and its own MP4 writer, its FFmpeg unchanged; its button is the phones' with a mouse (that document, section 7).
 - **A group says its limit before a file is chosen:** the attach sheet reads "A group takes files up
   to 200 MB", the limit its refusal already used.
 - **In transit:** a file of ours that waits for a person who is offline lies in the tray with the

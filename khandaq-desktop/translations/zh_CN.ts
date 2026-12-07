@@ -6689,6 +6689,66 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
         <translation>窗口</translation>
     </message>
+    <message>
+        <source>Record a video message</source>
+        <comment>the button at the end of the message field when it is switched to the camera: its name</comment>
+        <translation>录制视频消息</translation>
+    </message>
+    <message>
+        <source>Switch to video messages</source>
+        <comment>the button at the end of the message field: its menu, and what a click does while it shows the microphone</comment>
+        <translation>切换到视频消息</translation>
+    </message>
+    <message>
+        <source>Switch to voice messages</source>
+        <comment>the button at the end of the message field: its menu, and what a click does while it shows the camera</comment>
+        <translation>切换到语音消息</translation>
+    </message>
+    <message>
+        <source>Hold to record. Click to switch between voice and video messages.</source>
+        <comment>the tooltip of the button at the end of the message field, and a note shown once, the first time a click switches it</comment>
+        <translation>按住即可录制。点击可在语音消息和视频消息之间切换。</translation>
+    </message>
+    <message>
+        <source>Slide to cancel</source>
+        <comment>in place of the message field while the button is held to record: moving the pointer to the start of the line cancels</comment>
+        <translation>滑动取消</translation>
+    </message>
+    <message>
+        <source>Too short. Hold longer, or slide up to record hands-free.</source>
+        <comment>toast when the button was held to record for less than a second: nothing was sent</comment>
+        <translation>录音太短。请按住更久，或向上滑动开始录音，无需一直按住。</translation>
+    </message>
+    <message>
+        <source>Switch camera</source>
+        <comment>button under the video message being recorded: turns to another camera</comment>
+        <translation>切换摄像头</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>button while a video message is recorded hands-free: ends it and shows it before it is sent</comment>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the trash while a video message is recorded: drops it, nothing is sent</comment>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>the trash while a recorded video message is shown before it is sent: drops it</comment>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>Khandaq needs the camera and the microphone to record a video message.</source>
+        <comment>dialog when the system refuses the camera or the microphone for a video message</comment>
+        <translation>Khandaq 需要使用摄像头和麦克风来录制视频消息。</translation>
+    </message>
+    <message>
+        <source>The video message could not be recorded.</source>
+        <comment>toast when the camera gave no picture or the video message could not be written</comment>
+        <translation>无法录制视频消息。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

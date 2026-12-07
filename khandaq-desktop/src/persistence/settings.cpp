@@ -360,6 +360,8 @@ void Settings::loadGlobal()
         interfaceScale = InterfaceScale::normalized(s.value("interfaceScale", 100).toInt());
         voiceSpeed = Air::PlaybackSpeed::valid(
             s.value("voiceSpeed", Air::PlaybackSpeed::normal).toInt());
+        recordsCircles = s.value("recordsCircles", false).toBool();
+        recordSwitchSaid = s.value("recordSwitchSaid", false).toBool();
     }
     s.endGroup();
 
@@ -1023,6 +1025,8 @@ void Settings::saveGlobal()
         }
         s.setValue("interfaceScale", interfaceScale);
         s.setValue("voiceSpeed", voiceSpeed);
+        s.setValue("recordsCircles", recordsCircles);
+        s.setValue("recordSwitchSaid", recordSwitchSaid);
         s.setValue("style", style);
         s.setValue("nameColors", nameColors);
         s.setValue("showGroupJoinLeaveMessages", showGroupJoinLeaveMessages);
@@ -3018,6 +3022,28 @@ int Settings::getVoiceSpeed() const
 void Settings::setVoiceSpeed(int percent)
 {
     setVal(voiceSpeed, Air::PlaybackSpeed::valid(percent));
+}
+
+bool Settings::getRecordsCircles() const
+{
+    QMutexLocker locker{&bigLock};
+    return recordsCircles;
+}
+
+void Settings::setRecordsCircles(bool circles)
+{
+    setVal(recordsCircles, circles);
+}
+
+bool Settings::getRecordSwitchSaid() const
+{
+    QMutexLocker locker{&bigLock};
+    return recordSwitchSaid;
+}
+
+void Settings::setRecordSwitchSaid(bool said)
+{
+    setVal(recordSwitchSaid, said);
 }
 
 QStringList Settings::getFavoriteChats() const

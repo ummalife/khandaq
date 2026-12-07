@@ -30,6 +30,7 @@
 
 #include <QMenu>
 #include <QPixmap>
+#include <QPointer>
 #include <QStringList>
 #include <QWidget>
 
@@ -42,6 +43,7 @@
  *        - Even a different font is not enough – TODO #1307 ~~zetok
  */
 
+class AirCircleRecording;
 class AirComposer;
 class ChatBadgeBook;
 class ChatFormHeader;
@@ -469,6 +471,17 @@ protected:
     /** Sends files of this computer into the chat, saying every refusal; nothing by default. */
     virtual void sendPreparedFiles(const QStringList& paths);
     /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): sends the circle at path as any file
+     * goes from here, with tag, the circle's tag, as its file id; says why when it cannot go.
+     * Nothing by default.
+     */
+    virtual void sendCircle(const QString& path, const QByteArray& tag);
+    /**
+     * KHANDAQ (task 26): whether the button of the field switches to the camera here: a person or
+     * a group take a file whose id is a circle's tag. Not by default.
+     */
+    virtual bool offersCircles() const;
+    /**
      * KHANDAQ (30.11.2026): photos and videos from the dialog of an album (OutgoingAlbum), in its
      * order: as one album when asAlbum (DESIGN-media-albums.md 2.5), else each a file of its own;
      * caption, when not empty, as the album's caption, or as words after the last file. By default
@@ -553,10 +566,32 @@ private:
      * KHANDAQ (0.2.60): the voice note of this form (AirVoiceRecorder): the microphone asked for
      * on macOS, the note written off the main thread into the voice folder, then sent as a file.
      */
-    void startVoiceNote();
+    void startVoiceNote(bool locked);
     void sendVoiceNote(bool atLimit);
     void cancelVoiceNote();
     void explainVoiceMicrophone();
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1; genericchatformrecord.cpp): the button
+     * of the field records what it shows, a voice note or a circle: held (sent when let go), or
+     * locked at once by a key or a screen reader; slid up it locks, Stop of a locked circle shows
+     * it before it goes (Send, Delete).
+     */
+    void setUpRecording();
+    void startRecording(bool locked);
+    void lockRecording();
+    void releaseRecording();
+    void cancelRecording();
+    void switchRecordKind();
+    /** The kind the button shows, as this computer keeps it, where circles go. */
+    void showRecordKind();
+    void startCircle(bool locked);
+    /** Ends the circle being recorded: sent at once, or shown first (toPreview). */
+    void finishCircle(bool toPreview);
+    void sendCirclePreview();
+    /** The circle shown before it goes, or being written for that, is dropped. */
+    void dropCirclePreview();
+    void closeCircleRecording();
+    void explainCircleAccess();
     /** KHANDAQ (0.2.63): the emoji we reacted with to a message or a file; empty for none. */
     static QString ownReactionOn(const ChatLogItem& item);
 
@@ -602,6 +637,17 @@ private:
     void saveAlbum(const QStringList& paths);
     void refreshSelection();
     void placeSelectionMarks();
+
+    /** KHANDAQ (task 26): the circle being recorded or shown before it goes, over the log. */
+    QPointer<AirCircleRecording> circleRecording;
+    /** The recording of the button is held: let go, it is sent. */
+    bool recordingHeld = false;
+    /** A circle stopped: being written for its preview, or shown with Send and Delete. */
+    bool circleInPreview = false;
+    QString circlePreviewPath;
+    QByteArray circlePreviewTag;
+    /** Which circle a write that ends belongs to: a later one makes it stale. */
+    quint64 circleWrites = 0;
 
     ChatSelection* selection = nullptr;
     AirPinnedBar* pinnedBar = nullptr;

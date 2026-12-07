@@ -41,6 +41,7 @@
 #include "src/persistence/smileypack.h"
 #include "src/platform/mediaaccess.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/aircirclerecording.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
@@ -305,9 +306,8 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     // KHANDAQ (0.2.60): voice notes from the computer too; a build whose FFmpeg cannot write them
     // offers no microphone.
     composer->setVoiceVisible(AirVoiceEncoder::canEncode());
-    connect(composer, &AirComposer::voiceRequested, this, &GenericChatForm::startVoiceNote);
-    connect(composer, &AirComposer::voiceSendRequested, this, [this] { sendVoiceNote(false); });
-    connect(composer, &AirComposer::voiceCancelRequested, this, &GenericChatForm::cancelVoiceNote);
+    // KHANDAQ (task 26): the button records what it shows: genericchatformrecord.cpp.
+    setUpRecording();
     {
         // One recorder for the app: every form listens and takes what is about its own note.
         AirVoiceRecorder* const recorder = &AirVoiceRecorder::instance();
@@ -333,7 +333,12 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
             if (recorder->isRecordingFor(this)) {
                 composer->setRecordingTime(AirVoiceRecorder::longestMs, 1.0);
                 showPause();
+                recordingHeld = false;
                 sendVoiceNote(true);
+                if (recorder->isRecordingFor(this)) {
+                    // It waits for Send (a group where nobody would get it): no longer held.
+                    composer->setRecordingStage(AirComposer::RecordingStage::Locked);
+                }
             }
         });
         connect(recorder, &AirVoiceRecorder::lost, this, [this, recorder, showPause] {
@@ -343,7 +348,8 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
             }
         });
         connect(recorder, &AirVoiceRecorder::ended, this, [this, recorder] {
-            if (!recorder->isRecordingFor(this)) {
+            if (!recorder->isRecordingFor(this) && !circleRecording) {
+                recordingHeld = false;
                 composer->setRecording(false);
             }
         });
@@ -649,6 +655,8 @@ void GenericChatForm::setAttachLimit(const QString& words)
 void GenericChatForm::showEvent(QShowEvent* event)
 {
     std::ignore = event;
+    // KHANDAQ (task 26): the button shows what this computer records now, switched in any chat.
+    showRecordKind();
     msgEdit->setFocus();
 }
 
@@ -752,7 +760,7 @@ QString GenericChatForm::voiceRefusal() const
     return QString();
 }
 
-void GenericChatForm::startVoiceNote()
+void GenericChatForm::startVoiceNote(bool locked)
 {
     AirVoiceRecorder& recorder = AirVoiceRecorder::instance();
     if (recorder.isRecordingFor(this)) {
@@ -764,13 +772,20 @@ void GenericChatForm::startVoiceNote()
         return;
     }
     const QPointer<GenericChatForm> self(this);
-    MediaAccess::ask(MediaAccess::Device::Microphone, this, [self](bool granted) {
+    // KHANDAQ (task 26): a hold records only while it is on. The system's question comes while the
+    // button is held and its answer after it was let go: the next hold records.
+    const bool asks =
+        MediaAccess::state(MediaAccess::Device::Microphone) != MediaAccess::State::Granted;
+    MediaAccess::ask(MediaAccess::Device::Microphone, this, [self, locked, asks](bool granted) {
         GenericChatForm* const form = self.data();
         if (!form) {
             return;
         }
         if (!granted) {
             form->explainVoiceMicrophone();
+            return;
+        }
+        if (asks && !locked) {
             return;
         }
         AirVoiceRecorder& voice = AirVoiceRecorder::instance();
@@ -783,7 +798,9 @@ void GenericChatForm::startVoiceNote()
             return;
         }
         AirToast::dismiss(form);
-        form->composer->setRecording(true);
+        form->recordingHeld = !locked;
+        form->composer->setRecordingStage(locked ? AirComposer::RecordingStage::Locked
+                                                 : AirComposer::RecordingStage::Held);
     });
 }
 
@@ -1646,9 +1663,13 @@ void GenericChatForm::hideEvent(QHideEvent* event)
 {
     hideFileMenu();
     // A note is recorded for the chat on the screen: another chat opened cancels it. A window
-    // minimized (a hide of the system) does not.
-    if (!event->spontaneous() && AirVoiceRecorder::instance().isRecordingFor(this)) {
-        AirVoiceRecorder::instance().cancel();
+    // minimized (a hide of the system) does not. KHANDAQ (task 26): a circle neither, and one shown
+    // before it goes is dropped.
+    if (!event->spontaneous()) {
+        if (AirVoiceRecorder::instance().isRecordingFor(this)) {
+            AirVoiceRecorder::instance().cancel();
+        }
+        cancelRecording();
     }
     QWidget::hideEvent(event);
 }

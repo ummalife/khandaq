@@ -251,7 +251,7 @@
         <item>Dark</item>
         <item>Light</item>
     </string-array>
-    <string-array name="pref_dark_mode_values">
+    <string-array name="pref_dark_mode_values" translatable="false">
         <item>0</item>
         <item>1</item>
         <item>2</item>
@@ -281,7 +281,7 @@
         <item>normal\n(1500 kb/s, 720p)</item>
         <item>high\n(3000+ kb/s, 1080p)</item>
     </string-array>
-    <string-array name="pref_higher_video_quality_values">
+    <string-array name="pref_higher_video_quality_values" translatable="false">
         <item>0</item>
         <item>1</item>
         <item>2</item>
@@ -293,7 +293,7 @@
         <item>640x480</item>
         <item>1280x720</item>
     </string-array>
-    <string-array name="pref_video_cam_resolution_values">
+    <string-array name="pref_video_cam_resolution_values" translatable="false">
         <item>0</item>
         <item>1</item>
     </string-array>
@@ -315,7 +315,7 @@
         <item>default: YV12</item>
         <item>some phones: NV21</item>
     </string-array>
-    <string-array name="pref_camera_get_preview_format_values">
+    <string-array name="pref_camera_get_preview_format_values" translatable="false">
         <item>YV12</item>
         <item>NV21</item>
     </string-array>
@@ -342,7 +342,7 @@
         <item>normal\n(32 kb/s)</item>
         <item>high\n(64 kb/s)</item>
     </string-array>
-    <string-array name="pref_higher_audio_quality_values">
+    <string-array name="pref_higher_audio_quality_values" translatable="false">
         <item>2</item>
         <item>1</item>
         <item>0</item>
@@ -466,7 +466,7 @@
         <item>6 hours</item>
         <item>Never</item>
     </string-array>
-    <string-array name="pref_sync_frequency_values">
+    <string-array name="pref_sync_frequency_values" translatable="false">
         <item>15</item>
         <item>30</item>
         <item>60</item>
@@ -484,7 +484,7 @@
         <item>16000 Hz</item>
         <item>48000 Hz</item>
     </string-array>
-    <string-array name="pref_min_audio_samplingrate_out_values">
+    <string-array name="pref_min_audio_samplingrate_out_values" translatable="false">
         <item>Auto</item>
         <item>8000</item>
         <item>16000</item>
@@ -500,7 +500,7 @@
         <item>40</item>
         <item>20</item>
     </string-array>
-    <string-array name="X_audio_recording_frame_size_values">
+    <string-array name="X_audio_recording_frame_size_values" translatable="false">
         <item>120</item>
         <item>60</item>
         <item>40</item>
@@ -518,7 +518,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="X_battery_saving_timeout_values">
+    <string-array name="X_battery_saving_timeout_values" translatable="false">
         <item>5</item>
         <item>10</item>
         <item>15</item>
@@ -534,13 +534,13 @@
         <item>Entry 3</item>
     </string-array>
 
-    <string-array name="list_preference_entry_values">
+    <string-array name="list_preference_entry_values" translatable="false">
         <item>1</item>
         <item>2</item>
         <item>3</item>
     </string-array>
 
-    <string-array name="multi_select_list_preference_default_value" />
+    <string-array name="multi_select_list_preference_default_value" translatable="false" />
 
     <string name="pref_title_system_sync_settings">System sync settings</string>
 

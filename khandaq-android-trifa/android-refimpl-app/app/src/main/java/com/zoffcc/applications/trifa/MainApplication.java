@@ -87,6 +87,9 @@ public class MainApplication extends Application
         try
         {
             SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext());
+            // KHANDAQ (task 25): the values stored under the old translated value arrays, put back once before any
+            // screen reads them; Settings may come back first after the process was killed.
+            StoredValueMigration.migrateOnce(sp);
             // KHANDAQ (testers' ideas, 0.2.67): the privacy switches count before any screen or service runs.
             PrivacyPreference.load(sp);
             // The speed voice notes play at (VoicePlaybackSpeed), kept across restarts.

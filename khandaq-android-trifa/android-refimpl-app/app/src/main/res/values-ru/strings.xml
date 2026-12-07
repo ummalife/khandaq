@@ -303,20 +303,11 @@
         <item>нормальная пропускная способность \n(2500 кбит /с)</item>
         <item>высокая пропускная способность \n(3500 кбит /с)</item>
     </string-array>
-    <string-array name="pref_higher_video_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-    </string-array>
     <string name="pref_title_camera_get_preview_format">Формат предварительного просмотра камеры</string>
     <string name="pref_description_camera_get_preview_format">Формат предварительного просмотра камеры на некоторых телефонах неверен</string>
     <string-array name="pref_camera_get_preview_format_titles">
         <item>по умолчанию: YV12</item>
         <item>некоторые телефоны: NV21</item>
-    </string-array>
-    <string-array name="pref_camera_get_preview_format_values">
-        <item>YV12</item>
-        <item>NV21</item>
     </string-array>
     <string name="pref_title_higher_audio_quality">Качество звука</string>
     <string name="pref_description_higher_audio_quality">Использовать улучшенное качество звука.
@@ -325,11 +316,6 @@
         <item>низкий \n(6 кбит /с)</item>
         <item>нормальный \n(32 кбит /с)</item>
         <item>высокая \n(64 кбит /с)</item>
-    </string-array>
-    <string-array name="pref_higher_audio_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
     </string-array>
     <string name="pref_title_udp_enabled">включить UDP</string>
     <string name="pref_description_udp_enabled">на большинстве мобильных устройств UDP потребляет больше интернет-трафика.
@@ -388,14 +374,6 @@
         <item>6 часов</item>
         <item>Никогда</item>
     </string-array>
-    <string-array name="pref_sync_frequency_values">
-        <item>15</item>
-        <item>30</item>
-        <item>60</item>
-        <item>180</item>
-        <item>360</item>
-        <item>-1</item>
-    </string-array>
     <string name="pref_title_min_audio_samplingrate_out">Частота дискретизации звука</string>
     <string name="pref_description_min_audio_samplingrate_out">Значение по умолчанию 48000 Гц</string>
     <string-array name="pref_min_audio_samplingrate_out_titles">
@@ -404,21 +382,9 @@
         <item>16000 Гц</item>
         <item>48000 Гц</item>
     </string-array>
-    <string-array name="pref_min_audio_samplingrate_out_values">
-        <item>Авто</item>
-        <item>8000</item>
-        <item>16000</item>
-        <item>48000</item>
-    </string-array>
     <string name="pref_title_X_audio_recording_frame_size">Размер кадра звукозаписи</string>
     <string name="pref_description_X_audio_recording_frame_size">По умолчанию установлено значение 40 мс</string>
     <string-array name="X_audio_recording_frame_size_titles">
-        <item>120</item>
-        <item>60</item>
-        <item>40</item>
-        <item>20</item>
-    </string-array>
-    <string-array name="X_audio_recording_frame_size_values">
         <item>120</item>
         <item>60</item>
         <item>40</item>
@@ -435,26 +401,11 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="X_battery_saving_timeout_values">
-        <item>5</item>
-        <item>10</item>
-        <item>15</item>
-        <item>20</item>
-        <item>40</item>
-        <item>60</item>
-        <item>120</item>
-    </string-array>
     <string-array name="list_preference_entries">
         <item>Вступление 1</item>
         <item>Вступление 2</item>
         <item>Вступление 3</item>
     </string-array>
-    <string-array name="list_preference_entry_values">
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-    </string-array>
-    <string-array name="multi_select_list_preference_default_value"/>
     <string name="pref_title_system_sync_settings">Настройки системной синхронизации</string>
     <string name="pref_header_notifications">Уведомления</string>
     <string name="pref_title_new_message_notifications">Уведомления о новых сообщениях</string>

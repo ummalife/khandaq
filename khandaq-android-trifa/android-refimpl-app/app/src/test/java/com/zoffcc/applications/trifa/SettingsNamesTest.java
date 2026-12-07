@@ -143,8 +143,8 @@ public class SettingsNamesTest
                 "<string-arrayname=\"air_pref_call_quality_entries\"><item>High</item><item>Medium</item>"
                 + "<item>Low</item></string-array>"));
         assertTrue(all.replaceAll("\\s+", "").contains(
-                "<string-arrayname=\"pref_higher_audio_quality_values\"><item>2</item><item>1</item><item>0</item>"
-                + "</string-array>"));
+                "<string-arrayname=\"pref_higher_audio_quality_values\"translatable=\"false\"><item>2</item>"
+                + "<item>1</item><item>0</item></string-array>"));
         assertEquals("Высокое", firstItem("values-ru"));
         assertEquals("عالية", firstItem("values-ar"));
         assertEquals("高", firstItem("values-zh-rCN"));

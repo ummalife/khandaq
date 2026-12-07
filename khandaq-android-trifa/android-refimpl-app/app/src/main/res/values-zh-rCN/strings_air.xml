@@ -73,9 +73,15 @@
     <string name="air_reach_group_online">%1$d 人在线</string>
     <string name="air_reach_group_none">无人在线</string>
     <string name="air_reach_just_now">刚刚</string>
-    <string name="air_reach_minutes">%1$d 分钟前</string>
-    <string name="air_reach_hours">%1$d 小时前</string>
-    <string name="air_reach_days">%1$d 天前</string>
+    <plurals name="air_reach_minutes">
+        <item quantity="other">%1$d 分钟前</item>
+    </plurals>
+    <plurals name="air_reach_hours">
+        <item quantity="other">%1$d 小时前</item>
+    </plurals>
+    <plurals name="air_reach_days">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
     <string name="air_reach_long_ago">很久以前</string>
     <string name="air_delivery_transit">传送中</string>
     <string name="air_delivery_sent">已发送</string>

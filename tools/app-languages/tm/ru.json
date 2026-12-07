@@ -40,6 +40,24 @@
   "android:air_pref_picture_format_entries[0]": "Обычный",
   "android:air_pref_resolution_entries[0]": "Обычное",
   "android:air_pref_section_system": "Система",
+  "android:air_reach_days": {
+   "few": "{1} дн назад",
+   "many": "{1} дн назад",
+   "one": "{1} дн назад",
+   "other": "{1} дн назад"
+  },
+  "android:air_reach_hours": {
+   "few": "{1} ч назад",
+   "many": "{1} ч назад",
+   "one": "{1} ч назад",
+   "other": "{1} ч назад"
+  },
+  "android:air_reach_minutes": {
+   "few": "{1} мин назад",
+   "many": "{1} мин назад",
+   "one": "{1} мин назад",
+   "other": "{1} мин назад"
+  },
   "android:album_group": "Группировать",
   "android:album_remove_item": "Убрать",
   "android:attach_location": "Геолокация",
@@ -1470,6 +1488,7 @@
   "Not enough space: {1} needs {2}, {3} free.": "Не хватает места: {1} нужно {2}, свободно {3}.",
   "Not everyone was invited": "Пригласить удалось не всех",
   "Not installed: permission was not given": "Не установлено: нет разрешения",
+  "Not played yet": "Ещё не просмотрено",
   "Not seen for a long time": "Давно не были в сети",
   "Not sent": "Не отправлено",
   "Not sent to {1}: {2}": "Не отправлено в {1}: {2}",
@@ -1643,6 +1662,7 @@
   "Pinned": "Закреплён",
   "Pinned Message": "Закреплённое сообщение",
   "Pinned Message {1} of {2}": "Закреплённое сообщение {1} из {2}",
+  "Play": "Воспроизвести",
   "Play a test sound while changing the output volume.": "Воспроизводить тестовый звук во время изменения выходной громкости.",
   "Play the video": "Смотреть видео",
   "Playback device": "Устройство воспроизведения",
@@ -2461,6 +2481,9 @@
   "Video device": "Видео устройство",
   "Video is too large (max 500 MB).": "Видео слишком большое (макс. 500 МБ).",
   "Video is too long (max 10 minutes).": "Видео слишком длинное (макс. 10 минут).",
+  "Video message": "Видеосообщение",
+  "Video message, {1}": "Видеосообщение, {1}",
+  "Video message, {1}, from {2}": "Видеосообщение, {1}, от {2}",
   "Video quality": "Качество видео",
   "Videos up to 200 MB download without asking.": "Видео до 200 МБ загружаются без вопроса.",
   "Videos: {1}\n{2}": "Видео: {1}\n{2}",

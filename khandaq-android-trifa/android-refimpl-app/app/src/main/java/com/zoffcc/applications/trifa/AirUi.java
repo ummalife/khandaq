@@ -443,11 +443,11 @@ final class AirUi
             case JUST_NOW:
                 return context.getString(R.string.air_reach_just_now);
             case MINUTES:
-                return context.getString(R.string.air_reach_minutes, amount);
+                return context.getResources().getQuantityString(R.plurals.air_reach_minutes, amount, amount);
             case HOURS:
-                return context.getString(R.string.air_reach_hours, amount);
+                return context.getResources().getQuantityString(R.plurals.air_reach_hours, amount, amount);
             case DAYS:
-                return context.getString(R.string.air_reach_days, amount);
+                return context.getResources().getQuantityString(R.plurals.air_reach_days, amount, amount);
             case LONG_AGO:
             default:
                 return context.getString(R.string.air_reach_long_ago);

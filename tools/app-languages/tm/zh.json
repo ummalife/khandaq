@@ -57,6 +57,15 @@
    "other": "已离线 {1} 分钟"
   },
   "android:air_privacy_read_receipts_note": "关闭后，其他人不会看到你已读他们的消息。",
+  "android:air_reach_days": {
+   "other": "{1} 天前"
+  },
+  "android:air_reach_hours": {
+   "other": "{1} 小时前"
+  },
+  "android:air_reach_minutes": {
+   "other": "{1} 分钟前"
+  },
   "android:air_settings_chat_sounds_note": "在打开的聊天中发送或接收消息时播放提示音",
   "android:air_settings_connection": "连接",
   "android:air_tray_head_format": {
@@ -1473,6 +1482,7 @@
   "Not enough space: {1} needs {2}, {3} free.": "空间不足：{1} 需要 {2}，可用 {3}。",
   "Not everyone was invited": "未能邀请所有人",
   "Not installed: permission was not given": "未安装：未获得许可",
+  "Not played yet": "尚未播放",
   "Not seen for a long time": "很久未上线",
   "Not sent": "未发送",
   "Not sent to {1}: {2}": "未发送到 {1}：{2}",
@@ -1646,6 +1656,7 @@
   "Pinned": "已置顶",
   "Pinned Message": "置顶消息",
   "Pinned Message {1} of {2}": "置顶消息 {1}/{2}",
+  "Play": "播放",
   "Play a test sound while changing the output volume.": "在更改输出音量的同时播放测试声音。",
   "Play the video": "播放视频",
   "Playback device": "播放设备",
@@ -2460,6 +2471,9 @@
   "Video device": "视频设备",
   "Video is too large (max 500 MB).": "视频太大（最大 500 MB）。",
   "Video is too long (max 10 minutes).": "视频太长（最长 10 分钟）。",
+  "Video message": "视频消息",
+  "Video message, {1}": "视频消息，{1}",
+  "Video message, {1}, from {2}": "视频消息，{1}，来自 {2}",
   "Video quality": "视频质量",
   "Videos up to 200 MB download without asking.": "200 MB 以内的视频无需确认即自动下载。",
   "Videos: {1}\n{2}": "视频：{1}\n{2}",

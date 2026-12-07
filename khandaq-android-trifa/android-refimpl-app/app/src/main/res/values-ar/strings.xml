@@ -226,26 +226,21 @@
     <string name="set_password_setup_failed">تعذّر تعيين كلمة المرور. حاول مرة أخرى.</string>
     <string name="power_charging_connected">تم توصيل الشاحن</string>
     <string name="power_charging_disconnected">تم فصل الشاحن</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
+    <string name="maintenance_report_bug_title">الإبلاغ عن خطأ</string>
+    <string name="maintenance_report_bug_message">سيُفتح متصفح الويب على GitHub لتتمكن من الإبلاغ عن خطأ أو مشكلة.</string>
+    <string name="maintenance_report_bug_confirm">نعم، أبلغ عن خطأ</string>
+    <string name="maintenance_export_encrypted_files_title">تصدير الملفات المشفّرة</string>
+    <string name="maintenance_export_encrypted_files_message">ستُصدَّر الملفات المشفّرة المستلمة بدون تشفير إلى:\n\n%1$s</string>
+    <string name="maintenance_export_encrypted_chats_title">تصدير المحادثات المشفّرة</string>
+    <string name="maintenance_export_encrypted_chats_message">ستُصدَّر المحادثات المشفّرة بدون تشفير إلى:\n\n%1$s</string>
+    <string name="maintenance_export_all_files_title">تصدير كل الملفات المشفّرة</string>
     <string name="maintenance_export_all_files_message">قاعدة البيانات والملفات مشفّرة، لكن مفتاح هوية Tox يُكتب بدون تشفير إلى:\n\n%1$s\n\nيمكن لأي شخص يقرأ هذا المجلد الاستيلاء على حسابك. يُفضّل استخدام النسخة الاحتياطية المشفّرة.</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
-    <string name="import_toxsave_ok_title">Profile imported</string>
-    <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
-    <string name="files_exported_to">Files exported to:
-%1$s</string>
+    <string name="maintenance_export_confirm">تصدير</string>
+    <string name="maintenance_show_passwords_title">إظهار كلمات المرور</string>
+    <string name="maintenance_show_passwords_confirm">نعم، أظهر كلمات المرور كنص واضح</string>
+    <string name="import_toxsave_ok_title">تم استيراد الملف الشخصي</string>
+    <string name="import_toxsave_ok_message">اكتمل الاستيراد. سيُعاد تشغيل التطبيق الآن.</string>
+    <string name="files_exported_to">تم تصدير الملفات إلى:\n%1$s</string>
 
     <!-- KHANDAQ (#248): completed localization -->
     <string name="onboarding_next">التالي</string>
@@ -385,7 +380,7 @@
     <string name="pref_title_notification_volume">مستوى صوت الإشعارات</string>
     <string name="pref_title_send_read_receipts">إرسال إشعارات القراءة</string>
     <string name="pref_description_send_read_receipts">السماح لجهات الاتصال بمعرفة أنك قرأت رسائلهم</string>
-    <string name="group_send_observer_role">أنت مراقب في هذه المجموعة ولا يمكنك إرسال الرسائل. اطلب من مشرف تغيير دورك إلى مستخدم.</string>
+    <string name="group_send_observer_role">أنت مراقب في هذه المجموعة ولا يمكنك إرسال الرسائل. اطلب من أحد المشرفين تغيير دورك إلى عضو.</string>
     <string name="group_send_not_connected">المجموعة غير متصلة بعد. جاري إعادة الاتصال: حاول مرة أخرى بعد قليل.</string>
     <string name="group_send_group_not_found">هذه المجموعة غير نشطة في Tox. غادر المجموعة ثم انضم إليها من جديد.</string>
     <string name="group_send_left_group">لقد غادرت هذه المجموعة.</string>
@@ -558,7 +553,7 @@
     <string name="group_info_group_name_hint">اسم المجموعة</string>
     <string name="group_info_your_name_hint">اسمك في هذه المجموعة</string>
     <string name="group_info_copy_id">نسخ</string>
-    <string name="group_info_voice_state_set">تطبيق سياسة الصوت</string>
+    <string name="group_info_voice_state_set">تطبيق «من يمكنه الكتابة»</string>
     <string name="group_info_members_header_default">الأعضاء</string>
     <string name="group_info_member_online">متصل</string>
     <string name="group_info_member_offline">غير متصل</string>
@@ -764,4 +759,10 @@
     <string name="group_sys_peer_now_moderator">أصبح %1$s مشرفًا</string>
     <string name="group_sys_peer_now_member">أصبح %1$s عضوًا</string>
     <string name="group_sys_peer_now_observer">أصبح %1$s مراقبًا</string>
+    <string name="maintenance_reveal_passwords_gate_message">تعرض الشاشة التالية كلمة مرور قاعدة البيانات بشكل مقروء، ويمكنها أن تكتب حزمة تحتوي على مفتاحك الخاص. أي شخص يقرأ الشاشة أو الملف يحصل على وصول كامل إلى هذا الحساب.</string>
+    <string-array name="pref_dark_mode_titles">
+        <item>افتراضي النظام</item>
+        <item>داكن</item>
+        <item>فاتح</item>
+    </string-array>
 </resources>

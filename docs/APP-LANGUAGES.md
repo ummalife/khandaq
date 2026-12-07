@@ -218,7 +218,10 @@ this commit):
   preferences): it becomes "2", High, in any language.
 - iOS ar `import_to_khandaq` reads "Move to Antidote".
 - Android ar and zh `pref_description_use_push_service` still describe the old push service; `group_file_too_large`
-  drops the size limit; 15 strings of the maintenance and import screens are English in both.
+  drops the size limit; 15 strings of the maintenance and import screens are English in both. Batch 0: the first two,
+  the Arabic and Chinese "Khandaq Community", INFO and own ID went with the strings no code reads; the maintenance,
+  import and About strings, the theme choices and the warning before the passwords are translated, and Android's
+  Russian, English, Arabic and Chinese are whole.
 - iOS ru `group_chat_list_private_unread_format` has one form ("1 личных непрочит."); iOS ar `air_compose_bytes_left`
   and `air_compose_bytes_over` have one form.
 - The English of the name rule about spaces ("Separate words with a regular space only", then an em dash and "no

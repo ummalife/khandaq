@@ -728,7 +728,7 @@
     <string name="group_header_reconnecting_peers">Переподключаемся к участникам</string>
     <string name="group_info_members_empty">Пока нет участников</string>
     <string name="group_info_section_manage">Управление группой</string>
-    <string name="group_info_voice_state_set">Применить настройки голоса</string>
+    <string name="group_info_voice_state_set">Применить «Кто может писать»</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_title">Язык приложения</string>
     <string name="group_msg_sender_unverified">Получено из истории, отправитель не подтверждён</string>

@@ -11,45 +11,6 @@
    "plural Localizable:air_compose_bytes_over"
   ]
  },
- "android": {
-  "ar": [
-   "english files_exported_to",
-   "english import_toxsave_ok_message",
-   "english import_toxsave_ok_title",
-   "english maintenance_export_all_files_title",
-   "english maintenance_export_confirm",
-   "english maintenance_export_encrypted_chats_message",
-   "english maintenance_export_encrypted_chats_title",
-   "english maintenance_export_encrypted_files_message",
-   "english maintenance_export_encrypted_files_title",
-   "english maintenance_report_bug_confirm",
-   "english maintenance_report_bug_message",
-   "english maintenance_report_bug_title",
-   "english maintenance_show_passwords_confirm",
-   "english maintenance_show_passwords_title",
-   "missing maintenance_reveal_passwords_gate_message",
-   "missing pref_dark_mode_titles"
-  ],
-  "zh": [
-   "english about_jni_commit",
-   "english about_toxcore_commit",
-   "english files_exported_to",
-   "english import_toxsave_ok_message",
-   "english import_toxsave_ok_title",
-   "english maintenance_export_all_files_title",
-   "english maintenance_export_confirm",
-   "english maintenance_export_encrypted_chats_message",
-   "english maintenance_export_encrypted_chats_title",
-   "english maintenance_export_encrypted_files_message",
-   "english maintenance_export_encrypted_files_title",
-   "english maintenance_report_bug_confirm",
-   "english maintenance_report_bug_message",
-   "english maintenance_report_bug_title",
-   "english maintenance_show_passwords_confirm",
-   "english maintenance_show_passwords_title",
-   "missing maintenance_reveal_passwords_gate_message",
-   "missing pref_dark_mode_titles"
-  ]
- },
+ "android": {},
  "desktop": {}
 }

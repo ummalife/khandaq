@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "بند کریں";
 
+"air_lock_forgot" = "PIN بھول گئے؟";
+
+"air_lock_forgot_message" = "اپنی بحالی کی کلید سے کھولیں، یا اگر پروفائل کا پاس ورڈ ہے تو اس سے۔ پھر نیا PIN منتخب کریں۔";
+
+"air_lock_use_recovery" = "بحالی کی کلید استعمال کریں";
+
+"air_lock_use_password" = "پروفائل کا پاس ورڈ استعمال کریں";
+
+"air_lock_recovery_field" = "بحالی کی کلید کے 28 حروف";
+
+"air_lock_not_recovery" = "یہ بحالی کی کلید نہیں ہے۔ اس کے 28 حروف چیک کریں۔";
+
+"air_lock_set_new_title" = "نیا PIN سیٹ کریں";
+
+"air_lock_set_new_message" = "آپ نے Khandaq بغیر PIN کے کھولا۔ نیا PIN منتخب کریں؛ آپ کو بحالی کی نئی کلید بھی ملے گی۔";
+
+"air_lock_recovery_title" = "آپ کی بحالی کی کلید";
+
+"air_lock_recovery_message" = "اسے لکھ لیں اور اس ڈیوائس سے دور رکھیں۔ اگر آپ PIN بھول جائیں تو یہ Khandaq کھولتی ہے۔ یہ صرف ابھی دکھائی جا رہی ہے۔";
+
+"air_lock_recovery_kept" = "میں نے لکھ لیا";
+
+"air_lock_recovery_declined_title" = "بحالی کی کلید نہیں";
+
+"air_lock_recovery_declined" = "کلید کے بغیر بھولا ہوا PIN صرف پروفائل کے پاس ورڈ سے، اگر ہو، یا سب کچھ مٹا کر ہی عبور کیا جا سکتا ہے۔";
+
+"air_lock_new_recovery" = "بحالی کی نئی کلید";
+
+"air_lock_new_recovery_detail" = "آپ کی موجودہ کلید کچھ نہیں کھولے گی۔";
+
+"air_lock_erase" = "سب کچھ مٹا دیں";
+
+"air_lock_erase_detail" = "اس ڈیوائس کا ہر پروفائل اپنی چیٹس، رابطوں، فائلوں اور ترتیبات سمیت ختم ہو جاتا ہے، اور لاک بھی۔";
+
+"air_lock_erase_title" = "اس ڈیوائس پر سب کچھ مٹا دیں؟";
+
+"air_lock_erase_message" = "اس ڈیوائس کا ہر پروفائل اپنی چیٹس، رابطوں، فائلوں اور ترتیبات سمیت ختم ہو جاتا ہے، اور لاک بھی۔ یہ واپس نہیں ہو سکتا۔";
+
+"air_lock_erase_hold" = "مٹانے کے لیے “سب کچھ مٹا دیں” کو %@ سیکنڈ تک دبائے رکھیں۔";
+
+"air_lock_erase_failed_title" = "کچھ نہیں مٹا";
+
+"air_lock_erase_failed" = "Khandaq مٹانا شروع نہیں کر سکا۔ دوبارہ کوشش کریں۔";
+
 "air_security_lock_note" = "Khandaq سے نکلنے کے وقت سے شمار ہوتا ہے۔";
 
 "air_security_face_id" = "Face ID سے ان لاک کریں";

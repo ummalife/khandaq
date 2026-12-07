@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Nonaktifkan";
 
+"air_lock_forgot" = "Lupa PIN?";
+
+"air_lock_forgot_message" = "Buka dengan kunci pemulihan Anda, atau dengan kata sandi profil jika ada. Lalu pilih PIN baru.";
+
+"air_lock_use_recovery" = "Gunakan kunci pemulihan";
+
+"air_lock_use_password" = "Gunakan kata sandi profil";
+
+"air_lock_recovery_field" = "28 karakter kunci pemulihan";
+
+"air_lock_not_recovery" = "Ini bukan kunci pemulihan. Periksa ke-28 karakternya.";
+
+"air_lock_set_new_title" = "Atur PIN baru";
+
+"air_lock_set_new_message" = "Anda membuka Khandaq tanpa PIN. Pilih PIN baru; Anda juga akan mendapat kunci pemulihan baru.";
+
+"air_lock_recovery_title" = "Kunci pemulihan Anda";
+
+"air_lock_recovery_message" = "Catat kunci ini dan simpan jauh dari perangkat ini. Jika Anda lupa PIN, kunci ini akan membuka Khandaq. Kunci hanya ditampilkan sekarang.";
+
+"air_lock_recovery_kept" = "Sudah saya catat";
+
+"air_lock_recovery_declined_title" = "Tanpa kunci pemulihan";
+
+"air_lock_recovery_declined" = "Tanpa kunci ini, PIN yang terlupa hanya bisa dilewati dengan kata sandi profil, jika ada, atau dengan menghapus semuanya.";
+
+"air_lock_new_recovery" = "Kunci pemulihan baru";
+
+"air_lock_new_recovery_detail" = "Kunci yang Anda miliki sekarang tidak akan membuka apa pun.";
+
+"air_lock_erase" = "Hapus semuanya";
+
+"air_lock_erase_detail" = "Semua profil di perangkat ini akan dihapus, beserta chat, kontak, file, dan pengaturannya, juga kunci aplikasi.";
+
+"air_lock_erase_title" = "Hapus semuanya di perangkat ini?";
+
+"air_lock_erase_message" = "Semua profil di perangkat ini akan dihapus, beserta chat, kontak, file, dan pengaturannya, juga kunci aplikasi. Tindakan ini tidak dapat dibatalkan.";
+
+"air_lock_erase_hold" = "Untuk menghapus, tahan “Hapus semuanya” selama %@ detik.";
+
+"air_lock_erase_failed_title" = "Tidak ada yang dihapus";
+
+"air_lock_erase_failed" = "Khandaq tidak dapat memulai penghapusan. Coba lagi.";
+
 "air_security_lock_note" = "Dihitung sejak Anda meninggalkan Khandaq.";
 
 "air_security_face_id" = "Buka dengan Face ID";

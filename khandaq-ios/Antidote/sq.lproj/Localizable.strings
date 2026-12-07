@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Çaktivizo";
 
+"air_lock_forgot" = "Keni harruar PIN-in?";
+
+"air_lock_forgot_message" = "Hapeni me çelësin e rikuperimit, ose me fjalëkalimin e profilit nëse ka një të tillë. Pastaj zgjidhni një PIN të ri.";
+
+"air_lock_use_recovery" = "Përdor një çelës rikuperimi";
+
+"air_lock_use_password" = "Përdor fjalëkalimin e profilit";
+
+"air_lock_recovery_field" = "28 karakteret e çelësit të rikuperimit";
+
+"air_lock_not_recovery" = "Ky nuk është çelës rikuperimi. Kontrolloni 28 karakteret e tij.";
+
+"air_lock_set_new_title" = "Vendosni një PIN të ri";
+
+"air_lock_set_new_message" = "E hapët Khandaq pa PIN. Zgjidhni një të ri; do të merrni edhe një çelës të ri rikuperimi.";
+
+"air_lock_recovery_title" = "Çelësi juaj i rikuperimit";
+
+"air_lock_recovery_message" = "Shënojeni dhe mbajeni larg kësaj pajisjeje. Nëse harroni PIN-in, ai e hap Khandaq. Shfaqet vetëm tani.";
+
+"air_lock_recovery_kept" = "E shënova";
+
+"air_lock_recovery_declined_title" = "Pa çelës rikuperimi";
+
+"air_lock_recovery_declined" = "Pa çelësin, një PIN i harruar kapërcehet vetëm me fjalëkalimin e profilit, nëse ka një të tillë, ose duke fshirë gjithçka.";
+
+"air_lock_new_recovery" = "Çelës i ri rikuperimi";
+
+"air_lock_new_recovery_detail" = "Çelësi që keni tani nuk do të hapë më asgjë.";
+
+"air_lock_erase" = "Fshi gjithçka";
+
+"air_lock_erase_detail" = "Fshihet çdo profil në këtë pajisje, me bisedat, kontaktet, skedarët dhe cilësimet e tij, si dhe kyçja.";
+
+"air_lock_erase_title" = "Të fshihet gjithçka në këtë pajisje?";
+
+"air_lock_erase_message" = "Fshihet çdo profil në këtë pajisje, me bisedat, kontaktet, skedarët dhe cilësimet e tij, si dhe kyçja. Kjo nuk mund të zhbëhet.";
+
+"air_lock_erase_hold" = "Për të fshirë, mbani të shtypur „Fshi gjithçka“ për %@ sekonda.";
+
+"air_lock_erase_failed_title" = "Asgjë nuk u fshi";
+
+"air_lock_erase_failed" = "Khandaq nuk mundi ta niste fshirjen. Provoni sërish.";
+
 "air_security_lock_note" = "Llogaritet nga çasti kur dilni nga Khandaq.";
 
 "air_security_face_id" = "Shkyç me Face ID";

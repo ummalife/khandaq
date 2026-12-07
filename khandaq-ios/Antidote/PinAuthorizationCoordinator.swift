@@ -15,6 +15,8 @@ fileprivate struct Constants {
 
 protocol PinAuthorizationCoordinatorDelegate: class {
     func pinAuthorizationCoordinatorDidLogout(_ coordinator: PinAuthorizationCoordinator)
+    /// KHANDAQ (task 18, I11): Erase everything was held at the lock; the lock is gone already (LockErase.begin).
+    func pinAuthorizationCoordinatorEraseEverything(_ coordinator: PinAuthorizationCoordinator)
 }
 
 extension Notification.Name {
@@ -69,6 +71,9 @@ class PinAuthorizationCoordinator: NSObject {
     /// running time; the lockout of audit #11, on the wall clock with a log out after ten, is replaced by them, and its
     /// counters are carried into lock/state once (LockStateStore.app).
     static let work = DispatchQueue(label: "org.khandaq.lock")
+
+    /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11): Forgot PIN at this lock.
+    fileprivate lazy var forgotFlow: LockForgotFlow = makeForgotFlow()
 
     /// Ticks the wait on the lock screen and gives the keys back when it ends.
     fileprivate var waitTimer: Timer?
@@ -218,7 +223,8 @@ extension PinAuthorizationCoordinator: CoordinatorProtocol {
 
 extension PinAuthorizationCoordinator: EnterPinControllerDelegate {
     func enterPinController(_ controller: EnterPinController, successWithPin pin: String) {
-        // Only the states of setting a PIN answer here; the lock answers through `entered`.
+        // Only the states of setting a PIN answer here; the lock answers through `entered`, and the new PIN after
+        // Forgot PIN through LockForgotFlow (I11).
     }
 
     func enterPinControllerFailure(_ controller: EnterPinController) {
@@ -230,12 +236,35 @@ extension PinAuthorizationCoordinator: EnterPinControllerDelegate {
         let lastKey = ProcessInfo.processInfo.systemUptime
         let session = lockSession()
         PinAuthorizationCoordinator.work.async { [weak self] in
+            // KHANDAQ (task 18, I11): whether this right PIN is the one that moves the PIN of the builds before into a
+            // vault (14): the vault is new, and its recovery key is offered once.
+            let hadVault = session.vault() != nil
             let result = session.attempt(entered)
+            var recoveryKey: Data?
+            if !hadVault, result.right, let made = result.opened {
+                recoveryKey = session.newRecoveryKey(made)
+            }
             let early = lastKey + Constants.answerFloor - ProcessInfo.processInfo.systemUptime
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
                 self?.answered(result, controller: controller)
+                if let key = recoveryKey {
+                    PinAuthorizationCoordinator.offerRecoveryKey(key)
+                }
             }
         }
+    }
+
+    /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11, 14): the recovery key of a vault the old PIN moved into, shown once over
+    /// the app once the lock opened.
+    static func offerRecoveryKey(_ key: Data) {
+        var top = AppDelegate.shared.window?.rootViewController
+        while let next = top?.presentedViewController {
+            top = next
+        }
+        guard let presenter = top else {
+            return
+        }
+        AirRecoveryKeyController.present(key, over: presenter)
     }
 }
 
@@ -373,6 +402,16 @@ private extension PinAuthorizationCoordinator {
         controller.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                   : "pin_enter_to_unlock")
         controller.delegate = self
+        if LockSession.vaultOn {
+            // KHANDAQ (task 18, I11; DESIGN-spaces.md 11): a recovery key, the profile's password where it has one,
+            // or Erase everything; the same offer whatever the device holds.
+            controller.onForgot = { [weak self, weak controller] in
+                guard let controller = controller else {
+                    return
+                }
+                self?.forgot(over: controller)
+            }
+        }
         let offersBiometric = session.hasBiometric && biometricsUsable()
         if offersBiometric {
             controller.biometric = (AirBiometrics.isFaceID, AirBiometrics.unlockLabel)
@@ -425,6 +464,50 @@ private extension PinAuthorizationCoordinator {
         if result.wait > 0 {
             startWait(result.wait, controller: controller)
         }
+    }
+
+    // MARK: Forgot PIN (task 18, I11)
+
+    func forgot(over controller: EnterPinController) {
+        forgotFlow.offer(over: controller)
+    }
+
+    /**
+     The way back at the lock of the open profile: its password is checked against the copy the app keeps (the stored
+     password of automatic sign-in, or at level 2 the secret held), read when it is asked for; a profile without a
+     password has no such way. Opened, the lock goes; erased, the app starts again.
+     */
+    private func makeForgotFlow() -> LockForgotFlow {
+        let flow = LockForgotFlow(window: window) { [weak self] in
+            return self?.lockSession() ?? LockSession.app(oldPin: LockNoOldPin())
+        }
+        flow.passwordCheck = {
+            guard !ProfileDeviceKey.activeProfileHasKey else {
+                return nil
+            }
+            let known = LockLevelTwo.heldPassword ?? KeychainManager().toxPasswordForActiveAccount
+            return { typed in
+                return known.map { LockForgotFlow.same(typed, $0) } ?? false
+            }
+        }
+        flow.willSetNewPin = { [weak self] in
+            self?.stopWaitTimer()
+        }
+        flow.finished = { [weak self] _ in
+            self?.unlock()
+        }
+        flow.erased = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.stopWaitTimer()
+            self.clockTimer?.invalidate()
+            self.clockTimer = nil
+            self.state = .unlocked
+            self.window.isHidden = true
+            self.delegate?.pinAuthorizationCoordinatorEraseEverything(self)
+        }
+        return flow
     }
 
     /// The lock asked what is left of a wait, which also writes its running clock; `then` hears what was left.

@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "غیرفعالول";
 
+"air_lock_forgot" = "PIN مو هېر شوی؟";
+
+"air_lock_forgot_message" = "د بېرته راګرځولو په کیلي یې پرانیزئ، یا که پروفایل پاسورډ لري، په هغه. بیا نوی PIN وټاکئ.";
+
+"air_lock_use_recovery" = "د بېرته راګرځولو کیلي وکاروئ";
+
+"air_lock_use_password" = "د پروفایل پاسورډ وکاروئ";
+
+"air_lock_recovery_field" = "د بېرته راګرځولو د کیلي 28 توري";
+
+"air_lock_not_recovery" = "دا د بېرته راګرځولو کیلي نه ده. د هغې 28 توري وګورئ.";
+
+"air_lock_set_new_title" = "نوی PIN وټاکئ";
+
+"air_lock_set_new_message" = "تاسو Khandaq له PIN پرته پرانیست. نوی یې وټاکئ؛ د بېرته راګرځولو نوې کیلي به هم ترلاسه کړئ.";
+
+"air_lock_recovery_title" = "ستاسو د بېرته راګرځولو کیلي";
+
+"air_lock_recovery_message" = "ویې لیکئ او له دې وسیلې څخه یې لرې وساتئ. که PIN مو هېر شي، Khandaq پرانیزي. یوازې اوس ښودل کېږي.";
+
+"air_lock_recovery_kept" = "ما ولیکله";
+
+"air_lock_recovery_declined_title" = "د بېرته راګرځولو کیلي نشته";
+
+"air_lock_recovery_declined" = "له کیلي پرته، هېر شوی PIN یوازې د پروفایل په پاسورډ، که ولري، یا د هر څه په پاکولو سره تېرېدای شي.";
+
+"air_lock_new_recovery" = "د بېرته راګرځولو نوې کیلي";
+
+"air_lock_new_recovery_detail" = "هغه کیلي چې اوس یې لرئ، هېڅ به نه پرانیزي.";
+
+"air_lock_erase" = "هر څه پاک کړئ";
+
+"air_lock_erase_detail" = "په دې وسیله کې هر پروفایل له خپلو چټونو، اړیکو، فایلونو او ترتیباتو سره، او قلف هم، له منځه ځي.";
+
+"air_lock_erase_title" = "په دې وسیله کې هر څه پاک شي؟";
+
+"air_lock_erase_message" = "په دې وسیله کې هر پروفایل له خپلو چټونو، اړیکو، فایلونو او ترتیباتو سره، او قلف هم، له منځه ځي. دا کار بېرته نشي ګرځول کېدای.";
+
+"air_lock_erase_hold" = "د پاکولو لپاره، «هر څه پاک کړئ» %@ ثانیې ونیسئ.";
+
+"air_lock_erase_failed_title" = "هېڅ پاک نشو";
+
+"air_lock_erase_failed" = "Khandaq ونه توانېد چې پاکول پیل کړي. بیا هڅه وکړئ.";
+
 "air_security_lock_note" = "له هغې شېبې څخه شمېرل کېږي چې تاسو له Khandaq څخه وځئ.";
 
 "air_security_face_id" = "د Face ID په مرسته خلاصول";

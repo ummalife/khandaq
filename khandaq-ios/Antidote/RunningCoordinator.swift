@@ -8,6 +8,8 @@ protocol RunningCoordinatorDelegate: class {
     func runningCoordinatorDidLogout(_ coordinator: RunningCoordinator, importToxProfileFromURL: URL?)
     func runningCoordinatorDeleteProfile(_ coordinator: RunningCoordinator)
     func runningCoordinatorRecreateCoordinatorsStack(_ coordinator: RunningCoordinator, options: CoordinatorOptions)
+    /// KHANDAQ (task 18, I11): Erase everything was held at the lock; the lock is gone, the rest goes now.
+    func runningCoordinatorEraseEverything(_ coordinator: RunningCoordinator)
 }
 
 class RunningCoordinator {
@@ -32,6 +34,14 @@ class RunningCoordinator {
                                                                        lockOnStartup: !skipAuthorizationChallenge)
 
         pinAuthorizationCoordinator.delegate = self
+        // KHANDAQ (task 18, I11): Erase everything held in Settings > Privacy > Lock; the lock is gone already.
+        NotificationCenter.default.addObserver(forName: .khandaqEraseEverything, object: nil, queue: .main) {
+            [weak self] _ in
+            guard let self = self else {
+                return
+            }
+            self.delegate?.runningCoordinatorEraseEverything(self)
+        }
     }
 }
 
@@ -92,6 +102,10 @@ extension RunningCoordinator: ActiveSessionCoordinatorDelegate {
 extension RunningCoordinator: PinAuthorizationCoordinatorDelegate {
     func pinAuthorizationCoordinatorDidLogout(_ coordinator: PinAuthorizationCoordinator) {
         logoutUser()
+    }
+
+    func pinAuthorizationCoordinatorEraseEverything(_ coordinator: PinAuthorizationCoordinator) {
+        delegate?.runningCoordinatorEraseEverything(self)
     }
 }
 

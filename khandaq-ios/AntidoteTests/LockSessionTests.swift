@@ -120,9 +120,10 @@ final class LockSessionTests: XCTestCase {
         return FileManager.default.fileExists(atPath: folder.appendingPathComponent("vault.bin").path)
     }
 
-    func testTheSwitchIsOffInThisBuild() {
-        XCTAssertFalse(LockSession.lockVault)
-        XCTAssertFalse(LockSession.vaultOn)
+    /// KHANDAQ (task 18, I11): the vault is on, with the recovery key and Forgot PIN.
+    func testTheSwitchIsOnInThisBuild() {
+        XCTAssertTrue(LockSession.lockVault)
+        XCTAssertTrue(LockSession.vaultOn)
     }
 
     func testALockMadeOpensWithItsPinOnly() throws {

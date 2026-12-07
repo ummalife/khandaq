@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Ausschalten";
 
+"air_lock_forgot" = "PIN vergessen?";
+
+"air_lock_forgot_message" = "Öffnen Sie mit Ihrem Wiederherstellungsschlüssel oder, falls das Profil eines hat, mit seinem Passwort. Wählen Sie dann eine neue PIN.";
+
+"air_lock_use_recovery" = "Wiederherstellungsschlüssel verwenden";
+
+"air_lock_use_password" = "Profilpasswort verwenden";
+
+"air_lock_recovery_field" = "Die 28 Zeichen des Wiederherstellungsschlüssels";
+
+"air_lock_not_recovery" = "Das ist kein Wiederherstellungsschlüssel. Prüfen Sie seine 28 Zeichen.";
+
+"air_lock_set_new_title" = "Neue PIN festlegen";
+
+"air_lock_set_new_message" = "Sie haben Khandaq ohne PIN geöffnet. Wählen Sie eine neue; Sie erhalten auch einen neuen Wiederherstellungsschlüssel.";
+
+"air_lock_recovery_title" = "Ihr Wiederherstellungsschlüssel";
+
+"air_lock_recovery_message" = "Schreiben Sie ihn auf und bewahren Sie ihn getrennt von diesem Gerät auf. Wenn Sie die PIN vergessen, öffnet er Khandaq. Er wird nur jetzt angezeigt.";
+
+"air_lock_recovery_kept" = "Ich habe ihn notiert";
+
+"air_lock_recovery_declined_title" = "Kein Wiederherstellungsschlüssel";
+
+"air_lock_recovery_declined" = "Ohne den Schlüssel lässt sich eine vergessene PIN nur mit dem Passwort des Profils umgehen, falls es eines hat, oder indem alles gelöscht wird.";
+
+"air_lock_new_recovery" = "Neuer Wiederherstellungsschlüssel";
+
+"air_lock_new_recovery_detail" = "Ihr jetziger Schlüssel öffnet dann nichts mehr.";
+
+"air_lock_erase" = "Alles löschen";
+
+"air_lock_erase_detail" = "Alle Profile auf diesem Gerät werden gelöscht, mit ihren Chats, Kontakten, Dateien und Einstellungen, ebenso die Sperre.";
+
+"air_lock_erase_title" = "Alles auf diesem Gerät löschen?";
+
+"air_lock_erase_message" = "Alle Profile auf diesem Gerät werden gelöscht, mit ihren Chats, Kontakten, Dateien und Einstellungen, ebenso die Sperre. Das kann nicht rückgängig gemacht werden.";
+
+"air_lock_erase_hold" = "Halten Sie zum Löschen „Alles löschen“ %@ Sekunden lang gedrückt.";
+
+"air_lock_erase_failed_title" = "Es wurde nichts gelöscht";
+
+"air_lock_erase_failed" = "Khandaq konnte das Löschen nicht starten. Versuchen Sie es erneut.";
+
 "air_security_lock_note" = "Gezählt ab dem Moment, in dem Sie Khandaq verlassen.";
 
 "air_security_face_id" = "Mit Face ID entsperren";

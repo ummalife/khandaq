@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Désactiver";
 
+"air_lock_forgot" = "Code PIN oublié ?";
+
+"air_lock_forgot_message" = "Ouvrez avec votre clé de récupération, ou avec le mot de passe de votre profil s’il en a un. Choisissez ensuite un nouveau code PIN.";
+
+"air_lock_use_recovery" = "Utiliser une clé de récupération";
+
+"air_lock_use_password" = "Utiliser le mot de passe du profil";
+
+"air_lock_recovery_field" = "Les 28 caractères de la clé de récupération";
+
+"air_lock_not_recovery" = "Ce n’est pas une clé de récupération. Vérifiez ses 28 caractères.";
+
+"air_lock_set_new_title" = "Définissez un nouveau code PIN";
+
+"air_lock_set_new_message" = "Vous avez ouvert Khandaq sans le code PIN. Choisissez-en un nouveau ; vous recevez aussi une nouvelle clé de récupération.";
+
+"air_lock_recovery_title" = "Votre clé de récupération";
+
+"air_lock_recovery_message" = "Notez-la et conservez-la loin de cet appareil. Si vous oubliez le code PIN, elle ouvre Khandaq. Elle n’est affichée que maintenant.";
+
+"air_lock_recovery_kept" = "Je l’ai notée";
+
+"air_lock_recovery_declined_title" = "Pas de clé de récupération";
+
+"air_lock_recovery_declined" = "Sans la clé, un code PIN oublié ne peut être contourné qu’avec le mot de passe du profil, s’il en a un, ou en effaçant tout.";
+
+"air_lock_new_recovery" = "Nouvelle clé de récupération";
+
+"air_lock_new_recovery_detail" = "La clé que vous avez actuellement n’ouvrira plus rien.";
+
+"air_lock_erase" = "Tout effacer";
+
+"air_lock_erase_detail" = "Tous les profils de cet appareil disparaissent, avec leurs conversations, contacts, fichiers et paramètres, ainsi que le verrouillage.";
+
+"air_lock_erase_title" = "Tout effacer sur cet appareil ?";
+
+"air_lock_erase_message" = "Tous les profils de cet appareil disparaissent, avec leurs conversations, contacts, fichiers et paramètres, ainsi que le verrouillage. Cette action est irréversible.";
+
+"air_lock_erase_hold" = "Pour effacer, maintenez « Tout effacer » pendant %@ secondes.";
+
+"air_lock_erase_failed_title" = "Rien n’a été effacé";
+
+"air_lock_erase_failed" = "Khandaq n’a pas pu lancer l’effacement. Réessayez.";
+
 "air_security_lock_note" = "Compté à partir du moment où vous quittez Khandaq.";
 
 "air_security_face_id" = "Déverrouiller avec Face ID";

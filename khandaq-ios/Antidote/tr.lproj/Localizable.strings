@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Kapat";
 
+"air_lock_forgot" = "PIN’i mi unuttunuz?";
+
+"air_lock_forgot_message" = "Kurtarma anahtarınızla ya da varsa profilinizin parolasıyla açın. Ardından yeni bir PIN seçin.";
+
+"air_lock_use_recovery" = "Kurtarma anahtarını kullan";
+
+"air_lock_use_password" = "Profil parolasını kullan";
+
+"air_lock_recovery_field" = "Kurtarma anahtarının 28 karakteri";
+
+"air_lock_not_recovery" = "Bu bir kurtarma anahtarı değil. 28 karakterini kontrol edin.";
+
+"air_lock_set_new_title" = "Yeni PIN belirleyin";
+
+"air_lock_set_new_message" = "Khandaq’ı PIN olmadan açtınız. Yeni bir PIN seçin; ayrıca yeni bir kurtarma anahtarı alacaksınız.";
+
+"air_lock_recovery_title" = "Kurtarma anahtarınız";
+
+"air_lock_recovery_message" = "Bunu not edin ve bu cihazdan uzakta saklayın. PIN’i unutursanız Khandaq bu anahtarla açılır. Anahtar yalnızca şimdi gösterilir.";
+
+"air_lock_recovery_kept" = "Not ettim";
+
+"air_lock_recovery_declined_title" = "Kurtarma anahtarı yok";
+
+"air_lock_recovery_declined" = "Anahtar olmadan unutulan PIN ancak varsa profilin parolasıyla ya da her şeyi silerek aşılabilir.";
+
+"air_lock_new_recovery" = "Yeni kurtarma anahtarı";
+
+"air_lock_new_recovery_detail" = "Şu anki anahtarınız artık hiçbir şeyi açmaz.";
+
+"air_lock_erase" = "Her şeyi sil";
+
+"air_lock_erase_detail" = "Bu cihazdaki tüm profiller sohbetleri, kişileri, dosyaları ve ayarlarıyla birlikte silinir; kilit de kaldırılır.";
+
+"air_lock_erase_title" = "Bu cihazdaki her şey silinsin mi?";
+
+"air_lock_erase_message" = "Bu cihazdaki tüm profiller sohbetleri, kişileri, dosyaları ve ayarlarıyla birlikte silinir; kilit de kaldırılır. Bu işlem geri alınamaz.";
+
+"air_lock_erase_hold" = "Silmek için “Her şeyi sil” düğmesini %@ saniye basılı tutun.";
+
+"air_lock_erase_failed_title" = "Hiçbir şey silinmedi";
+
+"air_lock_erase_failed" = "Khandaq silme işlemini başlatamadı. Yeniden deneyin.";
+
 "air_security_lock_note" = "Khandaq’tan çıktığınız andan itibaren sayılır.";
 
 "air_security_face_id" = "Face ID ile kilidi aç";

@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "غیرفعال کردن";
 
+"air_lock_forgot" = "PIN را فراموش کرده‌اید؟";
+
+"air_lock_forgot_message" = "با کلید بازیابی، یا با رمز عبور پروفایل اگر رمز عبور دارد، باز کنید. سپس یک PIN جدید انتخاب کنید.";
+
+"air_lock_use_recovery" = "استفاده از کلید بازیابی";
+
+"air_lock_use_password" = "استفاده از رمز عبور پروفایل";
+
+"air_lock_recovery_field" = "28 کاراکتر کلید بازیابی";
+
+"air_lock_not_recovery" = "این کلید بازیابی نیست. 28 کاراکتر آن را بررسی کنید.";
+
+"air_lock_set_new_title" = "یک PIN جدید تنظیم کنید";
+
+"air_lock_set_new_message" = "شما Khandaq را بدون PIN باز کردید. یک PIN جدید انتخاب کنید؛ یک کلید بازیابی جدید هم می‌گیرید.";
+
+"air_lock_recovery_title" = "کلید بازیابی شما";
+
+"air_lock_recovery_message" = "آن را یادداشت کنید و دور از این دستگاه نگه دارید. اگر PIN را فراموش کنید، Khandaq را با آن باز می‌کنید. فقط همین حالا نشان داده می‌شود.";
+
+"air_lock_recovery_kept" = "یادداشتش کردم";
+
+"air_lock_recovery_declined_title" = "بدون کلید بازیابی";
+
+"air_lock_recovery_declined" = "بدون کلید، از PIN فراموش‌شده فقط با رمز عبور پروفایل، اگر رمز عبور دارد، یا با پاک کردن همه‌چیز می‌توان گذشت.";
+
+"air_lock_new_recovery" = "کلید بازیابی جدید";
+
+"air_lock_new_recovery_detail" = "کلیدی که اکنون دارید دیگر چیزی را باز نمی‌کند.";
+
+"air_lock_erase" = "پاک کردن همه‌چیز";
+
+"air_lock_erase_detail" = "همهٔ پروفایل‌های روی این دستگاه، با گفت‌وگوها، مخاطبان، فایل‌ها و تنظیماتشان، و قفل پاک می‌شوند.";
+
+"air_lock_erase_title" = "همه‌چیز روی این دستگاه پاک شود؟";
+
+"air_lock_erase_message" = "همهٔ پروفایل‌های روی این دستگاه، با گفت‌وگوها، مخاطبان، فایل‌ها و تنظیماتشان، و قفل پاک می‌شوند. این کار برگشت‌پذیر نیست.";
+
+"air_lock_erase_hold" = "برای پاک کردن، «پاک کردن همه‌چیز» را %@ ثانیه نگه دارید.";
+
+"air_lock_erase_failed_title" = "چیزی پاک نشد";
+
+"air_lock_erase_failed" = "Khandaq نتوانست پاک کردن را شروع کند. دوباره تلاش کنید.";
+
 "air_security_lock_note" = "از لحظه‌ای که Khandaq را ترک می‌کنید محاسبه می‌شود.";
 
 "air_security_face_id" = "باز کردن قفل با Face ID";

@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Isključi";
 
+"air_lock_forgot" = "Zaboravili ste PIN?";
+
+"air_lock_forgot_message" = "Otvorite ključem za oporavak ili lozinkom profila, ako je profil ima. Zatim izaberite novi PIN.";
+
+"air_lock_use_recovery" = "Koristi ključ za oporavak";
+
+"air_lock_use_password" = "Koristi lozinku profila";
+
+"air_lock_recovery_field" = "28 znakova ključa za oporavak";
+
+"air_lock_not_recovery" = "Ovo nije ključ za oporavak. Provjerite njegovih 28 znakova.";
+
+"air_lock_set_new_title" = "Postavite novi PIN";
+
+"air_lock_set_new_message" = "Otvorili ste Khandaq bez PIN-a. Izaberite novi; dobit ćete i novi ključ za oporavak.";
+
+"air_lock_recovery_title" = "Vaš ključ za oporavak";
+
+"air_lock_recovery_message" = "Zapišite ga i držite ga dalje od ovog uređaja. Ako zaboravite PIN, on otvara Khandaq. Prikazuje se samo sada.";
+
+"air_lock_recovery_kept" = "Ključ je zapisan";
+
+"air_lock_recovery_declined_title" = "Bez ključa za oporavak";
+
+"air_lock_recovery_declined" = "Bez ključa se zaboravljeni PIN može zaobići samo lozinkom profila, ako je profil ima, ili brisanjem svega.";
+
+"air_lock_new_recovery" = "Novi ključ za oporavak";
+
+"air_lock_new_recovery_detail" = "Ključ koji sada imate neće ništa otvarati.";
+
+"air_lock_erase" = "Izbriši sve";
+
+"air_lock_erase_detail" = "Briše se svaki profil na ovom uređaju, s razgovorima, kontaktima, datotekama i postavkama, kao i zaključavanje.";
+
+"air_lock_erase_title" = "Izbrisati sve na ovom uređaju?";
+
+"air_lock_erase_message" = "Briše se svaki profil na ovom uređaju, s razgovorima, kontaktima, datotekama i postavkama, kao i zaključavanje. Ovo se ne može poništiti.";
+
+"air_lock_erase_hold" = "Da biste izbrisali, držite „Izbriši sve“ %@ sekunde.";
+
+"air_lock_erase_failed_title" = "Ništa nije izbrisano";
+
+"air_lock_erase_failed" = "Khandaq nije mogao pokrenuti brisanje. Pokušajte ponovo.";
+
 "air_security_lock_note" = "Računa se od trenutka kad napustite Khandaq.";
 
 "air_security_face_id" = "Otključavanje pomoću Face ID-a";

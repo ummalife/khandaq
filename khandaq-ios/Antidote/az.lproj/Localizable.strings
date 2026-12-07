@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Söndür";
 
+"air_lock_forgot" = "PIN-i unutmusunuz?";
+
+"air_lock_forgot_message" = "Bərpa açarınızla və ya profilinizin parolu varsa, onunla açın. Sonra yeni PIN seçin.";
+
+"air_lock_use_recovery" = "Bərpa açarından istifadə et";
+
+"air_lock_use_password" = "Profilin parolundan istifadə et";
+
+"air_lock_recovery_field" = "Bərpa açarının 28 simvolu";
+
+"air_lock_not_recovery" = "Bu, bərpa açarı deyil. Onun 28 simvolunu yoxlayın.";
+
+"air_lock_set_new_title" = "Yeni PIN təyin edin";
+
+"air_lock_set_new_message" = "Khandaq-ı PIN-siz açdınız. Yeni PIN seçin; həmçinin yeni bərpa açarı alacaqsınız.";
+
+"air_lock_recovery_title" = "Bərpa açarınız";
+
+"air_lock_recovery_message" = "Bu açarı yazın və bu cihazdan uzaqda saxlayın. PIN-i unutsanız, Khandaq bu açarla açılır. Açar yalnız indi göstərilir.";
+
+"air_lock_recovery_kept" = "Yazdım";
+
+"air_lock_recovery_declined_title" = "Bərpa açarı yoxdur";
+
+"air_lock_recovery_declined" = "Açar olmadan unudulmuş PIN-dən yalnız profilin parolu ilə (əgər varsa) və ya hər şeyi silməklə keçmək olar.";
+
+"air_lock_new_recovery" = "Yeni bərpa açarı";
+
+"air_lock_new_recovery_detail" = "Hazırkı açarınız heç nəyi açmayacaq.";
+
+"air_lock_erase" = "Hər şeyi sil";
+
+"air_lock_erase_detail" = "Bu cihazdakı bütün profillər çatları, kontaktları, faylları və ayarları ilə birlikdə, həmçinin kilid silinir.";
+
+"air_lock_erase_title" = "Bu cihazdakı hər şey silinsin?";
+
+"air_lock_erase_message" = "Bu cihazdakı bütün profillər çatları, kontaktları, faylları və ayarları ilə birlikdə, həmçinin kilid silinir. Bunu geri qaytarmaq olmaz.";
+
+"air_lock_erase_hold" = "Silmək üçün «Hər şeyi sil» düyməsini %@ saniyə basılı saxlayın.";
+
+"air_lock_erase_failed_title" = "Heç nə silinmədi";
+
+"air_lock_erase_failed" = "Khandaq silməni başlada bilmədi. Yenidən cəhd edin.";
+
 "air_security_lock_note" = "Khandaq-dan çıxdığınız andan hesablanır.";
 
 "air_security_face_id" = "Face ID ilə kilidi aç";

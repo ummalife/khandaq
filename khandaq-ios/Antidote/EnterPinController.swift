@@ -87,6 +87,17 @@ class EnterPinController: UIViewController {
     }
     var onBiometric: (() -> Void)?
 
+    /// KHANDAQ (task 18, I11; DESIGN-spaces.md 7.1, 11): "Forgot PIN?" under the input of the lock; its press calls
+    /// `onForgot`. Hidden while nil.
+    var onForgot: (() -> Void)? {
+        didSet {
+            if isViewLoaded {
+                forgotButton.isHidden = onForgot == nil
+            }
+        }
+    }
+    private let forgotButton = UIButton(type: .system)
+
     /// The close button of the set-PIN sheet; the lock has none.
     var closeHandler: (() -> Void)? {
         didSet {
@@ -146,7 +157,14 @@ class EnterPinController: UIViewController {
         logoView.isHidden = !showLogo
         logoView.isAccessibilityElement = false
 
-        let column = AirKit.column([logoView, pinInputView], spacing: KQSpace.x32)
+        forgotButton.setTitle(String(localized: "air_lock_forgot"), for: .normal)
+        forgotButton.titleLabel?.font = KQFont.font(.label)
+        forgotButton.titleLabel?.adjustsFontForContentSizeCategory = true
+        forgotButton.tintColor = isLock ? KQColor.fixedWhite : KQColor.ink
+        forgotButton.accessibilityIdentifier = "air.pin.forgot"
+        forgotButton.isHidden = onForgot == nil
+        forgotButton.addTarget(self, action: #selector(forgotTapped), for: .touchUpInside)
+        let column = AirKit.column([logoView, pinInputView, forgotButton], spacing: KQSpace.x32)
         column.alignment = .center
         let content = UIView()
         content.addSubview(column)
@@ -238,6 +256,10 @@ class EnterPinController: UIViewController {
 
     @objc private func closeTapped() {
         closeHandler?()
+    }
+
+    @objc private func forgotTapped() {
+        onForgot?()
     }
 }
 

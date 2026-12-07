@@ -14,6 +14,9 @@ protocol AirLockSettingsControllerDelegate: class {
     func airLockSettingsTurnOnBiometrics(_ controller: AirLockSettingsController)
     /// KHANDAQ (task 18, I7): level 2 of the main space on or off: the current PIN first.
     func airLockSettings(_ controller: AirLockSettingsController, levelTwo on: Bool)
+    /// KHANDAQ (task 18, I11): a new recovery key, after the current PIN; and Erase everything.
+    func airLockSettingsNewRecoveryKey(_ controller: AirLockSettingsController)
+    func airLockSettingsErase(_ controller: AirLockSettingsController)
 }
 
 /**
@@ -35,6 +38,9 @@ final class AirLockSettingsController: AirScrollController {
     private let levelTwoSwitch = UISwitch()
     /// KHANDAQ (task 18, I7): Open the profile only with the PIN, with the vault.
     private(set) var levelTwoRow: AirSettingRow!
+    /// KHANDAQ (task 18, I11): New recovery key, with the vault and a lock; Erase everything, always.
+    private(set) var recoveryRow: AirSettingRow!
+    private(set) var eraseRow: AirSettingRow!
     private(set) var timeoutRow: AirSettingRow!
     private(set) var changePinRow: AirSettingRow!
     private(set) var biometricRow: AirSettingRow?
@@ -91,6 +97,17 @@ final class AirLockSettingsController: AirScrollController {
         switcher.accessibilityIdentifier = "air.security.switcher_note"
         section.addArrangedSubview(switcher)
 
+        // KHANDAQ (task 18, I11; DESIGN-spaces.md 11, 13.3): the way back from a forgotten PIN, and the erase.
+        recoveryRow = AirSettingRow(title: String(localized: "air_lock_new_recovery"),
+                                    detail: String(localized: "air_lock_new_recovery_detail"))
+        recoveryRow.accessibilityIdentifier = "air.security.recovery"
+        recoveryRow.addTarget(self, action: #selector(recoveryTapped), for: .touchUpInside)
+        eraseRow = AirSettingRow(title: String(localized: "air_lock_erase"),
+                                 detail: String(localized: "air_lock_erase_detail"), danger: true)
+        eraseRow.accessibilityIdentifier = "air.security.erase"
+        eraseRow.addTarget(self, action: #selector(eraseTapped), for: .touchUpInside)
+        addSection(nil, rows: [recoveryRow, eraseRow])
+
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(profileSettingsDidChange),
                                                name: .khandaqProfileSettingsDidChange,
@@ -128,6 +145,7 @@ final class AirLockSettingsController: AirScrollController {
         biometricSwitch.setOn(isPinEnabled && biometricOn, animated: biometricSwitch.window != nil)
         // Level 2 comes with the vault (14), for the profile open now.
         levelTwoRow.isHidden = !(LockSession.vaultOn && isPinEnabled && profilePath != nil)
+        recoveryRow.isHidden = !(LockSession.vaultOn && isPinEnabled)
         levelTwoSwitch.setOn(isLevelTwo, animated: levelTwoSwitch.window != nil)
     }
 
@@ -225,6 +243,14 @@ final class AirLockSettingsController: AirScrollController {
         notifyProfileSettingsDidChange()
     }
 
+    @objc private func recoveryTapped() {
+        delegate?.airLockSettingsNewRecoveryKey(self)
+    }
+
+    @objc private func eraseTapped() {
+        delegate?.airLockSettingsErase(self)
+    }
+
     @objc private func timeoutTapped() {
         delegate?.airLockSettingsChangeTimeout(self)
     }
@@ -306,17 +332,26 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
     private var bindingBiometrics = false
     /// KHANDAQ (task 18, I7): the current PIN is asked to move level 2 on (true) or off (false).
     private var movingLevel: Bool?
+    /// KHANDAQ (task 18, I11): the current PIN is asked for a new recovery key.
+    private var renewingRecovery = false
 
-    init(theme: Theme, objects: OCTSubmanagerObjects?, navigationController: UINavigationController) {
+    /// The lock of this phone with the profile's PIN record; a test gives one on folders of its own.
+    private let makeSession: (OCTSubmanagerObjects?) -> LockSession
+
+    init(theme: Theme, objects: OCTSubmanagerObjects?, navigationController: UINavigationController,
+         makeSession: @escaping (OCTSubmanagerObjects?) -> LockSession = { objects in
+             LockSession.app(oldPin: ProfileOldPin(objects: objects))
+         }) {
         self.theme = theme
         self.objects = objects
         self.navigationController = navigationController
+        self.makeSession = makeSession
         super.init()
     }
 
     /// The Lock screen, with this flow behind its rows.
     func makeController() -> AirLockSettingsController {
-        let controller = AirLockSettingsController(objects: objects)
+        let controller = AirLockSettingsController(objects: objects, makeSession: makeSession)
         controller.delegate = self
         return controller
     }
@@ -325,6 +360,7 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
         changing = nil
         bindingBiometrics = false
         movingLevel = nil
+        renewingRecovery = false
         NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
     }
 
@@ -340,7 +376,7 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
     }
 
     private func lockSession() -> LockSession {
-        return LockSession.app(oldPin: ProfileOldPin(objects: objects))
+        return makeSession(objects)
     }
 
     private func makeNewPinController(format: UInt8) -> EnterPinController {
@@ -362,6 +398,7 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
             self?.changing = nil
             self?.bindingBiometrics = false
             self?.movingLevel = nil
+            self?.renewingRecovery = false
             self?.navigationController?.dismiss(animated: true) {
                 NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
             }
@@ -374,6 +411,7 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         changing = nil
         bindingBiometrics = false
         movingLevel = nil
+        renewingRecovery = false
         // KHANDAQ (task 18, I3; DESIGN-spaces.md 7.2): a new lock is 6 digits with the vault on; without it, the PIN
         // record of 4 digits as before.
         presentSheet(makeNewPinController(format: newLockFormat))
@@ -388,6 +426,7 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         changing = nil
         bindingBiometrics = false
         movingLevel = nil
+        renewingRecovery = false
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -404,6 +443,8 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         }
         changing = nil
         bindingBiometrics = true
+        movingLevel = nil
+        renewingRecovery = false
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -411,6 +452,47 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         current.delegate = self
         current.closeHandler = makePinSheetCloseHandler()
         presentSheet(current)
+    }
+
+    /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11): a new recovery key after the current PIN; the one before opens nothing.
+    func airLockSettingsNewRecoveryKey(_ controller: AirLockSettingsController) {
+        guard LockSession.vaultOn, let format = lockSession().format else {
+            return
+        }
+        changing = nil
+        bindingBiometrics = false
+        movingLevel = nil
+        renewingRecovery = true
+        let current = EnterPinController(theme: theme, state: .unlock, format: format)
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+                                                                               : "air_lock_current_pin")
+        current.descriptionText = String(localized: "air_lock_new_recovery_detail")
+        current.delegate = self
+        current.closeHandler = makePinSheetCloseHandler()
+        presentSheet(current)
+    }
+
+    /// KHANDAQ (task 18, I11; DESIGN-spaces.md 13.3): Erase everything, from the settings: held for 3 seconds, then the
+    /// lock goes, and the session closes to erase the rest (RunningCoordinator).
+    func airLockSettingsErase(_ controller: AirLockSettingsController) {
+        let erase = AirEraseController()
+        let navigation = UINavigationController(rootViewController: erase)
+        erase.onCancel = { [weak navigation] in
+            navigation?.dismiss(animated: true)
+        }
+        erase.onErase = { [weak navigation] in
+            navigation?.dismiss(animated: false)
+            guard LockErase.app.begin(LockSession.app(oldPin: LockNoOldPin())) else {
+                let alert = UIAlertController(title: String(localized: "air_lock_erase_failed_title"),
+                                              message: String(localized: "air_lock_erase_failed"),
+                                              preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default))
+                controller.present(alert, animated: true)
+                return
+            }
+            NotificationCenter.default.post(name: .khandaqEraseEverything, object: nil)
+        }
+        navigationController?.present(navigation, animated: true)
     }
 
     /// KHANDAQ (task 18, I7; DESIGN-spaces.md 5.6): level 2 on or off, after the current PIN.
@@ -421,6 +503,7 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         changing = nil
         bindingBiometrics = false
         movingLevel = on
+        renewingRecovery = false
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -494,6 +577,23 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
         controller.inputEnabled = true
         if result.right, let opened = result.opened, let on = movingLevel {
             moveLevel(on, main: opened, typed: typed, controller: controller)
+            return
+        }
+        if result.right, let opened = result.opened, renewingRecovery {
+            renewingRecovery = false
+            let session = lockSession()
+            controller.inputEnabled = false
+            PinAuthorizationCoordinator.work.async { [weak self] in
+                let key = session.newRecoveryKey(opened)
+                DispatchQueue.main.async {
+                    controller.inputEnabled = true
+                    guard let key = key else {
+                        controller.refuse(String(localized: "air_lock_not_written"))
+                        return
+                    }
+                    self?.finish(changed: false, recoveryKey: key)
+                }
+            }
             return
         }
         if result.right, let opened = result.opened, bindingBiometrics {
@@ -582,10 +682,15 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
         let main = changing
         PinAuthorizationCoordinator.work.async { [weak self] in
             let done: Bool
+            var recoveryKey: Data?
             if let main = main {
                 done = session.changePin(main, to: pin)
+            } else if let made = session.make(pin, format: format) {
+                // KHANDAQ (task 18, I11; DESIGN-spaces.md 11): a new lock comes with its recovery key, shown once.
+                done = true
+                recoveryKey = session.newRecoveryKey(made)
             } else {
-                done = session.make(pin, format: format) != nil
+                done = false
             }
             DispatchQueue.main.async {
                 guard let self = self else {
@@ -604,7 +709,7 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                     settings.lockTurnedOn()
                     objects.saveProfileSettings(settings)
                 }
-                self.finish(changed: main != nil)
+                self.finish(changed: main != nil, recoveryKey: recoveryKey)
             }
         }
     }
@@ -626,9 +731,14 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
         PinAuthorizationCoordinator.work.async { [weak self] in
             let done: Bool
             var opened: Data?
+            var recoveryKey: Data?
             if on {
                 done = secret.map { session.writeProfileSecret(main, secret: $0) } == true
                     && session.setLevel(main, typed: typed, level: 2)
+                // The recovery key is offered when the main space goes to level 2 (11).
+                if done, let leveled = session.attempt(typed).opened {
+                    recoveryKey = session.newRecoveryKey(leveled)
+                }
             } else {
                 opened = session.profileSecret(main)
                 done = opened != nil
@@ -661,7 +771,7 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                         _ = session.setLevel(main, typed: typed, level: 1)
                     }
                 }
-                self.finish(changed: false)
+                self.finish(changed: false, recoveryKey: recoveryKey)
             }
         }
     }
@@ -695,10 +805,14 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
         }
     }
 
-    private func finish(changed: Bool) {
+    private func finish(changed: Bool, recoveryKey: Data? = nil) {
         changing = nil
         navigationController?.dismiss(animated: true) { [weak self] in
             NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
+            if let key = recoveryKey, let presenter = self?.navigationController {
+                AirRecoveryKeyController.present(key, over: presenter)
+                return
+            }
             guard changed, let self = self else {
                 return
             }

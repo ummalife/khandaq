@@ -57,8 +57,8 @@ protocol LockSessionClock {
  */
 final class LockSession {
     /// Whether this build uses the lock vault: new locks, the move of the old PIN, Change the PIN. A constant of the
-    /// build, not a setting; I11 turns it on.
-    static let lockVault = false
+    /// build, not a setting. KHANDAQ (task 18, I11; DESIGN-spaces.md 14): on, with the recovery key and Forgot PIN.
+    static let lockVault = true
     /// `lockVault`, which only the tests change, for their own process.
     static var vaultOn = lockVault
 
@@ -297,8 +297,9 @@ final class LockSession {
                                   level: main.level == 2 ? 2 : 1) else {
             return false
         }
-        // The main slot sealed again; the other slots drawn anew, so the file changes the same way whatever it holds.
-        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, nil, nil]))
+        // The main slot sealed again, the recovery slot of the main space kept (I11); the others drawn anew, so the
+        // file changes the same way whatever it holds.
+        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, kept(vault, recovery: 0), nil]))
     }
 
     /**
@@ -379,11 +380,72 @@ final class LockSession {
         guard let slot = sealMain(header: head, input: input, binder: binding.binder, sk: main.sk, level: level) else {
             return false
         }
-        // The vault holds the main slot alone until the second space (I9) and the recovery keys (I11), as in changePin.
-        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, nil, nil]))
+        // The recovery slot of the main space kept, as in changePin; the slots of a second space come with I9.
+        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, kept(vault, recovery: 0), nil]))
+    }
+
+    // MARK: - The recovery key (task 18, I11; DESIGN-spaces.md 5.5, 11)
+
+    /**
+     A new recovery key for the open main space: 16 random bytes whose recovery slot holds the space's key; the unlock
+     slot stays as it is, and the key of before opens nothing any more. The key, to be shown once, or nil when the vault
+     or the file refuses.
+     */
+    func newRecoveryKey(_ main: LockVault.Slot) -> Data? {
+        guard let vault = vault(), main.index == 0, main.kind == LockVault.kindMain else {
+            return nil
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        let key = primitives.random(LockVault.recoveryKeySize)
+        let plain = LockVault.slotPlain(kind: LockVault.kindMain, level: main.level == 2 ? 2 : 1,
+                                        spaceId: main.spaceId, sk: main.sk)
+        guard let slot = LockVault.sealSlot(primitives, header: head, kind: LockVault.recovery, index: 0,
+                                            key: LockVault.recoverySlotKey(key, index: 0),
+                                            nonce: primitives.random(LockVault.nonceSize), plain: plain),
+              write(LockVault.buildVault(primitives, header: head,
+                                         slots: [kept(vault, unlock: 0), nil, slot, nil])) else {
+            return nil
+        }
+        return key
+    }
+
+    /**
+     What a recovery key opens (11): both recovery slots tried, without Argon2id and without the binding, so that it
+     still works once the key store lost the binding's key. The text is read as LockVault.readRecovery reads it (case,
+     spaces and hyphens, O for 0, I and L for 1, Arabic-Indic digits). A recovery key that opens counts as a right PIN for
+     section 6; one that does not opens nothing and counts for nothing, as it has 128 bits of its own.
+     */
+    func recover(_ text: String) -> LockVault.Slot? {
+        guard let vault = vault(), let key = LockVault.readRecovery(text),
+              let slot = LockVault.unlockWithRecovery(primitives, vault: vault, recoveryKey: key) else {
+            return nil
+        }
+        var lock = state.load()
+        _ = lock.attempt(boot: clock.boot, mono: clock.monotonic, wall: clock.wall, right: true)
+        state.save(lock)
+        return slot
+    }
+
+    /**
+     A new PIN for the space a recovery key opened, the PIN of before not known: the unlock slot sealed again under the
+     same salt and the space's key, its level kept. As changePin, without asking the PIN in force.
+     */
+    func setPinAfterRecovery(_ opened: LockVault.Slot, to next: String) -> Bool {
+        return changePin(opened, to: next)
     }
 
     // MARK: - Private
+
+    /// The sealed bytes of a slot of the vault, to be written again as they are.
+    private func kept(_ vault: Data, unlock index: Int) -> Data {
+        let at = LockVault.slotOffset(LockVault.unlock, index: index)
+        return Data(vault[at..<(at + LockVault.slotSize)])
+    }
+
+    private func kept(_ vault: Data, recovery index: Int) -> Data {
+        let at = LockVault.slotOffset(LockVault.recovery, index: index)
+        return Data(vault[at..<(at + LockVault.slotSize)])
+    }
 
     /// LockVault.unlock, telling a binding that gives no answer from a wrong input: then nothing was checked.
     private func open(_ vault: Data, typed: String) -> (slot: LockVault.Slot?, noAnswer: Bool) {

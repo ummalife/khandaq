@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Ufungue wasifu bila PIN kwanza?</string>
     <string name="air_lock_level2_first_note">Wasifu unafunguka kwa PIN pekee, kwa hiyo kufuli hubaki imewashwa hadi hilo lizimwe. Kisha unaweza kuzima kufuli.</string>
     <string name="air_lock_level2_off_verb">Zima</string>
+    <string name="air_lock_format_row">PIN au nenosiri</string>
+    <string name="air_lock_format_six">tarakimu %1$s</string>
+    <string name="air_lock_format_four">tarakimu %1$s</string>
+    <string name="air_lock_format_password">Nenosiri</string>
+    <string name="air_lock_set_note">Chagua PIN yenye tarakimu %1$s. Baadaye unaweza kuifanya iwe na tarakimu %2$s au nenosiri.</string>
 </resources>

@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Önce profil PIN olmadan açılsın mı?</string>
     <string name="air_lock_level2_first_note">Profil yalnızca PIN ile açıldığından bu ayar kapatılana kadar kilit etkin kalır. Ardından kilidi kapatabilirsiniz.</string>
     <string name="air_lock_level2_off_verb">Kapat</string>
+    <string name="air_lock_format_row">PIN ya da parola</string>
+    <string name="air_lock_format_six">%1$s haneli</string>
+    <string name="air_lock_format_four">%1$s haneli</string>
+    <string name="air_lock_format_password">Parola</string>
+    <string name="air_lock_set_note">%1$s haneli bir PIN seçin. Daha sonra bunu %2$s haneli bir PIN ya da parola yapabilirsiniz.</string>
 </resources>

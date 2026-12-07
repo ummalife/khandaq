@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">A buɗe bayanan martaba ba tare da PIN ba da farko?</string>
     <string name="air_lock_level2_first_note">Bayanan martaba suna buɗewa da PIN kawai, don haka kullen yana nan kunne har sai an kashe wannan. Sannan kuna iya kashe kullen.</string>
     <string name="air_lock_level2_off_verb">Kashe</string>
+    <string name="air_lock_format_row">PIN ko kalmar sirri</string>
+    <string name="air_lock_format_six">lambobi %1$s</string>
+    <string name="air_lock_format_four">lambobi %1$s</string>
+    <string name="air_lock_format_password">Kalmar sirri</string>
+    <string name="air_lock_set_note">Ku zaɓi PIN mai lambobi %1$s. Daga baya kuna iya mayar da shi lambobi %2$s ko kalmar sirri.</string>
 </resources>

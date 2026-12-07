@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Əvvəlcə profil PIN olmadan açılsın?</string>
     <string name="air_lock_level2_first_note">Profil yalnız PIN ilə açılır, ona görə bu söndürülənə qədər kilid aktiv qalır. Sonra kilidi söndürə bilərsiniz.</string>
     <string name="air_lock_level2_off_verb">Söndür</string>
+    <string name="air_lock_format_row">PIN və ya parol</string>
+    <string name="air_lock_format_six">%1$s rəqəm</string>
+    <string name="air_lock_format_four">%1$s rəqəm</string>
+    <string name="air_lock_format_password">Parol</string>
+    <string name="air_lock_set_note">%1$s rəqəmli PIN seçin. Sonra onu %2$s rəqəmli və ya parol edə bilərsiniz.</string>
 </resources>

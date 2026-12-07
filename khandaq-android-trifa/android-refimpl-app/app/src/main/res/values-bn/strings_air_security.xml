@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">আগে PIN ছাড়া প্রোফাইল খুলবেন?</string>
     <string name="air_lock_level2_first_note">প্রোফাইল শুধু PIN দিয়ে খোলে, তাই এটি বন্ধ না করা পর্যন্ত লক চালু থাকে। তারপর আপনি লক বন্ধ করতে পারবেন।</string>
     <string name="air_lock_level2_off_verb">বন্ধ করুন</string>
+    <string name="air_lock_format_row">PIN বা পাসওয়ার্ড</string>
+    <string name="air_lock_format_six">%1$s অঙ্ক</string>
+    <string name="air_lock_format_four">%1$s অঙ্ক</string>
+    <string name="air_lock_format_password">পাসওয়ার্ড</string>
+    <string name="air_lock_set_note">%1$s অঙ্কের একটি PIN বেছে নিন। পরে এটি %2$s অঙ্কের বা পাসওয়ার্ড করতে পারবেন।</string>
 </resources>

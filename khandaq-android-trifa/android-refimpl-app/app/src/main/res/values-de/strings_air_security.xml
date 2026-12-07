@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Profil zuerst ohne PIN öffnen?</string>
     <string name="air_lock_level2_first_note">Das Profil öffnet sich nur mit der PIN, daher bleibt die Sperre aktiv, bis das ausgeschaltet ist. Danach können Sie die Sperre ausschalten.</string>
     <string name="air_lock_level2_off_verb">Ausschalten</string>
+    <string name="air_lock_format_row">PIN oder Passwort</string>
+    <string name="air_lock_format_six">%1$s Ziffern</string>
+    <string name="air_lock_format_four">%1$s Ziffern</string>
+    <string name="air_lock_format_password">Passwort</string>
+    <string name="air_lock_set_note">Wählen Sie eine PIN mit %1$s Ziffern. Später können Sie sie auf %2$s Ziffern oder ein Passwort ändern.</string>
 </resources>

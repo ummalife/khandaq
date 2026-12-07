@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">پہلے پروفائل PIN کے بغیر کھولیں؟</string>
     <string name="air_lock_level2_first_note">پروفائل صرف PIN سے کھلتی ہے، اس لیے جب تک یہ بند نہ ہو، لاک آن رہتا ہے۔ اس کے بعد آپ لاک بند کر سکتے ہیں۔</string>
     <string name="air_lock_level2_off_verb">بند کریں</string>
+    <string name="air_lock_format_row">PIN یا پاس ورڈ</string>
+    <string name="air_lock_format_six">%1$s ہندسے</string>
+    <string name="air_lock_format_four">%1$s ہندسے</string>
+    <string name="air_lock_format_password">پاس ورڈ</string>
+    <string name="air_lock_set_note">%1$s ہندسوں کا PIN منتخب کریں۔ بعد میں آپ اسے %2$s ہندسوں کا یا پاس ورڈ بنا سکتے ہیں۔</string>
 </resources>

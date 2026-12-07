@@ -79,4 +79,14 @@
     <string name="air_lock_level2_first_question">Open the profile without the PIN first?</string>
     <string name="air_lock_level2_first_note">The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</string>
     <string name="air_lock_level2_off_verb">Turn off</string>
+    <!-- The input format of the lock (task 18, docs/DESIGN-spaces.md 7.2, 13.3); the desktop's words -->
+    <string name="air_lock_format_row">PIN or password</string>
+    <!-- A PIN of 6 digits; %1$s is 6 in the app's numerals -->
+    <string name="air_lock_format_six">%1$s digits</string>
+    <!-- A PIN of 4 digits; %1$s is 4 in the app's numerals -->
+    <string name="air_lock_format_four">%1$s digits</string>
+    <!-- The lock takes a password -->
+    <string name="air_lock_format_password">Password</string>
+    <!-- Under the title when a lock is set; %1$s is 6, %2$s is 4, in the app's numerals -->
+    <string name="air_lock_set_note">Choose a PIN of %1$s digits. Later you can make it %2$s digits or a password.</string>
 </resources>

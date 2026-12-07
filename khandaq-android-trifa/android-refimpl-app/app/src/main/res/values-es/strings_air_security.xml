@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">¿Abrir primero el perfil sin el PIN?</string>
     <string name="air_lock_level2_first_note">El perfil solo se abre con el PIN, así que el bloqueo sigue activado hasta que eso se desactive. Después podrás desactivar el bloqueo.</string>
     <string name="air_lock_level2_off_verb">Desactivar</string>
+    <string name="air_lock_format_row">PIN o contraseña</string>
+    <string name="air_lock_format_six">%1$s dígitos</string>
+    <string name="air_lock_format_four">%1$s dígitos</string>
+    <string name="air_lock_format_password">Contraseña</string>
+    <string name="air_lock_set_note">Elige un PIN de %1$s dígitos. Más adelante puedes cambiarlo a %2$s dígitos o a una contraseña.</string>
 </resources>

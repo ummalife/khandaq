@@ -75,4 +75,9 @@
     <string name="air_lock_level2_first_question">Сначала открывать профиль без PIN-кода?</string>
     <string name="air_lock_level2_first_note">Профиль открывается только по PIN-коду, поэтому блокировка остаётся, пока это не выключено. После этого блокировку можно выключить.</string>
     <string name="air_lock_level2_off_verb">Выключить</string>
+    <string name="air_lock_format_row">PIN-код или пароль</string>
+    <string name="air_lock_format_six">%1$s цифр</string>
+    <string name="air_lock_format_four">%1$s цифры</string>
+    <string name="air_lock_format_password">Пароль</string>
+    <string name="air_lock_set_note">Придумайте PIN-код из %1$s цифр. Потом его можно сменить на %2$s цифры или пароль.</string>
 </resources>

@@ -502,6 +502,80 @@ public class LockSessionTest
         assertEquals("the four wrong tries went with the record: this one is the first", 0, off.attempt("1111").wait);
     }
 
+    /**
+     * Another input format (7.2, 13.3): the vault made again with a new salt and the format in its header, the main
+     * slot under the new PIN or password with the same SK and level, so key.bin still opens; the old PIN opens nothing.
+     */
+    @Test
+    public void a_format_change_keeps_the_space_key_and_level_in_a_vault_made_again() throws Exception
+    {
+        final LockVault.Slot made = session.make("582039", LockVault.FORMAT_SIX);
+        final byte[] secret = "the database key".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(session.writeProfileSecret(made, secret));
+        assertTrue(session.setLevel(made, "582039", 2));
+        final LockVault.Slot atTwo = session.attempt("582039").opened;
+        assertEquals(2, atTwo.level);
+        final byte[] before = Files.readAllBytes(vaultFile.toPath());
+
+        assertTrue(session.changeFormat(atTwo, "plain words 7", LockVault.FORMAT_PASSWORD));
+        assertEquals(LockVault.FORMAT_PASSWORD, session.format());
+        final byte[] after = Files.readAllBytes(vaultFile.toPath());
+        assertEquals(LockVault.VAULT_SIZE, after.length);
+        assertFalse("a new salt", Arrays.equals(Arrays.copyOfRange(before, 18, 34), Arrays.copyOfRange(after, 18, 34)));
+        assertFalse("the other slots are drawn anew",
+                    Arrays.equals(Arrays.copyOfRange(before, 144, 456), Arrays.copyOfRange(after, 144, 456)));
+        monotonic++;
+        assertNull("the old PIN opens nothing", session.attempt("582039").opened);
+        monotonic++;
+        final LockVault.Slot opened = session.attempt("plain words 7").opened;
+        assertNotNull(opened);
+        assertArrayEquals(made.sk, opened.sk);
+        assertEquals("the level stays", 2, opened.level);
+        assertArrayEquals("key.bin opens with the same SK", secret, session.profileSecret(opened));
+
+        assertTrue(session.changeFormat(opened, "4815", LockVault.FORMAT_FOUR));
+        assertEquals(LockVault.FORMAT_FOUR, session.format());
+        monotonic++;
+        final LockVault.Slot four = session.attempt("4815").opened;
+        assertArrayEquals(made.sk, four.sk);
+        assertEquals(2, four.level);
+    }
+
+    @Test
+    public void a_format_change_refuses_weak_input_and_leaves_the_vault()
+    {
+        final LockVault.Slot made = session.make("582039", LockVault.FORMAT_SIX);
+        final byte[] vault = session.vault();
+        assertEquals("weak", LockSession.formatRefusal("1234", LockVault.FORMAT_FOUR));
+        assertEquals("weak", LockSession.formatRefusal("48151", LockVault.FORMAT_FOUR));
+        assertEquals("weak", LockSession.formatRefusal("short1", LockVault.FORMAT_PASSWORD));
+        assertEquals("weak", LockSession.formatRefusal("onlyletters", LockVault.FORMAT_PASSWORD));
+        assertEquals("weak", LockSession.formatRefusal("4815", 5));
+        assertNull(LockSession.formatRefusal("4815", LockVault.FORMAT_FOUR));
+        assertNull(LockSession.formatRefusal("plain words 7", LockVault.FORMAT_PASSWORD));
+        assertFalse(session.changeFormat(made, "1234", LockVault.FORMAT_FOUR));
+        assertFalse(session.changeFormat(made, "short1", LockVault.FORMAT_PASSWORD));
+        final LockVault.Slot second = new LockVault.Slot(1, LockVault.KIND_SECOND, 2, new byte[16], made.sk);
+        assertFalse("only the main space changes the format", session.changeFormat(second, "4815",
+                                                                                  LockVault.FORMAT_FOUR));
+        assertArrayEquals("nothing was written", vault, session.vault());
+        monotonic++;
+        assertNotNull(session.attempt("582039").opened);
+    }
+
+    @Test
+    public void a_format_change_remakes_the_binding_key_where_due()
+    {
+        final LockVault.Slot made = session.make("582039", LockVault.FORMAT_SIX);
+        binding.screenLock = true;
+        assertTrue(session.changeFormat(made, "4815", LockVault.FORMAT_FOUR));
+        assertEquals(2, binding.keys[binding.live]);
+        assertTrue(binding.flags[binding.live]);
+        assertEquals("the old key is gone", 0, binding.keys[1 - binding.live]);
+        monotonic++;
+        assertArrayEquals(made.sk, session.attempt("4815").opened.sk);
+    }
+
     @Test
     public void remove_takes_the_lock_away()
     {

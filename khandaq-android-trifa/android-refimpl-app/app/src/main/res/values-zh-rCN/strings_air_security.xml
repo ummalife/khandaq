@@ -75,4 +75,9 @@
     <string name="air_lock_level2_first_question">先改为无需 PIN 码打开档案？</string>
     <string name="air_lock_level2_first_note">档案仅凭 PIN 码打开，因此在关闭此项之前锁定会保持开启。之后即可关闭锁定。</string>
     <string name="air_lock_level2_off_verb">关闭</string>
+    <string name="air_lock_format_row">PIN 码或密码</string>
+    <string name="air_lock_format_six">%1$s 位数字</string>
+    <string name="air_lock_format_four">%1$s 位数字</string>
+    <string name="air_lock_format_password">密码</string>
+    <string name="air_lock_set_note">请设置 %1$s 位数字的 PIN 码。之后可以改为 %2$s 位数字或密码。</string>
 </resources>

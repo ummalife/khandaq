@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Ouvrir d’abord le profil sans le code PIN ?</string>
     <string name="air_lock_level2_first_note">Le profil ne s’ouvre qu’avec le code PIN, le verrouillage reste donc activé tant que cette option n’est pas désactivée. Vous pourrez ensuite désactiver le verrouillage.</string>
     <string name="air_lock_level2_off_verb">Désactiver</string>
+    <string name="air_lock_format_row">Code PIN ou mot de passe</string>
+    <string name="air_lock_format_six">%1$s chiffres</string>
+    <string name="air_lock_format_four">%1$s chiffres</string>
+    <string name="air_lock_format_password">Mot de passe</string>
+    <string name="air_lock_set_note">Choisissez un code PIN de %1$s chiffres. Vous pourrez ensuite passer à %2$s chiffres ou à un mot de passe.</string>
 </resources>

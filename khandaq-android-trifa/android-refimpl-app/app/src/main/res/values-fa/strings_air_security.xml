@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">اول پروفایل بدون PIN باز شود؟</string>
     <string name="air_lock_level2_first_note">پروفایل فقط با PIN باز می‌شود، پس تا وقتی این غیرفعال نشده، قفل فعال می‌ماند. پس از آن می‌توانید قفل را غیرفعال کنید.</string>
     <string name="air_lock_level2_off_verb">غیرفعال کردن</string>
+    <string name="air_lock_format_row">PIN یا رمز عبور</string>
+    <string name="air_lock_format_six">%1$s رقم</string>
+    <string name="air_lock_format_four">%1$s رقم</string>
+    <string name="air_lock_format_password">رمز عبور</string>
+    <string name="air_lock_set_note">یک PIN %1$s رقمی انتخاب کنید. بعداً می‌توانید آن را %2$s رقمی یا رمز عبور کنید.</string>
 </resources>

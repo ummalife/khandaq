@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Аввал профил бе PIN кушода шавад?</string>
     <string name="air_lock_level2_first_note">Профил танҳо бо PIN кушода мешавад, бинобар ин то хомӯш шудани ин қулф фаъол мемонад. Баъд қулфро хомӯш карда метавонед.</string>
     <string name="air_lock_level2_off_verb">Хомӯш кардан</string>
+    <string name="air_lock_format_row">PIN ё парол</string>
+    <string name="air_lock_format_six">%1$s рақам</string>
+    <string name="air_lock_format_four">%1$s рақам</string>
+    <string name="air_lock_format_password">Парол</string>
+    <string name="air_lock_set_note">PIN-и %1$s-рақама интихоб кунед. Баъдтар метавонед онро %2$s-рақама ё парол кунед.</string>
 </resources>

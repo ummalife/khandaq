@@ -69,6 +69,8 @@ import javax.crypto.Cipher;
  * <li>MODE_CHANGE, from Password and PIN: the current PIN, then a new one entered and repeated (13.3).</li>
  * <li>MODE_BIOMETRIC, from Settings > Privacy > Lock: the current PIN, then the system's prompt, which seals the main
  * space's slot into lock/bio.bin (task 18, A5; 9.1).</li>
+ * <li>MODE_FORMAT, from Settings > Privacy > Lock: the current PIN in the format in force, then a new one in the format
+ * of {@link #EXTRA_FORMAT}, entered and repeated; the vault is made again in it with the same space key (7.2, 13.3).</li>
  * </ul>
  * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 6, 7, 14): the lock is the vault's. The input is the vault's format: 4
  * or 6 cells with the keypad, which submits at the last digit, or a password field, which submits with Enter; a PIN of
@@ -102,7 +104,12 @@ public class PinActivity extends AirScreenActivity
     /** Settings > Privacy > Lock: the current PIN, then the main space moves to EXTRA_LEVEL (task 18, A7). */
     static final String MODE_LEVEL = "level";
     static final String EXTRA_LEVEL = "level";
-    /** The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD. */
+    /** Settings > Privacy > Lock: the current PIN, then a new one in the format of EXTRA_FORMAT (7.2, 13.3). */
+    static final String MODE_FORMAT = "format";
+    /**
+     * The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD; in
+     * MODE_FORMAT the format the lock moves to.
+     */
     static final String EXTRA_FORMAT = "format";
 
     private static final String TAG = "trifa.PinActivity";
@@ -128,6 +135,8 @@ public class PinActivity extends AirScreenActivity
     /** The lock vault is on in this build (AppLockHelper.vaultOn); else the PIN record is the lock. */
     private boolean vault;
     private int format;
+    /** MODE_FORMAT: the format the new PIN or password takes once the current one opened the lock. */
+    private int newFormat = -1;
     /** The PIN's digits, 0 for a password. */
     private int length;
     private Step step;
@@ -217,7 +226,7 @@ public class PinActivity extends AirScreenActivity
         super.onCreate(savedInstanceState);
         final String asked = getIntent().getStringExtra(EXTRA_MODE);
         mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) || MODE_BIOMETRIC.equals(asked)
-               || MODE_OPEN.equals(asked) || MODE_LEVEL.equals(asked) ? asked : MODE_SET;
+               || MODE_OPEN.equals(asked) || MODE_LEVEL.equals(asked) || MODE_FORMAT.equals(asked) ? asked : MODE_SET;
         vault = AppLockHelper.vaultOn;
         session = AppLockHelper.lockSession(this);
         if (MODE_SET.equals(mode))
@@ -238,7 +247,7 @@ public class PinActivity extends AirScreenActivity
         else
         {
             if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)
-                           || MODE_LEVEL.equals(mode)))
+                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode)))
             {
                 // Changing the PIN and biometrics come with the vault: biometrics unwrap its slot (9.1).
                 finish();
@@ -247,6 +256,16 @@ public class PinActivity extends AirScreenActivity
             // Without the vault, the session reads only the PIN record: 4 digits.
             format = session.format();
             step = Step.CURRENT;
+            if (MODE_FORMAT.equals(mode))
+            {
+                newFormat = getIntent().getIntExtra(EXTRA_FORMAT, -1);
+                if (!formatOffered(newFormat) || newFormat == format)
+                {
+                    // Nothing to move to: the lock stays as it is.
+                    finish();
+                    return;
+                }
+            }
             if (format < 0)
             {
                 // No lock to open (taken away under this screen): nothing to gate with.
@@ -305,9 +324,11 @@ public class PinActivity extends AirScreenActivity
         column.addView(titleView, unlockMode() ? spaced(R.dimen.kq_space_24) : AirScreenKit.matchWidth());
         if (MODE_SET.equals(mode))
         {
-            // What a forgotten PIN means here.
-            column.addView(centred(AirScreenKit.body(this, getString(R.string.air_pin_set_note))),
-                           spaced(R.dimen.kq_space_8));
+            // With the vault, the format a new lock starts at and what it can become (Settings, PIN or password); the
+            // PIN record of the builds before: what a forgotten PIN means here.
+            final String note = vault && format == LockVault.FORMAT_SIX ? setNote()
+                                                                        : getString(R.string.air_pin_set_note);
+            column.addView(centred(AirScreenKit.body(this, note)), spaced(R.dimen.kq_space_8));
         }
 
         if (length > 0)
@@ -383,7 +404,7 @@ public class PinActivity extends AirScreenActivity
                 }
                 return password ? R.string.air_lock_current_password : R.string.air_lock_current_pin;
             case NEW:
-                if (MODE_CHANGE.equals(mode))
+                if (MODE_CHANGE.equals(mode) || MODE_FORMAT.equals(mode))
                 {
                     return password ? R.string.air_lock_new_password : R.string.air_lock_new_pin;
                 }
@@ -440,6 +461,65 @@ public class PinActivity extends AirScreenActivity
         firstEntry = null;
         entered.setLength(0);
         super.onDestroy();
+    }
+
+    /** "Choose a PIN of 6 digits. Later you can make it 4 digits or a password." in the app's numerals. */
+    private String setNote()
+    {
+        final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
+        return getString(R.string.air_lock_set_note, numerals.format(LockVault.FORMAT_SIX),
+                         numerals.format(LockVault.FORMAT_FOUR));
+    }
+
+    /** The formats a lock may take, in the order Settings offers them: 6 digits, 4 digits, a password (7.2). */
+    static boolean formatOffered(final int format)
+    {
+        return format == LockVault.FORMAT_SIX || format == LockVault.FORMAT_FOUR || format == LockVault.FORMAT_PASSWORD;
+    }
+
+    /**
+     * MODE_FORMAT, once the current PIN opened the lock: the input made again in the format the lock moves to, the
+     * cells and the keypad or the password field, where the old one stood.
+     */
+    private void useFormat(final int next)
+    {
+        if (cellsRow != null)
+        {
+            cellsRow.removeCallbacks(emptyCells);
+            cellsRow.removeCallbacks(complete);
+            column.removeView(cellsRow);
+            cellsRow = null;
+        }
+        if (keypad != null)
+        {
+            column.removeView(keypad);
+            keypad = null;
+        }
+        if (passwordField != null)
+        {
+            AirStepKit.hideKeyboard(this, column);
+            column.removeView(passwordField);
+            passwordField = null;
+        }
+        format = next;
+        length = next == LockVault.FORMAT_PASSWORD ? 0 : next;
+        entered.setLength(0);
+        cells = new View[0];
+        dots = new View[0];
+        final int at = column.indexOfChild(refusal);
+        if (length > 0)
+        {
+            cellsRow = buildCells();
+            column.addView(cellsRow, at, centredWrap(R.dimen.kq_space_24));
+            keypad = buildKeypad();
+            column.addView(keypad, column.indexOfChild(refusal) + 1, centredWrap(R.dimen.kq_space_16));
+            fitKeypad(keypad);
+        }
+        else
+        {
+            passwordField = buildPasswordField();
+            column.addView(passwordField, at, spaced(R.dimen.kq_space_24));
+        }
     }
 
     private void wipeOpened()
@@ -879,6 +959,11 @@ public class PinActivity extends AirScreenActivity
                 promptTurnOn();
                 return;
             }
+            if (MODE_FORMAT.equals(mode))
+            {
+                // The new PIN or password is typed in the format it moves to.
+                useFormat(newFormat);
+            }
             moveTo(Step.NEW);
             return;
         }
@@ -911,6 +996,12 @@ public class PinActivity extends AirScreenActivity
         {
             // The weak PINs are refused with the vault; the PIN record takes any, as before it.
             chosen(typed, vault && weakNew(typed));
+            return;
+        }
+        if (MODE_FORMAT.equals(mode))
+        {
+            // The vault is made again in the new format: no other slot can open with it, only the rules of 7.2.
+            chosen(typed, LockSession.formatRefusal(typed, format) != null);
             return;
         }
         setBusy(true);
@@ -976,11 +1067,17 @@ public class PinActivity extends AirScreenActivity
         final LockSession lock = session;
         final LockVault.Slot opened = openedMain;
         final boolean change = MODE_CHANGE.equals(mode);
+        final boolean reformat = MODE_FORMAT.equals(mode);
+        final int into = format;
         WORK.execute(() -> {
             boolean written;
             if (change)
             {
                 written = opened != null && lock.changePin(opened, first);
+            }
+            else if (reformat)
+            {
+                written = opened != null && lock.changeFormat(opened, first, into);
             }
             else
             {

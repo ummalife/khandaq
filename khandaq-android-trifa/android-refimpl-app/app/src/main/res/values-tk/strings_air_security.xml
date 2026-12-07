@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Ilki profil PIN kodsyz açylsynmy?</string>
     <string name="air_lock_level2_first_note">Profil diňe PIN kod bilen açylýar, şonuň üçin bu öçürilýänçä gulp işleýär. Soňra gulpy öçürip bilersiňiz.</string>
     <string name="air_lock_level2_off_verb">Aýyr</string>
+    <string name="air_lock_format_row">PIN kod ýa-da parol</string>
+    <string name="air_lock_format_six">%1$s sifrli</string>
+    <string name="air_lock_format_four">%1$s sifrli</string>
+    <string name="air_lock_format_password">Parol</string>
+    <string name="air_lock_set_note">%1$s sifrli PIN kod saýlaň. Soňra ony %2$s sifrli ýa-da parol edip bilersiňiz.</string>
 </resources>

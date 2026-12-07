@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Prvo otvarati profil bez PIN-a?</string>
     <string name="air_lock_level2_first_note">Profil se otvara samo PIN-om, pa zaključavanje ostaje uključeno dok se to ne isključi. Nakon toga možete isključiti zaključavanje.</string>
     <string name="air_lock_level2_off_verb">Isključi</string>
+    <string name="air_lock_format_row">PIN ili lozinka</string>
+    <string name="air_lock_format_six">%1$s cifara</string>
+    <string name="air_lock_format_four">%1$s cifre</string>
+    <string name="air_lock_format_password">Lozinka</string>
+    <string name="air_lock_set_note">Izaberite PIN od %1$s cifara. Kasnije ga možete promijeniti na %2$s cifre ili lozinku.</string>
 </resources>

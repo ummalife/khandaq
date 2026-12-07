@@ -55,6 +55,8 @@ final class NameRules
 
     static final char FSI = '\u2068';
     static final char PDI = '\u2069';
+    /** LEFT-TO-RIGHT ISOLATE: the mark of a key in a label, which is always read left to right. */
+    static final char LRI = '\u2066';
 
     static final String CODE_EMPTY = "empty";
     static final String CODE_TOO_LONG = "too_long";
@@ -1080,6 +1082,25 @@ final class NameRules
         return cleaned.isEmpty() ? fallbackLabel(publicKeyHex, labelFormat) : cleaned;
     }
 
+    /**
+     * KHANDAQ (task 25, batch 0): a label format ("عضو #%1$s") with the mark of the key between LRI and PDI, for a
+     * right-to-left language, where "#A1B2C3" read "A1B2C3#". On the screen only: the label is never stored or sent,
+     * and a forward that writes one takes it {@link #withoutKeyTagIsolates}.
+     */
+    static String isolateKeyTag(final String labelFormat)
+    {
+        return labelFormat.replace("#%1$s", LRI + "#%1$s" + PDI);
+    }
+
+    /** The label (or a line holding one) without the isolates {@link #isolateKeyTag} put around a key's mark. */
+    static String withoutKeyTagIsolates(@Nullable final String text)
+    {
+        return text == null ? null : KEY_TAG_ISOLATED.matcher(text).replaceAll("$1");
+    }
+
+    private static final java.util.regex.Pattern KEY_TAG_ISOLATED =
+            java.util.regex.Pattern.compile("\u2066(#[0-9A-Fa-f]+)\u2069");
+
     static String fallbackLabel(@Nullable final String publicKeyHex, @NonNull final String labelFormat)
     {
         return String.format(Locale.ROOT, labelFormat, fallbackKeyTag(publicKeyHex));
@@ -1096,7 +1117,7 @@ final class NameRules
             return false;
         }
         final String tag = fallbackKeyTag(publicKeyHex);
-        final String t = text.trim();
+        final String t = withoutKeyTagIsolates(text).trim();
         return t.equalsIgnoreCase(tag) || t.toUpperCase(Locale.ROOT).endsWith("#" + tag);
     }
 

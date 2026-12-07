@@ -804,7 +804,7 @@ final class FavoritesChatHelper
         final boolean ours = saved || m.direction == 1;
         return new ForwardRow(saved ? AirForward.Where.SAVED : AirForward.Where.PERSON, ours,
                               ours ? TRIFAGlobals.global_my_name : AirTranscript.contactsOwnName(m.tox_friendpubkey),
-                              true, HelperFriend.contact_fallback_label(m.tox_friendpubkey),
+                              true, NameRules.withoutKeyTagIsolates(HelperFriend.contact_fallback_label(m.tox_friendpubkey)),
                               GroupMentionHelper.cleanForClipboard(m.text), null);
     }
 
@@ -822,8 +822,10 @@ final class FavoritesChatHelper
         }
         final boolean ours = m.direction == 1;
         return new ForwardRow(AirForward.Where.GROUP, ours, ours ? ourNameIn(m) : HelperGroup.own_author_name(m),
-                              AirTranscript.authorConfirmed(m), HelperFriend.member_fallback_label(m.tox_group_peer_pubkey),
-                              GroupMessageLayoutHelper.plainTextForMessage(context, m), groupTitle(m.group_identifier));
+                              AirTranscript.authorConfirmed(m),
+                              NameRules.withoutKeyTagIsolates(HelperFriend.member_fallback_label(m.tox_group_peer_pubkey)),
+                              NameRules.withoutKeyTagIsolates(GroupMessageLayoutHelper.plainTextForMessage(context, m)),
+                              groupTitle(m.group_identifier));
     }
 
     /** The name we go by in the group of {@code m}; "" when there is none to ask (no toxcore in a unit test). */

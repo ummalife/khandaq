@@ -338,6 +338,59 @@ final class AirUi
         return format.format(Math.max(0, count));
     }
 
+    /**
+     * KHANDAQ (task 25, batch 0): each text put into our words between FSI and PDI when the app's language is written
+     * right to left, so that a value keeps its own order in the sentence ("-30dB" read "30dB-", "#A1B2C3" "A1B2C3#").
+     * Translations hold no direction controls; numbers the string formats itself (%d) and a text already isolated
+     * are left as they are, and nothing changes in a left-to-right language.
+     */
+    static Object[] isolatedArgs(final boolean rightToLeft, final Object... args)
+    {
+        if (!rightToLeft || args == null)
+        {
+            return args;
+        }
+        final Object[] out = args.clone();
+        for (int i = 0; i < out.length; i++)
+        {
+            if (out[i] instanceof CharSequence)
+            {
+                out[i] = isolatedValue(true, (CharSequence) out[i]);
+            }
+        }
+        return out;
+    }
+
+    /** One value of ours shown or put into words: between FSI and PDI in a right-to-left language. */
+    static String isolatedValue(final boolean rightToLeft, final CharSequence value)
+    {
+        final String text = value.toString();
+        if (!rightToLeft || text.isEmpty() || isIsolated(text))
+        {
+            return text;
+        }
+        return NameRules.FSI + text + NameRules.PDI;
+    }
+
+    /** {@link #isolatedValue} in the app's language. */
+    static String isolatedValue(final Context context, final CharSequence value)
+    {
+        return isolatedValue(AppLanguages.rightToLeft(locale(context)), value);
+    }
+
+    /** {@code context.getString(id, args)} with each text argument isolated in a right-to-left language. */
+    static String isolatedString(final Context context, @StringRes final int id, final Object... args)
+    {
+        return context.getString(id, isolatedArgs(AppLanguages.rightToLeft(locale(context)), args));
+    }
+
+    private static boolean isIsolated(final String text)
+    {
+        final char first = text.charAt(0);
+        return (first == NameRules.FSI || first == NameRules.LRI || first == '\u2067')
+               && text.charAt(text.length() - 1) == NameRules.PDI;
+    }
+
     static java.util.Locale locale(final Context context)
     {
         return context.getResources().getConfiguration().getLocales().get(0);

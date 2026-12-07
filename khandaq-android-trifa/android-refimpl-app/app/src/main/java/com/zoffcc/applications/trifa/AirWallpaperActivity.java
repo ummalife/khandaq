@@ -864,7 +864,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         slider.setContentDescription(name);
         final Runnable show = () -> {
             final String text = AirWallpapers.number(this, setting, range[0] + slider.getProgress() * range[2]);
-            value.setText(text);
+            value.setText(AirUi.isolatedValue(this, text));
             ViewCompat.setStateDescription(slider, text);
         };
         show.run();

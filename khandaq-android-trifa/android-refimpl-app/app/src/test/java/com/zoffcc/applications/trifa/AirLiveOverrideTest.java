@@ -126,6 +126,40 @@ public class AirLiveOverrideTest
         assertTrue(String.join("\n", offenders), offenders.isEmpty());
     }
 
+    /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11): the files of members the demo world adds on "files" (the
+     * emulator's pictures of a file before its bytes) live in src/debug only, are off unless asked for, and nothing in
+     * src/main names them, so a release build carries none of them.
+     */
+    @Test
+    public void theDemoFilesAreDebugOnlyAndAskedFor() throws IOException
+    {
+        final String world = withoutJavaComments(read(new File(moduleDir("src/debug/java"),
+                                                                "com/zoffcc/applications/trifa/AirDemoWorld.java")));
+        final String[] names = {"hike-route-briefing.mp4", "summit-at-dawn.jpg", "river-crossing.mp4"};
+        for (final String name : names)
+        {
+            assertTrue(name, world.contains('"' + name + '"'));
+        }
+        assertTrue(world.contains("intent.getBooleanExtra(EXTRA_FILES, false)"));
+        assertTrue(world.contains("if (files)"));
+        final List<String> offenders = new ArrayList<>();
+        final List<File> files = new ArrayList<>(filesUnder(moduleDir("src/main"), ".java"));
+        files.addAll(filesUnder(moduleDir("src/main"), ".xml"));
+        for (final File file : files)
+        {
+            final String text = read(file);
+            for (final String name : names)
+            {
+                if (text.contains(name))
+                {
+                    offenders.add(file.getPath() + " contains " + name);
+                }
+            }
+        }
+        assertTrue(String.join("\n", offenders), offenders.isEmpty());
+    }
+
     @Test
     public void theCommentStripperKeepsCodeAndStrings()
     {

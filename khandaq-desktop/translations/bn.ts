@@ -1,1761 +1,6966 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="bn" sourcelanguage="en_US">
+<TS version="2.1" language="bn">
 <context>
     <name>AVForm</name>
     <message>
-        <source>Audio/Video</source>
-        <translation>অডিও/ভিডিও</translation>
-    </message>
-    <message>
         <source>Default resolution</source>
-        <translation>সহজাত আকার</translation>
+        <translation>ডিফল্ট রেজোলিউশন</translation>
     </message>
     <message>
         <source>Disabled</source>
-        <translation>নিষ্ক্রিয়</translation>
+        <translation>বন্ধ</translation>
     </message>
     <message>
         <source>Select region</source>
-        <translation>অঞ্চল নির্বাচন</translation>
+        <translation>স্ক্রিনের অংশ বেছে নিন</translation>
     </message>
     <message>
-        <source>Screen %1</source>
-        <translation>পর্দা %1</translation>
+        <source>Screen %1 (%2 fps)</source>
+        <translation>স্ক্রিন %1 (%2 fps)</translation>
     </message>
     <message>
         <source>Audio Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>অডিও সেটিংস</translation>
     </message>
     <message>
         <source>Gain</source>
-        <translation type="unfinished"></translation>
+        <translation>গেইন</translation>
     </message>
     <message>
         <source>Playback device</source>
-        <translation type="unfinished"></translation>
+        <translation>প্লেব্যাক ডিভাইস</translation>
     </message>
     <message>
         <source>Capture device</source>
-        <translation type="unfinished"></translation>
+        <translation>রেকর্ডিং ডিভাইস</translation>
     </message>
     <message>
         <source>Volume</source>
-        <translation type="unfinished"></translation>
+        <translation>ভলিউম</translation>
     </message>
     <message>
         <source>Video Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>ভিডিও সেটিংস</translation>
     </message>
     <message>
         <source>Video device</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set resolution of your camera.
-The higher values, the better video quality your friends may get.
-Note though that with better video quality there is needed better internet connection.
-Sometimes your connection may not be good enough to handle higher video quality,
-which may lead to problems with video calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>ভিডিও ডিভাইস</translation>
     </message>
     <message>
         <source>Resolution</source>
-        <translation type="unfinished"></translation>
+        <translation>রেজোলিউশন</translation>
     </message>
     <message>
         <source>Rescan devices</source>
-        <translation type="unfinished"></translation>
+        <translation>আবার ডিভাইস খুঁজুন</translation>
     </message>
     <message>
         <source>Test Sound</source>
-        <translation type="unfinished"></translation>
+        <translation>সাউন্ড পরীক্ষা</translation>
+    </message>
+    <message>
+        <source>Test microphone</source>
+        <translation>মাইক্রোফোন পরীক্ষা</translation>
+    </message>
+    <message>
+        <source>Listen to your microphone while adjusting gain. Use headphones to avoid echo.</source>
+        <translation>গেইন ঠিক করার সময় নিজের মাইক্রোফোন শুনুন। ইকো এড়াতে হেডফোন ব্যবহার করুন।</translation>
+    </message>
+    <message>
+        <source>Echo cancellation</source>
+        <translation>ইকো দূর করা</translation>
+    </message>
+    <message>
+        <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
+        <translation>কলের সময় আপনার মাইক্রোফোন থেকে স্পিকারের শব্দ সরিয়ে দেয়, যাতে অপরপক্ষ নিজের কণ্ঠ শুনতে না পান।</translation>
+    </message>
+    <message>
+        <source>Noise reduction</source>
+        <translation>নয়েজ কমানো</translation>
+    </message>
+    <message>
+        <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
+        <translation>কলের সময় আপনার কণ্ঠস্বর থেকে পাখা বা যানবাহনের মতো একটানা ব্যাকগ্রাউন্ড নয়েজ সরিয়ে দেয়।</translation>
+    </message>
+    <message>
+        <source>Automatic microphone level</source>
+        <translation>মাইক্রোফোনের স্বয়ংক্রিয় লেভেল</translation>
+    </message>
+    <message>
+        <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
+        <translation>কলের সময় মৃদু কণ্ঠস্বর বাড়ায় আর জোরালো কণ্ঠস্বর কমায়, যাতে অপরপক্ষ আপনাকে একই মাত্রায় শুনতে পান।</translation>
     </message>
     <message>
         <source>Audio quality</source>
-        <translation type="unfinished"></translation>
+        <translation>অডিওর মান</translation>
     </message>
     <message>
         <source>High (64 kbps)</source>
-        <translation type="unfinished"></translation>
+        <translation>উচ্চ (64 kbps)</translation>
     </message>
     <message>
         <source>Medium (32 kbps)</source>
-        <translation type="unfinished"></translation>
+        <translation>মাঝারি (32 kbps)</translation>
     </message>
     <message>
         <source>Low (16 kbps)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Very low (8 kbps)</source>
-        <translation type="unfinished"></translation>
+        <translation>নিম্ন (16 kbps)</translation>
     </message>
     <message>
         <source>Threshold</source>
-        <translation type="unfinished"></translation>
+        <translation>থ্রেশহোল্ড</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
-        <translation type="unfinished"></translation>
+        <translation>স্পিকারের ভলিউম ঠিক করতে স্লাইডার ব্যবহার করুন।</translation>
     </message>
     <message>
         <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set resolution of your camera.
-The higher values, the better video quality your friends may get.
-Note that with better video quality, you use more bandwidth.
-Sometimes your connection may not be good enough to handle higher video quality,
-which may lead to problems with video calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>পাঠানো অডিওর মান। আপনার ব্যান্ডউইথ যথেষ্ট না হলে বা ব্যান্ডউইথের ব্যবহার কমাতে চাইলে এটি কমিয়ে দিন।</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use slider to set the gain of your input device ranging from %1dB to %2dB.</source>
-        <translation type="unfinished"></translation>
+        <translation>আউটপুট ভলিউম বদলানোর সময় একটি পরীক্ষামূলক সাউন্ড বাজান।</translation>
     </message>
     <message>
         <source>Use slider to set the activation volume for your input device.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AboutForm</name>
-    <message>
-        <source>About</source>
-        <translation type="unfinished"></translation>
+        <translation>ইনপুট ডিভাইস চালু হওয়ার ভলিউম ঠিক করতে স্লাইডার ব্যবহার করুন।</translation>
     </message>
     <message>
-        <source>Owner and developer — Isa Dagestani (%1)</source>
-        <comment>`%1` is replaced with a link to the developer homepage</comment>
-        <translation>মালিক ও ডেভেলপার — Isa Dagestani (%1)</translation>
+        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
+        <translation>আপনার ক্যামেরার রেজোলিউশন। এটি যত বেশি, আপনার কন্টাক্টরা তত স্পষ্ট ছবি পান, আর ভিডিও কলের জন্য তত ভালো সংযোগ দরকার হয়।</translation>
     </message>
     <message>
-        <source>Original author: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You are using Khandaq version %1.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Commit hash: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>toxcore version: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Qt version: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>A list of all known issues may be found at our %1 at Github. If you discover a bug or security vulnerability within Khandaq, please report it according to the guidelines in our %2 wiki article.</source>
-        <comment>`%1` is replaced by translation of `bug tracker`
-`%2` is replaced by translation of `Writing Useful Bug Reports`</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Click here to report a bug.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>See a full list of %1 at Github</source>
-        <comment>`%1` is replaced with translation of word `contributors`</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>bug-tracker</source>
-        <comment>Replaces `%1` in the `A list of all known…`</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Writing Useful Bug Reports</source>
-        <comment>Replaces `%2` in the `A list of all known…`</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>contributors</source>
-        <comment>Replaces `%1` in `See a full list of…`</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AboutFriendForm</name>
-    <message>
-        <source>Dialog</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>username</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>status message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Used aliases:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>HISTORY OF ALIASES</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Automatically accept files from contact if set</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Audio + Video</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Automatically accept group chat invitations from this contact if set.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove history (operation can not be undone!)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Notes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Input field for notes about the contact</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>History removed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the public key of your friend, use it to verify their identity via another channel. You can not send this to other people so they can add this contact.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Public key (not ToxID):</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure to remove %1 chat history?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to remove chat history with %1!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto-accept files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto-accept for this contact is disabled</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto-accept call:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto-accept group invites</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You can save comments about this contact here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Choose an auto-accept directory</source>
-        <extracomment>popup title</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AboutSettings</name>
-    <message>
-        <source>Version</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>License</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Authors</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Known Issues</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open update download link</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Update available</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Khandaq is up to date ✓</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Currently running an untested/unstable version of Khandaq</source>
-        <translation type="unfinished"></translation>
+        <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
+        <translation>ইনপুট ডিভাইসের গেইন %1 থেকে %2-এর মধ্যে ঠিক করতে স্লাইডার ব্যবহার করুন।</translation>
     </message>
 </context>
 <context>
     <name>AddFriendForm</name>
     <message>
-        <source>Add Friends</source>
-        <translation type="unfinished"></translation>
+        <source>Import contacts</source>
+        <translation>কন্টাক্ট ইমপোর্ট করুন</translation>
     </message>
     <message>
-        <source>Invalid Tox ID format</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Send friend request</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a friend</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Friend requests</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Reject</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t add friend</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Type in Tox ID of your friend</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Friend request message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Type message to send with the friend request or leave empty to send a default message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You can&apos;t add yourself as a friend!</source>
-        <extracomment>When trying to add your own Tox ID as friend</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open contact list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t open file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t open the contact file</source>
-        <extracomment>Error message when trying to open a contact list file to import</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Invalid file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>We couldn&apos;t find any contacts to import in this file!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tox ID</source>
-        <extracomment>Tox ID of the person you&apos;re sending a friend request to</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Message</source>
-        <extracomment>The message you send in friend requests</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <extracomment>Button to choose a file with a list of contacts to import</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Send friend requests</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 here! Tox me maybe?</source>
-        <extracomment>Default message in friend requests if the field is left blank. Write something appropriate!</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Import a list of contacts, one Tox ID per line</source>
-        <translation type="unfinished"></translation>
+        <source>Couldn&apos;t send the request</source>
+        <translation>অনুরোধ পাঠানো যায়নি</translation>
     </message>
     <message numerus="yes">
-        <source>Ready to import %n contact(s), click send to confirm</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <source>%n request(s) sent.</source>
+        <translation>
+            <numerusform>%nটি অনুরোধ পাঠানো হয়েছে।</numerusform>
+            <numerusform>%nটি অনুরোধ পাঠানো হয়েছে।</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: already in your contacts.</source>
+        <translation>
+            <numerusform>%nটি ID বাদ দেওয়া হয়েছে: আগে থেকেই আপনার কন্টাক্টে আছে।</numerusform>
+            <numerusform>%nটি ID বাদ দেওয়া হয়েছে: আগে থেকেই আপনার কন্টাক্টে আছে।</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: repeated in the file.</source>
+        <translation>
+            <numerusform>%nটি ID বাদ দেওয়া হয়েছে: ফাইলে একাধিকবার আছে।</numerusform>
+            <numerusform>%nটি ID বাদ দেওয়া হয়েছে: ফাইলে একাধিকবার আছে।</numerusform>
         </translation>
     </message>
     <message>
-        <source>Import contacts</source>
-        <translation type="unfinished"></translation>
+        <source>Couldn&apos;t send the requests</source>
+        <translation>অনুরোধগুলো পাঠানো যায়নি</translation>
     </message>
     <message>
-        <source>Tox ID, 76 hexadecimal characters</source>
-        <translation type="unfinished"></translation>
+        <source>Choose a file with IDs</source>
+        <translation>ID-সহ একটি ফাইল বেছে নিন</translation>
     </message>
     <message>
-        <source>%1 Tox ID is invalid</source>
-        <comment>Tox address error</comment>
-        <translation type="unfinished"></translation>
+        <source>Couldn&apos;t import contacts</source>
+        <translation>কন্টাক্ট ইমপোর্ট করা যায়নি</translation>
     </message>
     <message>
-        <source>76 hexadecimal characters</source>
-        <extracomment>Tox ID format description</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AdvancedForm</name>
-    <message>
-        <source>Advanced</source>
-        <translation type="unfinished"></translation>
+        <source>The file couldn&apos;t be opened. Check that it can be read.</source>
+        <translation>ফাইলটি খোলা যায়নি। এটি পড়া যায় কি না দেখুন।</translation>
     </message>
     <message>
-        <source>really</source>
-        <translation type="unfinished"></translation>
+        <source>There are no IDs in this file. Each line holds one ID of 76 characters.</source>
+        <translation>এই ফাইলে কোনো ID নেই। প্রতিটি লাইনে 76 অক্ষরের একটি করে ID থাকে।</translation>
     </message>
     <message>
-        <source>not</source>
-        <translation type="unfinished"></translation>
+        <source>Choose a file</source>
+        <extracomment>Button that opens the system dialog to choose a text file of IDs, one per line</extracomment>
+        <translation>একটি ফাইল বেছে নিন</translation>
     </message>
     <message>
-        <source>IMPORTANT NOTE</source>
-        <translation type="unfinished"></translation>
+        <source>Send requests</source>
+        <translation>অনুরোধ পাঠান</translation>
     </message>
     <message>
-        <source>Reset settings</source>
-        <translation type="unfinished"></translation>
+        <source>Choose a text file with one ID on each line.</source>
+        <translation>এমন একটি টেক্সট ফাইল বেছে নিন, যার প্রতিটি লাইনে একটি করে ID আছে।</translation>
     </message>
-    <message>
-        <source>All settings will be reset to default. Are you sure?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Yes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Logs (*.log)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unless you %1 know what you are doing, please do %2 change anything here. Changes made here may lead to problems with Khandaq, and even to loss of your data, e.g. history.%3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Changes here are applied only after restarting Khandaq.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save file</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>Requests are ready for %n ID(s) from the file.</source>
+        <translation>
+            <numerusform>ফাইলের %nটি ID-র জন্য অনুরোধ প্রস্তুত।</numerusform>
+            <numerusform>ফাইলের %nটি ID-র জন্য অনুরোধ প্রস্তুত।</numerusform>
+        </translation>
     </message>
 </context>
 <context>
-    <name>AdvancedSettings</name>
+    <name>Air</name>
     <message>
-        <source>Save settings to the working directory instead of the usual conf dir</source>
-        <extracomment>describes makeToxPortable checkbox</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Clear history</source>
+        <comment>dossier of a person, button under Files, and the verb of its question</comment>
+        <translation>ইতিহাস মুছুন</translation>
     </message>
     <message>
-        <source>Make Tox portable</source>
-        <translation type="unfinished"></translation>
+        <source>Clear the history of this chat?</source>
+        <comment>question before the history of a conversation with a person is cleared</comment>
+        <translation>এই চ্যাটের ইতিহাস মুছবেন?</translation>
     </message>
     <message>
-        <source>Reset to default settings</source>
-        <translation type="unfinished"></translation>
+        <source>The messages are removed from this device only; the other person keeps theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a conversation with a person does</comment>
+        <translation>মেসেজ শুধু এই ডিভাইস থেকে মুছে যাবে; অপরজনের কাছে তাঁর কপি থেকে যাবে। আপনার সেভ করা ফাইলগুলো ডিস্কেই থাকবে।</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) not sent yet will not be sent.</source>
+        <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
+        <translation>
+            <numerusform>এখনো না পাঠানো %nটি মেসেজ আর পাঠানো হবে না।</numerusform>
+            <numerusform>এখনো না পাঠানো %nটি মেসেজ আর পাঠানো হবে না।</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Portable</source>
-        <translation type="unfinished"></translation>
+        <source>Hide emoji of living beings</source>
+        <comment>Settings, Chats: switch, as on the phones</comment>
+        <translation>জীবন্ত প্রাণীর ইমোজি লুকান</translation>
     </message>
     <message>
-        <source>Enable IPv6 (recommended)</source>
-        <extracomment>Text on a checkbox to enable IPv6</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</source>
+        <comment>Settings, Chats: under Hide emoji of living beings</comment>
+        <translation>ইমোজি প্যানেল, প্রতিক্রিয়া ও মেসেজে মুখ, মানুষ, প্রাণী ও অবয়ব লুকিয়ে রাখে। হাত, হৃদয় ও গাছপালা থেকে যায়। মদ, প্রতিমা, জাদুবিদ্যা, শয়তান, LGBT প্রতীক ও অন্যান্য ধর্মের প্রতীক সবসময় লুকানো থাকে।</translation>
     </message>
     <message>
-        <source>Enable UDP (recommended)</source>
-        <extracomment>Text on checkbox to disable UDP</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Emoji hidden</source>
+        <comment>A message, a preview or a notification whose words had nothing but emoji the rules hide (docs/DESIGN-emoji.md)</comment>
+        <translation>ইমোজি লুকানো</translation>
     </message>
     <message>
-        <source>Proxy type:</source>
-        <translation type="unfinished"></translation>
+        <source>You</source>
+        <comment>accessible name of your own block at the top</comment>
+        <translation>আপনি</translation>
     </message>
     <message>
-        <source>Address:</source>
-        <extracomment>Text on proxy addr label</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Opens your profile</source>
+        <comment>tooltip of your own block</comment>
+        <translation>আপনার প্রোফাইল খোলে</translation>
     </message>
     <message>
-        <source>Port:</source>
-        <extracomment>Text on proxy port label</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Status</source>
+        <comment>button that opens the online, away, busy menu</comment>
+        <translation>স্ট্যাটাস</translation>
+    </message>
+    <message>
+        <source>online, direct</source>
+        <comment>own node: connected over UDP</comment>
+        <translation>অনলাইনে, সরাসরি</translation>
+    </message>
+    <message>
+        <source>online, via a relay</source>
+        <comment>own node: connected through a TCP relay</comment>
+        <translation>অনলাইনে, রিলের মাধ্যমে</translation>
+    </message>
+    <message>
+        <source>connecting</source>
+        <comment>own node or a contact: the link is being set up</comment>
+        <translation>সংযোগ হচ্ছে</translation>
+    </message>
+    <message>
+        <source>no network: messages wait</source>
+        <comment>own node: the device has no network</comment>
+        <translation>নেটওয়ার্ক নেই: মেসেজ অপেক্ষা করছে</translation>
+    </message>
+    <message>
+        <source>no connection through this internet</source>
+        <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
+        <translation>এই ইন্টারনেট দিয়ে সংযোগ হচ্ছে না</translation>
+    </message>
+    <message>
+        <source>No network</source>
+        <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
+        <translation>নেটওয়ার্ক নেই</translation>
+    </message>
+    <message>
+        <source>Messages and files will wait and go on their own once you&apos;re back online.</source>
+        <comment>band at the top of the window, after No network</comment>
+        <translation>মেসেজ ও ফাইল অপেক্ষা করবে, আপনি আবার অনলাইনে এলে নিজে থেকেই চলে যাবে।</translation>
+    </message>
+    <message>
+        <source>Connecting</source>
+        <comment>band at the top of the window: the network is back and the app is getting online</comment>
+        <translation>সংযোগ হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Back online</source>
+        <comment>band at the top of the window, for a moment before it goes: the app is online again</comment>
+        <translation>আবার অনলাইনে</translation>
+    </message>
+    <message>
+        <source>Khandaq %1 is available</source>
+        <comment>update band at the top of the window: a newer version is out; %1 is its number</comment>
+        <translation>Khandaq %1 এসেছে</translation>
+    </message>
+    <message>
+        <source>Khandaq %1 is downloaded</source>
+        <comment>update band at the top of the window: the checked file waits to be installed by hand; %1 is the version</comment>
+        <translation>Khandaq %1 ডাউনলোড হয়েছে</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <comment>update band at the top of the window and Settings, About: button that downloads and installs the new version</comment>
+        <translation>আপডেট করুন</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <comment>update band at the top of the window: button that opens the release notes</comment>
+        <translation>নতুন কী আছে</translation>
+    </message>
+    <message>
+        <source>Hide until the next start</source>
+        <comment>update band at the top of the window: tooltip of the cross</comment>
+        <translation>পরের বার চালু হওয়া পর্যন্ত লুকান</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <comment>update band at the top of the window: %1 is how much has come, in percent</comment>
+        <translation>ডাউনলোড হচ্ছে: %1%</translation>
+    </message>
+    <message>
+        <source>Preparing the update</source>
+        <comment>update band at the top of the window: the download is checked and being unpacked</comment>
+        <translation>আপডেট প্রস্তুত করা হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Restarting</source>
+        <comment>update band at the top of the window: Khandaq quits so the new version takes its place</comment>
+        <translation>রিস্টার্ট হচ্ছে</translation>
+    </message>
+    <message>
+        <source>The download did not finish</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>ডাউনলোড শেষ হয়নি</translation>
+    </message>
+    <message>
+        <source>The file did not pass the check and was deleted</source>
+        <comment>update band at the top of the window: error, the download is not the signed release</comment>
+        <translation>ফাইলটি যাচাইয়ে উত্তীর্ণ হয়নি, তাই মুছে ফেলা হয়েছে</translation>
+    </message>
+    <message>
+        <source>The update could not be unpacked</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>আপডেট আনপ্যাক করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Not installed: permission was not given</source>
+        <comment>update band at the top of the window: Windows asked for permission to install and it was refused</comment>
+        <translation>ইনস্টল হয়নি: অনুমতি দেওয়া হয়নি</translation>
+    </message>
+    <message>
+        <source>The update could not start</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>আপডেট শুরু করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>আপনার নামে এমন অক্ষর আছে যা অনুমোদিত নয়</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>ঠিক করুন</translation>
+    </message>
+    <message>
+        <source>Install it with this command: %1</source>
+        <comment>update band at the top of the window: Linux package; %1 is the command</comment>
+        <translation>এই কমান্ড দিয়ে ইনস্টল করুন: %1</translation>
+    </message>
+    <message>
+        <source>Quit Khandaq and put the new version in place of this one</source>
+        <comment>update band at the top of the window: this copy cannot be replaced by Khandaq itself</comment>
+        <translation>Khandaq বন্ধ করে এটির জায়গায় নতুন সংস্করণ বসান</translation>
+    </message>
+    <message>
+        <source>Khandaq could not finish the update. Nothing was deleted, but some of your files may not be back in place: your settings (khandaq.ini) and the profiles folder, which holds your profiles. Look for them in these folders:</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back; the folders follow, one a line</comment>
+        <translation>Khandaq আপডেট শেষ করতে পারেনি। কিছুই মোছা হয়নি, তবে আপনার কিছু ফাইল হয়তো আগের জায়গায় ফেরেনি: আপনার সেটিংস (khandaq.ini) ও আপনার প্রোফাইলগুলো রাখার profiles ফোল্ডার। এই ফোল্ডারগুলোতে খুঁজে দেখুন:</translation>
+    </message>
+    <message>
+        <source>Close Khandaq, move them into the folder you start Khandaq from, and start it again.</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back: the last line, after the folders</comment>
+        <translation>Khandaq বন্ধ করুন, যে ফোল্ডার থেকে Khandaq চালু করেন সেখানে এগুলো সরিয়ে নিন, তারপর আবার চালু করুন।</translation>
+    </message>
+    <message>
+        <source>A new update is available</source>
+        <comment>update window: title of a regular update</comment>
+        <translation>একটি নতুন আপডেট এসেছে</translation>
+    </message>
+    <message>
+        <source>An important update is available</source>
+        <comment>update window: title of an important update</comment>
+        <translation>একটি গুরুত্বপূর্ণ আপডেট এসেছে</translation>
+    </message>
+    <message>
+        <source>Update Khandaq to continue</source>
+        <comment>update window over the whole app: this version must be updated, for a reason the next line says</comment>
+        <translation>চালিয়ে যেতে Khandaq আপডেট করুন</translation>
+    </message>
+    <message>
+        <source>Your version: %1</source>
+        <comment>update window: %1 is the version running now</comment>
+        <translation>আপনার সংস্করণ: %1</translation>
+    </message>
+    <message>
+        <source>New version: %1</source>
+        <comment>update window: %1 is the version on offer</comment>
+        <translation>নতুন সংস্করণ: %1</translation>
+    </message>
+    <message>
+        <source>More on khandaq.org</source>
+        <comment>update window: link to the release notes on the site</comment>
+        <translation>khandaq.org-এ আরও জানুন</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <comment>update window and update band: button and tooltip of the cross; the window comes back after a while</comment>
+        <translation>পরে</translation>
+    </message>
+    <message>
+        <source>This version has a serious security problem. Update to keep your conversations safe.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>এই সংস্করণে নিরাপত্তার একটি গুরুতর সমস্যা আছে। আপনার কথোপকথন নিরাপদ রাখতে আপডেট করুন।</translation>
+    </message>
+    <message>
+        <source>This version no longer works with current versions of Khandaq. Update to stay in touch.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>এই সংস্করণ Khandaq-এর বর্তমান সংস্করণগুলোর সঙ্গে আর কাজ করে না। যোগাযোগ বজায় রাখতে আপডেট করুন।</translation>
+    </message>
+    <message>
+        <source>You can update when the call, the voice recording or the file transfer ends.</source>
+        <comment>update window: Update is off while one of these runs</comment>
+        <translation>কল, ভয়েস রেকর্ডিং বা ফাইল আদান-প্রদান শেষ হলে আপডেট করতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>The update installs when the call, the voice recording or the file transfer ends</source>
+        <comment>update band at the top of the window and update window: Update was pressed and the update waits</comment>
+        <translation>কল, ভয়েস রেকর্ডিং বা ফাইল আদান-প্রদান শেষ হলে আপডেট ইনস্টল হবে</translation>
+    </message>
+    <message>
+        <source>Continue for now</source>
+        <comment>update window over the whole app: button after the update failed; the window comes back at the next start</comment>
+        <translation>আপাতত চালিয়ে যান</translation>
+    </message>
+    <message>
+        <source>Installing the update</source>
+        <comment>update band at the top of the window: the Linux package manager installs the new version</comment>
+        <translation>আপডেট ইনস্টল হচ্ছে</translation>
+    </message>
+    <message>
+        <source>The update was not installed</source>
+        <comment>update band at the top of the window: error, the Linux package manager did not install the package</comment>
+        <translation>আপডেট ইনস্টল করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Find a chat or paste an ID</source>
+        <comment>placeholder of the command line</comment>
+        <translation>চ্যাট খুঁজুন বা ID পেস্ট করুন</translation>
+    </message>
+    <message>
+        <source>Press / to search</source>
+        <comment>tooltip of the key hint in the command line</comment>
+        <translation>খুঁজতে / চাপুন</translation>
+    </message>
+    <message>
+        <source>New contact</source>
+        <comment>button and empty state action</comment>
+        <translation>নতুন কন্টাক্ট</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>button that opens creating and joining groups</comment>
+        <translation>গ্রুপ</translation>
+    </message>
+    <message>
+        <source>File transfers</source>
+        <comment>button that opens the list of file transfers</comment>
+        <translation>ফাইল আদান-প্রদান</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <comment>filter button with a bookmark</comment>
+        <translation>প্রিয়</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <comment>button that opens the settings</comment>
+        <translation>সেটিংস</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <comment>filter pill</comment>
+        <translation>অনুরোধ</translation>
+    </message>
+    <message>
+        <source>In transit</source>
+        <comment>filter pill: messages still on their way</comment>
+        <translation>পথে</translation>
+    </message>
+    <message>
+        <source>Online now</source>
+        <comment>list section</comment>
+        <translation>এখন অনলাইনে</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>list section</comment>
+        <translation>অফলাইন</translation>
+    </message>
+    <message>
+        <source>Just for you</source>
+        <comment>list section of saved messages</comment>
+        <translation>শুধু আপনার জন্য</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>list section of message search results</comment>
+        <translation>মেসেজ</translation>
+    </message>
+    <message>
+        <source>Incoming request</source>
+        <comment>label of a friend request card</comment>
+        <translation>আগত অনুরোধ</translation>
+    </message>
+    <message>
+        <source>key %1. You will see the name once you accept the request</source>
+        <comment>%1 is the start of the public key</comment>
+        <translation>পাবলিক কি %1। অনুরোধ গ্রহণ করলে নাম দেখতে পাবেন</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>friend request card button</comment>
+        <translation>গ্রহণ করুন</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>friend request card button</comment>
+        <translation>প্রত্যাখ্যান করুন</translation>
+    </message>
+    <message>
+        <source>online</source>
+        <comment>contact reach mark</comment>
+        <translation>অনলাইনে</translation>
+    </message>
+    <message>
+        <source>waiting for reply</source>
+        <comment>contact reach mark: our request is not answered yet</comment>
+        <translation>উত্তরের অপেক্ষায়</translation>
+    </message>
+    <message>
+        <source>%1 online</source>
+        <comment>group reach mark: %1 members online</comment>
+        <translation>%1 জন অনলাইনে</translation>
+    </message>
+    <message>
+        <source>nobody online</source>
+        <comment>group reach mark</comment>
+        <translation>কেউ অনলাইনে নেই</translation>
+    </message>
+    <message>
+        <source>just now</source>
+        <comment>contact last seen</comment>
+        <translation>এইমাত্র</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 মিনিট আগে</translation>
+    </message>
+    <message>
+        <source>%1 h ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 ঘণ্টা আগে</translation>
+    </message>
+    <message>
+        <source>%1 d ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 দিন আগে</translation>
+    </message>
+    <message>
+        <source>a while ago</source>
+        <comment>contact last seen a week or more ago</comment>
+        <translation>অনেক আগে</translation>
+    </message>
+    <message>
+        <source>in transit</source>
+        <comment>state of our last message</comment>
+        <translation>পথে</translation>
+    </message>
+    <message>
+        <source>sent</source>
+        <comment>state of our last message</comment>
+        <translation>পাঠানো হয়েছে</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>state of our last message</comment>
+        <translation>পৌঁছেছে</translation>
+    </message>
+    <message>
+        <source>seen</source>
+        <comment>state of our last message: the person has read it</comment>
+        <translation>দেখা হয়েছে</translation>
+    </message>
+    <message>
+        <source>not sent</source>
+        <comment>state of our last message: it broke</comment>
+        <translation>পাঠানো যায়নি</translation>
+    </message>
+    <message>
+        <source>%1 in transit</source>
+        <comment>row flag: %1 messages on their way</comment>
+        <translation>%1টি পথে</translation>
+    </message>
+    <message>
+        <source>unread: %1</source>
+        <comment>accessible text of the unread badge</comment>
+        <translation>না পড়া: %1</translation>
+    </message>
+    <message>
+        <source>You were mentioned</source>
+        <comment>accessible text of the @ flag</comment>
+        <translation>আপনাকে উল্লেখ করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>request sent</source>
+        <comment>row hint of a contact who has not answered yet</comment>
+        <translation>অনুরোধ পাঠানো হয়েছে</translation>
+    </message>
+    <message>
+        <source>no messages yet</source>
+        <comment>row hint of a conversation without messages</comment>
+        <translation>এখনো কোনো মেসেজ নেই</translation>
+    </message>
+    <message>
+        <source>typing</source>
+        <comment>row preview while the contact types</comment>
+        <translation>লিখছেন</translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <comment>row preview of words typed in the conversation and not sent; %1 is the words</comment>
+        <translation>খসড়া: %1</translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <comment>row preview of a file, %1 is the file name</comment>
+        <translation>ফাইল: %1</translation>
+    </message>
+    <message>
+        <source>Actions</source>
+        <comment>button that opens the menu of a row</comment>
+        <translation>অপশন</translation>
+    </message>
+    <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>কন্টাক্ট সরান</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <comment>row action</comment>
+        <translation>প্রিয় তালিকায় যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <comment>row action</comment>
+        <translation>প্রিয় তালিকা থেকে সরান</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>row action: the chat stands at the top of the list, under Saved Messages</comment>
+        <translation>পিন করুন</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>row action: the pinned chat goes back to its place in the list</comment>
+        <translation>আনপিন করুন</translation>
+    </message>
+    <message>
+        <source>You can pin no more than 5 chats</source>
+        <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
+        <translation>5টির বেশি চ্যাট পিন করা যায় না</translation>
+    </message>
+    <message>
+        <source>Nobody here yet</source>
+        <comment>empty list</comment>
+        <translation>এখানে এখনো কেউ নেই</translation>
+    </message>
+    <message>
+        <source>Paste a person’s ID into the line at the top or open “New contact”.</source>
+        <comment>empty list</comment>
+        <translation>কারও ID ওপরের লাইনে পেস্ট করুন অথবা “নতুন কন্টাক্ট” খুলুন।</translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <comment>search found nothing</comment>
+        <translation>কিছু পাওয়া যায়নি</translation>
+    </message>
+    <message>
+        <source>No names or messages match. If it is an ID, check that it is complete: 76 characters.</source>
+        <comment>search found nothing</comment>
+        <translation>কোনো নাম বা মেসেজ মেলেনি। এটি ID হলে দেখুন পুরোটা আছে কি না: 76 অক্ষর।</translation>
+    </message>
+    <message>
+        <source>No requests</source>
+        <comment>requests filter is empty</comment>
+        <translation>কোনো অনুরোধ নেই</translation>
+    </message>
+    <message>
+        <source>Incoming requests appear here, and yours that are still waiting for a reply.</source>
+        <comment>requests filter is empty</comment>
+        <translation>আগত অনুরোধ এখানে দেখা যাবে, আর আপনার যে অনুরোধগুলো এখনো উত্তরের অপেক্ষায় আছে সেগুলোও।</translation>
+    </message>
+    <message>
+        <source>Everything delivered</source>
+        <comment>in transit filter is empty</comment>
+        <translation>সব পৌঁছে গেছে</translation>
+    </message>
+    <message>
+        <source>Messages waiting for someone to come online gather here.</source>
+        <comment>in transit filter is empty</comment>
+        <translation>কারও অনলাইনে আসার অপেক্ষায় থাকা মেসেজ এখানে জমা হয়।</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <comment>favorites filter is empty</comment>
+        <translation>এখনো কোনো প্রিয় নেই</translation>
+    </message>
+    <message>
+        <source>Mark a chat in its menu and it will be here.</source>
+        <comment>favorites filter is empty</comment>
+        <translation>কোনো চ্যাটের মেনু থেকে সেটিকে চিহ্নিত করুন, তা এখানে দেখা যাবে।</translation>
+    </message>
+    <message>
+        <source>Show all chats</source>
+        <comment>empty state action</comment>
+        <translation>সব চ্যাট দেখান</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>theme choice</comment>
+        <translation>সিস্টেমের মতো</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>theme choice</comment>
+        <translation>লাইট</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <comment>theme choice</comment>
+        <translation>ডার্ক</translation>
+    </message>
+    <message>
+        <source>Group name</source>
+        <comment>label of the group title dialog</comment>
+        <translation>গ্রুপের নাম</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>accessible name of the list of chats</comment>
+        <translation>চ্যাট</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>state of our message: the person is online and it is leaving right now</comment>
+        <translation>পাঠানো হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Search the conversation</source>
+        <comment>button in the conversation header</comment>
+        <translation>কথোপকথনে খুঁজুন</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>accessible name of the audio call button in the conversation header</comment>
+        <translation>কল করুন</translation>
+    </message>
+    <message>
+        <source>Video call</source>
+        <comment>accessible name of the video call button in the conversation header</comment>
+        <translation>ভিডিও কল</translation>
+    </message>
+    <message>
+        <source>Opens the dossier: link, notifications, key</source>
+        <comment>tooltip of the name in the conversation header</comment>
+        <translation>তথ্য প্যানেল খোলে: সংযোগ, নোটিফিকেশন, পাবলিক কি</translation>
+    </message>
+    <message>
+        <source>Closes the dossier</source>
+        <comment>tooltip of the name while the dossier is open</comment>
+        <translation>তথ্য প্যানেল বন্ধ করে</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <comment>day mark in the conversation</comment>
+        <translation>আজ</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <comment>day mark in the conversation</comment>
+        <translation>গতকাল</translation>
+    </message>
+    <message>
+        <source>online, via a relay</source>
+        <comment>line under the name in the conversation header</comment>
+        <translation>অনলাইনে, রিলের মাধ্যমে</translation>
+    </message>
+    <message>
+        <source>waiting for a reply to the request</source>
+        <comment>line under the name: our request is not answered yet</comment>
+        <translation>অনুরোধের উত্তরের অপেক্ষায়</translation>
+    </message>
+    <message>
+        <source>online in «%1»</source>
+        <comment>line under the name: no link of their own yet, but online in one of our groups; %1 is the group&apos;s name</comment>
+        <translation>“%1”-এ অনলাইনে</translation>
+    </message>
+    <message>
+        <source>offline for under a minute</source>
+        <comment>line under the name</comment>
+        <translation>এক মিনিটের কম সময় ধরে অফলাইনে</translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n minute(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>%n মিনিট ধরে অফলাইনে</numerusform>
+            <numerusform>%n মিনিট ধরে অফলাইনে</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n hour(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>%n ঘণ্টা ধরে অফলাইনে</numerusform>
+            <numerusform>%n ঘণ্টা ধরে অফলাইনে</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n day(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>%n দিন ধরে অফলাইনে</numerusform>
+            <numerusform>%n দিন ধরে অফলাইনে</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline for over a week</source>
+        <comment>line under the name</comment>
+        <translation>এক সপ্তাহের বেশি সময় ধরে অফলাইনে</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <comment>placeholder of the message field</comment>
+        <translation>মেসেজ</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>button that sends the message</comment>
+        <translation>পাঠান</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the Send button while the field holds a saved message being edited; as message_edit_save on iOS</comment>
+        <translation>সেভ করুন</translation>
+    </message>
+    <message>
+        <source>Attach a file</source>
+        <comment>paperclip button of the message field</comment>
+        <translation>ফাইল সংযুক্ত করুন</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>button of the message field that opens the emoji</comment>
+        <translation>ইমোজি</translation>
+    </message>
+    <message>
+        <source>Record a voice message</source>
+        <comment>microphone button of the message field</comment>
+        <translation>ভয়েস মেসেজ রেকর্ড করুন</translation>
+    </message>
+    <message>
+        <source>Cancel the voice message</source>
+        <comment>the cross in place of the paperclip while a voice message is recorded</comment>
+        <translation>ভয়েস মেসেজ বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Recording a voice message</source>
+        <comment>in place of the message field while a voice message is recorded</comment>
+        <translation>ভয়েস মেসেজ রেকর্ড হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Recording paused</source>
+        <comment>in place of the message field while the recording of a voice message is paused</comment>
+        <translation>রেকর্ডিং পজ করা আছে</translation>
+    </message>
+    <message>
+        <source>Pause recording</source>
+        <comment>button while a voice message is recorded: what the microphone hears is not taken until it goes on</comment>
+        <translation>রেকর্ডিং পজ করুন</translation>
+    </message>
+    <message>
+        <source>Resume recording</source>
+        <comment>the same button while the recording of a voice message is paused: it goes on</comment>
+        <translation>রেকর্ডিং চালিয়ে যান</translation>
+    </message>
+    <message>
+        <source>Too short: a voice message lasts at least a second</source>
+        <comment>toast when a voice message was shorter than a second</comment>
+        <translation>অনেক ছোট: ভয়েস মেসেজ অন্তত এক সেকেন্ডের হতে হয়</translation>
+    </message>
+    <message>
+        <source>No microphone: check that one is connected</source>
+        <comment>toast when no microphone could be opened for a voice message</comment>
+        <translation>মাইক্রোফোন নেই: একটি সংযুক্ত আছে কি না দেখুন</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A voice message goes only while you are both online.</source>
+        <comment>why a voice message cannot be recorded or sent now: %1 is the person</comment>
+        <translation>%1 অফলাইনে। আপনারা দুজনেই অনলাইনে থাকলে তবেই ভয়েস মেসেজ যায়।</translation>
+    </message>
+    <message>
+        <source>Without the microphone a voice message cannot be recorded. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone for a voice message</comment>
+        <translation>মাইক্রোফোন ছাড়া ভয়েস মেসেজ রেকর্ড করা যায় না। “System Settings”-এ অনুমতি দিন: “Privacy and Security, Microphone”।</translation>
+    </message>
+    <message>
+        <source>The voice message could not be saved</source>
+        <comment>dialog when a recorded voice message could not be written to disk</comment>
+        <translation>ভয়েস মেসেজ সেভ করা যায়নি</translation>
+    </message>
+    <message>
+        <source>A voice message lasts up to 5 minutes: this one was sent</source>
+        <comment>toast when a voice message reached its longest length and went by itself</comment>
+        <translation>ভয়েস মেসেজ সর্বোচ্চ 5 মিনিটের হয়: এটি পাঠানো হয়েছে</translation>
+    </message>
+    <message>
+        <source>The note stays only on this device</source>
+        <comment>line under the field of notes to yourself</comment>
+        <translation>নোটটি শুধু এই ডিভাইসেই থাকবে</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) left</source>
+        <comment>length counter under the message field</comment>
+        <translation>
+            <numerusform>%n বাইট বাকি</numerusform>
+            <numerusform>%n বাইট বাকি</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over one message: it goes in parts</source>
+        <comment>length counter: the text is longer than one message and is sent as several</comment>
+        <translation>
+            <numerusform>এক মেসেজের চেয়ে %n বাইট বেশি: এটি কয়েক ভাগে যাবে</numerusform>
+            <numerusform>এক মেসেজের চেয়ে %n বাইট বেশি: এটি কয়েক ভাগে যাবে</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>In transit: %n message(s)</source>
+        <comment>heading of the tray of messages waiting for the person</comment>
+        <translation>
+            <numerusform>পথে: %nটি মেসেজ</numerusform>
+            <numerusform>পথে: %nটি মেসেজ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They go on their own once %1 comes online.</source>
+        <comment>under the tray heading; %1 is the first name</comment>
+        <translation>%1 অনলাইনে এলেই এগুলো নিজে থেকে চলে যাবে।</translation>
+    </message>
+    <message>
+        <source>You can edit or cancel it until it goes</source>
+        <comment>tooltip of a message in the tray</comment>
+        <translation>চলে যাওয়ার আগ পর্যন্ত এটি সম্পাদনা বা বাতিল করতে পারবেন</translation>
+    </message>
+    <message>
+        <source>Collapses the tray</source>
+        <comment>tooltip of the tray heading while the tray is open</comment>
+        <translation>ট্রে গুটিয়ে নেয়</translation>
+    </message>
+    <message>
+        <source>Shows the messages in transit</source>
+        <comment>tooltip of the tray heading while the tray is collapsed</comment>
+        <translation>পথে থাকা মেসেজগুলো দেখায়</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>action on a message in the tray or on one not sent</comment>
+        <translation>পাঠানো বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>action on a message in the tray or on one not sent: its text goes back to the field</comment>
+        <translation>সম্পাদনা করুন</translation>
+    </message>
+    <message>
+        <source>Not sent. Retry</source>
+        <comment>link beside a message the network gave up on</comment>
+        <translation>পাঠানো যায়নি। আবার চেষ্টা করুন</translation>
+    </message>
+    <message>
+        <source>Sends the message again</source>
+        <comment>tooltip of the retry link</comment>
+        <translation>মেসেজটি আবার পাঠায়</translation>
+    </message>
+    <message>
+        <source>Opens actions for the message</source>
+        <comment>tooltip of a message not sent</comment>
+        <translation>মেসেজের অপশনগুলো খোলে</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <comment>action on a message not sent</comment>
+        <translation>আবার চেষ্টা করুন</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>dossier section: how this computer reaches the person</comment>
+        <translation>সংযোগ</translation>
+    </message>
+    <message>
+        <source>Direct, with no relay.</source>
+        <comment>dossier, link section</comment>
+        <translation>সরাসরি, কোনো রিলে ছাড়া।</translation>
+    </message>
+    <message>
+        <source>Via a relay. It passes on encrypted messages and cannot see what they say.</source>
+        <comment>dossier, link section</comment>
+        <translation>রিলের মাধ্যমে। রিলে এনক্রিপ্টেড মেসেজ শুধু পৌঁছে দেয়, ভেতরে কী লেখা তা দেখতে পারে না।</translation>
+    </message>
+    <message>
+        <source>No link right now. Messages wait in transit and go on their own.</source>
+        <comment>dossier, link section</comment>
+        <translation>এখন কোনো সংযোগ নেই। মেসেজ পথে অপেক্ষা করে এবং নিজে থেকেই চলে যাবে।</translation>
+    </message>
+    <message>
+        <source>relay</source>
+        <comment>label under the middle point of the link picture</comment>
+        <translation>রিলে</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>dossier section</comment>
+        <translation>নোটিফিকেশন</translation>
+    </message>
+    <message>
+        <source>This computer does not send the signal with no text: messages reach the person once they open Khandaq.</source>
+        <comment>dossier, notifications section: the desktop app sends no push signal to the other person&apos;s phone</comment>
+        <translation>এই কম্পিউটার লেখা ছাড়া সংকেত পাঠায় না: অপরজন Khandaq খুললে তবেই মেসেজ তাঁর কাছে পৌঁছায়।</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>dossier button: no sound or alerts from this conversation</comment>
+        <translation>মিউট করুন</translation>
+    </message>
+    <message>
+        <source>No sound or alerts from this conversation on this device.</source>
+        <comment>dossier, notifications section, while muted</comment>
+        <translation>এই ডিভাইসে এই কথোপকথনের কোনো সাউন্ড বা নোটিফিকেশন আসবে না।</translation>
+    </message>
+    <message>
+        <source>Key check</source>
+        <comment>dossier section and the title of the key check</comment>
+        <translation>পাবলিক কি যাচাই</translation>
+    </message>
+    <message>
+        <source>The key is not verified.</source>
+        <comment>dossier, key check section</comment>
+        <translation>পাবলিক কি যাচাই করা হয়নি।</translation>
+    </message>
+    <message>
+        <source>Key verified on %1.</source>
+        <comment>dossier, key check section; %1 is a date</comment>
+        <translation>%1 তারিখে পাবলিক কি যাচাই করা হয়েছে।</translation>
+    </message>
+    <message>
+        <source>Verify</source>
+        <comment>dossier button that opens the key check</comment>
+        <translation>যাচাই করুন</translation>
+    </message>
+    <message>
+        <source>Undo verification</source>
+        <comment>dossier button</comment>
+        <translation>যাচাই বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Ask the other person to read their ID from their profile. If its first 64 characters match the key below, you are talking to the right person.</source>
+        <comment>key check</comment>
+        <translation>অপরজনকে তাঁর প্রোফাইল থেকে ID পড়ে শোনাতে বলুন। এর প্রথম 64টি অক্ষর নিচের কি-র সঙ্গে মিললে আপনি ঠিক মানুষের সঙ্গেই কথা বলছেন।</translation>
+    </message>
+    <message>
+        <source>It matches</source>
+        <comment>key check button</comment>
+        <translation>মিলেছে</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>dossier section with the public key in groups of four</comment>
+        <translation>পাবলিক কি</translation>
+    </message>
+    <message>
+        <source>Copy key</source>
+        <comment>dossier button</comment>
+        <translation>পাবলিক কি কপি করুন</translation>
+    </message>
+    <message>
+        <source>Key copied</source>
+        <comment>confirmation after copying the key</comment>
+        <translation>পাবলিক কি কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
+        <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
+        <translation>অপরজন হালনাগাদ Khandaq নিয়ে অনলাইনে এলে তাঁর পুরো ID পাওয়া যাবে।</translation>
+    </message>
+    <message>
+        <source>QR code</source>
+        <comment>dossier button</comment>
+        <translation>QR কোড</translation>
+    </message>
+    <message>
+        <source>Key: %1</source>
+        <comment>title of the QR code window; %1 is the name</comment>
+        <translation>পাবলিক কি: %1</translation>
+    </message>
+    <message>
+        <source>Compare it with the ID in their profile: the first 64 characters must match.</source>
+        <comment>QR code window</comment>
+        <translation>এটি অপরজনের প্রোফাইলের ID-র সঙ্গে মিলিয়ে দেখুন: প্রথম 64টি অক্ষর মিলতে হবে।</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>dossier section: files of this conversation</comment>
+        <translation>ফাইল</translation>
+    </message>
+    <message>
+        <source>Attachments</source>
+        <comment>dossier button and the title of the panel that lists the files, the audio and the voice messages of this conversation</comment>
+        <translation>অ্যাটাচমেন্ট</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>Attachments: the tab of the files that are neither audio nor voice messages</comment>
+        <translation>ফাইল</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <comment>Attachments: the tab of the audio files</comment>
+        <translation>অডিও</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <comment>Attachments: the tab of the voice messages</comment>
+        <translation>ভয়েস</translation>
+    </message>
+    <message>
+        <source>Nothing here yet</source>
+        <comment>Attachments: a tab with no files in it</comment>
+        <translation>এখানে এখনো কিছু নেই</translation>
+    </message>
+    <message>
+        <source>This file has not been downloaded yet.</source>
+        <comment>Attachments: under a file of theirs that has not come whole</comment>
+        <translation>এই ফাইলটি এখনো ডাউনলোড হয়নি।</translation>
+    </message>
+    <message>
+        <source>This file is no longer on this computer.</source>
+        <comment>Attachments: under a file that was moved or deleted from where it was kept</comment>
+        <translation>এই ফাইলটি আর এই কম্পিউটারে নেই।</translation>
+    </message>
+    <message>
+        <source>%1, %2 at %3</source>
+        <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
+        <translation>%1, %2, %3-এ</translation>
+    </message>
+    <message>
+        <source>Show %1 in folder</source>
+        <comment>Attachments, for a screen reader: the button beside a file; %1 is the file name</comment>
+        <translation>ফোল্ডারে %1 দেখান</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <comment>dossier button</comment>
+        <translation>ব্লক করুন</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dossier button that removes the contact</comment>
+        <translation>সরান</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>dossier button</comment>
+        <translation>নাম বদলান</translation>
+    </message>
+    <message>
+        <source>Saved Messages</source>
+        <comment>title of the notes to yourself</comment>
+        <translation>সংরক্ষিত মেসেজ</translation>
+    </message>
+    <message>
+        <source>only on this device</source>
+        <comment>row hint of the notes to yourself</comment>
+        <translation>শুধু এই ডিভাইসে</translation>
+    </message>
+    <message>
+        <source>Asks first, then deletes the contact and hides requests from this key</source>
+        <comment>tooltip of the Block button in the dossier</comment>
+        <translation>আগে জিজ্ঞেস করে, তারপর কন্টাক্ট মুছে দেয় এবং এই পাবলিক কি থেকে আসা অনুরোধ লুকিয়ে রাখে</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <comment>title of the block confirmation; %1 is the contact&apos;s name</comment>
+        <translation>%1-কে ব্লক করবেন?</translation>
+    </message>
+    <message>
+        <source>The contact and the conversation are deleted from this device, and new requests from this key will not be shown.</source>
+        <comment>block confirmation</comment>
+        <translation>কন্টাক্ট ও কথোপকথন এই ডিভাইস থেকে মুছে যাবে, আর এই পাবলিক কি থেকে আসা নতুন অনুরোধ দেখানো হবে না।</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>dialog button that closes it and changes nothing</comment>
+        <translation>বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Blocked</source>
+        <comment>settings, privacy: the keys blocked on this device</comment>
+        <translation>ব্লক করা</translation>
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <comment>settings, privacy: no key is blocked</comment>
+        <translation>নেই</translation>
     </message>
     <message>
-        <source>SOCKS5</source>
-        <translation type="unfinished"></translation>
+        <source>Requests from blocked keys are not shown. The list is kept on this device only.</source>
+        <comment>settings, privacy: under the Blocked row</comment>
+        <translation>ব্লক করা পাবলিক কি থেকে আসা অনুরোধ দেখানো হয় না। তালিকাটি শুধু এই ডিভাইসেই রাখা হয়।</translation>
     </message>
     <message>
-        <source>HTTP</source>
-        <translation type="unfinished"></translation>
+        <source>Keys you block from a contact&apos;s dossier appear here.</source>
+        <comment>settings, privacy: the block list is empty</comment>
+        <translation>কন্টাক্টের তথ্য প্যানেল থেকে যে পাবলিক কি ব্লক করবেন, তা এখানে দেখা যাবে।</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation type="unfinished"></translation>
+        <source>Unblock</source>
+        <comment>button beside a blocked key</comment>
+        <translation>আনব্লক করুন</translation>
     </message>
     <message>
-        <source>Export Debug Log</source>
-        <translation type="unfinished"></translation>
+        <source>Key unblocked</source>
+        <comment>toast after Unblock</comment>
+        <translation>পাবলিক কি আনব্লক হয়েছে</translation>
     </message>
     <message>
-        <source>Copy Debug Log</source>
-        <translation type="unfinished"></translation>
+        <source>Delete message</source>
+        <comment>menu action on a message in Saved Messages</comment>
+        <translation>মেসেজ মুছুন</translation>
     </message>
     <message>
-        <source>Enable LAN discovery</source>
-        <translation type="unfinished"></translation>
+        <source>Delete this message?</source>
+        <comment>title of the confirmation before a saved message is deleted</comment>
+        <translation>এই মেসেজটি মুছবেন?</translation>
     </message>
     <message>
-        <source>Connection settings</source>
-        <translation type="unfinished"></translation>
+        <source>Saved messages are kept only on this device, so it cannot be brought back.</source>
+        <comment>confirmation before a saved message is deleted</comment>
+        <translation>সংরক্ষিত মেসেজ শুধু এই ডিভাইসেই রাখা হয়, তাই এটি আর ফিরিয়ে আনা যাবে না।</translation>
     </message>
     <message>
-        <source>Disabling this allows, e.g., Tox over Tor. It adds load to the Tox network however, so uncheck only when necessary.</source>
-        <extracomment>force tcp checkbox tooltip</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Edit message</source>
+        <comment>menu action on a message in Saved Messages: its words go into the field to be changed</comment>
+        <translation>মেসেজ সম্পাদনা করুন</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <comment>over the field while a saved message is being edited; as chat_edit_header on Android</comment>
+        <translation>সম্পাদনা</translation>
+    </message>
+    <message>
+        <source>Cancel editing</source>
+        <comment>the cross over the field while a saved message is being edited: it stays as it was</comment>
+        <translation>সম্পাদনা বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Text too long to edit-sync (max ~1300 bytes)</source>
+        <comment>an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android</comment>
+        <translation>সম্পাদনা সিঙ্ক করার জন্য লেখা অনেক লম্বা (সর্বোচ্চ প্রায় 1300 বাইট)</translation>
+    </message>
+    <message>
+        <source>Could not edit the message</source>
+        <comment>Enter or Save on an edit of a message of ours that stopped being ours to edit while the field held it: its 48 hours passed, or it was deleted; nothing goes and the editor closes; as chat_edit_failed on Android</comment>
+        <translation>মেসেজ সম্পাদনা করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>dialog button that deletes</comment>
+        <translation>মুছুন</translation>
+    </message>
+    <message>
+        <source>%1 B</source>
+        <comment>file size in bytes; %1 is the number</comment>
+        <translation>%1 বাইট</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <comment>file size in kilobytes (1 KB is 1000 bytes); %1 is the number</comment>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <comment>file size in megabytes (1 MB is 1000 KB); %1 is the number</comment>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <comment>file size in gigabytes (1 GB is 1000 MB); %1 is the number</comment>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1/s</source>
+        <comment>how fast a file travels; %1 is a size such as 1.2 MB</comment>
+        <translation>%1/সেকেন্ড</translation>
+    </message>
+    <message>
+        <source>Unblocking does not bring the contact back: that takes a new request.</source>
+        <comment>settings, privacy: above the blocked keys, under the note of the Blocked row</comment>
+        <translation>আনব্লক করলে কন্টাক্ট ফিরে আসে না: এর জন্য নতুন অনুরোধ লাগবে।</translation>
+    </message>
+    <message>
+        <source>Their ID</source>
+        <comment>new contact: label of the ID field</comment>
+        <translation>অপরজনের ID</translation>
+    </message>
+    <message>
+        <source>Paste the ID: 76 characters, digits and letters A to F</source>
+        <comment>new contact: the empty ID field</comment>
+        <translation>ID পেস্ট করুন: 76 অক্ষর, সংখ্যা ও A থেকে F পর্যন্ত বর্ণ</translation>
+    </message>
+    <message>
+        <source>key</source>
+        <comment>new contact: ruler part, the 64 characters of the public key</comment>
+        <translation>পাবলিক কি</translation>
+    </message>
+    <message>
+        <source>antispam</source>
+        <comment>new contact: ruler part, the 8 characters of the antispam (nospam)</comment>
+        <translation>অ্যান্টি-স্প্যাম</translation>
+    </message>
+    <message>
+        <source>check</source>
+        <comment>new contact: ruler part, the 4 characters of the checksum</comment>
+        <translation>চেকসাম</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3</source>
+        <comment>new contact: a ruler part for screen readers; %1 is its name, %2 how many are typed, %3 how many it takes</comment>
+        <translation>%1: %3-এর মধ্যে %2</translation>
+    </message>
+    <message>
+        <source>Spaces, line breaks and a tox: prefix can stay: the field cleans them up.</source>
+        <comment>new contact: verdict while the ID field is empty</comment>
+        <translation>স্পেস, লাইন ব্রেক আর tox: প্রিফিক্স থাকলেও চলবে: ঘরটি নিজেই সেগুলো সরিয়ে দেয়।</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) left.</source>
+        <comment>new contact: verdict while the ID is not whole</comment>
+        <translation>
+            <numerusform>আর %nটি অক্ষর বাকি।</numerusform>
+            <numerusform>আর %nটি অক্ষর বাকি।</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The check does not match: the ID has a typo or was not copied whole. Copy it again.</source>
+        <comment>new contact: verdict, the checksum failed</comment>
+        <translation>চেকসাম মেলেনি: ID-তে টাইপের ভুল আছে অথবা পুরোটা কপি হয়নি। আবার কপি করুন।</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>new contact: verdict</comment>
+        <translation>এটি আপনার নিজের ID: এটি অন্যদের পাঠাতে হয়, যোগ করতে হয় না।</translation>
+    </message>
+    <message>
+        <source>%1 is already in your contacts.</source>
+        <comment>new contact: verdict; %1 is the contact&apos;s name</comment>
+        <translation>%1 আগে থেকেই আপনার কন্টাক্টে আছেন।</translation>
+    </message>
+    <message>
+        <source>This is your own key.</source>
+        <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
+        <translation>এটি আপনার নিজের পাবলিক কি।</translation>
+    </message>
+    <message>
+        <source>«%1» is in your contacts.</source>
+        <comment>new contact: verdict on 64 characters, a contact&apos;s key; %1 is the contact&apos;s name</comment>
+        <translation>“%1” আপনার কন্টাক্টে আছেন।</translation>
+    </message>
+    <message>
+        <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
+        <comment>new contact: verdict on 64 characters nobody you know has</comment>
+        <translation>এটি একটি পাবলিক কি, ID নয়: Khandaq-এর ID-তে 76টি অক্ষর থাকে। অপরজনের কাছে তাঁর ID চেয়ে নিন, অথবা কোনো গ্রুপে তাঁর ওপর “কন্টাক্টে যোগ করুন” ব্যবহার করুন।</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request. It is waiting in Requests.</source>
+        <comment>new contact: verdict</comment>
+        <translation>এই ব্যক্তি আপনাকে আগেই অনুরোধ পাঠিয়েছেন। সেটি “অনুরোধ”-এ অপেক্ষা করছে।</translation>
+    </message>
+    <message>
+        <source>This key is blocked on this device. Sending the request lifts the block.</source>
+        <comment>new contact: verdict</comment>
+        <translation>এই কি-টি এই ডিভাইসে ব্লক করা আছে। অনুরোধ পাঠালে ব্লক উঠে যাবে।</translation>
+    </message>
+    <message>
+        <source>The ID is fine. The request goes as soon as they are online.</source>
+        <comment>new contact: verdict</comment>
+        <translation>ID ঠিক আছে। অপরজন অনলাইনে এলেই অনুরোধ চলে যাবে।</translation>
+    </message>
+    <message>
+        <source>Paste the whole ID first: 76 characters.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>আগে পুরো ID পেস্ট করুন: 76 অক্ষর।</translation>
+    </message>
+    <message>
+        <source>You cannot add your own ID.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>নিজের ID যোগ করা যায় না।</translation>
+    </message>
+    <message>
+        <source>Fix the ID first.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>আগে ID ঠিক করুন।</translation>
+    </message>
+    <message>
+        <source>They are already in your contacts.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>তিনি আগে থেকেই আপনার কন্টাক্টে আছেন।</translation>
+    </message>
+    <message>
+        <source>Accept their request in Requests.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>“অনুরোধ”-এ গিয়ে তাঁর অনুরোধ গ্রহণ করুন।</translation>
+    </message>
+    <message>
+        <source>Open chat</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>চ্যাট খুলুন</translation>
+    </message>
+    <message>
+        <source>Open Requests</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>“অনুরোধ” খুলুন</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>new contact: under the empty ID field</comment>
+        <translation>পেস্ট করুন</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>new contact: under the ID field</comment>
+        <translation>খালি করুন</translation>
+    </message>
+    <message>
+        <source>Message with the request</source>
+        <comment>new contact: label of the message field</comment>
+        <translation>অনুরোধের সঙ্গে মেসেজ</translation>
+    </message>
+    <message>
+        <source>They read it before they accept. Left empty, the greeting in the field goes.</source>
+        <comment>new contact: under the message field</comment>
+        <translation>গ্রহণ করার আগে তিনি এটি পড়বেন। খালি রাখলে ঘরে থাকা শুভেচ্ছাবার্তাটি যাবে।</translation>
+    </message>
+    <message>
+        <source>Too long for a request: shorten the message.</source>
+        <comment>new contact: the message is over 1016 bytes</comment>
+        <translation>অনুরোধের জন্য অনেক লম্বা: মেসেজটি ছোট করুন।</translation>
+    </message>
+    <message>
+        <source>Hello! Could you please add me to your contact list?</source>
+        <comment>new contact: the greeting sent when the message is left empty</comment>
+        <translation>হ্যালো! আমাকে কি আপনার কন্টাক্ট তালিকায় যোগ করবেন?</translation>
+    </message>
+    <message>
+        <source>Send request</source>
+        <comment>new contact: the main button</comment>
+        <translation>অনুরোধ পাঠান</translation>
+    </message>
+    <message>
+        <source>The request was not sent. Try again.</source>
+        <comment>new contact: Tox refused the request</comment>
+        <translation>অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Your ID</source>
+        <comment>new contact: heading over your own ID</comment>
+        <translation>আপনার ID</translation>
+    </message>
+    <message>
+        <source>Send it to people who want to add you.</source>
+        <comment>new contact: under your own ID</comment>
+        <translation>যাঁরা আপনাকে যোগ করতে চান, তাঁদের এটি পাঠান।</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>new contact: copies your own ID</comment>
+        <translation>কপি করুন</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>toast after Copy</comment>
+        <translation>ID কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Import contacts from a file</source>
+        <comment>new contact: link to the import of a list of IDs</comment>
+        <translation>ফাইল থেকে কন্টাক্ট ইমপোর্ট করুন</translation>
+    </message>
+    <message>
+        <source>Request on its way</source>
+        <comment>new contact: after Send request</comment>
+        <translation>অনুরোধ পথে আছে</translation>
+    </message>
+    <message>
+        <source>The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.</source>
+        <comment>new contact: after Send request</comment>
+        <translation>অপরজন অনলাইনে এলেই অনুরোধ চলে যাবে। তিনি গ্রহণ করলে তাঁর নাম জানা যাবে। ততক্ষণ তালিকায় তিনি “উত্তরের অপেক্ষায়” হিসেবে থাকবেন।</translation>
+    </message>
+    <message>
+        <source>Request accepted</source>
+        <comment>new contact: the person accepted while the panel was open</comment>
+        <translation>অনুরোধ গ্রহণ করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>%1 is in your contacts: you can write now.</source>
+        <comment>new contact: %1 is the name</comment>
+        <translation>%1 আপনার কন্টাক্টে আছেন: এখন লিখতে পারেন।</translation>
+    </message>
+    <message>
+        <source>them</source>
+        <comment>new contact: the person whose name is not known yet</comment>
+        <translation>অপরজন</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>new contact: closes the panel after sending</comment>
+        <translation>হয়ে গেছে</translation>
+    </message>
+    <message>
+        <source>You and %1, the link is not there yet</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>আপনি আর %1, এখনো সংযোগ হয়নি</translation>
+    </message>
+    <message>
+        <source>You and %1, connected</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>আপনি আর %1, সংযুক্ত</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <comment>button that closes a panel</comment>
+        <translation>বন্ধ করুন</translation>
+    </message>
+    <message>
+        <source>New contact with this ID</source>
+        <comment>command line: row over the matches when it holds the start of an ID</comment>
+        <translation>এই ID দিয়ে নতুন কন্টাক্ট</translation>
+    </message>
+    <message>
+        <source>the ID is fine</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID ঠিক আছে</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) missing</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>
+            <numerusform>%nটি অক্ষর কম</numerusform>
+            <numerusform>%nটি অক্ষর কম</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>this is your ID</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>এটি আপনার ID</translation>
+    </message>
+    <message>
+        <source>the check does not match</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>চেকসাম মেলেনি</translation>
+    </message>
+    <message>
+        <source>already in contacts</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>আগে থেকেই কন্টাক্টে আছেন</translation>
+    </message>
+    <message>
+        <source>this is your key</source>
+        <comment>command line: note of the New contact row, 64 characters of your own key</comment>
+        <translation>এটি আপনার পাবলিক কি</translation>
+    </message>
+    <message>
+        <source>a key, not an ID</source>
+        <comment>command line: note of the New contact row, 64 characters nobody you know has</comment>
+        <translation>এটি একটি পাবলিক কি, ID নয়</translation>
+    </message>
+    <message>
+        <source>Join the group with this key</source>
+        <comment>command line: row over the matches when it holds a whole group key</comment>
+        <translation>এই গ্রুপ-কি দিয়ে গ্রুপে যোগ দিন</translation>
+    </message>
+    <message>
+        <source>if the group is open to anyone with its key</source>
+        <comment>command line: note of the Join row</comment>
+        <translation>যদি গ্রুপটি গ্রুপ-কি থাকলে যে কারও জন্য উন্মুক্ত হয়</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <comment>command line: row over the matches when it holds the key of a group in the list; %1 is the group</comment>
+        <translation>%1 খুলুন</translation>
+    </message>
+    <message>
+        <source>already in your groups</source>
+        <comment>command line: note of the row of a group in the list</comment>
+        <translation>আগে থেকেই আপনার গ্রুপে আছে</translation>
+    </message>
+    <message>
+        <source>Choose a conversation in the list. To add someone, paste their ID into the line at the top.</source>
+        <comment>the conversation column while no conversation is open</comment>
+        <translation>তালিকা থেকে একটি কথোপকথন বেছে নিন। কাউকে যোগ করতে তাঁর ID ওপরের লাইনে পেস্ট করুন।</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>label of a group invitation card</comment>
+        <translation>গ্রুপের আমন্ত্রণ</translation>
+    </message>
+    <message>
+        <source>%1 invites you.</source>
+        <comment>group invitation card: %1 is the contact who invites</comment>
+        <translation>%1 আপনাকে আমন্ত্রণ জানাচ্ছেন।</translation>
+    </message>
+    <message>
+        <source>You can join once %1 is online.</source>
+        <comment>group invitation card and toast: %1 is the contact who invites</comment>
+        <translation>%1 অনলাইনে এলে যোগ দিতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <comment>group invitation card button</comment>
+        <translation>যোগ দিন</translation>
+    </message>
+    <message>
+        <source>Request declined</source>
+        <comment>toast after Decline on a friend request card</comment>
+        <translation>অনুরোধ প্রত্যাখ্যান করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Invitation declined</source>
+        <comment>toast after Decline on a group invitation card</comment>
+        <translation>আমন্ত্রণ প্রত্যাখ্যান করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>toast button that takes the last action back</comment>
+        <translation>পূর্বাবস্থায় ফেরান</translation>
+    </message>
+    <message>
+        <source>founder</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>প্রতিষ্ঠাতা</translation>
+    </message>
+    <message>
+        <source>moderator</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>মডারেটর</translation>
+    </message>
+    <message>
+        <source>member</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>সদস্য</translation>
+    </message>
+    <message>
+        <source>observer</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>পর্যবেক্ষক</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>You founded the group. You manage its members, moderators and settings.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>আপনি এই গ্রুপের প্রতিষ্ঠাতা। এর সদস্য, মডারেটর ও সেটিংস আপনিই পরিচালনা করেন।</translation>
+    </message>
+    <message>
+        <source>You are a moderator. You make members observers and observers members, and you can remove them from the group.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>আপনি মডারেটর। আপনি সদস্যদের পর্যবেক্ষক আর পর্যবেক্ষকদের সদস্য করতে পারেন, এবং তাঁদের গ্রুপ থেকে সরাতেও পারেন।</translation>
+    </message>
+    <message>
+        <source>You are a member. You write in the group; the founder and the moderators manage it.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>আপনি সদস্য। আপনি গ্রুপে লেখেন; প্রতিষ্ঠাতা ও মডারেটররা গ্রুপ পরিচালনা করেন।</translation>
+    </message>
+    <message>
+        <source>You are an observer. You read the group but cannot write; a moderator can give you the right to write.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>আপনি পর্যবেক্ষক। আপনি গ্রুপ পড়তে পারেন, কিন্তু লিখতে পারেন না; কোনো মডারেটর আপনাকে লেখার অধিকার দিতে পারেন।</translation>
+    </message>
+    <message>
+        <source>%1, %2 online</source>
+        <comment>group header: %1 is the member count, %2 how many of the others are online</comment>
+        <translation>%1, %2 জন অনলাইনে</translation>
+    </message>
+    <message>
+        <source>%1, only you online</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1, শুধু আপনি অনলাইনে</translation>
+    </message>
+    <message>
+        <source>%1, not connected to the group</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1, গ্রুপের সঙ্গে সংযোগ নেই</translation>
+    </message>
+    <message>
+        <source>only you online</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>শুধু আপনি অনলাইনে</translation>
+    </message>
+    <message>
+        <source>not connected to the group</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>গ্রুপের সঙ্গে সংযোগ নেই</translation>
+    </message>
+    <message>
+        <source>Only you are in the group so far: invite people from the group dossier</source>
+        <comment>line under the field of a group</comment>
+        <translation>এখন পর্যন্ত গ্রুপে শুধু আপনি আছেন: গ্রুপের তথ্য প্যানেল থেকে অন্যদের আমন্ত্রণ জানান</translation>
+    </message>
+    <message>
+        <source>Opens the group dossier</source>
+        <comment>tooltip of the group header</comment>
+        <translation>গ্রুপের তথ্য প্যানেল খোলে</translation>
+    </message>
+    <message>
+        <source>Read only. You are an observer: a moderator can give you the right to write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>শুধু পড়া যাবে। আপনি পর্যবেক্ষক: কোনো মডারেটর আপনাকে লেখার অধিকার দিতে পারেন।</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the moderators and the founder write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>শুধু পড়া যাবে। এখানে শুধু মডারেটর ও প্রতিষ্ঠাতা লেখেন।</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the founder writes.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>শুধু পড়া যাবে। এখানে শুধু প্রতিষ্ঠাতা লেখেন।</translation>
+    </message>
+    <message>
+        <source>Write to a moderator</source>
+        <comment>button of the read-only bar</comment>
+        <translation>মডারেটরকে লিখুন</translation>
+    </message>
+    <message>
+        <source>Write to the founder</source>
+        <comment>button of the read-only bar</comment>
+        <translation>প্রতিষ্ঠাতাকে লিখুন</translation>
+    </message>
+    <message>
+        <source>No moderator of this group is known yet</source>
+        <comment>read-only bar while nobody can be asked</comment>
+        <translation>এই গ্রুপের কোনো মডারেটর এখনো জানা নেই</translation>
+    </message>
+    <message>
+        <source>Whom to write to</source>
+        <comment>menu of the moderators to write to</comment>
+        <translation>কাকে লিখবেন</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>member row: %1 is the role, %2 online or offline</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <comment>member row: not online now</comment>
+        <translation>অফলাইনে</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <comment>member row of your own</comment>
+        <translation>%1 (আপনি)</translation>
+    </message>
+    <message>
+        <source>Opens the actions for this member</source>
+        <comment>tooltip of a member row</comment>
+        <translation>এই সদস্যের অপশনগুলো খোলে</translation>
+    </message>
+    <message>
+        <source>Your name in the group</source>
+        <comment>group dossier section and its field: our name in this group only</comment>
+        <translation>গ্রুপে আপনার নাম</translation>
+    </message>
+    <message>
+        <source>Members of this group see it. Your profile name stays as it is.</source>
+        <comment>group dossier: under the field of our name in the group</comment>
+        <translation>এই গ্রুপের সদস্যরা এটি দেখেন। আপনার প্রোফাইলের নাম যেমন আছে তেমনই থাকবে।</translation>
+    </message>
+    <message>
+        <source>Your role</source>
+        <comment>group dossier section</comment>
+        <translation>আপনার ভূমিকা</translation>
+    </message>
+    <message>
+        <source>Who gets a message now</source>
+        <comment>group dossier section</comment>
+        <translation>এখন কারা মেসেজ পাবেন</translation>
+    </message>
+    <message>
+        <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier: %1 online of %2 others</comment>
+        <translation>এখন অনলাইনে: আপনাকে বাদ দিয়ে %2 জনের মধ্যে %1 জন। বাকিরা অনলাইনে এলে মেসেজ পাবেন।</translation>
+    </message>
+    <message>
+        <source>Online now: %1, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier of a group open to anyone: %1 others online</comment>
+        <translation>এখন অনলাইনে: আপনাকে বাদ দিয়ে %1 জন। বাকিরা অনলাইনে এলে মেসেজ পাবেন।</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <comment>group dossier section</comment>
+        <translation>সদস্য</translation>
+    </message>
+    <message>
+        <source>Members this device has seen: %1</source>
+        <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
+        <translation>এই ডিভাইস যে সদস্যদের দেখেছে: %1</translation>
+    </message>
+    <message>
+        <source>Not seen for a long time</source>
+        <comment>group dossier: over the members at the end of the list</comment>
+        <translation>অনেকদিন দেখা যায়নি</translation>
+    </message>
+    <message>
+        <source>Find a member</source>
+        <comment>placeholder of the member search</comment>
+        <translation>সদস্য খুঁজুন</translation>
+    </message>
+    <message>
+        <source>Nobody with that name</source>
+        <comment>member search found nobody</comment>
+        <translation>এই নামে কেউ নেই</translation>
+    </message>
+    <message>
+        <source>Group key</source>
+        <comment>group dossier section</comment>
+        <translation>গ্রুপ-কি</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>group dossier: copies the group key</comment>
+        <translation>কপি করুন</translation>
+    </message>
+    <message>
+        <source>Invite</source>
+        <comment>group dossier and New group: invite contacts</comment>
+        <translation>আমন্ত্রণ জানান</translation>
+    </message>
+    <message>
+        <source>Group key copied</source>
+        <comment>toast after copying the group key</comment>
+        <translation>গ্রুপ-কি কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>title of the QR code of a group key</comment>
+        <translation>গ্রুপ %1</translation>
+    </message>
+    <message>
+        <source>Scan to find the group by its key</source>
+        <comment>under the QR code of a group key</comment>
+        <translation>গ্রুপ-কি দিয়ে গ্রুপটি খুঁজতে স্ক্যান করুন</translation>
+    </message>
+    <message>
+        <source>Members join by invitation, so the key is not shown.</source>
+        <comment>group dossier of a group by invitation only, in place of the group key</comment>
+        <translation>সদস্যরা আমন্ত্রণে যোগ দেন, তাই গ্রুপ-কি দেখানো হয় না।</translation>
+    </message>
+    <message>
+        <source>No notifications for new messages of this group; the unread count stays in the list.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>এই গ্রুপের নতুন মেসেজের নোটিফিকেশন আসবে না; না পড়ার সংখ্যা তালিকায় দেখা যাবে।</translation>
+    </message>
+    <message>
+        <source>New messages of this group come with a notification.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>এই গ্রুপের নতুন মেসেজ নোটিফিকেশনসহ আসবে।</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <comment>group dossier button</comment>
+        <translation>গ্রুপ ছাড়ুন</translation>
+    </message>
+    <message>
+        <source>Its messages stop coming, and the history leaves this device.</source>
+        <comment>group dossier, under Leave the group</comment>
+        <translation>এর মেসেজ আসা বন্ধ হবে, আর ইতিহাস এই ডিভাইস থেকে মুছে যাবে।</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <comment>question before leaving: %1 is the group</comment>
+        <translation>%1 ছেড়ে যাবেন?</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need an invitation or the group key.</source>
+        <comment>question before leaving a group</comment>
+        <translation>সদস্যরা দেখতে পাবেন যে আপনি চলে গেছেন। ফিরে আসতে আমন্ত্রণ অথবা গ্রুপ-কি লাগবে।</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need a new invitation.</source>
+        <comment>question before leaving a group by invitation only</comment>
+        <translation>সদস্যরা দেখতে পাবেন যে আপনি চলে গেছেন। ফিরে আসতে নতুন আমন্ত্রণ লাগবে।</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <comment>button that leaves the group</comment>
+        <translation>ছেড়ে যান</translation>
+    </message>
+    <message>
+        <source>Write privately</source>
+        <comment>member menu and the field of private messages</comment>
+        <translation>ব্যক্তিগতভাবে লিখুন</translation>
+    </message>
+    <message>
+        <source>Make moderator</source>
+        <comment>member menu</comment>
+        <translation>মডারেটর করুন</translation>
+    </message>
+    <message>
+        <source>Make member</source>
+        <comment>member menu</comment>
+        <translation>সদস্য করুন</translation>
+    </message>
+    <message>
+        <source>Make observer</source>
+        <comment>member menu</comment>
+        <translation>পর্যবেক্ষক করুন</translation>
+    </message>
+    <message>
+        <source>Remove from the group</source>
+        <comment>member menu</comment>
+        <translation>গ্রুপ থেকে সরান</translation>
+    </message>
+    <message>
+        <source>Make %1 a moderator?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1-কে মডারেটর করবেন?</translation>
+    </message>
+    <message>
+        <source>Make %1 a member?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1-কে সদস্য করবেন?</translation>
+    </message>
+    <message>
+        <source>Make %1 an observer?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1-কে পর্যবেক্ষক করবেন?</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the group?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1-কে গ্রুপ থেকে সরাবেন?</translation>
+    </message>
+    <message>
+        <source>A moderator makes members observers and back and can remove them.</source>
+        <comment>question before making someone a moderator</comment>
+        <translation>মডারেটর সদস্যদের পর্যবেক্ষক করতে ও আবার সদস্য করতে পারেন, এবং তাঁদের সরাতেও পারেন।</translation>
+    </message>
+    <message>
+        <source>A member writes in the group and manages nothing.</source>
+        <comment>question before making someone a member</comment>
+        <translation>সদস্য গ্রুপে লেখেন, কিন্তু কিছু পরিচালনা করেন না।</translation>
+    </message>
+    <message>
+        <source>An observer reads the group but cannot write.</source>
+        <comment>question before making someone an observer</comment>
+        <translation>পর্যবেক্ষক গ্রুপ পড়তে পারেন, কিন্তু লিখতে পারেন না।</translation>
+    </message>
+    <message>
+        <source>The group&apos;s messages stop coming. Coming back takes a new invitation or, in an open group, its key.</source>
+        <comment>question before removing someone from a group</comment>
+        <translation>গ্রুপের মেসেজ আসা বন্ধ হবে। ফিরে আসতে নতুন আমন্ত্রণ লাগবে, অথবা উন্মুক্ত গ্রুপে গ্রুপ-কি।</translation>
+    </message>
+    <message>
+        <source>%1 is a moderator now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 এখন মডারেটর</translation>
+    </message>
+    <message>
+        <source>%1 is a member now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 এখন সদস্য</translation>
+    </message>
+    <message>
+        <source>%1 is an observer now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 এখন পর্যবেক্ষক</translation>
+    </message>
+    <message>
+        <source>%1 is no longer in the group</source>
+        <comment>toast after removing: %1 is the member</comment>
+        <translation>%1 আর গ্রুপে নেই</translation>
+    </message>
+    <message>
+        <source>An invitation goes over your connection with the contact: a contact offline now gets it once they are online.</source>
+        <comment>invitation list</comment>
+        <translation>আমন্ত্রণ যায় কন্টাক্টের সঙ্গে আপনার সংযোগের মাধ্যমে: যে কন্টাক্ট এখন অফলাইনে, তিনি অনলাইনে এলে এটি পাবেন।</translation>
+    </message>
+    <message>
+        <source>Choose whom to invite</source>
+        <comment>invitation list: why the button waits</comment>
+        <translation>কাকে আমন্ত্রণ জানাবেন, বেছে নিন</translation>
+    </message>
+    <message>
+        <source>gets the invitation once online</source>
+        <comment>invitation list: a contact who is offline; the invitation waits for them</comment>
+        <translation>অনলাইনে এলে আমন্ত্রণ পাবেন</translation>
+    </message>
+    <message>
+        <source>already in the group</source>
+        <comment>invitation list: a contact who is in the group already and cannot be chosen</comment>
+        <translation>আগে থেকেই গ্রুপে আছেন</translation>
+    </message>
+    <message>
+        <source>%1 (already in the group)</source>
+        <comment>contact menu, Invite to group: a group the contact is in already, which cannot be chosen; %1 is the item with the name of the group</comment>
+        <translation>%1 (আগে থেকেই গ্রুপে আছেন)</translation>
+    </message>
+    <message>
+        <source>«%1» is already in the group</source>
+        <comment>toast after inviting: the contact is in the group already; %1 is the contact&apos;s name</comment>
+        <translation>“%1” আগে থেকেই গ্রুপে আছেন</translation>
+    </message>
+    <message>
+        <source>No contacts yet: add someone first.</source>
+        <comment>invitation list without contacts</comment>
+        <translation>এখনো কোনো কন্টাক্ট নেই: আগে কাউকে যোগ করুন।</translation>
+    </message>
+    <message>
+        <source>No contact with that name</source>
+        <comment>invitation list search found nobody</comment>
+        <translation>এই নামে কোনো কন্টাক্ট নেই</translation>
+    </message>
+    <message>
+        <source>Find a contact</source>
+        <comment>placeholder of the invitation list search</comment>
+        <translation>কন্টাক্ট খুঁজুন</translation>
+    </message>
+    <message>
+        <source>New group</source>
+        <comment>title of the New group panel</comment>
+        <translation>নতুন গ্রুপ</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>New group: the name field</comment>
+        <translation>নাম</translation>
+    </message>
+    <message>
+        <source>For example, Book club</source>
+        <comment>New group: placeholder of the name</comment>
+        <translation>যেমন, বই পড়ার ক্লাব</translation>
+    </message>
+    <message>
+        <source>Everyone you invite sees it. You can change it later in the group dossier.</source>
+        <comment>New group: under the name</comment>
+        <translation>আপনি যাঁদের আমন্ত্রণ জানাবেন, সবাই এটি দেখবেন। পরে গ্রুপের তথ্য প্যানেলে এটি বদলাতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>Who can join</source>
+        <comment>New group and group dossier section</comment>
+        <translation>কারা যোগ দিতে পারবেন</translation>
+    </message>
+    <message>
+        <source>By invitation only</source>
+        <comment>who can join a group</comment>
+        <translation>শুধু আমন্ত্রণে</translation>
+    </message>
+    <message>
+        <source>Only people invited by a member can join. The group key alone does not let anyone in.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>শুধু কোনো সদস্যের আমন্ত্রণ পাওয়া মানুষই যোগ দিতে পারবেন। শুধু গ্রুপ-কি দিয়ে কেউ ঢুকতে পারবেন না।</translation>
+    </message>
+    <message>
+        <source>Open to anyone with the group key</source>
+        <comment>who can join a group</comment>
+        <translation>গ্রুপ-কি থাকলে যে কারও জন্য উন্মুক্ত</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can join, no invitation needed.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>গ্রুপ-কি যাঁর কাছে আছে, তিনিই যোগ দিতে পারবেন, আমন্ত্রণ লাগবে না।</translation>
+    </message>
+    <message>
+        <source>Contacts online get the invitation at once, the others once they come online.</source>
+        <comment>New group: over the contacts to invite</comment>
+        <translation>অনলাইনে থাকা কন্টাক্টরা সঙ্গে সঙ্গে আমন্ত্রণ পাবেন, বাকিরা অনলাইনে এলে।</translation>
+    </message>
+    <message>
+        <source>Create group</source>
+        <comment>New group: the main button</comment>
+        <translation>গ্রুপ তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Name the group to create it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>তৈরি করতে গ্রুপের একটি নাম দিন</translation>
+    </message>
+    <message>
+        <source>The name is too long for a group: shorten it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>গ্রুপের জন্য নামটি অনেক লম্বা: ছোট করুন</translation>
+    </message>
+    <message>
+        <source>Could not create the group. Try again.</source>
+        <comment>New group: toxcore refused it</comment>
+        <translation>গ্রুপ তৈরি করা যায়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Join a group by its key</source>
+        <comment>New group: the quiet link to joining by key</comment>
+        <translation>গ্রুপ-কি দিয়ে গ্রুপে যোগ দিন</translation>
+    </message>
+    <message>
+        <source>Create a new group</source>
+        <comment>join by key: the quiet link back to New group</comment>
+        <translation>নতুন গ্রুপ তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Join a group</source>
+        <comment>title of the panel while it joins by key</comment>
+        <translation>গ্রুপে যোগ দিন</translation>
+    </message>
+    <message>
+        <source>A group open to anyone with its key can be joined here. A group by invitation only needs an invitation from one of its members.</source>
+        <comment>join by key: under the field</comment>
+        <translation>গ্রুপ-কি থাকলে যে কারও জন্য উন্মুক্ত গ্রুপে এখান থেকে যোগ দেওয়া যায়। শুধু আমন্ত্রণে যোগ দেওয়া যায় এমন গ্রুপের জন্য কোনো সদস্যের আমন্ত্রণ লাগে।</translation>
+    </message>
+    <message>
+        <source>A group key has 64 characters: 0 to 9 and A to F.</source>
+        <comment>join by key: why Join waits</comment>
+        <translation>গ্রুপের কি-তে 64টি অক্ষর থাকে: 0 থেকে 9 এবং A থেকে F।</translation>
+    </message>
+    <message>
+        <source>You are in this group already.</source>
+        <comment>join by key: the key is of a group in the list</comment>
+        <translation>আপনি আগে থেকেই এই গ্রুপে আছেন।</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>join by key: opens the group that is in the list already</comment>
+        <translation>গ্রুপ খুলুন</translation>
+    </message>
+    <message>
+        <source>Private messages with %1</source>
+        <comment>title of the private messages with a member: %1</comment>
+        <translation>%1-এর সঙ্গে ব্যক্তিগত মেসেজ</translation>
+    </message>
+    <message>
+        <source>Only %1 gets these messages. They are kept on this device, not in the group.</source>
+        <comment>private messages: %1 is the member</comment>
+        <translation>এই মেসেজগুলো শুধু %1 পান। এগুলো এই ডিভাইসে রাখা হয়, গ্রুপে নয়।</translation>
+    </message>
+    <message>
+        <source>Nothing written privately yet.</source>
+        <comment>private messages: none yet</comment>
+        <translation>এখনো ব্যক্তিগতভাবে কিছু লেখা হয়নি।</translation>
+    </message>
+    <message>
+        <source>Not sent: the group is not connected or the member left. Try again.</source>
+        <comment>private messages: toxcore refused the message</comment>
+        <translation>পাঠানো যায়নি: গ্রুপ সংযুক্ত নয় অথবা সদস্য চলে গেছেন। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Privately to %1: other members don&apos;t see this</source>
+        <comment>first line of our private message in the feed of a group: %1 is the member it went to</comment>
+        <translation>ব্যক্তিগতভাবে %1-কে: অন্য সদস্যরা এটি দেখেন না</translation>
+    </message>
+    <message>
+        <source>Privately to you: other members don&apos;t see this</source>
+        <comment>first line of a private message to us in the feed of a group</comment>
+        <translation>ব্যক্তিগতভাবে আপনাকে: অন্য সদস্যরা এটি দেখেন না</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>member menu and a member&apos;s private messages: asks the member to become a contact</comment>
+        <translation>কন্টাক্টে যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Open the conversation</source>
+        <comment>member menu and a member&apos;s private messages: the member is a contact already</comment>
+        <translation>কথোপকথন খুলুন</translation>
+    </message>
+    <message>
+        <source>The request goes when «%1» is back in «%2».</source>
+        <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
+        <translation>“%1” আবার “%2”-এ এলে অনুরোধ চলে যাবে।</translation>
+    </message>
+    <message>
+        <source>Request sent: %1 will be in your contacts once they accept</source>
+        <comment>toast after the offer to become contacts went: %1 is the member</comment>
+        <translation>অনুরোধ পাঠানো হয়েছে: %1 গ্রহণ করলেই আপনার কন্টাক্টে যুক্ত হবেন</translation>
+    </message>
+    <message>
+        <source>The request did not leave. Try again.</source>
+        <comment>toast: the offer to become contacts could not be sent</comment>
+        <translation>অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>%1 is now in your contacts</source>
+        <comment>toast: the member accepted the offer to become contacts; %1 is the member</comment>
+        <translation>%1 এখন আপনার কন্টাক্টে আছেন</translation>
+    </message>
+    <message>
+        <source>From the group «%1»</source>
+        <comment>contact request card of a member of a group: %1 is the group</comment>
+        <translation>“%1” গ্রুপ থেকে</translation>
+    </message>
+    <message>
+        <source>%1, from the group «%2»</source>
+        <comment>notification of a contact request of a member of a group: %1 is the member, %2 the group</comment>
+        <translation>%1, “%2” গ্রুপ থেকে</translation>
+    </message>
+    <message>
+        <source>I accepted your request from the group «%1»</source>
+        <comment>the words of the contact request that accepts the offer of a member: %1 is the group</comment>
+        <translation>“%1” গ্রুপ থেকে আসা আপনার অনুরোধ আমি গ্রহণ করেছি</translation>
+    </message>
+    <message>
+        <source>Key in this group</source>
+        <comment>a member&apos;s private messages: the title over the member&apos;s key in the group</comment>
+        <translation>এই গ্রুপে পাবলিক কি</translation>
+    </message>
+    <message>
+        <source>This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.</source>
+        <comment>a member&apos;s private messages: under the member&apos;s key in the group</comment>
+        <translation>এই কি-টি শুধু এই গ্রুপেই তাঁর: এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না। “কন্টাক্টে যোগ করুন” ব্যবহার করুন।</translation>
+    </message>
+    <message>
+        <source>«%1» in the group «%2»</source>
+        <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
+        <translation>“%2” গ্রুপে “%1”</translation>
+    </message>
+    <message>
+        <source>Send a contact request</source>
+        <comment>row over the list and New contact: sends the member the offer to become contacts</comment>
+        <translation>কন্টাক্ট অনুরোধ পাঠান</translation>
+    </message>
+    <message>
+        <source>Members to mention</source>
+        <comment>the list of members over the field after @</comment>
+        <translation>কাকে উল্লেখ করবেন</translation>
+    </message>
+    <message>
+        <source>Mute in this group</source>
+        <comment>member menu: no notifications for this member&apos;s messages</comment>
+        <translation>এই গ্রুপে সদস্যের নোটিফিকেশন মিউট করুন</translation>
+    </message>
+    <message>
+        <source>Unmute in this group</source>
+        <comment>member menu</comment>
+        <translation>এই গ্রুপে সদস্যের নোটিফিকেশন চালু করুন</translation>
+    </message>
+    <message>
+        <source>%1 muted in this group</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>এই গ্রুপে %1-এর নোটিফিকেশন মিউট করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>%1 unmuted</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1-এর নোটিফিকেশন আবার চালু করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Hide their messages</source>
+        <comment>member menu: this device stops showing the member&apos;s messages and voice</comment>
+        <translation>তাঁর মেসেজ লুকান</translation>
+    </message>
+    <message>
+        <source>Show their messages</source>
+        <comment>member menu</comment>
+        <translation>তাঁর মেসেজ দেখান</translation>
+    </message>
+    <message>
+        <source>%1: messages hidden on this device</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: এই ডিভাইসে মেসেজ লুকানো</translation>
+    </message>
+    <message>
+        <source>%1: messages shown again</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: মেসেজ আবার দেখা যাচ্ছে</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n member(s)</source>
+        <comment>group header: how many are in the group, you included</comment>
+        <translation>
+            <numerusform>%n জন সদস্য</numerusform>
+            <numerusform>%n জন সদস্য</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over the limit of a group message</source>
+        <comment>length counter of a group: Send waits until the text is shorter</comment>
+        <translation>
+            <numerusform>গ্রুপ মেসেজের সীমার চেয়ে %n বাইট বেশি</numerusform>
+            <numerusform>গ্রুপ মেসেজের সীমার চেয়ে %n বাইট বেশি</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Invite %n</source>
+        <comment>invitation list: the main button</comment>
+        <translation>
+            <numerusform>%n জনকে আমন্ত্রণ জানান</numerusform>
+            <numerusform>%n জনকে আমন্ত্রণ জানান</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) sent</source>
+        <comment>toast after inviting</comment>
+        <translation>
+            <numerusform>%nটি আমন্ত্রণ পাঠানো হয়েছে</numerusform>
+            <numerusform>%nটি আমন্ত্রণ পাঠানো হয়েছে</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) will go once the contacts are online</source>
+        <comment>toast after inviting: invitations kept for contacts who are offline</comment>
+        <translation>
+            <numerusform>কন্টাক্টরা অনলাইনে এলে %nটি আমন্ত্রণ চলে যাবে</numerusform>
+            <numerusform>কন্টাক্টরা অনলাইনে এলে %nটি আমন্ত্রণ চলে যাবে</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Create and invite %n</source>
+        <comment>New group: the main button with contacts chosen</comment>
+        <translation>
+            <numerusform>তৈরি করুন ও %n জনকে আমন্ত্রণ জানান</numerusform>
+            <numerusform>তৈরি করুন ও %n জনকে আমন্ত্রণ জানান</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>An observer cannot write here, not even privately: ask a moderator outside the group.</source>
+        <comment>group: why an observer cannot ask or answer in private messages, which toxcore refuses to observers</comment>
+        <translation>পর্যবেক্ষক এখানে লিখতে পারেন না, ব্যক্তিগতভাবেও না: গ্রুপের বাইরে কোনো মডারেটরকে বলুন।</translation>
+    </message>
+    <message>
+        <source>No connection to the group: you can send once it connects</source>
+        <comment>line under the field of a group: Send waits, the desktop keeps no group message for later</comment>
+        <translation>গ্রুপের সঙ্গে সংযোগ নেই: সংযোগ হলে পাঠাতে পারবেন</translation>
+    </message>
+    <message>
+        <source>Nobody else is online: you can send once someone comes online</source>
+        <comment>line under the field of a group: Send waits, a message now would reach nobody</comment>
+        <translation>আর কেউ অনলাইনে নেই: কেউ অনলাইনে এলে পাঠাতে পারবেন</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>file entry: receive the file</comment>
+        <translation>গ্রহণ করুন</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>file entry: refuse the file</comment>
+        <translation>প্রত্যাখ্যান করুন</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>file entry: pause the transfer</comment>
+        <translation>পজ করুন</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <comment>file entry: go on with a paused transfer</comment>
+        <translation>চালিয়ে যান</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>file entry: stop the transfer for good</comment>
+        <translation>বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Send again</source>
+        <comment>file entry: send a file of ours that was not sent</comment>
+        <translation>আবার পাঠান</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>file entry: open the file that is here</comment>
+        <translation>খুলুন</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <comment>file entry: open the folder that holds the file</comment>
+        <translation>ফোল্ডারে দেখান</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <comment>file entry: a file of Khandaq Community that is on this computer already and waits for a click: shows it</comment>
+        <translation>দেখান</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <comment>file entry while it moves: %1 is a size such as 1.2 MB</comment>
+        <translation>%1 বাকি</translation>
+    </message>
+    <message>
+        <source>%1 of %2, %3/s, %4 left</source>
+        <comment>file entry while it moves, 3 s into it: %1 what moved and %2 the size, such as 1.2 GB; %3 a size moved each second; %4 a time such as 5 min</comment>
+        <translation>%2-এর মধ্যে %1, %3/সেকেন্ড, %4 বাকি</translation>
+    </message>
+    <message>
+        <source>less than a minute</source>
+        <comment>time left of a file that moves: 45 s or less</comment>
+        <translation>এক মিনিটের কম</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n min</source>
+        <comment>time left of a file that moves, in minutes; short, as 5 min</comment>
+        <translation>
+            <numerusform>%n মিনিট</numerusform>
+            <numerusform>%n মিনিট</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h</source>
+        <comment>time left of a file that moves, in hours; short, as 1 h; minutes follow it</comment>
+        <translation>
+            <numerusform>%n ঘণ্টা</numerusform>
+            <numerusform>%n ঘণ্টা</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>time left of a file that moves: %1 the hours, %2 the minutes, as 1 h 30 min</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>more than a day</source>
+        <comment>time left of a file that moves: a day or more</comment>
+        <translation>এক দিনের বেশি</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <comment>file entry: we paused the transfer</comment>
+        <translation>পজ করা আছে</translation>
+    </message>
+    <message>
+        <source>Paused on the other side</source>
+        <comment>file entry: the other person paused the transfer, only they can go on</comment>
+        <translation>অপরপক্ষ পজ করেছেন</translation>
+    </message>
+    <message>
+        <source>Waits for %1 to accept it</source>
+        <comment>file entry of ours: %1 is the person who has to accept it</comment>
+        <translation>%1-এর গ্রহণ করার অপেক্ষায়</translation>
+    </message>
+    <message>
+        <source>Waits for someone in the group to come online</source>
+        <comment>file entry of ours in a group where nobody else is online now: it goes when someone is</comment>
+        <translation>গ্রুপের কারও অনলাইনে আসার অপেক্ষায়</translation>
+    </message>
+    <message>
+        <source>The download stopped</source>
+        <comment>file entry of theirs that broke or was cancelled</comment>
+        <translation>ডাউনলোড থেমে গেছে</translation>
+    </message>
+    <message>
+        <source>You stopped the download.</source>
+        <comment>file entry of theirs the person stopped or declined</comment>
+        <translation>আপনি ডাউনলোড থামিয়েছেন।</translation>
+    </message>
+    <message>
+        <source>%1 is offline. Download it again when they are back.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>%1 অফলাইনে। তিনি ফিরে এলে আবার ডাউনলোড করুন।</translation>
+    </message>
+    <message>
+        <source>Nothing came from %1 for a minute.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>এক মিনিট ধরে %1-এর কাছ থেকে কিছু আসেনি।</translation>
+    </message>
+    <message>
+        <source>The sender cancelled it</source>
+        <comment>file entry of theirs: the person who sent it cancelled the transfer before it was all here</comment>
+        <translation>প্রেরক এটি বাতিল করেছেন</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <comment>file entry of ours that broke or was cancelled</comment>
+        <translation>পাঠানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Waiting for the connection</source>
+        <comment>file entry, either way: the other person went offline in the middle of the transfer; it goes on by itself from where it stopped once they are back</comment>
+        <translation>সংযোগের অপেক্ষায়</translation>
+    </message>
+    <message>
+        <source>The file waits for your click</source>
+        <comment>file entry, for a screen reader: a file of Khandaq Community that is on this computer already; nothing of it shows before the click on Show</comment>
+        <translation>ফাইলটি আপনার ক্লিকের অপেক্ষায়</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what a screen reader says for a file: %1 the name, %2 the size or the length</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Save the file</source>
+        <comment>title of the dialog that chooses where a received file goes</comment>
+        <translation>ফাইল সেভ করুন</translation>
+    </message>
+    <message>
+        <source>A group takes files up to %1</source>
+        <comment>group: tooltip of the paperclip and the reason of a refusal; %1 is a size such as 200 MB</comment>
+        <translation>গ্রুপে %1 পর্যন্ত ফাইল পাঠানো যায়</translation>
+    </message>
+    <message>
+        <source>The file wasn&apos;t sent</source>
+        <comment>title of the dialog when a file could not be sent</comment>
+        <translation>ফাইল পাঠানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t accept the file</source>
+        <comment>title of the dialog when a received file could not be saved</comment>
+        <translation>ফাইল গ্রহণ করা যায়নি</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A file goes only while you are both online.</source>
+        <comment>why a file was not sent: %1 is the person</comment>
+        <translation>%1 অফলাইনে। আপনারা দুজনেই অনলাইনে থাকলে তবেই ফাইল যায়।</translation>
+    </message>
+    <message>
+        <source>%1 (%2) is too large: a file can be up to %3.</source>
+        <comment>why a file was not sent: %1 the file name, %2 its size, %3 the limit; sizes such as 200 MB</comment>
+        <translation>%1 (%2) অনেক বড়: ফাইল সর্বোচ্চ %3 হতে পারে।</translation>
+    </message>
+    <message>
+        <source>%1 is empty: there is nothing to send.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>%1 খালি: পাঠানোর মতো কিছু নেই।</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. Check that the file is still there and can be opened.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>%1 পড়া যায়নি। ফাইলটি এখনো আছে এবং খোলা যায় কি না দেখুন।</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written to. Choose another one.</source>
+        <comment>why a received file could not be saved</comment>
+        <translation>এই ফোল্ডারে লেখা যায় না। অন্য একটি বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>The group is not connected right now. Try again once it is.</source>
+        <comment>why a file was not sent to a group</comment>
+        <translation>গ্রুপ এখন সংযুক্ত নয়। সংযুক্ত হলে আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Saving to Saved Messages</source>
+        <comment>toast while files are still being copied into Saved Messages after 1 s</comment>
+        <translation>“সংরক্ষিত মেসেজ”-এ সেভ করা হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Could not save %1 of %2 files to Saved Messages</source>
+        <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
+        <translation>%2টি ফাইলের মধ্যে %1টি “সংরক্ষিত মেসেজ”-এ সেভ করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Not enough space: %1 needs %2, %3 free.</source>
+        <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
+        <translation>যথেষ্ট জায়গা নেই: %1-এর জন্য %2 দরকার, খালি আছে %3।</translation>
+    </message>
+    <message>
+        <source>Their Khandaq takes files up to %1.</source>
+        <comment>toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB</comment>
+        <translation>অপরজনের Khandaq %1 পর্যন্ত ফাইল নেয়।</translation>
+    </message>
+    <message>
+        <source>Download again</source>
+        <comment>file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again</comment>
+        <translation>আবার ডাউনলোড করুন</translation>
+    </message>
+    <message>
+        <source>%1 did not send it again. It may no longer be on their device.</source>
+        <comment>toast when a person did not offer a file again within 30 s of Download again: %1 is the person</comment>
+        <translation>%1 এটি আবার পাঠাননি। হয়তো এটি আর তাঁর ডিভাইসে নেই।</translation>
+    </message>
+    <message>
+        <source>Send to the group?</source>
+        <comment>title of the question before a send to a group with a file over 500 MB</comment>
+        <translation>গ্রুপে পাঠাবেন?</translation>
+    </message>
+    <message>
+        <source>About %1 to send to the group.</source>
+        <comment>question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min</comment>
+        <translation>গ্রুপে পাঠাতে প্রায় %1 লাগবে।</translation>
+    </message>
+    <message>
+        <source>More than a day to send to the group.</source>
+        <comment>question before a long send to a group: the estimate is a day or more</comment>
+        <translation>গ্রুপে পাঠাতে এক দিনের বেশি লাগবে।</translation>
+    </message>
+    <message>
+        <source>Send in a personal chat</source>
+        <comment>question before a long send to a group: send the same files to one person instead</comment>
+        <translation>ব্যক্তিগত চ্যাটে পাঠান</translation>
+    </message>
+    <message>
+        <source>A personal chat takes files up to %1.</source>
+        <comment>question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB</comment>
+        <translation>ব্যক্তিগত চ্যাটে %1 পর্যন্ত ফাইল পাঠানো যায়।</translation>
+    </message>
+    <message>
+        <source>%1 is blocked on this device: the files were not sent.</source>
+        <comment>after Send in a personal chat: %1 the person chosen, whom this device blocked</comment>
+        <translation>%1 এই ডিভাইসে ব্লক করা আছেন: ফাইলগুলো পাঠানো হয়নি।</translation>
+    </message>
+    <message>
+        <source>%1 (%2): update Khandaq to get this file.</source>
+        <comment>a group text the desktop sends for members whose Khandaq is too old for a file over 200 MB: %1 the name of the file, %2 its size such as 1.2 GB; it must read exactly as the phones send it</comment>
+        <translation>%1 (%2): এই ফাইলটি পেতে Khandaq আপডেট করুন।</translation>
+    </message>
+    <message>
+        <source>A file of %1 did not come in: the limit is %2</source>
+        <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
+        <translation>%1 আকারের একটি ফাইল আসেনি: সীমা %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %n file(s)?</source>
+        <comment>dialog before files go: the title; the files are listed under it, then Cancel and Send</comment>
+        <translation>
+            <numerusform>%nটি ফাইল পাঠাবেন?</numerusform>
+            <numerusform>%nটি ফাইল পাঠাবেন?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more file(s)</source>
+        <comment>dialog before files go: under the files listed, how many more go with them</comment>
+        <translation>
+            <numerusform>আরও %nটি ফাইল</numerusform>
+            <numerusform>আরও %nটি ফাইল</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add more</source>
+        <comment>dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list</comment>
+        <translation>আরও যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Video message</source>
+        <comment>a round video message, a circle: its kind, as a reply quotes it</comment>
+        <translation>ভিডিও মেসেজ</translation>
+    </message>
+    <message>
+        <source>Video message, %1</source>
+        <comment>the chat list: the last entry is a video message; %1 its length such as 0:12</comment>
+        <translation>ভিডিও মেসেজ, %1</translation>
+    </message>
+    <message>
+        <source>Video message, %1, from %2</source>
+        <comment>what a screen reader says for a video message of someone else: %1 its length such as 0:12, %2 who sent it</comment>
+        <translation>ভিডিও মেসেজ, %1, %2-এর কাছ থেকে</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <comment>what a screen reader says after a video message of someone else not yet played with sound to its end</comment>
+        <translation>এখনো দেখা হয়নি</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <comment>video message: plays it with sound, the action a screen reader offers</comment>
+        <translation>চালান</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <comment>the name a voice note shows and a screen reader says</comment>
+        <translation>ভয়েস মেসেজ</translation>
+    </message>
+    <message>
+        <source>Listen</source>
+        <comment>voice note: plays it</comment>
+        <translation>শুনুন</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>voice note: pauses it</comment>
+        <translation>পজ করুন</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12</comment>
+        <translation>%2-এর মধ্যে %1</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <comment>voice note or audio file: what a screen reader says for the button of its speed, and its tooltip</comment>
+        <translation>প্লেব্যাকের গতি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t play the voice message</source>
+        <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
+        <translation>ভয়েস মেসেজ চালানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Try again.</source>
+        <comment>what to do after an error that has no other advice</comment>
+        <translation>আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>button that closes an error dialog</comment>
+        <translation>ঠিক আছে</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>error dialog: shows the code for support</comment>
+        <translation>বিস্তারিত</translation>
+    </message>
+    <message>
+        <source>Code for support: %1</source>
+        <comment>error dialog: %1 is a code such as toxav_call 2</comment>
+        <translation>সহায়তার জন্য কোড: %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>error dialog: copies the code for support</comment>
+        <translation>কপি করুন</translation>
+    </message>
+    <message>
+        <source>Call, %1</source>
+        <comment>a call in the transcript: %1 is its length such as 4:12</comment>
+        <translation>কল, %1</translation>
+    </message>
+    <message>
+        <source>Call, %1, cut off</source>
+        <comment>a call in the transcript that ended by an error: %1 is its length</comment>
+        <translation>কল, %1, কেটে গেছে</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <comment>a call of theirs in the transcript that nobody answered</comment>
+        <translation>মিসড কল</translation>
+    </message>
+    <message>
+        <source>No answer</source>
+        <comment>a call of ours in the transcript that nobody answered</comment>
+        <translation>সাড়া পাওয়া যায়নি</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <comment>a call of ours in the transcript, written by an older version</comment>
+        <translation>আউটগোয়িং কল</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <comment>a call of theirs: the band while it rings, and in the transcript of an older version</comment>
+        <translation>ইনকামিং কল</translation>
+    </message>
+    <message>
+        <source>Calling</source>
+        <comment>the call band while our call rings</comment>
+        <translation>কল করা হচ্ছে</translation>
+    </message>
+    <message>
+        <source>%1 is offline: the call will not get through</source>
+        <comment>question before calling someone offline: %1 is the person</comment>
+        <translation>%1 অফলাইনে: কল পৌঁছাবে না</translation>
+    </message>
+    <message>
+        <source>You can wait here: the call starts once they are online.</source>
+        <comment>question before calling someone offline</comment>
+        <translation>এখানে অপেক্ষা করতে পারেন: তিনি অনলাইনে এলেই কল শুরু হবে।</translation>
+    </message>
+    <message>
+        <source>Wait and call</source>
+        <comment>button: wait for the person and call once they are online</comment>
+        <translation>অপেক্ষা করে কল করুন</translation>
+    </message>
+    <message>
+        <source>Waiting for %1 to come online</source>
+        <comment>the call band while it waits: %1 is the person</comment>
+        <translation>%1-এর অনলাইনে আসার অপেক্ষা</translation>
+    </message>
+    <message>
+        <source>The call starts on its own once they are online.</source>
+        <comment>the call band while it waits</comment>
+        <translation>তিনি অনলাইনে এলেই কল নিজে থেকে শুরু হবে।</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the call band: stop waiting for the person</comment>
+        <translation>বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>No access to the microphone</source>
+        <comment>title of the dialog when macOS refuses the microphone</comment>
+        <translation>মাইক্রোফোনের অনুমতি নেই</translation>
+    </message>
+    <message>
+        <source>Without the microphone the other person will not hear you. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone</comment>
+        <translation>মাইক্রোফোন ছাড়া অপরজন আপনার কথা শুনতে পাবেন না। “System Settings”-এ অনুমতি দিন: “Privacy and Security, Microphone”।</translation>
+    </message>
+    <message>
+        <source>No access to the camera</source>
+        <comment>title of the dialog when macOS refuses the camera</comment>
+        <translation>ক্যামেরার অনুমতি নেই</translation>
+    </message>
+    <message>
+        <source>Without the camera the other person will not see you; the call can go with sound. Allow it in System Settings: Privacy and Security, Camera.</source>
+        <comment>dialog when macOS refuses the camera</comment>
+        <translation>ক্যামেরা ছাড়া অপরজন আপনাকে দেখতে পাবেন না; কল শুধু শব্দেও চলতে পারে। “System Settings”-এ অনুমতি দিন: “Privacy and Security, Camera”।</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <comment>button that opens the privacy settings of the system</comment>
+        <translation>সেটিংস খুলুন</translation>
+    </message>
+    <message>
+        <source>Call without video</source>
+        <comment>button: a video call goes with sound alone</comment>
+        <translation>ভিডিও ছাড়া কল করুন</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>কল ধরুন</translation>
+    </message>
+    <message>
+        <source>With video</source>
+        <comment>the call band of an incoming video call: answer with our camera on</comment>
+        <translation>ভিডিওসহ</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>প্রত্যাখ্যান করুন</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <comment>the call band: ends the call, or stops ours that rings</comment>
+        <translation>শেষ করুন</translation>
+    </message>
+    <message>
+        <source>Mute the microphone</source>
+        <comment>the call band</comment>
+        <translation>মাইক্রোফোন মিউট করুন</translation>
+    </message>
+    <message>
+        <source>Unmute the microphone</source>
+        <comment>the call band</comment>
+        <translation>মাইক্রোফোন আনমিউট করুন</translation>
+    </message>
+    <message>
+        <source>Mute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>সাউন্ড মিউট করুন</translation>
+    </message>
+    <message>
+        <source>Unmute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>সাউন্ড আনমিউট করুন</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t start the call</source>
+        <comment>title of the dialog when a call could not start</comment>
+        <translation>কল শুরু করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t answer the call</source>
+        <comment>title of the dialog when a call could not be answered</comment>
+        <translation>কল ধরা যায়নি</translation>
+    </message>
+    <message>
+        <source>A call with this person is already on.</source>
+        <comment>why a call could not start</comment>
+        <translation>এই ব্যক্তির সঙ্গে ইতিমধ্যে একটি কল চলছে।</translation>
+    </message>
+    <message>
+        <source>%1 is no longer calling.</source>
+        <comment>why a call could not be answered: the person hung up first</comment>
+        <translation>%1 আর কল করছেন না।</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <comment>the video call stage: the switch of our microphone, under its circle</comment>
+        <translation>মাইক্রোফোন</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>the video call stage: the switch of the other person&apos;s voice, under its circle</comment>
+        <translation>সাউন্ড</translation>
+    </message>
+    <message>
+        <source>Self view</source>
+        <comment>the video call stage: shows or hides the small box with our own video, under its circle</comment>
+        <translation>নিজের ভিডিও</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>the video call stage: shows or hides the conversation under the video, under its circle</comment>
+        <translation>মেসেজ</translation>
+    </message>
+    <message>
+        <source>Full screen</source>
+        <comment>the video call stage: the switch between the window and the full screen, under its circle</comment>
+        <translation>পুরো স্ক্রিন</translation>
+    </message>
+    <message>
+        <source>Direct link</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>সরাসরি সংযোগ</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>রিলের মাধ্যমে</translation>
+    </message>
+    <message>
+        <source>No link right now</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>এখন কোনো সংযোগ নেই</translation>
+    </message>
+    <message>
+        <source>QR code of your ID</source>
+        <comment>You: what a screen reader says for the QR code</comment>
+        <translation>আপনার ID-র QR কোড</translation>
+    </message>
+    <message>
+        <source>Copy ID</source>
+        <comment>You: copies your whole ID</comment>
+        <translation>ID কপি করুন</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>You: toast after Copy ID</comment>
+        <translation>ID কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Copy QR code</source>
+        <comment>You: copies the picture of the QR code</comment>
+        <translation>QR কোড কপি করুন</translation>
+    </message>
+    <message>
+        <source>QR code copied</source>
+        <comment>You: toast after Copy QR code</comment>
+        <translation>QR কোড কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Save QR code</source>
+        <comment>You: saves the picture of the QR code to a file; also the title of the save dialog</comment>
+        <translation>QR কোড সেভ করুন</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png)</source>
+        <comment>You: file type of the saved QR code; keep (*.png)</comment>
+        <translation>PNG ছবি (*.png)</translation>
+    </message>
+    <message>
+        <source>Profile photo</source>
+        <comment>You: what a screen reader says for your photo</comment>
+        <translation>প্রোফাইলের ছবি</translation>
+    </message>
+    <message>
+        <source>Changes the photo</source>
+        <comment>You: what a click on the photo does</comment>
+        <translation>ছবি বদলায়</translation>
+    </message>
+    <message>
+        <source>Choose a photo</source>
+        <comment>You: menu of the photo; also the title of the file dialog</comment>
+        <translation>একটি ছবি বেছে নিন</translation>
+    </message>
+    <message>
+        <source>Remove the photo</source>
+        <comment>You: menu of the photo</comment>
+        <translation>ছবি সরান</translation>
+    </message>
+    <message>
+        <source>Images (%1)</source>
+        <comment>You: file type filter of the photo dialog; %1 is the list of extensions</comment>
+        <translation>ছবি (%1)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t changed</source>
+        <comment>You: title of the error when a photo could not be set</comment>
+        <translation>ছবি বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>This file can&apos;t be read as a picture. Choose another one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>এই ফাইলটি ছবি হিসেবে পড়া যায় না। অন্য একটি বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>The picture is too large. Choose a smaller one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>ছবিটি অনেক বড়। আরও ছোট একটি বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>You: label of the name field</comment>
+        <translation>নাম</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <comment>You: placeholder of the name field</comment>
+        <translation>আপনার নাম</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>You: label of the status field</comment>
+        <translation>স্ট্যাটাস</translation>
+    </message>
+    <message>
+        <source>A line your contacts see</source>
+        <comment>You: placeholder of the status field</comment>
+        <translation>আপনার কন্টাক্টরা যে লাইনটি দেখেন</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>You: toast once the name or the status is saved</comment>
+        <translation>সেভ হয়েছে</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>You: section with the parts of your ID</comment>
+        <translation>বিস্তারিত</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <comment>You, Details: row, how our node is linked (the Link row of Settings, Network)</comment>
+        <translation>সংযোগ</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <comment>You: the state pill, our node is online (directly or via a relay)</comment>
+        <translation>অনলাইন</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>You: the state pill, the computer has no network</comment>
+        <translation>অফলাইন</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>You: the first part of the ID, 64 characters</comment>
+        <translation>পাবলিক কি</translation>
+    </message>
+    <message>
+        <source>Antispam</source>
+        <comment>You: the second part of the ID, 8 characters</comment>
+        <translation>অ্যান্টি-স্প্যাম</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <comment>You: the last part of the ID, 4 characters</comment>
+        <translation>চেকসাম</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <comment>You: copies the link to your profile, https://khandaq.org/u#...</comment>
+        <translation>লিংক কপি করুন</translation>
+    </message>
+    <message>
+        <source>Link copied</source>
+        <comment>You: toast after Copy link</comment>
+        <translation>লিংক কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Share profile</source>
+        <comment>You: button with a menu of the ways to share your link</comment>
+        <translation>প্রোফাইল শেয়ার করুন</translation>
+    </message>
+    <message>
+        <source>Copy invitation</source>
+        <comment>You, Share profile: copies a sentence with your link, ready to send</comment>
+        <translation>আমন্ত্রণ কপি করুন</translation>
+    </message>
+    <message>
+        <source>Invitation copied</source>
+        <comment>You: toast after Copy invitation</comment>
+        <translation>আমন্ত্রণ কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Add me on Khandaq: %1</source>
+        <comment>the sentence Copy invitation copies; %1 is the link</comment>
+        <translation>Khandaq-এ আমাকে যোগ করুন: %1</translation>
+    </message>
+    <message>
+        <source>Reset link</source>
+        <comment>You, Share profile: changes the antispam, so old links stop working</comment>
+        <translation>লিংক রিসেট করুন</translation>
+    </message>
+    <message>
+        <source>Reset your link?</source>
+        <comment>You: question before resetting the link</comment>
+        <translation>আপনার লিংক রিসেট করবেন?</translation>
+    </message>
+    <message>
+        <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
+        <comment>You: consequence of resetting the link, the one change of the antispam</comment>
+        <translation>পুরোনো লিংক, QR কোড আর আপনার পুরোনো ID আর নতুন অনুরোধ নেবে না। আপনার কন্টাক্টরা থেকে যাবেন।</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>You: the verb of the question before resetting the link</comment>
+        <translation>রিসেট করুন</translation>
+    </message>
+    <message>
+        <source>Link reset: share the new one</source>
+        <comment>You: toast after resetting the link</comment>
+        <translation>লিংক রিসেট হয়েছে: নতুনটি শেয়ার করুন</translation>
+    </message>
+    <message>
+        <source>My profile</source>
+        <comment>My profile: the title of the page about yourself</comment>
+        <translation>আমার প্রোফাইল</translation>
+    </message>
+    <message>
+        <source>My QR code</source>
+        <comment>My profile: the title of the card of your QR code, and of the code full screen</comment>
+        <translation>আমার QR কোড</translation>
+    </message>
+    <message>
+        <source>Scan to add me</source>
+        <comment>My profile: under the title of the card of your QR code</comment>
+        <translation>আমাকে যোগ করতে স্ক্যান করুন</translation>
+    </message>
+    <message>
+        <source>Opens the code full screen</source>
+        <comment>My profile: what a screen reader says the card of your QR code does</comment>
+        <translation>কোডটি পুরো স্ক্রিনে খোলে</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>My profile: the button with three dots and its menu</comment>
+        <translation>আরও</translation>
+    </message>
+    <message>
+        <source>Edit name</source>
+        <comment>My profile: menu item and button that put the caret in your name</comment>
+        <translation>নাম সম্পাদনা করুন</translation>
+    </message>
+    <message>
+        <source>Edit status</source>
+        <comment>My profile: menu item and button that put the caret in your status</comment>
+        <translation>স্ট্যাটাস সম্পাদনা করুন</translation>
+    </message>
+    <message>
+        <source>Change photo</source>
+        <comment>My profile: menu item that offers to change your photo</comment>
+        <translation>ছবি বদলান</translation>
+    </message>
+    <message>
+        <source>Show QR code</source>
+        <comment>My profile: menu item that opens your QR code full screen</comment>
+        <translation>QR কোড দেখান</translation>
+    </message>
+    <message>
+        <source>Loading your ID</source>
+        <comment>My profile: on the card of the QR code before your ID exists</comment>
+        <translation>আপনার ID লোড হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Invitation</source>
+        <comment>the card a link to a person opens: its title</comment>
+        <translation>আমন্ত্রণ</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>the card a link to a group opens: its title</comment>
+        <translation>গ্রুপের আমন্ত্রণ</translation>
+    </message>
+    <message>
+        <source>Khandaq link</source>
+        <comment>the card of a link that cannot be opened: its title</comment>
+        <translation>Khandaq-এর লিংক</translation>
+    </message>
+    <message>
+        <source>Name given in the link</source>
+        <comment>link card: under a name that only the link says, which anyone can write</comment>
+        <translation>লিংকে দেওয়া নাম</translation>
+    </message>
+    <message>
+        <source>Contact %1</source>
+        <comment>link card: a person whose link gives no name; %1 is the end of their key, #A1B2C3</comment>
+        <translation>কন্টাক্ট %1</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>link card: a group whose link gives no name; %1 is the end of its key, #A1B2C3</comment>
+        <translation>গ্রুপ %1</translation>
+    </message>
+    <message>
+        <source>Show the whole ID</source>
+        <comment>link card: shows the whole ID or key the link holds</comment>
+        <translation>পুরো ID দেখান</translation>
+    </message>
+    <message>
+        <source>This is your own link.</source>
+        <comment>link card: the link is to your own profile</comment>
+        <translation>এটি আপনার নিজের লিংক।</translation>
+    </message>
+    <message>
+        <source>You blocked this person.</source>
+        <comment>link card: the person is blocked on this device</comment>
+        <translation>আপনি এই ব্যক্তিকে ব্লক করেছেন।</translation>
+    </message>
+    <message>
+        <source>Request sent, waiting for a reply.</source>
+        <comment>link card: our request to the person has not been accepted yet</comment>
+        <translation>অনুরোধ পাঠানো হয়েছে, উত্তরের অপেক্ষায়।</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request.</source>
+        <comment>link card: their request waits in Requests</comment>
+        <translation>এই ব্যক্তি আপনাকে আগেই অনুরোধ পাঠিয়েছেন।</translation>
+    </message>
+    <message>
+        <source>Accept request</source>
+        <comment>link card: accepts the request the person sent</comment>
+        <translation>অনুরোধ গ্রহণ করুন</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>link card: sends a contact request, as New contact does</comment>
+        <translation>কন্টাক্টে যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Join the group</source>
+        <comment>link card: joins a group open to anyone with its key</comment>
+        <translation>গ্রুপে যোগ দিন</translation>
+    </message>
+    <message>
+        <source>The link is damaged or cut short. Ask for it to be sent again.</source>
+        <comment>link card: the link does not check out</comment>
+        <translation>লিংকটি ক্ষতিগ্রস্ত বা অসম্পূর্ণ। লিংকটি আবার পাঠাতে বলুন।</translation>
+    </message>
+    <message>
+        <source>This link needs a newer version of Khandaq. Update the app.</source>
+        <comment>link card: the link is of a kind or version this app does not know</comment>
+        <translation>এই লিংকের জন্য Khandaq-এর নতুন সংস্করণ দরকার। অ্যাপটি আপডেট করুন।</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq link.</source>
+        <comment>link card, or the paste of first launch: the text holds no link of ours</comment>
+        <translation>এটি Khandaq-এর লিংক নয়।</translation>
+    </message>
+    <message>
+        <source>Enter an ID yourself</source>
+        <comment>link card of a damaged link: opens an empty New contact</comment>
+        <translation>নিজে ID লিখুন</translation>
+    </message>
+    <message>
+        <source>Download the new version</source>
+        <comment>link card of a link for a newer app: opens the download page of khandaq.org</comment>
+        <translation>নতুন সংস্করণ ডাউনলোড করুন</translation>
+    </message>
+    <message>
+        <source>Have an invitation link?</source>
+        <comment>first launch, ID ready: over the button that pastes a link someone sent</comment>
+        <translation>আমন্ত্রণ লিংক আছে?</translation>
+    </message>
+    <message>
+        <source>Paste an invitation link</source>
+        <comment>first launch, ID ready: reads the clipboard only when pressed</comment>
+        <translation>আমন্ত্রণ লিংক পেস্ট করুন</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>You: section of the profile password</comment>
+        <translation>পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>The profile and its history are encrypted with this password.</source>
+        <comment>You: under Password while the profile has one</comment>
+        <translation>প্রোফাইল ও এর ইতিহাস এই পাসওয়ার্ড দিয়ে এনক্রিপ্ট করা।</translation>
+    </message>
+    <message>
+        <source>The profile has no password: its files on this device are not encrypted.</source>
+        <comment>You: under Password while the profile has none</comment>
+        <translation>প্রোফাইলের কোনো পাসওয়ার্ড নেই: এই ডিভাইসে এর ফাইলগুলো এনক্রিপ্ট করা নয়।</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>You: button while the profile has no password</comment>
+        <translation>পাসওয়ার্ড সেট করুন</translation>
+    </message>
+    <message>
+        <source>Change password</source>
+        <comment>You: button while the profile has a password</comment>
+        <translation>পাসওয়ার্ড বদলান</translation>
+    </message>
+    <message>
+        <source>Type the new password twice.</source>
+        <comment>You: title of the dialog that takes a new password</comment>
+        <translation>নতুন পাসওয়ার্ড দুবার লিখুন।</translation>
+    </message>
+    <message>
+        <source>Password saved</source>
+        <comment>You: toast after setting or changing the password</comment>
+        <translation>পাসওয়ার্ড সেভ হয়েছে</translation>
+    </message>
+    <message>
+        <source>Remove password</source>
+        <comment>You: button</comment>
+        <translation>পাসওয়ার্ড সরান</translation>
+    </message>
+    <message>
+        <source>Remove the password?</source>
+        <comment>You: question before removing the password</comment>
+        <translation>পাসওয়ার্ড সরাবেন?</translation>
+    </message>
+    <message>
+        <source>The profile and its history are then stored unencrypted, and anyone who opens the app on this computer can get into it.</source>
+        <comment>You: consequence of removing the password</comment>
+        <translation>তখন প্রোফাইল ও এর ইতিহাস এনক্রিপশন ছাড়াই রাখা হবে, আর এই কম্পিউটারে যে কেউ অ্যাপ খুললে এতে ঢুকতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>You: the verb of the question before removing the password</comment>
+        <translation>সরান</translation>
+    </message>
+    <message>
+        <source>Password removed</source>
+        <comment>You: toast after removing the password</comment>
+        <translation>পাসওয়ার্ড সরানো হয়েছে</translation>
+    </message>
+    <message>
+        <source>The password wasn&apos;t changed</source>
+        <comment>You: title of the error when the password could not change</comment>
+        <translation>পাসওয়ার্ড বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>The history could not take the new password. Try again.</source>
+        <comment>You: why the password could not change</comment>
+        <translation>ইতিহাসে নতুন পাসওয়ার্ড প্রয়োগ করা যায়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Profile file</source>
+        <comment>You: section of the file the profile is kept in</comment>
+        <translation>প্রোফাইল ফাইল</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>You: renames the profile file</comment>
+        <translation>নাম বদলান</translation>
+    </message>
+    <message>
+        <source>Rename the profile</source>
+        <comment>You: title of the rename dialog</comment>
+        <translation>প্রোফাইলের নাম বদলান</translation>
+    </message>
+    <message>
+        <source>New name of the profile file</source>
+        <comment>You: label of the field in the rename dialog</comment>
+        <translation>প্রোফাইল ফাইলের নতুন নাম</translation>
+    </message>
+    <message>
+        <source>Profile renamed</source>
+        <comment>You: toast after renaming the profile</comment>
+        <translation>প্রোফাইলের নাম বদলানো হয়েছে</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t renamed</source>
+        <comment>You: title of the error when the profile could not be renamed</comment>
+        <translation>প্রোফাইলের নাম বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>A profile named %1 already exists. Choose another name.</source>
+        <comment>You: why the profile could not be renamed</comment>
+        <translation>%1 নামে একটি প্রোফাইল আগে থেকেই আছে। অন্য নাম বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <comment>You: saves a copy of the profile file</comment>
+        <translation>এক্সপোর্ট করুন</translation>
+    </message>
+    <message>
+        <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
+        <comment>You: under the profile file</comment>
+        <translation>প্রোফাইল ফাইলে আপনার ID ও কন্টাক্ট থাকে। চ্যাটের ইতিহাস এই ডিভাইসেই থাকে।</translation>
+    </message>
+    <message>
+        <source>Tox profile (*.tox)</source>
+        <comment>You: file type of an exported profile; keep (*.tox)</comment>
+        <translation>Tox প্রোফাইল (*.tox)</translation>
+    </message>
+    <message>
+        <source>Profile exported</source>
+        <comment>You: toast after exporting the profile</comment>
+        <translation>প্রোফাইল এক্সপোর্ট হয়েছে</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t exported</source>
+        <comment>You: title of the error when the profile could not be saved</comment>
+        <translation>প্রোফাইল এক্সপোর্ট করা যায়নি</translation>
+    </message>
+    <message>
+        <source>This folder can&apos;t be written to. Choose another one.</source>
+        <comment>You: why a file could not be saved</comment>
+        <translation>এই ফোল্ডারে লেখা যায় না। অন্য একটি বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <comment>You: button; also the verb of its question</comment>
+        <translation>লগ আউট করুন</translation>
+    </message>
+    <message>
+        <source>Log out of the profile?</source>
+        <comment>You: question before logging out</comment>
+        <translation>প্রোফাইল থেকে লগ আউট করবেন?</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device; you can log in again with its password.</source>
+        <comment>You: what logging out means, under the button and in its question</comment>
+        <translation>প্রোফাইলটি এই ডিভাইসেই থাকবে; এর পাসওয়ার্ড দিয়ে আবার লগ ইন করতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.</source>
+        <comment>You: what logging out means for a profile without a password</comment>
+        <translation>প্রোফাইলটি এই ডিভাইসেই থাকবে। এর কোনো পাসওয়ার্ড নেই, তাই এই কম্পিউটারে যে কেউ অ্যাপ খুললে আবার এতে ঢুকতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device</source>
+        <comment>You: button at the bottom</comment>
+        <translation>এই ডিভাইস থেকে প্রোফাইল মুছুন</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device?</source>
+        <comment>You: question before deleting the profile</comment>
+        <translation>এই ডিভাইস থেকে প্রোফাইল মুছবেন?</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer. Without an exported copy they cannot be brought back.</source>
+        <comment>You: consequence of deleting; %1 is the name of the profile</comment>
+        <translation>%1: প্রোফাইল, এর কন্টাক্ট ও ইতিহাস এই কম্পিউটার থেকে মুছে যাবে। এক্সপোর্ট করা কপি না থাকলে এগুলো আর ফিরিয়ে আনা যাবে না।</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t delete the profile</source>
+        <comment>You: title of the error when files of the profile stayed</comment>
+        <translation>প্রোফাইল মোছা যায়নি</translation>
+    </message>
+    <message>
+        <source>These files are still on this device: %1. Remove them by hand.</source>
+        <comment>You: the files that could not be deleted, separated by commas</comment>
+        <translation>এই ফাইলগুলো এখনো এই ডিভাইসে আছে: %1। নিজে হাতে এগুলো সরিয়ে ফেলুন।</translation>
+    </message>
+    <message>
+        <source>QR code saved</source>
+        <comment>You: toast after Save QR code</comment>
+        <translation>QR কোড সেভ হয়েছে</translation>
+    </message>
+    <message>
+        <source>The QR code wasn&apos;t saved</source>
+        <comment>You: title of the error when the QR code could not be saved</comment>
+        <translation>QR কোড সেভ করা যায়নি</translation>
+    </message>
+    <message>
+        <source>The profile file couldn&apos;t be renamed. Try another name.</source>
+        <comment>You: why the profile could not be renamed when no other profile has the name</comment>
+        <translation>প্রোফাইল ফাইলের নাম বদলানো যায়নি। অন্য একটি নাম চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Sections of the settings</source>
+        <comment>Settings: screen reader name of the column of sections</comment>
+        <translation>সেটিংসের বিভাগ</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <comment>Settings: section</comment>
+        <translation>চেহারা</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>Settings: section</comment>
+        <translation>নোটিফিকেশন</translation>
+    </message>
+    <message>
+        <source>Sounds</source>
+        <comment>Settings: section; the set of chat sounds and Sounds in chat</comment>
+        <translation>সাউন্ড</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <comment>Settings: section</comment>
+        <translation>গোপনীয়তা</translation>
+    </message>
+    <message>
+        <source>Calls</source>
+        <comment>Settings: section of the call devices</comment>
+        <translation>কল</translation>
+    </message>
+    <message>
+        <source>Profile transfer</source>
+        <comment>Settings: section of exporting and importing the profile</comment>
+        <translation>প্রোফাইল স্থানান্তর</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <comment>Settings: section</comment>
+        <translation>নেটওয়ার্ক</translation>
+    </message>
+    <message>
+        <source>Startup</source>
+        <comment>Settings: section of starting the app, its icon and its windows</comment>
+        <translation>চালু হওয়া</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>চ্যাট</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>ডেটা ও স্টোরেজ</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>সাহায্য</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>প্রশ্নোত্তর</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <comment>Settings: section of the versions and the license</comment>
+        <translation>অ্যাপ সম্পর্কে</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <comment>Settings, Appearance: the heading of the theme cards</comment>
+        <translation>থিম</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <comment>Settings, Appearance: row of Match system, Light and Dark</comment>
+        <translation>মোড</translation>
+    </message>
+    <message>
+        <source>Theme: %1</source>
+        <comment>Settings, Appearance: a theme card for a screen reader; %1 is the name of the theme</comment>
+        <translation>থিম: %1</translation>
+    </message>
+    <message>
+        <source>Black background in the dark theme</source>
+        <comment>Settings, Appearance: switch under the theme cards</comment>
+        <translation>ডার্ক থিমে কালো ব্যাকগ্রাউন্ড</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <comment>Settings, Appearance: the bar of a theme previewed, puts it on</comment>
+        <translation>প্রয়োগ করুন</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <comment>Settings: the row of the language of the interface, in the list of sections after Appearance</comment>
+        <translation>ভাষা</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>সিস্টেমের মতো</translation>
+    </message>
+    <message>
+        <source>Chat list</source>
+        <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
+        <translation>চ্যাট তালিকা</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <comment>Settings, Appearance: chat list choice</comment>
+        <translation>সাধারণ</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: chat list choice, the rows closer together</comment>
+        <translation>কমপ্যাক্ট</translation>
+    </message>
+    <message>
+        <source>Message size</source>
+        <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
+        <translation>মেসেজের আকার</translation>
+    </message>
+    <message>
+        <source>Exact size</source>
+        <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
+        <translation>সঠিক আকার</translation>
+    </message>
+    <message>
+        <source>Extra small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>খুব ছোট</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>ছোট</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>মাঝারি</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>বড়</translation>
+    </message>
+    <message>
+        <source>Extra large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>খুব বড়</translation>
+    </message>
+    <message>
+        <source>Heavier text</source>
+        <comment>Settings, Appearance: the words of messages one weight heavier</comment>
+        <translation>মোটা লেখা</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <comment>Settings, Appearance: the room between the lines of a message</comment>
+        <translation>লাইনের ব্যবধান</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: line spacing choice, the lines closer together</comment>
+        <translation>কমপ্যাক্ট</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Appearance: line spacing choice</comment>
+        <translation>সাধারণ</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <comment>Settings, Appearance: line spacing choice, the lines further apart</comment>
+        <translation>প্রশস্ত</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <comment>Settings, Appearance: the message size, Heavier and the line spacing as they come</comment>
+        <translation>ডিফল্ট</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>Settings, Appearance: button that puts the message size, Heavier and the line spacing back</comment>
+        <translation>রিসেট করুন</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <comment>Settings, Appearance: a short conversation in the chosen message size, as a screen reader names it</comment>
+        <translation>প্রিভিউ</translation>
+    </message>
+    <message>
+        <source>Font per script</source>
+        <comment>Settings, Appearance: heading of the faces of people&apos;s words, one per script</comment>
+        <translation>লিপি অনুযায়ী ফন্ট</translation>
+    </message>
+    <message>
+        <source>Latin and Cyrillic</source>
+        <comment>Settings, Appearance: the face of Latin and Cyrillic letters in messages</comment>
+        <translation>লাতিন ও সিরিলিক</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>Settings, Appearance: the face of Arabic letters in messages</comment>
+        <translation>আরবি</translation>
+    </message>
+    <message>
+        <source>Plex</source>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app&apos;s own</comment>
+        <translation>Plex</translation>
+    </message>
+    <message>
+        <source>Naskh</source>
+        <comment>Settings, Appearance: font choice for Arabic, Noto Naskh Arabic</comment>
+        <translation>Naskh</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <comment>Settings, Appearance: font choice, the font of the system</comment>
+        <translation>সিস্টেম</translation>
+    </message>
+    <message>
+        <source>Interface size</source>
+        <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
+        <translation>ইন্টারফেসের আকার</translation>
+    </message>
+    <message>
+        <source>Takes effect after Khandaq restarts.</source>
+        <comment>Settings, Appearance: under the interface size, chosen but not yet in force</comment>
+        <translation>Khandaq রিস্টার্ট হওয়ার পর কার্যকর হবে।</translation>
+    </message>
+    <message>
+        <source>Restart Khandaq?</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>Khandaq রিস্টার্ট করবেন?</translation>
+    </message>
+    <message>
+        <source>The interface takes its new size when Khandaq starts again.</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>Khandaq আবার চালু হলে ইন্টারফেস নতুন আকার পাবে।</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
+        <translation>রিস্টার্ট করুন</translation>
+    </message>
+    <message>
+        <source>Text formatting</source>
+        <comment>Settings, Appearance: bold, italic and code written with marks such as *bold*</comment>
+        <translation>লেখার ফরম্যাটিং</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Appearance: text formatting choice, the text shows as it was written</comment>
+        <translation>বন্ধ</translation>
+    </message>
+    <message>
+        <source>Keep the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted with its marks shown</comment>
+        <translation>চিহ্নসহ দেখান</translation>
+    </message>
+    <message>
+        <source>Hide the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted without its marks</comment>
+        <translation>চিহ্ন লুকান</translation>
+    </message>
+    <message>
+        <source>Smileys as pictures</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>স্মাইলি ছবি হিসেবে</translation>
+    </message>
+    <message>
+        <source>Smiley set</source>
+        <comment>Settings, Appearance: which pictures the smileys use</comment>
+        <translation>স্মাইলি সেট</translation>
+    </message>
+    <message>
+        <source>Smiley size</source>
+        <comment>Settings, Appearance: number field in pixels</comment>
+        <translation>স্মাইলির আকার</translation>
+    </message>
+    <message>
+        <source>%1 px</source>
+        <comment>Settings: a size in pixels in a number field; %1 is the number</comment>
+        <translation>%1 পিক্সেল</translation>
+    </message>
+    <message>
+        <source>Colored names in groups</source>
+        <comment>Settings, Appearance: each member&apos;s name in a colour of its own</comment>
+        <translation>গ্রুপে রঙিন নাম</translation>
+    </message>
+    <message>
+        <source>Group system messages</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>গ্রুপের সিস্টেম মেসেজ</translation>
+    </message>
+    <message>
+        <source>Who joined, left or changed their name</source>
+        <comment>Settings, Appearance: under Group system messages</comment>
+        <translation>কে যোগ দিলেন, ছেড়ে গেলেন বা নাম বদলালেন</translation>
+    </message>
+    <message>
+        <source>Check spelling</source>
+        <comment>Settings, Appearance: in the message field</comment>
+        <translation>বানান পরীক্ষা করুন</translation>
+    </message>
+    <message>
+        <source>Notify about new messages</source>
+        <comment>Settings, Notifications: the switch the other rows depend on</comment>
+        <translation>নতুন মেসেজের নোটিফিকেশন দিন</translation>
+    </message>
+    <message>
+        <source>Notification content</source>
+        <comment>Settings, Notifications: the row of the four levels of this profile&apos;s notifications (task 18)</comment>
+        <translation>নোটিফিকেশনের বিষয়বস্তু</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Notifications, Notification content: nothing shows</comment>
+        <translation>বন্ধ</translation>
+    </message>
+    <message>
+        <source>No text</source>
+        <comment>Settings, Notifications, Notification content: who wrote, without the words</comment>
+        <translation>লেখা ছাড়া</translation>
+    </message>
+    <message>
+        <source>No sender name</source>
+        <comment>Settings, Notifications, Notification content: the words, without who wrote them</comment>
+        <translation>প্রেরকের নাম ছাড়া</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Notifications, Notification content: who wrote and the words</comment>
+        <translation>সাধারণ</translation>
+    </message>
+    <message>
+        <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
+        <comment>Settings, Notifications: under Notification content</comment>
+        <translation>“লেখা ছাড়া” কে লিখেছেন তা দেখায়, কিন্তু লেখা দেখায় না। “প্রেরকের নাম ছাড়া” নাম, গ্রুপ বা ছবি ছাড়া লেখা দেখায়, যদিও লেখা থেকেই বোঝা যেতে পারে কে লিখেছেন। “বন্ধ” থাকলে এই প্রোফাইলের কিছুই দেখায় না।</translation>
+    </message>
+    <message>
+        <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
+        <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
+        <translation>এখানে বেছে না নেওয়া পর্যন্ত সিস্টেম নোটিফিকেশনে নামও দেখানো হবে না, যেমন “মেসেজের লেখা দেখান” বন্ধ থাকলে হতো।</translation>
+    </message>
+    <message>
+        <source>System notifications</source>
+        <comment>Settings, Notifications: the banners of the system, outside the window</comment>
+        <translation>সিস্টেম নোটিফিকেশন</translation>
+    </message>
+    <message>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
+        <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
+        <translation>সিস্টেম নোটিফিকেশন Khandaq আইকনের মাধ্যমে আসে: “চালু হওয়া”-তে আইকনটি চালু করুন।</translation>
+    </message>
+    <message>
+        <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
+        <comment>Settings, Notifications: why System notifications is off on a desktop without a tray</comment>
+        <translation>এই ডেস্কটপে ট্রে আইকন দেখা যায় না, আর সিস্টেম নোটিফিকেশন Khandaq আইকনের মাধ্যমে আসে।</translation>
+    </message>
+    <message>
+        <source>Open the window on a new message</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>নতুন মেসেজ এলে উইন্ডো খুলুন</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>সাউন্ড</translation>
+    </message>
+    <message>
+        <source>Sound while Busy</source>
+        <comment>Settings, Notifications: switch; Busy is the status</comment>
+        <translation>“ব্যস্ত” থাকাকালীন সাউন্ড</translation>
+    </message>
+    <message>
+        <source>Sounds in chat</source>
+        <comment>Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open</comment>
+        <translation>চ্যাটের সাউন্ড</translation>
+    </message>
+    <message>
+        <source>A sound when you send or receive a message in an open chat</source>
+        <comment>Settings, Notifications: under Sounds in chat</comment>
+        <translation>খোলা চ্যাটে মেসেজ পাঠালে বা পেলে একটি সাউন্ড</translation>
+    </message>
+    <message>
+        <source>Sound set</source>
+        <comment>Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them</comment>
+        <translation>সাউন্ড সেট</translation>
+    </message>
+    <message>
+        <source>Tap a set to hear its notification</source>
+        <comment>Settings, Sounds: under Sound set; picking a set plays its notification sound once</comment>
+        <translation>কোনো সেটের নোটিফিকেশন শুনতে সেটিতে ট্যাপ করুন</translation>
+    </message>
+    <message>
+        <source>Drops</source>
+        <comment>name of a set of chat sounds: water drops (the default)</comment>
+        <translation>ফোঁটা</translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <comment>name of a set of chat sounds: small plastic clicks</comment>
+        <translation>ক্লিক</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <comment>name of a set of chat sounds: knocks on wood</comment>
+        <translation>কাঠ</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <comment>name of a set of chat sounds: pages flicked</comment>
+        <translation>কাগজ</translation>
+    </message>
+    <message>
+        <source>Bubbles</source>
+        <comment>name of a set of chat sounds: bubbles that pop</comment>
+        <translation>বুদবুদ</translation>
+    </message>
+    <message>
+        <source>Mute notifications</source>
+        <comment>a chat&apos;s menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good</comment>
+        <translation>নোটিফিকেশন মিউট করুন</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <comment>a chat&apos;s menu, Mute notifications: first item while the chat is muted; turns its notifications on again</comment>
+        <translation>আনমিউট করুন</translation>
+    </message>
+    <message>
+        <source>For 1 hour</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for an hour</comment>
+        <translation>1 ঘণ্টার জন্য</translation>
+    </message>
+    <message>
+        <source>For 8 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 8 hours</comment>
+        <translation>8 ঘণ্টার জন্য</translation>
+    </message>
+    <message>
+        <source>For 12 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 12 hours</comment>
+        <translation>12 ঘণ্টার জন্য</translation>
+    </message>
+    <message>
+        <source>For 1 day</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for a day</comment>
+        <translation>1 দিনের জন্য</translation>
+    </message>
+    <message>
+        <source>For 3 days</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 3 days</comment>
+        <translation>3 দিনের জন্য</translation>
+    </message>
+    <message>
+        <source>Until a date and time</source>
+        <comment>a chat&apos;s menu, Mute notifications: opens a picker of the date and time the mute ends</comment>
+        <translation>নির্দিষ্ট তারিখ ও সময় পর্যন্ত</translation>
+    </message>
+    <message>
+        <source>Forever</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it until it is unmuted</comment>
+        <translation>সবসময়ের জন্য</translation>
+    </message>
+    <message>
+        <source>Mute until</source>
+        <comment>title of the picker of Until a date and time, over the field of the date and time</comment>
+        <translation>মিউট থাকবে কখন পর্যন্ত</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>button of the picker of Until a date and time: mutes the chat until the time picked</comment>
+        <translation>মিউট করুন</translation>
+    </message>
+    <message>
+        <source>Pick a time later than now</source>
+        <comment>toast: the time picked in Until a date and time is not later than now, so nothing was muted</comment>
+        <translation>এখনকার পরের একটি সময় বেছে নিন</translation>
+    </message>
+    <message>
+        <source>Choose sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: submenu of the chat&apos;s own notification sound (Default, a set, No sound)</comment>
+        <translation>সাউন্ড বেছে নিন</translation>
+    </message>
+    <message>
+        <source>Turn off sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: its notifications keep showing, without a sound</comment>
+        <translation>সাউন্ড বন্ধ করুন</translation>
+    </message>
+    <message>
+        <source>Turn on sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: in place of Turn off sound while it is off</comment>
+        <translation>সাউন্ড চালু করুন</translation>
+    </message>
+    <message>
+        <source>Default (%1)</source>
+        <comment>a chat&apos;s menu, Choose sound: the sound set of the settings; %1 is its name (Drops, Clicks, Wood, Paper, Bubbles)</comment>
+        <translation>ডিফল্ট (%1)</translation>
+    </message>
+    <message>
+        <source>No sound</source>
+        <comment>a chat&apos;s menu, Choose sound: the chat&apos;s notifications show without a sound</comment>
+        <translation>সাউন্ড নেই</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>Settings, Notifications: group of the rows about group chats</comment>
+        <translation>গ্রুপ</translation>
+    </message>
+    <message>
+        <source>Only when someone mentions you</source>
+        <comment>Settings, Notifications: when a group message notifies</comment>
+        <translation>শুধু কেউ আপনাকে উল্লেখ করলে</translation>
+    </message>
+    <message>
+        <source>Other group messages are counted without a sound or a notification.</source>
+        <comment>Settings, Notifications: under Only when someone mentions you</comment>
+        <translation>গ্রুপের অন্যান্য মেসেজ সাউন্ড বা নোটিফিকেশন ছাড়াই গোনা হয়।</translation>
+    </message>
+    <message>
+        <source>Show that I&apos;m typing</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>আমি লিখছি তা দেখান</translation>
+    </message>
+    <message>
+        <source>Send read receipts</source>
+        <comment>Settings, Privacy: switch; the second check of a message turns teal once it is read</comment>
+        <translation>পড়ার রসিদ পাঠান</translation>
+    </message>
+    <message>
+        <source>Turned off, others do not see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>বন্ধ থাকলে অন্যরা দেখতে পাবেন না যে আপনি তাঁদের মেসেজ পড়েছেন।</translation>
+    </message>
+    <message>
+        <source>Keep chat history</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>চ্যাটের ইতিহাস রাখুন</translation>
+    </message>
+    <message>
+        <source>Turned off, new messages are not kept on this device. Messages waiting to be sent are kept either way.</source>
+        <comment>Settings, Privacy: under Keep chat history</comment>
+        <translation>বন্ধ থাকলে নতুন মেসেজ এই ডিভাইসে রাখা হয় না। পাঠানোর অপেক্ষায় থাকা মেসেজ যেকোনো অবস্থায় রাখা হয়।</translation>
+    </message>
+    <message>
+        <source>Block screenshots</source>
+        <comment>Settings, Privacy: switch; the words of the phones</comment>
+        <translation>স্ক্রিনশট আটকান</translation>
+    </message>
+    <message>
+        <source>Khandaq&apos;s windows stay out of the screenshots and screen recordings most apps make on this computer.</source>
+        <comment>Settings, Privacy: under Block screenshots</comment>
+        <translation>এই কম্পিউটারে বেশিরভাগ অ্যাপের তোলা স্ক্রিনশট ও স্ক্রিন রেকর্ডিংয়ে Khandaq-এর উইন্ডো আসে না।</translation>
+    </message>
+    <message>
+        <source>Enter your PIN</source>
+        <comment>Lock screen: the prompt of a PIN</comment>
+        <translation>আপনার PIN দিন</translation>
+    </message>
+    <message>
+        <source>Enter your password</source>
+        <comment>Lock screen: the prompt of a password</comment>
+        <translation>আপনার পাসওয়ার্ড দিন</translation>
+    </message>
+    <message>
+        <source>Wrong PIN. Try again.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>ভুল PIN। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Wrong password. Try again.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>ভুল পাসওয়ার্ড। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Too many tries. Try again in %1.</source>
+        <comment>Lock screen: a wait; %1 is minutes and seconds, such as 4:59</comment>
+        <translation>অনেকবার চেষ্টা করা হয়েছে। %1 পরে আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Tries left before everything on this device is erased: %1.</source>
+        <comment>Lock screen: from the seventh wrong try when erasing is on; %1 is a number</comment>
+        <translation>এই ডিভাইসের সবকিছু মুছে যাওয়ার আগে বাকি চেষ্টা: %1।</translation>
+    </message>
+    <message>
+        <source>%1 of %2 entered</source>
+        <comment>Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers</comment>
+        <translation>%2টির মধ্যে %1টি দেওয়া হয়েছে</translation>
+    </message>
+    <message>
+        <source>Delete the last digit</source>
+        <comment>Lock screen: the key that deletes a digit, for a screen reader</comment>
+        <translation>শেষ অঙ্কটি মুছুন</translation>
+    </message>
+    <message>
+        <source>Forgot PIN?</source>
+        <comment>Lock screen: quiet button</comment>
+        <translation>PIN ভুলে গেছেন?</translation>
+    </message>
+    <message>
+        <source>Forgot password?</source>
+        <comment>Lock screen: quiet button, when the lock takes a password</comment>
+        <translation>পাসওয়ার্ড ভুলে গেছেন?</translation>
+    </message>
+    <message>
+        <source>Open without the PIN</source>
+        <comment>Lock screen: Forgot PIN, title</comment>
+        <translation>PIN ছাড়া খুলুন</translation>
+    </message>
+    <message>
+        <source>Open with your recovery key, or with your profile&apos;s password where it has one. Then choose a new PIN.</source>
+        <comment>Lock screen: Forgot PIN, the words</comment>
+        <translation>আপনার পুনরুদ্ধার-কি দিয়ে খুলুন, অথবা প্রোফাইলের পাসওয়ার্ড থাকলে সেটি দিয়ে। তারপর নতুন PIN বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>Use a recovery key</source>
+        <comment>Lock screen: Forgot PIN, the verb</comment>
+        <translation>পুনরুদ্ধার-কি ব্যবহার করুন</translation>
+    </message>
+    <message>
+        <source>Use the profile password</source>
+        <comment>Lock screen: Forgot PIN, a choice shown when the profile has a password</comment>
+        <translation>প্রোফাইলের পাসওয়ার্ড ব্যবহার করুন</translation>
+    </message>
+    <message>
+        <source>The 28 characters of the recovery key</source>
+        <comment>Lock screen: the field of a recovery key</comment>
+        <translation>পুনরুদ্ধার-কি-র 28টি অক্ষর</translation>
+    </message>
+    <message>
+        <source>This is not a recovery key. Check its 28 characters.</source>
+        <comment>Lock screen: text that is no recovery key</comment>
+        <translation>এটি পুনরুদ্ধার-কি নয়। এর 28টি অক্ষর দেখে নিন।</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>Lock screen: the verb of the recovery key and the profile password</comment>
+        <translation>খুলুন</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Menu, tray and shortcut: lock the app now</comment>
+        <translation>লক করুন</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the switch of the app lock</comment>
+        <translation>অ্যাপ লক</translation>
+    </message>
+    <message>
+        <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
+        <comment>Settings, Privacy, Lock: what the switch does</comment>
+        <translation>Khandaq খোলার সময়, আপনি লক করলে এবং নিচের সময় পার হলে PIN বা পাসওয়ার্ড চায়।</translation>
+    </message>
+    <message>
+        <source>Lock after</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>লক হওয়ার সময়</translation>
+    </message>
+    <message>
+        <source>Immediately</source>
+        <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
+        <translation>সঙ্গে সঙ্গে</translation>
+    </message>
+    <message>
+        <source>%1 minute</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
+        <translation>%1 মিনিট</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
+        <translation>%1 মিনিট</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
+        <translation>%1 মিনিট</translation>
+    </message>
+    <message>
+        <source>%1 hour</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
+        <translation>%1 ঘণ্টা</translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <comment>Settings, Privacy, Lock: the input format of the lock</comment>
+        <translation>PIN বা পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 6 digits; %1 is 6</comment>
+        <translation>%1 অঙ্ক</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4</comment>
+        <translation>%1 অঙ্ক</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>Settings, Privacy, Lock: the lock takes a password</comment>
+        <translation>পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>Change the PIN</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>PIN বদলান</translation>
+    </message>
+    <message>
+        <source>Change the lock password</source>
+        <comment>Settings, Privacy, Lock: row and question, when the lock takes a password</comment>
+        <translation>লকের পাসওয়ার্ড বদলান</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Privacy, Lock: the button and verb that change the lock</comment>
+        <translation>বদলান</translation>
+    </message>
+    <message>
+        <source>New recovery key</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>নতুন পুনরুদ্ধার-কি</translation>
+    </message>
+    <message>
+        <source>The key you have now will open nothing.</source>
+        <comment>Settings, Privacy, Lock: under New recovery key</comment>
+        <translation>আপনার এখনকার পুনরুদ্ধার-কি দিয়ে আর কিছুই খুলবে না।</translation>
+    </message>
+    <message>
+        <source>Make</source>
+        <comment>Settings, Privacy, Lock: the button and verb that make a new recovery key</comment>
+        <translation>তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Erase after %1 wrong tries</source>
+        <comment>Settings, Privacy, Lock: the switch; %1 is 10</comment>
+        <translation>%1বার ভুল চেষ্টার পর মুছে ফেলুন</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>পরপর দশবার ভুল চেষ্টার পর এই কম্পিউটারের সব প্রোফাইল মুছে যাবে।</translation>
+    </message>
+    <message>
+        <source>Turn on the lock</source>
+        <comment>Lock: the question that sets a lock</comment>
+        <translation>লক চালু করুন</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
+        <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
+        <translation>%1 অঙ্কের একটি PIN বেছে নিন। পরে এটি %2 অঙ্কের বা পাসওয়ার্ড করতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>New PIN</source>
+        <comment>Lock: the field of a new PIN</comment>
+        <translation>নতুন PIN</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <comment>Lock: the field of a new password of the lock</comment>
+        <translation>নতুন পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>The same again</source>
+        <comment>Lock: the field that repeats a new PIN or password</comment>
+        <translation>আবার লিখুন</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <comment>Lock: the verb that sets a lock</comment>
+        <translation>চালু করুন</translation>
+    </message>
+    <message>
+        <source>This PIN cannot be used. Choose another.</source>
+        <comment>Lock: a new PIN refused, the same words whatever the reason</comment>
+        <translation>এই PIN ব্যবহার করা যাবে না। অন্য একটি বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>This password cannot be used. Choose another.</source>
+        <comment>Lock: a new password of the lock refused</comment>
+        <translation>এই পাসওয়ার্ড ব্যবহার করা যাবে না। অন্য একটি বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>The two do not match.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>দুটি মেলেনি।</translation>
+    </message>
+    <message>
+        <source>The lock was not changed</source>
+        <comment>Lock: a notice when a change did not happen</comment>
+        <translation>লক বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Nothing was written. Try again.</source>
+        <comment>Lock: under its title, when the vault could not be written</comment>
+        <translation>কিছুই লেখা হয়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>বর্তমান PIN</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>বর্তমান পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>Turn off the lock?</source>
+        <comment>Lock: question</comment>
+        <translation>লক বন্ধ করবেন?</translation>
+    </message>
+    <message>
+        <source>Khandaq will open without a PIN, and the recovery key will open nothing.</source>
+        <comment>Lock: what turning it off means</comment>
+        <translation>Khandaq PIN ছাড়াই খুলবে, আর পুনরুদ্ধার-কি দিয়ে কিছুই খুলবে না।</translation>
+    </message>
+    <message>
+        <source>Turn off</source>
+        <comment>Lock: the verb that takes the lock off</comment>
+        <translation>বন্ধ করুন</translation>
+    </message>
+    <message>
+        <source>Change to: %1</source>
+        <comment>Lock: question before another format; %1 is 4 digits, 6 digits or Password</comment>
+        <translation>পরিবর্তন: %1</translation>
+    </message>
+    <message>
+        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <comment>Lock: what another format means</comment>
+        <translation>আপনি নতুন পুনরুদ্ধার-কি পাবেন; এখনকারটি দিয়ে আর কিছুই খুলবে না।</translation>
+    </message>
+    <message>
+        <source>Your recovery key</source>
+        <comment>Lock: the dialog that shows a new recovery key once</comment>
+        <translation>আপনার পুনরুদ্ধার-কি</translation>
+    </message>
+    <message>
+        <source>Write it down and keep it away from this computer. If you forget the PIN, it opens Khandaq. It is shown only now.</source>
+        <comment>Lock: under the recovery key</comment>
+        <translation>এটি লিখে রাখুন এবং এই কম্পিউটার থেকে দূরে রাখুন। PIN ভুলে গেলে এটি দিয়ে Khandaq খোলা যাবে। এটি শুধু এখনই দেখানো হচ্ছে।</translation>
+    </message>
+    <message>
+        <source>I wrote it down</source>
+        <comment>Lock: the verb under a recovery key shown once</comment>
+        <translation>আমি লিখে রেখেছি</translation>
+    </message>
+    <message>
+        <source>No recovery key</source>
+        <comment>Lock: a notice when the person did not keep the recovery key</comment>
+        <translation>পুনরুদ্ধার-কি রাখা হয়নি</translation>
+    </message>
+    <message>
+        <source>Without the key, a forgotten PIN is passed only with the profile&apos;s password, where it has one, or by erasing everything.</source>
+        <comment>Lock: the one sentence said when the recovery key is not kept</comment>
+        <translation>পুনরুদ্ধার-কি ছাড়া ভুলে যাওয়া PIN পার হওয়া যায় শুধু প্রোফাইলের পাসওয়ার্ড দিয়ে, যদি থাকে, অথবা সবকিছু মুছে ফেলে।</translation>
+    </message>
+    <message>
+        <source>Set a new PIN</source>
+        <comment>Lock: after it opened without the PIN</comment>
+        <translation>নতুন PIN সেট করুন</translation>
+    </message>
+    <message>
+        <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
+        <comment>Lock: under its title, after a recovery key or the profile&apos;s password opened it</comment>
+        <translation>আপনি PIN ছাড়া Khandaq খুলেছেন। নতুন একটি বেছে নিন; সঙ্গে নতুন পুনরুদ্ধার-কি-ও পাবেন।</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>Lock: the verb that sets a new PIN after it opened without one</comment>
+        <translation>সেভ করুন</translation>
+    </message>
+    <message>
+        <source>The lock is on.</source>
+        <comment>Lock: said once it was set</comment>
+        <translation>লক চালু আছে।</translation>
+    </message>
+    <message>
+        <source>The lock is off.</source>
+        <comment>Lock: said once it was taken off</comment>
+        <translation>লক বন্ধ আছে।</translation>
+    </message>
+    <message>
+        <source>The lock was changed.</source>
+        <comment>Lock: said after a new PIN, format or recovery key</comment>
+        <translation>লক বদলানো হয়েছে।</translation>
+    </message>
+    <message>
+        <source>Erase everything</source>
+        <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
+        <translation>সবকিছু মুছে ফেলুন</translation>
+    </message>
+    <message>
+        <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
+        <comment>Settings, Privacy, Lock: under Erase everything</comment>
+        <translation>এই কম্পিউটারের প্রতিটি প্রোফাইল তার চ্যাট, কন্টাক্ট, ফাইল ও সেটিংসসহ মুছে যাবে, সঙ্গে লকও।</translation>
+    </message>
+    <message>
+        <source>Erase everything on this computer?</source>
+        <comment>Lock: the question before Erase everything</comment>
+        <translation>এই কম্পিউটারের সবকিছু মুছে ফেলবেন?</translation>
+    </message>
+    <message>
+        <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
+        <translation>এতে এই কম্পিউটারের %1 প্রোফাইল ও এর ভেতরের সবকিছু লকসহ মুছে যাবে। এটি আর ফেরানো যাবে না।</translation>
+    </message>
+    <message>
+        <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
+        <translation>এতে এই কম্পিউটারের %1টি প্রোফাইল: %2, এবং এগুলোর ভেতরের সবকিছু লকসহ মুছে যাবে। এটি আর ফেরানো যাবে না।</translation>
+    </message>
+    <message>
+        <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases when no profile is left</comment>
+        <translation>এতে লক এবং এই কম্পিউটারে Khandaq-এর রাখা সবকিছু মুছে যাবে। এটি আর ফেরানো যাবে না।</translation>
+    </message>
+    <message>
+        <source>To erase, hold Erase everything for %1 seconds.</source>
+        <comment>Lock: after what Erase everything erases; %1 is 3</comment>
+        <translation>মুছতে “সবকিছু মুছে ফেলুন” %1 সেকেন্ড চেপে ধরে রাখুন।</translation>
+    </message>
+    <message>
+        <source>Nothing was erased</source>
+        <comment>Lock: a notice when the erase could not start</comment>
+        <translation>কিছুই মোছা হয়নি</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start the erase. Try again.</source>
+        <comment>Lock: under its title</comment>
+        <translation>Khandaq মোছা শুরু করতে পারেনি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Erase the history kept so far?</source>
+        <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
+        <translation>এ পর্যন্ত রাখা ইতিহাস মুছে ফেলবেন?</translation>
+    </message>
+    <message>
+        <source>New messages are no longer kept. Erasing removes the chats kept so far from this device; messages waiting to be sent and Saved Messages stay.</source>
+        <comment>Settings, Privacy: the question once Keep chat history is turned off</comment>
+        <translation>নতুন মেসেজ আর রাখা হবে না। মুছে ফেললে এ পর্যন্ত রাখা চ্যাট এই ডিভাইস থেকে সরে যাবে; পাঠানোর অপেক্ষায় থাকা মেসেজ ও “সংরক্ষিত মেসেজ” থেকে যাবে।</translation>
+    </message>
+    <message>
+        <source>Erase</source>
+        <comment>Settings, Privacy: the verb of the history question</comment>
+        <translation>মুছে ফেলুন</translation>
+    </message>
+    <message>
+        <source>History erased</source>
+        <comment>Settings, Privacy: toast</comment>
+        <translation>ইতিহাস মুছে ফেলা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Hidden in groups</source>
+        <comment>Settings, Privacy: the members whose messages this computer hides in every group</comment>
+        <translation>গ্রুপে লুকানো</translation>
+    </message>
+    <message>
+        <source>Their messages are not shown in any group. The list is kept on this device only.</source>
+        <comment>Settings, Privacy: under Hidden in groups</comment>
+        <translation>এই সদস্যদের মেসেজ কোনো গ্রুপে দেখানো হয় না। তালিকাটি শুধু এই ডিভাইসেই রাখা হয়।</translation>
+    </message>
+    <message>
+        <source>Members whose messages you hide from a group&apos;s dossier appear here.</source>
+        <comment>Settings, Privacy: nobody is hidden</comment>
+        <translation>গ্রুপের তথ্য প্যানেল থেকে যে সদস্যদের মেসেজ লুকাবেন, তাঁরা এখানে দেখা যাবেন।</translation>
+    </message>
+    <message>
+        <source>Messages shown again</source>
+        <comment>Settings, Privacy: toast after Show their messages</comment>
+        <translation>মেসেজ আবার দেখা যাচ্ছে</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>ইমপোর্ট করুন</translation>
+    </message>
+    <message>
+        <source>Import a profile?</source>
+        <comment>Settings, Profile transfer: question before the file is chosen</comment>
+        <translation>প্রোফাইল ইমপোর্ট করবেন?</translation>
+    </message>
+    <message>
+        <source>The app logs out of this profile and opens the one from the file.</source>
+        <comment>Settings, Profile transfer: first sentence of the question; what logging out means follows it</comment>
+        <translation>অ্যাপ এই প্রোফাইল থেকে লগ আউট করে ফাইলের প্রোফাইলটি খুলবে।</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <comment>Settings, Profile transfer: the verb of the import question</comment>
+        <translation>একটি ফাইল বেছে নিন</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t imported</source>
+        <comment>Settings, Profile transfer: title of the error</comment>
+        <translation>প্রোফাইল ইমপোর্ট করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Keep the profile next to the app</source>
+        <comment>Settings, Profile transfer: portable mode, for running from a removable drive</comment>
+        <translation>প্রোফাইল অ্যাপের পাশেই রাখুন</translation>
+    </message>
+    <message>
+        <source>For running Khandaq from a removable drive. Chat history and contact photos stay in the folder they are in now.</source>
+        <comment>Settings, Profile transfer: under Keep the profile next to the app</comment>
+        <translation>রিমুভেবল ড্রাইভ থেকে Khandaq চালানোর জন্য। চ্যাটের ইতিহাস ও কন্টাক্টের ছবি এখন যে ফোল্ডারে আছে সেখানেই থাকবে।</translation>
+    </message>
+    <message>
+        <source>Use UDP</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>UDP ব্যবহার করুন</translation>
+    </message>
+    <message>
+        <source>Off while a proxy is set: a proxy carries TCP only.</source>
+        <comment>Settings, Network: under Use UDP</comment>
+        <translation>প্রক্সি সেট থাকলে বন্ধ: প্রক্সি শুধু TCP বহন করে।</translation>
+    </message>
+    <message>
+        <source>Use IPv6</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>IPv6 ব্যবহার করুন</translation>
+    </message>
+    <message>
+        <source>Find contacts on the local network</source>
+        <comment>Settings, Network: LAN discovery</comment>
+        <translation>লোকাল নেটওয়ার্কে কন্টাক্ট খুঁজুন</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
+        <translation>প্রক্সি</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: no proxy</comment>
+        <translation>নেই</translation>
+    </message>
+    <message>
+        <source>Proxy address</source>
+        <comment>Settings, Network: field</comment>
+        <translation>প্রক্সির ঠিকানা</translation>
+    </message>
+    <message>
+        <source>Proxy port</source>
+        <comment>Settings, Network: number field</comment>
+        <translation>প্রক্সির পোর্ট</translation>
+    </message>
+    <message>
+        <source>Network settings take effect the next time you log in.</source>
+        <comment>Settings, Network: under the proxy</comment>
+        <translation>পরের বার লগ ইন করলে নেটওয়ার্ক সেটিংস কার্যকর হবে।</translation>
+    </message>
+    <message>
+        <source>Download attachments</source>
+        <comment>Settings, Network: row of Always, Small files and Never</comment>
+        <translation>অ্যাটাচমেন্ট ডাউনলোড</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>সবসময়</translation>
+    </message>
+    <message>
+        <source>Small files</source>
+        <comment>Settings, Network: download attachments choice, files up to the size limit</comment>
+        <translation>ছোট ফাইল</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>কখনো না</translation>
+    </message>
+    <message>
+        <source>Size limit</source>
+        <comment>Settings, Network: number field in megabytes; bigger files wait for Accept</comment>
+        <translation>আকারের সীমা</translation>
+    </message>
+    <message>
+        <source>Save files to</source>
+        <comment>Settings, Network: the folder files go to; also the title of the folder dialog</comment>
+        <translation>ফাইল সেভ করার জায়গা</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Network: chooses another folder</comment>
+        <translation>বদলান</translation>
+    </message>
+    <message>
+        <source>Files that do not download by themselves wait for Accept in the chat.</source>
+        <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
+        <translation>যে ফাইল নিজে থেকে ডাউনলোড হয় না, সেগুলো চ্যাটে “গ্রহণ করুন”-এর অপেক্ষায় থাকে।</translation>
+    </message>
+    <message>
+        <source>Technical log</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>প্রযুক্তিগত লগ</translation>
+    </message>
+    <message>
+        <source>Save the log</source>
+        <comment>Settings, Network: button; also the title of the save dialog</comment>
+        <translation>লগ সেভ করুন</translation>
+    </message>
+    <message>
+        <source>Copy the log</source>
+        <comment>Settings, Network: button</comment>
+        <translation>লগ কপি করুন</translation>
+    </message>
+    <message>
+        <source>Log saved</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>লগ সেভ হয়েছে</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>লগ কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>ডায়াগনস্টিকস কপি করুন</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>ডায়াগনস্টিকস কপি হয়েছে</translation>
+    </message>
+    <message>
+        <source>The log wasn&apos;t saved</source>
+        <comment>Settings, Network: title of the error</comment>
+        <translation>লগ সেভ করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Log (*.log)</source>
+        <comment>Settings, Network: file type of a saved log; keep (*.log)</comment>
+        <translation>লগ (*.log)</translation>
+    </message>
+    <message>
+        <source>Restore default network settings</source>
+        <comment>Settings, Network: button in the danger style</comment>
+        <translation>ডিফল্ট নেটওয়ার্ক সেটিংস ফিরিয়ে আনুন</translation>
+    </message>
+    <message>
+        <source>Restore default network settings?</source>
+        <comment>Settings, Network: question</comment>
+        <translation>ডিফল্ট নেটওয়ার্ক সেটিংস ফিরিয়ে আনবেন?</translation>
+    </message>
+    <message>
+        <source>UDP, IPv6, the local network and the proxy go back to the values of a new profile. They take effect the next time you log in.</source>
+        <comment>Settings, Network: consequence of restoring</comment>
+        <translation>UDP, IPv6, লোকাল নেটওয়ার্ক ও প্রক্সি নতুন প্রোফাইলের মানে ফিরে যাবে। পরের বার লগ ইন করলে এগুলো কার্যকর হবে।</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Network: the verb of the restore question</comment>
+        <translation>ফিরিয়ে আনুন</translation>
+    </message>
+    <message>
+        <source>Network settings restored</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>নেটওয়ার্ক সেটিংস ফিরিয়ে আনা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Restore default appearance</source>
+        <comment>Settings, Appearance: button in the danger style</comment>
+        <translation>ডিফল্ট চেহারা ফিরিয়ে আনুন</translation>
+    </message>
+    <message>
+        <source>Restore default appearance?</source>
+        <comment>Settings, Appearance: question</comment>
+        <translation>ডিফল্ট চেহারা ফিরিয়ে আনবেন?</translation>
+    </message>
+    <message>
+        <source>The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.</source>
+        <comment>Settings, Appearance: consequence of restoring</comment>
+        <translation>থিম, আপনার রং, চ্যাটের ব্যাকগ্রাউন্ড ও লেখার সেটিংস আবার Khandaq-এর শুরুর চেহারায় ফিরে যাবে।</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Appearance: the verb of the restore question</comment>
+        <translation>ফিরিয়ে আনুন</translation>
+    </message>
+    <message>
+        <source>Your colours</source>
+        <comment>Settings, Appearance: the row under the black switch, and the title of its page</comment>
+        <translation>আপনার রং</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <comment>Settings, Appearance: the value of the Your colours row while they are the theme</comment>
+        <translation>চালু</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>Settings, Your colours: the button that goes back to Appearance</comment>
+        <translation>ফিরে যান</translation>
+    </message>
+    <message>
+        <source>light</source>
+        <comment>Settings, Your colours: the light side, named in a warning of one side</comment>
+        <translation>লাইট</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <comment>Settings, Your colours: the dark side, named in a warning of one side</comment>
+        <translation>ডার্ক</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <comment>Settings, Your colours: group of the accent</comment>
+        <translation>অ্যাকসেন্ট</translation>
+    </message>
+    <message>
+        <source>Your messages</source>
+        <comment>Settings, Your colours: group of the fill of your messages</comment>
+        <translation>আপনার মেসেজ</translation>
+    </message>
+    <message>
+        <source>Their messages</source>
+        <comment>Settings, Your colours: group of the fill of their messages</comment>
+        <translation>অপরজনের মেসেজ</translation>
+    </message>
+    <message>
+        <source>Chat background</source>
+        <comment>Settings, Your colours: group of the ground of a conversation</comment>
+        <translation>চ্যাটের ব্যাকগ্রাউন্ড</translation>
+    </message>
+    <message>
+        <source>Theme&apos;s</source>
+        <comment>Settings, Your colours: the choice of the colour of the theme, no colour of yours</comment>
+        <translation>থিমের মতো</translation>
+    </message>
+    <message>
+        <source>Other colour</source>
+        <comment>Settings, Your colours: the choice that opens the colour picker</comment>
+        <translation>অন্য রং</translation>
+    </message>
+    <message>
+        <source>Reset colours</source>
+        <comment>Settings, Your colours: button, every group back to the theme&apos;s colour</comment>
+        <translation>রং রিসেট করুন</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>Settings, Your colours: a warning of both sides; %1 is the group, %2 the warning</comment>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <comment>Settings, Your colours: a warning of one side; %1 is the group, %2 the side, %3 the warning</comment>
+        <translation>%1, %2: %3</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>Settings, Your colours: button of a warning, the nearest colour without it</comment>
+        <translation>ঠিক করুন</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <comment>Settings, Your colours: button of a warning, the colour stays and the warning goes</comment>
+        <translation>রেখে দিন</translation>
+    </message>
+    <message>
+        <source>Fix the warning first</source>
+        <comment>Settings, Your colours: why Apply waits</comment>
+        <translation>আগে সতর্কবার্তাটি ঠিক করুন</translation>
+    </message>
+    <message>
+        <source>Text on this colour can&apos;t be read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>এই রঙের ওপর লেখা পড়া যায় না</translation>
+    </message>
+    <message>
+        <source>Text on this colour is hard to read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>এই রঙের ওপর লেখা পড়া কঠিন</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>মেসেজ ব্যাকগ্রাউন্ডের সঙ্গে মিশে যায়</translation>
+    </message>
+    <message>
+        <source>Your messages look like theirs</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>আপনার মেসেজ অপরজনের মেসেজের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like a private message</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a private message</comment>
+        <translation>ব্যক্তিগত মেসেজের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like a message on its way</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message on its way</comment>
+        <translation>পথে থাকা মেসেজের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like a message that was not sent</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message that failed</comment>
+        <translation>না পাঠানো মেসেজের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of online</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of online</comment>
+        <translation>“অনলাইন”-এর রঙের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a message on its way</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a message on its way</comment>
+        <translation>পথে থাকা মেসেজের রঙের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of an error</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of an error</comment>
+        <translation>ত্রুটির রঙের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a private message</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a private message</comment>
+        <translation>ব্যক্তিগত মেসেজের রঙের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of the keyboard focus</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of the keyboard focus</comment>
+        <translation>কিবোর্ড ফোকাসের রঙের মতো দেখায়</translation>
+    </message>
+    <message>
+        <source>Marks on this colour are hard to see</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>এই রঙের ওপর চিহ্ন দেখা কঠিন</translation>
+    </message>
+    <message>
+        <source>Chat wallpaper</source>
+        <comment>Settings, Appearance: the row under Your colours, and the title of its page</comment>
+        <translation>চ্যাটের ওয়ালপেপার</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper</comment>
+        <translation>নেই</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient down the view</comment>
+        <translation>গ্রেডিয়েন্ট</translation>
+    </message>
+    <message>
+        <source>Radial</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient from the top middle</comment>
+        <translation>রেডিয়াল</translation>
+    </message>
+    <message>
+        <source>Solid colour</source>
+        <comment>Settings, Chat wallpaper: the value of the row for a colour of its own</comment>
+        <translation>একরঙা</translation>
+    </message>
+    <message>
+        <source>Intensity</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>তীব্রতা</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>স্কেল</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern and a gradient</comment>
+        <translation>উজ্জ্বলতা</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out</source>
+        <comment>Settings, Chat wallpaper: what the fit moved on both sides; %1 is the setting, %2 its value</comment>
+        <translation>মেসেজ যাতে স্পষ্ট দেখা যায়, তাই %1 বদলে %2 করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the light theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value</comment>
+        <translation>লাইট থিমে মেসেজ যাতে স্পষ্ট দেখা যায়, তাই %1 বদলে %2 করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the dark theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value</comment>
+        <translation>ডার্ক থিমে মেসেজ যাতে স্পষ্ট দেখা যায়, তাই %1 বদলে %2 করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the light theme</source>
+        <comment>Settings, Chat wallpaper: warning of the light side</comment>
+        <translation>লাইট থিমে মেসেজ ব্যাকগ্রাউন্ডের সঙ্গে মিশে যায়</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the dark theme</source>
+        <comment>Settings, Chat wallpaper: warning of the dark side</comment>
+        <translation>ডার্ক থিমে মেসেজ ব্যাকগ্রাউন্ডের সঙ্গে মিশে যায়</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>Settings, Chat wallpaper: button of what the fit moved, the person&apos;s values back</comment>
+        <translation>আগের মতো করুন</translation>
+    </message>
+    <message>
+        <source>Wallpaper</source>
+        <comment>A chat&apos;s menu in the list and its dossier: the item and the section that open the chat&apos;s wallpaper</comment>
+        <translation>ওয়ালপেপার</translation>
+    </message>
+    <message>
+        <source>Reset for this chat</source>
+        <comment>A chat&apos;s wallpaper: the button that removes the chat&apos;s own wallpaper</comment>
+        <translation>এই চ্যাটের জন্য রিসেট করুন</translation>
+    </message>
+    <message>
+        <source>Same as all chats</source>
+        <comment>A chat&apos;s dossier, Wallpaper: the value when the chat has no wallpaper of its own</comment>
+        <translation>সব চ্যাটের মতো</translation>
+    </message>
+    <message>
+        <source>Your photo</source>
+        <comment>Settings, Chat wallpaper: the tile of a photo of the person&apos;s own, and the value of the row for it</comment>
+        <translation>আপনার ছবি</translation>
+    </message>
+    <message>
+        <source>Choose another photo</source>
+        <comment>Settings, Chat wallpaper: the button under the settings of a photo that opens the picker again</comment>
+        <translation>অন্য ছবি বেছে নিন</translation>
+    </message>
+    <message>
+        <source>This picture could not be opened</source>
+        <comment>Settings, Chat wallpaper: the line when the picture chosen does not decode</comment>
+        <translation>এই ছবিটি খোলা যায়নি</translation>
+    </message>
+    <message>
+        <source>Dim</source>
+        <comment>Settings, Chat wallpaper: slider of a photo, how far it fades to the ground</comment>
+        <translation>আবছা</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <comment>Settings, Chat wallpaper: slider of a photo chosen and not applied yet</comment>
+        <translation>ঝাপসা</translation>
+    </message>
+    <message>
+        <source>To change the blur, choose the photo again</source>
+        <comment>Settings, Chat wallpaper: the line in place of Blur once the photo is written</comment>
+        <translation>ঝাপসা ভাব বদলাতে ছবিটি আবার বেছে নিন</translation>
+    </message>
+    <message>
+        <source>Open Khandaq when you log in to the computer</source>
+        <comment>Settings, Startup and window: switch</comment>
+        <translation>কম্পিউটারে লগ ইন করলে Khandaq খুলুন</translation>
+    </message>
+    <message>
+        <source>Khandaq icon</source>
+        <comment>Settings, Startup and window: group of the icon in the menu bar or the tray</comment>
+        <translation>Khandaq আইকন</translation>
+    </message>
+    <message>
+        <source>Show in the menu bar</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the macOS menu bar</comment>
+        <translation>মেনু বারে দেখান</translation>
+    </message>
+    <message>
+        <source>Show in the tray</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the system tray</comment>
+        <translation>ট্রেতে দেখান</translation>
+    </message>
+    <message>
+        <source>Start without the window</source>
+        <comment>Settings, Startup and window: only the icon shows at start</comment>
+        <translation>উইন্ডো ছাড়া চালু করুন</translation>
+    </message>
+    <message>
+        <source>Hide the window on minimize</source>
+        <comment>Settings, Startup and window: minimizing leaves only the icon</comment>
+        <translation>মিনিমাইজ করলে উইন্ডো লুকান</translation>
+    </message>
+    <message>
+        <source>Keep running when the window is closed</source>
+        <comment>Settings, Startup and window: closing leaves only the icon</comment>
+        <translation>উইন্ডো বন্ধ করলেও চালু রাখুন</translation>
+    </message>
+    <message>
+        <source>Light icon</source>
+        <comment>Settings, Startup and window: for a dark menu bar or tray</comment>
+        <translation>হালকা আইকন</translation>
+    </message>
+    <message>
+        <source>Chats in a separate window</source>
+        <comment>Settings, Startup and window: the chat opens apart from the list</comment>
+        <translation>আলাদা উইন্ডোতে চ্যাট</translation>
+    </message>
+    <message>
+        <source>A window for each chat</source>
+        <comment>Settings, Startup and window: switch under Chats in a separate window</comment>
+        <translation>প্রতিটি চ্যাটের জন্য আলাদা উইন্ডো</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>Settings, Startup and window: group</comment>
+        <translation>স্ট্যাটাস</translation>
+    </message>
+    <message>
+        <source>Away when idle for</source>
+        <comment>Settings, Startup and window: number field in minutes; Away is the status</comment>
+        <translation>নিষ্ক্রিয় থাকলে “দূরে” হবে</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <comment>Settings: a number of minutes in a number field; %1 is the number</comment>
+        <translation>%1 মিনিট</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Startup and window: Away when idle for, at 0</comment>
+        <translation>কখনো না</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <comment>Settings, About</comment>
+        <translation>সংস্করণ</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <comment>Settings, About: the commit the app was built from</comment>
+        <translation>বিল্ড</translation>
+    </message>
+    <message>
+        <source>Toxcore version</source>
+        <comment>Settings, About</comment>
+        <translation>Toxcore-এর সংস্করণ</translation>
+    </message>
+    <message>
+        <source>Qt version</source>
+        <comment>Settings, About</comment>
+        <translation>Qt-এর সংস্করণ</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: switch</comment>
+        <translation>আপডেট আছে কি না দেখুন</translation>
+    </message>
+    <message>
+        <source>Check now</source>
+        <comment>Settings, About: button that checks for a newer version at once</comment>
+        <translation>এখনই দেখুন</translation>
+    </message>
+    <message>
+        <source>Checking</source>
+        <comment>Settings, About: beside Check now, while it checks</comment>
+        <translation>যাচাই করা হচ্ছে</translation>
+    </message>
+    <message>
+        <source>You have the latest version</source>
+        <comment>Settings, About: beside Check now</comment>
+        <translation>আপনার কাছে সর্বশেষ সংস্করণ আছে</translation>
+    </message>
+    <message>
+        <source>Version %1 is available</source>
+        <comment>Settings, About: beside Check now; %1 is the version</comment>
+        <translation>%1 সংস্করণ এসেছে</translation>
+    </message>
+    <message>
+        <source>Could not check</source>
+        <comment>Settings, About: beside Check now, when khandaq.org could not be reached or its answer was refused</comment>
+        <translation>যাচাই করা যায়নি</translation>
+    </message>
+    <message>
+        <source>This build does not update itself</source>
+        <comment>Settings, About: beside Check now, in development builds and copies a package manager keeps</comment>
+        <translation>এই বিল্ড নিজে থেকে আপডেট হয় না</translation>
+    </message>
+    <message>
+        <source>Owner and developer: Isa Dagestani</source>
+        <comment>Settings, About: credit</comment>
+        <translation>মালিক ও ডেভেলপার: Isa Dagestani</translation>
+    </message>
+    <message>
+        <source>Khandaq is based on qTox, made by the qTox contributors.</source>
+        <comment>Settings, About</comment>
+        <translation>Khandaq তৈরি হয়েছে qTox-এর ভিত্তিতে, যা বানিয়েছেন qTox-এর অবদানকারীরা।</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <comment>Settings, About: link to khandaq.org</comment>
+        <translation>ওয়েবসাইট</translation>
+    </message>
+    <message>
+        <source>qTox contributors</source>
+        <comment>Settings, About: link to the list of qTox contributors</comment>
+        <translation>qTox-এর অবদানকারীরা</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
+        <translation>সমস্যা জানান</translation>
+    </message>
+    <message>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>কোনো মেইল অ্যাপ সেট আপ করা নেই। সহায়তার ঠিকানা ও বিবরণ কপি করা হয়েছে।</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <comment>Settings, About: group of the license notice</comment>
+        <translation>লাইসেন্স</translation>
+    </message>
+    <message>
+        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
+        <translation>গ্রুপে পাঠানো ফাইল আসার সঙ্গে সঙ্গে সেভ হয়, প্রতিটি গ্রুপের জন্য Khandaq Groups-এ আলাদা ফোল্ডারে।</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <comment>Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language</comment>
+        <translation>ডাউনলোড</translation>
+    </message>
+    <message>
+        <source>Opens the state of the network</source>
+        <comment>tooltip of the line under your name</comment>
+        <translation>নেটওয়ার্কের অবস্থা খোলে</translation>
+    </message>
+    <message>
+        <source>Waits in transit: the app is connecting. It will go on its own</source>
+        <comment>line under the message field while our own node looks for the network</comment>
+        <translation>পথে অপেক্ষা করছে: অ্যাপ সংযোগ করছে। এটি নিজে থেকেই চলে যাবে</translation>
+    </message>
+    <message>
+        <source>Waits in transit: this computer has no network. It will go on its own</source>
+        <comment>line under the message field while the computer has no network</comment>
+        <translation>পথে অপেক্ষা করছে: এই কম্পিউটারে নেটওয়ার্ক নেই। এটি নিজে থেকেই চলে যাবে</translation>
+    </message>
+    <message>
+        <source>Technical details of the app and its connection, if support asks for them.</source>
+        <comment>Settings, Network: under the buttons of the log</comment>
+        <translation>অ্যাপ ও এর সংযোগের প্রযুক্তিগত বিবরণ, সহায়তা দল চাইলে।</translation>
+    </message>
+    <message>
+        <source>Online, direct</source>
+        <comment>Settings, Network: the state of our node, connected over UDP</comment>
+        <translation>অনলাইন, সরাসরি</translation>
+    </message>
+    <message>
+        <source>Online, via a relay</source>
+        <comment>Settings, Network: the state of our node, connected through a TCP relay</comment>
+        <translation>অনলাইন, রিলের মাধ্যমে</translation>
+    </message>
+    <message>
+        <source>Connecting</source>
+        <comment>Settings, Network: the state of our node, looking for the network</comment>
+        <translation>সংযোগ হচ্ছে</translation>
+    </message>
+    <message>
+        <source>No network</source>
+        <comment>Settings, Network: the state of our node, the computer has no network</comment>
+        <translation>নেটওয়ার্ক নেই</translation>
+    </message>
+    <message>
+        <source>Messages go at once, straight to the other device.</source>
+        <comment>Settings, Network: what the direct state means</comment>
+        <translation>মেসেজ সঙ্গে সঙ্গে সরাসরি অপর ডিভাইসে যায়।</translation>
+    </message>
+    <message>
+        <source>Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.</source>
+        <comment>Settings, Network: what the relay state means</comment>
+        <translation>মেসেজ সঙ্গে সঙ্গে রিলের মাধ্যমে যায়: এই নেটওয়ার্ক সরাসরি পথ বন্ধ রাখে, তবে মেসেজ পৌঁছাতে সমস্যা হয় না।</translation>
+    </message>
+    <message>
+        <source>This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.</source>
+        <comment>Settings, Network: what the connecting state means</comment>
+        <translation>এই কম্পিউটারে ইন্টারনেট আছে, আর অ্যাপ নেটওয়ার্ক খুঁজছে। নতুন মেসেজ পথে অপেক্ষা করে এবং নিজে থেকেই চলে যাবে।</translation>
+    </message>
+    <message>
+        <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
+        <comment>Settings, Network: what having no network means</comment>
+        <translation>এই কম্পিউটারে ইন্টারনেট নেই। নতুন মেসেজ পথে অপেক্ষা করে এবং ইন্টারনেট ফিরলেই চলে যাবে।</translation>
+    </message>
+    <message>
+        <source>No connection through this internet</source>
+        <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
+        <translation>এই ইন্টারনেট দিয়ে সংযোগ হচ্ছে না</translation>
+    </message>
+    <message>
+        <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
+        <comment>Settings, Network: the one hint of a restricted-network episode</comment>
+        <translation>এই ইন্টারনেট দিয়ে Khandaq নেটওয়ার্কে সংযোগ হচ্ছে না। রাশিয়ায় মোবাইল ইন্টারনেটে এর মানে সাধারণত বিধিনিষেধ; Wi-Fi বা বাড়ির ইন্টারনেটে Khandaq নিজে থেকেই আবার সংযোগ করবে।</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <comment>Settings, Network: row, whether the computer has internet</comment>
+        <translation>ইন্টারনেট</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>আছে</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>নেই</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>Settings, Network: row, how our node is linked</comment>
+        <translation>সংযোগ</translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>সরাসরি</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>রিলের মাধ্যমে</translation>
+    </message>
+    <message>
+        <source>Not yet</source>
+        <comment>Settings, Network: value of the Link row while not linked</comment>
+        <translation>এখনো নয়</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <comment>Settings, Network: row, how many nodes our node is linked with; the value is a number</comment>
+        <translation>নোড</translation>
+    </message>
+    <message>
+        <source>Relays this computer is connected to and contacts it reaches directly.</source>
+        <comment>Settings, Network: what the Nodes row counts</comment>
+        <translation>এই কম্পিউটার যে রিলেগুলোর সঙ্গে যুক্ত, আর যে কন্টাক্টদের কাছে সরাসরি পৌঁছায়।</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <comment>Settings, Network: button, only while the app connects with internet at hand</comment>
+        <translation>আবার সংযোগ করুন</translation>
+    </message>
+    <message>
+        <source>Connecting again</source>
+        <comment>Settings, Network: toast after Connect again</comment>
+        <translation>আবার সংযোগ করা হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Could not accept the request. Try again.</source>
+        <comment>error dialog under Couldn&apos;t add the contact: Tox refused to add the person</comment>
+        <translation>অনুরোধ গ্রহণ করা যায়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Could not join the group.</source>
+        <comment>New group, under the key field: Tox refused to join</comment>
+        <translation>গ্রুপে যোগ দেওয়া যায়নি।</translation>
+    </message>
+    <message>
+        <source>The group did not take the change. Try again once it is connected.</source>
+        <comment>error dialog: toxcore refused a role change or a removal</comment>
+        <translation>গ্রুপ পরিবর্তনটি নেয়নি। সংযুক্ত হলে আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Open the group to anyone with its key?</source>
+        <comment>question before the founder opens a group by invitation only</comment>
+        <translation>যাঁদের কাছে গ্রুপ-কি আছে, তাঁদের সবার জন্য গ্রুপটি উন্মুক্ত করবেন?</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can then join without an invitation, and every member can see and share the key.</source>
+        <comment>question before opening a group to anyone with its key</comment>
+        <translation>তখন গ্রুপ-কি যাঁর কাছে আছে, তিনিই আমন্ত্রণ ছাড়া যোগ দিতে পারবেন, আর প্রত্যেক সদস্য কি-টি দেখতে ও শেয়ার করতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>the verb of the question of opening a group to anyone with its key</comment>
+        <translation>গ্রুপ খুলুন</translation>
+    </message>
+    <message>
+        <source>%1 wrote to you privately</source>
+        <comment>band of a private message in a group: %1 is the member</comment>
+        <translation>%1 আপনাকে ব্যক্তিগতভাবে লিখেছেন</translation>
+    </message>
+    <message>
+        <source>New message</source>
+        <comment>notification and band: what came, when message text is not shown</comment>
+        <translation>নতুন মেসেজ</translation>
+    </message>
+    <message>
+        <source>New group message</source>
+        <comment>notification: what came in a group, when message text is not shown</comment>
+        <translation>গ্রুপে নতুন মেসেজ</translation>
+    </message>
+    <message>
+        <source>Incoming file</source>
+        <comment>notification and band: a file came, when file names are not shown</comment>
+        <translation>ফাইল এসেছে</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n new message(s)</source>
+        <comment>title of a notification for messages from several chats; their names follow</comment>
+        <translation>
+            <numerusform>%nটি নতুন মেসেজ</numerusform>
+            <numerusform>%nটি নতুন মেসেজ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) from %1</source>
+        <comment>title of a notification for several messages from one chat; %1 is the chat</comment>
+        <translation>
+            <numerusform>%1-এর কাছ থেকে %nটি মেসেজ</numerusform>
+            <numerusform>%1-এর কাছ থেকে %nটি মেসেজ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Invites you to a group</source>
+        <comment>notification and band under the name of who invites, when the group has no name</comment>
+        <translation>আপনাকে একটি গ্রুপে আমন্ত্রণ জানাচ্ছেন</translation>
+    </message>
+    <message>
+        <source>Invites you to the group %1</source>
+        <comment>notification and band under the name of who invites; %1 is the group</comment>
+        <translation>আপনাকে “%1” গ্রুপে আমন্ত্রণ জানাচ্ছেন</translation>
+    </message>
+    <message>
+        <source>Opens the chat</source>
+        <comment>screen reader: what a click on the band of a message does</comment>
+        <translation>চ্যাট খোলে</translation>
+    </message>
+    <message>
+        <source>Opens the request</source>
+        <comment>screen reader: what a click on the band of a request does</comment>
+        <translation>অনুরোধ খোলে</translation>
+    </message>
+    <message>
+        <source>Opens the invitation</source>
+        <comment>screen reader: what a click on the band of an invitation does</comment>
+        <translation>আমন্ত্রণ খোলে</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t add the contact</source>
+        <comment>title of the error when Tox refused a request or its acceptance</comment>
+        <translation>কন্টাক্ট যোগ করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t join the group</source>
+        <comment>title of the error when Tox refused to join a group</comment>
+        <translation>গ্রুপে যোগ দেওয়া যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the role</source>
+        <comment>title of the error when the group refused a change of role</comment>
+        <translation>ভূমিকা বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t remove the member</source>
+        <comment>title of the error when the group refused to remove a member</comment>
+        <translation>সদস্যকে সরানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change who can join</source>
+        <comment>title of the error when the group refused a change of who can join</comment>
+        <translation>কারা যোগ দিতে পারবেন, তা বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change your name in the group</source>
+        <comment>title of the error when the group refused our name in it</comment>
+        <translation>গ্রুপে আপনার নাম বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the name</source>
+        <comment>title of the error when the group refused its new name</comment>
+        <translation>নাম বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t invite to the group</source>
+        <comment>title of the error when no invitation went</comment>
+        <translation>গ্রুপে আমন্ত্রণ জানানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Not everyone was invited</source>
+        <comment>title of the error when some invitations went and some did not</comment>
+        <translation>সবাইকে আমন্ত্রণ জানানো যায়নি</translation>
+    </message>
+    <message>
+        <source>Try again once the group is connected and they are online.</source>
+        <comment>what to do when invitations did not go</comment>
+        <translation>গ্রুপ সংযুক্ত হলে এবং তাঁরা অনলাইনে এলে আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>The screenshot couldn&apos;t be saved for sending. Try again.</source>
+        <comment>why a screenshot was not sent</comment>
+        <translation>পাঠানোর জন্য স্ক্রিনশট সেভ করা যায়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Open a local or network file?</source>
+        <comment>question before a link in a message opens a file:// or smb:// address</comment>
+        <translation>কম্পিউটারের বা নেটওয়ার্কের ফাইল খুলবেন?</translation>
+    </message>
+    <message>
+        <source>This link opens a file on your computer or network:
+
+%1
+
+Opening it can run a program on your computer. Links in messages come from other people.</source>
+        <comment>question before a file:// or smb:// link opens; %1 is the whole address</comment>
+        <translation>এই লিংকটি আপনার কম্পিউটার বা নেটওয়ার্কের একটি ফাইল খোলে:
+
+%1
+
+এটি খুললে আপনার কম্পিউটারে কোনো প্রোগ্রাম চলতে পারে। মেসেজের লিংক অন্য মানুষের কাছ থেকে আসে।</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>the verb of the question before a link to a file or a program opens</comment>
+        <translation>খুলুন</translation>
+    </message>
+    <message>
+        <source>Open a program?</source>
+        <comment>question before a received program opens</comment>
+        <translation>প্রোগ্রাম খুলবেন?</translation>
+    </message>
+    <message>
+        <source>%1 is a program. Opening it runs it on this computer, and a program from someone else can harm it.</source>
+        <comment>question before a received program opens; %1 is the file name</comment>
+        <translation>%1 একটি প্রোগ্রাম। খুললে এটি এই কম্পিউটারে চলবে, আর অন্যের কাছ থেকে আসা প্রোগ্রাম কম্পিউটারের ক্ষতি করতে পারে।</translation>
+    </message>
+    <message>
+        <source>Clear the messages on screen?</source>
+        <comment>question of Clear displayed messages in a group or Saved Messages</comment>
+        <translation>স্ক্রিনের মেসেজ সরাবেন?</translation>
+    </message>
+    <message>
+        <source>Only this window is cleared: the history on this device stays as it is.</source>
+        <comment>consequence of Clear displayed messages</comment>
+        <translation>শুধু এই উইন্ডো খালি হবে: এই ডিভাইসের ইতিহাস যেমন আছে তেমনই থাকবে।</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>the verb of the question of Clear displayed messages</comment>
+        <translation>খালি করুন</translation>
+    </message>
+    <message>
+        <source>Mentions you</source>
+        <comment>what a screen reader says of a group message that mentions you</comment>
+        <translation>আপনাকে উল্লেখ করেছে</translation>
+    </message>
+    <message>
+        <source>new reactions: %1</source>
+        <comment>accessible text of the reaction mark of a chat row: how many reactions to your messages you have not seen; as air_badge_reactions on the phones</comment>
+        <translation>নতুন প্রতিক্রিয়া: %1</translation>
+    </message>
+    <message>
+        <source>mentions of you: %1</source>
+        <comment>accessible text of the @ mark of a group row: how many mentions of you you have not seen; as air_badge_mentions on the phones</comment>
+        <translation>আপনাকে উল্লেখ করা হয়েছে: %1</translation>
+    </message>
+    <message>
+        <source>Next mention, %1</source>
+        <comment>the round @ button over the foot of a group chat: goes to the next mention of you not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>পরের উল্লেখ, %1</translation>
+    </message>
+    <message>
+        <source>Next reaction, %1</source>
+        <comment>the round button with an emoji over the foot of a chat: goes to the next of your messages with reactions not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>পরের প্রতিক্রিয়া, %1</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <comment>the only item of the menu of the @ button and of the reaction button of a chat: clears that mark without going through the messages</comment>
+        <translation>সব পড়া হয়েছে হিসেবে চিহ্নিত করুন</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>what a screen reader calls the list of messages of a conversation</comment>
+        <translation>মেসেজ</translation>
+    </message>
+    <message>
+        <source>Unread messages</source>
+        <comment>conversation: the line over the first message that came while it was not open; it opens there</comment>
+        <translation>না পড়া মেসেজ</translation>
+    </message>
+    <message>
+        <source>Remove %1 from contacts?</source>
+        <comment>title of the remove confirmation; %1 is the contact&apos;s name</comment>
+        <translation>%1-কে কন্টাক্ট থেকে সরাবেন?</translation>
+    </message>
+    <message>
+        <source>The conversation is deleted from this device. To write to each other again, you will need a new request.</source>
+        <comment>remove confirmation</comment>
+        <translation>কথোপকথনটি এই ডিভাইস থেকে মুছে যাবে। আবার একে অপরকে লিখতে নতুন অনুরোধ লাগবে।</translation>
+    </message>
+    <message>
+        <source>This message is in a form this app cannot show yet</source>
+        <comment>in place of a message whose markup this version cannot read, in the transcript, the list and notifications; as air_message_unknown_format on the phones</comment>
+        <translation>এই মেসেজটি এমন রূপে আছে যা এই অ্যাপ এখনো দেখাতে পারে না</translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <comment>under a message its author changed after sending it; as message_edited_marker on the phones</comment>
+        <translation>সম্পাদিত</translation>
+    </message>
+    <message>
+        <source>Read more</source>
+        <comment>under a long message that shows only its start; shows the whole message; as air_entry_read_more on the phones</comment>
+        <translation>আরও পড়ুন</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <comment>in the quote of a reply, in place of the name when the reply does not say who wrote the quoted message; as chat_reply_unknown_sender on the phones</comment>
+        <translation>অজানা</translation>
+    </message>
+    <message>
+        <source>Author not confirmed</source>
+        <comment>over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones</comment>
+        <translation>লেখক নিশ্চিত নয়</translation>
+    </message>
+    <message>
+        <source>In reply to %1</source>
+        <comment>what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones</comment>
+        <translation>%1-কে উত্তর</translation>
+    </message>
+    <message>
+        <source>In reply to yourself</source>
+        <comment>the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones</comment>
+        <translation>নিজেকে উত্তর</translation>
+    </message>
+    <message>
+        <source>Reply to a message</source>
+        <comment>the title above the message field when the message answers one whose author is not named, and what a screen reader says before such a quote; as chat_reply_header_message on the phones</comment>
+        <translation>মেসেজের উত্তর</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
+        <translation>আপনি</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <comment>menu action on a message someone else wrote in a group: opens a mail to support about it, with the message</comment>
+        <translation>রিপোর্ট করুন</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <comment>menu action on a message or a file: the next message answers it, with its quote above the message field; as chat_reply_action on the phones</comment>
+        <translation>উত্তর দিন</translation>
+    </message>
+    <message>
+        <source>Cancel reply</source>
+        <comment>the button that takes away the reply above the message field; as chat_reply_cancel on the phones</comment>
+        <translation>উত্তর বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>The quoted message is not in this chat</source>
+        <comment>toast after a click on the quote of a reply when the chat holds no message it quotes; as chat_reply_target_missing on the phones</comment>
+        <translation>উদ্ধৃত মেসেজটি এই চ্যাটে নেই</translation>
+    </message>
+    <message>
+        <source>Go to the quoted message</source>
+        <comment>what a screen reader offers to do on a reply: brings the message its quote quotes to the middle of the chat, as a click on the quote does</comment>
+        <translation>উদ্ধৃত মেসেজে যান</translation>
+    </message>
+    <message>
+        <source>Deleted message</source>
+        <comment>in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones</comment>
+        <translation>মুছে ফেলা মেসেজ</translation>
+    </message>
+    <message>
+        <source>Back to the reply</source>
+        <comment>the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip</comment>
+        <translation>উত্তরে ফিরে যান</translation>
+    </message>
+    <message>
+        <source>To the latest messages</source>
+        <comment>the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS</comment>
+        <translation>সর্বশেষ মেসেজে যান</translation>
+    </message>
+    <message>
+        <source>To the latest messages, new: %1</source>
+        <comment>what a screen reader says of the round button down while new messages of others below are not seen yet: %1 is how many</comment>
+        <translation>সর্বশেষ মেসেজে যান, নতুন: %1</translation>
+    </message>
+    <message>
+        <source>React</source>
+        <comment>menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones</comment>
+        <translation>প্রতিক্রিয়া জানান</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>menu action on a text of yours: its words go into the message field to change; as Telegram&apos;s Edit</comment>
+        <translation>সম্পাদনা করুন</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>menu action on a message: it joins the pinned messages of the chat, which a bar over the chat shows, on this device only</comment>
+        <translation>পিন করুন</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>menu action on a pinned message, and the cross of the bar over the chat: that pin goes, and the bar with the last one</comment>
+        <translation>আনপিন করুন</translation>
+    </message>
+    <message>
+        <source>Copy Text</source>
+        <comment>menu action on a message: copies all its words, or the words chosen in it</comment>
+        <translation>লেখা কপি করুন</translation>
+    </message>
+    <message>
+        <source>Copy Link</source>
+        <comment>menu action on a message: copies the link pressed, or the first link of its words</comment>
+        <translation>লিংক কপি করুন</translation>
+    </message>
+    <message>
+        <source>Copy Photo</source>
+        <comment>menu action on a photo without words: copies the picture</comment>
+        <translation>ছবি কপি করুন</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages: sends them on to a chat you choose</comment>
+        <translation>ফরওয়ার্ড করুন</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages; asks first</comment>
+        <translation>মুছুন</translation>
+    </message>
+    <message>
+        <source>Delete for Me</source>
+        <comment>the choice that deletes a message on this device only</comment>
+        <translation>আমার জন্য মুছুন</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <comment>the choice that deletes a message of yours for the person or the group too</comment>
+        <translation>সবার জন্য মুছুন</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a message: starts choosing messages with it; a click chooses more, Esc ends</comment>
+        <translation>নির্বাচন করুন</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n message(s)?</source>
+        <comment>title of the confirmation before chosen messages are deleted</comment>
+        <translation>
+            <numerusform>%nটি মেসেজ মুছবেন?</numerusform>
+            <numerusform>%nটি মেসেজ মুছবেন?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Pinned Message</source>
+        <comment>the bar over a chat with the start of its pinned message; a click shows the message</comment>
+        <translation>পিন করা মেসেজ</translation>
+    </message>
+    <message>
+        <source>Pinned Message %1 of %2</source>
+        <comment>the bar over a chat with several pinned messages: %1 the number of the one it shows, 1 the earliest pinned, %2 how many the chat has; the bar of a chat with one says Pinned Message</comment>
+        <translation>পিন করা মেসেজ %1/%2</translation>
+    </message>
+    <message>
+        <source>Forward to</source>
+        <comment>title of the window that chooses the chat a forward goes to</comment>
+        <translation>কোথায় ফরওয়ার্ড করবেন</translation>
+    </message>
+    <message>
+        <source>Search chats</source>
+        <comment>the search field of the window that chooses the chat a forward goes to</comment>
+        <translation>চ্যাট খুঁজুন</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>the button of the window that chooses a chat: the forward goes to the chat chosen</comment>
+        <translation>পাঠান</translation>
+    </message>
+    <message>
+        <source>Forwarded from %1</source>
+        <comment>the first line of a forwarded message: %1 is who wrote it; as the phones write it</comment>
+        <translation>ফরওয়ার্ড করা হয়েছে: %1</translation>
+    </message>
+    <message>
+        <source>Forwarded</source>
+        <comment>the first line of a forwarded message whose header names nobody, before the dot and the group when it has one; as the phones write it</comment>
+        <translation>ফরওয়ার্ড করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Forwarded from you</source>
+        <comment>the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent</comment>
+        <translation>ফরওয়ার্ড করা হয়েছে: আপনি</translation>
+    </message>
+    <message>
+        <source>No chat by that name</source>
+        <comment>the window that chooses the chats a forward goes to, when its search finds none</comment>
+        <translation>এই নামে কোনো চ্যাট নেই</translation>
+    </message>
+    <message>
+        <source>Add a comment</source>
+        <comment>the field under the chats chosen for a forward: words that go before the messages forwarded</comment>
+        <translation>মন্তব্য যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Send (%1)</source>
+        <comment>the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>পাঠান (%1)</translation>
+    </message>
+    <message>
+        <source>Send to chats: %1</source>
+        <comment>what a screen reader says of the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>চ্যাটে পাঠান: %1</translation>
+    </message>
+    <message>
+        <source>You can choose up to 20 chats</source>
+        <comment>said when one more chat is chosen for a forward than it may go to; keep the number 20</comment>
+        <translation>সর্বোচ্চ 20টি চ্যাট বেছে নিতে পারবেন</translation>
+    </message>
+    <message>
+        <source>Forwarded to chats: %1</source>
+        <comment>the line of the toast after a forward to several chats: %1 is how many got it</comment>
+        <translation>চ্যাটে ফরওয়ার্ড করা হয়েছে: %1</translation>
+    </message>
+    <message>
+        <source>Not sent to %1: %2</source>
+        <comment>a line of the toast after a forward: %1 is the chat that did not get it, %2 why, in the words of that chat</comment>
+        <translation>%1: পাঠানো যায়নি, %2</translation>
+    </message>
+    <message>
+        <source>A deleted message was not forwarded</source>
+        <comment>a line of the toast after a forward: a message chosen was deleted before Send</comment>
+        <translation>মুছে ফেলা একটি মেসেজ ফরওয়ার্ড করা হয়নি</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <comment>why a group takes no forward: you may not write there</comment>
+        <translation>শুধু পড়া যায়</translation>
+    </message>
+    <message>
+        <source>Files that are not on this device yet can&apos;t be forwarded</source>
+        <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
+        <translation>যে ফাইল এখনো এই ডিভাইসে আসেনি, তা ফরওয়ার্ড করা যায় না</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
+        <translation>
+            <numerusform>%nটি নির্বাচিত</numerusform>
+            <numerusform>%nটি নির্বাচিত</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>a button of the bar of chosen messages: copies their words, one after another</comment>
+        <translation>কপি করুন</translation>
+    </message>
+    <message>
+        <source>today at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read today; %1 is the time</comment>
+        <translation>আজ %1-এ</translation>
+    </message>
+    <message>
+        <source>yesterday at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read yesterday; %1 is the time</comment>
+        <translation>গতকাল %1-এ</translation>
+    </message>
+    <message>
+        <source>%1 at %2</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read on a day before; %1 is the date, %2 the time</comment>
+        <translation>%1, %2-এ</translation>
+    </message>
+    <message>
+        <source>read</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read, when is not known</comment>
+        <translation>পড়া হয়েছে</translation>
+    </message>
+    <message>
+        <source>delivered at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person today; %1 is the time</comment>
+        <translation>%1-এ পৌঁছেছে</translation>
+    </message>
+    <message>
+        <source>delivered yesterday at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person yesterday; %1 is the time</comment>
+        <translation>গতকাল %1-এ পৌঁছেছে</translation>
+    </message>
+    <message>
+        <source>delivered %1 at %2</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person on a day before; %1 is the date, %2 the time</comment>
+        <translation>%1, %2-এ পৌঁছেছে</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person, when is not known</comment>
+        <translation>পৌঁছেছে</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>under the menu of a message of yours, after a clock: it has not reached the person yet</comment>
+        <translation>পাঠানো হচ্ছে</translation>
+    </message>
+    <message>
+        <source>New reaction</source>
+        <comment>notification and band: someone reacted to your message, when message text is not shown</comment>
+        <translation>নতুন প্রতিক্রিয়া</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to “%2”</source>
+        <comment>notification and band under who reacted to your message: %1 is the emoji, %2 the start of your message</comment>
+        <translation>“%2”-এ %1 প্রতিক্রিয়া দিয়েছেন</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your voice message</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>আপনার ভয়েস মেসেজে %1 প্রতিক্রিয়া দিয়েছেন</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your video</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>আপনার ভিডিওতে %1 প্রতিক্রিয়া দিয়েছেন</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your photo</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>আপনার ছবিতে %1 প্রতিক্রিয়া দিয়েছেন</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your file</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>আপনার ফাইলে %1 প্রতিক্রিয়া দিয়েছেন</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your message</source>
+        <comment>notification and band under who reacted: %1 is the emoji; the message has no words to show</comment>
+        <translation>আপনার মেসেজে %1 প্রতিক্রিয়া দিয়েছেন</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>notification and band: a video came, in place of the name of its file</comment>
+        <translation>ভিডিও</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>notification and band: a photo came, in place of the name of its file</comment>
+        <translation>ছবি</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <comment>a place a phone shared: the name under its map, over its coordinates; alone in the list of chats and in notifications</comment>
+        <translation>লোকেশন</translation>
+    </message>
+    <message>
+        <source>Location: %1</source>
+        <comment>a place a phone shared, in the quote of a reply, a search hit and the export: %1 is its coordinates, as 55.75580, 37.61730</comment>
+        <translation>লোকেশন: %1</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your location</source>
+        <comment>notification and band under who reacted: %1 is the emoji, on a place you shared</comment>
+        <translation>আপনার লোকেশনে %1 প্রতিক্রিয়া দিয়েছেন</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <comment>dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own</comment>
+        <translation>একত্র করুন</translation>
+    </message>
+    <message>
+        <source>Up to 20 photos and videos at once</source>
+        <comment>dialog before photos go: why the 21st photo or video makes no album</comment>
+        <translation>একবারে সর্বোচ্চ 20টি ছবি ও ভিডিও</translation>
+    </message>
+    <message>
+        <source>The caption is too long: shorten it</source>
+        <comment>dialog before photos go: under the caption past its limit; Send stays off</comment>
+        <translation>ক্যাপশন অনেক লম্বা: ছোট করুন</translation>
+    </message>
+    <message>
+        <source>Add a caption</source>
+        <comment>dialog before photos go: the empty field for the words of the album</comment>
+        <translation>ক্যাপশন যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Album: %1</source>
+        <comment>an album of photos and videos in the list of chats, a reply and a notification: %1 is what it holds, as &quot;5 photos&quot;</comment>
+        <translation>অ্যালবাম: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s)</source>
+        <comment>what an album holds: how many photos</comment>
+        <translation>
+            <numerusform>%nটি ছবি</numerusform>
+            <numerusform>%nটি ছবি</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n video(s)</source>
+        <comment>what an album holds: how many videos</comment>
+        <translation>
+            <numerusform>%nটি ভিডিও</numerusform>
+            <numerusform>%nটি ভিডিও</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what an album holds: %1 how many photos, %2 how many videos, as &quot;3 photos, 2 videos&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>dialog before photos go, over Send: %1 the album, as &quot;Album: 5 photos&quot;, %2 the size of all of it, as &quot;12.4 MB&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>the viewer of an album, over the photo: %1 which one shows, %2 how many the album has</comment>
+        <translation>%2-এর মধ্যে %1</translation>
+    </message>
+    <message>
+        <source>Download all</source>
+        <comment>menu of an album: accept every item still offered</comment>
+        <translation>সব ডাউনলোড করুন</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <comment>menu of an album of Khandaq Community: show every item that is on this computer already and waits for a click</comment>
+        <translation>সব দেখান</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>menu of an album of ours: stop every item that still goes or waits to go</comment>
+        <translation>পাঠানো বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Save all</source>
+        <comment>menu of an album: copy every item that is here into a folder</comment>
+        <translation>সব সেভ করুন</translation>
+    </message>
+    <message>
+        <source>Copy caption</source>
+        <comment>menu of an album: copy its words</comment>
+        <translation>ক্যাপশন কপি করুন</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dialog before photos go: the control on a photo or video that takes it out of what goes</comment>
+        <translation>সরান</translation>
+    </message>
+    <message>
+        <source>Drag to change the order</source>
+        <comment>dialog before photos go: what the handle of a photo or video says to a screen reader and as a tooltip</comment>
+        <translation>ক্রম বদলাতে টেনে আনুন</translation>
+    </message>
+    <message>
+        <source>Chosen: %1 of %2</source>
+        <comment>dialog before photos go, over them: %1 how many photos and videos are chosen, %2 the most an album takes</comment>
+        <translation>বেছে নেওয়া হয়েছে: %2টির মধ্যে %1টি</translation>
+    </message>
+    <message>
+        <source>Sending: %1 of %2, %3%</source>
+        <comment>over the bottom of an album of ours while it goes: %1 the items that went whole, %2 how many it has, %3 the share of its bytes that went, in percent</comment>
+        <translation>পাঠানো হচ্ছে: %2টির মধ্যে %1টি, %3%</translation>
+    </message>
+    <message>
+        <source>Received: %1 of %2</source>
+        <comment>over the bottom of an album that comes: %1 the items here whole, %2 how many it has</comment>
+        <translation>পাওয়া গেছে: %2টির মধ্যে %1টি</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <comment>over the bottom of an album of ours: how many of its items were not sent; a tap on one sends it again</comment>
+        <translation>পাঠানো যায়নি: %1টি</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the viewer of an album: copy the photo or video shown into a folder</comment>
+        <translation>সেভ করুন</translation>
+    </message>
+    <message>
+        <source>via a relay</source>
+        <comment>contact reach mark: online, connected through a TCP relay; short, it shares the line with the name</comment>
+        <translation>রিলের মাধ্যমে</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <comment>first launch: screen reader name of the progress; %1 is the step, %2 the number of steps</comment>
+        <translation>ধাপ %1/%2</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>start window: the button that goes back a page</comment>
+        <translation>ফিরে যান</translation>
+    </message>
+    <message>
+        <source>What should we call you</source>
+        <comment>first launch, step 1: title</comment>
+        <translation>আপনাকে কী নামে ডাকব</translation>
+    </message>
+    <message>
+        <source>Only the people you add will see this name.</source>
+        <comment>first launch, step 1: under the title</comment>
+        <translation>শুধু আপনি যাঁদের যোগ করবেন, তাঁরাই এই নাম দেখবেন।</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>first launch, step 1: placeholder of the name field</comment>
+        <translation>নাম</translation>
+    </message>
+    <message>
+        <source>Type a name first.</source>
+        <comment>first launch, step 1: why Next waits</comment>
+        <translation>আগে একটি নাম লিখুন।</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>start window: the main button that goes on to the next step</comment>
+        <translation>পরবর্তী</translation>
+    </message>
+    <message>
+        <source>Move a profile from another device</source>
+        <comment>start window: quiet button that moves a profile file in</comment>
+        <translation>অন্য ডিভাইস থেকে প্রোফাইল আনুন</translation>
+    </message>
+    <message>
+        <source>Add a photo (optional)</source>
+        <comment>first launch, step 1: what a click on the photo tile at the start of the name does; the photo can be skipped</comment>
+        <translation>ছবি যোগ করুন (ঐচ্ছিক)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t added</source>
+        <comment>first launch, step 1: title of the error when the chosen picture could not be read</comment>
+        <translation>ছবি যোগ করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <comment>start window: name of the profile file when the name typed leaves nothing a file may be called</comment>
+        <translation>প্রোফাইল</translation>
+    </message>
+    <message>
+        <source>Profile password</source>
+        <comment>first launch, step 2: title</comment>
+        <translation>প্রোফাইলের পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>A password cannot be recovered: there are no servers. Without a password, the profile on this device is not encrypted.</source>
+        <comment>first launch, step 2: under the title, said before the choice</comment>
+        <translation>পাসওয়ার্ড পুনরুদ্ধার করা যায় না: কোনো সার্ভার নেই। পাসওয়ার্ড ছাড়া এই ডিভাইসের প্রোফাইল এনক্রিপ্ট করা থাকে না।</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>পাসওয়ার্ড সেট করুন</translation>
+    </message>
+    <message>
+        <source>The profile and its history on this device are encrypted with the password, and the profile opens only with it.</source>
+        <comment>first launch, step 2: what Set a password means</comment>
+        <translation>এই ডিভাইসে প্রোফাইল ও এর ইতিহাস পাসওয়ার্ড দিয়ে এনক্রিপ্ট করা, আর প্রোফাইল শুধু পাসওয়ার্ড দিয়েই খোলে।</translation>
+    </message>
+    <message>
+        <source>Continue without a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>পাসওয়ার্ড ছাড়াই চালিয়ে যান</translation>
+    </message>
+    <message>
+        <source>The profile and its history are kept on this device unencrypted: anyone who can open its files can read them. It opens without a password.</source>
+        <comment>first launch, step 2: what Continue without a password means</comment>
+        <translation>প্রোফাইল ও এর ইতিহাস এই ডিভাইসে এনক্রিপশন ছাড়া রাখা হয়: এর ফাইল খুলতে পারলে যে কেউ সেগুলো পড়তে পারবেন। এটি পাসওয়ার্ড ছাড়াই খোলে।</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>start window: placeholder of a password field</comment>
+        <translation>পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>Password again</source>
+        <comment>first launch, step 2: placeholder of the field that repeats the password</comment>
+        <translation>আবার পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>At least 8 characters, with a letter and a digit.</source>
+        <comment>first launch, step 2: the rule of a new password, under its fields</comment>
+        <translation>অন্তত 8টি অক্ষর, তার মধ্যে একটি বর্ণ ও একটি সংখ্যা।</translation>
+    </message>
+    <message>
+        <source>Make up a password first.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>আগে একটি পাসওয়ার্ড ঠিক করুন।</translation>
+    </message>
+    <message>
+        <source>The password is shorter than 8 characters.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>পাসওয়ার্ডটি 8 অক্ষরের চেয়ে ছোট।</translation>
+    </message>
+    <message>
+        <source>The password needs a letter and a digit.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>পাসওয়ার্ডে একটি বর্ণ ও একটি সংখ্যা থাকতে হবে।</translation>
+    </message>
+    <message>
+        <source>Type the password again in the second field.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>দ্বিতীয় ঘরে আবার পাসওয়ার্ড লিখুন।</translation>
+    </message>
+    <message>
+        <source>The passwords do not match.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>পাসওয়ার্ড দুটি মেলেনি।</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <comment>password field: button that shows what is typed</comment>
+        <translation>পাসওয়ার্ড দেখান</translation>
+    </message>
+    <message>
+        <source>Hide password</source>
+        <comment>password field: button that hides what is typed again</comment>
+        <translation>পাসওয়ার্ড লুকান</translation>
+    </message>
+    <message>
+        <source>Log in automatically</source>
+        <comment>start window: switch</comment>
+        <translation>স্বয়ংক্রিয়ভাবে লগ ইন করুন</translation>
+    </message>
+    <message>
+        <source>The password is kept in this computer&apos;s system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.</source>
+        <comment>start window: what Log in automatically means for a profile with a password</comment>
+        <translation>পাসওয়ার্ড এই কম্পিউটারের সিস্টেম ক্রেডেনশিয়াল স্টোরে রাখা হয়, আর চালু হওয়ার সময় প্রোফাইল জিজ্ঞেস না করেই খোলে। শেয়ার করা কম্পিউটারে এটি চালু করবেন না।</translation>
+    </message>
+    <message>
+        <source>Create profile</source>
+        <comment>first launch, step 2: the main button</comment>
+        <translation>প্রোফাইল তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Creating the profile</source>
+        <comment>first launch, step 2: the main button while the profile is being made</comment>
+        <translation>প্রোফাইল তৈরি হচ্ছে</translation>
+    </message>
+    <message>
+        <source>The profile was not created. Try again.</source>
+        <comment>first launch, step 2: error under the choice</comment>
+        <translation>প্রোফাইল তৈরি হয়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>Your ID is ready</source>
+        <comment>first launch, step 3: title</comment>
+        <translation>আপনার ID তৈরি</translation>
+    </message>
+    <message>
+        <source>Send your ID to the people you want to write to, or show them the QR code.</source>
+        <comment>first launch, step 3: under the title</comment>
+        <translation>যাঁদের লিখতে চান, তাঁদের আপনার ID পাঠান, অথবা QR কোড দেখান।</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <comment>first launch, step 3: button that copies or saves the ID and its QR code</comment>
+        <translation>শেয়ার করুন</translation>
+    </message>
+    <message>
+        <source>Add the first person</source>
+        <comment>first launch, step 3: the main button, opens New contact</comment>
+        <translation>প্রথম কন্টাক্ট যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Log in</source>
+        <comment>sign-in: the main button</comment>
+        <translation>লগ ইন করুন</translation>
+    </message>
+    <message>
+        <source>Opening the profile</source>
+        <comment>sign-in: the main button while the profile opens</comment>
+        <translation>প্রোফাইল খোলা হচ্ছে</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <comment>sign-in: what a screen reader hears as the page comes; %1 the profile&apos;s name, %2 what the page says of it</comment>
+        <translation>%1। %2</translation>
+    </message>
+    <message>
+        <source>Enter the password first.</source>
+        <comment>sign-in: why Log in waits</comment>
+        <translation>আগে পাসওয়ার্ড দিন।</translation>
+    </message>
+    <message>
+        <source>This profile has no password: it opens without one, and its files on this device are not encrypted.</source>
+        <comment>sign-in: under the name of a profile without a password</comment>
+        <translation>এই প্রোফাইলের কোনো পাসওয়ার্ড নেই: এটি পাসওয়ার্ড ছাড়াই খোলে, আর এই ডিভাইসে এর ফাইল এনক্রিপ্ট করা নয়।</translation>
+    </message>
+    <message>
+        <source>No password</source>
+        <comment>sign-in: in the list of profiles, under a profile without a password</comment>
+        <translation>পাসওয়ার্ড নেই</translation>
+    </message>
+    <message>
+        <source>The profile opens at start without asking.</source>
+        <comment>sign-in: what Log in automatically means for a profile without a password</comment>
+        <translation>চালু হওয়ার সময় প্রোফাইল জিজ্ঞেস না করেই খোলে।</translation>
+    </message>
+    <message>
+        <source>Profiles on this device</source>
+        <comment>sign-in: title of the list of profiles</comment>
+        <translation>এই ডিভাইসের প্রোফাইল</translation>
+    </message>
+    <message>
+        <source>Right-click a profile to delete it.</source>
+        <comment>sign-in: under the list of profiles</comment>
+        <translation>কোনো প্রোফাইল মুছতে তাতে রাইট-ক্লিক করুন।</translation>
+    </message>
+    <message>
+        <source>Forgot the password?</source>
+        <comment>sign-in: quiet button under the password field</comment>
+        <translation>পাসওয়ার্ড ভুলে গেছেন?</translation>
+    </message>
+    <message>
+        <source>The password cannot be recovered</source>
+        <comment>sign-in: title of what Forgot the password says</comment>
+        <translation>পাসওয়ার্ড পুনরুদ্ধার করা যায় না</translation>
+    </message>
+    <message>
+        <source>There are no servers, and only you know the password. You can create a new profile with a new ID: this one stays on this device, in its file %1, and opens if you remember the password. Or delete this profile from this device.</source>
+        <comment>sign-in: what Forgot the password says; %1 is the name of the profile file</comment>
+        <translation>কোনো সার্ভার নেই, আর পাসওয়ার্ড শুধু আপনিই জানেন। নতুন ID দিয়ে নতুন প্রোফাইল তৈরি করতে পারেন: এই প্রোফাইলটি এই ডিভাইসে তার %1 ফাইলে থাকবে, পাসওয়ার্ড মনে পড়লে খুলবে। অথবা এই প্রোফাইলটি এই ডিভাইস থেকে মুছে ফেলুন।</translation>
+    </message>
+    <message>
+        <source>Create a new profile</source>
+        <comment>sign-in: quiet button; also a choice of Forgot the password</comment>
+        <translation>নতুন প্রোফাইল তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Delete this profile</source>
+        <comment>sign-in: a choice of Forgot the password</comment>
+        <translation>এই প্রোফাইলটি মুছুন</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
+        <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
+        <translation>%1: প্রোফাইল, এর কন্টাক্ট ও ইতিহাস পাসওয়ার্ড ছাড়াই এই কম্পিউটার থেকে মুছে যাবে। এটি আর ফেরানো যাবে না। মুছতে “মুছুন” 3 সেকেন্ড চেপে ধরে রাখুন।</translation>
+    </message>
+    <message>
+        <source>Wrong password. Check the keyboard language and Caps Lock.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>ভুল পাসওয়ার্ড। কিবোর্ডের ভাষা ও Caps Lock দেখে নিন।</translation>
+    </message>
+    <message>
+        <source>The profile file is damaged. If you have an exported copy, move the profile in from it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>প্রোফাইল ফাইলটি ক্ষতিগ্রস্ত। এক্সপোর্ট করা কপি থাকলে সেখান থেকে প্রোফাইলটি আনুন।</translation>
+    </message>
+    <message>
+        <source>No access to the profile file. Check that it is still in its folder and that you may read it, then try again.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>প্রোফাইল ফাইলে প্রবেশাধিকার নেই। এটি এখনো এর ফোল্ডারে আছে কি না এবং আপনি এটি পড়তে পারেন কি না দেখে আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>This profile is already open in Khandaq on this computer. Close it there, then log in here.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>এই প্রোফাইলটি এই কম্পিউটারে Khandaq-এ আগেই খোলা আছে। সেখানে বন্ধ করে তারপর এখানে লগ ইন করুন।</translation>
+    </message>
+    <message>
+        <source>The proxy in this profile&apos;s network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>এই প্রোফাইলের নেটওয়ার্ক সেটিংসের প্রক্সি কাজ করেনি, তাই প্রোফাইল খোলেনি। প্রক্সি চালু আছে কি না দেখুন, অথবা প্রক্সি ছাড়া লগ ইন করুন।</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy</source>
+        <comment>sign-in: button under the proxy error; also the verb of its question</comment>
+        <translation>প্রক্সি ছাড়া লগ ইন করুন</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy?</source>
+        <comment>sign-in: question before the proxy is turned off</comment>
+        <translation>প্রক্সি ছাড়া লগ ইন করবেন?</translation>
+    </message>
+    <message>
+        <source>The proxy is turned off in the network settings of this profile: contacts and relays will see this computer&apos;s address.</source>
+        <comment>sign-in: consequence of logging in without the proxy</comment>
+        <translation>এই প্রোফাইলের নেটওয়ার্ক সেটিংসে প্রক্সি বন্ধ করা হবে: কন্টাক্ট ও রিলেগুলো এই কম্পিউটারের ঠিকানা দেখতে পাবে।</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start this profile. Try again; if it fails again, write to support and attach the details.</source>
+        <comment>sign-in: error under the password field when the reason has only a code</comment>
+        <translation>Khandaq এই প্রোফাইল চালু করতে পারেনি। আবার চেষ্টা করুন; আবারও ব্যর্থ হলে সহায়তায় লিখুন এবং বিবরণ সংযুক্ত করুন।</translation>
+    </message>
+    <message>
+        <source>The profile did not open</source>
+        <comment>sign-in: title of the details of an error</comment>
+        <translation>প্রোফাইল খোলেনি</translation>
+    </message>
+    <message>
+        <source>Move a profile</source>
+        <comment>moving a profile in: title; also the title of the file dialog</comment>
+        <translation>প্রোফাইল আনুন</translation>
+    </message>
+    <message>
+        <source>Khandaq profile (*.tox)</source>
+        <comment>moving a profile in: the kind of file the file dialog shows</comment>
+        <translation>Khandaq প্রোফাইল (*.tox)</translation>
+    </message>
+    <message>
+        <source>The file &quot;%1&quot; is protected by a password. Enter the password the profile was saved with.</source>
+        <comment>moving a profile in: %1 is the name of the file</comment>
+        <translation>“%1” ফাইলটি পাসওয়ার্ড দিয়ে সুরক্ষিত। যে পাসওয়ার্ড দিয়ে প্রোফাইলটি সেভ করা হয়েছিল, সেটি দিন।</translation>
+    </message>
+    <message>
+        <source>Reading the file</source>
+        <comment>moving a profile in: the main button while the file is read</comment>
+        <translation>ফাইল পড়া হচ্ছে</translation>
+    </message>
+    <message>
+        <source>This password does not open the file. It takes the profile&apos;s password on the device the file came from.</source>
+        <comment>moving a profile in: error under the password field</comment>
+        <translation>এই পাসওয়ার্ডে ফাইলটি খোলে না। যে ডিভাইস থেকে ফাইলটি এসেছে, সেখানকার প্রোফাইলের পাসওয়ার্ড লাগবে।</translation>
+    </message>
+    <message>
+        <source>Is this your profile?</source>
+        <comment>moving a profile in: title of the page with the name and the ID</comment>
+        <translation>এটি কি আপনার প্রোফাইল?</translation>
+    </message>
+    <message>
+        <source>Check the name and the ID: the profile will be added to this device.</source>
+        <comment>moving a profile in: under the title</comment>
+        <translation>নাম ও ID মিলিয়ে দেখুন: প্রোফাইলটি এই ডিভাইসে যোগ হবে।</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>moving a profile in: the name of the profile in the file</comment>
+        <translation>নাম</translation>
+    </message>
+    <message>
+        <source>No name</source>
+        <comment>moving a profile in: the profile in the file has no name</comment>
+        <translation>নাম নেই</translation>
+    </message>
+    <message>
+        <source>Move the profile here</source>
+        <comment>moving a profile in: the main button</comment>
+        <translation>প্রোফাইলটি এখানে আনুন</translation>
+    </message>
+    <message>
+        <source>Moving the profile</source>
+        <comment>moving a profile in: the main button while the profile is copied and opened</comment>
+        <translation>প্রোফাইল আনা হচ্ছে</translation>
+    </message>
+    <message>
+        <source>Choose another file</source>
+        <comment>moving a profile in: button</comment>
+        <translation>অন্য ফাইল বেছে নিন</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq profile file. Choose a .tox file exported from a profile.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>এটি Khandaq-এর প্রোফাইল ফাইল নয়। কোনো প্রোফাইল থেকে এক্সপোর্ট করা .tox ফাইল বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>The file is damaged, and the profile in it cannot be read. Choose another copy of it.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>ফাইলটি ক্ষতিগ্রস্ত, এর ভেতরের প্রোফাইল পড়া যাচ্ছে না। এর অন্য একটি কপি বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>The file could not be read. Check that it is still there and that you may read it, then choose it again.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>ফাইলটি পড়া যায়নি। এটি এখনো আছে কি না এবং আপনি এটি পড়তে পারেন কি না দেখে আবার বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be copied into the folder of profiles. Try again.</source>
+        <comment>moving a profile in: why the profile was not moved</comment>
+        <translation>ফাইলটি প্রোফাইলের ফোল্ডারে কপি করা যায়নি। আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>The profile was not moved</source>
+        <comment>moving a profile in: title of the error</comment>
+        <translation>প্রোফাইল আনা যায়নি</translation>
+    </message>
+    <message>
+        <source>It didn&apos;t open by itself at start. Log in to it here.</source>
+        <comment>under the password field of sign-in: the profile set to open at start did not</comment>
+        <translation>চালু হওয়ার সময় এটি নিজে থেকে খোলেনি। এখানে লগ ইন করুন।</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <comment>The verb of the import question for a profile file opened with the app, as on the phones</comment>
+        <translation>আনুন</translation>
+    </message>
+    <message>
+        <source>Open menu for %1</source>
+        <comment>what a screen reader says for the name of a member in a line of a group nobody wrote, as &quot;Amina has joined the group&quot;: it opens the member&apos;s menu, as a click on it does; %1 is the name</comment>
+        <translation>%1-এর মেনু খুলুন</translation>
+    </message>
+    <message>
+        <source>Who can write</source>
+        <comment>group dossier section: who may write in the group</comment>
+        <translation>কারা লিখতে পারবেন</translation>
+    </message>
+    <message>
+        <source>All members</source>
+        <comment>who may write in a group</comment>
+        <translation>সব সদস্য</translation>
+    </message>
+    <message>
+        <source>Everyone except observers.</source>
+        <comment>who may write in a group: what All members means</comment>
+        <translation>পর্যবেক্ষক ছাড়া সবাই।</translation>
+    </message>
+    <message>
+        <source>Moderators and founder</source>
+        <comment>who may write in a group</comment>
+        <translation>মডারেটর ও প্রতিষ্ঠাতা</translation>
+    </message>
+    <message>
+        <source>Founder only</source>
+        <comment>who may write in a group</comment>
+        <translation>শুধু প্রতিষ্ঠাতা</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the name</source>
+        <comment>group dossier: the founder&apos;s switch</comment>
+        <translation>শুধু প্রতিষ্ঠাতা ও মডারেটররা নাম বদলান</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the topic</source>
+        <comment>dossier of Khandaq Community, which keeps its name: the founder&apos;s switch</comment>
+        <translation>শুধু প্রতিষ্ঠাতা ও মডারেটররা বিষয় বদলান</translation>
+    </message>
+    <message>
+        <source>Group password</source>
+        <comment>group dossier section, and the field of joining by key</comment>
+        <translation>গ্রুপের পাসওয়ার্ড</translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <comment>group dossier: the group has a password</comment>
+        <translation>সেট করা আছে</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>group dossier: the group has no password</comment>
+        <translation>নেই</translation>
+    </message>
+    <message>
+        <source>New members will need the password. Those already in the group stay in it.</source>
+        <comment>group dossier: under the password field</comment>
+        <translation>নতুন সদস্যদের পাসওয়ার্ড লাগবে। যাঁরা আগে থেকেই গ্রুপে আছেন, তাঁরা থেকে যাবেন।</translation>
+    </message>
+    <message>
+        <source>Password is too long.</source>
+        <comment>group password, under the field</comment>
+        <translation>পাসওয়ার্ড অনেক লম্বা।</translation>
+    </message>
+    <message>
+        <source>Member limit</source>
+        <comment>group dossier section: how many can be in the group</comment>
+        <translation>সদস্যসীমা</translation>
+    </message>
+    <message>
+        <source>The group is full: new members cannot join until the limit is raised.</source>
+        <comment>group dossier: under the member limit</comment>
+        <translation>গ্রুপ পূর্ণ: সীমা বাড়ানো না হলে নতুন সদস্যরা যোগ দিতে পারবেন না।</translation>
+    </message>
+    <message>
+        <source>The limit is a number from 1 to 65,535.</source>
+        <comment>group dossier: under the member limit when it is no such number</comment>
+        <translation>সীমা 1 থেকে 65,535-এর মধ্যে একটি সংখ্যা।</translation>
+    </message>
+    <message>
+        <source>The group&apos;s founder changes this.</source>
+        <comment>group dossier: under the settings a member sees</comment>
+        <translation>এটি গ্রুপের প্রতিষ্ঠাতা বদলান।</translation>
+    </message>
+    <message>
+        <source>This device is not in the group now, so its settings cannot change here.</source>
+        <comment>group dossier: why the founder&apos;s settings wait</comment>
+        <translation>এই ডিভাইস এখন গ্রুপে নেই, তাই এখান থেকে গ্রুপের সেটিংস বদলানো যাবে না।</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>toast after a change of the group password or the member limit</comment>
+        <translation>সেভ হয়েছে</translation>
+    </message>
+    <message>
+        <source>History for new members</source>
+        <comment>group dossier section of the founder: whether those who join get earlier messages</comment>
+        <translation>নতুন সদস্যদের জন্য ইতিহাস</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <comment>History for new members: the founder lets them get earlier messages</comment>
+        <translation>দেখা যায়</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <comment>History for new members: the founder keeps earlier messages from them</comment>
+        <translation>লুকানো</translation>
+    </message>
+    <message>
+        <source>New members get up to %1 messages of the last %2 days from a member who is online.</source>
+        <comment>History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers</comment>
+        <translation>নতুন সদস্যরা অনলাইনে থাকা কোনো সদস্যের কাছ থেকে গত %2 দিনের সর্বোচ্চ %1টি মেসেজ পান।</translation>
+    </message>
+    <message>
+        <source>New members get only the messages of about the last 2 hours.</source>
+        <comment>History for new members, under Hidden, in a group anyone with its key joins</comment>
+        <translation>নতুন সদস্যরা শুধু মোটামুটি গত 2 ঘণ্টার মেসেজ পান।</translation>
+    </message>
+    <message>
+        <source>New members get no earlier messages.</source>
+        <comment>History for new members, under Hidden, in a group by invitation only</comment>
+        <translation>নতুন সদস্যরা আগের কোনো মেসেজ পান না।</translation>
+    </message>
+    <message>
+        <source>Preview only: the picture was sent before you joined.</source>
+        <comment>a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer</comment>
+        <translation>শুধু প্রিভিউ: ছবিটি আপনার যোগ দেওয়ার আগে পাঠানো হয়েছিল।</translation>
+    </message>
+    <message>
+        <source>Invalid group password.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>গ্রুপের পাসওয়ার্ড ভুল।</translation>
+    </message>
+    <message>
+        <source>This group is full. The peer limit has been reached.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>এই গ্রুপ পূর্ণ। সদস্যসংখ্যার সীমা পূরণ হয়ে গেছে।</translation>
+    </message>
+    <message>
+        <source>Enter password</source>
+        <comment>button after a wrong group password: opens joining by key on its password field</comment>
+        <translation>পাসওয়ার্ড দিন</translation>
+    </message>
+    <message>
+        <source>If the founder set one</source>
+        <comment>join by key: placeholder of the password</comment>
+        <translation>প্রতিষ্ঠাতা সেট করে থাকলে</translation>
+    </message>
+    <message>
+        <source>Leave it empty if the group has none.</source>
+        <comment>join by key: under the password</comment>
+        <translation>গ্রুপের পাসওয়ার্ড না থাকলে খালি রাখুন।</translation>
+    </message>
+    <message>
+        <source>The members of this group did not take the password. With the right one you join it as a new member.</source>
+        <comment>join by key: the key is of a group in the list that refused our password</comment>
+        <translation>এই গ্রুপের সদস্যরা পাসওয়ার্ডটি গ্রহণ করেননি। সঠিক পাসওয়ার্ড দিলে আপনি নতুন সদস্য হিসেবে যোগ দেবেন।</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the group&apos;s settings</source>
+        <comment>title of the error when the group refused a change of its password, its member limit, who writes or who renames it</comment>
+        <translation>গ্রুপের সেটিংস বদলানো যায়নি</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <comment>group dossier section: the history of the group on this device</comment>
+        <translation>ইতিহাস</translation>
+    </message>
+    <message>
+        <source>Remove service messages: %1</source>
+        <comment>group dossier button; %1 is how many there are</comment>
+        <translation>সার্ভিস মেসেজ সরান: %1</translation>
+    </message>
+    <message>
+        <source>Remove the service messages of this group?</source>
+        <comment>question before they are removed</comment>
+        <translation>এই গ্রুপের সার্ভিস মেসেজ সরাবেন?</translation>
+    </message>
+    <message>
+        <source>Notes about joins, leaves and changes of the group are removed from this device.</source>
+        <comment>what removing the service messages of a group does</comment>
+        <translation>যোগ দেওয়া, ছেড়ে যাওয়া ও গ্রুপের পরিবর্তনের নোট এই ডিভাইস থেকে সরানো হবে।</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>the verb of the question before the service messages of a group are removed</comment>
+        <translation>সরান</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <comment>group dossier button, and the verb of its question</comment>
+        <translation>ইতিহাস মুছুন</translation>
+    </message>
+    <message>
+        <source>Clear the history of this group?</source>
+        <comment>question before the history of a group is cleared</comment>
+        <translation>এই গ্রুপের ইতিহাস মুছবেন?</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the members keep theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a group does</comment>
+        <translation>মেসেজ শুধু এই ডিভাইস থেকে মুছে যাবে; সদস্যদের কাছে তাঁদের মেসেজ থেকে যাবে। আপনার সেভ করা ফাইলগুলো ডিস্কেই থাকবে।</translation>
+    </message>
+    <message>
+        <source>Only on this device.</source>
+        <comment>group dossier: under Clear history</comment>
+        <translation>শুধু এই ডিভাইসে।</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t clear the history</source>
+        <comment>title of the error when the history of a group could not be cleared</comment>
+        <translation>ইতিহাস মোছা যায়নি</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <comment>New contact and joining a group by its key: button; opens the menu of where the code is</comment>
+        <translation>QR স্ক্যান করুন</translation>
+    </message>
+    <message>
+        <source>QR from a picture</source>
+        <comment>QR menu, and the title of the file dialog</comment>
+        <translation>ছবি থেকে QR</translation>
+    </message>
+    <message>
+        <source>QR from the clipboard</source>
+        <comment>QR menu</comment>
+        <translation>ক্লিপবোর্ড থেকে QR</translation>
+    </message>
+    <message>
+        <source>QR from the screen</source>
+        <comment>QR menu: a part of the screen is selected</comment>
+        <translation>স্ক্রিন থেকে QR</translation>
+    </message>
+    <message>
+        <source>Reading the picture</source>
+        <comment>under the field while a picture is searched for a QR code</comment>
+        <translation>ছবি পড়া হচ্ছে</translation>
+    </message>
+    <message>
+        <source>There is no ID in this QR code.</source>
+        <comment>the QR code of the picture is not of Khandaq</comment>
+        <translation>এই QR কোডে কোনো ID নেই।</translation>
+    </message>
+    <message>
+        <source>No QR code found in this image.</source>
+        <comment>the picture has no QR code</comment>
+        <translation>এই ছবিতে কোনো QR কোড পাওয়া যায়নি।</translation>
+    </message>
+    <message>
+        <source>There is no picture in the clipboard.</source>
+        <comment>QR from the clipboard</comment>
+        <translation>ক্লিপবোর্ডে কোনো ছবি নেই।</translation>
+    </message>
+    <message>
+        <source>The picture could not be read.</source>
+        <comment>QR from a picture</comment>
+        <translation>ছবিটি পড়া যায়নি।</translation>
+    </message>
+    <message>
+        <source>The picture is too large.</source>
+        <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
+        <translation>ছবিটি অনেক বড়।</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>the Edit menu of macOS: takes back the last change of the field that has the focus</comment>
+        <translation>পূর্বাবস্থায় ফেরান</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <comment>the Edit menu of macOS: makes the change taken back again</comment>
+        <translation>আবার করুন</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <comment>the Edit menu of macOS: moves the selected text to the clipboard</comment>
+        <translation>কাট করুন</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>the Edit menu of macOS: copies what is selected</comment>
+        <translation>কপি করুন</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
+        <translation>পেস্ট করুন</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
+        <translation>সব নির্বাচন করুন</translation>
+    </message>
+    <message>
+        <source>Chat windows</source>
+        <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
+        <translation>চ্যাট উইন্ডো</translation>
     </message>
 </context>
 <context>
     <name>AppManager</name>
     <message>
         <source>Tox URI to parse</source>
-        <translation type="unfinished"></translation>
+        <translation>প্রক্রিয়া করার জন্য Tox URI</translation>
     </message>
     <message>
         <source>Starts new instance and loads specified profile.</source>
-        <translation type="unfinished"></translation>
+        <translation>নতুন ইনস্ট্যান্স চালু করে নির্দিষ্ট প্রোফাইল লোড করে।</translation>
     </message>
     <message>
         <source>profile</source>
-        <translation type="unfinished"></translation>
+        <translation>প্রোফাইল</translation>
     </message>
     <message>
         <source>Starts new instance and opens the login screen.</source>
-        <translation type="unfinished"></translation>
+        <translation>নতুন ইনস্ট্যান্স চালু করে লগইন স্ক্রিন খোলে।</translation>
     </message>
     <message>
         <source>Sets IPv6 &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation type="unfinished"></translation>
+        <translation>IPv6 &lt;on&gt;/&lt;off&gt; সেট করে। ডিফল্ট ON।</translation>
     </message>
     <message>
         <source>on/off</source>
-        <translation type="unfinished"></translation>
+        <translation>on/off</translation>
     </message>
     <message>
         <source>Sets UDP &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation type="unfinished"></translation>
+        <translation>UDP &lt;on&gt;/&lt;off&gt; সেট করে। ডিফল্ট ON।</translation>
     </message>
     <message>
         <source>Sets LAN discovery &lt;on&gt;/&lt;off&gt;. UDP off overrides. Default is ON.</source>
-        <translation type="unfinished"></translation>
+        <translation>LAN-এ খোঁজা &lt;on&gt;/&lt;off&gt; সেট করে। UDP বন্ধ থাকলে এটি কার্যকর হয় না। ডিফল্ট ON।</translation>
     </message>
     <message>
         <source>Sets proxy settings. Default is NONE.</source>
-        <translation type="unfinished"></translation>
+        <translation>প্রক্সি সেটিংস সেট করে। ডিফল্ট NONE।</translation>
     </message>
     <message>
         <source>(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to load profile automatically.</source>
-        <translation type="unfinished"></translation>
+        <translation>(SOCKS5/HTTP/NONE):(ঠিকানা):(পোর্ট)</translation>
     </message>
 </context>
 <context>
     <name>ChatForm</name>
     <message>
         <source>Send a file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Khandaq wasn&apos;t able to open %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unable to open</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Bad idea</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to open temporary file</source>
-        <comment>Temporary file for screenshot</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Khandaq wasn&apos;t able to save the screenshot</source>
-        <translatorcomment>laut Duden ist Screenshot schon deutsch</translatorcomment>
-        <translation type="unfinished"></translation>
+        <translation>ফাইল পাঠান</translation>
     </message>
     <message>
         <source>Call duration: </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You&apos;re trying to send a sequential file, which is not going to work!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Filename contained illegal characters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Illegal characters have been changed to _ 
-so you can save the file on Windows.</source>
-        <translation type="unfinished"></translation>
+        <translation>কলের সময়কাল: </translation>
     </message>
 </context>
 <context>
-    <name>ChatFormHeader</name>
+    <name>ChatQuotePreview</name>
     <message>
-        <source>Can&apos;t start audio call</source>
-        <translation type="unfinished"></translation>
+        <source>Quote</source>
+        <translation>উদ্ধৃত করুন</translation>
     </message>
     <message>
-        <source>Start audio call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>End audio call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel audio call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Accept audio call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Can&apos;t start video call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Start video call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel video call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Accept video call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Sound can be disabled only during a call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unmute call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Mute call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Microphone can be muted only during a call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unmute microphone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ChatTextEdit</name>
-    <message>
-        <source>Type your message here...</source>
-        <translation type="unfinished"></translation>
+        <source>Cancel quote</source>
+        <translation>উদ্ধৃতি বাতিল করুন</translation>
     </message>
 </context>
 <context>
     <name>ChatWidget</name>
     <message>
-        <source>pending</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 is typing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>কপি করুন</translation>
     </message>
     <message>
         <source>Select all</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CircleWidget</name>
-    <message>
-        <source>Rename circle</source>
-        <comment>Menu for renaming a circle</comment>
-        <translation type="unfinished"></translation>
+        <translation>সব নির্বাচন করুন</translation>
     </message>
     <message>
-        <source>Remove circle</source>
-        <comment>Menu for removing a circle</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open all in new window</source>
-        <translation type="unfinished"></translation>
+        <source>in transit</source>
+        <extracomment>Copied text of several messages: in place of the time of one that has not gone yet</extracomment>
+        <translation>পথে</translation>
     </message>
 </context>
 <context>
     <name>Core</name>
     <message>
-        <source>/me offers friendship, &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>Error while sending a request</comment>
+        <translation>ID সঠিক নয়: এতে টাইপের ভুল আছে অথবা পুরোটা কপি হয়নি।</translation>
     </message>
     <message>
-        <source>Groupchat %1</source>
-        <translation type="unfinished"></translation>
+        <source>The message is too long for a request.</source>
+        <comment>Error while sending a request</comment>
+        <translation>অনুরোধের জন্য মেসেজটি অনেক লম্বা।</translation>
     </message>
     <message>
-        <source>Invalid Tox ID</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished"></translation>
+        <source>They are already in your contacts.</source>
+        <comment>Error while sending a request</comment>
+        <translation>তিনি আগে থেকেই আপনার কন্টাক্টে আছেন।</translation>
     </message>
     <message>
-        <source>You need to write a message with your request</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished"></translation>
+        <source>Group %1</source>
+        <extracomment>Name of a group that has none; %1 is the start of the group key</extracomment>
+        <translation>গ্রুপ %1</translation>
     </message>
     <message>
-        <source>Your message is too long!</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished"></translation>
+        <source>User</source>
+        <translation>ব্যবহারকারী</translation>
     </message>
     <message>
-        <source>Friend is already added</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ExtensionStatus</name>
-    <message>
-        <source>All extensions supported</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No extensions supported</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Not all extensions supported</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Multipart Messages: </source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FileTransferWidget</name>
-    <message>
-        <source>Form</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>10Mb</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation></translation>
-    </message>
-    <message>
-        <source>0kb/s</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation></translation>
-    </message>
-    <message>
-        <source>ETA:10:10</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation></translation>
-    </message>
-    <message>
-        <source>Filename</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Waiting to send...</source>
-        <comment>file transfer widget</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Accept to receive this file</source>
-        <comment>file transfer widget</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Location not writable</source>
-        <comment>Title of permissions popup</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You do not have permission to write that location. Choose another, or cancel the save dialog.</source>
-        <comment>text of permissions popup</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Resuming...</source>
-        <comment>file transfer widget</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel transfer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pause transfer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paused</source>
-        <comment>file transfer widget</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open file directory</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Resume transfer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Accept transfer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save a file</source>
-        <comment>Title of the file saving dialog</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remote paused</source>
-        <comment>file transfer widget</comment>
-        <translation type="unfinished"></translation>
+        <source>/me sent a request: &quot;%1&quot;</source>
+        <extracomment>Written into the history when you send a request; /me stands for your name</extracomment>
+        <translation>/me অনুরোধ পাঠিয়েছেন: “%1”</translation>
     </message>
 </context>
 <context>
     <name>FilesForm</name>
     <message>
         <source>Downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>ডাউনলোড</translation>
     </message>
     <message>
         <source>Uploads</source>
-        <translation type="unfinished"></translation>
+        <translation>আপলোড</translation>
     </message>
     <message>
         <source>Transferred files</source>
         <comment>&quot;Headline&quot; of the window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FriendListWidget</name>
-    <message>
-        <source>Today</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Last 7 days</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This month</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Never</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Older than 6 months</source>
-        <translation type="unfinished"></translation>
+        <translation>আদান-প্রদান করা ফাইল</translation>
     </message>
 </context>
 <context>
     <name>FriendWidget</name>
     <message>
+        <source>Auto accept files from this friend</source>
+        <comment>context menu entry</comment>
+        <translation>এই কন্টাক্টের ফাইল স্বয়ংক্রিয়ভাবে গ্রহণ করুন</translation>
+    </message>
+    <message>
         <source>Invite to group</source>
         <comment>Menu to invite a friend to a groupchat</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Move to circle...</source>
-        <comment>Menu to move a friend into a different circle</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>To new circle</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove from circle &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>গ্রুপে আমন্ত্রণ জানান</translation>
     </message>
     <message>
         <source>Open chat in new window</source>
-        <translation type="unfinished"></translation>
+        <translation>নতুন উইন্ডোতে চ্যাট খুলুন</translation>
     </message>
     <message>
         <source>Remove chat from this window</source>
-        <translation type="unfinished"></translation>
+        <translation>এই উইন্ডো থেকে চ্যাট সরান</translation>
     </message>
     <message>
         <source>To new group</source>
-        <translation type="unfinished"></translation>
+        <translation>নতুন গ্রুপে</translation>
     </message>
     <message>
         <source>Invite to group &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set alias...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto accept files from this friend</source>
-        <comment>context menu entry</comment>
-        <translation type="unfinished"></translation>
+        <translation>“%1” গ্রুপে আমন্ত্রণ জানান</translation>
     </message>
     <message>
         <source>Show details</source>
-        <translation type="unfinished"></translation>
+        <translation>বিস্তারিত দেখান</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>
         <comment>popup title</comment>
-        <translation type="unfinished"></translation>
+        <translation>স্বয়ংক্রিয় গ্রহণের ফোল্ডার বেছে নিন</translation>
     </message>
     <message>
         <source>New message</source>
-        <translation type="unfinished"></translation>
+        <translation>নতুন মেসেজ</translation>
     </message>
     <message>
         <source>Online</source>
-        <translation type="unfinished"></translation>
+        <translation>অনলাইন</translation>
     </message>
     <message>
         <source>Away</source>
-        <translation type="unfinished"></translation>
+        <translation>দূরে</translation>
     </message>
     <message>
         <source>Busy</source>
-        <translation type="unfinished"></translation>
+        <translation>ব্যস্ত</translation>
     </message>
     <message>
         <source>Offline</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation></translation>
-    </message>
-    <message>
-        <source>Move to circle &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove friend</source>
-        <comment>Menu to remove the friend from the friend list</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Blocked</source>
-        <translation type="unfinished"></translation>
+        <translation>অফলাইন</translation>
     </message>
     <message>
         <source>Negotiating</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>GeneralForm</name>
-    <message>
-        <source>General</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Choose an auto accept directory</source>
-        <comment>popup title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>GeneralSettings</name>
-    <message>
-        <source>General Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The translation may not load until Khandaq restarts.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Language:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show system tray icon</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Enable light tray icon.</source>
-        <comment>toolTip for light icon setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Light icon</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Khandaq will start minimized in tray.</source>
-        <comment>toolTip for Start in tray setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Start in tray</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Close to tray</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Minimize to tray</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Autostart</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set where files will be saved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Autoaccept files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set to 0 to disable</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your status is changed to Away after set period of inactivity.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto away after (0 to disable):</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show contacts&apos; status changes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Start Khandaq on operating system startup (current profile).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Spell checking</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Max autoaccept file size (0 to disable):</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source> MB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>After pressing minimize (_) Khandaq will minimize to tray,
-instead of system taskbar.</source>
-        <comment>toolTip for minimize to tray setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>After pressing close (X) Khandaq will close to tray,
-instead of closing entirely.</source>
-        <comment>toolTip for close to tray setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You can set this on a per-friend basis by right clicking individual friends.</source>
-        <comment>autoaccept cb tooltip</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a chat message when a user joins or leaves a group</source>
-        <translation type="unfinished"></translation>
+        <translation>সংযোগ স্থাপন করা হচ্ছে</translation>
     </message>
 </context>
 <context>
     <name>GenericChatForm</name>
     <message>
-        <source>Send message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Smileys</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Send file(s)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Send a screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>স্ক্রিনশট পাঠান</translation>
     </message>
     <message>
         <source>Save chat log</source>
-        <translation type="unfinished"></translation>
+        <translation>চ্যাট লগ সেভ করুন</translation>
     </message>
     <message>
         <source>Clear displayed messages</source>
-        <translation type="unfinished"></translation>
+        <translation>দেখানো মেসেজ সরান</translation>
     </message>
     <message>
         <source>Quote selected text</source>
-        <translation type="unfinished"></translation>
+        <translation>নির্বাচিত লেখা উদ্ধৃত করুন</translation>
     </message>
     <message>
         <source>Copy link address</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation type="unfinished"></translation>
+        <translation>লিংকের ঠিকানা কপি করুন</translation>
     </message>
     <message>
         <source>Search in text</source>
-        <translation type="unfinished"></translation>
+        <translation>লেখায় খুঁজুন</translation>
     </message>
     <message>
         <source>Go to current date</source>
-        <translation type="unfinished"></translation>
+        <translation>আজকের তারিখে যান</translation>
     </message>
     <message>
         <source>Load chat history...</source>
-        <translation type="unfinished"></translation>
+        <translation>চ্যাটের ইতিহাস লোড করুন</translation>
     </message>
     <message>
         <source>Export to file</source>
-        <translation type="unfinished"></translation>
+        <translation>ফাইলে এক্সপোর্ট করুন</translation>
     </message>
     <message>
-        <source>Are you sure that you want to clear all displayed messages?</source>
-        <translation type="unfinished"></translation>
+        <source>Send files</source>
+        <extracomment>The paper clip&apos;s menu: opens the system dialog, where one file or several are chosen</extracomment>
+        <translation>ফাইল পাঠান</translation>
     </message>
 </context>
 <context>
     <name>GroupChatForm</name>
-    <message numerus="yes">
-        <source>%n user(s) in chat</source>
-        <comment>Number of users in chat</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
     <message>
-        <source>mute</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>unmute</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteForm</name>
-    <message>
-        <source>Groups</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create new group</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteWidget</name>
-    <message>
-        <source>Invited by %1 on %2 at %3.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation type="unfinished"></translation>
+        <source>Send a file</source>
+        <translation>ফাইল পাঠান</translation>
     </message>
 </context>
 <context>
     <name>GroupWidget</name>
     <message>
-        <source>Set title...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Open chat in new window</source>
-        <translation type="unfinished"></translation>
+        <translation>নতুন উইন্ডোতে চ্যাট খুলুন</translation>
     </message>
     <message>
         <source>Remove chat from this window</source>
-        <translation type="unfinished"></translation>
+        <translation>এই উইন্ডো থেকে চ্যাট সরান</translation>
     </message>
     <message>
-        <source>Quit group</source>
-        <comment>Menu to quit a groupchat</comment>
-        <translation type="unfinished"></translation>
+        <source>Copy Group ID</source>
+        <translation>গ্রুপ ID কপি করুন</translation>
     </message>
     <message numerus="yes">
         <source>%n user(s) in chat</source>
         <comment>Number of users in chat</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>চ্যাটে %n জন ব্যবহারকারী</numerusform>
+            <numerusform>চ্যাটে %n জন ব্যবহারকারী</numerusform>
         </translation>
     </message>
     <message>
         <source>New Message</source>
-        <translation type="unfinished"></translation>
+        <translation>নতুন মেসেজ</translation>
     </message>
     <message>
         <source>Online</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>IdentitySettings</name>
-    <message>
-        <source>Public Information</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tox ID</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your Tox ID (click to copy)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rename profile.</source>
-        <comment>tooltip for renaming profile button</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Go back to the login screen</source>
-        <comment>tooltip for logout button</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <comment>import profile button</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove password</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Change password</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This QR code contains your Tox ID. You may share this with your friends as well.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <comment>rename profile button</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete profile.</source>
-        <comment>delete profile button tooltip</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Allows you to export your Tox profile to a file.
-Profile does not contain your history.</source>
-        <comment>tooltip for profile exporting button</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <comment>export profile button</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <comment>delete profile button</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove your password and encryption from your profile.</source>
-        <comment>Tooltip for the `Remove password` button.</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Name input</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Name visible to contacts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status message visible to contacts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your Tox ID</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save QR image as file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy QR image to clipboard</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rename profile.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete profile.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove password from profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Change profile password</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>My name:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>My status:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>My profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This ID allows other Tox users to add and contact you.
-Share it with your friends to begin chatting.</source>
-        <comment>Tox ID tooltip</comment>
-        <translation type="unfinished"></translation>
+        <translation>অনলাইন</translation>
     </message>
 </context>
 <context>
     <name>LoadHistoryDialog</name>
     <message>
         <source>Load history dialog</source>
-        <translation type="unfinished"></translation>
+        <translation>ইতিহাস লোড করার ডায়ালগ</translation>
     </message>
     <message>
         <source>Load history from:</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>LoginScreen</name>
-    <message>
-        <source>Username:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Password:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Confirm:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Password strength: %p%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create Profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>If the profile does not have a password, Khandaq can skip the login screen</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load automatically</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load Profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New Profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t create a new profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The username must not be empty.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The password must be at least 6 characters long.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>A profile with this name already exists.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Password protected profiles can&apos;t be automatically loaded.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is no selected profile.
-
-You may want to create one.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load this profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This profile is already in use.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wrong password.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Import</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Username input field</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Password input field, you can leave it empty (no password), or type at least 6 characters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Password confirmation field</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create a new profile button</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profile list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>List of profiles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Password input</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load automatically checkbox</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Import profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load selected profile button</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New profile creation page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Loading existing profile page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The passwords you&apos;ve entered are different.
-Please make sure to enter the same password twice.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>MainWindow</name>
-    <message>
-        <source>Your name</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your status</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>...</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation></translation>
-    </message>
-    <message>
-        <source>Add friends</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create a group chat</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>View completed file transfers</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Change your settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open profile page when clicked</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set your status message that will be shown to others</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set availability status</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Contact search</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Contact search input for known friends</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Sorting and visibility</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set friends sorting and visibility</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open Add friends page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Groupchat</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open groupchat management page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>File transfers history</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open File transfers history</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>এই তারিখ থেকে ইতিহাস লোড করুন:</translation>
     </message>
 </context>
 <context>
@@ -1763,51 +6968,123 @@ Please make sure to enter the same password twice.</source>
     <message>
         <source>Executable file</source>
         <comment>popup title</comment>
-        <translation type="unfinished"></translation>
+        <translation>এক্সিকিউটেবল ফাইল</translation>
     </message>
     <message>
         <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
         <comment>popup text</comment>
-        <translation type="unfinished"></translation>
+        <translation>আপনি Khandaq-কে একটি এক্সিকিউটেবল ফাইল খুলতে বলেছেন। এক্সিকিউটেবল ফাইল আপনার কম্পিউটারের ক্ষতি করতে পারে। আপনি কি নিশ্চিতভাবে এই ফাইলটি খুলতে চান?</translation>
+    </message>
+</context>
+<context>
+    <name>Names</name>
+    <message>
+        <source>Enter a name.</source>
+        <comment>under the name field: it is empty</comment>
+        <translation>একটি নাম দিন।</translation>
+    </message>
+    <message>
+        <source>The name is too long. Shorten it by %1 character(s).</source>
+        <comment>under the name field; %1 is how many characters must go</comment>
+        <translation>নামটি অনেক লম্বা। %1টি অক্ষর কমান।</translation>
+    </message>
+    <message>
+        <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
+        <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
+        <translation>নামে HTML ও কোড চলবে না। শুধু বর্ণ ও সংখ্যা ব্যবহার করুন।</translation>
+    </message>
+    <message>
+        <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
+        <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
+        <translation>নামে এই সংখ্যাচিহ্ন চলবে না: “%1”। সাধারণ বর্ণ ও সংখ্যা ব্যবহার করুন।</translation>
+    </message>
+    <message>
+        <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
+        <comment>under the name field; %1 is the punctuation mark</comment>
+        <translation>হাইফেন বা অ্যাপোস্ট্রফি শুধু দুটি বর্ণের মাঝে বসতে পারে; অন্য কোনো যতিচিহ্ন চলবে না: “%1”।</translation>
+    </message>
+    <message>
+        <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
+        <comment>under the name field; %1 is the symbol</comment>
+        <translation>নামে চিহ্ন চলবে না: “%1”। শুধু বর্ণ ও সংখ্যা ব্যবহার করুন।</translation>
+    </message>
+    <message>
+        <source>Emoji are not allowed in a name. Remove them.</source>
+        <comment>under the name field</comment>
+        <translation>নামে ইমোজি চলবে না। সেগুলো সরান।</translation>
+    </message>
+    <message>
+        <source>Separate words with a regular space only, not with tabs or line breaks.</source>
+        <comment>under the name field: a tab, a line break or another kind of space</comment>
+        <translation>শব্দগুলো শুধু সাধারণ স্পেস দিয়ে আলাদা করুন, ট্যাব বা লাইন ব্রেক দিয়ে নয়।</translation>
+    </message>
+    <message>
+        <source>Use a single space between words.</source>
+        <comment>under the name field</comment>
+        <translation>শব্দের মাঝে একটি করে স্পেস দিন।</translation>
+    </message>
+    <message>
+        <source>The name contains invisible characters. Delete them or type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>নামে অদৃশ্য অক্ষর আছে। সেগুলো মুছুন বা নামটি আবার লিখুন।</translation>
+    </message>
+    <message>
+        <source>The name contains an unsupported character. Type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>নামে এমন একটি অক্ষর আছে যা সমর্থিত নয়। নামটি আবার লিখুন।</translation>
+    </message>
+    <message>
+        <source>An accent or vowel mark must follow a letter.</source>
+        <comment>under the name field</comment>
+        <translation>উচ্চারণচিহ্ন বা কারচিহ্ন কোনো বর্ণের পরেই বসতে হবে।</translation>
+    </message>
+    <message>
+        <source>Too many marks on one letter: keep at most %1 different ones.</source>
+        <comment>under the name field; %1 is a number (4)</comment>
+        <translation>একটি বর্ণে অনেক বেশি চিহ্ন: সর্বোচ্চ %1টি আলাদা চিহ্ন রাখুন।</translation>
+    </message>
+    <message>
+        <source>Use regular letters and digits instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
+        <translation>সাজানো বর্ণ ও সংখ্যার বদলে সাধারণগুলো ব্যবহার করুন: “%1”।</translation>
+    </message>
+    <message>
+        <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
+        <comment>under the name field; %1 is the word</comment>
+        <translation>“%1” শব্দে একাধিক বর্ণমালা মিশেছে। প্রতিটি শব্দ একটি বর্ণমালায় লিখুন।</translation>
+    </message>
+    <message>
+        <source>A name needs at least one letter.</source>
+        <comment>under the name field: it has only digits</comment>
+        <translation>নামে অন্তত একটি বর্ণ থাকতে হবে।</translation>
+    </message>
+    <message>
+        <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
+        <comment>under the name field; %1 is the first digit that is not like the others</comment>
+        <translation>নামে বিভিন্ন লিপির সংখ্যা মিশেছে: “%1”। সব সংখ্যা একই লিপিতে লিখুন।</translation>
+    </message>
+    <message>
+        <source>A username cannot contain spaces.</source>
+        <comment>under a username field</comment>
+        <translation>ব্যবহারকারীর নামে স্পেস থাকতে পারবে না।</translation>
+    </message>
+    <message>
+        <source>Member #%1</source>
+        <comment>a group member whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>সদস্য #%1</translation>
+    </message>
+    <message>
+        <source>Contact #%1</source>
+        <comment>a contact whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>কন্টাক্ট #%1</translation>
     </message>
 </context>
 <context>
     <name>NetCamView</name>
     <message>
-        <source>Tox video</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Full Screen</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Toggle video preview</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Mute audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Exit full screen</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Hide messages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show messages</source>
-        <translation type="unfinished"></translation>
+        <source>Video call</source>
+        <extracomment>Title of the window of a video call</extracomment>
+        <translation>ভিডিও কল</translation>
     </message>
 </context>
 <context>
@@ -1815,710 +7092,215 @@ Please make sure to enter the same password twice.</source>
     <message>
         <source>View</source>
         <comment>OS X Menu bar</comment>
-        <translation type="unfinished"></translation>
+        <translation>ভিউ</translation>
     </message>
     <message>
         <source>Window</source>
         <comment>OS X Menu bar</comment>
-        <translation type="unfinished"></translation>
+        <translation>উইন্ডো</translation>
     </message>
     <message>
         <source>Minimize</source>
         <comment>OS X Menu bar</comment>
-        <translation type="unfinished"></translation>
+        <translation>মিনিমাইজ করুন</translation>
     </message>
     <message>
         <source>Bring All to Front</source>
         <comment>OS X Menu bar</comment>
-        <translation type="unfinished"></translation>
+        <translation>সব সামনে আনুন</translation>
     </message>
     <message>
         <source>Exit Fullscreen</source>
-        <translation type="unfinished"></translation>
+        <translation>পুরো স্ক্রিন থেকে বের হন</translation>
     </message>
     <message>
         <source>Enter Fullscreen</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>NotificationEdgeWidget</name>
-    <message numerus="yes">
-        <source>Unread message(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>NotificationGenerator</name>
-    <message>
-        <source>New message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New group message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Incoming file transfer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 - file transfer</source>
-        <extracomment>e.g. Bob - file transfer</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Group invite received</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 invites you to join a group.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Friend request received</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Friend request received from %1</source>
-        <translation type="unfinished"></translation>
+        <translation>পুরো স্ক্রিনে যান</translation>
     </message>
 </context>
 <context>
     <name>PasswordEdit</name>
     <message>
         <source>CAPS-LOCK ENABLED</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>PrivacyForm</name>
-    <message>
-        <source>Privacy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to permanently delete all chat history?</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>PrivacySettings</name>
-    <message>
-        <source>Your friends will be able to see when you are typing.</source>
-        <comment>tooltip for typing notifications setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Send typing notifications</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Keep chat history</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>NoSpam is part of your Tox ID.
-If you are being spammed with friend requests, you should change your NoSpam.
-People will be unable to add you with your old ID, but you will keep your current friends.</source>
-        <comment>toolTip for nospam</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>NoSpam</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>NoSpam is a part of your ID that can be changed at will.
-If you are getting spammed with friend requests, change the NoSpam.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Generate random NoSpam</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Chat history keeping is still in development.
-Save format changes are possible, which may result in data loss.</source>
-        <comment>toolTip for Keep History setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Privacy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>BlackList</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Filter group messages by group members&apos; public keys. Put public keys here, one per line.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>Profile</name>
-    <message>
-        <source>Failed to derive key from password, the profile won&apos;t use the new password.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Toxing on Khandaq</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ProfileForm</name>
-    <message>
-        <source>Choose a profile picture</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rename &quot;%1&quot;</source>
-        <comment>renaming a profile</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unable to open this file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Current profile: </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unable to read this image.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The supplied image is too large.
-Please use another image.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t rename the profile to &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Location not writable</source>
-        <comment>Title of permissions popup</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing to remove</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your profile does not have a password!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please enter a new password.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure you want to delete this profile?</source>
-        <comment>deletion confirmation text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <comment>save qr image</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save QrCode (*.png)</source>
-        <comment>save dialog filter</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Files could not be deleted!</source>
-        <comment>deletion failed title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Change password</source>
-        <comment>button text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set profile password</source>
-        <comment>button text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Current profile location: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change password</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Empty path is unavaliable</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to rename</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profile already exists</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>A profile named &quot;%1&quot; already exists.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Empty name</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Empty name is unavaliable</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Empty path</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tox save file (*.tox)</source>
-        <extracomment>save dialog filter</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The following files could not be deleted:</source>
-        <extracomment>deletion failed text part 1</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please manually remove them.</source>
-        <extracomment>deletion failed text part 2</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Images (%1)</source>
-        <comment>filetype filter</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You do not have permission to write to that location. Choose another, or cancel the save dialog.</source>
-        <comment>text of permissions popup</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to save file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The file you chose could not be saved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Empty path is unavaliable.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tox user names cannot exceed %1 characters.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete profile</source>
-        <comment>deletion confirmation title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove password</source>
-        <comment>deletion confirmation title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure you want to remove your password?</source>
-        <extracomment>deletion confirmation text</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This ID allows other Tox users to add and contact you.
-Share it with your friends to begin chatting.
-
-This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ProfileImporter</name>
-    <message>
-        <source>Import profile</source>
-        <comment>import dialog title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tox save file (*.tox)</source>
-        <comment>import dialog filter</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Ignoring non-Tox file</source>
-        <comment>popup title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Warning: You have chosen a file that is not a Tox save file; ignoring.</source>
-        <comment>popup text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profile already exists</source>
-        <comment>import confirm title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>A profile named &quot;%1&quot; already exists. Do you want to erase it?</source>
-        <comment>import confirm text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>File doesn&apos;t exist</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profile doesn&apos;t exist</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profile imported</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1.tox was successfully imported</source>
-        <translation type="unfinished"></translation>
+        <translation>Caps Lock চালু আছে</translation>
     </message>
 </context>
 <context>
     <name>QApplication</name>
     <message>
         <source>Ok</source>
-        <translation type="unfinished"></translation>
+        <translation>ঠিক আছে</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>বাতিল করুন</translation>
     </message>
     <message>
         <source>Yes</source>
-        <translation type="unfinished"></translation>
+        <translation>হ্যাঁ</translation>
     </message>
     <message>
         <source>No</source>
-        <translation type="unfinished"></translation>
+        <translation>না</translation>
     </message>
     <message>
         <source>LTR</source>
         <comment>Translate this string to the string &apos;RTL&apos; in right-to-left languages (for example Hebrew and Arabic) to get proper widget layout</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>QMessageBox</name>
-    <message>
-        <source>Couldn&apos;t add friend</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You can&apos;t add yourself as a friend!</source>
-        <comment>When trying to add your own Tox ID as friend</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 is not a valid Tox address.</source>
-        <translation type="unfinished"></translation>
+        <translation>LTR</translation>
     </message>
 </context>
 <context>
     <name>QObject</name>
     <message>
-        <source>Default</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Olive</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Incoming call...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 here! Tox me maybe?</source>
-        <comment>Default message in Tox URI friend requests. Write something appropriate!</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>None</source>
         <comment>No camera device set</comment>
-        <translation type="unfinished"></translation>
+        <translation>নেই</translation>
     </message>
     <message>
         <source>Desktop</source>
         <comment>Desktop as a camera input for screen sharing</comment>
-        <translation type="unfinished"></translation>
+        <translation>ডেস্কটপ</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>ত্রুটি</translation>
     </message>
     <message>
         <source>Khandaq couldn&apos;t open your chat logs, they will be disabled.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dark</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dark blue</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dark olive</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dark red</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dark violet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>online</source>
-        <comment>contact status</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>away</source>
-        <comment>contact status</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>busy</source>
-        <comment>contact status</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>offline</source>
-        <comment>contact status</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>blocked</source>
-        <comment>contact status</comment>
-        <translation type="unfinished"></translation>
+        <translation>Khandaq আপনার চ্যাট লগ খুলতে পারেনি, সেগুলো বন্ধ থাকবে।</translation>
     </message>
     <message>
         <source>Reformatting text...</source>
         <comment>Waiting for text to be reformatted</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 message(s) from %2 chats</source>
-        <extracomment>e.g. 3 messages from 2 chats</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 message(s) from %2</source>
-        <extracomment>e.g. 2 messages from Bob</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>negotitating</source>
-        <comment>contact status</comment>
-        <translation type="unfinished"></translation>
+        <translation>লেখা আবার সাজানো হচ্ছে</translation>
     </message>
     <message>
         <source>Failed to send file &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>“%1” ফাইল পাঠানো যায়নি</translation>
     </message>
     <message>
         <source>%1 has joined the group</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 গ্রুপে যোগ দিয়েছেন</translation>
     </message>
     <message>
         <source>%1 has left the group</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 গ্রুপ ছেড়ে গেছেন</translation>
     </message>
     <message>
         <source>%1 is now known as %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 এখন %2 নামে পরিচিত</translation>
     </message>
     <message>
-        <source>%1 has set the title to %2</source>
-        <translation type="unfinished"></translation>
+        <source>%1 renamed the group to %2</source>
+        <translation>%1 গ্রুপের নাম বদলে %2 রেখেছেন</translation>
     </message>
     <message>
         <source>Cleared</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Call with %1 ended unexpectedly. %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Call with %1 ended. %2</source>
-        <translation type="unfinished"></translation>
+        <translation>মুছে ফেলা হয়েছে</translation>
     </message>
     <message>
         <source>%1 is now %2</source>
         <comment>e.g. &quot;Dubslow is now online&quot;</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Calling %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 calling</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 এখন %2</translation>
     </message>
     <message>
         <source>Message failed to send</source>
-        <translation type="unfinished"></translation>
+        <translation>মেসেজ পাঠানো যায়নি</translation>
     </message>
     <message>
         <source>Initializing</source>
-        <translation type="unfinished"></translation>
+        <translation>শুরু হচ্ছে</translation>
     </message>
     <message>
         <source>Transmitting</source>
-        <translation type="unfinished"></translation>
+        <translation>পাঠানো হচ্ছে</translation>
     </message>
     <message>
         <source>Finished</source>
-        <translation type="unfinished"></translation>
+        <translation>সম্পন্ন</translation>
     </message>
     <message>
         <source>Broken</source>
-        <translation type="unfinished"></translation>
+        <translation>ব্যর্থ</translation>
     </message>
     <message>
         <source>Canceled</source>
-        <translation type="unfinished"></translation>
+        <translation>বাতিল হয়েছে</translation>
     </message>
     <message>
         <source>Paused</source>
-        <translation type="unfinished"></translation>
+        <translation>পজ করা আছে</translation>
     </message>
     <message>
         <source>Remote paused</source>
-        <translation type="unfinished"></translation>
+        <translation>অপরপক্ষ পজ করেছেন</translation>
     </message>
     <message>
         <source>File Name</source>
-        <translation type="unfinished"></translation>
+        <translation>ফাইলের নাম</translation>
     </message>
     <message>
         <source>Contact</source>
-        <translation type="unfinished"></translation>
+        <translation>কন্টাক্ট</translation>
     </message>
     <message>
         <source>Progress</source>
-        <translation type="unfinished"></translation>
+        <translation>অগ্রগতি</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>আকার</translation>
     </message>
     <message>
         <source>Speed</source>
-        <translation type="unfinished"></translation>
+        <translation>গতি</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation type="unfinished"></translation>
+        <translation>স্ট্যাটাস</translation>
     </message>
     <message>
         <source>Control</source>
-        <translation type="unfinished"></translation>
+        <translation>নিয়ন্ত্রণ</translation>
     </message>
     <message>
         <source>You have joined the group</source>
-        <translation type="unfinished"></translation>
+        <translation>আপনি গ্রুপে যোগ দিয়েছেন</translation>
     </message>
     <message>
         <source>You have left the group</source>
-        <translation type="unfinished"></translation>
+        <translation>আপনি গ্রুপ ছেড়ে গেছেন</translation>
     </message>
     <message>
         <source>Failed to load chat history</source>
-        <translation type="unfinished"></translation>
+        <translation>চ্যাটের ইতিহাস লোড করা যায়নি</translation>
     </message>
     <message>
         <source>Database version (%1) is newer than we currently support (%2). Please upgrade Khandaq.</source>
-        <translation type="unfinished"></translation>
+        <translation>ডেটাবেসের সংস্করণ (%1) বর্তমানে সমর্থিত সংস্করণের (%2) চেয়ে নতুন। Khandaq আপডেট করুন।</translation>
     </message>
 </context>
 <context>
     <name>RemoveChatDialog</name>
     <message>
         <source>Remove friend</source>
-        <translation type="unfinished"></translation>
+        <translation>কন্টাক্ট সরান</translation>
     </message>
     <message>
         <source>Remove all chat history with the friend if set</source>
-        <translation type="unfinished"></translation>
+        <translation>চালু থাকলে এই কন্টাক্টের সঙ্গে চ্যাটের সব ইতিহাস মুছে যাবে</translation>
     </message>
     <message>
         <source>Also remove chat history</source>
-        <translation type="unfinished"></translation>
+        <translation>চ্যাটের ইতিহাসও মুছুন</translation>
     </message>
     <message>
         <source>Are you sure you want to remove %1 from your contacts list?</source>
-        <translation type="unfinished"></translation>
+        <translation>আপনি কি নিশ্চিতভাবে %1-কে কন্টাক্ট তালিকা থেকে সরাতে চান?</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>সরান</translation>
     </message>
 </context>
 <context>
@@ -2526,366 +7308,140 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     <message>
         <source>Click and drag to select a region. Press %1 to hide/show Khandaq window, or %2 to cancel.</source>
         <comment>Help text shown when no region has been selected yet</comment>
-        <translation type="unfinished"></translation>
+        <translation>অংশ বেছে নিতে ক্লিক করে টেনে আনুন। Khandaq-এর উইন্ডো লুকাতে বা দেখাতে %1 চাপুন, বাতিল করতে %2 চাপুন।</translation>
     </message>
     <message>
         <source>Space</source>
         <comment>[Space] key on the keyboard</comment>
-        <translation type="unfinished"></translation>
+        <translation>স্পেস</translation>
     </message>
     <message>
         <source>Escape</source>
         <comment>[Escape] key on the keyboard</comment>
-        <translation type="unfinished"></translation>
+        <translation>Esc</translation>
     </message>
     <message>
         <source>Press %1 to send a screenshot of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
         <comment>Help text shown when a region has been selected</comment>
-        <translation type="unfinished"></translation>
+        <translation>নির্বাচিত অংশের স্ক্রিনশট পাঠাতে %1 চাপুন, Khandaq-এর উইন্ডো লুকাতে বা দেখাতে %2 চাপুন, বাতিল করতে %3 চাপুন।</translation>
     </message>
     <message>
         <source>Enter</source>
         <comment>[Enter] key on the keyboard</comment>
-        <translation type="unfinished"></translation>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Press %1 to read the QR code of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
+        <comment>Help text shown when a region with a QR code has been selected</comment>
+        <translation>নির্বাচিত অংশের QR কোড পড়তে %1 চাপুন, Khandaq-এর উইন্ডো লুকাতে বা দেখাতে %2 চাপুন, বাতিল করতে %3 চাপুন।</translation>
     </message>
 </context>
 <context>
     <name>SearchForm</name>
     <message>
         <source>The text could not be found.</source>
-        <translation type="unfinished"></translation>
+        <translation>লেখাটি পাওয়া যায়নি।</translation>
     </message>
     <message>
         <source>Start</source>
-        <translation type="unfinished"></translation>
+        <translation>শুরু</translation>
     </message>
 </context>
 <context>
     <name>SearchSettingsForm</name>
     <message>
-        <source>Form</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Start search:</source>
-        <translation type="unfinished"></translation>
+        <translation>খোঁজা শুরু:</translation>
     </message>
     <message>
         <source>from the end</source>
-        <translation type="unfinished"></translation>
+        <translation>শেষ থেকে</translation>
     </message>
     <message>
         <source>from the beginning</source>
-        <translation type="unfinished"></translation>
+        <translation>শুরু থেকে</translation>
     </message>
     <message>
         <source>after date</source>
-        <translation type="unfinished"></translation>
+        <translation>তারিখের পরে</translation>
     </message>
     <message>
         <source>before date</source>
-        <translation type="unfinished"></translation>
+        <translation>তারিখের আগে</translation>
     </message>
     <message>
         <source>00.00.0000</source>
-        <translation type="unfinished"></translation>
+        <translation>00.00.0000</translation>
     </message>
     <message>
         <source>Case sensitive</source>
-        <translation type="unfinished"></translation>
+        <translation>বড়-ছোট হাতের অক্ষর আলাদা ধরে</translation>
     </message>
     <message>
         <source>Whole words only</source>
-        <translation type="unfinished"></translation>
+        <translation>শুধু পুরো শব্দ</translation>
     </message>
     <message>
         <source>Use regular expressions</source>
-        <translation type="unfinished"></translation>
+        <translation>রেগুলার এক্সপ্রেশন ব্যবহার করুন</translation>
     </message>
     <message>
         <source>Select Date Dialog</source>
-        <translation type="unfinished"></translation>
+        <translation>তারিখ বাছাইয়ের ডায়ালগ</translation>
     </message>
     <message>
         <source>Select a date</source>
-        <translation type="unfinished"></translation>
+        <translation>একটি তারিখ বেছে নিন</translation>
     </message>
 </context>
 <context>
     <name>SetPasswordDialog</name>
     <message>
         <source>Set your password</source>
-        <translation type="unfinished"></translation>
+        <translation>আপনার পাসওয়ার্ড সেট করুন</translation>
     </message>
     <message>
         <source>Confirm:</source>
-        <translation type="unfinished"></translation>
+        <translation>নিশ্চিত করুন:</translation>
     </message>
     <message>
         <source>Password:</source>
-        <translation type="unfinished"></translation>
+        <translation>পাসওয়ার্ড:</translation>
     </message>
     <message>
         <source>Password strength: %p%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The password doesn&apos;t match.</source>
-        <translation type="unfinished"></translation>
+        <translation>পাসওয়ার্ডের শক্তি: %p%</translation>
     </message>
     <message>
         <source>Confirm password</source>
-        <translation type="unfinished"></translation>
+        <translation>পাসওয়ার্ড নিশ্চিত করুন</translation>
     </message>
     <message>
         <source>Confirm password input</source>
-        <translation type="unfinished"></translation>
+        <translation>পাসওয়ার্ড নিশ্চিত করার ঘর</translation>
     </message>
     <message>
         <source>Password input</source>
-        <translation type="unfinished"></translation>
+        <translation>পাসওয়ার্ড লেখার ঘর</translation>
     </message>
     <message>
         <source>Password input field, minimum 6 characters long</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The password is too short.</source>
-        <translation type="unfinished"></translation>
+        <translation>পাসওয়ার্ড লেখার ঘর, অন্তত 6টি অক্ষর</translation>
     </message>
 </context>
 <context>
     <name>Settings</name>
     <message>
-        <source>Circle #%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Failed to load personal settings</source>
-        <translation type="unfinished"></translation>
+        <translation>ব্যক্তিগত সেটিংস লোড করা যায়নি</translation>
     </message>
     <message>
         <source>Unable to upgrade settings from version %1 to version %2. Cannot start Khandaq.</source>
-        <translation type="unfinished"></translation>
+        <translation>সেটিংস সংস্করণ %1 থেকে সংস্করণ %2-এ আপগ্রেড করা যায়নি। Khandaq চালু করা যাচ্ছে না।</translation>
     </message>
     <message>
         <source>Failed to load global settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ToxURIDialog</name>
-    <message>
-        <source>Add a friend</source>
-        <comment>Title of the window to add a friend through Tox URI</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to add %1 as a friend?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>User ID:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Friend request message:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Send</source>
-        <comment>Send a friend request</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <comment>Don&apos;t send a friend request</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>UserInterfaceForm</name>
-    <message>
-        <source>None</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>User Interface</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>UserInterfaceSettings</name>
-    <message>
-        <source>Chat</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Base font:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>px</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Size: </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New text styling preference may not load until Khandaq restarts.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Text Style format:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select text styling preference.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Plaintext</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show formatting characters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Don&apos;t show formatting characters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open Khandaq&apos;s window when you receive a new message and no window is open yet.</source>
-        <comment>tooltip for Show window setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open window</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Contact list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Place groupchats at top of friend list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your contact list will be shown in compact mode.</source>
-        <comment>toolTip for compact layout setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Compact contact list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Multiple windows mode</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open each chat in an individual window</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Emoticons</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use emoticons</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Emoticon size:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source> px</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Theme</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Style:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Theme color:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Timestamp format:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Date format:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use identicons instead of empty avatars</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show a notification when you receive a new message and the window is not selected.</source>
-        <comment>tooltip for Notify setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Notify</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Group chats only notify when mentioned</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Play sound</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Play sound while Busy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Notify via desktop notifications</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Hide message sender and contents</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use colored nicknames in group chats</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only notify about new messages in group chats when mentioned.</source>
-        <comment>toolTip for Group chats only notify when mentioned</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>If checked, group chats will be placed at the top of the friends list, otherwise, they&apos;ll be placed below online friends.</source>
-        <comment>toolTip for groupchat positioning</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>If enabled, every contact without an avatar will have a generated icon based on their Tox ID instead of the default picture. Requires restart to apply.</source>
-        <comment>toolTip for show identicons</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Smiley pack:</source>
-        <extracomment>Text on smiley pack label</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>সাধারণ সেটিংস লোড করা যায়নি</translation>
     </message>
 </context>
 <context>
@@ -2893,177 +7449,69 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     <message>
         <source>Online</source>
         <comment>Button to set your status to &apos;Online&apos;</comment>
-        <translation type="unfinished"></translation>
+        <translation>অনলাইন</translation>
     </message>
     <message>
         <source>Away</source>
         <comment>Button to set your status to &apos;Away&apos;</comment>
-        <translation type="unfinished"></translation>
+        <translation>দূরে</translation>
     </message>
     <message>
         <source>Busy</source>
         <comment>Button to set your status to &apos;Busy&apos;</comment>
-        <translation type="unfinished"></translation>
+        <translation>ব্যস্ত</translation>
     </message>
     <message>
         <source>File</source>
-        <translation type="unfinished"></translation>
+        <translation>ফাইল</translation>
     </message>
     <message>
         <source>Edit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <comment>Tray action menu to logout user</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Filter...</source>
-        <translation type="unfinished"></translation>
+        <translation>সম্পাদনা করুন</translation>
     </message>
     <message>
         <source>Contacts</source>
-        <translation type="unfinished"></translation>
+        <translation>কন্টাক্ট</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your name</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create new group...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add new circle...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>By Name</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>By Activity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translatorcomment>Ausgelassen</translatorcomment>
-        <translation></translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Groups</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Search Contacts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Groupchat #%1</source>
-        <translation type="unfinished"></translation>
+        <translation>স্ট্যাটাস</translation>
     </message>
     <message>
         <source>Show</source>
         <comment>Tray action menu to show Khandaq window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add friend</source>
-        <comment>title of the window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <comment>title of the window</comment>
-        <translation type="unfinished"></translation>
+        <translation>দেখান</translation>
     </message>
     <message>
         <source>File transfers</source>
         <comment>title of the window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <comment>title of the window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>My profile</source>
-        <comment>title of the window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Toxcore failed to start, the application will terminate after you close this message.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Toxcore failed to start with your proxy settings. Khandaq cannot run; please modify your settings and restart.</source>
-        <comment>popup text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t send friend request</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new friend request(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new group invite(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
+        <translation>ফাইল আদান-প্রদান</translation>
     </message>
     <message>
         <source>Exit</source>
         <comment>Tray action menu to exit Tox</comment>
-        <translation type="unfinished"></translation>
+        <translation>বের হন</translation>
     </message>
     <message>
         <source>Change status</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Edit profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <translation type="unfinished"></translation>
+        <translation>স্ট্যাটাস বদলান</translation>
     </message>
     <message>
         <source>Add contact...</source>
-        <translation type="unfinished"></translation>
+        <translation>কন্টাক্ট যোগ করুন</translation>
     </message>
     <message>
         <source>Next conversation</source>
-        <translation type="unfinished"></translation>
+        <translation>পরের কথোপকথন</translation>
     </message>
     <message>
         <source>Previous conversation</source>
-        <translation type="unfinished"></translation>
+        <translation>আগের কথোপকথন</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <extracomment>Name of a group until its own name arrives; %1 is the start of the group key</extracomment>
+        <translation>গ্রুপ %1</translation>
     </message>
 </context>
 </TS>

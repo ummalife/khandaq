@@ -14,6 +14,7 @@
     <locale android:name="id" />
     <locale android:name="ms" />
     <locale android:name="hi" />
+    <locale android:name="bn" />
     <locale android:name="uz" />
     <locale android:name="kk" />
     <locale android:name="ky" />

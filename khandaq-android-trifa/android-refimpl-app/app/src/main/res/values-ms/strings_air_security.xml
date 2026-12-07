@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Buka profil tanpa PIN dahulu?</string>
     <string name="air_lock_level2_first_note">Profil dibuka hanya dengan PIN, jadi kunci aplikasi kekal hidup sehingga tetapan itu dimatikan. Selepas itu anda boleh mematikan kunci aplikasi.</string>
     <string name="air_lock_level2_off_verb">Matikan</string>
+    <string name="air_lock_format_row">PIN atau kata laluan</string>
+    <string name="air_lock_format_six">%1$s digit</string>
+    <string name="air_lock_format_four">%1$s digit</string>
+    <string name="air_lock_format_password">Kata laluan</string>
+    <string name="air_lock_set_note">Pilih PIN %1$s digit. Kemudian anda boleh menukarnya kepada %2$s digit atau kata laluan.</string>
 </resources>

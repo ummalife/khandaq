@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Алдымен профиль PIN-кодсыз ашылсын ба?</string>
     <string name="air_lock_level2_first_note">Профиль тек PIN-кодпен ашылады, сондықтан бұл өшірілгенше құлып қосулы қалады. Содан кейін құлыпты өшіре аласыз.</string>
     <string name="air_lock_level2_off_verb">Өшіру</string>
+    <string name="air_lock_format_row">PIN-код немесе құпиясөз</string>
+    <string name="air_lock_format_six">%1$s цифр</string>
+    <string name="air_lock_format_four">%1$s цифр</string>
+    <string name="air_lock_format_password">Құпиясөз</string>
+    <string name="air_lock_set_note">%1$s цифрлы PIN-код таңдаңыз. Кейін оны %2$s цифрлы немесе құпиясөз етуге болады.</string>
 </resources>

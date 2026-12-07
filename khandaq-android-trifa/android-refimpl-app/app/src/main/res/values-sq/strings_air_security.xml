@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Të hapet fillimisht profili pa PIN?</string>
     <string name="air_lock_level2_first_note">Profili hapet vetëm me PIN, prandaj kyçja mbetet aktive derisa kjo të çaktivizohet. Pastaj mund ta çaktivizoni kyçjen.</string>
     <string name="air_lock_level2_off_verb">Çaktivizo</string>
+    <string name="air_lock_format_row">PIN ose fjalëkalim</string>
+    <string name="air_lock_format_six">%1$s shifra</string>
+    <string name="air_lock_format_four">%1$s shifra</string>
+    <string name="air_lock_format_password">Fjalëkalimi</string>
+    <string name="air_lock_set_note">Zgjidhni një PIN me %1$s shifra. Më vonë mund ta bëni me %2$s shifra ose fjalëkalim.</string>
 </resources>

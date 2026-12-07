@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Marka hore profile-ka ma lagu furaa PIN-ka la\'aantiis?</string>
     <string name="air_lock_level2_first_note">Profile-ka waxaa lagu furaa PIN-ka oo keliya, sidaa darteed qufulku wuu shidnaanayaa ilaa tan la damiyo. Kadib waad dami kartaa qufulka.</string>
     <string name="air_lock_level2_off_verb">Dami</string>
+    <string name="air_lock_format_row">PIN ama eray sir ah</string>
+    <string name="air_lock_format_six">%1$s tiro</string>
+    <string name="air_lock_format_four">%1$s tiro</string>
+    <string name="air_lock_format_password">Erayga sirta ah</string>
+    <string name="air_lock_set_note">Dooro PIN %1$s tiro ah. Mar dambe waad ka dhigi kartaa %2$s tiro ama eray sir ah.</string>
 </resources>

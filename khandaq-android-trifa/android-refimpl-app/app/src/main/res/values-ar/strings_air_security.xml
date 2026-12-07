@@ -75,4 +75,9 @@
     <string name="air_lock_level2_first_question">فتح الملف الشخصي دون رمز PIN أولًا؟</string>
     <string name="air_lock_level2_first_note">يُفتح الملف الشخصي برمز PIN فقط، لذا يبقى القفل حتى يُوقَف ذلك. بعدها يمكنك إيقاف القفل.</string>
     <string name="air_lock_level2_off_verb">إيقاف</string>
+    <string name="air_lock_format_row">رمز PIN أو كلمة المرور</string>
+    <string name="air_lock_format_six">%1$s أرقام</string>
+    <string name="air_lock_format_four">%1$s أرقام</string>
+    <string name="air_lock_format_password">كلمة مرور</string>
+    <string name="air_lock_set_note">اختر رمز PIN من %1$s أرقام. يمكنك لاحقًا جعله %2$s أرقام أو كلمة مرور.</string>
 </resources>

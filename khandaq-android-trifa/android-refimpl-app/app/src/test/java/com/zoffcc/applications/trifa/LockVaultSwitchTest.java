@@ -102,7 +102,7 @@ public class LockVaultSwitchTest
         assertTrue(pin.contains("format = LockVault.FORMAT_FOUR;"));
         assertTrue(pin.contains(
                 "if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)\n"
-                + "                           || MODE_LEVEL.equals(mode)))"));
+                + "                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode)))"));
         assertTrue(pin.contains("chosen(typed, vault && weakNew(typed));"));
         assertTrue(pin.contains("final LockSession.Result result = lock.attempt(typed);"));
         assertTrue(pin.contains("AppLockHelper.savePin(this, first);"));

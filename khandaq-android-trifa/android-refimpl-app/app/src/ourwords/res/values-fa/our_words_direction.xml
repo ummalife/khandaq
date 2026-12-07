@@ -49,6 +49,7 @@
     <string name="air_rekey_running_note">‏Khandaq را باز نگه دارید. پروفایل بزرگ بیشتر طول می‌کشد.</string>
     <string name="air_lock_current_pin">‏PIN فعلی را وارد کنید</string>
     <string name="air_lock_new_pin">‏PIN جدید</string>
+    <string name="air_lock_format_row">‏PIN یا رمز عبور</string>
     <string name="air_pref_boot_message">‏Android 10 و نسخه‌های بعدی اجازه نمی‌دهند برنامه پس از راه‌اندازی مجدد گوشی خودش باز شود، پس روی این گوشی این گزینه تغییری ایجاد نمی‌کند. پس از راه‌اندازی مجدد، برای آنلاین شدن یک بار Khandaq را باز کنید.</string>
     <string name="air_pref_direct_only_summary">‏Khandaq فقط به‌صورت مستقیم وصل می‌شود و هرگز از رله استفاده نمی‌کند، پس به مخاطبانی که شبکه‌شان مسیر مستقیم را می‌بندد دسترسی نخواهید داشت. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
     <string name="air_pref_own_proxy_summary">‏Khandaq از طریق یک پروکسی SOCKS5 که خودتان اجرا می‌کنید وصل می‌شود، مثلاً پورت محلی v2rayNG، NekoBox یا Hiddify، و آن هم فقط از طریق رله‌ها. پروکسی نباید رمز عبور بخواهد. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>

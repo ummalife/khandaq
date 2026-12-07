@@ -343,6 +343,64 @@ final class LockSession
         return true;
     }
 
+    /**
+     * Why next may not become the PIN or password of the open main space in another format (7.2): "weak" for a PIN
+     * of the weak list, one that is not a PIN of that format, or a password the rule refuses; null when it may. The
+     * vault is made again in the new format (changeFormat), so no other slot can open with it.
+     */
+    static String formatRefusal(final String next, final int format)
+    {
+        if (format == LockVault.FORMAT_PASSWORD)
+        {
+            return LockVault.passwordProblem(next) != null ? "weak" : null;
+        }
+        if (format != LockVault.FORMAT_FOUR && format != LockVault.FORMAT_SIX)
+        {
+            return "weak";
+        }
+        final String pin = LockVault.normalizePin(next, format);
+        return pin == null || LockVault.weakReason(pin) != null ? "weak" : null;
+    }
+
+    /**
+     * KHANDAQ (task 18; docs/DESIGN-spaces.md 7.2, 13.3): another input format for the open main space. Every slot
+     * needs its PIN again in the new format, so the vault is made again: a new salt and the format in its header, the
+     * main slot sealed under next with the SK and the level it had, so key.bin (level 2) and lock/bio.bin still open
+     * with that SK; every other slot drawn anew, as a header that changed leaves no other slot that opens (a second
+     * space's would need its own PIN, 13.3). The binding's key is made again for its flag where due, as in changePin.
+     * False when the vault, the input, the key store or the file refuses; the vault in force is then left as it was.
+     */
+    boolean changeFormat(final LockVault.Slot main, final String next, final int format)
+    {
+        final byte[] vault = vault();
+        final LockVault.Header header = LockVault.readHeader(vault);
+        if (header == null || main.index != 0 || main.kind != LockVault.KIND_MAIN || formatRefusal(next, format) != null)
+        {
+            return false;
+        }
+        final byte[] input = LockVault.normalizeInput(next, format);
+        if (input == null)
+        {
+            return false;
+        }
+        final LockVault.Binder staged = binding.dueForFlag() ? binding.stageKey() : null;
+        final LockVault.Binder binder = staged != null ? staged : binding.binder();
+        final byte[] head = LockVault.headerBytes(new LockVault.Header(header.passes, header.memoryKib,
+                                                                       primitives.random(LockVault.SALT_SIZE),
+                                                                       binder.binding(), format));
+        final byte[] slot = sealMain(head, input, binder, main.sk, main.level);
+        Arrays.fill(input, (byte) 0);
+        if (slot == null || !write(LockVault.buildVault(primitives, head, new byte[][]{slot, null, null, null})))
+        {
+            return false;
+        }
+        if (staged != null)
+        {
+            binding.commitStaged();
+        }
+        return true;
+    }
+
     // ---- level 2 (task 18, A7; docs/DESIGN-spaces.md 5.1, 5.6) ----
 
     /**

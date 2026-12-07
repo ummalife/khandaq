@@ -37,6 +37,7 @@
  },
  "generated": true,
  "keys": {
+  "android:air_lock_format_four": "{1} cifre",
   "android:air_lock_title": "Zaključavanje aplikacije",
   "android:air_pref_section_system": "Sistem",
   "android:air_size_m_spoken": "Srednja",

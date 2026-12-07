@@ -24,6 +24,10 @@ import org.khandaq.messenger.R;
  * here from Password and PIN, where the profile password stays: App lock, Lock after with the list every client has
  * (immediately, 1, 5, 15, 30 minutes, 1 hour; 1 minute for a lock turned on for the first time), and Change the PIN
  * with the lock vault. The note under them says what the lock keeps out of the recent apps (ScreenshotGuard).
+ * <p>
+ * KHANDAQ (task 18; docs/DESIGN-spaces.md 7.2, 13.1, 13.3): PIN or password, the input format of the device's lock (6
+ * digits, 4 digits, a password), with the lock vault: another format asks for the current PIN, then a new one in it
+ * (PinActivity MODE_FORMAT), and the vault is made again with the same space key.
  */
 public class AirLockSettingsActivity extends AirScreenActivity
 {
@@ -31,6 +35,10 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private static final int REQ_CHANGE_PIN = 4802;
     private static final int REQ_BIOMETRIC = 4803;
     private static final int REQ_LEVEL = 4804;
+    private static final int REQ_FORMAT = 4805;
+
+    /** The input formats the lock offers, in their order (7.2): 6 digits for a new lock, 4 digits, a password. */
+    static final int[] FORMATS = {LockVault.FORMAT_SIX, LockVault.FORMAT_FOUR, LockVault.FORMAT_PASSWORD};
 
     /** The intervals of auto-lock, in seconds (13.1), with their labels (timeoutLabels). */
     static final int[] TIMEOUT_SECONDS = LockTries.AUTOLOCK_INTERVALS;
@@ -38,6 +46,8 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private SharedPreferences prefs;
     private SwitchCompat lockSwitch;
     private AirSettingRow timeoutRow;
+    /** PIN or password: the input format, while a lock of the vault is on (7.2). */
+    private AirSettingRow formatRow;
     /** Change the PIN (or the lock password): while a PIN lock is on (task 18, A3; docs/DESIGN-spaces.md 13.3). */
     private AirSettingRow changeRow;
     /** Unlock with biometrics (task 18, A5; DESIGN-spaces.md 9.1): with the vault, on a phone that can. */
@@ -48,6 +58,8 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private SwitchCompat levelSwitch;
     @Nullable
     private AlertDialog timeoutDialog;
+    @Nullable
+    private AlertDialog formatDialog;
     // guards programmatic setChecked() from re-entering the toggle listener
     private boolean suppressToggle = false;
 
@@ -109,6 +121,8 @@ public class AirLockSettingsActivity extends AirScreenActivity
         timeoutRow = new AirSettingRow(this, getString(R.string.pd_timeout_title), true);
         timeoutRow.setOnClickListener(v -> showTimeoutPicker());
         updateTimeoutValueLabel();
+        formatRow = new AirSettingRow(this, getString(R.string.air_lock_format_row), true);
+        formatRow.setOnClickListener(v -> showFormatPicker());
         changeRow = new AirSettingRow(this, getString(R.string.air_lock_change_pin), true);
         changeRow.setOnClickListener(v -> {
             final Intent change = new Intent(AirLockSettingsActivity.this, PinActivity.class);
@@ -117,7 +131,8 @@ public class AirLockSettingsActivity extends AirScreenActivity
         });
         AirScreenKit.addSection(column, getString(R.string.air_security_pin_section),
                                 getString(R.string.air_security_pin_note),
-                                AirScreenKit.plateOf(this, lockRow, timeoutRow, changeRow, biometricRow(), levelRow()));
+                                AirScreenKit.plateOf(this, lockRow, timeoutRow, formatRow, changeRow, biometricRow(),
+                                                     levelRow()));
         // What the lock keeps out of the recent apps, and below Android 13 out of screenshots too (9.7).
         final TextView recents = AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
                                                                    ? R.string.air_lock_recents_note_secure
@@ -134,6 +149,11 @@ public class AirLockSettingsActivity extends AirScreenActivity
         {
             timeoutDialog.dismiss();
             timeoutDialog = null;
+        }
+        if (formatDialog != null)
+        {
+            formatDialog.dismiss();
+            formatDialog = null;
         }
         super.onDestroy();
     }
@@ -165,6 +185,11 @@ public class AirLockSettingsActivity extends AirScreenActivity
         else if (requestCode == REQ_CHANGE_PIN && resultCode == RESULT_OK)
         {
             toast(R.string.air_lock_changed);
+        }
+        else if (requestCode == REQ_FORMAT && resultCode == RESULT_OK)
+        {
+            toast(R.string.air_lock_changed);
+            showTimeoutRow();
         }
     }
 
@@ -288,7 +313,87 @@ public class AirLockSettingsActivity extends AirScreenActivity
             changeRow.setVisibility(format >= 0 ? View.VISIBLE : View.GONE);
             changeRow.setTitleText(getString(format == LockVault.FORMAT_PASSWORD ? R.string.air_lock_change_password
                                                                               : R.string.air_lock_change_pin));
+            if (formatRow != null)
+            {
+                // The format moves with the vault: the PIN of the builds before has none to make again (14).
+                formatRow.setVisibility(formatShown(format) ? View.VISIBLE : View.GONE);
+                if (formatShown(format))
+                {
+                    formatRow.setValue(formatName(this, format));
+                }
+            }
         }
+    }
+
+    /** The format row is shown for a lock of the vault: format is the vault's, or -1 without one. */
+    static boolean formatShown(final int format)
+    {
+        return PinActivity.formatOffered(format);
+    }
+
+    /** "6 digits", "4 digits" or "Password", in the app's numerals. */
+    static String formatName(final android.content.Context context, final int format)
+    {
+        if (format == LockVault.FORMAT_PASSWORD)
+        {
+            return context.getString(R.string.air_lock_format_password);
+        }
+        final String digits = AppDigits.integerFormat(AirUi.locale(context)).format(format);
+        return context.getString(format == LockVault.FORMAT_FOUR ? R.string.air_lock_format_four
+                                                                 : R.string.air_lock_format_six, digits);
+    }
+
+    /**
+     * The formats as radio rows, the one in force checked; another one asks for the current PIN, then a new one in it
+     * (PinActivity MODE_FORMAT), and the row follows only what was written.
+     */
+    private void showFormatPicker()
+    {
+        if (isFinishing() || isDestroyed())
+        {
+            return;
+        }
+        final int current = AppLockHelper.lockSession(this).format();
+        if (!formatShown(current))
+        {
+            return;
+        }
+        final Resources res = getResources();
+        final LinearLayout choices = new LinearLayout(this);
+        choices.setOrientation(LinearLayout.VERTICAL);
+        choices.setPaddingRelative(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
+        final ScrollView scroll = new ScrollView(this);
+        scroll.addView(choices, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this)
+                .setTitle(R.string.air_lock_format_row)
+                .setView(scroll)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        for (final int each : FORMATS)
+        {
+            final LinearLayout choice = AirScreenKit.choiceRow(this, formatName(this, each), null, side);
+            AirScreenKit.applyChoice(choice, each == current);
+            choice.setOnClickListener(v -> {
+                dialog.dismiss();
+                if (each == current)
+                {
+                    return;
+                }
+                final Intent move = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+                move.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_FORMAT);
+                move.putExtra(PinActivity.EXTRA_FORMAT, each);
+                startActivityForResult(move, REQ_FORMAT);
+            });
+            choices.addView(choice, AirScreenKit.matchWidth());
+        }
+        if (formatDialog != null)
+        {
+            formatDialog.dismiss();
+        }
+        formatDialog = dialog;
+        AirUi.showDialog(this, dialog, false);
     }
 
     /** The labels of TIMEOUT_SECONDS, in its order. */

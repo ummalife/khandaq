@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">先にPINなしでプロファイルを開くようにしますか？</string>
     <string name="air_lock_level2_first_note">プロファイルはPINでのみ開くため、この設定をオフにするまでロックはオンのままです。その後、ロックをオフにできます。</string>
     <string name="air_lock_level2_off_verb">オフにする</string>
+    <string name="air_lock_format_row">PINまたはパスワード</string>
+    <string name="air_lock_format_six">%1$s桁</string>
+    <string name="air_lock_format_four">%1$s桁</string>
+    <string name="air_lock_format_password">パスワード</string>
+    <string name="air_lock_set_note">%1$s桁のPINを選んでください。あとで%2$s桁のPINやパスワードに変更できます。</string>
 </resources>

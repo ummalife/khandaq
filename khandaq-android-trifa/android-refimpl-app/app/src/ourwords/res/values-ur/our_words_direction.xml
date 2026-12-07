@@ -68,6 +68,7 @@
     <string name="air_lock_change_pin">‏PIN تبدیل کریں</string>
     <string name="air_lock_biometric_title">‏Khandaq ان لاک کریں</string>
     <string name="air_lock_biometric_use_pin">‏PIN استعمال کریں</string>
+    <string name="air_lock_format_row">‏PIN یا پاس ورڈ</string>
     <string name="air_pref_boot_message">‏Android 10 اور بعد کے ورژن فون ری اسٹارٹ ہونے کے بعد کسی ایپ کو خود کھلنے نہیں دیتے، اس لیے اس فون پر یہ سوئچ کچھ نہیں بدلتا۔ ری اسٹارٹ کے بعد آن لائن ہونے کے لیے Khandaq ایک بار کھولیں۔</string>
     <string name="air_cmd_paste_id">‏ID پیسٹ کریں</string>
     <string name="air_pref_accept_pictures_summary">‏12 MB تک کی تصاویر پوچھے بغیر ڈاؤن لوڈ ہوتی ہیں۔</string>

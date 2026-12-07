@@ -55,6 +55,7 @@
     <string name="air_lock_change_pin">‏PIN بدل کړئ</string>
     <string name="air_lock_biometric_title">‏Khandaq خلاص کړئ</string>
     <string name="air_lock_biometric_use_pin">‏PIN وکاروئ</string>
+    <string name="air_lock_format_row">‏PIN یا پاسورډ</string>
     <string name="air_pref_boot_message">‏Android 10 او وروسته نسخې اپلیکېشن ته اجازه نه ورکوي چې د تلیفون له بیا پیلېدو وروسته پخپله پرانیستل شي، نو په دې تلیفون کې دا سویچ هېڅ نه بدلوي. له بیا پیلېدو وروسته، د آنلاین کېدو لپاره یو ځل Khandaq پرانیزئ.</string>
     <string name="air_cmd_paste_id">‏ID پېسټ کړئ</string>
     <string name="air_pref_direct_only_summary">‏Khandaq یوازې مستقیم نښلي، هېڅکله د رېلې له لارې نه، نو هغو اړیکو ته نشي رسېدلی چې په داسې شبکو کې دي چې مستقیمې لارې بندوي. کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>

@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Avval profil PIN-kodsiz ochilsinmi?</string>
     <string name="air_lock_level2_first_note">Profil faqat PIN-kod bilan ochiladi, shuning uchun bu oʻchirilmaguncha qulf yoqilgan qoladi. Shundan soʻng qulfni oʻchirishingiz mumkin.</string>
     <string name="air_lock_level2_off_verb">Oʻchirish</string>
+    <string name="air_lock_format_row">PIN-kod yoki parol</string>
+    <string name="air_lock_format_six">%1$s ta raqam</string>
+    <string name="air_lock_format_four">%1$s ta raqam</string>
+    <string name="air_lock_format_password">Parol</string>
+    <string name="air_lock_set_note">%1$s ta raqamli PIN-kod tanlang. Keyinroq uni %2$s ta raqamli qilishingiz yoki parolga almashtirishingiz mumkin.</string>
 </resources>

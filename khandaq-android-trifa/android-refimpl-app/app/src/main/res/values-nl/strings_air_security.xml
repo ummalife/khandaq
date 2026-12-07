@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Profiel eerst zonder pincode openen?</string>
     <string name="air_lock_level2_first_note">Het profiel opent alleen met de pincode, dus de vergrendeling blijft aan tot dat is uitgezet. Daarna kun je de vergrendeling uitzetten.</string>
     <string name="air_lock_level2_off_verb">Uitzetten</string>
+    <string name="air_lock_format_row">Pincode of wachtwoord</string>
+    <string name="air_lock_format_six">%1$s cijfers</string>
+    <string name="air_lock_format_four">%1$s cijfers</string>
+    <string name="air_lock_format_password">Wachtwoord</string>
+    <string name="air_lock_set_note">Kies een pincode van %1$s cijfers. Later kun je er %2$s cijfers of een wachtwoord van maken.</string>
 </resources>

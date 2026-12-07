@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">መጀመሪያ መገለጫው ያለ PIN ይከፈት?</string>
     <string name="air_lock_level2_first_note">መገለጫው በPIN ብቻ ስለሚከፈት ይህ እስኪጠፋ ድረስ መቆለፊያው እንደበራ ይቆያል። ከዚያ መቆለፊያውን ማጥፋት ይችላሉ።</string>
     <string name="air_lock_level2_off_verb">አጥፋ</string>
+    <string name="air_lock_format_row">PIN ወይም የይለፍ ቃል</string>
+    <string name="air_lock_format_six">%1$s አሃዞች</string>
+    <string name="air_lock_format_four">%1$s አሃዞች</string>
+    <string name="air_lock_format_password">የይለፍ ቃል</string>
+    <string name="air_lock_set_note">ባለ %1$s አሃዝ PIN ይምረጡ። በኋላ ባለ %2$s አሃዝ ወይም የይለፍ ቃል ማድረግ ይችላሉ።</string>
 </resources>

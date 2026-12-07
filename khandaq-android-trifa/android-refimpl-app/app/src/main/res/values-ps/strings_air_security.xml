@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">لومړی پروفایل پرته له PIN خلاص شي؟</string>
     <string name="air_lock_level2_first_note">پروفایل یوازې په PIN خلاصېږي، نو تر هغه چې دا غیرفعال نشي، قلف فعال پاتې کېږي. وروسته قلف غیرفعالولی شئ.</string>
     <string name="air_lock_level2_off_verb">غیرفعالول</string>
+    <string name="air_lock_format_row">PIN یا پاسورډ</string>
+    <string name="air_lock_format_six">%1$s عددونه</string>
+    <string name="air_lock_format_four">%1$s عددونه</string>
+    <string name="air_lock_format_password">پاسورډ</string>
+    <string name="air_lock_set_note">د %1$s عددونو PIN وټاکئ. وروسته کولی شئ هغه %2$s عددونه یا پاسورډ کړئ.</string>
 </resources>

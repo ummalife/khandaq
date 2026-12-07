@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Спочатку відкривати профіль без PIN-коду?</string>
     <string name="air_lock_level2_first_note">Профіль відкривається лише за PIN-кодом, тому блокування залишається ввімкненим, доки це не вимкнено. Після цього блокування можна вимкнути.</string>
     <string name="air_lock_level2_off_verb">Вимкнути</string>
+    <string name="air_lock_format_row">PIN-код або пароль</string>
+    <string name="air_lock_format_six">%1$s-значний</string>
+    <string name="air_lock_format_four">%1$s-значний</string>
+    <string name="air_lock_format_password">Пароль</string>
+    <string name="air_lock_set_note">Виберіть %1$s-значний PIN-код. Пізніше його можна зробити %2$s-значним або замінити паролем.</string>
 </resources>

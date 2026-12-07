@@ -74,4 +74,9 @@
     <string name="air_lock_level2_first_question">Buka profil tanpa PIN terlebih dahulu?</string>
     <string name="air_lock_level2_first_note">Profil hanya dibuka dengan PIN, jadi kunci aplikasi tetap aktif sampai itu dinonaktifkan. Setelah itu Anda dapat menonaktifkan kunci aplikasi.</string>
     <string name="air_lock_level2_off_verb">Nonaktifkan</string>
+    <string name="air_lock_format_row">PIN atau kata sandi</string>
+    <string name="air_lock_format_six">%1$s digit</string>
+    <string name="air_lock_format_four">%1$s digit</string>
+    <string name="air_lock_format_password">Kata sandi</string>
+    <string name="air_lock_set_note">Pilih PIN %1$s digit. Nanti Anda bisa mengubahnya menjadi %2$s digit atau kata sandi.</string>
 </resources>

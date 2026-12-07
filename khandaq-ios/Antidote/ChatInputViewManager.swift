@@ -281,6 +281,12 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewTextDidChange(_ view: ChatInputView) {
+        // KHANDAQ (task 28): a field emptied by the person says at once that nothing is being typed, as a send does: it
+        // said "typing" again, and "not typing" went only with the inactivity timer, 4 s later.
+        guard !view.text.isEmpty else {
+            endUserInteraction()
+            return
+        }
         // KHANDAQ (ideas 1): Settings > Privacy > Show that I'm typing; never from the Saved chat. The
         // "not typing" of endUserInteraction still goes: toxcore sends it only after a "typing" left.
         // KHANDAQ (28.11.2026): an edit is not a new message on its way.
@@ -486,7 +492,9 @@ extension ChatInputViewManager {
         // KHANDAQ (03.12.2026): the submanagers are held weakly, and this runs from deinit too: a screen that outlives
         // its profile's manager (the profile closed or switched while the screen is still held) has nobody left to
         // tell. Unwrapping one that had gone crashed the app as the screen went.
-        if let submanagerChats = submanagerChats {
+        // KHANDAQ (task 28): never from the Saved chat (AirTypingGate): it has no friend, and objcTox takes friend number
+        // 0 for it, so its "not typing" went to the first contact of the profile.
+        if let submanagerChats = submanagerChats, !chat.isSavedMessages {
             try? submanagerChats.setIsTyping(false, in: chat)
         }
         if let submanagerObjects = submanagerObjects, let inputView = inputView {

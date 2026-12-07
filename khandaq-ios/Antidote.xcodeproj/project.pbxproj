@@ -168,6 +168,7 @@
 		KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */; };
 		KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */; };
 		KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */; };
+		KQV0DC005481E81C5BB00000 /* TypingIndicatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV0DC005481E81C5BR00000 /* TypingIndicatorTests.swift */; };
 		KQVF8EFCBDA37C5318B00000 /* VideoMessageMoreShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVF8EFCBDA37C5318R00000 /* VideoMessageMoreShotsTests.swift */; };
 		KQVB2279BBFFA4DA7DB00000 /* VideoMessageRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVB2279BBFFA4DA7DR00000 /* VideoMessageRecordingTests.swift */; };
 		KQVVIDEOMESSAGEPLAB00000 /* VideoMessagePlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGEPLAR00000 /* VideoMessagePlaybackTests.swift */; };
@@ -918,6 +919,7 @@
 		KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatchTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumVectorTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumTests.swift; sourceTree = "<group>"; };
+		KQV0DC005481E81C5BR00000 /* TypingIndicatorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TypingIndicatorTests.swift; sourceTree = "<group>"; };
 		KQVF8EFCBDA37C5318R00000 /* VideoMessageMoreShotsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageMoreShotsTests.swift; sourceTree = "<group>"; };
 		KQVB2279BBFFA4DA7DR00000 /* VideoMessageRecordingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageRecordingTests.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGEPLAR00000 /* VideoMessagePlaybackTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessagePlaybackTests.swift; sourceTree = "<group>"; };
@@ -1822,6 +1824,7 @@
 				KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */,
 				KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */,
 				KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */,
+				KQV0DC005481E81C5BR00000 /* TypingIndicatorTests.swift */,
 				KQVF8EFCBDA37C5318R00000 /* VideoMessageMoreShotsTests.swift */,
 				KQVB2279BBFFA4DA7DR00000 /* VideoMessageRecordingTests.swift */,
 				KQVVIDEOMESSAGEPLAR00000 /* VideoMessagePlaybackTests.swift */,
@@ -3244,6 +3247,7 @@
 				KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */,
 				KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */,
 				KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */,
+				KQV0DC005481E81C5BB00000 /* TypingIndicatorTests.swift in Sources */,
 				KQVF8EFCBDA37C5318B00000 /* VideoMessageMoreShotsTests.swift in Sources */,
 				KQVB2279BBFFA4DA7DB00000 /* VideoMessageRecordingTests.swift in Sources */,
 				KQVVIDEOMESSAGEPLAB00000 /* VideoMessagePlaybackTests.swift in Sources */,

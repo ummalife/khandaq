@@ -27,12 +27,17 @@
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/air/airwraplabel.h"
 #include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QDateTime>
+#include <QFont>
+#include <QImage>
+#include <QLabel>
 #include <QLocale>
 #include <QtTest/QtTest>
 
@@ -101,6 +106,61 @@ bool hasLatinLetter(const QString& text)
     return false;
 }
 
+/**
+ * Which end of a line of text, drawn large, holds its full stop: the end whose first run of ink is
+ * the narrowest and the lowest. A line laid out right to left ends at its left.
+ */
+bool fullStopAtTheLeft(const QImage& image)
+{
+    const QColor ground = image.pixelColor(0, 0);
+    const auto rowsOfInk = [&image, &ground](int x, int* top, int* bottom) {
+        bool inked = false;
+        for (int y = 0; y < image.height(); ++y) {
+            const QColor pixel = image.pixelColor(x, y);
+            if (std::abs(pixel.red() - ground.red()) + std::abs(pixel.green() - ground.green())
+                    + std::abs(pixel.blue() - ground.blue())
+                > 120) {
+                *top = inked ? std::min(*top, y) : y;
+                *bottom = y;
+                inked = true;
+            }
+        }
+        return inked;
+    };
+    // The height of the first run of ink from one end, up to the first column without ink.
+    const auto firstRun = [&image, &rowsOfInk](bool fromTheLeft) {
+        int top = image.height();
+        int bottom = -1;
+        bool started = false;
+        for (int step = 0; step < image.width(); ++step) {
+            const int x = fromTheLeft ? step : image.width() - 1 - step;
+            int columnTop = 0;
+            int columnBottom = 0;
+            if (rowsOfInk(x, &columnTop, &columnBottom)) {
+                top = std::min(top, columnTop);
+                bottom = std::max(bottom, columnBottom);
+                started = true;
+            } else if (started) {
+                break;
+            }
+        }
+        return bottom - top + 1;
+    };
+    return firstRun(true) < firstRun(false);
+}
+
+/** The words drawn by a label of 40 px type, right to left as the app is. */
+QImage drawnBy(QLabel& label, const QString& words)
+{
+    QFont large = label.font();
+    large.setPixelSize(40);
+    label.setFont(large);
+    label.setLayoutDirection(Qt::RightToLeft);
+    label.setText(words);
+    label.resize(640, 80);
+    return label.grab().toImage();
+}
+
 /** A group of `total` members with `online` of the others online, as the header gets it. */
 Air::GroupReach groupOf(int total, int online)
 {
@@ -130,6 +190,7 @@ private slots:
     void eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords();
     void aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot();
     void aValueStandsAloneInWordsWrittenRightToLeft();
+    void ourWordsThatStartInLatinReadRightToLeftInALabel();
 };
 
 void TestAirDigits::initTestCase()
@@ -391,6 +452,53 @@ void TestAirDigits::aValueStandsAloneInWordsWrittenRightToLeft()
     Translator::translate(QStringLiteral("en"));
     QCOMPARE(AirStrings::decibelText(-30), QStringLiteral("-30dB"));
     QCOMPARE(AirStrings::decibelText(0), QStringLiteral("0dB"));
+}
+
+/**
+ * KHANDAQ (task 25, batch 0, the Pashto reader): in Persian, Urdu and Pashto many of our texts
+ * start with a Latin word ("PIN ناسم دی."). A label takes the direction of its text from its first
+ * strong letter, so such a text laid out left to right, its full stop at the right and its Latin
+ * subject read last. Our words, in a language written right to left, start with a right-to-left mark then
+ * (AirStrings::inAppDirection, which text() applies); what people wrote keeps its own direction.
+ */
+void TestAirDigits::ourWordsThatStartInLatinReadRightToLeftInALabel()
+{
+    const QString words = QStringLiteral("PIN ناسم دی.");
+    const QChar mark(0x200F);
+    for (const char* const code : {"ar", "fa"}) {
+        Translator::translate(QLatin1String{code});
+        QVERIFY(QGuiApplication::layoutDirection() == Qt::RightToLeft);
+        const QString shown = AirStrings::inAppDirection(words);
+        QCOMPARE(shown, mark + words);
+        // As they were, a label lays them out left to right; shown, right to left, in a QLabel and
+        // in an AirWrapLabel alike.
+        QLabel plain;
+        QVERIFY2(!fullStopAtTheLeft(drawnBy(plain, words)), code);
+        QLabel label;
+        QVERIFY2(fullStopAtTheLeft(drawnBy(label, shown)), code);
+        AirWrapLabel wrapping;
+        QVERIFY2(fullStopAtTheLeft(drawnBy(wrapping, shown)), code);
+        // Words that start right to left, an argument or a name put in before the words: as they
+        // are.
+        for (const QString& same :
+             {QStringLiteral("ناسم PIN."), QStringLiteral("%1 ناسم دی."),
+              QStringLiteral("%L2 ناسم"),
+              Names::isolate(QStringLiteral("Amina")) + QStringLiteral(" ناسم دی."),
+              QStringLiteral("12:05")}) {
+            QCOMPARE(AirStrings::inAppDirection(same), same);
+        }
+        QCOMPARE(AirStrings::inAppDirection(QStringLiteral("%n PIN")),
+                 mark + QStringLiteral("%n PIN"));
+    }
+    // text() gives our words so: the one Arabic text that starts in Latin, the name of the type.
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::text(Text::SettingsFontPlex), mark + QStringLiteral("Plex"));
+    // What goes on the wire has no mark.
+    QCOMPARE(AirStrings::wireText(Text::SettingsFontPlex), QStringLiteral("Plex"));
+    // Written left to right, nothing changes.
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(AirStrings::inAppDirection(words), words);
+    QCOMPARE(AirStrings::text(Text::SettingsFontPlex), QStringLiteral("Plex"));
 }
 
 int main(int argc, char* argv[])

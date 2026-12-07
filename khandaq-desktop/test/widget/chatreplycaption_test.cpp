@@ -1334,7 +1334,10 @@ void TestChatReplyCaption::aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel(
         if (readEverywhere) {
             QCOMPARE(shown, carried);
         } else {
-            QVERIFY2(shown.startsWith(QStringLiteral("\u00AB")),
+            // The writer's own words, after the mark of direction a language written right to
+            // left puts before words that start in Latin (AirStrings::inAppDirection).
+            QVERIFY2(shown.startsWith(QStringLiteral("\u00AB"))
+                         || shown.startsWith(QStringLiteral("\u200F\u00AB")),
                      qPrintable(what + QStringLiteral(": ") + shown));
         }
         ++cases;

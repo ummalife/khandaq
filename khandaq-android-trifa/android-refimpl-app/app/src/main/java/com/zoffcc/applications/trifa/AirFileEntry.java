@@ -734,12 +734,17 @@ final class AirFileEntry
     }
 
     /**
-     * KHANDAQ (docs/NAMES.md §6.2): the other person of a conversation in a sentence of a file's entry: the first word
-     * of the name this device shows them by, isolated, so that a name of another script does not turn the sentence.
+     * KHANDAQ (docs/NAMES.md §5.2, §6.2): the other person of a conversation in a sentence of a file's entry: the first
+     * word of the name this device shows them by; a person without a name of their own by the label of their key,
+     * whole ("Contact #A1B2C3", not "Contact"), as a member of a group is named. Isolated, so that a name of another
+     * script does not turn the sentence.
      */
     static String personInSentence(final Message m)
     {
-        return NameRules.isolate(AirConversationModel.shortName(personName(m)));
+        final String name = personName(m);
+        final boolean keyLabel = !TextUtils.isEmpty(m.tox_friendpubkey)
+                                 && name.equals(HelperFriend.contact_fallback_label(m.tox_friendpubkey));
+        return NameRules.isolate(keyLabel ? name : AirConversationModel.shortName(name));
     }
 
     /**

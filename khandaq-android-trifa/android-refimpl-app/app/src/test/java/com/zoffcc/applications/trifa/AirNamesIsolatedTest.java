@@ -29,6 +29,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import androidx.test.core.app.ApplicationProvider;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -169,7 +170,8 @@ public class AirNamesIsolatedTest
 
     /**
      * The entry of a file of a person names them in its note ("Waits for %s to accept it", "%s did not send it again"),
-     * by the first word of the name the chat shows, isolated.
+     * by the first word of the name the chat shows, isolated; a person without a name of their own by the label of
+     * their key, whole ("Contact #7E8F90", not "Contact").
      */
     @Test
     public void a_file_of_a_person_names_them_isolated_in_its_note()
@@ -186,6 +188,13 @@ public class AirNamesIsolatedTest
                 AirTranscript.personName = c[1];
                 assertEquals(c[0], NameRules.isolate(c[1].split(" ")[0]), AirFileEntry.personInSentence(m));
             }
+            final String label = HelperFriend.contact_fallback_label(KEY);
+            assertEquals("Contact #7E8F90", label);
+            AirTranscript.personName = label;
+            assertEquals(NameRules.isolate(label), AirFileEntry.personInSentence(m));
+            // A name told apart from another of the same name by the end of the key is a name: its first word.
+            AirTranscript.personName = "Bilal #7E8F90";
+            assertEquals(NameRules.isolate("Bilal"), AirFileEntry.personInSentence(m));
         }
         finally
         {
@@ -193,9 +202,9 @@ public class AirNamesIsolatedTest
             AirTranscript.personName = name;
         }
         final String entry = source("AirFileEntry.java");
-        // Both notes name the person through it, and nothing else cuts the name for a sentence.
+        // Both notes name the person through it, and nothing cuts the name for a sentence around it.
         assertEquals(2, entry.split("personInSentence\\(m\\)", -1).length - 1);
-        assertEquals(1, entry.split("shortName\\(personName\\(m\\)\\)", -1).length - 1);
+        assertFalse(entry.contains("shortName(personName(m))"));
     }
 
     @Test

@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -110,6 +111,79 @@ typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
  * number of chunks does not match its size.
  */
 + (nullable OCTLargeFileBeginV2 *)parseBeginV2:(NSData *)data NS_SWIFT_NAME(parseBeginV2(_:));
+
+@end
+
+/** KHANDAQ (task 24, D1): the kind a BEGIN tail says. */
+typedef NS_ENUM(NSInteger, OCTBeginTailKind) {
+    OCTBeginTailKindPhoto = 1,
+    OCTBeginTailKindVideo = 2,
+};
+
+/**
+ * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what a group file of v1 in chunks says of itself in the tail
+ * of its BEGIN before its bytes come: its kind, the shape of the original, the length of a video and a small poster.
+ * Old clients read nothing after the 315 bytes of a BEGIN. The reference is
+ * tools/large-files/build_large_file_vectors.py (write_tail, read_tail, tail_for, poster_drawn); AntidoteTests runs its
+ * vectors.
+ */
+@interface OCTBeginTail : NSObject
+
+@property (assign, nonatomic, readonly) OCTBeginTailKind kind;
+/** The original as it is shown, upright; 0 by 0 when not known. */
+@property (assign, nonatomic, readonly) NSInteger width;
+@property (assign, nonatomic, readonly) NSInteger height;
+/** The length of a video; 0 when not known, and for a photo. */
+@property (assign, nonatomic, readonly) uint32_t durationMs;
+/** A JPEG that passed posterDrawn; nil when there is none, or it was dropped. */
+@property (copy, nonatomic, readonly, nullable) NSData *poster;
+
+/** The bytes of a BEGIN of v1 before its tail. */
++ (NSUInteger)beginV1Length;
++ (NSUInteger)posterMaxBytes;
++ (NSUInteger)posterMaxSide;
+
+/** The tail of a BEGIN of v1; nil when it cannot be written (a poster over the cap, a photo with a length, one side
+ * without the other). */
++ (nullable NSData *)writeKind:(OCTBeginTailKind)kind
+                         width:(NSInteger)width
+                        height:(NSInteger)height
+                    durationMs:(uint32_t)durationMs
+                        poster:(nullable NSData *)poster NS_SWIFT_NAME(write(kind:width:height:durationMs:poster:));
+
+/** What the tail of a group BEGIN says (read_tail), the name and the id not looked at; nil when nothing. */
++ (nullable OCTBeginTail *)readBegin:(NSData *)begin NS_SWIFT_NAME(read(begin:));
+
+/** The tail a receiver uses (tail_for): kept only when its kind is that of the file's name and, for a circle's id on
+ * an .mp4, when it says the circle's length and side; nil otherwise, the whole tail ignored. */
++ (nullable OCTBeginTail *)tailOfBegin:(NSData *)begin NS_SWIFT_NAME(tail(begin:));
+
+/** Width and height of the first SOF0, SOF1 or SOF2 of a JPEG; CGSizeZero without one. */
++ (CGSize)jpegSides:(NSData *)data NS_SWIFT_NAME(jpegSides(_:));
+
+/** The markers of a JPEG in order, as derive.jpeg_markers names them. */
++ (NSArray<NSString *> *)jpegMarkers:(NSData *)data NS_SWIFT_NAME(jpegMarkers(_:));
+
+/** Whether a poster may go to a decoder: only the markers of a photo of stage 3, ending with EOI, then a SOF of 1 to
+ * posterMaxSide a side. Checked before any decoder sees it. */
++ (BOOL)posterDrawn:(nullable NSData *)data NS_SWIFT_NAME(posterDrawn(_:));
+
+/** The poster of a picture: fitted to posterMaxSide, a JPEG with nothing but its pixels at the first quality within
+ * posterMaxBytes; nil when none is. */
++ (nullable NSData *)posterOfImage:(CGImageRef)image NS_SWIFT_NAME(poster(of:));
+
+/** The tail of a file of ours at path named name: a photo from the photo itself, a video from its first frame and its
+ * length; nil for a file. Reads the file: never on the main thread. */
++ (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name NS_SWIFT_NAME(tail(path:name:));
+
+/** The tails this run keeps, by file id in hex (theirs) and by path (ours, as their BEGINs carry them); the oldest go
+ * past 512 of each. */
++ (void)keepTheirs:(nullable OCTBeginTail *)tail
+            fileId:(nullable NSString *)fileId NS_SWIFT_NAME(keepTheirs(_:fileId:));
++ (nullable OCTBeginTail *)theirsForFileId:(nullable NSString *)fileId NS_SWIFT_NAME(theirs(fileId:));
++ (void)keepOurs:(NSData *)tail path:(NSString *)path NS_SWIFT_NAME(keepOurs(_:path:));
++ (nullable NSData *)oursForPath:(NSString *)path NS_SWIFT_NAME(ours(path:));
++ (void)forgetAll;
 
 @end
 

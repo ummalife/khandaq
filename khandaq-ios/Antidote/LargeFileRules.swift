@@ -2,8 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import Foundation
 import CoreGraphics
+import Foundation
+import ImageIO
+import UIKit
 
 /// KHANDAQ (task 14, docs/LARGE-FILES.md): the rules of files up to 2 GB that every client keeps the same, as Android
 /// (LargeFileRules) and the desktop (Air::LargeFiles) have them: what a size may do, the words of a time left, the
@@ -407,5 +409,35 @@ extension LargeFileRules {
             case .silence:
                 return String(localized: "air_file_stopped_silence_format", NameDisplay.isolate(sender))
         }
+    }
+}
+
+/// KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): a poster of theirs, as the box before its bytes draws it:
+/// decoded only once OCTBeginTail.posterDrawn let it through and its header says 160 px a side at most, then blurred as
+/// a wallpaper photo at its most (blur 24) and dimmed a fifth, so the white mark over it stands on any picture.
+enum BeginTailPictures {
+    static func blurred(poster: Data) -> UIImage? {
+        let most = Int(OCTBeginTail.posterMaxSide())
+        guard OCTBeginTail.posterDrawn(poster),
+              let source = CGImageSourceCreateWithData(poster as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              (1...most).contains(width), (1...most).contains(height),
+              let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let sRGB = CGColorSpace(name: CGColorSpace.sRGB) else {
+            return nil
+        }
+        let picture = ChatWallpaperPhotos.blurred(decoded, blur: 24) ?? decoded
+        let area = CGRect(x: 0, y: 0, width: picture.width, height: picture.height)
+        let bitmap = CGImageAlphaInfo.noneSkipLast.rawValue
+        guard let canvas = CGContext(data: nil, width: picture.width, height: picture.height, bitsPerComponent: 8,
+                                     bytesPerRow: 0, space: sRGB, bitmapInfo: bitmap) else {
+            return UIImage(cgImage: picture)
+        }
+        canvas.draw(picture, in: area)
+        canvas.setFillColor(KQColor.fixedBlack.withAlphaComponent(0.2).cgColor)
+        canvas.fill(area)
+        return canvas.makeImage().map { UIImage(cgImage: $0) }
     }
 }

@@ -5,6 +5,9 @@
 #import "OCTLargeFileRules.h"
 
 #import <CommonCrypto/CommonDigest.h>
+#import <AVFoundation/AVFoundation.h>
+#import <ImageIO/ImageIO.h>
+#import <MobileCoreServices/MobileCoreServices.h>
 
 const uint64_t kOCTLargeFileCapBytes = 2147483648ULL;
 const uint64_t kOCTLargeFileV1GroupCapBytes = 209715200ULL;
@@ -229,6 +232,470 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
     begin.fileSha256 = [data subdataWithRange:NSMakeRange(315, 32)];
     begin.noticeHash = [data subdataWithRange:NSMakeRange(347, kOCTLargeFileNoticeHashLength)];
     return begin;
+}
+
+@end
+
+
+#pragma mark - KHANDAQ (task 24, D1): the tail of a BEGIN of v1
+
+static const NSUInteger kOCTBeginV1Length = 315;
+static const NSUInteger kOCTTailHeader = 15;
+static const NSUInteger kOCTPosterMaxBytes = 12288;
+static const NSUInteger kOCTPosterMaxSide = 160;
+static const NSUInteger kOCTTailsKept = 512;
+static const uint8_t kOCTFileMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+
+@interface OCTBeginTail ()
+@property (assign, nonatomic, readwrite) OCTBeginTailKind kind;
+@property (assign, nonatomic, readwrite) NSInteger width;
+@property (assign, nonatomic, readwrite) NSInteger height;
+@property (assign, nonatomic, readwrite) uint32_t durationMs;
+@property (copy, nonatomic, readwrite, nullable) NSData *poster;
+@end
+
+@implementation OCTBeginTail
+
++ (NSUInteger)beginV1Length
+{
+    return kOCTBeginV1Length;
+}
+
++ (NSUInteger)posterMaxBytes
+{
+    return kOCTPosterMaxBytes;
+}
+
++ (NSUInteger)posterMaxSide
+{
+    return kOCTPosterMaxSide;
+}
+
+static uint16_t OCTTailU16(const uint8_t *p)
+{
+    return (uint16_t)((p[0] << 8) | p[1]);
+}
+
+static uint32_t OCTTailU32(const uint8_t *p)
+{
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | (uint32_t)p[3];
+}
+
+/// The kind of a file by the letters after the last dot of its name (docs/LARGE-FILES.md 11.1, vectors fileKind).
+static NSInteger OCTTailKindOfName(NSString *name)
+{
+    NSString *trimmed = [name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSRange dot = [trimmed rangeOfString:@"." options:NSBackwardsSearch];
+    if (dot.location == NSNotFound || dot.location == 0) {
+        return 0;
+    }
+    NSString *ext = [[trimmed substringFromIndex:dot.location + 1] lowercaseString];
+    if ([@[@"jpg", @"jpeg", @"png", @"gif", @"webp", @"heic", @"heif"] containsObject:ext]) {
+        return OCTBeginTailKindPhoto;
+    }
+    if ([@[@"mp4", @"mov", @"m4v", @"3gp", @"3gpp", @"webm", @"mkv", @"avi"] containsObject:ext]) {
+        return OCTBeginTailKindVideo;
+    }
+    return 0;
+}
+
++ (nullable NSData *)writeKind:(OCTBeginTailKind)kind
+                         width:(NSInteger)width
+                        height:(NSInteger)height
+                    durationMs:(uint32_t)durationMs
+                        poster:(nullable NSData *)poster
+{
+    if ((kind != OCTBeginTailKindPhoto && kind != OCTBeginTailKindVideo) || poster.length > kOCTPosterMaxBytes
+        || (kind == OCTBeginTailKindPhoto && durationMs != 0)) {
+        return nil;
+    }
+    if ((width == 0) != (height == 0) || width < 0 || height < 0 || width > 0xFFFF || height > 0xFFFF) {
+        return nil;
+    }
+    NSMutableData *out = [NSMutableData dataWithCapacity:kOCTTailHeader + poster.length];
+    const uint8_t head[] = {
+        0x4B, 0x51, 0x4D, 0x01, (uint8_t)kind,
+        (uint8_t)(width >> 8), (uint8_t)width, (uint8_t)(height >> 8), (uint8_t)height,
+        (uint8_t)(durationMs >> 24), (uint8_t)(durationMs >> 16), (uint8_t)(durationMs >> 8), (uint8_t)durationMs,
+        (uint8_t)(poster.length >> 8), (uint8_t)poster.length,
+    };
+    [out appendBytes:head length:sizeof(head)];
+    if (poster.length > 0) {
+        [out appendData:poster];
+    }
+    return out;
+}
+
++ (nullable OCTBeginTail *)readBegin:(NSData *)begin
+{
+    const uint8_t *p = begin.bytes;
+    if (begin.length <= kOCTBeginV1Length || memcmp(p, kOCTFileMagic, 6) != 0 || p[6] != 0x01 || p[7] != 0x12) {
+        return nil;
+    }
+    const uint8_t *t = p + kOCTBeginV1Length;
+    const NSUInteger size = begin.length - kOCTBeginV1Length;
+    if (size < kOCTTailHeader || t[0] != 0x4B || t[1] != 0x51 || t[2] != 0x4D || t[3] != 0x01) {
+        return nil;
+    }
+    if (t[4] != OCTBeginTailKindPhoto && t[4] != OCTBeginTailKindVideo) {
+        return nil;
+    }
+    const NSInteger width = OCTTailU16(t + 5);
+    const NSInteger height = OCTTailU16(t + 7);
+    const uint32_t durationMs = OCTTailU32(t + 9);
+    const NSUInteger posterLength = OCTTailU16(t + 13);
+    if ((width == 0) != (height == 0) || (t[4] == OCTBeginTailKindPhoto && durationMs != 0)) {
+        return nil;
+    }
+    if (posterLength > kOCTPosterMaxBytes || kOCTTailHeader + posterLength > size) {
+        return nil;
+    }
+    OCTBeginTail *tail = [OCTBeginTail new];
+    tail.kind = (OCTBeginTailKind)t[4];
+    tail.width = width;
+    tail.height = height;
+    tail.durationMs = durationMs;
+    NSData *poster = [begin subdataWithRange:NSMakeRange(kOCTBeginV1Length + kOCTTailHeader, posterLength)];
+    tail.poster = (posterLength > 0 && [self posterDrawn:poster]) ? poster : nil;
+    return tail;
+}
+
++ (nullable OCTBeginTail *)tailOfBegin:(NSData *)begin
+{
+    OCTBeginTail *tail = [self readBegin:begin];
+    if (tail == nil) {
+        return nil;
+    }
+    const uint8_t *p = begin.bytes;
+    NSUInteger end = 44;
+    while (end < 44 + 255 && p[end] != 0) {
+        end++;
+    }
+    NSString *name = [[NSString alloc] initWithBytes:p + 44 length:end - 44 encoding:NSUTF8StringEncoding] ?: @"";
+    if (OCTTailKindOfName(name) != tail.kind) {
+        return nil;
+    }
+    const uint8_t *fileId = p + 8;
+    if ([[name lowercaseString] hasSuffix:@".mp4"] && fileId[0] == 0x4B && fileId[1] == 0x51 && fileId[2] == 0x56
+        && fileId[3] == 0x01) {
+        const uint32_t lengthMs = OCTTailU32(fileId + 4);
+        const NSInteger side = OCTTailU16(fileId + 8);
+        const BOOL circle = lengthMs >= 1000 && lengthMs <= 60000 && side >= 1 && side <= 2160;
+        if (circle && (tail.durationMs != lengthMs || tail.width != side || tail.height != side)) {
+            return nil;
+        }
+    }
+    return tail;
+}
+
++ (CGSize)jpegSides:(NSData *)data
+{
+    const uint8_t *p = data.bytes;
+    NSUInteger i = 2;
+    while (i + 9 <= data.length) {
+        if (p[i] != 0xFF) {
+            return CGSizeZero;
+        }
+        const uint8_t marker = p[i + 1];
+        const NSUInteger length = OCTTailU16(p + i + 2);
+        if (marker == 0xC0 || marker == 0xC1 || marker == 0xC2) {
+            return CGSizeMake(OCTTailU16(p + i + 7), OCTTailU16(p + i + 5));
+        }
+        if (marker == 0xDA) {
+            return CGSizeZero;
+        }
+        i += 2 + length;
+    }
+    return CGSizeZero;
+}
+
++ (NSArray<NSString *> *)jpegMarkers:(NSData *)data
+{
+    const uint8_t *d = data.bytes;
+    const NSUInteger n = data.length;
+    if (n < 2 || d[0] != 0xFF || d[1] != 0xD8) {
+        return @[@"NOT-JPEG"];
+    }
+    NSDictionary<NSNumber *, NSString *> *names = @{@0xD8: @"SOI", @0xD9: @"EOI", @0xDA: @"SOS", @0xDB: @"DQT",
+                                                   @0xC4: @"DHT", @0xDD: @"DRI", @0xFE: @"COM", @0xC0: @"SOF0",
+                                                   @0xC1: @"SOF1", @0xC2: @"SOF2"};
+    NSMutableArray<NSString *> *out = [NSMutableArray new];
+    NSUInteger i = 0;
+    while (i + 1 < n) {
+        if (d[i] != 0xFF) {
+            i++;
+            continue;
+        }
+        const uint8_t marker = d[i + 1];
+        if (marker == 0x00 || marker == 0xFF || (marker >= 0xD0 && marker <= 0xD7)) {
+            i += (marker == 0xFF) ? 1 : 2;
+            continue;
+        }
+        NSString *name = names[@(marker)];
+        if (name == nil) {
+            name = (marker >= 0xE0 && marker <= 0xEF) ? [NSString stringWithFormat:@"APP%d", marker - 0xE0]
+                                                       : [NSString stringWithFormat:@"0x%02X", marker];
+        }
+        [out addObject:name];
+        if (marker == 0xD8 || marker == 0xD9) {
+            i += 2;
+            if (marker == 0xD9) {
+                break;
+            }
+            continue;
+        }
+        if (i + 4 > n) {
+            break;
+        }
+        const NSUInteger length = OCTTailU16(d + i + 2);
+        if (marker == 0xDA) {
+            i += 2 + length;
+            while (i + 1 < n && !(d[i] == 0xFF && d[i + 1] != 0x00 && !(d[i + 1] >= 0xD0 && d[i + 1] <= 0xD7))) {
+                i++;
+            }
+            continue;
+        }
+        if (marker == 0xE0 && (i + 9 > n || memcmp(d + i + 4, "JFIF\0", 5) != 0)) {
+            out[out.count - 1] = @"APP0-NOT-JFIF";
+        }
+        i += 2 + length;
+    }
+    return out;
+}
+
++ (BOOL)posterDrawn:(nullable NSData *)data
+{
+    if (data.length < 4) {
+        return NO;
+    }
+    NSArray<NSString *> *markers = [self jpegMarkers:data];
+    NSSet<NSString *> *allowed = [NSSet setWithArray:@[@"SOI", @"APP0", @"DQT", @"SOF0", @"SOF1", @"SOF2", @"DHT",
+                                                       @"DRI", @"SOS", @"EOI"]];
+    if (![markers.lastObject isEqualToString:@"EOI"]) {
+        return NO;
+    }
+    for (NSString *marker in markers) {
+        if (![allowed containsObject:marker]) {
+            return NO;
+        }
+    }
+    const CGSize sides = [self jpegSides:data];
+    return sides.width >= 1 && sides.height >= 1 && sides.width <= kOCTPosterMaxSide
+           && sides.height <= kOCTPosterMaxSide;
+}
+
+/// The JPEG with every APPn but a JFIF APP0 and every comment taken out (an encoder may add EXIF or a profile).
+static NSData *OCTTailCleanJpeg(NSData *data)
+{
+    const uint8_t *d = data.bytes;
+    const NSUInteger n = data.length;
+    if (n < 4 || d[0] != 0xFF || d[1] != 0xD8) {
+        return nil;
+    }
+    NSMutableData *out = [NSMutableData dataWithBytes:d length:2];
+    NSUInteger i = 2;
+    while (i + 4 <= n && d[i] == 0xFF) {
+        const uint8_t marker = d[i + 1];
+        const NSUInteger length = OCTTailU16(d + i + 2);
+        if (marker == 0xDA) {
+            [out appendBytes:d + i length:n - i];
+            return out;
+        }
+        if (i + 2 + length > n) {
+            return nil;
+        }
+        const BOOL jfif = marker == 0xE0 && length >= 7 && memcmp(d + i + 4, "JFIF\0", 5) == 0;
+        const BOOL drop = marker == 0xFE || (marker >= 0xE0 && marker <= 0xEF && !jfif);
+        if (!drop) {
+            [out appendBytes:d + i length:2 + length];
+        }
+        i += 2 + length;
+    }
+    return nil;
+}
+
++ (nullable NSData *)posterOfImage:(CGImageRef)image
+{
+    if (image == NULL || CGImageGetWidth(image) < 1 || CGImageGetHeight(image) < 1) {
+        return nil;
+    }
+    const size_t width = CGImageGetWidth(image);
+    const size_t height = CGImageGetHeight(image);
+    const double scale = MIN(1.0, (double)kOCTPosterMaxSide / MAX(width, height));
+    const size_t w = MAX((size_t)1, (size_t)lround(width * scale));
+    const size_t h = MAX((size_t)1, (size_t)lround(height * scale));
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef context = CGBitmapContextCreate(NULL, w, h, 8, 0, space,
+                                                 kCGImageAlphaNoneSkipLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(space);
+    if (context == NULL) {
+        return nil;
+    }
+    CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+    CGContextDrawImage(context, CGRectMake(0, 0, w, h), image);
+    CGImageRef small = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    if (small == NULL) {
+        return nil;
+    }
+    NSData *result = nil;
+    for (NSNumber *quality in @[@0.8, @0.7, @0.6, @0.5, @0.4, @0.3]) {
+        NSMutableData *bytes = [NSMutableData new];
+        CGImageDestinationRef destination =
+            CGImageDestinationCreateWithData((__bridge CFMutableDataRef)bytes, kUTTypeJPEG, 1, NULL);
+        if (destination == NULL) {
+            break;
+        }
+        NSDictionary *settings = @{(id)kCGImageDestinationLossyCompressionQuality: quality};
+        CGImageDestinationAddImage(destination, small, (__bridge CFDictionaryRef)settings);
+        const BOOL written = CGImageDestinationFinalize(destination);
+        CFRelease(destination);
+        NSData *clean = written ? OCTTailCleanJpeg(bytes) : nil;
+        if (clean.length > 0 && clean.length <= kOCTPosterMaxBytes && [self posterDrawn:clean]) {
+            result = clean;
+            break;
+        }
+    }
+    CGImageRelease(small);
+    return result;
+}
+
++ (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name
+{
+    const NSInteger kind = OCTTailKindOfName(name);
+    NSURL *url = [NSURL fileURLWithPath:path];
+    if (kind == OCTBeginTailKindPhoto) {
+        CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);
+        if (source == NULL) {
+            return nil;
+        }
+        NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
+        NSInteger width = [properties[(id)kCGImagePropertyPixelWidth] integerValue];
+        NSInteger height = [properties[(id)kCGImagePropertyPixelHeight] integerValue];
+        const NSInteger orientation = [properties[(id)kCGImagePropertyOrientation] integerValue];
+        if (orientation >= 5 && orientation <= 8) {
+            const NSInteger turned = width;
+            width = height;
+            height = turned;
+        }
+        NSDictionary *options = @{(id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+                                  (id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+                                  (id)kCGImageSourceThumbnailMaxPixelSize: @(kOCTPosterMaxSide)};
+        CGImageRef thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
+        CFRelease(source);
+        NSData *poster = thumb ? [self posterOfImage:thumb] : nil;
+        if (thumb) {
+            CGImageRelease(thumb);
+        }
+        if (width < 1 || height < 1 || width > 0xFFFF || height > 0xFFFF) {
+            width = 0;
+            height = 0;
+        }
+        return [self writeKind:OCTBeginTailKindPhoto width:width height:height durationMs:0 poster:poster];
+    }
+    if (kind == OCTBeginTailKindVideo) {
+        AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:nil];
+        const Float64 seconds = CMTimeGetSeconds(asset.duration);
+        const uint32_t durationMs = (isfinite(seconds) && seconds > 0) ? (uint32_t)MIN(seconds * 1000.0, 4294967295.0)
+                                                                         : 0;
+        NSInteger width = 0;
+        NSInteger height = 0;
+        AVAssetTrack *track = [asset tracksWithMediaType:AVMediaTypeVideo].firstObject;
+        if (track != nil) {
+            const CGSize shown = CGSizeApplyAffineTransform(track.naturalSize, track.preferredTransform);
+            width = (NSInteger)lround(fabs(shown.width));
+            height = (NSInteger)lround(fabs(shown.height));
+        }
+        if (width < 1 || height < 1 || width > 0xFFFF || height > 0xFFFF) {
+            width = 0;
+            height = 0;
+        }
+        AVAssetImageGenerator *generator = [AVAssetImageGenerator assetImageGeneratorWithAsset:asset];
+        generator.appliesPreferredTrackTransform = YES;
+        generator.maximumSize = CGSizeMake(kOCTPosterMaxSide, kOCTPosterMaxSide);
+        CGImageRef frame = [generator copyCGImageAtTime:kCMTimeZero actualTime:NULL error:NULL];
+        NSData *poster = frame ? [self posterOfImage:frame] : nil;
+        if (frame) {
+            CGImageRelease(frame);
+        }
+        return [self writeKind:OCTBeginTailKindVideo width:width height:height durationMs:durationMs poster:poster];
+    }
+    return nil;
+}
+
+static NSMutableDictionary<NSString *, id> *OCTTailStore(NSMutableArray<NSString *> **order, BOOL theirs)
+{
+    static NSMutableDictionary *theirsStore;
+    static NSMutableDictionary *oursStore;
+    static NSMutableArray *theirsOrder;
+    static NSMutableArray *oursOrder;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        theirsStore = [NSMutableDictionary new];
+        oursStore = [NSMutableDictionary new];
+        theirsOrder = [NSMutableArray new];
+        oursOrder = [NSMutableArray new];
+    });
+    *order = theirs ? theirsOrder : oursOrder;
+    return theirs ? theirsStore : oursStore;
+}
+
+static void OCTTailPut(id value, NSString *key, BOOL theirs)
+{
+    @synchronized([OCTBeginTail class]) {
+        NSMutableArray<NSString *> *order = nil;
+        NSMutableDictionary *store = OCTTailStore(&order, theirs);
+        [order removeObject:key];
+        [order addObject:key];
+        store[key] = value;
+        while (order.count > kOCTTailsKept) {
+            [store removeObjectForKey:order.firstObject];
+            [order removeObjectAtIndex:0];
+        }
+    }
+}
+
+static id OCTTailGet(NSString *key, BOOL theirs)
+{
+    @synchronized([OCTBeginTail class]) {
+        NSMutableArray<NSString *> *order = nil;
+        return OCTTailStore(&order, theirs)[key];
+    }
+}
+
++ (void)keepTheirs:(nullable OCTBeginTail *)tail fileId:(nullable NSString *)fileId
+{
+    if (tail != nil && fileId.length > 0) {
+        OCTTailPut(tail, fileId.lowercaseString, YES);
+    }
+}
+
++ (nullable OCTBeginTail *)theirsForFileId:(nullable NSString *)fileId
+{
+    return fileId.length > 0 ? OCTTailGet(fileId.lowercaseString, YES) : nil;
+}
+
++ (void)keepOurs:(NSData *)tail path:(NSString *)path
+{
+    if (path.length > 0) {
+        OCTTailPut([tail copy], path, NO);
+    }
+}
+
++ (nullable NSData *)oursForPath:(NSString *)path
+{
+    return path.length > 0 ? OCTTailGet(path, NO) : nil;
+}
+
++ (void)forgetAll
+{
+    @synchronized([OCTBeginTail class]) {
+        for (NSNumber *theirs in @[@YES, @NO]) {
+            NSMutableArray<NSString *> *order = nil;
+            [OCTTailStore(&order, theirs.boolValue) removeAllObjects];
+            [order removeAllObjects];
+        }
+    }
 }
 
 @end

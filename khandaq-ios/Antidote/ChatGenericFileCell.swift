@@ -199,6 +199,18 @@ class ChatGenericFileCell: ChatMovableDateCell {
                 ? UIImage.templateNamed("chat-file-play-big")
                 : AirIcon.image("image")
             loadingView.centerImageView.tintColor = KQColor.ink2
+            // KHANDAQ (task 24, D1, section 11.3): the poster its BEGIN sent, blurred under the mark in white, and the
+            // length of a video in its corner.
+            if let poster = fileModel.beforePoster {
+                loadingView.imageButton.imageView?.contentMode = .scaleAspectFill
+                loadingView.imageButton.imageView?.clipsToBounds = true
+                loadingView.imageButton.contentHorizontalAlignment = .fill
+                loadingView.imageButton.contentVerticalAlignment = .fill
+                // As drawn, never tinted as a template by the button.
+                loadingView.imageButton.setImage(poster.withRenderingMode(.alwaysOriginal), for: UIControlState())
+                loadingView.centerImageView.tintColor = KQColor.fixedWhite
+            }
+            setVideoDurationLabel(fileModel.beforeLength ?? "")
         }
 
         // The file row: the whole row for a file, the transfer alone under a preview or a voice note.

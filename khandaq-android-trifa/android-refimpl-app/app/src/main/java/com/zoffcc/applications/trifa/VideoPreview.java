@@ -111,7 +111,7 @@ final class VideoPreview
      * The first frame; some encoders put no sync frame at 0 (screen recorders, trimmed clips): then the sync frame
      * nearest to 1 s, then whatever frame the extractor finds representative.
      */
-    private static Bitmap frameOf(MediaMetadataRetriever retriever, int side)
+    static Bitmap frameOf(MediaMetadataRetriever retriever, int side)
     {
         Bitmap frame = frameAt(retriever, 0, side);
         if (frame == null)

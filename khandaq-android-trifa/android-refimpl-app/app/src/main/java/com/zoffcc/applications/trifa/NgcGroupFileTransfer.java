@@ -1100,6 +1100,12 @@ public final class NgcGroupFileTransfer
             }
             final String groupId = groupIdRaw.toLowerCase(Locale.ROOT);
             final String msgIdHex = bytebuffer_to_hexstring(ByteBuffer.wrap(msgId), true);
+            // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what a BEGIN of v1 says of its photo or video
+            // before the bytes, for its entry; a tail that does not hold says nothing.
+            if (v2 == null)
+            {
+                BeginTail.keep(msgIdHex, BeginTail.of(data, Math.min(length, data.length)));
+            }
 
             if (isReceiveAlreadyComplete(groupId, msgIdHex))
             {
@@ -2532,7 +2538,7 @@ public final class NgcGroupFileTransfer
         }
         if (version == VERSION_V1)
         {
-            return buildBeginPacket(msgId, g.file_name, fileSize, totalChunks);
+            return withTail(buildBeginPacket(msgId, g.file_name, fileSize, totalChunks), g);
         }
         final GroupFileHashes.Pair hashes = LargeFileOffer.hashesFor(g, notice);
         return (hashes == null) ? null
@@ -2542,6 +2548,33 @@ public final class NgcGroupFileTransfer
     private static byte[] buildChunkPacket(final byte[] msgId, final int chunkIndex, final byte[] payload, final int len)
     {
         return buildChunkPacket(msgId, chunkIndex, payload, len, VERSION_V1);
+    }
+
+    /**
+     * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the BEGIN of a photo or a video of ours with the tail
+     * made from its picture, the first time on the worker that sends it and kept for every BEGIN of it after; a file,
+     * and one whose picture cannot be read, goes without one.
+     */
+    static byte[] withTail(final byte[] begin, final GroupMessage g)
+    {
+        if (g == null || LargeFileRules.kindBeforeBytes(g.file_name) == LargeFileRules.TheirFileKind.FILE)
+        {
+            return begin;
+        }
+        byte[] tail = BeginTail.ours(g.msg_id_hash);
+        if (tail == null)
+        {
+            final byte[] made = BeginTailPictures.tailOf(g);
+            tail = (made == null) ? new byte[0] : made;
+            BeginTail.keepOurs(g.msg_id_hash, tail);
+        }
+        if (tail.length == 0)
+        {
+            return begin;
+        }
+        final byte[] out = Arrays.copyOf(begin, begin.length + tail.length);
+        System.arraycopy(tail, 0, out, begin.length, tail.length);
+        return out;
     }
 
     /** A CHUNK of a file whose packets carry {@code version} (versionOf). */

@@ -83,6 +83,11 @@ final class AirDemoWorld
     static final String FILE_WAITING = "summit-at-dawn.jpg";
     /** Yusuf's video, stopped part way when he went offline. */
     static final String FILE_STOPPED = "river-crossing.mp4";
+    /**
+     * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): a path of a file on this device whose BEGIN tail is
+     * made as a send makes it (BeginTailPictures.tailOf) and written to logcat, read back as a receiver reads it.
+     */
+    static final String EXTRA_TAIL_OF = "tail_of";
 
     private static final String PREFS = "air_demo_world";
     private static final String PREF_STATE = "state";
@@ -161,6 +166,12 @@ final class AirDemoWorld
         final int groupThread = clamp(intent.getIntExtra(EXTRA_GROUP_THREAD, 2000), 0, 50000);
         final boolean files = intent.getBooleanExtra(EXTRA_FILES, false);
         final Context app = context.getApplicationContext();
+        final String tailOf = intent.getStringExtra(EXTRA_TAIL_OF);
+        if (tailOf != null)
+        {
+            WORKER.execute(() -> logTail(tailOf));
+            return;
+        }
         Log.i(TAG, "request: world=" + world.replaceAll("\\R", "_") + " lang=" + lang.replaceAll("\\R", "_")
                    + " observer=" + observer + " contacts=" + contacts + " thread=" + thread
                    + " group_thread=" + groupThread + " files=" + files);
@@ -450,18 +461,66 @@ final class AirDemoWorld
                                                now - 30L * MINUTE);
         final String coming = insertGroupFile(app, hiking, hiking.member(peerKey(HIKING_NUMBER, 6)), FILE_COMING,
                                               comingSize, now - 8L * MINUTE);
-        insertGroupFile(app, hiking, hiking.member(peerKey(HIKING_NUMBER, 8)), FILE_WAITING, 4_200_000L,
-                        now - 4L * HOUR);
+        final String waiting = insertGroupFile(app, hiking, hiking.member(peerKey(HIKING_NUMBER, 8)), FILE_WAITING,
+                                               4_200_000L, now - 4L * HOUR);
         if (coming != null)
         {
             HelperGroup.notify_group_file_recv_progress_bytes(hiking.id, coming, 18_600_000L, comingSize);
         }
+        // KHANDAQ (task 24, D1): what their BEGINs said (docs/LARGE-FILES.md section 11.3): the shape, the length and a
+        // poster of each, as a receiver keeps them.
+        BeginTail.keep(coming, tailOf(LargeFileRules.TheirFileKind.VIDEO, 1920, 1080, 3_723_000L, 0xFF2E86AB,
+                                      0xFF465A50));
+        BeginTail.keep(stopped, tailOf(LargeFileRules.TheirFileKind.VIDEO, 1080, 1920, 65_000L, 0xFFF6C85F,
+                                       0xFF3C3C3C));
+        BeginTail.keep(waiting, tailOf(LargeFileRules.TheirFileKind.PHOTO, 4032, 3024, 0L, 0xFF78A0C8, 0xFF28503C));
         if (stopped != null)
         {
             // Given up, then what had come of it: an entry with nothing here would wait for a tap instead.
             HelperGroup.mark_ngc_file_transfer_failed(hiking.id, stopped);
             HelperGroup.notify_group_file_recv_progress_bytes(hiking.id, stopped, 39_400_000L, stoppedSize);
         }
+    }
+
+    /** A tail as a BEGIN brings it: a poster of a sky over a ground, made as a sender makes one. */
+    private static BeginTail.Tail tailOf(final LargeFileRules.TheirFileKind kind, final int width, final int height,
+                                         final long durationMs, final int sky, final int ground)
+    {
+        final int side = BeginTail.POSTER_MAX_SIDE;
+        final int w = width >= height ? side : side * width / height;
+        final int h = width >= height ? side * height / width : side;
+        final android.graphics.Bitmap picture = android.graphics.Bitmap.createBitmap(
+                w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        picture.eraseColor(sky);
+        final android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setColor(ground);
+        new android.graphics.Canvas(picture).drawRect(0, h * 2f / 3f, w, h, paint);
+        return new BeginTail.Tail(kind, width, height, durationMs, BeginTailPictures.posterOf(picture));
+    }
+
+    /** The tail a send of the file at path makes, read back as a receiver reads it, to logcat. */
+    private static void logTail(final String path)
+    {
+        final String name = new java.io.File(path).getName();
+        final GroupMessage g = new GroupMessage();
+        g.file_name = name;
+        g.filename_fullpath = path;
+        final byte[] tail = BeginTailPictures.tailOf(g);
+        if (tail == null)
+        {
+            Log.i(TAG, "tail of " + name + ": none");
+            return;
+        }
+        final byte[] begin = new byte[BeginTail.BEGIN_V1_LENGTH + tail.length];
+        System.arraycopy(new byte[]{0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35, 0x01, 0x12}, 0, begin, 0, 8);
+        final byte[] nameBytes = name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        System.arraycopy(nameBytes, 0, begin, 44, Math.min(nameBytes.length, 255));
+        System.arraycopy(tail, 0, begin, BeginTail.BEGIN_V1_LENGTH, tail.length);
+        final BeginTail.Tail read = BeginTail.of(begin, begin.length);
+        Log.i(TAG, "tail of " + name + ": " + tail.length + " bytes; read " + (read == null ? "ignored"
+                   : read.kind + " " + read.width + "x" + read.height + " " + read.durationMs + " ms, poster "
+                     + (read.poster == null ? "none" : read.poster.length + " bytes " + java.util.Arrays.toString(
+                     BeginTail.jpegSides(read.poster)))));
     }
 
     /**

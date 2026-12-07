@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/model/air/airlanguagelist.h"
+
 #include <QString>
 #include <QStringList>
 
@@ -115,6 +117,12 @@ QStringList hiddenKeys(const QStringList& blackList);
 /** The list with key shown again: every entry that holds it goes, however it was spaced. */
 QStringList withoutHiddenKey(const QStringList& blackList, const QString& key);
 
+/**
+ * KHANDAQ (task 25, batch 0): the language of the set (tools/site-i18n/languages.json, through the
+ * generated airlanguagelist.h) that a language tag or a locale name is in: "fa", "fa_IR", "pt-BR"
+ * read as their language, any Chinese as zh_CN; nullptr for a language outside the set.
+ */
+const AirLanguageList::Language* listedLanguage(const QString& tag);
 /**
  * The languages the interface offers, as locale names, in the order the list shows them after Match
  * system: English, Russian, Arabic and Chinese, those every client is translated into (task 19C,

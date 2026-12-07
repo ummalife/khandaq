@@ -2304,6 +2304,13 @@ void TestAirSettingsPage::theFitSaysWhatMovedAndSetBackKeepsThePersonsValue()
     Translator::translate(QStringLiteral("ar"));
     QVERIFY(valueOf(wallpaper, "wallpaperIntensity").contains(QStringLiteral("١٠٠")));
     QCOMPARE(valueOf(wallpaper, "wallpaperIntensity").right(1), QString(QChar(0x066a)));
+    // KHANDAQ (task 25, batch 0): the digits of the table (docs/APP-LANGUAGES.md, section 2.5), not
+    // Qt's: Bengali writes 0 to 9, Persian its Extended Arabic-Indic digits.
+    Translator::translate(QStringLiteral("bn"));
+    QCOMPARE(valueOf(wallpaper, "wallpaperIntensity"), QStringLiteral("100%"));
+    Translator::translate(QStringLiteral("fa"));
+    QVERIFY2(valueOf(wallpaper, "wallpaperIntensity").contains(QStringLiteral("۱۰۰")),
+             qPrintable(valueOf(wallpaper, "wallpaperIntensity")));
     Translator::translate(QStringLiteral("en"));
     settings->setChatWallpaper(Wallpaper::Entry());
     settings->setAppearanceTheme(QStringLiteral("air"));

@@ -1442,9 +1442,17 @@ const char* source(Text id);
 QVector<Text> all();
 
 /**
- * The text with each decimal digit written in the digits of `locale` (DESIGN.md, Digits):
- * Arabic-Indic in Arabic, 0 to 9 again after a switch from it. Only for the app's own words,
- * times, dates and counts; never for what people wrote, a link, a key, an ID or a code.
+ * KHANDAQ (task 25, batch 0): the zero of the digits of our words in the language of `locale`, by
+ * the table decided for the three clients (docs/APP-LANGUAGES.md, section 2.5; DESIGN.md, Digits):
+ * Arabic-Indic in Arabic, Extended Arabic-Indic in Persian and Pashto, 0 to 9 in every other
+ * language, whatever Qt's own locale data says (it writes Bengali in Bengali digits).
+ */
+QChar zeroDigit(const QLocale& locale);
+/**
+ * The text with each decimal digit, of any system, written in the digits of the language of
+ * `locale` (zeroDigit): Arabic-Indic in Arabic, 0 to 9 again after a switch from it. Only for the
+ * app's own words, times, dates and counts; never for what people wrote, a link, a key, an ID or a
+ * code.
  */
 QString localDigits(QString text, const QLocale& locale);
 /** The same in the language of the app. */

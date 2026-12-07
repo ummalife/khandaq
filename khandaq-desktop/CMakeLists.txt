@@ -423,6 +423,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airownsent.h
   src/model/air/airplaybackspeed.cpp
   src/model/air/airplaybackspeed.h
+  # KHANDAQ (task 25, batch 0): the languages of the set and those offered, written by
+  # tools/app-languages/gen_language_lists.py.
+  src/model/air/airlanguagelist.h
   src/model/air/airpreferences.cpp
   src/model/air/airpreferences.h
   src/model/air/airqr.cpp

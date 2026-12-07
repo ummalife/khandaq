@@ -23,6 +23,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupsettings.h"
+#include "src/model/air/airlanguagelist.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/widget/air/airstrings.h"
@@ -42,6 +43,57 @@ bool hasLatinDigit(const QString& text)
 {
     for (const QChar character : text) {
         if (character >= QLatin1Char('0') && character <= QLatin1Char('9')) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The digits of `latin` in the system whose zero is `zero`; by default its ten, from 0 to 9. */
+QString digitsOf(char16_t zero, const QString& latin = QStringLiteral("0123456789"))
+{
+    QString text = latin;
+    for (QChar& character : text) {
+        if (character >= QLatin1Char('0') && character <= QLatin1Char('9')) {
+            character = QChar(static_cast<char16_t>(zero + (character.unicode() - u'0')));
+        }
+    }
+    return text;
+}
+
+/**
+ * The zero of the digits of our words, decided for the three clients (docs/APP-LANGUAGES.md,
+ * section 2.5): Arabic-Indic in Arabic, Extended Arabic-Indic in Persian and Pashto, 0 to 9 in
+ * every other language.
+ */
+char16_t decidedZero(const QString& code)
+{
+    if (code == QLatin1String("ar")) {
+        return u'٠';
+    }
+    if (code == QLatin1String("fa") || code == QLatin1String("ps")) {
+        return u'۰';
+    }
+    return u'0';
+}
+
+/** Whether every decimal digit of the text is one of the system whose zero is `zero`. */
+bool onlyDigitsOf(const QString& text, char16_t zero)
+{
+    for (const QChar character : text) {
+        if (character.category() == QChar::Number_DecimalDigit
+            && character.unicode() != zero + character.digitValue()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Whether the text holds a letter of the Latin script. */
+bool hasLatinLetter(const QString& text)
+{
+    for (const QChar character : text) {
+        if (character.isLetter() && character.script() == QChar::Script_Latin) {
             return true;
         }
     }
@@ -73,6 +125,8 @@ private slots:
     void datesTimesAndSizesFollowTheLanguageTheyAreGiven();
     void englishKeepsZeroToNine();
     void theNoteOfHistoryForNewMembersWritesItsNumbersInTheLanguage();
+    void theDigitsOfOurWordsAreTheDecidedOnesNotQtsOwn();
+    void eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords();
 };
 
 void TestAirDigits::initTestCase()
@@ -192,6 +246,90 @@ void TestAirDigits::theNoteOfHistoryForNewMembersWritesItsNumbersInTheLanguage()
     Translator::translate(QStringLiteral("zh_CN"));
     QCOMPARE(noteText(Note::Visible),
              QStringLiteral("新成员可从在线成员处获取最近 7 天内最多 500 条消息。"));
+}
+
+/**
+ * KHANDAQ (task 25, batch 0): the digits of our words come from the table decided for the three
+ * clients (docs/APP-LANGUAGES.md, section 2.5), not from Qt's CLDR, which writes Bengali in
+ * Bengali digits where the table has 0 to 9.
+ */
+void TestAirDigits::theDigitsOfOurWordsAreTheDecidedOnesNotQtsOwn()
+{
+    const char* const codes[] = {"ar", "fa", "ps", "bn", "ur", "hi", "en"};
+    const char16_t others[] = {u'0', u'٠', u'۰', u'০', u'०'};
+    for (const char* const code : codes) {
+        const QLocale locale(QLatin1String{code});
+        const QString expected = digitsOf(decidedZero(QLatin1String{code}));
+        // From 0 to 9 and from the digits of any other system alike.
+        for (const char16_t other : others) {
+            QCOMPARE(AirStrings::localDigits(digitsOf(other), locale), expected);
+        }
+        // In the language of the app too.
+        Translator::translate(QLatin1String{code});
+        QCOMPARE(AirStrings::appNumber(1234),
+                 digitsOf(decidedZero(QLatin1String{code}), QStringLiteral("1234")));
+        // The count of a text in plural forms, which Qt writes in 0 to 9.
+        const QString members = AirStrings::text(Text::GroupMembersCount, 7);
+        QVERIFY2(members.contains(digitsOf(decidedZero(QLatin1String{code}), QStringLiteral("7")))
+                     && onlyDigitsOf(members, decidedZero(QLatin1String{code})),
+                 qPrintable(QLatin1String{code} + QLatin1Char(' ') + members));
+        // A size: the table's digits with the decimal mark of the language.
+        const QString size = AirStrings::byteSizeText(12600000, locale);
+        QVERIFY2(size.contains(digitsOf(decidedZero(QLatin1String{code}), QStringLiteral("12")))
+                     && onlyDigitsOf(size, decidedZero(QLatin1String{code})),
+                 qPrintable(QLatin1String{code} + QLatin1Char(' ') + size));
+    }
+}
+
+/**
+ * KHANDAQ (task 25, batch 0): the day mark of every language of the set (tools/site-i18n/
+ * languages.json) names the month in that language, with no Latin month in a language of another
+ * script, its numbers in the table's digits; Chinese and Japanese write the year, the month and the
+ * day with their own signs. The short day of a file's line follows the same rule.
+ */
+void TestAirDigits::eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords()
+{
+    const QDate lastYear(2025, 11, 12);
+    const QDate today(2026, 11, 20);
+    const QDateTime now(today, QTime(20, 0));
+    // Every language of the set, by the desktop's codes (Chinese is zh_CN).
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        const QString code = QLatin1String{language.code};
+        const QLocale locale(code);
+        // Qt knows the language: no fallback to the C locale and its English months.
+        QVERIFY2(locale.language() != QLocale::C, language.code);
+        const char16_t zero = language.zero;
+        const bool hanDate =
+            locale.language() == QLocale::Chinese || locale.language() == QLocale::Japanese;
+
+        const QString withYear = AirStrings::dayMarkText(lastYear, today, locale);
+        const QString thisYear = AirStrings::dayMarkText(QDate(2026, 11, 12), today, locale);
+        const QString shortDay = AirStrings::attachmentMetaText(
+            1000, QDateTime(QDate(2026, 11, 12), QTime(18, 5)).toMSecsSinceEpoch(), now, locale,
+            QStringLiteral("H:mm"));
+        const QString said = code + QStringLiteral(": ") + withYear + QStringLiteral(" | ")
+                             + thisYear + QStringLiteral(" | ") + shortDay;
+        if (hanDate) {
+            QCOMPARE(withYear, digitsOf(zero, QStringLiteral("2025")) + QStringLiteral("年")
+                                   + digitsOf(zero, QStringLiteral("11")) + QStringLiteral("月")
+                                   + digitsOf(zero, QStringLiteral("12")) + QStringLiteral("日"));
+            const QString monthAndDay = digitsOf(zero, QStringLiteral("11")) + QStringLiteral("月")
+                                        + digitsOf(zero, QStringLiteral("12")) + QStringLiteral("日");
+            QVERIFY2(shortDay.contains(monthAndDay), qPrintable(said));
+        } else {
+            QVERIFY2(withYear.contains(locale.monthName(11)), qPrintable(said));
+        }
+        QVERIFY2(withYear.contains(digitsOf(zero, QStringLiteral("2025")))
+                     && withYear.contains(digitsOf(zero, QStringLiteral("12"))),
+                 qPrintable(said));
+        QVERIFY2(!thisYear.contains(digitsOf(zero, QStringLiteral("2026"))), qPrintable(said));
+        QVERIFY2(onlyDigitsOf(withYear, zero) && onlyDigitsOf(thisYear, zero)
+                     && onlyDigitsOf(shortDay, zero),
+                 qPrintable(said));
+        if (locale.script() != QLocale::LatinScript) {
+            QVERIFY2(!hasLatinLetter(withYear) && !hasLatinLetter(thisYear), qPrintable(said));
+        }
+    }
 }
 
 int main(int argc, char* argv[])

@@ -182,7 +182,9 @@ QString percentText(double value, bool signedValue)
 {
     const QLocale locale = Translator::locale();
     const long percent = std::lround(value * 100.0);
-    QString number = locale.toString(static_cast<qlonglong>(std::labs(percent)));
+    // The digits of the table of the three clients (AirStrings::zeroDigit), not Qt's.
+    QString number = AirStrings::localDigits(
+        locale.toString(static_cast<qlonglong>(std::labs(percent))), locale);
     if (percent < 0) {
         number.prepend(locale.negativeSign());
     } else if (signedValue && percent > 0) {
@@ -1498,7 +1500,8 @@ QString AirWallpaperPage::valueText(Slider which, double value) const
     // KHANDAQ (task 16, stage 3, part 3): blur a whole number in the app's digits with no unit, thousandths of the
     // picture's longer side; dim a whole percent.
     if (which == Slider::Blur) {
-        return Translator::locale().toString(static_cast<int>(std::lround(value)));
+        return AirStrings::appDigits(
+            Translator::locale().toString(static_cast<int>(std::lround(value))));
     }
     return percentText(value, which == Slider::Brightness);
 }

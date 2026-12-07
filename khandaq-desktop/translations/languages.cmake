@@ -24,5 +24,6 @@ set(KHANDAQ_TRANSLATION_FILES
   pt.ts
   it.ts
   nl.ts
+  sw.ts
   zh_CN.ts
 )

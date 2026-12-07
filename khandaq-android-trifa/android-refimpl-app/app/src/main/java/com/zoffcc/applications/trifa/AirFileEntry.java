@@ -204,6 +204,7 @@ final class AirFileEntry
         e.video = mime != null && mime.startsWith("video/");
         e.picture = e.video || (mime != null && mime.startsWith("image/"));
         e.name = ChatMediaHelper.messageMediaDisplayLabel(context, m);
+        e.fileName = directFileName(m);
         e.path = m.filename_fullpath;
         e.state = directState(m, outgoing, HelperFiletransfer.is_message_file_complete(m));
         // KHANDAQ (0.2.56): from Send on, while the copy is made; the row's flag also outlives the copy's process.
@@ -507,6 +508,7 @@ final class AirFileEntry
         e.video = HelperFiletransfer.isGroupVideoMessage(context, m);
         e.picture = e.video || HelperFiletransfer.isGroupImageMessage(context, m);
         e.name = ChatMediaHelper.groupMessageMediaDisplayLabel(context, m);
+        e.fileName = m.file_name;
         e.path = m.filename_fullpath;
         e.total = snap.bytesTotal > 0 ? snap.bytesTotal : Math.max(0L, m.filesize);
         e.done = Math.max(0L, Math.min(snap.bytesDone, e.total));
@@ -551,6 +553,14 @@ final class AirFileEntry
                 {
                     e.state = State.FAILED;
                     sayFailed(context, e);
+                    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped, by the first
+                    // that holds; nothing of a group file is lost at a start here, so never that the app closed.
+                    if (!outgoing)
+                    {
+                        e.note = stoppedText(context, LargeFileRules.stoppedNote(
+                                HelperGroup.is_ngc_incoming_stopped(m.group_identifier, m.msg_id_hash), false,
+                                HelperGroup.is_group_message_sender_online(m)), groupSenderInSentence(context, m));
+                    }
                     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a tap asked for it and nothing came.
                     if (!outgoing && GroupFileNotSentAgain.says(m.group_identifier, m.msg_id_hash))
                     {
@@ -678,6 +688,26 @@ final class AirFileEntry
     static String groupRateKey(final GroupMessage m)
     {
         return "g" + m.id;
+    }
+
+    /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): the words of why a file of theirs stopped; {@code sender} is
+     * the sender as a sentence names them, cleaned and isolated already (groupSenderInSentence).
+     */
+    static String stoppedText(final Context context, final LargeFileRules.StoppedNote note, final String sender)
+    {
+        switch (note)
+        {
+            case BY_YOU:
+                return context.getString(R.string.air_file_stopped_by_you);
+            case APP_CLOSED:
+                return context.getString(R.string.air_file_stopped_app_closed);
+            case SENDER_OFFLINE:
+                return context.getString(R.string.air_file_stopped_sender_offline_format, sender);
+            case SILENCE:
+            default:
+                return context.getString(R.string.air_file_stopped_silence_format, sender);
+        }
     }
 
     private static void sayFailed(final Context context, final Entry e)
@@ -896,7 +926,16 @@ final class AirFileEntry
         // A photo of theirs shows once it is here; until then the entry says the file and what it waits for.
         // KHANDAQ (0.2.56): ours, likewise until its copy is complete: the preview and the player would read
         // the copy's place, which holds nothing before.
-        if (v.preview != null && (!e.picture || (!e.outgoing && e.state != State.DONE) || e.state == State.PREPARING))
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): one of theirs before its bytes stands in the box of its
+        // kind, by its name, with a mark and nothing of the file; a tap does its first action.
+        e.before = (!e.outgoing && e.state != State.DONE && e.state != State.PREPARING && !e.voice)
+                   ? beforeBytes(e.fileName) : null;
+        if (v.preview != null && e.before != null)
+        {
+            showBefore(context, v, e);
+        }
+        else if (v.preview != null
+                 && (!e.picture || (!e.outgoing && e.state != State.DONE) || e.state == State.PREPARING))
         {
             v.preview.setVisibility(View.GONE);
         }
@@ -998,7 +1037,12 @@ final class AirFileEntry
             setTopMargin(v.row, head ? 0 : res.getDimensionPixelSize(pictured ? R.dimen.kq_space_8 : R.dimen.kq_space_6));
         }
 
-        if (pictured)
+        if (pictured && e.before != null)
+        {
+            // Its shape is not known before its bytes: the box of its kind, never read from a part of the file.
+            size(v.frame, v.preview, LargeFileRules.boxBeforeShape(e.before));
+        }
+        else if (pictured)
         {
             box(v, e);
         }
@@ -1320,6 +1364,50 @@ final class AirFileEntry
      * thread; until then, and for a video, the box has the usual shape of one. The bubble cuts its corners
      * (AirBubbleLayout).
      */
+    /** The name a file to a person came with: its path's last part once it has one, else the first line of its row. */
+    @Nullable
+    static String directFileName(final Message m)
+    {
+        if (m.filename_fullpath != null && !m.filename_fullpath.isEmpty())
+        {
+            return new java.io.File(m.filename_fullpath).getName();
+        }
+        if (m.text == null)
+        {
+            return null;
+        }
+        final int end = m.text.indexOf('\n');
+        return end < 0 ? m.text : m.text.substring(0, end);
+    }
+
+    /** The kind of a file of theirs before its bytes, by its name; null for a file. */
+    @Nullable
+    static LargeFileRules.TheirFileKind beforeBytes(@Nullable final CharSequence name)
+    {
+        final LargeFileRules.TheirFileKind kind = LargeFileRules.kindBeforeBytes(name == null ? null : name.toString());
+        return kind == LargeFileRules.TheirFileKind.FILE ? null : kind;
+    }
+
+    /** The box of one of theirs before its bytes: the plate, the mark of its kind, its first action on a tap. */
+    private static void showBefore(final Context context, final Views v, final Entry e)
+    {
+        final View preview = v.preview;
+        preview.setBackgroundColor(AirUi.color(context, e.fill.plate));
+        if (preview instanceof ImageView)
+        {
+            final ImageView image = (ImageView) preview;
+            image.setScaleType(ImageView.ScaleType.CENTER);
+            image.setImageResource(e.before == LargeFileRules.TheirFileKind.VIDEO ? R.drawable.kq_ic_video
+                                                                                  : R.drawable.kq_ic_image);
+            ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(AirUi.color(context, e.fill.meta)));
+        }
+        final View.OnClickListener first = e.accept != null ? e.accept
+                                           : e.retry != null ? e.retry : e.cancel;
+        preview.setOnClickListener(first);
+        preview.setClickable(first != null);
+        preview.setVisibility(View.VISIBLE);
+    }
+
     private static void box(final Views v, final Entry e)
     {
         final View preview = v.preview;
@@ -1561,6 +1649,15 @@ final class AirFileEntry
         boolean video;
         /** A photo or a video: shown in the box. */
         boolean picture;
+        /**
+         * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs whose bytes are not here,
+         * by its name: its box stands on the plate with a mark, and a tap does its first action; null for the rest.
+         */
+        @Nullable
+        LargeFileRules.TheirFileKind before;
+        /** The name it came with, which says its kind before its bytes (name is what the row shows). */
+        @Nullable
+        String fileName;
         long total;
         long done;
         CharSequence name = "";

@@ -37,6 +37,11 @@
     <string name="air_file_cancelled_there">The sender cancelled it</string>
     <!-- KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %s is the person. -->
     <string name="air_file_not_sent_again_format">%s did not send it again. It may no longer be on their device.</string>
+    <!-- KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. -->
+    <string name="air_file_stopped_by_you">You stopped the download.</string>
+    <string name="air_file_stopped_app_closed">The download stopped when Khandaq was closed.</string>
+    <string name="air_file_stopped_sender_offline_format">%1$s is offline. Download it again when they are back.</string>
+    <string name="air_file_stopped_silence_format">Nothing came from %1$s for a minute.</string>
     <!-- Testers' ideas (0.2.67): a document picked to send is asked about first; the verb is air_compose_send -->
     <string name="air_file_send_title">Send the file?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

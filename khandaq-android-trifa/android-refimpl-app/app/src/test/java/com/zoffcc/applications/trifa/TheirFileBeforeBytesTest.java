@@ -134,6 +134,25 @@ public class TheirFileBeforeBytesTest
                 "returnAirFileEntry.beforeBytes(AirFileEntry.directFileName(m))!=null;"));
     }
 
+    /**
+     * KHANDAQ (task 24, 07.12.2026): the row of a member's file reads nothing of a photo or a video before its bytes,
+     * so the box AirFileEntry draws stays as drawn. A load of a missing video put its play glyph, cropped to fill,
+     * over the box (a blank white box on the emulator), and a load of a missing photo took its mark away.
+     */
+    @Test
+    public void the_row_of_a_member_reads_nothing_of_a_file_before_its_bytes()
+    {
+        final String row = bare(read(JAVA + "GroupMessageListHolder_file_incoming_state_cancel.java"));
+        assertInOrder(row, "finalbooleanboxBeforeBytes=(message_.direction==0)&&(is_image||is_video)"
+                           + "&&!HelperFiletransfer.isGroupMessageMediaReady(message_,null)"
+                           + "&&(AirFileEntry.beforeBytes(message_.file_name)!=null);",
+                      "if(boxBeforeBytes){", "GlideApp.with(context).clear(ft_preview_image);",
+                      "ft_preview_image.setTag(R.id.ft_preview_image,\"before:\"",
+                      "ft_preview_image.setOnTouchListener(null);}elseif(needs_manual_download){",
+                      "elseif(is_image){", "elseif(is_video)",
+                      "ChatTransferProgressHelper.applyGroup(context,itemView,message_,false);");
+    }
+
     @Test
     public void the_words_of_why_are_there_in_the_four_languages() throws Exception
     {

@@ -577,6 +577,20 @@ extension ChatGenericFileCell {
     var shownStatus: AirEntryStatus {
         return entryStatus()
     }
+
+    /// KHANDAQ (task 26): what a kind of entry that draws its own transfer needs (ChatCircleCell): the actions of its state
+    /// as a file row would offer them, doing one, and saying the entry again.
+    var transferActions: [AirFileAction] {
+        return entryText(progress: 0).actions
+    }
+
+    func performTransferAction(_ action: AirFileAction) {
+        perform(action)
+    }
+
+    func respeak() {
+        refreshSpokenText()
+    }
 }
 
 private extension ChatGenericFileCell {

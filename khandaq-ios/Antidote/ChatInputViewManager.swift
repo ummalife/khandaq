@@ -48,6 +48,21 @@ class ChatInputViewManager: NSObject {
     }
     fileprivate let voiceRecorder = GroupVoiceMessageRecorder()
     fileprivate var voiceHold = VoiceHoldGate()
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md): the circles of this chat, recorded with the button switched to the
+    /// camera and sent with their tag as the Tox file id.
+    fileprivate lazy var videoSession: VideoMessageSession = {
+        let session = VideoMessageSession(host: presentingViewController?.view, presenter: presentingViewController,
+                                          field: inputView) { [weak self] circle in
+            self?.sendCircle(circle)
+        }
+        session.onMinute = { [weak self] in
+            self?.inputView?.endRecordingAtTheMinute()
+        }
+        session.onCannotRecord = { [weak self] in
+            self?.inputView?.abortActiveRecordingIfNeeded()
+        }
+        return session
+    }()
 
     var outgoingTextComposer: ((String) -> String)?
 
@@ -96,6 +111,8 @@ class ChatInputViewManager: NSObject {
             self?.presentMediaPreview(items: images.map { .image($0, fileName: nil) })
         }
         inputView.voiceButtonEnabled = true
+        // KHANDAQ (task 26): circles go to a person; Saved Messages keeps no file id, so the button stays the microphone.
+        inputView.videoMessagesEnabled = !chat.isSavedMessages
     }
 
     deinit {
@@ -283,6 +300,10 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     // word; it says why and offers Settings, as a call does (E9, E21). The first hold asks iOS, and the
     // answer comes after the hold: the recording starts only while the hold is on (VoiceHoldGate).
     func chatInputViewVoiceRecordDidStart(_ view: ChatInputView) {
+        if view.recordingIsVideo {
+            videoSession.recordingBegan()
+            return
+        }
         let hold = voiceHold.begin()
         MediaPermission.requestMicrophoneAccess(from: presentingViewController) { [weak self, weak view] granted in
             guard let self = self else { return }
@@ -309,6 +330,10 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool) {
+        if view.recordingIsVideo {
+            videoSession.recordingEnded(cancelled: cancelled, locked: view.lastRecordingWasLocked)
+            return
+        }
         voiceHold.end()
         if cancelled {
             VoiceDebugHUD.shared.log("• record ended: CANCELLED (slide/short)")
@@ -342,6 +367,29 @@ extension ChatInputViewManager: ChatInputViewDelegate {
             if !refused {
                 AlertAudioPlayer.shared.playMessageSent()
             }
+        }
+    }
+
+    func chatInputViewRecordingDidLock(_ view: ChatInputView) {
+        if view.recordingIsVideo {
+            videoSession.recordingLocked()
+        }
+    }
+
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): a circle goes as any file does, its tag as its Tox file id,
+    /// with the reply the field holds; to a person who is offline it waits as any file waits.
+    fileprivate func sendCircle(_ circle: VideoMessageOutgoing) {
+        let replyHeader = fileReplyHeaderTaker?()
+        var refused = false
+        submanagerFiles.sendFile(atPath: circle.path, moveToUploads: true, replyHeader: replyHeader, fileIdHex: circle.tagHex,
+                                 to: chat) { error in
+            refused = true
+            handleErrorWithType(.sendFileToFriend, error: error as NSError)
+        }
+        // The core moved the file into its uploads: what is left of it here goes.
+        circle.discard()
+        if !refused {
+            AlertAudioPlayer.shared.playMessageSent()
         }
     }
 

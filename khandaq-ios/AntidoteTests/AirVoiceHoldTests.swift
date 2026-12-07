@@ -212,17 +212,20 @@ final class AirVoiceHoldTests: XCTestCase {
         XCTAssertEqual(microphone.accessibilityHint, String(localized: "air_compose_voice_hint"))
     }
 
-    /// The words of the hint and of VoiceOver are those of Android, so that the clients say the same.
+    /// The words of the hint and of VoiceOver are those of Android, so that the clients say the same. KHANDAQ (task 26):
+    /// the tap of the button switches it where a circle can go, so the hint after a hold too short says the slide up,
+    /// which records hands-free everywhere, Saved Messages too (Android's words of 0eda7172f). VoiceOver's hint keeps the
+    /// tap: a screen reader's double tap records hands-free.
     func testTheWordsAreThoseOfAndroid() throws {
         let words: [String: (hint: String, tooShort: String)] = [
             "en": ("Hold to record, or tap to record hands-free",
-                   "Too short. Hold longer, or tap to record hands-free."),
+                   "Too short. Hold longer, or slide up to record hands-free."),
             "ru": ("Удерживайте, чтобы записать, или нажмите, чтобы записывать без рук",
-                   "Слишком коротко. Удерживайте дольше или нажмите, чтобы записывать без рук."),
+                   "Слишком коротко. Удерживайте дольше или проведите вверх, чтобы записывать без удержания."),
             "ar": ("اضغط مطولًا للتسجيل، أو اضغط مرة واحدة للتسجيل دون إمساك الزر",
-                   "قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اضغط مرة واحدة للتسجيل دون إمساك الزر."),
+                   "قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اسحب لأعلى للتسجيل دون إمساك الزر."),
             "zh": ("按住录音，或点按开始录音，无需一直按住",
-                   "录音太短。请按住更久，或点按开始录音，无需一直按住。"),
+                   "录音太短。请按住更久，或向上滑动开始录音，无需一直按住。"),
         ]
         for (language, expected) in words {
             let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
@@ -234,9 +237,16 @@ final class AirVoiceHoldTests: XCTestCase {
     }
 
     /// A person's chat and a group set up their composers alike: the same microphone, which a tap and a hold work
-    /// the same way.
+    /// the same way. KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): in both the tap switches the button between the
+    /// microphone and the camera and records nothing; a recording hands-free begins as a screen reader's double tap
+    /// begins it.
     func testBothChatsTakeTheSameGesture() throws {
+        let choice = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        defer {
+            UserDefaults.standard.set(choice, forKey: VideoMessageButtonChoice.storageKey)
+        }
         for kind in ["person", "group"] {
+            VideoMessageButtonChoice.recordsVideo = false
             let (input, host) = kind == "person" ? try personComposer() : try groupComposer()
             XCTAssertEqual(find("air.chat.voice", in: input)?.isHidden, false, kind)
             XCTAssertTrue(try press(of: input).delegate is AirHoldWithLargeContent, kind)
@@ -246,7 +256,13 @@ final class AirVoiceHoldTests: XCTestCase {
             input.delegate = told
             input.holdClock = { [unowned self] in self.now }
 
+            XCTAssertTrue(input.videoMessagesEnabled, kind)
             input.voiceButtonTapped()
+            XCTAssertTrue(input.recordsVideo, "\(kind): the tap switched the button to the camera")
+            input.voiceButtonTapped()
+            XCTAssertFalse(input.recordsVideo, kind)
+            XCTAssertEqual(told.steps, [], "\(kind): a tap records nothing")
+            input.beginLockedRecording()
             XCTAssertEqual(find("air.chat.recording.send", in: input)?.isHidden, false, kind)
             try XCTUnwrap(find("air.chat.recording.cancel", in: input) as? UIButton).sendActions(for: .touchUpInside)
             try play(input, .began, x: 360, y: 20)

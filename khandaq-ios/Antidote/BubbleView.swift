@@ -188,8 +188,20 @@ class BubbleView: UIView {
     private(set) var isLargeEmoji = false {
         didSet {
             if isLargeEmoji != oldValue {
-                fillView.isHidden = isLargeEmoji
+                fillView.isHidden = isLargeEmoji || standsBare
                 setNeedsText()
+            }
+        }
+    }
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle stands without a bubble: its picture alone, the
+    /// meta on a service plate at its lower end corner, the name and the quote above it, no wider than it.
+    var standsBare = false {
+        didSet {
+            if standsBare != oldValue {
+                fillView.isHidden = isLargeEmoji || standsBare
+                pictureCover?.isHidden = pictureView == nil || standsBare
+                setNeedsText()
+                invalidateBubbleLayout()
             }
         }
     }
@@ -426,7 +438,7 @@ class BubbleView: UIView {
                 pictureCover = cover
             }
         }
-        pictureCover?.isHidden = picture == nil
+        pictureCover?.isHidden = picture == nil || standsBare
         if hadPicture != (picture != nil) {
             setNeedsText()
         }
@@ -572,7 +584,7 @@ class BubbleView: UIView {
 
     /// What the meta stands on.
     private var metaGround: AirMarkGround {
-        if isLargeEmoji {
+        if isLargeEmoji || standsBare {
             return .service
         }
         return metaStandsFree && pictureView != nil && bodyView == nil ? .picture : .bubble(fill)
@@ -714,7 +726,8 @@ class BubbleView: UIView {
         if let known = known, known.widest == widest, known.rightToLeft == rightToLeft {
             return known.layout
         }
-        let made = isLargeEmoji ? measureLargeEmoji(widest: widest) : measure(widest: widest)
+        let made = isLargeEmoji ? measureLargeEmoji(widest: widest)
+            : (standsBare && pictureView != nil ? measureBare(widest: widest) : measure(widest: widest))
         known = (widest, rightToLeft, made)
         setNeedsLayout()
         return made
@@ -762,6 +775,19 @@ class BubbleView: UIView {
                                rightToLeft: interfaceRunsRightToLeft)
     }
 
+    /// KHANDAQ (task 26): a circle on no bubble (standsBare): as wide as its picture, the parts above it no wider.
+    private func measureBare(widest: CGFloat) -> AirBubbleLayout {
+        let side = min(pictureSize.width, widest)
+        let room = CGSize(width: side, height: CGFloat.greatestFiniteMagnitude)
+        return AirBubbleLayout(bare: CGSize(width: side, height: side),
+                               name: authorLabel.isHidden ? nil : authorLabel.sizeThatFits(room),
+                               forwarded: forwardedLabel.isHidden ? nil : forwardedLabel.sizeThatFits(room),
+                               quote: replyQuoteView.isHidden ? nil : replyQuoteView.sizeThatFits(room),
+                               meta: trailingMeta == nil ? nil : trailingMetaSize,
+                               atRight: self.side.standsAtRight(rightToLeft: interfaceRunsRightToLeft),
+                               rightToLeft: interfaceRunsRightToLeft)
+    }
+
     private func noteSize(_ room: CGSize) -> CGSize {
         let beside = KQSize.iconSmall + privateNoteRow.spacing
         let words = privateNoteLabel.sizeThatFits(CGSize(width: max(0, room.width - beside), height: room.height))
@@ -772,7 +798,7 @@ class BubbleView: UIView {
         super.layoutSubviews()
         let layout = self.layout(widest: widest)
         fillView.frame = bounds
-        if !isLargeEmoji {
+        if !isLargeEmoji && !standsBare {
             fillView.show(fill.ground, corners: corners)
         }
         place(authorLabel, layout.name)
@@ -784,7 +810,7 @@ class BubbleView: UIView {
             pictureCover?.frame = bounds
         }
         placePictureGround(layout.pictureGround)
-        if let picture = pictureView, layout.picture != nil {
+        if let picture = pictureView, layout.picture != nil, !standsBare {
             // The corners over a picture in the ground of the log (`chat-ground`, task 16; the ground its wallpaper
             // moved, stage 3; the chat's own wallpaper, part 2) where that ground is flat, else cut (part 3).
             pictureCover?.showCorners(of: self, corners, cut: [picture] + [pictureGround].compactMap { $0 })

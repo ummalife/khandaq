@@ -25,6 +25,8 @@ protocol ChatInputViewDelegate: class {
     func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool)
     func chatInputViewVoiceRecordDidPause(_ view: ChatInputView)
     func chatInputViewVoiceRecordDidResume(_ view: ChatInputView)
+    /// KHANDAQ (task 26): the recording that runs was locked by a slide up.
+    func chatInputViewRecordingDidLock(_ view: ChatInputView)
 }
 
 extension ChatInputViewDelegate {
@@ -32,6 +34,7 @@ extension ChatInputViewDelegate {
     func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool) {}
     func chatInputViewVoiceRecordDidPause(_ view: ChatInputView) {}
     func chatInputViewVoiceRecordDidResume(_ view: ChatInputView) {}
+    func chatInputViewRecordingDidLock(_ view: ChatInputView) {}
 }
 
 /// KHANDAQ (UX-1, MED-05): the numbers of the microphone's gesture, one gesture in a person's and in a group's
@@ -156,6 +159,43 @@ class ChatInputView: UIView {
         didSet {
             updateViews()
         }
+    }
+
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): circles can be recorded here, to a person or into a group. The
+    /// button at the end of the field is then two-way: a short tap switches it between the microphone and the camera,
+    /// and it records what it shows with the voice note's gesture. Where they cannot (Saved Messages) the tap records a
+    /// voice note hands-free, as before.
+    var videoMessagesEnabled = false {
+        didSet {
+            if videoMessagesEnabled != oldValue {
+                updateVoiceButtonKind()
+            }
+        }
+    }
+
+    /// What the button records now: a circle, or a voice note.
+    var recordsVideo: Bool {
+        return videoMessagesEnabled && VideoMessageButtonChoice.recordsVideo
+    }
+
+    /// Whether the recording that runs is a circle.
+    private(set) var recordingIsVideo = false
+    /// Whether the recording that ended last was locked (ended by Stop or Send, or the minute) rather than held.
+    private(set) var lastRecordingWasLocked = false
+
+    /// Whether the recording that runs is locked, its hands free.
+    var isRecordingLocked: Bool {
+        return isVoiceRecording && recordingLocked
+    }
+
+    /// Whether a recording runs.
+    var isRecording: Bool {
+        return isVoiceRecording
+    }
+
+    /// KHANDAQ (task 26): the minute of a circle came: the recording ends as a lifted finger or Stop ends it.
+    func endRecordingAtTheMinute() {
+        finishVoiceRecording(cancelled: false)
     }
 
     // KHANDAQ (#113): hide the "+" attach button entirely for chats that can't attach (NGC group-peer
@@ -412,8 +452,89 @@ extension ChatInputView {
 
     /// KHANDAQ (UX-1, MED-05): a tap on the microphone, shorter than the hold, records hands-free, as a slide up
     /// does: the bar's Send, Pause and Cancel finish it. It used to say only that the button is to be held.
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): where circles can be recorded, the tap switches the button
+    /// between the microphone and the camera, with a light tick; a screen reader's double tap records at once, locked,
+    /// and its action switches.
     @objc func voiceButtonTapped() {
-        beginLockedRecording()
+        guard videoMessagesEnabled, !UIAccessibilityIsVoiceOverRunning() else {
+            beginLockedRecording()
+            return
+        }
+        switchRecordingKind()
+    }
+
+    /// The button records the other kind now, and keeps it on this device.
+    func switchRecordingKind() {
+        guard videoMessagesEnabled, !isVoiceRecording else {
+            return
+        }
+        VideoMessageButtonChoice.recordsVideo = !VideoMessageButtonChoice.recordsVideo
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        updateVoiceButtonKind()
+    }
+
+    @objc fileprivate func switchRecordingKindAction() -> Bool {
+        switchRecordingKind()
+        return true
+    }
+
+    /// The glyph, the label and the screen reader's action of the button for what it records.
+    func updateVoiceButtonKind() {
+        if isAirStyle {
+            updateAirGlyphs()
+        }
+        else {
+            voiceButton.setImage(UIImage(systemName: recordsVideo ? "video.fill" : "mic.fill"), for: .normal)
+        }
+        guard videoMessagesEnabled else {
+            voiceButton.accessibilityCustomActions = nil
+            if isAirStyle {
+                voiceButton.accessibilityLabel = voiceButtonLabel
+            }
+            return
+        }
+        voiceButton.accessibilityLabel = voiceButtonLabel
+        let switchName = String(localized: recordsVideo ? "video_message_switch_to_voice" : "video_message_switch_to_video")
+        voiceButton.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: switchName, target: self, selector: #selector(ChatInputView.switchRecordingKindAction)),
+        ]
+        if voiceButton.showsLargeContentViewer {
+            voiceButton.largeContentTitle = voiceButton.accessibilityLabel
+            voiceButton.largeContentImage = AirIcon.image(voiceGlyph)
+        }
+    }
+
+    /// The glyph of the button: the camera or the microphone.
+    fileprivate var voiceGlyph: String {
+        return recordsVideo ? "video" : "mic"
+    }
+
+    /// What the button records, as a screen reader says it; "Voice message" where circles cannot go, as before.
+    fileprivate var voiceButtonLabel: String {
+        guard videoMessagesEnabled else {
+            return String(localized: "air_compose_voice")
+        }
+        return String(localized: recordsVideo ? "video_message_record" : "voice_message_record")
+    }
+
+    /// The bar of a circle: no Pause (v1 has none), Stop in place of Send, the trash for Cancel, "Slide to cancel".
+    fileprivate func applyRecordingKind() {
+        if recordingIsVideo {
+            recordingSendButton.setImage(UIImage(systemName: "stop.fill"), for: .normal)
+            recordingSendButton.accessibilityLabel = String(localized: "video_message_stop")
+            recordingCancelButton.setTitle(nil, for: .normal)
+            recordingCancelButton.setImage(AirIcon.image("trash"), for: .normal)
+            recordingCancelButton.tintColor = KQColor.ink2
+            recordingCancelButton.accessibilityLabel = String(localized: "voice_recording_cancel")
+            recordingPauseButton.isHidden = true
+        }
+        else {
+            recordingSendButton.setImage(isAirStyle ? AirIcon.image("arrow-up") : UIImage(systemName: "arrow.up"), for: .normal)
+            recordingSendButton.accessibilityLabel = String(localized: "voice_recording_send")
+            recordingCancelButton.setImage(nil, for: .normal)
+            recordingCancelButton.setTitle(String(localized: "voice_recording_cancel"), for: .normal)
+            recordingCancelButton.accessibilityLabel = nil
+        }
     }
 
     @objc func voiceLongPress(_ gesture: UILongPressGestureRecognizer) {
@@ -421,6 +542,7 @@ extension ChatInputView {
             case .began:
                 guard !isVoiceRecording else { return }
                 isVoiceRecording = true
+                recordingIsVideo = recordsVideo
                 recordingEndedByControl = false
                 recordingWillCancel = false
                 recordingLocked = false
@@ -470,7 +592,8 @@ extension ChatInputView {
         }
         else {
             // KHANDAQ (#G7-lock): advertise both gestures — slide left to cancel, up to lock hands-free.
-            slideHintLabel.text = String(localized: "voice_recording_slide_hint")
+            // KHANDAQ (task 26): a circle says the words of the contract.
+            slideHintLabel.text = String(localized: recordingIsVideo ? "video_message_slide_to_cancel" : "voice_recording_slide_hint")
             slideHintLabel.textColor = theme.colorForType(.ChatInformationText)
             recordingTimerLabel.alpha = 1.0
         }
@@ -485,8 +608,10 @@ extension ChatInputView {
         slideHintLabel.isHidden = true
         recordingCancelButton.isHidden = false
         recordingSendButton.isHidden = false
-        recordingPauseButton.isHidden = false
+        // KHANDAQ (task 26): a circle has no pause in v1.
+        recordingPauseButton.isHidden = recordingIsVideo
         recordingTimerLabel.alpha = 1.0
+        delegate?.chatInputViewRecordingDidLock(self)
         // Haptic confirm the lock engaged (matches Telegram).
         if #available(iOS 10.0, *) {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -559,13 +684,15 @@ extension ChatInputView {
     /// KHANDAQ design (Figma): start a voice recording from the "+" attachment menu (tap to start;
     /// the recording bar's send/cancel controls finish it — no hold required).
     func beginVoiceRecordingFromMenu() {
-        beginLockedRecording()
+        beginLockedRecording(video: false)
     }
 
-    /// A recording hands-free: the bar's Send, Pause and Cancel finish it, and no hold measures it.
-    func beginLockedRecording() {
+    /// A recording hands-free: the bar's Send, Pause and Cancel finish it, and no hold measures it. `video` names the kind
+    /// (the menu's Audio a voice note); nil records what the button shows.
+    func beginLockedRecording(video: Bool? = nil) {
         guard !isVoiceRecording else { return }
         isVoiceRecording = true
+        recordingIsVideo = video ?? recordsVideo
         recordingEndedByControl = false
         recordingWillCancel = false
         recordingLocked = true
@@ -984,8 +1111,9 @@ private extension ChatInputView {
         // instead (you can't slide a tap). The two control sets are mutually exclusive → never overlap.
         recordingCancelButton.isHidden = !showControls
         recordingSendButton.isHidden = !showControls
-        recordingPauseButton.isHidden = !showControls
+        recordingPauseButton.isHidden = !showControls || recordingIsVideo
         recordingPaused = false
+        applyRecordingKind()
         updateRecordingPauseButton()
         slideHintLabel.isHidden = showControls
         recordingTimerLabel.alpha = 1.0
@@ -1015,6 +1143,7 @@ private extension ChatInputView {
     func finishVoiceRecording(cancelled: Bool) {
         guard isVoiceRecording else { return }
         isVoiceRecording = false
+        lastRecordingWasLocked = recordingLocked
         recordingLocked = false
         hideRecordingBar()
 
@@ -1114,10 +1243,10 @@ extension ChatInputView {
         sendButton.addTarget(self, action: #selector(ChatInputView.airPressUp(_:)), for: [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit])
 
         voiceButton.setTitle(nil, for: .normal)
-        voiceButton.setImage(AirIcon.image("mic"), for: .normal)
+        voiceButton.setImage(AirIcon.image(voiceGlyph), for: .normal)
         voiceButton.tintColor = KQColor.ink2
         voiceButton.layer.cornerRadius = KQRadius.control
-        voiceButton.accessibilityLabel = String(localized: "air_compose_voice")
+        voiceButton.accessibilityLabel = voiceButtonLabel
         // KHANDAQ (UX-1, MED-05): both ways, as Android says them: a hold records and sends when lifted, a tap
         // records hands-free.
         voiceButton.accessibilityHint = String(localized: "air_compose_voice_hint")
@@ -1129,7 +1258,7 @@ extension ChatInputView {
         // paperclip does. The microphone records while it is held: the viewer opens with the hold, not in
         // its place, and lifting the finger ends the recording only.
         AirLargeContent.show(on: sendButton, title: sendButton.accessibilityLabel, image: AirIcon.image("arrow-up"))
-        AirLargeContent.show(on: voiceButton, title: voiceButton.accessibilityLabel, image: AirIcon.image("mic"),
+        AirLargeContent.show(on: voiceButton, title: voiceButton.accessibilityLabel, image: AirIcon.image(voiceGlyph),
                              delegate: voiceHoldWithLargeContent)
         voiceHoldWithLargeContent.interaction = voiceButton.interactions.compactMap { $0 as? UILargeContentViewerInteraction }.first
         voiceHold?.delegate = voiceHoldWithLargeContent
@@ -1215,7 +1344,7 @@ extension ChatInputView {
         let glyph = { (name: String) -> UIImage? in
             return grown ? AirIcon.image(name, side: AirLargeContent.grownGlyph) : AirIcon.image(name)
         }
-        voiceButton.setImage(glyph("mic"), for: .normal)
+        voiceButton.setImage(glyph(voiceGlyph), for: .normal)
         sendButton.setImage(glyph("arrow-up"), for: .normal)
     }
 

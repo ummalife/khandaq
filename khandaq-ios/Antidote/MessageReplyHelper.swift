@@ -33,6 +33,9 @@ enum MessageReplyHelper {
         /// their name over the quote; nil when the tail of the header names nobody here. Not on the wire either
         /// (namedLocally).
         var knownAuthorKey: String?
+        /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the file of the circle the reply quotes, here on this
+        /// device, for its first picture in the quote; nil for any other quote. Not on the wire (VideoMessageQuote).
+        var circlePath: String?
 
         private enum CodingKeys: String, CodingKey {
             case localMessageId, senderPubkeyTail, sortTimestampMs, senderName, previewText, legacyQuote, localSenderName
@@ -448,6 +451,11 @@ enum MessageReplyHelper {
         // KHANDAQ (wave 1, 30.11.2026): a file is quoted by its kind, as Android quotes it (owner: a reply to a voice
         // message said "voice_E4954286.file.m4a", Telegram says "Voice message").
         if let file = message.messageFile {
+            // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle is quoted as one, in the words that travel
+            // (docs/APP-LANGUAGES.md decision 5, as replyPreviewLabel).
+            if VideoMessage.circleMs(of: message) != nil {
+                return AppStrings.string("video_message_label", language: AppStrings.wireLanguage(AppLanguage.current))
+            }
             return replyPreviewLabel(fileName: file.fileName, filePath: file.filePath(),
                                      uti: ChatFileMediaLoader.inferredUTI(for: file))
         }

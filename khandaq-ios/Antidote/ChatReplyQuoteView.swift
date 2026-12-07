@@ -17,6 +17,13 @@ final class ChatReplyQuoteView: UIControl {
 
     private let nameLabel = UILabel()
     private let previewLabel = UILabel()
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the quote of a circle shows its first picture, round, 32
+    /// across, at its start: a layer of the plate (no view among its words) whose picture is drawn round once, so
+    /// nothing of it is masked as the log scrolls.
+    let circleThumb = CALayer()
+    static let circleThumbSide: CGFloat = KQSize.chip
+    private var nameLeading: Constraint?
+    private var shownCirclePath: String?
     /// The tone of the quoted person; nil when nobody is known.
     private var tone: UIColor?
     private var fill = AirBubbleFill.other
@@ -34,9 +41,13 @@ final class ChatReplyQuoteView: UIControl {
         previewLabel.numberOfLines = 2
         addSubview(nameLabel)
         addSubview(previewLabel)
+        circleThumb.contentsGravity = kCAGravityResize
+        circleThumb.isHidden = true
+        layer.addSublayer(circleThumb)
 
         nameLabel.snp.makeConstraints {
-            $0.leading.trailing.equalToSuperview().inset(ChatReplyQuoteView.padding.width)
+            nameLeading = $0.leading.equalToSuperview().offset(ChatReplyQuoteView.padding.width).constraint
+            $0.trailing.equalToSuperview().inset(ChatReplyQuoteView.padding.width)
             $0.top.equalToSuperview().offset(ChatReplyQuoteView.padding.height)
         }
         previewLabel.snp.makeConstraints {
@@ -73,8 +84,58 @@ final class ChatReplyQuoteView: UIControl {
         previewLabel.text = meta.targetDeleted
             ? String(localized: "chat_reply_deleted")
             : MessageReplyHelper.quoteForDisplay(meta.previewText, maxLen: 160)
+        showCircle(meta.targetDeleted ? nil : meta.circlePath)
         applyColors()
         isHidden = false
+    }
+
+    /// KHANDAQ (task 26): the first picture of the quoted circle, or none.
+    private func showCircle(_ path: String?) {
+        shownCirclePath = path
+        circleThumb.isHidden = path == nil
+        showThumb(path.flatMap { ChatFileMediaLoader.cachedPreview(for: $0)?.image }, path: path)
+        nameLeading?.update(offset: ChatReplyQuoteView.padding.width + thumbRoom)
+        if let path = path, circleThumb.contents == nil {
+            ChatFileMediaLoader.loadPreview(at: path) { [weak self] preview in
+                guard let self = self, self.shownCirclePath == path else {
+                    return
+                }
+                self.showThumb(preview?.image, path: path)
+            }
+        }
+        setNeedsLayout()
+    }
+
+    /// The picture of the quoted circle drawn round once at its side, on the sunken disc until it comes.
+    private func showThumb(_ image: UIImage?, path: String?) {
+        let side = ChatReplyQuoteView.circleThumbSide
+        let drawn = image.map { VideoCircleImages.round($0, side: side, key: path.map { $0 + "|quote" }) }
+            ?? VideoCircleImages.disc(side: side, colour: KQColor.sunken.resolvedColor(with: traitCollection))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        circleThumb.contents = image == nil && path == nil ? nil : drawn.cgImage
+        circleThumb.contentsScale = drawn.scale
+        CATransaction.commit()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard !circleThumb.isHidden else {
+            return
+        }
+        let side = ChatReplyQuoteView.circleThumbSide
+        let padding = ChatReplyQuoteView.padding.width
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        circleThumb.frame = CGRect(x: rightToLeft ? bounds.width - padding - side : padding, y: (bounds.height - side) / 2,
+                                   width: side, height: side)
+        CATransaction.commit()
+    }
+
+    /// What the round picture takes at the start of the quote.
+    private var thumbRoom: CGFloat {
+        return circleThumb.isHidden ? 0 : ChatReplyQuoteView.circleThumbSide + KQSpace.x8
     }
 
     /// KHANDAQ (owner, 01.12.2026, bubbles): the name of the quoted person is in their tone, as over their messages; you
@@ -117,12 +178,13 @@ final class ChatReplyQuoteView: UIControl {
 
     /// The plate for a bubble whose parts may be as wide as `size`.
     override func sizeThatFits(_ size: CGSize) -> CGSize {
-        let inner = CGSize(width: max(0, size.width - 2 * ChatReplyQuoteView.padding.width), height: CGFloat.greatestFiniteMagnitude)
+        let room = thumbRoom
+        let inner = CGSize(width: max(0, size.width - 2 * ChatReplyQuoteView.padding.width - room), height: CGFloat.greatestFiniteMagnitude)
         let name = nameLabel.sizeThatFits(inner)
         let words = previewLabel.sizeThatFits(inner)
-        let width = min(ceil(max(name.width, words.width)), inner.width) + 2 * ChatReplyQuoteView.padding.width
-        return CGSize(width: width,
-                      height: ceil(name.height) + ChatReplyQuoteView.gap + ceil(words.height) + 2 * ChatReplyQuoteView.padding.height)
+        let width = min(ceil(max(name.width, words.width)), inner.width) + 2 * ChatReplyQuoteView.padding.width + room
+        let height = ceil(name.height) + ChatReplyQuoteView.gap + ceil(words.height) + 2 * ChatReplyQuoteView.padding.height
+        return CGSize(width: width, height: max(height, room > 0 ? ChatReplyQuoteView.circleThumbSide + 2 * ChatReplyQuoteView.padding.height : 0))
     }
 
     @objc private func tapped() {

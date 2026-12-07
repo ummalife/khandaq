@@ -818,7 +818,7 @@
 "air_compose_send_blocked" = "It cannot be sent right now: the line under the field says why";
 "air_compose_voice" = "Voice message";
 "air_compose_voice_hint" = "Hold to record, or tap to record hands-free";
-"voice_recording_too_short" = "Too short. Hold longer, or tap to record hands-free.";
+"voice_recording_too_short" = "Too short. Hold longer, or slide up to record hands-free.";
 "air_delivery_failed" = "not sent";
 "air_delivery_sending" = "sending";
 "air_dossier_block" = "Block";
@@ -1696,3 +1696,18 @@
 "name_error_username_space" = "A username cannot contain spaces.";
 "name_fallback_member" = "Member";
 "name_fallback_contact" = "Contact";
+
+/* KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles */
+"video_message_label" = "Video message";
+"video_message_list_format" = "Video message, %@";
+"video_message_record" = "Record a video message";
+"voice_message_record" = "Record a voice message";
+"video_message_switch_to_video" = "Switch to video messages";
+"video_message_switch_to_voice" = "Switch to voice messages";
+"video_message_slide_to_cancel" = "Slide to cancel";
+"video_message_switch_camera" = "Switch camera";
+"video_message_stop" = "Stop";
+"video_message_access" = "Khandaq needs the camera and the microphone to record a video message.";
+"video_message_failed" = "The video message could not be recorded.";
+"video_message_spoken_from_format" = "Video message, %1$@, from %2$@";
+"video_message_not_played" = "Not played yet";

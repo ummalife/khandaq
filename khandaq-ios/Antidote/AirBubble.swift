@@ -443,6 +443,34 @@ struct AirBubbleLayout: Equatable {
         size = CGSize(width: width, height: y)
     }
 
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle on no bubble: the name, the forwarded line and the
+    /// quote above it at its author's side, no wider than it; the circle; the plate of its meta at the circle's lower end
+    /// corner. As wide as the circle.
+    init(bare picture: CGSize, name nameSize: CGSize?, forwarded forwardedSize: CGSize?, quote quoteSize: CGSize?,
+         meta metaSize: CGSize?, atRight: Bool, rightToLeft: Bool) {
+        let width = ceil(picture.width)
+        var y: CGFloat = 0
+        func above(_ size: CGSize?) -> CGRect? {
+            guard let size = size else {
+                return nil
+            }
+            let partWidth = min(ceil(size.width), width)
+            let rect = CGRect(x: atRight ? width - partWidth : 0, y: y, width: partWidth, height: ceil(size.height))
+            y = rect.maxY + AirBubbleMetrics.partGap
+            return rect
+        }
+        name = above(nameSize)
+        forwarded = above(forwardedSize)
+        quote = above(quoteSize)
+        let circle = CGRect(x: 0, y: y, width: width, height: ceil(picture.height))
+        self.picture = circle
+        if let size = metaSize {
+            let x = rightToLeft ? circle.minX : circle.maxX - size.width
+            meta = CGRect(x: max(0, x), y: circle.maxY - size.height, width: size.width, height: size.height)
+        }
+        size = CGSize(width: width, height: circle.maxY)
+    }
+
     init() {}
 }
 

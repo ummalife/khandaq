@@ -95,8 +95,32 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     /// speed, and keeps its name row, a tap on which opens it in QuickLook (share, save, another app).
     var isAudioFile = false
 
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md): a circle, by its tag: its length; nil for any other file.
+    var circleMs: Int?
+    /// The file of a circle that can play: theirs once it came whole, ours from the start; nil before.
+    var circlePath: String?
+
     /// The entry has the player: a voice note, or an audio file.
     var playsInline: Bool {
         return isVoiceMessage || isAudioFile
+    }
+
+    /// KHANDAQ (task 26, #893): the actions of the entry do nothing once `alive` says the conversation's managers went.
+    func guardHandles(_ alive: @escaping () -> Bool) {
+        func guarded(_ handle: (() -> Void)?) -> (() -> Void)? {
+            guard let handle = handle else {
+                return nil
+            }
+            return {
+                if alive() {
+                    handle()
+                }
+            }
+        }
+        startLoadingHandle = guarded(startLoadingHandle)
+        cancelHandle = guarded(cancelHandle)
+        retryHandle = guarded(retryHandle)
+        pauseOrResumeHandle = guarded(pauseOrResumeHandle)
+        openHandle = guarded(openHandle)
     }
 }

@@ -269,6 +269,7 @@ class ChatGroupController: PortraitChatController {
         tableView.register(ChatIncomingFileCell.self, forCellReuseIdentifier: ChatIncomingFileCell.staticReuseIdentifier)
         tableView.register(ChatOutgoingFileCell.self, forCellReuseIdentifier: ChatOutgoingFileCell.staticReuseIdentifier)
         tableView.register(ChatAlbumCell.self, forCellReuseIdentifier: ChatAlbumCell.staticReuseIdentifier)
+        tableView.register(ChatCircleCell.self, forCellReuseIdentifier: ChatCircleCell.staticReuseIdentifier)
         tableView.register(AirSystemLineCell.self, forCellReuseIdentifier: AirSystemLineCell.reuseIdentifier)
         view.addSubview(tableView)
         // KHANDAQ (task 16, stage 3, part 2): the group's own wallpaper, else that of every chat.
@@ -729,6 +730,10 @@ class ChatGroupController: PortraitChatController {
         if let file = message.messageFile {
             if VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: nil) {
                 return String(localized: "voice_message_label")
+            }
+            // KHANDAQ (task 26): a circle by its length.
+            if let ms = VideoMessage.circleMs(of: message, isGroup: true) {
+                return VideoMessageWords.line(lengthMs: ms)
             }
             return NameDisplay.text(file.fileName) ?? String(localized: "chat_pinned_banner_title")
         }
@@ -1773,7 +1778,8 @@ extension ChatGroupController: UITableViewDelegate {
         if let album = albumLog.album(containing: file) {
             return album.anchor.uniqueIdentifier == file.uniqueIdentifier ? album.caption : nil
         }
-        guard file.messageFile != nil, isFileDisplayedInline(file) else {
+        // KHANDAQ (task 26): a circle has no caption; the text after it is a message of its own.
+        guard file.messageFile != nil, !VideoMessage.isCircle(file, isGroup: true), isFileDisplayedInline(file) else {
             return nil
         }
         let captionIndex = storageIndex - 1
@@ -1808,6 +1814,10 @@ extension ChatGroupController: UITableViewDelegate {
         let file = messages[fileIndex]
         // An album's item is captioned by the album's caption alone.
         if albumLog.takes(file) {
+            return false
+        }
+        // KHANDAQ (task 26): a circle has no caption.
+        if VideoMessage.isCircle(file, isGroup: true) {
             return false
         }
         // KHANDAQ (#122): merge only if the file is actually shown inline; otherwise show the caption as
@@ -1901,8 +1911,13 @@ private extension ChatGroupController {
                   indexPath: IndexPath) -> UITableViewCell {
         let incoming = !message.isOutgoing()
         let cell: ChatGenericFileCell
+        // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle is a round tile of its own.
+        let circleMs = VideoMessage.circleMs(of: message, isGroup: true)
 
-        if incoming {
+        if circleMs != nil {
+            cell = tableView.dequeueReusableCell(withIdentifier: ChatCircleCell.staticReuseIdentifier, for: indexPath) as! ChatCircleCell
+        }
+        else if incoming {
             cell = tableView.dequeueReusableCell(withIdentifier: ChatIncomingFileCell.staticReuseIdentifier, for: indexPath) as! ChatIncomingFileCell
         }
         else {
@@ -1920,6 +1935,16 @@ private extension ChatGroupController {
         }
 
         prepareGroupFileCell(cell, andModel: model, withMessage: message)
+        if let ms = circleMs {
+            model.circleMs = ms
+            // Khandaq Community: a file of another member waits for the tap before anything of it is read.
+            model.circlePath = KhandaqCommunity.fileHold(of: message, in: chat) == .none ? VideoMessage.playablePath(of: message) : nil
+            model.caption = nil
+            // KHANDAQ (#820): nothing acts once the group's managers went.
+            model.guardHandles { [weak self] in
+                self?.managersAreThere == true
+            }
+        }
         if ChatGroupController.waitsHere(message) {
             ChatGroupController.waitForOwnNode(model, ownNode: AirSelfNetwork.state)
         }
@@ -2539,8 +2564,9 @@ private extension ChatGroupController {
     }
 
     func maybeLoadImageForCellAtPath(_ cell: UITableViewCell, indexPath: IndexPath) {
-        // KHANDAQ (media albums): the cells of an album's grid load their own pictures.
-        guard !(cell is ChatAlbumCell), let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
+        // KHANDAQ (media albums): the cells of an album's grid load their own pictures; a circle its own (task 26).
+        guard !(cell is ChatAlbumCell), !(cell is ChatCircleCell),
+              let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
             return
         }
 

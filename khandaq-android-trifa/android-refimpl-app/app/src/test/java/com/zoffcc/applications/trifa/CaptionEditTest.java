@@ -124,6 +124,30 @@ public class CaptionEditTest
         assertFalse("a cancelled edit stayed one of a caption", ChatReplyPreviewController.isCaptionEditActive());
     }
 
+    /**
+     * KHANDAQ (task 24, 07.12.2026): Send over an empty caption reaches the save that takes the caption away, in a
+     * person's chat and in Saved Messages too. An empty field returned before it got there: on the emulator a
+     * caption cleared and saved stayed, and its edit with it; a group's Send saves the edit first.
+     */
+    @Test
+    public void send_over_an_empty_caption_takes_it_away_in_a_chat_with_a_person()
+    {
+        final String send = bare(body(read(JAVA + "MessageListActivity.java"),
+                                      "synchronized public void send_message_onclick("));
+        assertInOrder(send, "if(normalized.isEmpty()&&ChatReplyPreviewController.isCaptionEditActive()){",
+                      "send_text_message(pk,normalized);}return;}", "if(!normalized.isEmpty()){");
+        final String save = bare(body(read(JAVA + "MessageListActivity.java"), "public void send_text_message("
+                                                                               + "final String friend_pubkey, final "
+                                                                               + "String message,"));
+        assertInOrder(save, "if(ChatReplyPreviewController.isCaptionEditActive()){",
+                      "HelperMessageEdit.removeDirectCaption(this,caption);");
+        final String group = bare(body(read(JAVA + "GroupMessageListActivity.java"),
+                                       "synchronized public void send_message_onclick("));
+        assertInOrder(group, "if(ChatReplyPreviewController.isEditActive()){",
+                      "if(newBody==null||newBody.trim().isEmpty())",
+                      "HelperMessageEdit.removeGroupCaption(this,caption);");
+    }
+
     @Test
     public void the_menu_of_a_picture_of_ours_edits_its_caption()
     {

@@ -5,7 +5,7 @@
 /// The languages of the app set and the ones iOS offers. No import: the extensions can take the file too.
 enum AppLanguageList {
     /// The languages iOS offers, in the order of the picker (offered.json "ios").
-    static let offered: [String] = ["ru", "en", "ar", "id", "ms", "zh"]
+    static let offered: [String] = ["ru", "en", "ar", "tr", "id", "ms", "zh"]
 
     /// Every language of the set, in the owner's order (languages.json).
     static let codes: [String] = [

@@ -28,5 +28,6 @@
     <locale android:name="pt" />
     <locale android:name="it" />
     <locale android:name="nl" />
+    <locale android:name="sw" />
     <locale android:name="zh-CN" />
 </locale-config>

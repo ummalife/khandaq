@@ -65,6 +65,7 @@
 		<string>pt</string>
 		<string>it</string>
 		<string>nl</string>
+		<string>sw</string>
 		<string>zh_CN</string>
 	</array>
 	<key>CFBundleName</key>

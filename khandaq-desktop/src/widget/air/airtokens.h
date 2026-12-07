@@ -295,7 +295,7 @@ constexpr const char* themeIds[themeCount] = {
     "contrast",
 };
 
-constexpr int themeNameLanguageCount = 26;
+constexpr int themeNameLanguageCount = 27;
 constexpr const char* themeNameLanguages[themeNameLanguageCount] = {
     "en",
     "ru",
@@ -303,6 +303,7 @@ constexpr const char* themeNameLanguages[themeNameLanguageCount] = {
     "tr",
     "id",
     "ms",
+    "hi",
     "uz",
     "kk",
     "ky",
@@ -326,12 +327,12 @@ constexpr const char* themeNameLanguages[themeNameLanguageCount] = {
 };
 
 constexpr const char* themeNames[themeCount][themeNameLanguageCount] = {
-    {"Air", "Воздух", "هواء", "Hava", "Udara", "Udara", "Havo", "Ауа", "Аба", "Ҳаво", "Hava", "Howa", "Повітря", "Zrak", "Ajri", "Air", "Luft", "Aire", "Ar", "Aria", "Lucht", "Hewa", "አየር", "Hawo", "Iska", "空气"}, // air
-    {"Sand", "Песок", "رمل", "Kum", "Pasir", "Pasir", "Qum", "Құм", "Кум", "Рег", "Qum", "Gum", "Пісок", "Pijesak", "Rëra", "Sable", "Sand", "Arena", "Areia", "Sabbia", "Zand", "Mchanga", "አሸዋ", "Ciid", "Yashi", "沙"}, // sand
-    {"Emerald", "Изумруд", "زمرد", "Zümrüt", "Zamrud", "Zamrud", "Zumrad", "Зүмірет", "Зымырыт", "Зумуррад", "Zümrüd", "Zümerret", "Смарагд", "Smaragd", "Smeraldi", "Émeraude", "Smaragd", "Esmeralda", "Esmeralda", "Smeraldo", "Smaragd", "Zumaridi", "መረግድ", "Zumurud", "Zumurrudu", "祖母绿"}, // emerald
-    {"Ink", "Чернила", "حبر", "Mürekkep", "Tinta", "Dakwat", "Siyoh", "Сия", "Сыя", "Сиёҳӣ", "Mürəkkəb", "Syýa", "Чорнило", "Mastilo", "Boja", "Encre", "Tinte", "Tinta", "Tinta", "Inchiostro", "Inkt", "Wino", "የብዕር ቀለም", "Khad", "Tawada", "墨"}, // ink
-    {"Rose", "Роза", "وردي", "Gül", "Mawar", "Mawar", "Atirgul", "Раушан", "Роза", "Садбарг", "Qızılgül", "Bägül", "Троянда", "Ruža", "Trëndafili", "Rose", "Rose", "Rosa", "Rosa", "Rosa", "Roos", "Waridi", "ጽጌረዳ", "Warda", "Wardi", "玫瑰"}, // rose
-    {"High contrast", "Контрастная", "تباين عالٍ", "Yüksek kontrast", "Kontras tinggi", "Kontras tinggi", "Yuqori kontrast", "Жоғары контраст", "Жогорку контраст", "Тазоди баланд", "Yüksək kontrast", "Ýokary kontrast", "Висококонтрастна", "Visoki kontrast", "Kontrast i lartë", "Contraste élevé", "Hoher Kontrast", "Alto contraste", "Alto contraste", "Contrasto elevato", "Hoog contrast", "Utofautishaji wa juu", "ከፍተኛ ንፅፅር", "Kala-duwanaan sare", "Bambanci mai ƙarfi", "高对比度"}, // contrast
+    {"Air", "Воздух", "هواء", "Hava", "Udara", "Udara", "हवा", "Havo", "Ауа", "Аба", "Ҳаво", "Hava", "Howa", "Повітря", "Zrak", "Ajri", "Air", "Luft", "Aire", "Ar", "Aria", "Lucht", "Hewa", "አየር", "Hawo", "Iska", "空气"}, // air
+    {"Sand", "Песок", "رمل", "Kum", "Pasir", "Pasir", "रेत", "Qum", "Құм", "Кум", "Рег", "Qum", "Gum", "Пісок", "Pijesak", "Rëra", "Sable", "Sand", "Arena", "Areia", "Sabbia", "Zand", "Mchanga", "አሸዋ", "Ciid", "Yashi", "沙"}, // sand
+    {"Emerald", "Изумруд", "زمرد", "Zümrüt", "Zamrud", "Zamrud", "पन्ना", "Zumrad", "Зүмірет", "Зымырыт", "Зумуррад", "Zümrüd", "Zümerret", "Смарагд", "Smaragd", "Smeraldi", "Émeraude", "Smaragd", "Esmeralda", "Esmeralda", "Smeraldo", "Smaragd", "Zumaridi", "መረግድ", "Zumurud", "Zumurrudu", "祖母绿"}, // emerald
+    {"Ink", "Чернила", "حبر", "Mürekkep", "Tinta", "Dakwat", "स्याही", "Siyoh", "Сия", "Сыя", "Сиёҳӣ", "Mürəkkəb", "Syýa", "Чорнило", "Mastilo", "Boja", "Encre", "Tinte", "Tinta", "Tinta", "Inchiostro", "Inkt", "Wino", "የብዕር ቀለም", "Khad", "Tawada", "墨"}, // ink
+    {"Rose", "Роза", "وردي", "Gül", "Mawar", "Mawar", "गुलाब", "Atirgul", "Раушан", "Роза", "Садбарг", "Qızılgül", "Bägül", "Троянда", "Ruža", "Trëndafili", "Rose", "Rose", "Rosa", "Rosa", "Rosa", "Roos", "Waridi", "ጽጌረዳ", "Warda", "Wardi", "玫瑰"}, // rose
+    {"High contrast", "Контрастная", "تباين عالٍ", "Yüksek kontrast", "Kontras tinggi", "Kontras tinggi", "हाई कॉन्ट्रास्ट", "Yuqori kontrast", "Жоғары контраст", "Жогорку контраст", "Тазоди баланд", "Yüksək kontrast", "Ýokary kontrast", "Висококонтрастна", "Visoki kontrast", "Kontrast i lartë", "Contraste élevé", "Hoher Kontrast", "Alto contraste", "Alto contraste", "Contrasto elevato", "Hoog contrast", "Utofautishaji wa juu", "ከፍተኛ ንፅፅር", "Kala-duwanaan sare", "Bambanci mai ƙarfi", "高对比度"}, // contrast
 };
 
 enum class Side : int
@@ -1939,15 +1940,15 @@ constexpr double patternDefaultIntensity[patternCount] = {
 
 // The names of the patterns in the languages of the themes' names (themeNameLanguages); UTF-8.
 constexpr const char* patternNames[patternCount][themeNameLanguageCount] = {
-    {"Khatam", "Хатам", "خاتم", "Hatem", "Khatam", "Khatam", "Xotam", "Хатам", "Хатам", "Хатам", "Xatəm", "Hatam", "Хатам", "Hatam", "Hatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khaatam", "Hatimi", "八角星"}, // khatam
-    {"Honeycomb", "Соты", "خلية النحل", "Bal peteği", "Sarang lebah", "Sarang lebah", "Asalari uyasi", "Ара ұясы", "Аары уясы", "Шонаи асал", "Pətək", "Öýjükler", "Стільники", "Saće", "Hoje", "Nid d’abeille", "Waben", "Panal", "Favo de mel", "Nido d’ape", "Honingraat", "Sega la nyuki", "የንብ እንጀራ", "Godadka shinnida", "Saƙar zuma", "蜂巢"}, // honeycomb
-    {"Zellij", "Зеллидж", "زليج", "Zellij", "Zellij", "Zellij", "Zellij", "Зеллидж", "Зеллиж", "Зеллиҷ", "Zellic", "Zelliž", "Зелідж", "Zellij", "Zelixh", "Zellige", "Zellige", "Zellige", "Zellige", "Zellige", "Zellige", "Zellij", "Zellij", "Zellij", "Zalij", "瓷砖"}, // zellij
-    {"Dots", "Точки", "نقاط", "Noktalar", "Titik-titik", "Titik", "Nuqtalar", "Нүктелер", "Чекиттер", "Нуқтаҳо", "Nöqtələr", "Nokatlar", "Крапки", "Tačke", "Pikëza", "Points", "Punkte", "Puntos", "Pontos", "Punti", "Stippen", "Nukta", "ነጥቦች", "Dhibco", "Ɗigo-ɗigo", "圆点"}, // dots
-    {"Lines", "Линии", "خطوط", "Çizgiler", "Garis", "Garisan", "Chiziqlar", "Сызықтар", "Сызыктар", "Хатҳо", "Xətlər", "Çyzyklar", "Лінії", "Linije", "Vija", "Lignes", "Linien", "Líneas", "Linhas", "Linee", "Lijnen", "Mistari", "መስመሮች", "Xarriiqo", "Layuka", "斜线"}, // lines
-    {"Arcs", "Дуги", "أقواس", "Yaylar", "Busur", "Lengkung", "Yoylar", "Доғалар", "Жаалар", "Камонҳо", "Qövslər", "Ýaýlar", "Дуги", "Lukovi", "Harqe", "Arcs", "Bögen", "Arcos", "Arcos", "Archi", "Bogen", "Matao", "ቅስቶች", "Qaansooyin", "Baka-baka", "弧线"}, // arcs
-    {"Aurora", "Сияние", "شفق", "Kutup ışığı", "Aurora", "Aurora", "Qutb yogʻdusi", "Шұғыла", "Түндүк жарыгы", "Шафақ", "Qütb parıltısı", "Şugla", "Сяйво", "Aurora", "Agimi", "Aurore", "Polarlicht", "Aurora", "Aurora", "Aurora", "Noorderlicht", "Mng’ao", "የዋልታ ብርሃን", "Shafaq", "Hasken sama", "极光"}, // aurora
-    {"Dunes", "Дюны", "كثبان", "Kum tepeleri", "Bukit pasir", "Bukit pasir", "Barxanlar", "Бархандар", "Бархандар", "Регтеппаҳо", "Barxanlar", "Barhanlar", "Дюни", "Dine", "Dunat", "Dunes", "Dünen", "Dunas", "Dunas", "Dune", "Duinen", "Matuta", "የአሸዋ ክምሮች", "Buuro ciid", "Tuddan yashi", "沙丘"}, // dunes
-    {"Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq"}, // brand
+    {"Khatam", "Хатам", "خاتم", "Hatem", "Khatam", "Khatam", "ख़ातम", "Xotam", "Хатам", "Хатам", "Хатам", "Xatəm", "Hatam", "Хатам", "Hatam", "Hatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khatam", "Khaatam", "Hatimi", "八角星"}, // khatam
+    {"Honeycomb", "Соты", "خلية النحل", "Bal peteği", "Sarang lebah", "Sarang lebah", "छत्ता", "Asalari uyasi", "Ара ұясы", "Аары уясы", "Шонаи асал", "Pətək", "Öýjükler", "Стільники", "Saće", "Hoje", "Nid d’abeille", "Waben", "Panal", "Favo de mel", "Nido d’ape", "Honingraat", "Sega la nyuki", "የንብ እንጀራ", "Godadka shinnida", "Saƙar zuma", "蜂巢"}, // honeycomb
+    {"Zellij", "Зеллидж", "زليج", "Zellij", "Zellij", "Zellij", "ज़ेलिज", "Zellij", "Зеллидж", "Зеллиж", "Зеллиҷ", "Zellic", "Zelliž", "Зелідж", "Zellij", "Zelixh", "Zellige", "Zellige", "Zellige", "Zellige", "Zellige", "Zellige", "Zellij", "Zellij", "Zellij", "Zalij", "瓷砖"}, // zellij
+    {"Dots", "Точки", "نقاط", "Noktalar", "Titik-titik", "Titik", "बिंदु", "Nuqtalar", "Нүктелер", "Чекиттер", "Нуқтаҳо", "Nöqtələr", "Nokatlar", "Крапки", "Tačke", "Pikëza", "Points", "Punkte", "Puntos", "Pontos", "Punti", "Stippen", "Nukta", "ነጥቦች", "Dhibco", "Ɗigo-ɗigo", "圆点"}, // dots
+    {"Lines", "Линии", "خطوط", "Çizgiler", "Garis", "Garisan", "रेखाएँ", "Chiziqlar", "Сызықтар", "Сызыктар", "Хатҳо", "Xətlər", "Çyzyklar", "Лінії", "Linije", "Vija", "Lignes", "Linien", "Líneas", "Linhas", "Linee", "Lijnen", "Mistari", "መስመሮች", "Xarriiqo", "Layuka", "斜线"}, // lines
+    {"Arcs", "Дуги", "أقواس", "Yaylar", "Busur", "Lengkung", "चाप", "Yoylar", "Доғалар", "Жаалар", "Камонҳо", "Qövslər", "Ýaýlar", "Дуги", "Lukovi", "Harqe", "Arcs", "Bögen", "Arcos", "Arcos", "Archi", "Bogen", "Matao", "ቅስቶች", "Qaansooyin", "Baka-baka", "弧线"}, // arcs
+    {"Aurora", "Сияние", "شفق", "Kutup ışığı", "Aurora", "Aurora", "ऑरोरा", "Qutb yogʻdusi", "Шұғыла", "Түндүк жарыгы", "Шафақ", "Qütb parıltısı", "Şugla", "Сяйво", "Aurora", "Agimi", "Aurore", "Polarlicht", "Aurora", "Aurora", "Aurora", "Noorderlicht", "Mng’ao", "የዋልታ ብርሃን", "Shafaq", "Hasken sama", "极光"}, // aurora
+    {"Dunes", "Дюны", "كثبان", "Kum tepeleri", "Bukit pasir", "Bukit pasir", "टीले", "Barxanlar", "Бархандар", "Бархандар", "Регтеппаҳо", "Barxanlar", "Barhanlar", "Дюни", "Dine", "Dunat", "Dunes", "Dünen", "Dunas", "Dunas", "Dune", "Duinen", "Matuta", "የአሸዋ ክምሮች", "Buuro ciid", "Tuddan yashi", "沙丘"}, // dunes
+    {"Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq", "Khandaq"}, // brand
 };
 
 /** How a pattern is drawn: a tile that repeats, soft shapes over the view, or layered waves. */

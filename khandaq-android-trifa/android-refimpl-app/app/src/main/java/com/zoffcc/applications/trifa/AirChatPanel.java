@@ -625,7 +625,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         scheduleRead();
     }
 
-    /** MessageListActivity.friend_is_typing changed: the presence words follow at once. */
+    /** The person started or stopped typing (AirRepository.isTyping): the presence words follow at once. */
     void onTypingChanged()
     {
         if (shown != null && !destroyed)
@@ -1107,8 +1107,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return activity.getString(AirNetworkActivity.titleOf(own));
         }
+        // KHANDAQ (task 28): the person's typing as the list keeps it, by key. The flag the callback set for the open
+        // chat was cleared at every pause and set only by a change, so a chat opened, or back on the screen, while the
+        // person typed said "online".
         final AirConversationModel.PresenceLine line = AirConversationModel.PresenceLine.of(
-                s.reach, MessageListActivity.friend_is_typing, s.groupSeen);
+                s.reach, AirRepository.isTyping(publicKey), s.groupSeen);
         switch (line.kind)
         {
             case TYPING:

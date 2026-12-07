@@ -70,7 +70,9 @@ final class AirRepository
     private static final long LOW_PRIORITY_DELAY_MS = 1500L;
     private static final long RETRY_WITHOUT_DATABASE_MS = 1000L;
     /** A typing mark older than this is a lost "stopped typing". */
-    private static final long TYPING_STALE_MS = 20_000L;
+    static final long TYPING_STALE_MS = 20_000L;
+    /** How long after a mark goes stale the list and the open chat read it again. */
+    private static final long TYPING_STALE_CHECK_MARGIN_MS = 1_000L;
     /** Our own node counts as just online (contacts still "connecting") for this long. */
     private static final long SELF_LINK_SETTLING_MS = 60_000L;
     private static final int MESSAGE_HITS_MAX = 40;
@@ -194,6 +196,7 @@ final class AirRepository
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** Who is typing to us, by public key, and since when. toxcore tells only the open chat otherwise. */
     private static final ConcurrentHashMap<String, Long> TYPING = new ConcurrentHashMap<>();
+    private static final Runnable TYPING_STALE_CHECK = AirRepository::requestRefresh;
 
     private static Handler worker = null;
     private static volatile Listener listener = null;
@@ -366,7 +369,10 @@ final class AirRepository
         }
     }
 
-    /** From the toxcore typing callback. Only Air needs it for a friend whose chat is not open. */
+    /**
+     * From the toxcore typing callback: the row of the list and the title of the open chat. KHANDAQ (task 28): toxcore
+     * calls back only when the person starts or stops, so the mark is kept here for the chat opened later too.
+     */
     static void onFriendTyping(final long friendNumber, final int typing)
     {
         try
@@ -376,18 +382,45 @@ final class AirRepository
             {
                 return;
             }
-            final String key = publicKey.toUpperCase(Locale.ROOT);
-            final boolean changed = typing != 0 ? TYPING.put(key, System.currentTimeMillis()) == null
-                                                : TYPING.remove(key) != null;
-            if (changed)
+            final long now = System.currentTimeMillis();
+            if (markTyping(publicKey, typing != 0, now))
             {
                 requestRefresh();
+            }
+            if (typing != 0)
+            {
+                // KHANDAQ (task 28): the row and the title go back once the mark is stale, with nothing else to come.
+                MAIN.postDelayed(TYPING_STALE_CHECK, TYPING_STALE_MS + TYPING_STALE_CHECK_MARGIN_MS);
             }
         }
         catch (Throwable e)
         {
             Log.i(TAG, "onFriendTyping:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (task 28): keeps whether the person types to us at {@code now}; true when what a row or a title says of
+     * it changes (a start after a stale mark is a start).
+     */
+    static boolean markTyping(final String publicKey, final boolean typing, final long now)
+    {
+        final String key = publicKey.toUpperCase(Locale.ROOT);
+        if (!typing)
+        {
+            return TYPING.remove(key) != null;
+        }
+        final Long before = TYPING.put(key, now);
+        return before == null || now - before > TYPING_STALE_MS;
+    }
+
+    /**
+     * KHANDAQ (task 28): whether the person types to us now, for the title of their chat as for its row. Kept by key,
+     * so it holds for a chat opened while they type and for one that comes back to the screen.
+     */
+    static boolean isTyping(@Nullable final String publicKey)
+    {
+        return publicKey != null && isTyping(publicKey, System.currentTimeMillis());
     }
 
     /**
@@ -880,7 +913,7 @@ final class AirRepository
         return !HelperFriend.has_incoming_dm_messages(publicKey);
     }
 
-    private static boolean isTyping(final String publicKey, final long now)
+    static boolean isTyping(final String publicKey, final long now)
     {
         final String key = publicKey.toUpperCase(Locale.ROOT);
         final Long since = TYPING.get(key);

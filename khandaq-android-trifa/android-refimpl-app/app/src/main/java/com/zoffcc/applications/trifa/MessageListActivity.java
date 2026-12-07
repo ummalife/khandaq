@@ -623,6 +623,15 @@ public class MessageListActivity extends KqActivity
                 {
                     return;
                 }
+                // KHANDAQ (task 28): an emptied field stops at once, as the desktop's does; Saved Messages tell
+                // nobody, and a draft or a shared text the app puts in is not typing (AirTypingGate).
+                if (!AirTypingGate.announces(PrivacyPreference.sendsTyping,
+                                             FavoritesChatHelper.isFavoritesChat(friend_pubkey),
+                                             ml_new_message.hasFocus(), s))
+                {
+                    stop_self_typing_indicator();
+                    return;
+                }
                 // TODO bad hack!
                 // HelperGeneric.logI(TAG, "TextWatcher:afterTextChanged");
                 if (global_typing == 0)

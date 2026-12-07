@@ -11,7 +11,11 @@ files of each client are written from it.
   tm.py export --lang de        the texts de lacks, with keys, files, comments, nearby keys, placeholders, the plural
                                 forms de needs, length notes, glossary words, ru/ar/zh and the inherited text to re-read
   tm.py import --lang de        writes de's iOS .strings/.stringsdict, Android values-de/*.xml and desktop de.ts
-  tm.py check                   every language written from its TM still matches it (design/check.sh)
+  tm.py check                   every language written from its TM still matches it (design/check.sh); it warns
+                                about texts and keys no client uses any more
+  tm.py prune --lang de [--out FILE]    removes from tm/de.json the texts, keys and same_as_english entries no
+                                client uses any more, prints them, and keeps a copy of them in FILE; --all: every
+                                language
   tm.py status                  how much of each language the TM holds
   tm.py --self-test
 
@@ -46,9 +50,10 @@ GENERATOR = "tools/app-languages/tm.py"
 # Written by design/system/build.py from tokens.json, not from the TM.
 ANDROID_GENERATED = {"kq_theme_names.xml", "kq_pattern_names.xml"}
 # Site strings whose English is an app string with another meaning: initials of a made-up name ("OK"), severities of
-# the changelog ("Low", "Medium"), a page of the site ("Downloads") and a platform ("Desktop", the app's camera input).
+# the changelog ("Low", "Medium"), a page of the site ("Downloads") and platforms ("Desktop", the app's camera input;
+# "Windows", the desktop's settings of its own windows: glossary.json keep_notes).
 SITE_AMBIGUOUS = {"OK", "Low", "low", "Medium", "medium", "Critical", "critical", "Important", "important", "Desktop",
-                  "Downloads"}
+                  "Downloads", "Windows"}
 # The languages whose client files are the truth: their TM is seeded from the files and never written back.
 CLIENT_TRUTH = ("en", "ru", "ar", "zh")
 # The CLDR category of each Qt numerus form, in Qt's order, where Qt has more than two forms.
@@ -702,7 +707,9 @@ def export(root: Path, code: str, units: list[Unit], everything: bool = False) -
     tm = load_tm(root, code)
     references = {other: load_tm(root, other) for other in ("ru", "ar", "zh") if other != code}
     inherited = client_values(root, code, units) if tm.get("source") != "clients" else {}
-    glossary = json.loads((root / apps.GLOSSARY_JSON).read_text("utf-8")).get("terms", [])
+    words = json.loads((root / apps.GLOSSARY_JSON).read_text("utf-8"))
+    glossary = words.get("terms", [])
+    keep_notes = words.get("keep_notes", {})
     groups = collections.OrderedDict()
     for unit in units:
         groups.setdefault(unit.norm, []).append(unit)
@@ -732,6 +739,10 @@ def export(root: Path, code: str, units: list[Unit], everything: bool = False) -
             "reference": {other: lookup(ref, members[0]) for other, ref in references.items()
                           if lookup(ref, members[0]) is not None},
         }
+        kept = [{"word": word, "note": note} for word, note in keep_notes.items()
+                if re.search(r"(?<![A-Za-z])" + re.escape(word) + r"(?![A-Za-z])", text)]
+        if kept:
+            item["keep"] = kept
         if any(on_the_wire(unit) for unit in members):
             item["wire"] = "travels in messages: the app shows this translation and writes the English on the wire"
         if item["plural"]:
@@ -780,11 +791,58 @@ def command_status(root: Path, units: list[Unit]) -> None:
                                                 ", files written" if tm.get("generated") else ""))
 
 
+def orphans(tm: dict, units: list[Unit]) -> dict:
+    """What a TM holds that no client uses any more: texts no unit has as its English (with their "from"), keys of
+    no unit, and same_as_english texts of no unit. A string removed from the English leaves them behind."""
+    texts = {unit.norm for unit in units}
+    uids = {unit.uid for unit in units}
+    gone = sorted(text for text in tm["texts"] if text not in texts)
+    return {"texts": {text: tm["texts"][text] for text in gone},
+            "from": {text: tm["from"][text] for text in sorted(tm["from"]) if text not in texts},
+            "keys": {uid: tm["keys"][uid] for uid in sorted(tm["keys"]) if uid not in uids},
+            "same_as_english": sorted(text for text in tm.get("same_as_english", []) if text not in texts)}
+
+
+def orphan_count(found: dict) -> int:
+    return len(found["texts"]) + len(found["keys"]) + len(found["same_as_english"])
+
+
+def command_prune(root: Path, codes: list[str], units: list[Unit], out: str | None) -> int:
+    """Removes what no client uses any more from the TM of each language, prints it, and keeps a copy in out."""
+    removed = {}
+    for code in codes:
+        tm = load_tm(root, code)
+        found = orphans(tm, units)
+        for text in found["texts"]:
+            print("%s text: %s" % (code, json.dumps(text, ensure_ascii=False)))
+            del tm["texts"][text]
+        for text in found["from"]:
+            del tm["from"][text]
+        for uid in found["keys"]:
+            print("%s key: %s" % (code, uid))
+            del tm["keys"][uid]
+        for text in found["same_as_english"]:
+            print("%s same_as_english: %s" % (code, json.dumps(text, ensure_ascii=False)))
+        tm["same_as_english"] = [text for text in tm["same_as_english"] if text not in found["same_as_english"]]
+        if orphan_count(found):
+            save_tm(root, tm)
+            removed[code] = found
+        print("%s: %d texts, %d keys and %d same_as_english entries removed" % (
+            code, len(found["texts"]), len(found["keys"]), len(found["same_as_english"])), file=sys.stderr)
+    if out:
+        Path(out).write_text(json.dumps(removed, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
+    return 0
+
+
 def command_check(root: Path, units: list[Unit]) -> int:
-    """Every language whose files are written from its TM still matches it."""
+    """Every language whose files are written from its TM still matches it; a warning names the languages whose TM
+    holds texts or keys no client uses any more (tm.py prune)."""
     failed = 0
+    left = []
     for language in apps.load_languages(root):
         tm = load_tm(root, language["code"])
+        if language["code"] != apps.SOURCE and orphan_count(orphans(tm, units)):
+            left.append("%s %d" % (language["code"], orphan_count(orphans(tm, units))))
         if tm["source"] != "tm" or not tm.get("generated"):
             continue
         differences = compare(root, language["code"], tm, units)
@@ -794,6 +852,9 @@ def command_check(root: Path, units: list[Unit]) -> int:
             print("%s: %d differences: run %s import --lang %s" % (language["code"], len(differences), GENERATOR,
                                                                      language["code"]))
             failed += 1
+    if left:
+        print("app translation memory: warning: texts and keys no client uses any more, run %s prune --lang <code>: "
+              "%s" % (GENERATOR, ", ".join(left)), file=sys.stderr)
     print("app translation memory: %s" % ("%d languages out of date" % failed if failed else "every generated "
                                            "language matches its TM"), file=sys.stderr)
     return 1 if failed else 0
@@ -824,10 +885,12 @@ def command_import(root: Path, code: str, units: list[Unit], check_only: bool) -
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", nargs="?", choices=("seed", "export", "import", "check", "status"))
+    parser.add_argument("command", nargs="?", choices=("seed", "export", "import", "check", "status", "prune"))
     parser.add_argument("--lang")
-    parser.add_argument("--out", help="export: the JSON file (default: standard output)")
-    parser.add_argument("--all", action="store_true", help="export: also the texts already translated")
+    parser.add_argument("--out", help="export: the JSON file (default: standard output); prune: a copy of what it "
+                                      "removes")
+    parser.add_argument("--all", action="store_true",
+                        help="export: also the texts already translated; prune: every language")
     parser.add_argument("--check", action="store_true", help="import: compare the TM with the files, write nothing")
     parser.add_argument("--root", default=str(ROOT), help="the tree to work on (default: this repository)")
     parser.add_argument("--self-test", action="store_true")
@@ -841,7 +904,13 @@ def main(argv: list[str]) -> int:
     codes = [language["code"] for language in apps.load_languages(root)]
     if args.command in ("export", "import") and (not args.lang or args.lang not in codes or args.lang == apps.SOURCE):
         parser.error("--lang: one of %s" % ", ".join(c for c in codes if c != apps.SOURCE))
+    if args.command == "prune" and not args.all and (not args.lang or args.lang not in codes
+                                                     or args.lang == apps.SOURCE):
+        parser.error("prune: --lang, one of %s, or --all" % ", ".join(c for c in codes if c != apps.SOURCE))
     units = collect_units(root)
+    if args.command == "prune":
+        return command_prune(root, [c for c in codes if c != apps.SOURCE] if args.all else [args.lang], units,
+                             args.out)
     if args.command == "seed":
         command_seed(root, units)
         return 0
@@ -988,6 +1057,15 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(items["{1} sent {2} files"]["placeholders"], {"1": {"ios": "%@", "android": "%1$s"},
                                                                      "2": {"ios": "%d", "android": "%2$d"}})
         self.assertNotIn("when_values", [k["key"] for i in report["items"] for k in i["keys"]])
+        self.assertNotIn("keep", send)
+
+    def test_a_kept_word_with_a_note_is_shown_with_its_texts(self):
+        root = self.tree()
+        (root / apps.GLOSSARY_JSON).write_text(json.dumps({"keep": ["Send"], "keep_notes": {
+            "Send": "the button only, not a sent message"}}), "utf-8")
+        items = {item["text"]: item for item in export(root, "fa", collect_units(root))["items"]}
+        self.assertEqual(items["Send"]["keep"], [{"word": "Send", "note": "the button only, not a sent message"}])
+        self.assertNotIn("keep", items["{1} sent {2} files"])
 
     def test_import_writes_files_the_checker_finds_whole(self):
         root = self.tree()
@@ -1020,6 +1098,42 @@ class SelfTest(unittest.TestCase):
             strings = root / apps.IOS_DIR / "fa.lproj/Localizable.strings"
             strings.write_text(strings.read_text("utf-8").replace('"ارسال"', '"x"'), "utf-8")
             self.assertEqual(command_check(root, units), 1)
+
+    def test_prune_removes_what_no_client_uses_and_check_only_warns(self):
+        root = self.tree()
+        units = collect_units(root)
+        tm = load_tm(root, "fa")
+        tm["texts"].update({"Send": "\u0627\u0631\u0633\u0627\u0644", "Gone": "\u0631\u0641\u062a",
+                            "{1} gone": "{1} \u0631\u0641\u062a"})
+        tm["from"].update({"Send": "site", "Gone": "site"})
+        tm["keys"].update({"ios:Localizable:send": "\u0628\u0641\u0631\u0633\u062a",
+                           "ios:Localizable:gone": "\u0631\u0641\u062a"})
+        tm["same_as_english"] = ["OK", "Gone too"]
+        save_tm(root, tm)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(out):
+            self.assertEqual(command_check(root, units), 0)
+        self.assertIn("prune --lang <code>: fa 4", out.getvalue())
+        copy = root / "pruned.json"
+        with quiet():
+            self.assertEqual(main(["prune", "--lang", "fa", "--root", str(root), "--out", str(copy)]), 0)
+        kept = load_tm(root, "fa")
+        self.assertEqual(sorted(kept["texts"]), ["Send"])
+        self.assertEqual(kept["from"], {"Send": "site"})
+        self.assertEqual(sorted(kept["keys"]), ["ios:Localizable:send"])
+        self.assertEqual(kept["same_as_english"], ["OK"])
+        removed = json.loads(copy.read_text("utf-8"))["fa"]
+        self.assertEqual(sorted(removed["texts"]), ["Gone", "{1} gone"])
+        self.assertEqual(removed["keys"], {"ios:Localizable:gone": "\u0631\u0641\u062a"})
+        self.assertEqual(removed["same_as_english"], ["Gone too"])
+        self.assertEqual(removed["from"], {"Gone": "site"})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(out):
+            self.assertEqual(command_check(root, units), 0)
+            self.assertEqual(main(["prune", "--all", "--root", str(root)]), 0)
+        self.assertNotIn("prune --lang <code>", out.getvalue())
+        with quiet(), self.assertRaises(SystemExit):
+            main(["prune", "--root", str(root)])
 
     def test_a_wrong_placeholder_is_left_out(self):
         root = self.tree()

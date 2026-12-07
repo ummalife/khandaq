@@ -1,5 +1,5 @@
 {
- "comment": "The words site and apps say alike (docs/APP-LANGUAGES.md, Glossary). 'keep': never translated; a text that is only these, placeholders and markup is not English left over. \"Khandaq is Tox\", the default status, stays English in every language (coordinator 07.12.2026). 'brand': written as it is in every language, with the renderings a language uses instead where the site does the same. 'terms': source 'site' rows come from tools/site-i18n/<code>.json (ru from the apps); 'app_today' is what an app says today where it differs from the site. Source 'app' rows have ru, ar and zh from the apps; each language batch writes the rest first, and its reader checks them.",
+ "comment": "The words site and apps say alike (docs/APP-LANGUAGES.md, Glossary). 'keep': never translated; a text that is only these, placeholders and markup is not English left over. \"Khandaq is Tox\", the default status, stays English in every language (coordinator 07.12.2026). 'keep_notes': what a kept word is and is not, shown with every text that has it by tm.py export. 'brand': written as it is in every language, with the renderings a language uses instead where the site does the same. 'terms': source 'site' rows come from tools/site-i18n/<code>.json (ru from the apps); 'app_today' is what an app says today where it differs from the site. Source 'app' rows have ru, ar and zh from the apps; each language batch writes the rest first, and its reader checks them.",
  "keep": [
   "Khandaq",
   "Khandaq Messenger",
@@ -50,6 +50,9 @@
   "JNI",
   "c-toxcore"
  ],
+ "keep_notes": {
+  "Windows": "the operating system of Microsoft, kept as it is (\"Khandaq for Windows\"). The desktop's settings group of its own windows (Settings, Startup and window: \"Chats in a separate window\", \"A window for each chat\") is NOT the operating system: it is the windows of the app, translated as the word for a window (Окна, النوافذ, 窗口). The site's \"Windows\" is the platform, so tm.py seed takes no word of it."
+ },
  "brand": {
   "Khandaq": {},
   "ID": {

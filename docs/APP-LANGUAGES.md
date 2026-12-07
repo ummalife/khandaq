@@ -282,7 +282,9 @@ texts that say the same without "Khandaq".
 
 `tools/app-languages/glossary.json` holds:
 
-- `keep`: words never translated (rule 4).
+- `keep`: words never translated (rule 4); `keep_notes` says what such a word is and is not, and `tm.py export` shows
+  the note with every text that has the word ("Windows" is the operating system, not the desktop's settings of its
+  own windows).
 - `brand`: brand words and the renderings a language uses instead (rule 5).
 - `terms`: 86 terms. 33 come from the site, where an English string of the site is a string of the apps too
   ("Message", "Send", "online, direct", "Match system", "Contact", "Copy link"): their translation is the site's, in
@@ -390,8 +392,8 @@ item of an Android array) hold 3,065 different texts, 17,941 words.
   key; seeding them again gives back every translation of the files, which the self-test checks on the real tree),
   and into each of the other 28 the site's translation of every app text whose English is a site string, except
   words with another meaning there ("OK" is a made-up person's initials on the site, "Low" and "Medium" severities of
-  the changelog, "Desktop" and "Downloads" a platform and a page). These are the only sources taken without a
-  reader: 35 texts a language today.
+  the changelog, "Desktop", "Windows" and "Downloads" platforms and a page). These are the only sources taken
+  without a reader: 35 texts a language today.
 - `export --lang de [--out FILE] [--all]`: the texts de lacks, each with its keys (client, key, file, comment,
   nearby keys, the English as the client writes it), its placeholders in each client's syntax, `plural` with the
   CLDR categories de needs (and Qt's forms for the desktop), length notes from the comments ("short, as 5 min"),
@@ -404,8 +406,11 @@ item of an Android array) hold 3,065 different texts, 17,941 words.
   texts (Foundation formats them, reordered arguments too; tried on macOS); on Android the items of `<plurals>`; on
   the desktop Qt's forms in Qt's order. A translation that drops or invents a placeholder, or breaks the house rule,
   is left out and named. `--check` compares instead of writing.
-- `check`: every language written from its TM still matches it (design/check.sh). `status`: how much of each language
-  the TM holds.
+- `check`: every language written from its TM still matches it (design/check.sh); it warns, without failing, about
+  the texts and keys of a TM that no client uses any more. `status`: how much of each language the TM holds.
+- `prune --lang de [--out FILE]` (or `--all`): removes from tm/de.json the texts (with their `from`), keys and
+  `same_as_english` entries that no client uses any more, such as those a string removed from the English leaves
+  behind, prints each, and keeps a copy of them in FILE.
 
 **A batch of languages.** For each language: its glossary row first (the 53 app terms), read by its reader; then
 `tm.py export`, translated text by text into `tm/<code>.json` (an inherited text read again and taken, or written

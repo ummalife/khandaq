@@ -1129,17 +1129,14 @@ public class SettingsTabFragment extends Fragment
     }
 
     // KHANDAQ (#248): the language picker is the first place anyone looks, on the list of Settings since task 19C.
-    // It used to live on the maintenance screen behind several taps, listing 16 half-translated
-    // languages; we now ship four and name each one in its own script.
-    private static final String[] LANG_NATIVE_NAMES = {"English", "Русский", "العربية", "中文"};
-
-    /** KHANDAQ (task 19C, SET-07): Match system, then each language in its own words (AppLocaleHelper.CHOICE_CODES). */
+    // It used to live on the maintenance screen behind several taps, listing 16 half-translated languages.
+    /**
+     * KHANDAQ (task 19C, SET-07; task 25): Match system, then each language offered in its own words (the generated
+     * AppLanguageList, in the order of AppLocaleHelper.CHOICE_CODES).
+     */
     private String[] languageChoices()
     {
-        final String[] names = new String[LANG_NATIVE_NAMES.length + 1];
-        names[0] = getString(R.string.air_settings_language_system);
-        System.arraycopy(LANG_NATIVE_NAMES, 0, names, 1, LANG_NATIVE_NAMES.length);
-        return names;
+        return AppLocaleHelper.choiceNames(getString(R.string.air_settings_language_system));
     }
 
     private static int currentLanguageChoice()

@@ -311,12 +311,9 @@ android {
         versionCode 10870
         versionName "0.2.101"
 
-        // KHANDAQ (#248): ship exactly the four languages we actually maintain. The upstream tree
-        // carries ~28 more locale folders inherited from TRIfA, most of them a few dozen strings
-        // deep — a German or French phone would have landed on a mostly-English screen sprinkled
-        // with stray translations. Dropping them makes "unsupported system language" fall back to
-        // English cleanly (and shrinks the APK).
-        resConfigs "en", "ru", "ar", "zh-rCN"
+        // KHANDAQ (#248, task 25): the APK keeps exactly the translations of the languages Android offers:
+        // resConfigs comes from languages.gradle (applied below), which tools/app-languages/gen_language_lists.py
+        // writes from offered.json. A phone in another language reads English, not a few stray translations.
 
         renderscriptTargetApi 21
         renderscriptSupportModeEnabled true
@@ -556,3 +553,5 @@ project.extensions.extraProperties['noWitness'] = 'android:sdk:platforms,caches:
 apply from: 'gradle_witness_ng.gradle'
 // KHANDAQ (05.12.2026): every APK carries the libjni-c-toxcore.so of nativelibs/SHA256SUMS.txt, or the build fails.
 apply from: 'native_pins.gradle'
+// KHANDAQ (task 25): resConfigs of the offered languages (docs/APP-LANGUAGES.md, 5, the gate).
+apply from: 'languages.gradle'

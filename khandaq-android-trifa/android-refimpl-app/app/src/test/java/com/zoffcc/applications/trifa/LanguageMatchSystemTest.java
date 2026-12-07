@@ -17,9 +17,10 @@ import static org.junit.Assert.assertTrue;
 public class LanguageMatchSystemTest
 {
     @Test
-    public void match_system_comes_first_then_the_four_languages()
+    public void match_system_comes_first_then_the_languages_offered()
     {
-        assertArrayEquals(new String[]{"_default_", "en", "ru", "ar", "zh-rCN"}, AppLocaleHelper.CHOICE_CODES);
+        // In the order of tools/app-languages/offered.json (LanguageListsTest).
+        assertArrayEquals(new String[]{"_default_", "ru", "en", "ar", "zh-rCN"}, AppLocaleHelper.CHOICE_CODES);
         assertEquals(AppLocaleHelper.FOLLOW_SYSTEM, AppLocaleHelper.CHOICE_CODES[0]);
     }
 
@@ -27,12 +28,12 @@ public class LanguageMatchSystemTest
     public void the_row_marks_match_system_while_the_app_follows_the_phone()
     {
         assertEquals(0, AppLocaleHelper.choiceIndex(true, "ru"));
-        assertEquals(1, AppLocaleHelper.choiceIndex(false, "en"));
-        assertEquals(2, AppLocaleHelper.choiceIndex(false, "ru"));
+        assertEquals(1, AppLocaleHelper.choiceIndex(false, "ru"));
+        assertEquals(2, AppLocaleHelper.choiceIndex(false, "en"));
         assertEquals(3, AppLocaleHelper.choiceIndex(false, "ar"));
         assertEquals(4, AppLocaleHelper.choiceIndex(false, "zh-rCN"));
         // A code the picker does not offer reads as English, the language the app then shows.
-        assertEquals(1, AppLocaleHelper.choiceIndex(false, "de"));
+        assertEquals(2, AppLocaleHelper.choiceIndex(false, "de"));
     }
 
     @Test
@@ -44,7 +45,7 @@ public class LanguageMatchSystemTest
         assertTrue(row.contains(".setSingleChoiceItems(choices, current, (d, which) ->"));
         assertTrue(row.contains("AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);"));
         assertTrue(body(settings, "private String[] languageChoices()").contains(
-                "names[0] = getString(R.string.air_settings_language_system);"));
+                "return AppLocaleHelper.choiceNames(getString(R.string.air_settings_language_system));"));
         // Following the phone is what applyLocaleAndRestart already does for this code.
         assertTrue(java("AppLocaleHelper.java").contains("if (\"_default_\".equals(code))"));
     }

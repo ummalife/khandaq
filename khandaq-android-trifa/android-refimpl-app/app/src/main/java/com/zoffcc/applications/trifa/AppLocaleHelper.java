@@ -33,16 +33,39 @@ public final class AppLocaleHelper
 {
     private static final String TAG = "trifa.AppLocaleHelper";
 
-    /** KHANDAQ (#248): the languages we actually ship translations for (see resConfigs in build.gradle).
-     *  Order is the order shown in the picker. */
-    public static final String[] SUPPORTED_LANG_CODES = {"en", "ru", "ar", "zh-rCN"};
+    /**
+     * KHANDAQ (#248, task 25): the languages Android offers, as their resource folders name them (zh-rCN, in), in the
+     * order of the picker: tools/app-languages/offered.json through the generated AppLanguageList, the list the APK's
+     * resConfigs (languages.gradle) and the phone's per-app language (locales_config.xml) come from too. A language is
+     * listed there only once the checker finds it whole (docs/APP-LANGUAGES.md, 5, the gate).
+     */
+    public static final String[] SUPPORTED_LANG_CODES = AppLanguageList.OFFERED.clone();
     /** The code applyLocaleAndRestart takes for following the phone's language. */
     static final String FOLLOW_SYSTEM = "_default_";
     /**
      * KHANDAQ (task 19C, SET-07): the choices of Settings, Language, in their order: Match system first, as on iOS
-     * and the desktop, then the four languages. Once a language was picked there was no way back to the phone's.
+     * and the desktop, then the languages offered. Once a language was picked there was no way back to the phone's.
      */
-    static final String[] CHOICE_CODES = {FOLLOW_SYSTEM, "en", "ru", "ar", "zh-rCN"};
+    static final String[] CHOICE_CODES = choiceCodes();
+    /** The language the app shows when the phone's is not offered, and the choice that stands for a code it is not. */
+    static final String ENGLISH = "en";
+
+    private static String[] choiceCodes()
+    {
+        final String[] codes = new String[SUPPORTED_LANG_CODES.length + 1];
+        codes[0] = FOLLOW_SYSTEM;
+        System.arraycopy(SUPPORTED_LANG_CODES, 0, codes, 1, SUPPORTED_LANG_CODES.length);
+        return codes;
+    }
+
+    /** The names of the choices: {@code matchSystem} in the app's words, then each language in its own. */
+    static String[] choiceNames(final String matchSystem)
+    {
+        final String[] names = new String[AppLanguageList.OFFERED_NATIVE_NAMES.length + 1];
+        names[0] = matchSystem;
+        System.arraycopy(AppLanguageList.OFFERED_NATIVE_NAMES, 0, names, 1, AppLanguageList.OFFERED_NATIVE_NAMES.length);
+        return names;
+    }
 
     /** The choice that stands for the language in effect: Match system while the app follows the phone. */
     static int choiceIndex(final boolean followingSystem, final String langCode)
@@ -51,14 +74,20 @@ public final class AppLocaleHelper
         {
             return 0;
         }
+        int english = 1;
         for (int i = 1; i < CHOICE_CODES.length; i++)
         {
             if (CHOICE_CODES[i].equals(langCode))
             {
                 return i;
             }
+            if (CHOICE_CODES[i].equals(ENGLISH))
+            {
+                english = i;
+            }
         }
-        return 1;
+        // A code the picker does not offer reads as English, the language the app then shows.
+        return english;
     }
 
     /** Lingver's own store (PreferenceLocaleStore of Lingver 1.3.0): its file, and the key of a language it holds. */
@@ -128,7 +157,7 @@ public final class AppLocaleHelper
         return Locale.ENGLISH;
     }
 
-    /** The code ("en"/"ru"/"ar"/"zh-rCN") currently in effect, for showing in the settings row. */
+    /** The code (a folder code of SUPPORTED_LANG_CODES) currently in effect, for showing in the settings row. */
     public static String currentLangCode()
     {
         try
@@ -143,7 +172,7 @@ public final class AppLocaleHelper
         catch (Exception ignored)
         {
         }
-        return "en";
+        return ENGLISH;
     }
 
     /** Persist locale, sync AppCompat per-app language API, then restart to MainActivity. */
@@ -362,17 +391,18 @@ public final class AppLocaleHelper
         }
     }
 
+    /**
+     * The BCP 47 tag of a resource folder code: "zh-rCN" is zh-CN, "pt-rBR" pt-BR, and "in", the folder Android keeps
+     * Indonesian in (docs/APP-LANGUAGES.md 8.1), id.
+     */
     public static String toLanguageTag(final String langCode)
     {
-        switch (langCode)
+        if ("in".equals(langCode))
         {
-            case "zh-rCN":
-                return "zh-CN";
-            case "pt-rBR":
-                return "pt-BR";
-            default:
-                return langCode;
+            return "id";
         }
+        final int region = langCode.indexOf("-r");
+        return region > 0 ? langCode.substring(0, region) + "-" + langCode.substring(region + 2) : langCode;
     }
 
     public static Locale localeForCode(final String langCode)
@@ -381,12 +411,8 @@ public final class AppLocaleHelper
         {
             case "en":
                 return Locale.ENGLISH;
-            case "de":
-                return Locale.GERMAN;
             case "zh-rCN":
                 return Locale.SIMPLIFIED_CHINESE;
-            case "pt-rBR":
-                return localeFromTag("pt-BR");
             default:
                 return localeFromTag(toLanguageTag(langCode));
         }

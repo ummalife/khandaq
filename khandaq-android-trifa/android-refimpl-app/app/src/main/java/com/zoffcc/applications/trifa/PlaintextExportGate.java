@@ -21,6 +21,8 @@ import androidx.annotation.Nullable;
 
 import org.khandaq.messenger.R;
 
+import java.text.Normalizer;
+
 /**
  * KHANDAQ (re-audit 2026-08-21, R-06) - the single door in front of every path that writes a secret
  * out of the app in the clear.
@@ -240,12 +242,23 @@ final class PlaintextExportGate
             @Override
             public void afterTextChanged(Editable s)
             {
-                ok.setEnabled(word.contentEquals(s.toString().trim()));
+                ok.setEnabled(typedWordMatches(word, s));
             }
         });
         sheet.cancel(null);
         sheet.withKeyboard().show();
         AirStepKit.showKeyboard(field.edit);
+    }
+
+    /**
+     * KHANDAQ (task 25, batch 0): whether what was typed is the confirmation word. Both sides are trimmed and compared
+     * in NFC: some Bengali and Devanagari keyboards send a vowel sign as its two parts, which read as the one sign the
+     * translation writes. Letter case still counts.
+     */
+    static boolean typedWordMatches(@NonNull final String word, @Nullable final CharSequence typed)
+    {
+        return typed != null && Normalizer.normalize(word.trim(), Normalizer.Form.NFC)
+                                          .equals(Normalizer.normalize(typed.toString().trim(), Normalizer.Form.NFC));
     }
 
     private static void authorise()

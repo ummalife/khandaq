@@ -185,16 +185,30 @@ final class KhandaqCommunity
     static final String QA_NO_COMMUNITY_FILE = "qa-no-community";
 
     /**
-     * Whether the profile joins nothing by itself and marks nothing (QA_NO_COMMUNITY_FILE): only a debug build looks
-     * for the file, so nothing a person installs reads it.
+     * KHANDAQ (07.12.2026, task 24): the file in the app's own files that lets a test profile of a debug build join
+     * Khandaq Community by itself: adb shell run-as with touch files/qa-join-community. A debug build without it stays
+     * out: a build made before QA_NO_COMMUNITY_FILE existed, run on an emulator, joined the real Community with a test
+     * profile, and a test that forgets the file must not do it again.
+     */
+    static final String QA_JOIN_COMMUNITY_FILE = "qa-join-community";
+
+    /**
+     * Whether the profile joins nothing by itself and marks nothing: a debug build stays out unless
+     * QA_JOIN_COMMUNITY_FILE asks it in, and QA_NO_COMMUNITY_FILE keeps it out whatever else is there. Only a debug
+     * build looks at the files, so a release build joins as it always has, and nothing a person installs reads them.
      */
     static boolean qaKeepsOut(final boolean debugBuild, final File filesDir)
     {
-        if (!debugBuild || (filesDir == null))
+        if (!debugBuild)
         {
             return false;
         }
-        return new File(filesDir, QA_NO_COMMUNITY_FILE).isFile();
+        if (filesDir == null)
+        {
+            return true;
+        }
+        return new File(filesDir, QA_NO_COMMUNITY_FILE).isFile()
+               || !new File(filesDir, QA_JOIN_COMMUNITY_FILE).isFile();
     }
 
     /**

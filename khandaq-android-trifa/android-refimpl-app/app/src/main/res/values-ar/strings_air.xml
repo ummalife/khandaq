@@ -73,9 +73,30 @@
     <string name="air_reach_group_online">متصلون: %1$d</string>
     <string name="air_reach_group_none">لا أحد متصل</string>
     <string name="air_reach_just_now">الآن</string>
-    <string name="air_reach_minutes">منذ %1$d د</string>
-    <string name="air_reach_hours">منذ %1$d س</string>
-    <string name="air_reach_days">منذ %1$d ي</string>
+    <plurals name="air_reach_minutes">
+        <item quantity="zero">منذ %1$d د</item>
+        <item quantity="one">منذ %1$d د</item>
+        <item quantity="two">منذ %1$d د</item>
+        <item quantity="few">منذ %1$d د</item>
+        <item quantity="many">منذ %1$d د</item>
+        <item quantity="other">منذ %1$d د</item>
+    </plurals>
+    <plurals name="air_reach_hours">
+        <item quantity="zero">منذ %1$d س</item>
+        <item quantity="one">منذ %1$d س</item>
+        <item quantity="two">منذ %1$d س</item>
+        <item quantity="few">منذ %1$d س</item>
+        <item quantity="many">منذ %1$d س</item>
+        <item quantity="other">منذ %1$d س</item>
+    </plurals>
+    <plurals name="air_reach_days">
+        <item quantity="zero">منذ %1$d ي</item>
+        <item quantity="one">منذ %1$d ي</item>
+        <item quantity="two">منذ %1$d ي</item>
+        <item quantity="few">منذ %1$d ي</item>
+        <item quantity="many">منذ %1$d ي</item>
+        <item quantity="other">منذ %1$d ي</item>
+    </plurals>
     <string name="air_reach_long_ago">منذ مدة</string>
     <string name="air_delivery_transit">في الطريق</string>
     <string name="air_delivery_sent">أُرسلت</string>

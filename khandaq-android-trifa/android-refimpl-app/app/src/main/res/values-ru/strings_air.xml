@@ -73,9 +73,24 @@
     <string name="air_reach_group_online">%1$d в сети</string>
     <string name="air_reach_group_none">никого</string>
     <string name="air_reach_just_now">только что</string>
-    <string name="air_reach_minutes">%1$d мин назад</string>
-    <string name="air_reach_hours">%1$d ч назад</string>
-    <string name="air_reach_days">%1$d дн назад</string>
+    <plurals name="air_reach_minutes">
+        <item quantity="one">%1$d мин назад</item>
+        <item quantity="few">%1$d мин назад</item>
+        <item quantity="many">%1$d мин назад</item>
+        <item quantity="other">%1$d мин назад</item>
+    </plurals>
+    <plurals name="air_reach_hours">
+        <item quantity="one">%1$d ч назад</item>
+        <item quantity="few">%1$d ч назад</item>
+        <item quantity="many">%1$d ч назад</item>
+        <item quantity="other">%1$d ч назад</item>
+    </plurals>
+    <plurals name="air_reach_days">
+        <item quantity="one">%1$d дн назад</item>
+        <item quantity="few">%1$d дн назад</item>
+        <item quantity="many">%1$d дн назад</item>
+        <item quantity="other">%1$d дн назад</item>
+    </plurals>
     <string name="air_reach_long_ago">давно</string>
     <string name="air_delivery_transit">в пути</string>
     <string name="air_delivery_sent">отправлено</string>

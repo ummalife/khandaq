@@ -73,9 +73,18 @@
     <string name="air_reach_group_online">%1$d online</string>
     <string name="air_reach_group_none">nobody online</string>
     <string name="air_reach_just_now">just now</string>
-    <string name="air_reach_minutes">%1$d min ago</string>
-    <string name="air_reach_hours">%1$d h ago</string>
-    <string name="air_reach_days">%1$d d ago</string>
+    <plurals name="air_reach_minutes">
+        <item quantity="one">%1$d min ago</item>
+        <item quantity="other">%1$d min ago</item>
+    </plurals>
+    <plurals name="air_reach_hours">
+        <item quantity="one">%1$d h ago</item>
+        <item quantity="other">%1$d h ago</item>
+    </plurals>
+    <plurals name="air_reach_days">
+        <item quantity="one">%1$d d ago</item>
+        <item quantity="other">%1$d d ago</item>
+    </plurals>
     <string name="air_reach_long_ago">a while ago</string>
     <string name="air_delivery_transit">in transit</string>
     <string name="air_delivery_sent">sent</string>

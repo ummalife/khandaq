@@ -639,8 +639,10 @@ what differs from iOS, or is particular to Android, is listed here.
   as wide; at the accessibility text sizes on iOS a row of the tray puts its time on a line above its
   text, which then takes the whole width, so no word breaks inside a narrow column.
 - **Digits** follow the app's language, as the counts of the list do: the time of an entry and the tray
-  are written in the language's digits (Arabic-Indic in Arabic), whatever digits the strings keep
-  (`AirConversationModel.localDigits`).
+  are written in the language's digits, whatever digits the strings keep (`AirConversationModel.localDigits`). The
+  digits of a language are its default numbering system, the same in the three clients (docs/APP-LANGUAGES.md, 2.5;
+  coordinator 07.12.2026): Arabic-Indic in Arabic, Extended Arabic-Indic in Persian and Pashto, Bengali in Bengali,
+  0 to 9 in Urdu, Hindi and every other language.
 - **Mute switch** is `kq-switch`: a white knob in both states and both themes on a `line-strong`
   track, `switch-on` when on. A knob in the surface colour vanished on the dark theme.
 - **Verification date** is kept by `AirContactMarks` in the encrypted globals table of the profile,
@@ -2934,8 +2936,8 @@ names in an Arabic interface, Kazakh, Persian with ZWNJ, Urdu, Quranic marks, U+
 after a Latin letter, Greek, Han, Hebrew, Devanagari, emoji. `script_runs_check.py` checks them against the cmaps of
 the files in `design/system/fonts`; the clients assert the same pieces (iOS from the fonts of the CoreText runs, the
 desktop from the `QRawFont` of each glyph run, Android from its chains and its spans). Arabic specifics: the
-direction of a paragraph by its first strong letter (as now); Arabic-Indic digits only in our words in an Arabic
-interface (CNT-10), never in what people wrote.
+direction of a paragraph by its first strong letter (as now); the digits of the interface's language only in our words
+(CNT-10), never in what people wrote.
 
 ### Font settings
 

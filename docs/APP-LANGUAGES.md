@@ -405,16 +405,21 @@ item of an Android array) hold 3,065 different texts, 17,941 words.
   nearby keys, the English as the client writes it), its placeholders in each client's syntax, `plural` with the
   CLDR categories de needs (and Qt's forms for the desktop), length notes from the comments ("short, as 5 min"),
   the glossary terms it holds with de's word where there is one, the Russian, Arabic and Chinese translations, the
-  inherited de text to read again, and `wire` for words that travel in messages.
+  inherited de text to read again, and `wire` for words that travel in messages. It lists too a count the TM holds
+  without every plural form de needs (CLDR's on iOS and Android, on the desktop those of Qt's forms the language
+  tells apart), as when the English of a text already translated becomes a count: `lacks` names the forms,
+  `translation` what the TM holds. A count of `plural_free` (rule 3) is whole with one text.
 - `import --lang de`: writes de's `de.lproj/Localizable.strings`, `.stringsdict` and `InfoPlist.strings`, the files of
   `values-de/` that mirror the English ones, and `translations/de.ts` with no unfinished mark on a translated message
   (an untranslated one stays unfinished and empty, as lupdate writes it). Each placeholder is written as the English
   spells it, numbered where the translation changes the order. A plural on iOS is one variable whose forms are whole
-  texts (Foundation formats them, reordered arguments too; tried on macOS); on Android the items of `<plurals>`; on
-  the desktop Qt's forms in Qt's order. A translation that drops or invents a placeholder, or breaks the house rule,
+  texts (Foundation formats them, reordered arguments too; tried on macOS), and its form for "other" also goes into
+  `Localizable.strings`, as the files of English, Russian and Arabic hold a count; on Android the items of
+  `<plurals>`; on the desktop Qt's forms in Qt's order. A translation that drops or invents a placeholder, or breaks the house rule,
   is left out and named. `--check` compares instead of writing.
-- `check`: every language written from its TM still matches it (design/check.sh); it warns, without failing, about
-  the texts and keys of a TM that no client uses any more. `status`: how much of each language the TM holds.
+- `check`: every language written from its TM still matches it and holds every plural form its counts need
+  (design/check.sh); it warns, without failing, about the texts and keys of a TM that no client uses any more, and
+  about counts without their forms in a language not written yet. `status`: how much of each language the TM holds.
 - `prune --lang de [--out FILE]` (or `--all`): removes from tm/de.json the texts (with their `from`), keys and
   `same_as_english` entries that no client uses any more, such as those a string removed from the English leaves
   behind, prints each, and keeps a copy of them in FILE.

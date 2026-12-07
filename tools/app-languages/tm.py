@@ -8,11 +8,13 @@ files of each client are written from it.
 
   tm.py seed                    tm/ru|ar|zh.json from the files of the clients (they stay the truth for those three),
                                 and into every other language's TM the site's words where the English is the same
-  tm.py export --lang de        the texts de lacks, with keys, files, comments, nearby keys, placeholders, the plural
-                                forms de needs, length notes, glossary words, ru/ar/zh and the inherited text to re-read
+  tm.py export --lang de        the texts de lacks, and the counts it holds without a plural form de needs ("lacks"),
+                                with keys, files, comments, nearby keys, placeholders, the plural forms de needs,
+                                length notes, glossary words, ru/ar/zh and the inherited text to re-read
   tm.py import --lang de        writes de's iOS .strings/.stringsdict, Android values-de/*.xml and desktop de.ts
-  tm.py check                   every language written from its TM still matches it (design/check.sh); it warns
-                                about texts and keys no client uses any more
+  tm.py check                   every language written from its TM still matches it and has every plural form
+                                its counts need (design/check.sh); it warns about texts and keys no client uses
+                                any more
   tm.py prune --lang de [--out FILE]    removes from tm/de.json the texts, keys and same_as_english entries no
                                 client uses any more, prints them, and keeps a copy of them in FILE; --all: every
                                 language
@@ -427,6 +429,32 @@ def as_text(value) -> str:
     return value.get("other", "") if isinstance(value, dict) else value
 
 
+CATEGORY_ORDER = ("zero", "one", "two", "few", "many", "other")
+
+
+def plural_free(root: Path, code: str) -> set:
+    """The units of code whose count is rightly one text, by uid: exceptions.json plural_free (the checker's rule 3)."""
+    path = root / apps.EXCEPTIONS_JSON
+    table = json.loads(path.read_text("utf-8")).get("plural_free", {}) if path.is_file() else {}
+    return {"%s:%s" % (client, key) for client, keys in table.get(code, {}).items() for key in keys}
+
+
+def lacking_forms(code: str, tm: dict, unit: Unit, free: set = frozenset()) -> list:
+    """The plural categories a count unit needs in code and its TM entry lacks: CLDR's on iOS and Android; on the
+    desktop the forms of Qt that the language tells apart (import writes "other" for a form of Qt that CLDR does not
+    have, as Qt's second form of Tajik). One text stands for "other" only, so a count whose English became one after
+    the TM held its text (a text for one form) lacks the rest; a language of one form is whole with one text, and so
+    is a unit of free (plural_free)."""
+    value = lookup(tm, unit) if unit.plural and unit.uid not in free else None
+    if value is None:
+        return []
+    wanted = needs(code)
+    if unit.client == "desktop":
+        wanted = [category for category in qt_categories(code) if category in wanted]
+    forms = as_forms(value)
+    return [category for category in CATEGORY_ORDER if category in wanted and category not in forms]
+
+
 def checked(unit: Unit, text: str, category: str | None, faults: list) -> bool:
     """Whether a written text keeps the English placeholders and the house rule; a fault is noted and left out."""
     fault = ""
@@ -447,6 +475,12 @@ def render(unit: Unit, text: str) -> str:
 
 def strings_quote(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t") + '"'
+
+
+def strings_line(unit: Unit, key: str, written: str) -> str:
+    """One entry of a .strings file, with the comment of its English."""
+    comment = unit.comment.replace("*/", "* /")
+    return ("/* %s */\n" % comment if comment else "") + "%s = %s;\n" % (strings_quote(key), strings_quote(written))
 
 
 def generate_ios(root: Path, code: str, tm: dict, units: list[Unit], out: Written) -> None:
@@ -474,15 +508,17 @@ def generate_ios(root: Path, code: str, tm: dict, units: list[Unit], out: Writte
                     plurals[key] = {"NSStringLocalizedFormatKey": spec,
                                     variable: dict({"NSStringFormatSpecTypeKey": "NSStringPluralRuleType",
                                                     "NSStringFormatValueTypeKey": kind}, **forms)}
+                    # Its form for "other" goes into the .strings too, as the files of English, Russian and Arabic
+                    # hold a count: the .stringsdict wins where both hold the key, and what reads the .strings alone
+                    # (tests, tools) finds every key of the English there.
+                    lines.append(strings_line(unit, key, forms["other"]))
                     continue
                 written = render(unit, as_text(value))
             except PlaceholderError as error:
                 out.faults.append((unit.uid, str(error)))
                 continue
             if checked(unit, written, None, out.faults):
-                comment = unit.comment.replace("*/", "* /")
-                lines.append(("/* %s */\n" % comment if comment else "") + "%s = %s;\n" % (
-                    strings_quote(key), strings_quote(written)))
+                lines.append(strings_line(unit, key, written))
         header = "/* Generated by %s from %s/%s.json. Do not edit by hand. */\n\n" % (GENERATOR, TM_DIR, code)
         out.files["%s/%s.strings" % (folder, table)] = header + "\n".join(lines) if lines else None
         out.files["%s/%s.stringsdict" % (folder, table)] = (
@@ -714,10 +750,13 @@ def export(root: Path, code: str, units: list[Unit], everything: bool = False) -
     groups = collections.OrderedDict()
     for unit in units:
         groups.setdefault(unit.norm, []).append(unit)
+    free = plural_free(root, code)
     items = []
     translated = 0
     for text, members in groups.items():
         done = text in tm["texts"] or text in tm["same_as_english"] or all(unit.uid in tm["keys"] for unit in members)
+        lacks = {category for unit in members for category in lacking_forms(code, tm, unit, free)}
+        done = done and not lacks
         translated += done
         if done and not everything:
             continue
@@ -755,6 +794,10 @@ def export(root: Path, code: str, units: list[Unit], everything: bool = False) -
             item["inherited"] = seeds  # an old translation to read again, never to take as it is
         if done:
             item["translation"] = tm["texts"].get(text)
+        if lacks:
+            # A count the TM holds without every form the language needs: its forms to write, from what it holds.
+            item["lacks"] = [category for category in CATEGORY_ORDER if category in lacks]
+            item["translation"] = next(lookup(tm, unit) for unit in members if lacking_forms(code, tm, unit, free))
         items.append(item)
     language = next(entry for entry in apps.load_languages(root) if entry["code"] == code)
     return {"language": code, "english": language["english"], "native": language["native"],
@@ -836,14 +879,27 @@ def command_prune(root: Path, codes: list[str], units: list[Unit], out: str | No
 
 
 def command_check(root: Path, units: list[Unit]) -> int:
-    """Every language whose files are written from its TM still matches it; a warning names the languages whose TM
-    holds texts or keys no client uses any more (tm.py prune)."""
-    failed = 0
+    """Every language whose files are written from its TM still matches it and holds every plural form its counts
+    need; a warning names the languages whose TM holds texts or keys no client uses any more (tm.py prune), and
+    those not written yet whose counts lack forms."""
+    failed = set()
     left = []
     for language in apps.load_languages(root):
         tm = load_tm(root, language["code"])
         if language["code"] != apps.SOURCE and orphan_count(orphans(tm, units)):
             left.append("%s %d" % (language["code"], orphan_count(orphans(tm, units))))
+        free = plural_free(root, language["code"])
+        lacking = [] if tm["source"] != "tm" or language["code"] == apps.SOURCE else [
+            (unit.uid, forms) for unit in units for forms in [lacking_forms(language["code"], tm, unit, free)] if forms]
+        if lacking and tm.get("generated"):
+            for uid, forms in lacking[:20]:
+                print("%s %s: lacks the plural forms %s" % (language["code"], uid, " ".join(forms)))
+            print("%s: %d count units lack plural forms: give them in %s/%s.json (%s export --lang %s lists them)" % (
+                language["code"], len(lacking), TM_DIR, language["code"], GENERATOR, language["code"]))
+            failed.add(language["code"])
+        elif lacking:
+            print("app translation memory: warning: %s: %d count units lack plural forms (%s export --lang %s lists "
+                  "them)" % (language["code"], len(lacking), GENERATOR, language["code"]), file=sys.stderr)
         if tm["source"] != "tm" or not tm.get("generated"):
             continue
         differences = compare(root, language["code"], tm, units)
@@ -852,11 +908,11 @@ def command_check(root: Path, units: list[Unit]) -> int:
         if differences:
             print("%s: %d differences: run %s import --lang %s" % (language["code"], len(differences), GENERATOR,
                                                                      language["code"]))
-            failed += 1
+            failed.add(language["code"])
     if left:
         print("app translation memory: warning: texts and keys no client uses any more, run %s prune --lang <code>: "
               "%s" % (GENERATOR, ", ".join(left)), file=sys.stderr)
-    print("app translation memory: %s" % ("%d languages out of date" % failed if failed else "every generated "
+    print("app translation memory: %s" % ("%d languages out of date" % len(failed) if failed else "every generated "
                                            "language matches its TM"), file=sys.stderr)
     return 1 if failed else 0
 
@@ -1068,6 +1124,53 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(items["Send"]["keep"], [{"word": "Send", "note": "the button only, not a sent message"}])
         self.assertNotIn("keep", items["{1} sent {2} files"])
 
+    def test_a_count_held_as_one_text_is_listed_until_it_has_its_forms(self):
+        # An English text that became a count keeps the one text the TM held for it: export and check name it.
+        root = self.tree()
+        units = collect_units(root)
+        tm = load_tm(root, "fa")
+        tm["texts"].update({
+            "Send": "ارسال", "OK": "تأیید", "{1} sent {2} files": "{2} پرونده از {1}",
+            "{1} min left": {"one": "{1} دقیقه", "other": "{1} دقیقه"},
+            "In transit: {1} files": "در راه: {1} پرونده", "Air": "هوا",
+            "Never": "هرگز", "Always": "همیشه", "{n} file(s)": {"other": "{n} پرونده"}, "{1} of {2}": "{1} از {2}"})
+        save_tm(root, tm)
+        report = export(root, "fa", units)
+        self.assertEqual([item["text"] for item in report["items"]], ["In transit: {1} files"])
+        self.assertEqual(report["items"][0]["lacks"], ["one"])
+        self.assertEqual(report["items"][0]["translation"], "در راه: {1} پرونده")
+        self.assertEqual(report["translated"], report["texts"] - 1)
+        # A count whose text rightly does not change with the number (exceptions.json plural_free) is whole.
+        (root / apps.EXCEPTIONS_JSON).write_text(json.dumps({"plural_free": {"fa": {
+            "ios": ["Localizable:files"], "android": ["files"]}}}), "utf-8")
+        self.assertEqual(export(root, "fa", units)["items"], [])
+        (root / apps.EXCEPTIONS_JSON).write_text(json.dumps({}), "utf-8")
+        # On the desktop a form counts where Qt asks for it and the language tells it apart: Qt gives Tajik two
+        # forms, the language one, so one text is whole there (import writes it in both); Ukrainian needs Qt's three.
+        desktop = next(unit for unit in units if unit.client == "desktop" and unit.plural)
+        one_text = {"texts": {desktop.norm: {"other": "{n}"}}, "keys": {}, "same_as_english": []}
+        self.assertEqual(lacking_forms("tg", one_text, desktop), [])
+        self.assertEqual(lacking_forms("fa", one_text, desktop), [])
+        self.assertEqual(lacking_forms("uk", one_text, desktop), ["one", "few", "many"])
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(command_check(root, units), 0)
+        self.assertIn("fa: 2 count units lack plural forms", err.getvalue())
+        with quiet():
+            command_import(root, "fa", units, check_only=False)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(command_check(root, units), 1)
+        self.assertIn("fa ios:Localizable:files: lacks the plural forms one", out.getvalue())
+        self.assertIn("fa android:files: lacks the plural forms one", out.getvalue())
+        tm = load_tm(root, "fa")
+        tm["texts"]["In transit: {1} files"] = {"one": "در راه: {1} پرونده", "other": "در راه: {1} پرونده"}
+        save_tm(root, tm)
+        with quiet():
+            self.assertEqual(command_import(root, "fa", units, check_only=False), 0)
+            self.assertEqual(command_check(root, units), 0)
+        self.assertEqual(export(root, "fa", units)["items"], [])
+
     def test_import_writes_files_the_checker_finds_whole(self):
         root = self.tree()
         units = collect_units(root)
@@ -1087,6 +1190,10 @@ class SelfTest(unittest.TestCase):
                 self.assertEqual(result.present, result.total)
         ios = (root / apps.IOS_DIR / "fa.lproj/Localizable.strings").read_text("utf-8")
         self.assertIn('"from" = "%2$d پرونده از %1$@";', ios)
+        # A count of iOS is in Localizable.strings too, its form for "other", as English, Russian and Arabic have it:
+        # Localizable.stringsdict wins where both hold the key, and what reads the .strings alone finds every key.
+        self.assertIn('"left" = "%d دقیقه";', ios)
+        self.assertIn('"files" = "در راه: %d پرونده";', ios)
         plurals = plistlib.loads((root / apps.IOS_DIR / "fa.lproj/Localizable.stringsdict").read_bytes())
         self.assertEqual(plurals["files"]["NSStringLocalizedFormatKey"], "%#@n@")
         self.assertEqual(plurals["left"]["NSStringLocalizedFormatKey"], "%1$#@count@")

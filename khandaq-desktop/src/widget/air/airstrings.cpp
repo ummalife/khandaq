@@ -1858,6 +1858,14 @@ QString etaText(qint64 seconds)
     return text(Text::FileEtaMoreThanDay);
 }
 
+QString rowMarkText(const Air::Entry& entry, bool compact)
+{
+    if (compact && entry.previewStyle == Air::PreviewStyle::Typing) {
+        return text(Text::Typing);
+    }
+    return reachText(entry.reach);
+}
+
 QString reachText(const Air::Reach& reach)
 {
     using Kind = Air::Reach::Kind;

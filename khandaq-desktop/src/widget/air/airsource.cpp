@@ -350,7 +350,9 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
         }
     }
     showDraft(entry);
-    if (typing.contains(key)) {
+    // KHANDAQ (task 28): only while they are linked to us, as the presence line in the title says
+    // it (AirStrings::presenceText): while our own node is off, nobody's presence is known.
+    if (typing.contains(key) && entry.reach.isLive()) {
         entry.preview = AirStrings::text(Text::Typing);
         entry.previewStyle = Air::PreviewStyle::Typing;
         entry.lastDelivery = Air::Delivery::None;
@@ -969,6 +971,15 @@ void AirSource::onFriendLink(uint32_t friendNumber, int toxConnection)
         return;
     }
     friendLinks.insert(friendNumber, toxConnection);
+    // KHANDAQ (task 28): toxcore tells no end of typing when someone leaves, and gives the state
+    // again when they come back: their mark goes with their link.
+    if (toxConnection == Air::toxConnectionNone) {
+        for (auto it = watched.constBegin(); it != watched.constEnd(); ++it) {
+            if (!it->group && it->friendNumber == friendNumber) {
+                typing.remove(it.key().mid(2));
+            }
+        }
+    }
     // A contact reached directly is one of the nodes the line counts.
     if ((before == Air::toxConnectionUdp) != (toxConnection == Air::toxConnectionUdp)) {
         emit networkChanged();

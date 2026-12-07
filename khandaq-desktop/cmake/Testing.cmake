@@ -453,6 +453,8 @@ auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 14, desktop part 2): the question before a long send to a group, with sparse files.
 auto_test(widget grouplongsend "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (task 28): typing between two people, from the field into the title and the list.
+auto_test(widget chattyping "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (28.11.2026): a click on the quote over a reply goes to the message it quotes.
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction, and what is seen.

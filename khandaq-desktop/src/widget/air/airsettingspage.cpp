@@ -2057,7 +2057,11 @@ void AirSettingsPage::buildPrivacy()
     switchRow(
         first, words(Text::SettingsTyping), nullptr,
         [this] { return settings.getTypingNotification(); },
-        [this](bool on) { settings.setTypingNotification(on); });
+        [this](bool on) {
+            // KHANDAQ (task 28): saved at once too, so that a crash does not turn it back on.
+            settings.setTypingNotification(on);
+            settings.savePersonal();
+        });
     switchRow(
         first, words(Text::SettingsHistory), words(Text::SettingsHistoryDetail),
         [this] { return settings.getEnableLogging(); },

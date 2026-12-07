@@ -99,7 +99,8 @@
 namespace {
 constexpr int CHAT_WIDGET_MIN_HEIGHT = 50;
 constexpr int SCREENSHOT_GRABBER_OPENING_DELAY = 500;
-constexpr int TYPING_NOTIFICATION_DURATION = 3000;
+/** KHANDAQ (task 28): typing ends this long after the last change of the field, as on iOS. */
+constexpr int TYPING_NOTIFICATION_DURATION = 4000;
 /** The presence words count minutes; reading them twice a minute keeps them right. */
 constexpr int HEAD_TICK_MS = 30 * 1000;
 /** The tray takes at most this share of the column, so the transcript stays in view. */
@@ -342,10 +343,7 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(msgEdit, &ChatTextEdit::textChanged, this, &ChatForm::onTextEditChanged);
     takePastedImages();
 
-    connect(&typingTimer, &QTimer::timeout, this, [&] {
-        core.sendTyping(f->getId(), false);
-        isTyping = false;
-    });
+    connect(&typingTimer, &QTimer::timeout, this, &ChatForm::stopTyping);
 
     // reflect name changes in the header
     // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): an alias is a name of ours for them: the rename
@@ -1001,23 +999,32 @@ void ChatForm::onExtensionSupportChanged(ExtensionSet extensions)
 
 void ChatForm::onTextEditChanged()
 {
-    if (!settings.getTypingNotification()) {
-        if (isTyping) {
-            isTyping = false;
-            core.sendTyping(f->getId(), false);
-        }
-
+    // KHANDAQ (task 28): an edit of a sent message is no typing, as on iOS.
+    if (!settings.getTypingNotification() || isEditing()) {
+        stopTyping();
         return;
     }
     // KHANDAQ (parity 28.11.2026): from the start of the field to its first word, not all of it.
     bool isTypingNow = !msgEdit->isBlank();
     if (isTyping != isTypingNow) {
         core.sendTyping(f->getId(), isTypingNow);
-        if (isTypingNow) {
-            typingTimer.start(TYPING_NOTIFICATION_DURATION);
-        }
-
         isTyping = isTypingNow;
+    }
+    // KHANDAQ (task 28): typing ends a while after the last change of the field, not the first, so
+    // that it does not drop every few seconds while the person goes on typing.
+    if (isTypingNow) {
+        typingTimer.start(TYPING_NOTIFICATION_DURATION);
+    } else {
+        typingTimer.stop();
+    }
+}
+
+void ChatForm::stopTyping()
+{
+    typingTimer.stop();
+    if (isTyping) {
+        isTyping = false;
+        core.sendTyping(f->getId(), false);
     }
 }
 
@@ -1745,6 +1752,11 @@ void ChatForm::hideEvent(QHideEvent* event)
     // KHANDAQ (power, 01.12.2026): the ages in the head change with the clock only for whoever sees
     // them; every chat's ticked twice a minute. What changes by itself still comes (headLater).
     headTicker.stop();
+    // KHANDAQ (task 28): another chat opened ends our typing here at once; a window minimized (a
+    // hide of the system) leaves it to the field and its timer.
+    if (!event->spontaneous()) {
+        stopTyping();
+    }
     GenericChatForm::hideEvent(event);
 }
 

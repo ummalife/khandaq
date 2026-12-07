@@ -59,6 +59,7 @@ private slots:
     void dayMarksSayTodayAndYesterdayThenTheDate();
     void linkFollowsTheReach();
     void theTitleSaysOnlineWithNoLinkAndNoTime();
+    void aCompactRowSaysTypingInItsMark();
     void awayTextCountsInWordsThatAgreeWithTheNumber();
     void hintSaysWhatOurOwnNodeDoesToAMessageSentNow();
     void theFieldSaysNothingOfThePersonsPresence();
@@ -366,6 +367,33 @@ void TestAirConversation::theTitleSaysOnlineWithNoLinkAndNoTime()
     use(QStringLiteral("zh_CN"));
     QCOMPARE(AirStrings::presenceText(Air::Reach::direct(), false),
              QStringLiteral("\u5728\u7ebf"));
+}
+
+/**
+ * KHANDAQ (task 28): a compact row (the list of a new profile) has no second line for the preview,
+ * so while the person types its mark says it in place of "online"; a regular row says it in its
+ * second line and keeps its mark. Anything else keeps the mark of the reach.
+ */
+void TestAirConversation::aCompactRowSaysTypingInItsMark()
+{
+    Air::Entry typing;
+    typing.kind = Air::EntryKind::Direct;
+    typing.reach = Air::Reach::relay();
+    typing.preview = AirStrings::text(AirStrings::Text::Typing);
+    typing.previewStyle = Air::PreviewStyle::Typing;
+    QCOMPARE(AirStrings::rowMarkText(typing, true), QStringLiteral("typing"));
+    QCOMPARE(AirStrings::rowMarkText(typing, false), QStringLiteral("via a relay"));
+
+    Air::Entry saying = typing;
+    saying.preview = QStringLiteral("See you at six");
+    saying.previewStyle = Air::PreviewStyle::Message;
+    QCOMPARE(AirStrings::rowMarkText(saying, true), QStringLiteral("via a relay"));
+    saying.reach = Air::Reach::away(25 * 60);
+    QCOMPARE(AirStrings::rowMarkText(saying, true), AirStrings::reachText(saying.reach));
+
+    use(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::rowMarkText(typing, true),
+             QStringLiteral("\u043f\u0435\u0447\u0430\u0442\u0430\u0435\u0442"));
 }
 
 void TestAirConversation::awayTextCountsInWordsThatAgreeWithTheNumber()

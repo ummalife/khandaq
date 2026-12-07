@@ -1,0 +1,519 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "src/chatlog/documentcache.h"
+#include "src/core/core.h"
+#include "src/core/toxpk.h"
+#include "src/friendlist.h"
+#include "src/grouplist.h"
+#include "src/model/air/airmodel.h"
+#include "src/model/air/airstart.h"
+#include "src/model/friend.h"
+#include "src/model/message.h"
+#include "src/model/notes.h"
+#include "src/model/sessionchatlog.h"
+#include "src/model/status.h"
+#include "src/persistence/paths.h"
+#include "src/persistence/profile.h"
+#include "src/persistence/settings.h"
+#include "src/persistence/smileypack.h"
+#include "src/video/camerasource.h"
+#include "src/widget/air/airsource.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/chatformheader.h"
+#include "src/widget/contentdialogmanager.h"
+#include "src/widget/contentlayout.h"
+#include "src/widget/form/chatform.h"
+#include "src/widget/style.h"
+#include "src/widget/tool/chattextedit.h"
+#include "src/widget/tool/imessageboxmanager.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QLabel>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QtTest/QtTest>
+
+#include <memory>
+
+/**
+ * KHANDAQ (task 28): "typing" between two people on the desktop, both ways. Our field of the chat
+ * with a person says that we type while it holds words, and that we stopped when it empties, a
+ * message goes, the chat closes or 4 s after the last change, and never for an edit of a sent
+ * message; with Show that I'm typing off it says nothing. What the person says of their typing
+ * shows in the line under their name in the title, and in the list while they are linked to us;
+ * their mark goes when they leave.
+ *
+ * The person of the chat has a friend number toxcore does not know, so every tox_self_set_typing
+ * the form asks for is refused and comes back as Core::failedToSetTyping with its value: the test
+ * hears each one, in order. The profile and its core never start: nothing goes to any network.
+ */
+namespace {
+/** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
+class QuietMessages : public IMessageBoxManager
+{
+public:
+    void showInfo(const QString&, const QString&) override {}
+    void showWarning(const QString&, const QString&) override {}
+    void showError(const QString&, const QString&) override {}
+    bool askQuestion(const QString&, const QString&, bool defaultAns, bool, bool) override
+    {
+        return defaultAns;
+    }
+    bool askQuestion(const QString&, const QString&, const QString&, const QString&,
+                     bool defaultAns, bool) override
+    {
+        return defaultAns;
+    }
+    void confirmExecutableOpen(const QFileInfo&) override {}
+};
+
+/** A friend number toxcore of the test never gave anyone. */
+constexpr uint32_t personNumber = 7;
+const ToxPk personKey(QByteArray::fromHex(
+    "6A1F0B33E1D3C4B5A69788796A5B4C3D2E1F00112233445566778899AABBCCDD"));
+/** Typing ends 4 s after the last change of the field, as on iOS; this is well past it. */
+constexpr int pastTheTimerMs = 5500;
+} // namespace
+
+class TestChatTyping : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TestChatTyping(const QString& home_)
+        : home{QDir::cleanPath(home_)}
+    {
+    }
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+    void cleanupTestCase();
+
+    void typingGoesWithTheFirstWordAndStopsWhenTheFieldEmpties();
+    void typingLastsWhileThePersonGoesOnTyping();
+    void typingStopsAWhileAfterTheLastChange();
+    void aMessageSentStopsTyping();
+    void anotherChatOpenedStopsTypingAtOnce();
+    void anEditOfASentMessageIsNoTyping();
+    void withTheSwitchOffNothingGoes();
+    void theTitleSaysTypingWhileTheyTypeAndAreOnline();
+    void theTitleSaysTypingWhenTheChatOpensWhileTheyType();
+    void theListSaysTypingOnlyWhileTheyAreLinkedToUs();
+
+private:
+    /** What the form asked toxcore to send, in order: true for typing, false for stopped. */
+    QList<bool> sent() const;
+    ChatTextEdit* field() const;
+    /** The line under the name in the title says this. */
+    bool titleSays(const QString& words) const;
+    /** What the title shows, for a failure to say. */
+    QString titleWords() const;
+    void personComesOnline();
+    /** The form takes the column as Widget gives it to an open chat. */
+    void openChat();
+    /** Another chat takes the column: Widget clears it, which hides this form. */
+    void openAnotherChat();
+
+    const QString home;
+    QuietMessages messages;
+    std::unique_ptr<Settings> settings;
+    Style style;
+    std::unique_ptr<SmileyPack> smileys;
+    std::unique_ptr<DocumentCache> documents;
+    std::unique_ptr<CameraSource> camera;
+    std::unique_ptr<Profile> profile;
+    std::unique_ptr<FriendList> friendList;
+    GroupList groupList;
+    std::unique_ptr<ContentDialogManager> dialogs;
+    std::unique_ptr<SessionChatLog> log;
+    std::unique_ptr<NotesDispatcher> dispatcher;
+    std::unique_ptr<ChatForm> form;
+    /** The window's column: the head of the open chat above it, the chat in it. */
+    std::unique_ptr<QWidget> column;
+    ContentLayout* columnLayout = nullptr;
+    std::unique_ptr<QSignalSpy> asked;
+    Friend* person = nullptr;
+};
+
+void TestChatTyping::initTestCase()
+{
+    // A profile is made where the settings of the Khandaq of this computer are: the test runs only
+    // when that folder lies in the home of the test, so that no real profile is ever touched.
+    const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
+    if (home.isEmpty() || !folder.startsWith(home + QLatin1Char('/'))) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    settings.reset(new Settings(messages));
+    smileys.reset(new SmileyPack(*settings));
+    documents.reset(new DocumentCache(*smileys, *settings));
+    camera.reset(new CameraSource(*settings));
+    AirStyle::instance().follow(*settings, style, nullptr);
+    Air::OpenFailure failure;
+    profile.reset(Profile::createProfile(QStringLiteral("khandaq-test-typing"), QString(),
+                                         *settings, nullptr, *camera, messages, &failure));
+    QVERIFY(profile);
+}
+
+void TestChatTyping::init()
+{
+    if (!profile) {
+        QSKIP("No profile");
+    }
+    settings->setTypingNotification(true);
+    friendList.reset(new FriendList());
+    person = friendList->addFriend(personNumber, personKey, *settings);
+    person->setName(QStringLiteral("Amina"));
+    dialogs.reset(new ContentDialogManager(*friendList));
+    log.reset(new SessionChatLog(profile->getCore(), *friendList, groupList));
+    dispatcher.reset(new NotesDispatcher(nullptr));
+    form.reset(new ChatForm(*profile, person, *log, *dispatcher, *documents, *smileys, *camera,
+                            *settings, style, messages, *dialogs, *friendList, groupList));
+    column.reset(new QWidget());
+    columnLayout = new ContentLayout(*settings, style, column.get());
+    column->resize(720, 600);
+    openChat();
+    column->show();
+    QVERIFY(QTest::qWaitForWindowExposed(column.get()));
+    asked.reset(new QSignalSpy(&profile->getCore(), &Core::failedToSetTyping));
+}
+
+void TestChatTyping::cleanup()
+{
+    asked.reset();
+    ChatFormHeader* const head = column ? column->findChild<ChatFormHeader*>() : nullptr;
+    if (columnLayout) {
+        columnLayout->clear();
+    }
+    // The head is no child of the form: whoever showed it deletes it.
+    delete head;
+    form.reset();
+    column.reset();
+    columnLayout = nullptr;
+    dispatcher.reset();
+    log.reset();
+    dialogs.reset();
+    if (friendList) {
+        friendList->clear();
+    }
+    friendList.reset();
+    person = nullptr;
+}
+
+void TestChatTyping::cleanupTestCase()
+{
+    profile.reset();
+    camera.reset();
+    documents.reset();
+    smileys.reset();
+    settings.reset();
+}
+
+QList<bool> TestChatTyping::sent() const
+{
+    QList<bool> values;
+    for (const QList<QVariant>& call : *asked) {
+        values.append(call.first().toBool());
+    }
+    return values;
+}
+
+ChatTextEdit* TestChatTyping::field() const
+{
+    return form->findChild<ChatTextEdit*>();
+}
+
+bool TestChatTyping::titleSays(const QString& words) const
+{
+    const ChatFormHeader* const head = column->findChild<ChatFormHeader*>();
+    if (!head) {
+        return false;
+    }
+    for (const QLabel* const label : head->findChildren<QLabel*>()) {
+        if (label->text() == words && label->isVisibleTo(head)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+QString TestChatTyping::titleWords() const
+{
+    QStringList shown;
+    const ChatFormHeader* const head = column->findChild<ChatFormHeader*>();
+    for (const QLabel* const label : head ? head->findChildren<QLabel*>() : QList<QLabel*>()) {
+        if (label->isVisibleTo(head) && !label->text().isEmpty()) {
+            shown.append(label->text());
+        }
+    }
+    return shown.join(QStringLiteral(" | "));
+}
+
+void TestChatTyping::openChat()
+{
+    form->show(columnLayout);
+}
+
+void TestChatTyping::openAnotherChat()
+{
+    columnLayout->clear();
+}
+
+void TestChatTyping::personComesOnline()
+{
+    person->setStatus(Status::Status::Online);
+    // What Widget's timer does a second later: the extensions of the person are known.
+    person->onNegotiationComplete();
+    QVERIFY(Status::isOnline(person->getStatus()));
+}
+
+void TestChatTyping::typingGoesWithTheFirstWordAndStopsWhenTheFieldEmpties()
+{
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    // Spaces alone are no words yet.
+    QTest::keyClicks(edit, QStringLiteral("  "));
+    QCOMPARE(sent(), QList<bool>{});
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    QCOMPARE(sent(), QList<bool>{true});
+    QTest::keyClicks(edit, QStringLiteral(" aleykum"));
+    QCOMPARE(sent(), QList<bool>{true});
+    edit->clear();
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+    // Nothing more: the timer of the words that went is stopped too.
+    QTest::qWait(pastTheTimerMs);
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+}
+
+void TestChatTyping::typingLastsWhileThePersonGoesOnTyping()
+{
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    // A letter every 0.8 s for 6.4 s, longer than the 4 s of the timer: "typing" never drops in
+    // between (it used to stop 3 s after the first letter and come back at the next one).
+    const QString words = QStringLiteral("Salam!!!");
+    for (const QChar letter : words) {
+        QTest::keyClicks(edit, QString(letter));
+        QTest::qWait(800);
+    }
+    QCOMPARE(sent(), QList<bool>{true});
+}
+
+void TestChatTyping::typingStopsAWhileAfterTheLastChange()
+{
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    QCOMPARE(sent(), QList<bool>{true});
+    QTest::qWait(3000);
+    QTest::keyClicks(edit, QStringLiteral("!"));
+    // 3 s after the last letter, 6 s after the first: still typing.
+    QTest::qWait(3000);
+    QCOMPARE(sent(), QList<bool>{true});
+    // The words stay in the field, the person stopped: the timer says so.
+    QTRY_COMPARE_WITH_TIMEOUT(sent(), (QList<bool>{true, false}), pastTheTimerMs);
+    QCOMPARE(edit->toPlainText(), QStringLiteral("Salam!"));
+    // A letter more starts it again.
+    QTest::keyClicks(edit, QStringLiteral("!"));
+    QCOMPARE(sent(), (QList<bool>{true, false, true}));
+}
+
+void TestChatTyping::aMessageSentStopsTyping()
+{
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    QCOMPARE(sent(), QList<bool>{true});
+    QTest::keyClick(edit, Qt::Key_Return);
+    QCOMPARE(edit->toPlainText(), QString());
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+}
+
+void TestChatTyping::anotherChatOpenedStopsTypingAtOnce()
+{
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    QCOMPARE(sent(), QList<bool>{true});
+    // Another chat takes the place of this one: it hides, its words stay as a draft.
+    openAnotherChat();
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+    QCOMPARE(edit->toPlainText(), QStringLiteral("Salam"));
+    QTest::qWait(pastTheTimerMs);
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+}
+
+void TestChatTyping::anEditOfASentMessageIsNoTyping()
+{
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    Message message;
+    message.isAction = false;
+    message.content = QStringLiteral("See you at six");
+    message.timestamp = QDateTime::currentDateTime();
+    log->onMessageReceived(personKey, message);
+    const ChatLogIdx idx(log->getNextIdx().get() - 1);
+    // The words of the message come into the field to be edited, and more are typed: no typing.
+    form->startEdit(idx);
+    QCOMPARE(edit->toPlainText(), QStringLiteral("See you at six"));
+    QTest::keyClicks(edit, QStringLiteral(" tonight"));
+    QCOMPARE(sent(), QList<bool>{});
+    // Esc ends the edit, and the field is empty again.
+    QTest::keyClick(edit, Qt::Key_Escape);
+    QCOMPARE(edit->toPlainText(), QString());
+    QTest::qWait(pastTheTimerMs);
+    QCOMPARE(sent(), QList<bool>{});
+
+    // Typing, then an edit: the typing stops at once.
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    QCOMPARE(sent(), QList<bool>{true});
+    form->startEdit(idx);
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+    QTest::keyClicks(edit, QStringLiteral("!"));
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+}
+
+void TestChatTyping::withTheSwitchOffNothingGoes()
+{
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    settings->setTypingNotification(false);
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    edit->clear();
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    openAnotherChat();
+    QTest::qWait(pastTheTimerMs);
+    QCOMPARE(sent(), QList<bool>{});
+
+    // Switched off while typing: the stop goes with the next change, the start never again.
+    openChat();
+    edit->clear();
+    settings->setTypingNotification(true);
+    QTest::keyClicks(edit, QStringLiteral("Salam"));
+    QCOMPARE(sent(), QList<bool>{true});
+    settings->setTypingNotification(false);
+    QTest::keyClicks(edit, QStringLiteral("!"));
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+    QTest::keyClicks(edit, QStringLiteral("!"));
+    QTest::qWait(pastTheTimerMs);
+    QCOMPARE(sent(), (QList<bool>{true, false}));
+}
+
+void TestChatTyping::theTitleSaysTypingWhileTheyTypeAndAreOnline()
+{
+    Core& core = profile->getCore();
+    personComesOnline();
+    QTRY_VERIFY2(titleSays(QStringLiteral("online")), qPrintable(titleWords()));
+    emit core.friendTypingChanged(personNumber, true);
+    QTRY_VERIFY2(titleSays(QStringLiteral("typing")), qPrintable(titleWords()));
+    emit core.friendTypingChanged(personNumber, false);
+    QTRY_VERIFY2(titleSays(QStringLiteral("online")), qPrintable(titleWords()));
+    // Someone else's typing is not theirs.
+    emit core.friendTypingChanged(personNumber + 1, true);
+    QTRY_VERIFY2(titleSays(QStringLiteral("online")), qPrintable(titleWords()));
+    // They leave while typing: toxcore tells no end of it, and the title says no more of it.
+    emit core.friendTypingChanged(personNumber, true);
+    QTRY_VERIFY2(titleSays(QStringLiteral("typing")), qPrintable(titleWords()));
+    person->setStatus(Status::Status::Offline);
+    QTRY_VERIFY2(!titleSays(QStringLiteral("typing")), qPrintable(titleWords()));
+}
+
+void TestChatTyping::theTitleSaysTypingWhenTheChatOpensWhileTheyType()
+{
+    Core& core = profile->getCore();
+    openAnotherChat();
+    personComesOnline();
+    emit core.friendTypingChanged(personNumber, true);
+    openChat();
+    QVERIFY(QTest::qWaitForWindowExposed(column.get()));
+    QTRY_VERIFY2(titleSays(QStringLiteral("typing")), qPrintable(titleWords()));
+}
+
+void TestChatTyping::theListSaysTypingOnlyWhileTheyAreLinkedToUs()
+{
+    Core& core = profile->getCore();
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, nullptr);
+    const auto row = [&source]() -> Air::Entry {
+        for (const Air::Entry& entry : source.entries()) {
+            if (entry.id == AirSource::friendEntryId(personKey)) {
+                return entry;
+            }
+        }
+        return Air::Entry();
+    };
+    emit core.selfLinkChanged(Air::toxConnectionUdp);
+    emit core.friendLinkChanged(personNumber, Air::toxConnectionUdp);
+    QVERIFY(row().reach.isLive());
+    QVERIFY(row().previewStyle != Air::PreviewStyle::Typing);
+
+    source.setTyping(personKey, true);
+    QCOMPARE(row().previewStyle, Air::PreviewStyle::Typing);
+    QCOMPARE(row().preview, QStringLiteral("typing"));
+    source.setTyping(personKey, false);
+    QVERIFY(row().previewStyle != Air::PreviewStyle::Typing);
+
+    // Through a relay it is the same.
+    emit core.friendLinkChanged(personNumber, Air::toxConnectionTcp);
+    source.setTyping(personKey, true);
+    QCOMPARE(row().previewStyle, Air::PreviewStyle::Typing);
+
+    // They leave while typing: no end of typing comes, and the row says no more of it, nor when
+    // they come back (toxcore then gives their state again).
+    emit core.friendLinkChanged(personNumber, Air::toxConnectionNone);
+    QVERIFY(!row().reach.isLive());
+    QVERIFY(row().previewStyle != Air::PreviewStyle::Typing);
+    QVERIFY(row().preview != QStringLiteral("typing"));
+    emit core.friendLinkChanged(personNumber, Air::toxConnectionUdp);
+    QVERIFY(row().reach.isLive());
+    QVERIFY(row().previewStyle != Air::PreviewStyle::Typing);
+    // Nor while our own node is off, when nobody's presence is known.
+    source.setTyping(personKey, true);
+    QCOMPARE(row().previewStyle, Air::PreviewStyle::Typing);
+    emit core.selfLinkChanged(Air::toxConnectionNone);
+    if (!Air::nodeOnline(source.networkState())) {
+        QVERIFY(row().previewStyle != Air::PreviewStyle::Typing);
+    }
+}
+
+int main(int argc, char* argv[])
+{
+    // The form needs a platform, not a screen: CI runs the tests without a display.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    // The profile and its settings go to a home of the test's own (CFFIXED_USER_HOME for the
+    // folders macOS gives), which goes with it.
+    QTemporaryDir home;
+    if (home.isValid()) {
+        qputenv("HOME", QFile::encodeName(home.path()));
+        qputenv("CFFIXED_USER_HOME", QFile::encodeName(home.path()));
+        QStandardPaths::setTestModeEnabled(true);
+    }
+    QApplication app(argc, argv);
+    TestChatTyping test(home.isValid() ? home.path() : QString());
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "chattyping_test.moc"

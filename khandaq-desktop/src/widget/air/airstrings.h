@@ -1487,6 +1487,12 @@ QString durationText(qint64 seconds);
 /** "online", "3 h ago", "waiting for reply": the reach mark of a row. */
 QString reachText(const Air::Reach& reach);
 /**
+ * KHANDAQ (task 28): the mark at the end of a row's first line. A compact row has no second line
+ * for the preview, so while the person types its mark says "typing", as the presence line in the
+ * title does; otherwise, and in a regular row, the reach mark (reachText).
+ */
+QString rowMarkText(const Air::Entry& entry, bool compact);
+/**
  * The line under your name: "online, direct", "online, via a relay", "connecting", "no network:
  * messages wait". It names no count of nodes: that stands in the Network section of Settings.
  */

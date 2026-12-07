@@ -6794,7 +6794,7 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
     <message>
         <source>on/off</source>
-        <translation>on/off</translation>
+        <translation>تشغيل/إيقاف</translation>
     </message>
     <message>
         <source>Sets UDP &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
@@ -7252,7 +7252,7 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
     <message>
         <source>Khandaq couldn&apos;t open your chat logs, they will be disabled.</source>
-        <translation>غير قادر على فتح سجل المحادثات , قد يكون معطلاً.</translation>
+        <translation>تعذّر على Khandaq فتح سجلات محادثاتك، وسيتم تعطيلها.</translation>
     </message>
     <message>
         <source>None</source>

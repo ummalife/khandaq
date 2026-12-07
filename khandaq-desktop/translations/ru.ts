@@ -7151,7 +7151,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>LTR</source>
         <comment>Translate this string to the string &apos;RTL&apos; in right-to-left languages (for example Hebrew and Arabic) to get proper widget layout</comment>
-        <translation>Письмо справа налево</translation>
+        <translation>LTR</translation>
     </message>
 </context>
 <context>

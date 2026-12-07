@@ -1573,7 +1573,7 @@ void AirListView::paintEntry(QPainter& painter, const Line& line, const QRect& r
     // The reach mark stands at the end of the first line; a live one is green with a still dot. On
     // the selected row the green word falls below 4.5:1, so the word turns ink-2 and the dot alone
     // stays green.
-    const QString reach = AirStrings::reachText(entry.reach);
+    const QString reach = AirStrings::rowMarkText(entry, compact);
     const bool live = entry.reach.isLive();
     const QFont caption = air().font(TextRole::Caption);
     const int reachTextWidth = QFontMetrics(caption).horizontalAdvance(reach);

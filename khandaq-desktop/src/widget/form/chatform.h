@@ -218,6 +218,8 @@ private:
      * (Air::editRetryMs), until it went.
      */
     void sendPendingEdits();
+    /** KHANDAQ (task 28): our typing here ends: 0 goes if 1 went. */
+    void stopTyping();
 
 protected:
     /** KHANDAQ (0.2.58): the person by their own name and key, and us by ours. */

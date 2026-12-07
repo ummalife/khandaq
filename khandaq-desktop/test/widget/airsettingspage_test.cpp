@@ -29,11 +29,15 @@
 #include "src/model/air/airlanguagelist.h"
 #include "src/model/air/airphoto.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/air/airstart.h"
 #include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/persistence/locksetup.h"
 #include "src/persistence/paths.h"
+#include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/settingsserializer.h"
+#include "src/video/camerasource.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
@@ -216,6 +220,7 @@ private slots:
     void eachSectionHoldsItsOwnRows();
     void statusChangesAreNoSettingAnyMore();
     void privacyListsReadReceiptsFirst();
+    void showThatImTypingIsKeptAtOnce();
     void theLockLeadsPrivacyAndShowsItsRowsOnceSet();
     void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
     void theLanguageIsARowOfTheListAfterAppearance();
@@ -495,6 +500,54 @@ void TestAirSettingsPage::privacyListsReadReceiptsFirst()
     QVERIFY(receipts >= 0);
     QVERIFY(typing >= 0);
     QVERIFY(receipts < typing);
+}
+
+/**
+ * KHANDAQ (task 28): Show that I'm typing is kept in the profile's settings as soon as it is
+ * switched, as Send read receipts is: a choice about privacy is not left to the save at the end,
+ * which a crash or a power cut never makes.
+ */
+void TestAirSettingsPage::showThatImTypingIsKeptAtOnce()
+{
+    const QString name = QStringLiteral("khandaq-test-typing-switch");
+    CameraSource camera(*settings);
+    Air::OpenFailure failure;
+    std::unique_ptr<Profile> profile(Profile::createProfile(name, QString(), *settings, nullptr,
+                                                            camera, messages, &failure));
+    QVERIFY(profile);
+    const QString ini = settings->getPaths().getSettingsDirPath() + name + QStringLiteral(".ini");
+    const auto stored = [&ini] {
+        SettingsSerializer file(ini, nullptr);
+        file.load();
+        file.beginGroup(QStringLiteral("Privacy"));
+        const QVariant value = file.value(QStringLiteral("typingNotification"));
+        file.endGroup();
+        return value;
+    };
+    page->refresh();
+    QAbstractButton* typing = nullptr;
+    QWidget* const privacy = pane(QStringLiteral("privacy"));
+    QVERIFY(privacy);
+    for (QAbstractButton* const button : privacy->findChildren<QAbstractButton*>()) {
+        if (button->accessibleName() == QStringLiteral("Show that I'm typing")) {
+            typing = button;
+        }
+    }
+    QVERIFY(typing);
+    // On for a new profile.
+    QVERIFY(typing->isChecked());
+    QVERIFY(settings->getTypingNotification());
+
+    typing->click();
+    QVERIFY(!settings->getTypingNotification());
+    settings->sync();
+    QVERIFY(stored().isValid());
+    QCOMPARE(stored().toBool(), false);
+
+    typing->click();
+    QVERIFY(settings->getTypingNotification());
+    settings->sync();
+    QCOMPARE(stored().toBool(), true);
 }
 
 /**
@@ -3624,10 +3677,11 @@ int main(int argc, char* argv[])
         qputenv("QT_QPA_PLATFORM", "offscreen");
     }
     // The page keeps its settings in the home folder: the test gets a home of its own, which goes
-    // with it.
+    // with it (CFFIXED_USER_HOME for the folders macOS gives: a test makes a profile there).
     QTemporaryDir home;
     if (home.isValid()) {
         qputenv("HOME", QFile::encodeName(home.path()));
+        qputenv("CFFIXED_USER_HOME", QFile::encodeName(home.path()));
         QStandardPaths::setTestModeEnabled(true);
     }
     QApplication app(argc, argv);

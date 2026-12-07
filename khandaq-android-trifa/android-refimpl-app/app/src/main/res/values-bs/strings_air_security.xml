@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">Na ovaj telefon dodan je novi otisak prsta ili lice, pa je biometrijsko otključavanje isključeno. Unesite PIN, a zatim ga ponovo uključite.</string>
     <string name="air_lock_biometric_none">Prvo dodajte otisak prsta ili lice u postavkama telefona.</string>
     <string name="air_lock_level2_row">Otvaraj profil samo PIN-om</string>
-    <string name="air_lock_level2_note">Nakon ponovnog pokretanja Khandaq ostaje van mreže dok ne unesete PIN. Kopija ovog telefona ne može otvoriti profil bez PIN-a.</string>
+    <string name="air_lock_level2_note">Nakon ponovnog pokretanja Khandaq ostaje van mreže dok ne unesete PIN. Kopija podataka ovog telefona ne može otvoriti profil bez PIN-a.</string>
     <string name="air_lock_level2_question">Otvarati profil samo PIN-om?</string>
     <string name="air_lock_level2_warning">Ako zaboravite PIN, profil se otvara samo njegovom lozinkom, ako je ima. Bez lozinke profil je izgubljen.</string>
     <string name="air_lock_level2_verb">Uključi</string>

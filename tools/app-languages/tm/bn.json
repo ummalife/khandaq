@@ -169,7 +169,7 @@
   "After 30 minutes": "30 মিনিট পরে",
   "After 30 seconds": "30 সেকেন্ড পরে",
   "After 5 minutes": "5 মিনিট পরে",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "রিস্টার্টের পর আপনি PIN না দেওয়া পর্যন্ত Khandaq অফলাইনে থাকে। এই ফোনের কোনো কপি PIN ছাড়া প্রোফাইল খুলতে পারে না।",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "রিস্টার্টের পর আপনি PIN না দেওয়া পর্যন্ত Khandaq অফলাইনে থাকে। এই ফোনের ডেটার কোনো কপি PIN ছাড়া প্রোফাইল খুলতে পারে না।",
   "After ten wrong tries in a row, every profile on this computer is erased.": "পরপর দশবার ভুল চেষ্টার পর এই কম্পিউটারের সব প্রোফাইল মুছে যাবে।",
   "After the restart you can send the crash report in Settings, About.": "রিস্টার্টের পর “সেটিংস”, “অ্যাপ সম্পর্কে”-তে গিয়ে ক্র্যাশ রিপোর্ট পাঠাতে পারবেন।",
   "Air": "হাওয়া",

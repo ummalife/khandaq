@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">このスマートフォンに新しい指紋または顔が追加されたため、生体認証によるロック解除はオフになりました。PINを入力してから、もう一度オンにしてください。</string>
     <string name="air_lock_biometric_none">先にスマートフォンの設定で指紋または顔を追加してください。</string>
     <string name="air_lock_level2_row">PINでのみプロファイルを開く</string>
-    <string name="air_lock_level2_note">再起動後は、PINを入力するまでKhandaqはオフラインのままです。このスマートフォンのコピーでは、PINなしでプロファイルを開けません。</string>
+    <string name="air_lock_level2_note">再起動後は、PINを入力するまでKhandaqはオフラインのままです。このスマートフォンのデータのコピーでは、PINなしでプロファイルを開けません。</string>
     <string name="air_lock_level2_question">PINでのみプロファイルを開きますか？</string>
     <string name="air_lock_level2_warning">PINを忘れると、プロファイルはパスワードがある場合にのみ、そのパスワードで開けます。パスワードがない場合、プロファイルは失われます。</string>
     <string name="air_lock_level2_verb">オンにする</string>

@@ -176,7 +176,7 @@
   "After 30 minutes": "Baada ya dakika 30",
   "After 30 seconds": "Baada ya sekunde 30",
   "After 5 minutes": "Baada ya dakika 5",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "Baada ya kuanzisha upya, Khandaq hubaki nje ya mtandao hadi uweke PIN. Nakala ya simu hii haiwezi kufungua wasifu bila PIN.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "Baada ya kuanzisha upya, Khandaq hubaki nje ya mtandao hadi uweke PIN. Nakala ya data ya simu hii haiwezi kufungua wasifu bila PIN.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Baada ya majaribio kumi mfululizo yasiyo sahihi, kila wasifu kwenye kompyuta hii utafutwa.",
   "After the restart you can send the crash report in Settings, About.": "Baada ya kuanzisha upya, unaweza kutuma ripoti ya hitilafu kwenye “Mipangilio, Kuhusu”.",
   "Air": "Hewa",

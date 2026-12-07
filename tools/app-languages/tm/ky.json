@@ -170,7 +170,7 @@
   "After 30 minutes": "30 мүнөттөн кийин",
   "After 30 seconds": "30 секунддан кийин",
   "After 5 minutes": "5 мүнөттөн кийин",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "Кайра иштетилгенден кийин PIN-кодду киргизмейинче Khandaq офлайн калат. Бул телефондун көчүрмөсү профилди PIN-кодсуз ача албайт.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "Кайра иштетилгенден кийин PIN-кодду киргизмейинче Khandaq офлайн калат. Бул телефондун маалыматтарынын көчүрмөсү профилди PIN-кодсуз ача албайт.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Катары менен он жолу туура эмес киргизилгенден кийин бул компьютердеги бардык профилдер жок кылынат.",
   "After the restart you can send the crash report in Settings, About.": "Кайра иштетилгенден кийин кыйроо отчетун «Жөндөөлөр», «Колдонмо жөнүндө» бөлүмүнөн жөнөтө аласыз.",
   "Air": "Аба",

@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">Në këtë telefon u shtua një gjurmë gishti ose fytyrë e re, ndaj shkyçja biometrike u çaktivizua. Shkruani PIN-in, pastaj aktivizojeni sërish.</string>
     <string name="air_lock_biometric_none">Së pari shtoni një gjurmë gishti ose fytyrë te cilësimet e telefonit.</string>
     <string name="air_lock_level2_row">Hape profilin vetëm me PIN</string>
-    <string name="air_lock_level2_note">Pas rinisjes, Khandaq mbetet jashtë linje derisa të shkruani PIN-in. Një kopje e këtij telefoni nuk mund ta hapë profilin pa PIN-in.</string>
+    <string name="air_lock_level2_note">Pas rinisjes, Khandaq mbetet jashtë linje derisa të shkruani PIN-in. Një kopje e të dhënave të këtij telefoni nuk mund ta hapë profilin pa PIN-in.</string>
     <string name="air_lock_level2_question">Të hapet profili vetëm me PIN?</string>
     <string name="air_lock_level2_warning">Nëse e harroni PIN-in, profili hapet vetëm me fjalëkalimin e tij, nëse ka. Pa fjalëkalim, profili humbet.</string>
     <string name="air_lock_level2_verb">Aktivizo</string>

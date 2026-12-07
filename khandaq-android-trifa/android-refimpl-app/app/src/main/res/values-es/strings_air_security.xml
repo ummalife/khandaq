@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">Se ha añadido una huella o una cara nueva a este teléfono, así que el desbloqueo biométrico se ha desactivado. Escribe el PIN y vuelve a activarlo.</string>
     <string name="air_lock_biometric_none">Primero añade una huella o una cara en la configuración del teléfono.</string>
     <string name="air_lock_level2_row">Abrir el perfil solo con el PIN</string>
-    <string name="air_lock_level2_note">Tras un reinicio, Khandaq sigue sin conexión hasta que escribas el PIN. Una copia de este teléfono no puede abrir el perfil sin el PIN.</string>
+    <string name="air_lock_level2_note">Tras un reinicio, Khandaq sigue sin conexión hasta que escribas el PIN. Una copia de los datos de este teléfono no puede abrir el perfil sin el PIN.</string>
     <string name="air_lock_level2_question">¿Abrir el perfil solo con el PIN?</string>
     <string name="air_lock_level2_warning">Si olvidas el PIN, el perfil solo se abre con su contraseña, si tiene una. Sin ella, se pierde.</string>
     <string name="air_lock_level2_verb">Activar</string>

@@ -66,7 +66,7 @@
     <string name="air_lock_biometric_invalidated">На телефоне добавлен новый отпечаток или лицо, поэтому разблокировка биометрией выключена. Введите PIN-код и включите её снова.</string>
     <string name="air_lock_biometric_none">Сначала добавьте отпечаток или лицо в настройках телефона.</string>
     <string name="air_lock_level2_row">Открывать профиль только по PIN-коду</string>
-    <string name="air_lock_level2_note">После перезапуска Khandaq не в сети, пока вы не введёте PIN-код. Копия этого телефона не откроет профиль без PIN-кода.</string>
+    <string name="air_lock_level2_note">После перезапуска Khandaq не в сети, пока вы не введёте PIN-код. Копия данных этого телефона не откроет профиль без PIN-кода.</string>
     <string name="air_lock_level2_question">Открывать профиль только по PIN-коду?</string>
     <string name="air_lock_level2_warning">Если вы забудете PIN-код, профиль откроется только паролем, если он есть. Без пароля профиль будет потерян.</string>
     <string name="air_lock_level2_verb">Включить</string>

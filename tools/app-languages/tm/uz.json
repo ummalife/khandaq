@@ -184,7 +184,7 @@
   "After 30 minutes": "30 daqiqadan keyin",
   "After 30 seconds": "30 soniyadan keyin",
   "After 5 minutes": "5 daqiqadan keyin",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "Qayta ishga tushgandan keyin PIN-kodni kiritmaguningizcha Khandaq oflayn qoladi. Bu telefonning nusxasi profilni PIN-kodsiz ocha olmaydi.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "Qayta ishga tushgandan keyin PIN-kodni kiritmaguningizcha Khandaq oflayn qoladi. Bu telefon ma’lumotlarining nusxasi profilni PIN-kodsiz ocha olmaydi.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Ketma-ket oʻnta notoʻgʻri urinishdan keyin bu kompyuterdagi barcha profillar oʻchiriladi.",
   "After the restart you can send the crash report in Settings, About.": "Qayta ishga tushgandan keyin nosozlik hisobotini Sozlamalar, «Dastur haqida» boʻlimidan yuborishingiz mumkin.",
   "Air": "Havo",

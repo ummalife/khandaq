@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">በዚህ ስልክ ላይ አዲስ የጣት አሻራ ወይም ፊት ስለታከለ ባዮሜትሪክ መክፈቻ ጠፍቷል። PIN ያስገቡ፣ ከዚያ እንደገና ያብሩት።</string>
     <string name="air_lock_biometric_none">መጀመሪያ በስልኩ ቅንብሮች ውስጥ የጣት አሻራ ወይም ፊት ያክሉ።</string>
     <string name="air_lock_level2_row">መገለጫውን በPIN ብቻ ክፈት</string>
-    <string name="air_lock_level2_note">እንደገና ከተጀመረ በኋላ PIN እስኪያስገቡ ድረስ Khandaq ከመስመር ውጭ ይቆያል። የዚህ ስልክ ቅጂ ያለ PIN መገለጫውን መክፈት አይችልም።</string>
+    <string name="air_lock_level2_note">እንደገና ከተጀመረ በኋላ PIN እስኪያስገቡ ድረስ Khandaq ከመስመር ውጭ ይቆያል። የዚህ ስልክ ውሂብ ቅጂ ያለ PIN መገለጫውን መክፈት አይችልም።</string>
     <string name="air_lock_level2_question">መገለጫው በPIN ብቻ ይከፈት?</string>
     <string name="air_lock_level2_warning">PINን ከረሱ መገለጫው የሚከፈተው በይለፍ ቃሉ ብቻ ነው፣ ካለው። የይለፍ ቃል ከሌለው ይጠፋል።</string>
     <string name="air_lock_level2_verb">አብራ</string>

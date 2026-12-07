@@ -170,7 +170,7 @@
   "After 30 minutes": "30 dakika sonra",
   "After 30 seconds": "30 saniye sonra",
   "After 5 minutes": "5 dakika sonra",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "Yeniden başlatmadan sonra Khandaq, siz PIN’i girene kadar çevrimdışı kalır. Bu telefonun bir kopyası profili PIN olmadan açamaz.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "Yeniden başlatmadan sonra Khandaq, siz PIN’i girene kadar çevrimdışı kalır. Bu telefonun verilerinin bir kopyası profili PIN olmadan açamaz.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Art arda on yanlış denemeden sonra bu bilgisayardaki tüm profiller silinir.",
   "After the restart you can send the crash report in Settings, About.": "Yeniden başlatmadan sonra çökme raporunu “Ayarlar”, “Hakkında” bölümünden gönderebilirsiniz.",
   "Air": "Hava",

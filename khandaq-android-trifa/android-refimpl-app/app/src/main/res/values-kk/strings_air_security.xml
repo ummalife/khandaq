@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">Бұл телефонға жаңа саусақ ізі немесе бет қосылды, сондықтан биометриямен құлыпты ашу өшірілді. PIN-кодты енгізіп, оны қайта қосыңыз.</string>
     <string name="air_lock_biometric_none">Алдымен телефон параметрлерінде саусақ ізін немесе бетті қосыңыз.</string>
     <string name="air_lock_level2_row">Профильді тек PIN-кодпен ашу</string>
-    <string name="air_lock_level2_note">Қайта іске қосылғаннан кейін PIN-кодты енгізгенше Khandaq желіде болмайды. Бұл телефонның көшірмесі профильді PIN-кодсыз аша алмайды.</string>
+    <string name="air_lock_level2_note">Қайта іске қосылғаннан кейін PIN-кодты енгізгенше Khandaq желіде болмайды. Бұл телефон деректерінің көшірмесі профильді PIN-кодсыз аша алмайды.</string>
     <string name="air_lock_level2_question">Профиль тек PIN-кодпен ашылсын ба?</string>
     <string name="air_lock_level2_warning">PIN-кодты ұмытсаңыз, профиль тек құпиясөзімен ашылады, егер ол болса. Құпиясөз болмаса, профиль жоғалады.</string>
     <string name="air_lock_level2_verb">Қосу</string>

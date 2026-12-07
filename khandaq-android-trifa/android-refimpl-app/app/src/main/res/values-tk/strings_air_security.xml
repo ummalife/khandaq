@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">Bu telefona täze barmak yzy ýa-da ýüz goşuldy, şonuň üçin biometriýa bilen açmak öçürildi. PIN kody giriziň, soňra ony täzeden işlediň.</string>
     <string name="air_lock_biometric_none">Ilki telefonyň sazlamalarynda barmak yzyny ýa-da ýüzi goşuň.</string>
     <string name="air_lock_level2_row">Profili diňe PIN kod bilen aç</string>
-    <string name="air_lock_level2_note">Täzeden başlandan soň, PIN kody girizýänçäňiz Khandaq oflaýn galýar. Bu telefonyň nusgasy profili PIN kodsyz açyp bilmeýär.</string>
+    <string name="air_lock_level2_note">Täzeden başlandan soň, PIN kody girizýänçäňiz Khandaq oflaýn galýar. Bu telefonyň maglumatlarynyň nusgasy profili PIN kodsyz açyp bilmeýär.</string>
     <string name="air_lock_level2_question">Profil diňe PIN kod bilen açylsynmy?</string>
     <string name="air_lock_level2_warning">PIN kody ýatdan çykarsaňyz, profil diňe paroly bilen açylýar, eger paroly bar bolsa. Parolsyz profil ýitýär.</string>
     <string name="air_lock_level2_verb">Işlet</string>

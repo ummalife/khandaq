@@ -241,7 +241,7 @@
   "After 30 minutes": "Nach 30 Minuten",
   "After 30 seconds": "Nach 30 Sekunden",
   "After 5 minutes": "Nach 5 Minuten",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "Nach einem Neustart bleibt Khandaq offline, bis Sie die PIN eingeben. Eine Kopie dieses Smartphones kann das Profil ohne die PIN nicht öffnen.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "Nach einem Neustart bleibt Khandaq offline, bis Sie die PIN eingeben. Eine Kopie der Daten dieses Smartphones kann das Profil ohne die PIN nicht öffnen.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Nach zehn Fehlversuchen in Folge wird jedes Profil auf diesem Computer gelöscht.",
   "After the restart you can send the crash report in Settings, About.": "Nach dem Neustart können Sie den Absturzbericht unter „Einstellungen › Über“ senden.",
   "Air": "Luft",

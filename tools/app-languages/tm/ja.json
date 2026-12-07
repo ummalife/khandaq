@@ -174,7 +174,7 @@
   "After 30 minutes": "30分後",
   "After 30 seconds": "30秒後",
   "After 5 minutes": "5分後",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "再起動後は、PINを入力するまでKhandaqはオフラインのままです。このスマートフォンのコピーでは、PINなしでプロファイルを開けません。",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "再起動後は、PINを入力するまでKhandaqはオフラインのままです。このスマートフォンのデータのコピーでは、PINなしでプロファイルを開けません。",
   "After ten wrong tries in a row, every profile on this computer is erased.": "10回続けて間違えると、このコンピュータのすべてのプロファイルが消去されます。",
   "After the restart you can send the crash report in Settings, About.": "再起動後に、「設定」の「Khandaqについて」からクラッシュレポートを送信できます。",
   "Air": "エア",

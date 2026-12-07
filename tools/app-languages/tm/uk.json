@@ -191,7 +191,7 @@
   "After 30 minutes": "Через 30 хвилин",
   "After 30 seconds": "Через 30 секунд",
   "After 5 minutes": "Через 5 хвилин",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "Після перезапуску Khandaq залишається не в мережі, доки ви не введете PIN-код. Копія цього телефона не відкриє профіль без PIN-коду.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "Після перезапуску Khandaq залишається не в мережі, доки ви не введете PIN-код. Копія даних цього телефона не відкриє профіль без PIN-коду.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Після десяти неправильних спроб поспіль усі профілі на цьому комп’ютері буде стерто.",
   "After the restart you can send the crash report in Settings, About.": "Після перезапуску звіт про збій можна надіслати в розділі «Налаштування, Про застосунок».",
   "Air": "Повітря",

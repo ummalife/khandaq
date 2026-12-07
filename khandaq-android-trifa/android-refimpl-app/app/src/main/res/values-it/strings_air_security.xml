@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">Su questo telefono è stata aggiunta una nuova impronta o un nuovo volto, quindi lo sblocco biometrico è disattivato. Inserisci il PIN, poi riattivalo.</string>
     <string name="air_lock_biometric_none">Aggiungi prima un’impronta o un volto nelle impostazioni del telefono.</string>
     <string name="air_lock_level2_row">Apri il profilo solo con il PIN</string>
-    <string name="air_lock_level2_note">Dopo un riavvio, Khandaq resta offline finché non inserisci il PIN. Una copia di questo telefono non può aprire il profilo senza il PIN.</string>
+    <string name="air_lock_level2_note">Dopo un riavvio, Khandaq resta offline finché non inserisci il PIN. Una copia dei dati di questo telefono non può aprire il profilo senza il PIN.</string>
     <string name="air_lock_level2_question">Aprire il profilo solo con il PIN?</string>
     <string name="air_lock_level2_warning">Se dimentichi il PIN, il profilo si apre solo con la sua password, se ne ha una. Senza password, è perso.</string>
     <string name="air_lock_level2_verb">Attiva</string>

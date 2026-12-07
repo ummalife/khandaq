@@ -179,7 +179,7 @@
   "After 30 minutes": "له 30 دقیقو وروسته",
   "After 30 seconds": "له 30 ثانیو وروسته",
   "After 5 minutes": "له 5 دقیقو وروسته",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "له بیا پیلولو وروسته، تر هغه چې PIN ولیکئ، Khandaq آفلاین پاتې کېږي. د دې تلیفون کاپي پرته له PIN پروفایل نشي خلاصولی.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "له بیا پیلولو وروسته، تر هغه چې PIN ولیکئ، Khandaq آفلاین پاتې کېږي. د دې تلیفون د معلوماتو کاپي پرته له PIN پروفایل نشي خلاصولی.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "له پرله پسې لسو ناسمو هڅو وروسته، په دې کمپیوټر کې هر پروفایل پاکېږي.",
   "After the restart you can send the crash report in Settings, About.": "له بیا پیلولو وروسته کولی شئ د ناڅاپي بندېدو راپور په «ترتیبات، په اړه» کې ولېږئ.",
   "Air": "هوا",

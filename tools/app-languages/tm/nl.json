@@ -235,7 +235,7 @@
   "After 30 minutes": "Na 30 minuten",
   "After 30 seconds": "Na 30 seconden",
   "After 5 minutes": "Na 5 minuten",
-  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.": "Na een herstart blijft Khandaq offline tot je de pincode invoert. Een kopie van deze telefoon kan het profiel niet openen zonder de pincode.",
+  "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN.": "Na een herstart blijft Khandaq offline tot je de pincode invoert. Een kopie van de gegevens van deze telefoon kan het profiel niet openen zonder de pincode.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Na tien onjuiste pogingen achter elkaar wordt elk profiel op deze computer gewist.",
   "After the restart you can send the crash report in Settings, About.": "Na de herstart kun je het crashrapport versturen via Instellingen, Over.",
   "Air": "Lucht",

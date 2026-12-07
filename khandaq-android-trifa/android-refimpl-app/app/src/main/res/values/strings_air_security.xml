@@ -70,7 +70,7 @@
     <string name="air_lock_biometric_none">Add a fingerprint or face in the phone\'s settings first.</string>
     <!-- Level 2 of the main space (task 18, A7, docs/DESIGN-spaces.md 5.6) -->
     <string name="air_lock_level2_row">Open the profile only with the PIN</string>
-    <string name="air_lock_level2_note">After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.</string>
+    <string name="air_lock_level2_note">After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone\'s data cannot open the profile without the PIN.</string>
     <string name="air_lock_level2_question">Open the profile only with the PIN?</string>
     <string name="air_lock_level2_warning">If you forget the PIN, the profile opens only with its password, where it has one. Without one, it is lost.</string>
     <string name="air_lock_level2_verb">Turn on</string>

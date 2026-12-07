@@ -65,7 +65,7 @@
     <string name="air_lock_biometric_invalidated">Бул телефонго жаңы манжа изи же жүз кошулду, ошондуктан биометрия менен кулпу ачуу өчүрүлдү. PIN-кодду киргизип, аны кайра күйгүзүңүз.</string>
     <string name="air_lock_biometric_none">Адегенде телефондун жөндөөлөрүнөн манжа изин же жүздү кошуңуз.</string>
     <string name="air_lock_level2_row">Профилди PIN-код менен гана ачуу</string>
-    <string name="air_lock_level2_note">Кайра иштетилгенден кийин PIN-кодду киргизмейинче Khandaq офлайн калат. Бул телефондун көчүрмөсү профилди PIN-кодсуз ача албайт.</string>
+    <string name="air_lock_level2_note">Кайра иштетилгенден кийин PIN-кодду киргизмейинче Khandaq офлайн калат. Бул телефондун маалыматтарынын көчүрмөсү профилди PIN-кодсуз ача албайт.</string>
     <string name="air_lock_level2_question">Профиль PIN-код менен гана ачылсынбы?</string>
     <string name="air_lock_level2_warning">PIN-кодду унутуп калсаңыз, профиль сырсөзү менен гана ачылат, эгер ал болсо. Сырсөз жок болсо, профиль жоголот.</string>
     <string name="air_lock_level2_verb">Күйгүзүү</string>

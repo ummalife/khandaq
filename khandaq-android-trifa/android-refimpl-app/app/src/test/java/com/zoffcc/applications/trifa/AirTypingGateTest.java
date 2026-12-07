@@ -14,9 +14,9 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (task 28): the field of a one-to-one conversation tells the person that we type only with Settings > Privacy >
  * Show that I'm typing on, never from Saved Messages, only for what the person types (the field has the focus: a draft
- * or a shared text the app puts in is not typing), and only while the field holds something to send, so emptying it
- * stops at once, as on the desktop. The watcher that tells toxcore is pinned in the source, as PrivacyPreferenceTest
- * pins the switch.
+ * or a shared text the app puts in is not typing), never while a sent message is being edited, as on iOS, and only
+ * while the field holds something to send, so emptying it stops at once, as on the desktop. The watcher that tells
+ * toxcore is pinned in the source, as PrivacyPreferenceTest pins the switch.
  */
 public class AirTypingGateTest
 {
@@ -35,35 +35,51 @@ public class AirTypingGateTest
     @Test
     public void what_the_person_types_into_the_field_is_typing()
     {
-        assertTrue(AirTypingGate.announces(true, false, true, "a"));
-        assertTrue(AirTypingGate.announces(true, false, true, "سلام"));
-        assertTrue(AirTypingGate.announces(true, false, true, "😀"));
-        assertTrue(AirTypingGate.announces(true, false, true, "  hi  "));
+        assertTrue(AirTypingGate.announces(true, false, false, true, "a"));
+        assertTrue(AirTypingGate.announces(true, false, false, true, "\u0633\u0644\u0627\u0645"));
+        assertTrue(AirTypingGate.announces(true, false, false, true, "\uD83D\uDE00"));
+        assertTrue(AirTypingGate.announces(true, false, false, true, "  hi  "));
     }
 
     @Test
     public void an_emptied_field_is_not_typing()
     {
-        assertFalse(AirTypingGate.announces(true, false, true, ""));
-        assertFalse(AirTypingGate.announces(true, false, true, null));
-        assertFalse(AirTypingGate.announces(true, false, true, "   "));
-        assertFalse(AirTypingGate.announces(true, false, true, "\n\t"));
+        assertFalse(AirTypingGate.announces(true, false, false, true, ""));
+        assertFalse(AirTypingGate.announces(true, false, false, true, null));
+        assertFalse(AirTypingGate.announces(true, false, false, true, "   "));
+        assertFalse(AirTypingGate.announces(true, false, false, true, "\n\t"));
         // The residue EmojiEditText leaves in an emptied field.
-        assertFalse(AirTypingGate.announces(true, false, true, "​"));
+        assertFalse(AirTypingGate.announces(true, false, false, true, "\u200B"));
     }
 
     @Test
     public void text_the_app_puts_in_is_not_typing()
     {
         // A draft or a shared text goes into the field before the person touches it: the field has no focus.
-        assertFalse(AirTypingGate.announces(true, false, false, "the draft"));
+        assertFalse(AirTypingGate.announces(true, false, false, false, "the draft"));
+    }
+
+    @Test
+    public void the_edit_of_a_sent_message_is_not_typing()
+    {
+        // iOS: "an edit is not a new message on its way".
+        assertFalse(AirTypingGate.announces(true, false, true, true, "the message, fixed"));
+        assertTrue(AirTypingGate.announces(true, false, false, true, "the message, fixed"));
+    }
+
+    @Test
+    public void the_field_rests_as_long_as_on_ios()
+    {
+        // ChatInputViewManager.swift: inactivityTimeout = 4.0.
+        assertEquals(4_000L, AirTypingGate.IDLE_MS);
+        assertEquals(AirTypingGate.IDLE_MS, MessageListActivity.TYPING_FLAG_DEACTIVATE_DELAY_IN_MILLIS);
     }
 
     @Test
     public void off_or_in_saved_messages_nothing_is_typing()
     {
-        assertFalse(AirTypingGate.announces(false, false, true, "a"));
-        assertFalse(AirTypingGate.announces(true, true, true, "a"));
+        assertFalse(AirTypingGate.announces(false, false, false, true, "a"));
+        assertFalse(AirTypingGate.announces(true, true, false, true, "a"));
     }
 
     @Test
@@ -87,7 +103,8 @@ public class AirTypingGateTest
         final int start = watcher.indexOf("global_typing = 1;");
         assertTrue(gate > 0 && gate < start);
         final String refusal = watcher.substring(gate, watcher.indexOf("return;", gate));
-        assertTrue(refusal.contains("FavoritesChatHelper.isFavoritesChat(friend_pubkey)"));
+        assertTrue(refusal.contains("FavoritesChatHelper.isFavoritesChat(friend_pubkey),"));
+        assertTrue(refusal.contains("ChatReplyPreviewController.isEditActive(),"));
         assertTrue(refusal.contains("ml_new_message.hasFocus(), s))"));
         // The stop sends "not typing" only after a start (it checks global_typing == 1 first).
         assertTrue(refusal.contains("stop_self_typing_indicator();"));

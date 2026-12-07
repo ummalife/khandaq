@@ -1,7 +1,5 @@
 package com.zoffcc.applications.trifa;
 
-import android.os.Looper;
-
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -14,7 +12,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.time.Duration;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -23,14 +20,13 @@ import static com.zoffcc.applications.trifa.AirModel.Reach;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (task 28): "typing" under the name in the title of a person's chat. toxcore calls back only when the person
  * starts or stops; the title read a flag that only that callback set and that every pause of the chat cleared, so a
  * chat opened while the person typed, or brought back to the screen, said "online" while the list's row said "typing".
- * The title now reads the mark the list keeps by key (AirRepository), which a stale mark ends for both; the callback
- * reaches it as before. toxcore is the stand-in {@link Tox}: Amina, friend 9.
+ * The title now reads the mark the list keeps by key (AirRepository); the callback reaches it as before. toxcore is the
+ * stand-in {@link Tox}: Amina, friend 9. What ends a mark, as on iOS, is in TypingAsIosTest.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {TypingShownTest.Tox.class})
@@ -39,7 +35,6 @@ public class TypingShownTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final long AMINA = 9L;
     private static final String AMINA_KEY = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
-    private static final long T0 = 1_795_000_000_000L;
 
     private final AtomicInteger chatReads = new AtomicInteger();
 
@@ -47,7 +42,7 @@ public class TypingShownTest
     public void setUp()
     {
         MainActivity.cache_fnum_pubkey.clear();
-        AirRepository.markTyping(AMINA_KEY, false, T0);
+        AirRepository.onFriendTyping(AMINA, 0);
         // The open chat reads again when the repository says something changed (AirChatPanel's watcher).
         AirRepository.chatWatcher = chatReads::incrementAndGet;
     }
@@ -56,7 +51,7 @@ public class TypingShownTest
     public void tearDown()
     {
         AirRepository.chatWatcher = null;
-        AirRepository.markTyping(AMINA_KEY, false, T0);
+        AirRepository.onFriendTyping(AMINA, 0);
         MainActivity.cache_fnum_pubkey.clear();
     }
 
@@ -88,32 +83,6 @@ public class TypingShownTest
         assertEquals(2, chatReads.get());
         // A friend number toxcore has no key for marks nobody.
         AirRepository.onFriendTyping(404L, 1);
-        assertEquals(2, chatReads.get());
-    }
-
-    @Test
-    public void a_stale_mark_ends_typing_and_a_start_after_it_is_a_start()
-    {
-        assertTrue(AirRepository.markTyping(AMINA_KEY, true, T0));
-        assertFalse(AirRepository.markTyping(AMINA_KEY, true, T0 + 1_000L));
-        assertTrue(AirRepository.isTyping(AMINA_KEY, T0 + 1_000L + AirRepository.TYPING_STALE_MS));
-        assertFalse(AirRepository.isTyping(AMINA_KEY, T0 + 1_001L + AirRepository.TYPING_STALE_MS));
-
-        assertTrue(AirRepository.markTyping(AMINA_KEY, true, T0 + 100_000L));
-        // The mark was kept: a start long after it, with no stop between, changes what is said.
-        assertTrue(AirRepository.markTyping(AMINA_KEY, true, T0 + 100_001L + AirRepository.TYPING_STALE_MS));
-        assertTrue(AirRepository.markTyping(AMINA_KEY, false, T0 + 200_000L));
-        assertFalse(AirRepository.markTyping(AMINA_KEY, false, T0 + 200_001L));
-    }
-
-    @Test
-    public void the_list_and_the_open_chat_read_again_when_the_mark_goes_stale()
-    {
-        AirRepository.onFriendTyping(AMINA, 1);
-        assertEquals(1, chatReads.get());
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AirRepository.TYPING_STALE_MS));
-        assertEquals(1, chatReads.get());
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1_500L));
         assertEquals(2, chatReads.get());
     }
 

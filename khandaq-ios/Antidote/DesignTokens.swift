@@ -359,7 +359,8 @@ struct KQPalette: Equatable {
         }
     }
 
-    /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names).
+    /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names; the
+    /// translation memory beyond the four, docs/APP-LANGUAGES.md).
     static let names: [String: [String: String]] = [
         "air": ["en": "Air", "ru": "Воздух", "ar": "هواء", "zh": "空气"],
         "sand": ["en": "Sand", "ru": "Песок", "ar": "رمل", "zh": "沙"],
@@ -1840,7 +1841,8 @@ enum KQBackgroundTokens {
     /// The steps of the sliders of the screen.
     static let steps = (intensity: 0.05, scale: 0.05, brightness: 0.02, dim: 0.05, blur: 1.0)
 
-    /// The names of the patterns in the languages of the app (tokens.json backgrounds.names).
+    /// The names of the patterns in the languages of the app (tokens.json backgrounds.names; the translation
+    /// memory beyond the four, docs/APP-LANGUAGES.md).
     static let names: [String: [String: String]] = [
         "khatam": ["en": "Khatam", "ru": "Хатам", "ar": "خاتم", "zh": "八角星"],
         "honeycomb": ["en": "Honeycomb", "ru": "Соты", "ar": "خلية النحل", "zh": "蜂巢"],
@@ -2091,7 +2093,7 @@ enum KQFont {
     }
 
     /// tokens.json cascade.arabic-first: an interface in one of these languages puts the Arabic face first.
-    static let arabicFirst: Set<String> = ["ar", "fa", "ur"]
+    static let arabicFirst: Set<String> = ["ar", "fa", "ur", "ps"]
 
     /// The faces of people's words in order, the system's last (tokens.json cascade): the person's choice for
     /// Arabic (plex, naskh, system), ordered by the interface language (chains); with the system's face for

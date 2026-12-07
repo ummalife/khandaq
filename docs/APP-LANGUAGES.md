@@ -162,7 +162,8 @@ Devanagari faces or Nirmala UI, PingFang or Microsoft YaHei, Hiragino or Yu Goth
 distribution installed them, and the `.deb` depends on no font. **Decided (coordinator 07.12)**: the `.deb` recommends
 (not depends on) `fonts-noto-core` and `fonts-noto-cjk`; the desktop bundles no Noto. Urdu stays in the Naskh of the
 brand fonts on the desktop for now; the phones draw it with their system fonts. `tokens.json` `cascade.arabic-first`
-holds ar, fa and ur and MUST also hold ps (the checker says so).
+holds ar, fa and ur and MUST also hold ps (the checker says so); it does since batch 0, and Android's
+`KqFontCascade.ARABIC_FIRST` with it.
 
 ### 2.4 Plurals
 
@@ -339,7 +340,11 @@ One change per client, each with its own red and green, MUST land before the fir
   `Localizable.strings` like the share extension; `KhandaqNames` takes its messages from `Localizable.strings` too.
   Android and the desktop: the digits as decided.
 - `design/system/build.py` writes theme and background names for every language of the set, the languages beyond the
-  four from `tm/<code>.json` (the texts "Air", "Sand" and the rest); `cascade.arabic-first` gains ps.
+  four from `tm/<code>.json` (the texts "Air", "Sand" and the rest); `cascade.arabic-first` gains ps. Done: build.py
+  and the desktop's `tools/gen-design-tokens.py` write the names of every language a client offers, English first,
+  each language only when all its names are known; `check_app_languages.py` (`load_tokens`) reads them the same way,
+  from `tokens.json` for the four and from the language's TM (the key `tokens:<path>`, the text, or the text kept in
+  English) for the others, so the gate keeps a language without them unoffered.
 - The words that travel in messages: written in English by a client in a language other than en, ru, ar and zh
   (section 2.2).
 - The faults of section 2.6 fixed, the value arrays of Android removed from every translation.
@@ -452,5 +457,6 @@ again, and 87 faults and missing keys of Russian, Arabic, Chinese and English ar
 4. Digits of Bengali, decided (coordinator 07.12): the ICU of macOS 27 (ICU 78) gives Bengali 0 to 9 by default, not
    `beng`, so bn is `latn`: the data wins over the first guess. Arabic stays `arab` although CLDR now gives Arabic
    without a region 0 to 9, as the apps already show Arabic-Indic digits (section 2.5).
-5. The names of the design tokens are in the TM (client `tokens`) but `tm.py import` does not write
-   `design/system/tokens.json`: `build.py` accepts the four languages only until batch 0.
+5. The names of the design tokens are in the TM (client `tokens`); `tm.py import` does not write
+   `design/system/tokens.json`, which keeps the four: `build.py` takes the names of the other languages from the TM
+   (batch 0), rerun after each language commit (coordinator 07.12).

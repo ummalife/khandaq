@@ -38,6 +38,9 @@ IOS_INFO_PLIST = IOS_DIR / "Antidote-Info.plist"
 IOS_PROJECT = ROOT / "khandaq-ios" / "Antidote.xcodeproj" / "project.pbxproj"
 # The appearance reference (task 16): themes derived from seeds, the font cascade, their vectors.
 APPEARANCE_DIR = ROOT / "tools" / "appearance"
+# The set of app languages, the languages each client offers and the token names beyond the four of tokens.json
+# (tools/app-languages, docs/APP-LANGUAGES.md).
+APP_LANGUAGES_DIR = ROOT / "tools" / "app-languages"
 # Icons are drawn once, as the symbols of the design system page; iOS gets each as a template image set.
 IOS_ICONS_DIR = IOS_DIR / "Images.xcassets" / "Air"
 SYMBOL = re.compile(r'<symbol id="i-([a-z0-9-]+)" viewBox="0 0 24 24">(.*?)</symbol>')
@@ -538,6 +541,28 @@ def swift_text(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+def app_languages():
+    """tools/app-languages/check_app_languages.py: the set, the languages each client offers, the token names."""
+    if str(APP_LANGUAGES_DIR) not in sys.path:
+        sys.path.insert(0, str(APP_LANGUAGES_DIR))
+    import check_app_languages
+    return check_app_languages
+
+
+def token_names(client):
+    """(the languages whose theme and pattern names the client's files hold, name path to {language: name}).
+
+    English, then every language the client offers (tools/app-languages/offered.json) in the order of the set; the
+    names are those of tokens.json for en, ru, ar and zh and those of the language's translation memory for the
+    others (docs/APP-LANGUAGES.md, batch 0). A language some name of which is missing is not written; the gate of
+    check_app_languages.py keeps such a language unoffered."""
+    apps = app_languages()
+    names = apps.load_tokens(ROOT)
+    offered = json.loads((ROOT / apps.OFFERED_JSON).read_text(encoding="utf-8")).get(client, [])
+    languages = [apps.SOURCE] + [code for code in offered if code != apps.SOURCE]
+    return [code for code in languages if code == apps.SOURCE or all(texts.get(code) for texts in names.values())], names
+
+
 def ios_palette_lines(tokens, legacy_roles):
     """KQColorRole and KQPalette (task 16, stage 2b, design/DESIGN.md "Themes on the clients"): every colour role of
     every authored theme on each side, derived by tools/appearance/derive.py, and the palette in force; the names of
@@ -623,14 +648,15 @@ def ios_palette_lines(tokens, legacy_roles):
             out.append(f'            case ("{theme_id}", "{variant}"): return {name}')
             tables.append((name, theme_id, variant, palette))
     out += ["            default: return nil", "        }", "    }"]
-    languages = ["en", "ru", "ar", "zh"]
+    languages, all_names = token_names("ios")
     out += [
         "",
-        "    /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names).",
+        "    /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names; the",
+        "    /// translation memory beyond the four, docs/APP-LANGUAGES.md).",
         "    static let names: [String: [String: String]] = [",
     ]
     for theme_id in themes:
-        names = tokens["themes"][theme_id]["names"]
+        names = all_names.get("themes." + theme_id, {})
         missing = [language for language in languages if not names.get(language)]
         if missing:
             raise TokenError(f"themes.{theme_id}.names: no name in {', '.join(missing)}")
@@ -822,7 +848,7 @@ def ios_background_lines(tokens):
     geometry = json.loads((APPEARANCE_DIR / "patterns.json").read_text(encoding="utf-8"))
     if list(geometry) != order:
         raise TokenError("patterns.json and backgrounds.order disagree: run tools/appearance/patterns.py")
-    languages = ["en", "ru", "ar", "zh"]
+    languages, all_names = token_names("ios")
     alpha = spec["ink-alpha"]
     defaults = spec["defaults"]
     ranges = spec["ranges"]
@@ -896,11 +922,12 @@ def ios_background_lines(tokens):
         f"    static let steps = (intensity: {swift_double(steps['intensity'])}, scale: {swift_double(steps['scale'])}, "
         f"brightness: {swift_double(steps['brightness'])}, dim: {swift_double(steps['dim'])}, blur: {swift_double(steps['blur'])})",
         "",
-        "    /// The names of the patterns in the languages of the app (tokens.json backgrounds.names).",
+        "    /// The names of the patterns in the languages of the app (tokens.json backgrounds.names; the translation",
+        "    /// memory beyond the four, docs/APP-LANGUAGES.md).",
         "    static let names: [String: [String: String]] = [",
     ]
     for pattern in order:
-        names = spec["names"].get(pattern, {})
+        names = all_names.get("backgrounds." + pattern, {})
         missing = [language for language in languages if not names.get(language)]
         if missing:
             raise TokenError(f"backgrounds.names.{pattern}: no name in {', '.join(missing)}")
@@ -1762,9 +1789,14 @@ def android_derive_java(tokens):
     return "\n".join(out)
 
 
-# The resource folder of each language of the theme names (tokens.json themes.<id>.names): the app's Chinese is
-# values-zh-rCN; values-zh-rTW, like most of the app there, falls back to English.
-ANDROID_NAME_FOLDERS = {"en": "values", "ru": "values-ru", "ar": "values-ar", "zh": "values-zh-rCN"}
+def android_name_folders():
+    """(the resource folder of each language whose theme and pattern names Android's files hold, the names): values
+    for English, values-<qualifier> for the others as tools/app-languages names them (zh as zh-rCN, id as in);
+    values-zh-rTW, like most of the app there, falls back to English."""
+    apps = app_languages()
+    languages, names = token_names("android")
+    return {code: "values" if code == apps.SOURCE else "values-" + apps.android_qualifier(code)
+            for code in languages}, names
 
 
 def android_theme_name(theme_id):
@@ -1782,10 +1814,11 @@ def android_theme_names(tokens):
     """kq_theme_names.xml of every language of the app: the name of each authored theme (design/DESIGN.md, "Themes on
     the clients": a card names its theme in the language of the interface)."""
     files = {}
-    themes = [(theme_id, spec) for theme_id, spec in tokens["themes"].items() if not theme_id.startswith("$")]
-    for language, folder in ANDROID_NAME_FOLDERS.items():
-        lines = [f'    <string name="{android_theme_name(theme_id)}">{android_xml_text(spec["names"][language])}</string>'
-                 for theme_id, spec in themes]
+    themes = [theme_id for theme_id in tokens["themes"] if not theme_id.startswith("$")]
+    folders, names = android_name_folders()
+    for language, folder in folders.items():
+        lines = [f'    <string name="{android_theme_name(theme_id)}">'
+                 f'{android_xml_text(names["themes." + theme_id][language])}</string>' for theme_id in themes]
         files[ANDROID_RES / folder / "kq_theme_names.xml"] = android_resources(lines)
     return files
 
@@ -1804,9 +1837,10 @@ def android_pattern_names(tokens):
     (tokens.json backgrounds.names), as the theme names are written."""
     spec = tokens["backgrounds"]
     files = {}
-    for language, folder in ANDROID_NAME_FOLDERS.items():
+    folders, names = android_name_folders()
+    for language, folder in folders.items():
         lines = [f'    <string name="{android_pattern_name(pattern)}">'
-                 f'{android_xml_text(spec["names"][pattern][language])}</string>' for pattern in spec["order"]]
+                 f'{android_xml_text(names["backgrounds." + pattern][language])}</string>' for pattern in spec["order"]]
         files[ANDROID_RES / folder / "kq_pattern_names.xml"] = android_resources(lines)
     return files
 
@@ -2098,6 +2132,16 @@ def stray_android_icons(files):
     return sorted(path for path in folder.glob(f"{ANDROID_ICON_PREFIX}*.xml") if path not in files)
 
 
+# The files of the theme and pattern names, one a language (android_theme_names, android_pattern_names).
+ANDROID_NAME_FILES = ("kq_theme_names.xml", "kq_pattern_names.xml")
+
+
+def stray_android_names(files):
+    """The names of a language Android no longer offers, or whose names are not all known: left behind otherwise."""
+    return sorted(path for name in ANDROID_NAME_FILES for path in ANDROID_RES.glob(f"values*/{name}")
+                  if path not in files)
+
+
 def android_files(tokens, faces):
     roles, palettes = android_palettes(tokens)
     files = {
@@ -2226,7 +2270,7 @@ def main():
         folder.rmdir()
         print(f"removed {folder.relative_to(ROOT)}")
 
-    for drawable in stray_android_icons(files):
+    for drawable in stray_android_icons(files) + stray_android_names(files):
         if args.check:
             stale.append(drawable)
             continue

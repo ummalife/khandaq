@@ -51,6 +51,9 @@ PAGE = DESIGN / "index.html"
 FONTS = DESIGN / "fonts"
 
 APPEARANCE = DESKTOP.parent / "tools" / "appearance"
+# The set of app languages, the languages each client offers and the token names beyond the four of tokens.json
+# (docs/APP-LANGUAGES.md).
+APP_LANGUAGES = DESKTOP.parent / "tools" / "app-languages"
 
 HEADER = DESKTOP / "src" / "widget" / "air" / "airtokens.h"
 ICONS_DIR = DESKTOP / "img" / "air"
@@ -404,7 +407,25 @@ def photo_lines(photo):
     return lines
 
 
-def backgrounds_lines(tokens, languages):
+def token_names():
+    """(the languages whose theme and pattern names the desktop holds, name path to {language: name}).
+
+    English, then every language the desktop offers (tools/app-languages/offered.json) in the order of the set; the
+    names are those of tokens.json for en, ru, ar and zh and those of the language's translation memory for the
+    others, as tools/app-languages/check_app_languages.py reads them. A language some name of which is missing is
+    not written; the checker's gate keeps such a language unoffered (docs/APP-LANGUAGES.md, batch 0)."""
+    if str(APP_LANGUAGES) not in sys.path:
+        sys.path.insert(0, str(APP_LANGUAGES))
+    import check_app_languages as apps
+
+    root = DESKTOP.parent
+    names = apps.load_tokens(root)
+    offered = json.loads((root / apps.OFFERED_JSON).read_text(encoding="utf-8")).get("desktop", [])
+    languages = [apps.SOURCE] + [code for code in offered if code != apps.SOURCE]
+    return [code for code in languages if code == apps.SOURCE or all(texts.get(code) for texts in names.values())], names
+
+
+def backgrounds_lines(tokens, languages, all_names):
     """The chat wallpapers (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): the constants of tokens.json
     "backgrounds" (the tile unit and stroke, the pattern ink, the defaults, ranges and fit steps), the names of the
     patterns in the languages of the app, and the geometry of every pattern as tools/appearance/patterns.json holds
@@ -477,8 +498,8 @@ def backgrounds_lines(tokens, languages):
     lines += ["};", "", "// The names of the patterns in the languages of the themes' names (themeNameLanguages); UTF-8.",
               "constexpr const char* patternNames[patternCount][themeNameLanguageCount] = {"]
     for name in order:
-        names_of = spec["names"].get(name, {})
-        if sorted(names_of) != sorted(languages):
+        names_of = all_names.get("backgrounds." + name, {})
+        if not all(names_of.get(language) for language in languages):
             raise TokenError(f"pattern {name} is not named in {languages}")
         cells = ", ".join(json.dumps(names_of[language], ensure_ascii=False) for language in languages)
         lines.append(f"    {{{cells}}}, // {name}")
@@ -603,15 +624,15 @@ def header_text(tokens, icons, faces, optional):
     lines += ["};", ""]
     # The names of the themes in the languages of the app (task 16, stage 2b, part 2), as Settings > Appearance
     # shows them under the cards; UTF-8.
-    languages = list(tokens["themes"]["air"]["names"])
+    languages, all_names = token_names()
     lines += [f"constexpr int themeNameLanguageCount = {len(languages)};",
               "constexpr const char* themeNameLanguages[themeNameLanguageCount] = {"]
     lines += [f'    "{language}",' for language in languages]
     lines += ["};", "", "constexpr const char* themeNames[themeCount][themeNameLanguageCount] = {"]
     for theme, _ in palettes:
-        names_of = tokens["themes"][theme]["names"]
-        if list(names_of) != languages:
-            raise TokenError(f"theme {theme} names other languages than {languages}")
+        names_of = all_names.get("themes." + theme, {})
+        if not all(names_of.get(language) for language in languages):
+            raise TokenError(f"theme {theme} is not named in {languages}")
         cells = ", ".join(json.dumps(names_of[language], ensure_ascii=False) for language in languages)
         lines.append(f"    {{{cells}}}, // {theme}")
     lines += ["};", "", "enum class Side : int", "{"]
@@ -642,7 +663,7 @@ def header_text(tokens, icons, faces, optional):
     lines += ["};", ""]
 
     lines += derive_lines(tokens, names)
-    lines += backgrounds_lines(tokens, languages)
+    lines += backgrounds_lines(tokens, languages, all_names)
 
     tones = sorted(name for name in names if name.startswith("tone-"))
     lines.append("// Identity tones for initials on a tile, in index order.")

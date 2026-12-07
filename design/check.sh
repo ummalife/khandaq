@@ -35,7 +35,7 @@ python3 -W error "$ROOT/scripts/test_build_site_languages.py"
 python3 "$ROOT/scripts/generate-changelog.py" --check
 python3 -W error "$ROOT/scripts/test_generate_changelog.py"
 # The apps in the languages of the site (task 25, docs/APP-LANGUAGES.md): a warning, one line a client, until the
-# translations land; the checker's own cases must pass.
+# translations land, except the gate: a language a client offers must be whole there; the checker's own cases must pass.
 python3 -I "$ROOT/tools/app-languages/check_app_languages.py" --warn --summary
 python3 -I -W error "$ROOT/tools/app-languages/check_app_languages.py" --self-test
 # Their translation memory: every language written from its TM still matches it, and the tool's own cases.
@@ -778,6 +778,7 @@ CLIENT_FILES=(
   tools/app-languages/gen_language_lists.py
   tools/app-languages/glossary.json
   tools/app-languages/offered.json
+  tools/app-languages/open_faults.json
   tools/app-languages/tm.py
   khandaq-ios/Antidote/AppLanguageList.swift
   khandaq-android-trifa/android-refimpl-app/app/languages.gradle

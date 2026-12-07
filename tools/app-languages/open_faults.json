@@ -1,0 +1,102 @@
+{
+ "comment": "The faults the languages offered before the gate (en, ru, ar and zh, 07.12.2026) still have, each as check_app_languages.py --list prints it: \"<kind> <key>\". The gate (docs/APP-LANGUAGES.md, 5) lets these wait for the client commits of batch 0 that fix them, and only these: a new fault of an offered language fails it, and so does an entry whose fault is gone, so the list only shrinks. No other language ever has an entry: a language is offered whole.",
+ "ios": {
+  "ru": [
+   "plural Localizable:group_chat_list_private_unread_format"
+  ],
+  "ar": [
+   "brand Localizable:import_to_khandaq",
+   "brand Localizable:pin_touch_id_enabled",
+   "plural Localizable:air_compose_bytes_left",
+   "plural Localizable:air_compose_bytes_over"
+  ]
+ },
+ "android": {
+  "ru": [
+   "english profile_label_capabilities",
+   "missing pref_video_cam_resolution_titles",
+   "placeholder pref_higher_audio_quality_values",
+   "placeholder pref_min_audio_samplingrate_out_values"
+  ],
+  "ar": [
+   "brand layout___own_pubkey",
+   "brand pref_description_use_push_service",
+   "english MainActivity_info_dialog_title",
+   "english MainActivity_join_trifa_groupchat",
+   "english files_exported_to",
+   "english import_toxsave_ok_message",
+   "english import_toxsave_ok_title",
+   "english layout___join_khandaq_community",
+   "english maintenance_export_all_files_title",
+   "english maintenance_export_confirm",
+   "english maintenance_export_encrypted_chats_message",
+   "english maintenance_export_encrypted_chats_title",
+   "english maintenance_export_encrypted_files_message",
+   "english maintenance_export_encrypted_files_title",
+   "english maintenance_report_bug_confirm",
+   "english maintenance_report_bug_message",
+   "english maintenance_report_bug_title",
+   "english maintenance_show_passwords_confirm",
+   "english maintenance_show_passwords_message",
+   "english maintenance_show_passwords_title",
+   "missing maintenance_reveal_passwords_gate_message",
+   "missing network_diag_export_failed",
+   "missing plaintext_export_not_authenticated",
+   "missing pref_dark_mode_titles",
+   "missing pref_global_font_size_titles",
+   "missing pref_video_cam_resolution_titles",
+   "placeholder group_file_too_large",
+   "placeholder pref_higher_audio_quality_values",
+   "placeholder pref_min_audio_samplingrate_out_values"
+  ],
+  "zh": [
+   "brand layout___own_pubkey",
+   "brand pref_description_use_push_service",
+   "english MainActivity_join_trifa_groupchat",
+   "english about_jni_commit",
+   "english about_toxcore_commit",
+   "english files_exported_to",
+   "english import_toxsave_ok_message",
+   "english import_toxsave_ok_title",
+   "english layout___join_khandaq_community",
+   "english maintenance_export_all_files_title",
+   "english maintenance_export_confirm",
+   "english maintenance_export_encrypted_chats_message",
+   "english maintenance_export_encrypted_chats_title",
+   "english maintenance_export_encrypted_files_message",
+   "english maintenance_export_encrypted_files_title",
+   "english maintenance_report_bug_confirm",
+   "english maintenance_report_bug_message",
+   "english maintenance_report_bug_title",
+   "english maintenance_show_passwords_confirm",
+   "english maintenance_show_passwords_message",
+   "english maintenance_show_passwords_title",
+   "missing maintenance_reveal_passwords_gate_message",
+   "missing network_diag_export_failed",
+   "missing plaintext_export_not_authenticated",
+   "missing pref_dark_mode_titles",
+   "missing pref_global_font_size_titles",
+   "placeholder group_file_too_large",
+   "placeholder pref_higher_audio_quality_values",
+   "placeholder pref_min_audio_samplingrate_out_values"
+  ]
+ },
+ "desktop": {
+  "ru": [
+   "glyph GroupInviteForm|Group ID may only contain A-F and 0-9.|"
+  ],
+  "en": [
+   "missing Air|%n h|time left of a file that moves, in hours; short, as 1 h; minutes follow it",
+   "missing Air|%n min|time left of a file that moves, in minutes; short, as 5 min"
+  ],
+  "ar": [
+   "brand QObject|Khandaq couldn't open your chat logs, they will be disabled.|",
+   "english AppManager|on/off|",
+   "missing Air|%1, %2|group conversation: %1 wrote the message, %2 is their role (founder or moderator)"
+  ],
+  "zh": [
+   "english QApplication|Ok|",
+   "missing Air|%1, %2|group conversation: %1 wrote the message, %2 is their role (founder or moderator)"
+  ]
+ }
+}

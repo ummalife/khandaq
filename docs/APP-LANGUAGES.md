@@ -13,7 +13,8 @@ languages of the iOS, Android and desktop apps, says what "translated" means, an
 | `tools/app-languages/exceptions.json` | reviewed exceptions to the rules, per language, client and key |
 | `tools/app-languages/tm.py` | the translation memory: seed, export, import into the files of every client, check (section 6) |
 | `tools/app-languages/tm/<code>.json` | the translation memory of a language: unique English text to its translation |
-| `tools/app-languages/offered.json` | the languages each client offers, in the order of the set |
+| `tools/app-languages/offered.json` | the languages each client offers, in the order of the set (the gate, section 5) |
+| `tools/app-languages/open_faults.json` | the faults of en, ru, ar and zh that may wait for their fix; it only shrinks (section 5) |
 | `tools/app-languages/digits.json` | the digits of every language of the set (section 2.5) |
 | `tools/app-languages/gen_language_lists.py` | writes from those two and the set the lists every client reads (batch 0); `--check` in design/check.sh |
 
@@ -220,6 +221,7 @@ this commit):
 - Desktop ar and zh lack "%1, %2" (Arabic writes its own comma); `en.ts` lacks the forms of "%n min" and "%n h";
   `ru.ts` keeps 16 messages the source no longer has (lupdate drops them).
 - Kept in English in ru, ar and zh: the default status "Khandaq is Tox"; in ar and zh "Khandaq Community".
+  Decided (coordinator 07.12): the default status stays English in every language; `glossary.json` `keep` holds it.
 
 ## 3. What "translated" means
 
@@ -291,12 +293,24 @@ python3 tools/app-languages/check_app_languages.py --lang de --client ios --list
                                                               what de lacks or has wrong on iOS, one a line
 python3 tools/app-languages/check_app_languages.py --json report.json      the whole report, for the batches
 python3 tools/app-languages/check_app_languages.py --since origin/master   also: texts left stale by an English change
+python3 tools/app-languages/check_app_languages.py --root /tmp/tree        another tree, as one tm.py import --root wrote
 python3 tools/app-languages/check_app_languages.py --self-test             its cases, each rule on a made-up tree
 ```
 
 It reads the translation files of the three clients and `tokens.json` (section 2.2), applies rules 1 to 8 to every
 language of the set, reads the 16 lists of rule 9, and lists the translation files of languages outside the set. It
-exits 1 on any gap, 0 when every language of the set is whole; `--warn` always exits 0.
+exits 1 on any gap, 0 when every language of the set is whole; `--warn` exits 0 unless the gate fails.
+
+**The gate** (decided, coordinator 07.12). `tools/app-languages/offered.json` lists the languages each client
+offers, and `tools/app-languages/gen_language_lists.py` writes from it every list of section 2.1 a client reads. A
+language offered by a client MUST be whole there (rules 1 to 8, no key missing), and its token names whole; the
+checker fails otherwise, even with `--warn`, so a half-translated language never reaches a picker. English, Russian,
+Arabic and Chinese were offered before the gate with faults of their own (section 2.6): those faults, and only
+those, are listed in `tools/app-languages/open_faults.json` as the checker prints them (`<kind> <key>`), and may wait
+for the commit that fixes them. The list only shrinks: a new fault fails the gate, and so does a listed fault that is
+gone, until its entry is taken out. No other language ever has an entry. The gate also fails when `offered.json` names
+a language outside the set, or when `tools/app-languages/digits.json` lacks the digits of a language of the set.
+Rule 9 stays a warning.
 
 **Wiring.** `design/check.sh` runs it with `--warn --summary`, and its `--self-test`, and `tm.py check` and
 `tm.py --self-test` (section 6); the security checks of CI (job
@@ -424,6 +438,9 @@ again, and 87 faults and missing keys of Russian, Arabic, Chinese and English ar
    desktop for now (section 2.3).
 7. Strings no code reads are removed before translating, proven beyond the name, one commit a client (batch 0).
 8. The batches as proposed, batch 0 first, the languages alongside it through the translation memory (section 6).
+9. The gate: a language offered by a client is whole there; the faults the four languages had when the gate came wait
+   in `open_faults.json`, which only shrinks (section 5).
+10. The default status "Khandaq is Tox" stays English in every language (section 2.6).
 
 ## 8. Open points
 

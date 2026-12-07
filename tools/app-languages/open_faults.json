@@ -14,9 +14,7 @@
  "android": {
   "ru": [
    "english profile_label_capabilities",
-   "missing pref_video_cam_resolution_titles",
-   "placeholder pref_higher_audio_quality_values",
-   "placeholder pref_min_audio_samplingrate_out_values"
+   "missing pref_video_cam_resolution_titles"
   ],
   "ar": [
    "brand layout___own_pubkey",
@@ -45,9 +43,7 @@
    "missing pref_dark_mode_titles",
    "missing pref_global_font_size_titles",
    "missing pref_video_cam_resolution_titles",
-   "placeholder group_file_too_large",
-   "placeholder pref_higher_audio_quality_values",
-   "placeholder pref_min_audio_samplingrate_out_values"
+   "placeholder group_file_too_large"
   ],
   "zh": [
    "brand layout___own_pubkey",
@@ -76,9 +72,7 @@
    "missing plaintext_export_not_authenticated",
    "missing pref_dark_mode_titles",
    "missing pref_global_font_size_titles",
-   "placeholder group_file_too_large",
-   "placeholder pref_higher_audio_quality_values",
-   "placeholder pref_min_audio_samplingrate_out_values"
+   "placeholder group_file_too_large"
   ]
  },
  "desktop": {

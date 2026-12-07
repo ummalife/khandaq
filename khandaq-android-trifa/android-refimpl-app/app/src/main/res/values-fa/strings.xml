@@ -50,21 +50,12 @@
         <item>پهنای باند معمولی \n(2500 kb /s)</item>
         <item>پهنای باند بالا \n(3500 kb /s)</item>
     </string-array>
-    <string-array name="pref_higher_video_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-    </string-array>
 
     <string name="pref_title_camera_get_preview_format">قالب پیش نمایش دوربین</string>
     <string name="pref_description_camera_get_preview_format">به نظر می رسد فرمت پیش نمایش دوربین در برخی از گوشی ها با فرمت اشتباه است</string>
     <string-array name="pref_camera_get_preview_format_titles">
         <item>پیش فرض: YV12</item>
         <item>برخی از تلفن ها: NV21</item>
-    </string-array>
-    <string-array name="pref_camera_get_preview_format_values">
-        <item>YV12</item>
-        <item>NV21</item>
     </string-array>
 
     <string name="pref_title_higher_audio_quality">کیفیت صدا</string>
@@ -73,11 +64,6 @@
         <item>کم \n(6 کیلوبایت در ثانیه)</item>
         <item>عادی \n(32 کیلوبایت بر ثانیه)</item>
         <item>بالا \n(64 کیلوبایت در ثانیه)</item>
-    </string-array>
-    <string-array name="pref_higher_audio_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
     </string-array>
 
     <string name="pref_title_udp_enabled">UDP را فعال کنید</string>
@@ -145,14 +131,6 @@
         <item>6 ساعت</item>
         <item>هرگز</item>
     </string-array>
-    <string-array name="pref_sync_frequency_values">
-        <item>15</item>
-        <item>30</item>
-        <item>60</item>
-        <item>180</item>
-        <item>360</item>
-        <item>-1</item>
-    </string-array>
 
 
     <string name="pref_title_min_audio_samplingrate_out">نمونه گیری صوتی</string>
@@ -163,23 +141,11 @@
         <item>16000 هرتز</item>
         <item>48000 هرتز</item>
     </string-array>
-    <string-array name="pref_min_audio_samplingrate_out_values">
-        <item>خودکار</item>
-        <item>8000</item>
-        <item>16000</item>
-        <item>48000</item>
-    </string-array>
 
 
     <string name="pref_title_X_audio_recording_frame_size">فریم های صوتی Audiorecoding</string>
     <string name="pref_description_X_audio_recording_frame_size">تنظیم پیش فرض 40 ms است</string>
     <string-array name="X_audio_recording_frame_size_titles">
-        <item>120</item>
-        <item>60</item>
-        <item>40</item>
-        <item>20</item>
-    </string-array>
-    <string-array name="X_audio_recording_frame_size_values">
         <item>120</item>
         <item>60</item>
         <item>40</item>
@@ -197,15 +163,6 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="X_battery_saving_timeout_values">
-        <item>5</item>
-        <item>10</item>
-        <item>15</item>
-        <item>20</item>
-        <item>40</item>
-        <item>60</item>
-        <item>120</item>
-    </string-array>
 
     <string-array name="list_preference_entries">
         <item>ورودی 1</item>
@@ -213,13 +170,7 @@
         <item>ورود 3</item>
     </string-array>
 
-    <string-array name="list_preference_entry_values">
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-    </string-array>
 
-    <string-array name="multi_select_list_preference_default_value"/>
 
     <string name="pref_title_system_sync_settings">تنظیمات همگام سازی سیستم</string>
 

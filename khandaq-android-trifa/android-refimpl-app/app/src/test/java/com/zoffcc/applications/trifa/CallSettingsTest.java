@@ -152,15 +152,13 @@ public class CallSettingsTest
             assertEquals(language, 2, items(read(RES + language + "/strings_air_settings.xml"),
                                              "air_pref_resolution_entries"));
         }
-        for (final String folder : new String[]{"values", "values-kn", "values-zh-rCN"})
-        {
-            assertEquals(folder, 2, items(read(RES + folder + "/strings.xml"), "pref_video_cam_resolution_values"));
-        }
+        // The stored values are English only (StoredValuesTest).
+        assertEquals(2, items(read(RES + "values/strings.xml"), "pref_video_cam_resolution_values"));
     }
 
     private static int items(final String resources, final String array)
     {
-        final int at = resources.indexOf("<string-array name=\"" + array + "\">");
+        final int at = resources.indexOf("<string-array name=\"" + array + "\"");
         assertTrue(array, at >= 0);
         return count(resources.substring(at, resources.indexOf("</string-array>", at)), "<item>");
     }

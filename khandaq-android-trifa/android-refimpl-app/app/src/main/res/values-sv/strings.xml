@@ -42,20 +42,11 @@
         <item>normal bandbredd \n(2500 kb /s)</item>
         <item>hög bandbredd \n(3500 kb /s)</item>
     </string-array>
-    <string-array name="pref_higher_video_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-    </string-array>
     <string name="pref_title_camera_get_preview_format">Förhandsvisningsformat för kamera</string>
     <string name="pref_description_camera_get_preview_format">Förhandsvisningsformat för kameran verkar ha fel format på vissa telefoner</string>
     <string-array name="pref_camera_get_preview_format_titles">
         <item>standard: YV12</item>
         <item>vissa telefoner: NV21</item>
-    </string-array>
-    <string-array name="pref_camera_get_preview_format_values">
-        <item>YV12</item>
-        <item>NV21</item>
     </string-array>
     <string name="pref_title_higher_audio_quality">Ljudkvalité</string>
     <string name="pref_description_higher_audio_quality">Använd bättre ljudkvalitet. \nÄndra behov ÅTERSTART!</string>
@@ -63,11 +54,6 @@
         <item>låg \n(6 kb /s)</item>
         <item>normal \n(32 kb /s)</item>
         <item>hög \n(64 kb /s)</item>
-    </string-array>
-    <string-array name="pref_higher_audio_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
     </string-array>
     <string name="pref_title_udp_enabled">aktivera UDP</string>
     <string name="pref_description_udp_enabled">för de flesta mobila enheter kommer UDP att orsaka mycket mer internettrafik. \nÄndra behov ÅTERSTART! \nFelinställningen är AV</string>
@@ -106,14 +92,6 @@
         <item>6 timmar</item>
         <item>Aldrig</item>
     </string-array>
-    <string-array name="pref_sync_frequency_values">
-        <item>15</item>
-        <item>30</item>
-        <item>60</item>
-        <item>180</item>
-        <item>360</item>
-        <item>-1</item>
-    </string-array>
     <string name="pref_title_min_audio_samplingrate_out">Audio Samplingrate</string>
     <string name="pref_description_min_audio_samplingrate_out">Standardinställningen är 48000 Hz</string>
     <string-array name="pref_min_audio_samplingrate_out_titles">
@@ -122,21 +100,9 @@
         <item>16000 Hz</item>
         <item>48000 Hz</item>
     </string-array>
-    <string-array name="pref_min_audio_samplingrate_out_values">
-        <item>Bil</item>
-        <item>8000</item>
-        <item>16 tusen</item>
-        <item>48 tusen</item>
-    </string-array>
     <string name="pref_title_X_audio_recording_frame_size">Audiorecoding Framesize</string>
     <string name="pref_description_X_audio_recording_frame_size">Standardinställningen är 40 ms</string>
     <string-array name="X_audio_recording_frame_size_titles">
-        <item>120</item>
-        <item>60</item>
-        <item>40</item>
-        <item>20</item>
-    </string-array>
-    <string-array name="X_audio_recording_frame_size_values">
         <item>120</item>
         <item>60</item>
         <item>40</item>
@@ -153,26 +119,11 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="X_battery_saving_timeout_values">
-        <item>5</item>
-        <item>10</item>
-        <item>15</item>
-        <item>20</item>
-        <item>40</item>
-        <item>60</item>
-        <item>120</item>
-    </string-array>
     <string-array name="list_preference_entries">
         <item>Post 1</item>
         <item>Post 2</item>
         <item>Post 3</item>
     </string-array>
-    <string-array name="list_preference_entry_values">
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-    </string-array>
-    <string-array name="multi_select_list_preference_default_value"/>
     <string name="pref_title_system_sync_settings">Inställningar för systemsynkronisering</string>
     <string name="pref_header_notifications">anmälningar</string>
     <string name="pref_title_new_message_notifications">Meddelanden om nytt meddelande</string>

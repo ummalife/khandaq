@@ -51,21 +51,12 @@
         <item>normál sávszélesség \n(2500 kb /s)</item>
         <item>nagy sávszélesség \n(3500 kb /s)</item>
     </string-array>
-    <string-array name="pref_higher_video_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-    </string-array>
 
     <string name="pref_title_camera_get_preview_format">Kamera előnézeti formátum</string>
     <string name="pref_description_camera_get_preview_format">A fényképezőgép előnézeti formátuma egyes telefonokon rossz formátumúnak tűnik</string>
     <string-array name="pref_camera_get_preview_format_titles">
         <item>alapértelmezés: YV12</item>
         <item>néhány telefon: NV21</item>
-    </string-array>
-    <string-array name="pref_camera_get_preview_format_values">
-        <item>YV12</item>
-        <item>NV21</item>
     </string-array>
 
     <string name="pref_title_higher_audio_quality">Hangminőség</string>
@@ -74,11 +65,6 @@
         <item>alacsony \n(6 kb /s)</item>
         <item>normál \n(32 kb /s)</item>
         <item>magas \n(64 kb /s)</item>
-    </string-array>
-    <string-array name="pref_higher_audio_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
     </string-array>
 
     <string name="pref_title_udp_enabled">engedélyezze az UDP-t</string>
@@ -146,14 +132,6 @@
         <item>6 óra</item>
         <item>Soha</item>
     </string-array>
-    <string-array name="pref_sync_frequency_values">
-        <item>15</item>
-        <item>30</item>
-        <item>60</item>
-        <item>180</item>
-        <item>360</item>
-        <item>-1</item>
-    </string-array>
 
 
     <string name="pref_title_min_audio_samplingrate_out">Audio mintavétel</string>
@@ -164,23 +142,11 @@
         <item>16000 Hz</item>
         <item>48000 Hz</item>
     </string-array>
-    <string-array name="pref_min_audio_samplingrate_out_values">
-        <item>kocsi</item>
-        <item>8000</item>
-        <item>16000</item>
-        <item>48000</item>
-    </string-array>
 
 
     <string name="pref_title_X_audio_recording_frame_size">Az audiokódolás keretes méretű</string>
     <string name="pref_description_X_audio_recording_frame_size">Az alapértelmezett beállítás 40 ms</string>
     <string-array name="X_audio_recording_frame_size_titles">
-        <item>120</item>
-        <item>60</item>
-        <item>40</item>
-        <item>20</item>
-    </string-array>
-    <string-array name="X_audio_recording_frame_size_values">
         <item>120</item>
         <item>60</item>
         <item>40</item>
@@ -198,15 +164,6 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="X_battery_saving_timeout_values">
-        <item>5</item>
-        <item>10</item>
-        <item>15</item>
-        <item>20</item>
-        <item>40</item>
-        <item>60</item>
-        <item>120</item>
-    </string-array>
 
     <string-array name="list_preference_entries">
         <item>1. bejegyzés</item>
@@ -214,13 +171,7 @@
         <item>3. bejegyzés</item>
     </string-array>
 
-    <string-array name="list_preference_entry_values">
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-    </string-array>
 
-    <string-array name="multi_select_list_preference_default_value"/>
 
     <string name="pref_title_system_sync_settings">Rendszer szinkronizálási beállítások</string>
 

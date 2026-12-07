@@ -44,20 +44,11 @@
         <item>ಸಾಮಾನ್ಯ bandwidth\n(2500 kb/s)</item>
         <item>ಹೆಚ್ಚು bandwidth\n(3500 kb/s)</item>
     </string-array>
-    <string-array name="pref_higher_video_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-    </string-array>
     <string name="pref_title_video_cam_resolution">ಕ್ಯಾಮೆರಾ ರೆಸಲ್ಯೂಶನ್</string>
     <string name="pref_description_video_cam_resolution">ವೀಡಿಯೊ ಕರೆ ಮಾಡಲು ಯಾವ ರೆಸಲ್ಯೂಶನ್ ಬಳಸಬೇಕು</string>
     <string-array name="pref_video_cam_resolution_titles">
         <item>640x480</item>
         <item>1280x720</item>
-    </string-array>
-    <string-array name="pref_video_cam_resolution_values">
-        <item>0</item>
-        <item>1</item>
     </string-array>
     <string name="pref_title_global_font_size">ಅಕ್ಷರ ಗಾತ್ರ</string>
     <string name="pref_description_global_font_size">Select ಅಕ್ಷರ ಗಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ</string>
@@ -67,10 +58,6 @@
         <item>default: YV12</item>
         <item>some phones: NV21</item>
     </string-array>
-    <string-array name="pref_camera_get_preview_format_values">
-        <item>YV12</item>
-        <item>NV21</item>
-    </string-array>
     <string name="pref_title_mic_gain_factor">ಮೈಕ್ ಗೇನ್</string>
     <string name="pref_description_mic_gain_factor">ನಿಮ್ಮ ಮೈಕ್ರೊಫೋನ್ ಕಡಿಮೆ ಪರಿಮಾಣದೊಂದಿಗೆ ರೆಕಾರ್ಡ್ ಮಾಡಿದರೆ ಹೆಚ್ಚಿನ ಲಾಭವನ್ನು ಹೊಂದಿಸಿ</string>
     <string name="pref_title_higher_audio_quality">Audio Quality</string>
@@ -79,11 +66,6 @@
         <item>low\n(6 kb/s)</item>
         <item>normal\n(32 kb/s)</item>
         <item>high\n(64 kb/s)</item>
-    </string-array>
-    <string-array name="pref_higher_audio_quality_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
     </string-array>
     <string name="pref_title_udp_enabled">enable UDP</string>
     <string name="pref_description_udp_enabled">for most mobile devices UDP will cause much more internet traffic.\nChange needs RESTART!\nDefault setting is OFF</string>
@@ -122,14 +104,6 @@
         <item>6 hours</item>
         <item>Never</item>
     </string-array>
-    <string-array name="pref_sync_frequency_values">
-        <item>15</item>
-        <item>30</item>
-        <item>60</item>
-        <item>180</item>
-        <item>360</item>
-        <item>-1</item>
-    </string-array>
     <string name="pref_title_min_audio_samplingrate_out">Audio Samplingrate</string>
     <string name="pref_description_min_audio_samplingrate_out">Default setting is 48000 Hz</string>
     <string-array name="pref_min_audio_samplingrate_out_titles">
@@ -138,21 +112,9 @@
         <item>16000 Hz</item>
         <item>48000 Hz</item>
     </string-array>
-    <string-array name="pref_min_audio_samplingrate_out_values">
-        <item>Auto</item>
-        <item>8000</item>
-        <item>16000</item>
-        <item>48000</item>
-    </string-array>
     <string name="pref_title_X_audio_recording_frame_size">Audiorecoding Framesize</string>
     <string name="pref_description_X_audio_recording_frame_size">Default setting is 40 ms</string>
     <string-array name="X_audio_recording_frame_size_titles">
-        <item>120</item>
-        <item>60</item>
-        <item>40</item>
-        <item>20</item>
-    </string-array>
-    <string-array name="X_audio_recording_frame_size_values">
         <item>120</item>
         <item>60</item>
         <item>40</item>
@@ -169,26 +131,11 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="X_battery_saving_timeout_values">
-        <item>5</item>
-        <item>10</item>
-        <item>15</item>
-        <item>20</item>
-        <item>40</item>
-        <item>60</item>
-        <item>120</item>
-    </string-array>
     <string-array name="list_preference_entries">
         <item>Entry 1</item>
         <item>Entry 2</item>
         <item>Entry 3</item>
     </string-array>
-    <string-array name="list_preference_entry_values">
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-    </string-array>
-    <string-array name="multi_select_list_preference_default_value"/>
     <string name="pref_title_system_sync_settings">System sync settings</string>
     <string name="pref_header_notifications">Notifications</string>
     <string name="pref_title_new_message_notifications">New message notifications</string>

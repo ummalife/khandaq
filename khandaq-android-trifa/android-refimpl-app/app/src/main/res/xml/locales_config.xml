@@ -23,6 +23,7 @@
     <locale android:name="bs" />
     <locale android:name="sq" />
     <locale android:name="fr" />
+    <locale android:name="de" />
     <locale android:name="pt" />
     <locale android:name="zh-CN" />
 </locale-config>

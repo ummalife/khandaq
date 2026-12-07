@@ -130,7 +130,6 @@ TOOLTIPS_REVIEWED = {
      "dossierEnabled ? AirStrings::text(dossierOpen ? Text::DossierCloseHint : openHint) : QString()"):
         "AirStrings; the hints carry no digits since task 19A (#691)",
     ("src/widget/emoticonswidget.cpp", "set.join(\" \")"): "the codes of an emoticon of the pack",
-    ("src/widget/extensionstatus.cpp", "hoverText"): "tr()",
     ("src/widget/form/addfriendform.cpp",
      "isValidOrEmpty ? QString() : AirStrings::text(AirStrings::Text::NcVerdictBad)"): "AirStrings",
     ("src/widget/form/groupchatform.cpp", "limit"): "AirStrings::groupFileLimitText",
@@ -139,6 +138,9 @@ TOOLTIPS_REVIEWED = {
     ("src/widget/loginscreen.cpp", "hint"): "AirStrings",
     ("src/widget/loginscreen.cpp", "words(Text::StartBack)"): "AirStrings",
     ("src/widget/tool/chatquotepreview.cpp", "cancel"): "AirStrings",
+    ("src/widget/widget.cpp",
+     "shown.isEmpty() ? QString() : Qt::convertFromPlainText(shown, Qt::WhiteSpaceNormal)"):
+        "our own name cleaned, through Qt::convertFromPlainText; none for no name",
     ("src/chatlog/chatbadgejump.cpp", "words"): "AirStrings: NextMention / NextReaction and a count",
     ("src/chatlog/chatwidget.cpp", "name"): "AirStrings: ReplyTrailBack / ReplyTrailLatest",
     ("src/chatlog/content/text.cpp", "extractImgTooltip(cursorFromPos(event->scenePos(), false))"):
@@ -153,10 +155,6 @@ RICH = re.compile(r"setTextFormat\(\s*Qt::(RichText|AutoText)\s*\)|\bsetHtml\s*\
 RICH_REVIEWED = {
     ("src/widget/form/addfriendform.cpp", "toxIdLabel.setTextFormat(Qt::RichText);"):
         "the words of the app (AirStrings NcIdLabel)",
-    ("src/widget/form/addfriendform.cpp", "friendLabel->setTextFormat(Qt::RichText);"):
-        "a Tox ID in bold: hex digits only",
-    ("src/widget/form/groupinvitewidget.cpp", "inviteMessageLabel->setTextFormat(Qt::RichText);"):
-        "the inviter in bold: both names escaped (ESCAPED_IN_MARKUP)",
     ("src/widget/tool/removechatdialog.cpp", "ui.label->setTextFormat(Qt::RichText);"):
         "the group in bold: its name escaped (ESCAPED_IN_MARKUP)",
     ("src/widget/air/airtray.cpp", "textLabel->setTextFormat(Qt::RichText);"):
@@ -170,10 +168,6 @@ RICH_REVIEWED = {
 
 # Names put into markup: each of these must stay in its file. file -> pieces.
 ESCAPED_IN_MARKUP = {
-    "src/widget/form/groupinvitewidget.cpp": (
-        "QString(\"<b>%1</b>\").arg(name.toHtmlEscaped())",
-        "Names::isolate(inviteGroupName).toHtmlEscaped()",
-    ),
     "src/widget/tool/removechatdialog.cpp": (
         "QString name = Names::isolate(contact.getDisplayedName()).toHtmlEscaped();",
     ),
@@ -594,9 +588,10 @@ def self_test() -> int:
          mutant("src/widget/chatformheader.cpp",
                 "nameLabel->setToolTip(Qt::convertFromPlainText(newName, Qt::WhiteSpaceNormal));",
                 "nameLabel->setToolTip(newName);"), "tooltip:"),
-        ("the old invite puts the inviter into markup unescaped",
-         mutant("src/widget/form/groupinvitewidget.cpp", "arg(name.toHtmlEscaped())", "arg(name)"),
-         "rich-text:"),
+        ("Leave group puts the group's name into markup unescaped",
+         mutant("src/widget/tool/removechatdialog.cpp",
+                "QString name = Names::isolate(contact.getDisplayedName()).toHtmlEscaped();",
+                "QString name = Names::isolate(contact.getDisplayedName());"), "rich-text:"),
         ("a toast title becomes rich text",
          mutant("src/widget/air/airoverlay.cpp", "    titleLabel->setTextFormat(Qt::PlainText);\n",
                 "    titleLabel->setTextFormat(Qt::RichText);\n"), "rich-text:"),
@@ -607,12 +602,6 @@ def self_test() -> int:
          mutant("src/widget/air/airdossier.cpp",
                 "    auto* const label = new QLabel(parent);\n    label->setTextFormat(Qt::PlainText);\n",
                 "    auto* const label = new QLabel(parent);\n"), "plain-label:"),
-        ("the name of the old contact form guesses markup",
-         mutant("src/widget/about/aboutfriendform.ui",
-                "<string>username</string>\n           </property>\n           <property name=\"textFormat\">\n"
-                "            <enum>Qt::PlainText</enum>\n",
-                "<string>username</string>\n           </property>\n           <property name=\"textFormat\">\n"
-                "            <enum>Qt::AutoText</enum>\n"), "plain-label:"),
         ("the Linux notification body goes as it came",
          mutant("src/platform/traynotify.cpp", "    return body.toHtmlEscaped();\n", "    return body;\n"),
          "notification:"),

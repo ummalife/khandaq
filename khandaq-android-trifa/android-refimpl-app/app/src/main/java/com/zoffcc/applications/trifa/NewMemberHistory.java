@@ -282,11 +282,14 @@ final class NewMemberHistory
         buffer.put(fixed(row.filename, FILENAME_BYTES));
     }
 
-    /** UTF-8 cut at {@code size} bytes, zero padded, as {@code 01 02} and {@code 01 03} carry names. */
+    /**
+     * UTF-8 cut at {@code size} bytes before a character, never inside one (docs/NAMES.md §9, as the desktop and iOS
+     * cut it), zero padded, as {@code 01 02} and {@code 01 03} carry names.
+     */
     static byte[] fixed(final String text, final int size)
     {
         final byte[] out = new byte[size];
-        final byte[] raw = (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
+        final byte[] raw = HelperGeneric.truncate_utf8_to_max_bytes(text, size).getBytes(StandardCharsets.UTF_8);
         System.arraycopy(raw, 0, out, 0, Math.min(size, raw.length));
         return out;
     }

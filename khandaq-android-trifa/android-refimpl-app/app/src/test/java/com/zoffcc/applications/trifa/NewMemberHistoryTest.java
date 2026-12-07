@@ -12,6 +12,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -209,6 +210,39 @@ public class NewMemberHistoryTest
             assertEquals(c.get("id").getAsString(), c.get("expect").getAsString(),
                          VERDICTS[NewMemberHistory.verdict(state)]);
         }
+    }
+
+    /**
+     * Not a case of the vectors (scripts/check-names-android.py; as the desktop's test and iOS's OCTNMHPutFixedText
+     * cut): 25 bytes of 13 Cyrillic letters end inside the 13th; the field holds 12 of them and a zero, and the new
+     * member reads 12 letters, not 12 and U+FFFD.
+     */
+    @Test
+    public void a_name_is_cut_before_a_character_never_inside_one()
+    {
+        final int size = NewMemberHistory.NAME_BYTES;
+        final String thirteen = "\u0418".repeat(13);
+        final String twelve = "\u0418".repeat(12);
+        assertArrayEquals(Arrays.copyOf(twelve.getBytes(StandardCharsets.UTF_8), size),
+                          NewMemberHistory.fixed(thirteen, size));
+        // A pair of UTF-16 units (4 bytes) after 23 bytes is left out whole.
+        final String emoji = "a".repeat(23) + "\uD83D\uDE00";
+        assertArrayEquals(Arrays.copyOf("a".repeat(23).getBytes(StandardCharsets.UTF_8), size),
+                          NewMemberHistory.fixed(emoji, size));
+        // A name that ends at the 25th byte is kept whole.
+        final String exact = "A" + twelve;
+        assertArrayEquals(exact.getBytes(StandardCharsets.UTF_8), NewMemberHistory.fixed(exact, size));
+
+        final byte[] msgId = new byte[32];
+        Arrays.fill(msgId, (byte) 0xA1);
+        final NewMemberHistory.Voice head =
+                new NewMemberHistory.Voice(7, msgId, "44".repeat(32), 1764799200L, thirteen,
+                                           "1764800000123" + NewMemberHistory.VOICE_SUFFIX, 10,
+                                           NewMemberHistory.chunksOf(10), new byte[32]);
+        final byte[] data = NewMemberHistory.voice(head);
+        final NewMemberHistory.Voice read = NewMemberHistory.readVoice(data, data.length);
+        assertNotNull(read);
+        assertEquals(twelve, read.name);
     }
 
     @Test

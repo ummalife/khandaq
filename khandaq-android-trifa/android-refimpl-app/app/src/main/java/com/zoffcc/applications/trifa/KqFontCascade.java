@@ -72,7 +72,7 @@ final class KqFontCascade
     }
 
     /** tokens.json cascade.arabic-first: the interface languages written in Arabic script. */
-    static final List<String> ARABIC_FIRST = Collections.unmodifiableList(Arrays.asList("ar", "fa", "ur"));
+    static final List<String> ARABIC_FIRST = Collections.unmodifiableList(Arrays.asList("ar", "fa", "ur", "ps"));
 
     /**
      * What the system's interface face draws, as the reference counts it (script_runs_check.UI_BLOCKS): Latin, the

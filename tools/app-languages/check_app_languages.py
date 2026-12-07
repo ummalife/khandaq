@@ -514,14 +514,34 @@ def load_desktop(root: Path, code: str, with_source: bool = False) -> dict | Non
 # ---- the design tokens: the names of themes and patterns -------------------------------------------------------------
 
 def load_tokens(root: Path) -> dict:
-    """name path to {language: text}."""
+    """name path to {language: text}: the names tokens.json holds (en, ru, ar, zh), and for every other language of
+    the set the name its translation memory gives the English one: the key tokens:<path>, else the text, else the
+    English where the TM keeps it (tm/<code>.json). design/system/build.py writes the clients' names from this
+    (docs/APP-LANGUAGES.md, batch 0)."""
     tokens = json.loads((root / TOKENS_JSON).read_text("utf-8"))
     names = {}
     for theme_id, theme in tokens.get("themes", {}).items():
         if isinstance(theme, dict) and isinstance(theme.get("names"), dict):
-            names["themes." + theme_id] = theme["names"]
+            names["themes." + theme_id] = dict(theme["names"])
     for pattern_id, pattern in tokens.get("backgrounds", {}).get("names", {}).items():
-        names["backgrounds." + pattern_id] = pattern
+        names["backgrounds." + pattern_id] = dict(pattern)
+    if not (root / LANGUAGES_JSON).is_file():
+        return names
+    for language in load_languages(root):
+        code = language["code"]
+        path = root / TM_DIR / ("%s.json" % code)
+        if not path.is_file():
+            continue
+        memory = json.loads(path.read_text("utf-8"))
+        texts, keys = memory.get("texts", {}), memory.get("keys", {})
+        kept = set(memory.get("same_as_english", []))
+        for key, texts_of in names.items():
+            english = texts_of.get(SOURCE)
+            if code in texts_of or not english:
+                continue
+            found = keys.get("tokens:" + key, texts.get(english, english if english in kept else None))
+            if isinstance(found, str) and found:
+                texts_of[code] = found
     return names
 
 
@@ -1409,6 +1429,24 @@ class SelfTest(unittest.TestCase):
         picker = [w for w in gaps_found if "supportedCodes" in w][0]
         self.assertEqual(gaps_found[picker], ["fa"])
         self.assertFalse([w for w in gaps_found if "qt5_add_translation" in w])
+
+    def test_token_names_beyond_tokens_json_come_from_the_tm(self):
+        tokens = json.dumps({"themes": {"air": {"names": {"en": "Air", "ru": "Воздух"}}},
+                             "backgrounds": {"names": {"brand": {"en": "Khandaq", "ru": "Khandaq"},
+                                                       "dots": {"en": "Dots", "ru": "Точки"}}}})
+        root = self.tree({TOKENS_JSON: tokens})
+        self.assertEqual(sorted(self.kinds(self.result(root, "tokens", "fa"))["missing"]),
+                         ["backgrounds.brand", "backgrounds.dots", "themes.air"])
+        memory = {"texts": {"Air": "\u0647\u0648\u0627", "Dots": "\u0646\u0642\u0627\u0637"},
+                  "keys": {"tokens:backgrounds.dots": "\u062e\u0627\u0644\u200c\u0647\u0627"},
+                  "same_as_english": ["Khandaq"]}
+        root = self.tree({TOKENS_JSON: tokens, TM_DIR + "/fa.json": json.dumps(memory),
+                          TM_DIR + "/ru.json": json.dumps({"texts": {"Air": "Небо"}})})
+        self.assertEqual(self.kinds(self.result(root, "tokens", "fa")), {})
+        names = load_tokens(root)
+        self.assertEqual(names["backgrounds.dots"]["fa"], "\u062e\u0627\u0644\u200c\u0647\u0627")
+        self.assertEqual(names["backgrounds.brand"]["fa"], "Khandaq")
+        self.assertEqual(names["themes.air"]["ru"], "Воздух")
 
     def test_wiring_reads_the_generated_list_a_client_names(self):
         """A client whose code takes the list gen_language_lists.py writes is read through that list."""

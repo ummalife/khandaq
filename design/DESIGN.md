@@ -3536,7 +3536,7 @@ Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages
 
 ### Font cascade
 
-The first face of the chain that has a character draws it. Arabic-first interfaces: `ar`, `fa`, `ur`.
+The first face of the chain that has a character draws it. Arabic-first interfaces: `ar`, `fa`, `ur`, `ps`.
 
 | Latin | Arabic | Interface | Chain |
 | --- | --- | --- | --- |

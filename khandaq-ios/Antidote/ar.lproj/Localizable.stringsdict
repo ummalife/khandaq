@@ -626,5 +626,77 @@
 			<string>أكثر من الحد بـ %d بايت</string>
 		</dict>
 	</dict>
+	<key>air_reach_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>منذ %d د</string>
+			<key>one</key>
+			<string>منذ %d د</string>
+			<key>two</key>
+			<string>منذ %d د</string>
+			<key>few</key>
+			<string>منذ %d د</string>
+			<key>many</key>
+			<string>منذ %d د</string>
+			<key>other</key>
+			<string>منذ %d د</string>
+		</dict>
+	</dict>
+	<key>air_reach_hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hours@</string>
+		<key>hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>منذ %d س</string>
+			<key>one</key>
+			<string>منذ %d س</string>
+			<key>two</key>
+			<string>منذ %d س</string>
+			<key>few</key>
+			<string>منذ %d س</string>
+			<key>many</key>
+			<string>منذ %d س</string>
+			<key>other</key>
+			<string>منذ %d س</string>
+		</dict>
+	</dict>
+	<key>air_reach_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>منذ %d ي</string>
+			<key>one</key>
+			<string>منذ %d ي</string>
+			<key>two</key>
+			<string>منذ %d ي</string>
+			<key>few</key>
+			<string>منذ %d ي</string>
+			<key>many</key>
+			<string>منذ %d ي</string>
+			<key>other</key>
+			<string>منذ %d ي</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

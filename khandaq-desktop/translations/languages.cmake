@@ -9,6 +9,7 @@ set(KHANDAQ_TRANSLATION_FILES
   tr.ts
   id.ts
   ms.ts
+  uz.ts
   az.ts
   zh_CN.ts
 )

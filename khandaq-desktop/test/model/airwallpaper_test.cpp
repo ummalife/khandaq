@@ -549,7 +549,10 @@ void TestAirWallpaper::theGeometryIsPatternsJson()
     }
 }
 
-/** The order, the names in the four languages and the constants of backgrounds are tokens.json's. */
+/**
+ * The order, the names in the languages tokens.json holds and the constants of backgrounds are tokens.json's; every
+ * other language the app offers has names of its own, from its translation memory (gen-design-tokens.py --check).
+ */
 void TestAirWallpaper::theNamesAndConstantsAreTokensJson()
 {
     const QJsonObject tokens =
@@ -561,10 +564,19 @@ void TestAirWallpaper::theNamesAndConstantsAreTokensJson()
     for (int index = 0; index < Spec::patternCount; ++index) {
         QCOMPARE(QString::fromLatin1(Spec::patternIds[index]), order.at(index).toString());
         const QJsonObject named = names.value(order.at(index).toString()).toObject();
-        QCOMPARE(named.size(), AirTokens::themeNameLanguageCount);
+        QStringList listed;
         for (int language = 0; language < AirTokens::themeNameLanguageCount; ++language) {
-            QCOMPARE(QString::fromUtf8(Spec::patternNames[index][language]),
-                     named.value(QLatin1String(AirTokens::themeNameLanguages[language])).toString());
+            const QString code = QLatin1String(AirTokens::themeNameLanguages[language]);
+            const QString name = QString::fromUtf8(Spec::patternNames[index][language]);
+            listed.append(code);
+            if (named.contains(code)) {
+                QCOMPARE(name, named.value(code).toString());
+            } else {
+                QVERIFY2(!name.isEmpty(), qPrintable(code));
+            }
+        }
+        for (const QString& code : named.keys()) {
+            QVERIFY2(listed.contains(code), qPrintable(code));
         }
     }
     const auto number = [&tokens](const QString& group, const QString& key) {

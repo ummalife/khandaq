@@ -379,7 +379,7 @@ final class AirTextSettings
      */
     static String percent(final Context context, final float factor)
     {
-        final NumberFormat format = NumberFormat.getPercentInstance(AirUi.locale(context));
+        final NumberFormat format = AppDigits.percentFormat(AirUi.locale(context));
         format.setMaximumFractionDigits(2);
         return format.format(KqTypeScale.decimal(factor));
     }

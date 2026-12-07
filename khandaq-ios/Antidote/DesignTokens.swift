@@ -362,12 +362,12 @@ struct KQPalette: Equatable {
     /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names; the
     /// translation memory beyond the four, docs/APP-LANGUAGES.md).
     static let names: [String: [String: String]] = [
-        "air": ["en": "Air", "ru": "Воздух", "ar": "هواء", "id": "Udara", "zh": "空气"],
-        "sand": ["en": "Sand", "ru": "Песок", "ar": "رمل", "id": "Pasir", "zh": "沙"],
-        "emerald": ["en": "Emerald", "ru": "Изумруд", "ar": "زمرد", "id": "Zamrud", "zh": "祖母绿"],
-        "ink": ["en": "Ink", "ru": "Чернила", "ar": "حبر", "id": "Tinta", "zh": "墨"],
-        "rose": ["en": "Rose", "ru": "Роза", "ar": "وردي", "id": "Mawar", "zh": "玫瑰"],
-        "contrast": ["en": "High contrast", "ru": "Контрастная", "ar": "تباين عالٍ", "id": "Kontras tinggi", "zh": "高对比度"],
+        "air": ["en": "Air", "ru": "Воздух", "ar": "هواء", "id": "Udara", "ms": "Udara", "zh": "空气"],
+        "sand": ["en": "Sand", "ru": "Песок", "ar": "رمل", "id": "Pasir", "ms": "Pasir", "zh": "沙"],
+        "emerald": ["en": "Emerald", "ru": "Изумруд", "ar": "زمرد", "id": "Zamrud", "ms": "Zamrud", "zh": "祖母绿"],
+        "ink": ["en": "Ink", "ru": "Чернила", "ar": "حبر", "id": "Tinta", "ms": "Dakwat", "zh": "墨"],
+        "rose": ["en": "Rose", "ru": "Роза", "ar": "وردي", "id": "Mawar", "ms": "Mawar", "zh": "玫瑰"],
+        "contrast": ["en": "High contrast", "ru": "Контрастная", "ar": "تباين عالٍ", "id": "Kontras tinggi", "ms": "Kontras tinggi", "zh": "高对比度"],
     ]
 
     /// A theme's name in a language of the app; in English in another language, the id for a theme not known.
@@ -1844,15 +1844,15 @@ enum KQBackgroundTokens {
     /// The names of the patterns in the languages of the app (tokens.json backgrounds.names; the translation
     /// memory beyond the four, docs/APP-LANGUAGES.md).
     static let names: [String: [String: String]] = [
-        "khatam": ["en": "Khatam", "ru": "Хатам", "ar": "خاتم", "id": "Khatam", "zh": "八角星"],
-        "honeycomb": ["en": "Honeycomb", "ru": "Соты", "ar": "خلية النحل", "id": "Sarang lebah", "zh": "蜂巢"],
-        "zellij": ["en": "Zellij", "ru": "Зеллидж", "ar": "زليج", "id": "Zellij", "zh": "瓷砖"],
-        "dots": ["en": "Dots", "ru": "Точки", "ar": "نقاط", "id": "Titik-titik", "zh": "圆点"],
-        "lines": ["en": "Lines", "ru": "Линии", "ar": "خطوط", "id": "Garis", "zh": "斜线"],
-        "arcs": ["en": "Arcs", "ru": "Дуги", "ar": "أقواس", "id": "Busur", "zh": "弧线"],
-        "aurora": ["en": "Aurora", "ru": "Сияние", "ar": "شفق", "id": "Aurora", "zh": "极光"],
-        "dunes": ["en": "Dunes", "ru": "Дюны", "ar": "كثبان", "id": "Bukit pasir", "zh": "沙丘"],
-        "brand": ["en": "Khandaq", "ru": "Khandaq", "ar": "Khandaq", "id": "Khandaq", "zh": "Khandaq"],
+        "khatam": ["en": "Khatam", "ru": "Хатам", "ar": "خاتم", "id": "Khatam", "ms": "Khatam", "zh": "八角星"],
+        "honeycomb": ["en": "Honeycomb", "ru": "Соты", "ar": "خلية النحل", "id": "Sarang lebah", "ms": "Sarang lebah", "zh": "蜂巢"],
+        "zellij": ["en": "Zellij", "ru": "Зеллидж", "ar": "زليج", "id": "Zellij", "ms": "Zellij", "zh": "瓷砖"],
+        "dots": ["en": "Dots", "ru": "Точки", "ar": "نقاط", "id": "Titik-titik", "ms": "Titik", "zh": "圆点"],
+        "lines": ["en": "Lines", "ru": "Линии", "ar": "خطوط", "id": "Garis", "ms": "Garisan", "zh": "斜线"],
+        "arcs": ["en": "Arcs", "ru": "Дуги", "ar": "أقواس", "id": "Busur", "ms": "Lengkung", "zh": "弧线"],
+        "aurora": ["en": "Aurora", "ru": "Сияние", "ar": "شفق", "id": "Aurora", "ms": "Aurora", "zh": "极光"],
+        "dunes": ["en": "Dunes", "ru": "Дюны", "ar": "كثبان", "id": "Bukit pasir", "ms": "Bukit pasir", "zh": "沙丘"],
+        "brand": ["en": "Khandaq", "ru": "Khandaq", "ar": "Khandaq", "id": "Khandaq", "ms": "Khandaq", "zh": "Khandaq"],
     ]
 
     /// The geometry of each pattern (tools/appearance/patterns.json), in tile units for a tile, in fractions of

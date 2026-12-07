@@ -20,6 +20,7 @@ set(KHANDAQ_TRANSLATION_FILES
   sq.ts
   fr.ts
   de.ts
+  es.ts
   pt.ts
   zh_CN.ts
 )

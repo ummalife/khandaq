@@ -13,13 +13,13 @@ final class AppLanguageList
      */
     static final String[] OFFERED = {
             "ru", "en", "ar", "tr", "in", "ms", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "sq", "fr", "de",
-            "pt", "zh-rCN",
+            "es", "pt", "zh-rCN",
     };
     /** The name of each offered language in itself, in the order of OFFERED. */
     static final String[] OFFERED_NATIVE_NAMES = {
             "Русский", "English", "العربية", "Türkçe", "Bahasa Indonesia", "Bahasa Melayu", "Oʻzbekcha", "Қазақша",
             "Кыргызча", "Тоҷикӣ", "Azərbaycanca", "Türkmençe", "Українська", "Bosanski", "Shqip", "Français",
-            "Deutsch", "Português", "简体中文",
+            "Deutsch", "Español", "Português", "简体中文",
     };
 
     /** Every language of the set, in the owner's order (languages.json); the arrays below follow it. */

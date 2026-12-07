@@ -257,7 +257,7 @@ enum PushPreviewStore {
                 return base
             }
         }
-        return "en"
+        return AppStrings.english
     }
 
     /// `allow`: the public keys, 32 bytes each, of the contacts this device handed its key to and still has
@@ -598,9 +598,12 @@ enum PushSound {
     }
 }
 
-/// How a preview reads, in the four languages the app ships.
+/// How a preview reads, in the language of the app. KHANDAQ (task 25, docs/APP-LANGUAGES.md 2.2): the words come from the
+/// app's Localizable.strings and .stringsdict, read from the app's bundle as the share extension reads them, English for
+/// a key a language lacks; the marks before them are no words and stay here.
 enum PushPreviewText {
-    static let languages = ["en", "ru", "ar", "zh"]
+    /// The languages the app offers (task 25, AppLanguageList): a preview speaks the app's language among them.
+    static let languages = AppLanguageList.offered
 
     struct Strings {
         let newMessage: String
@@ -626,76 +629,23 @@ enum PushPreviewText {
     }
 
     static func strings(_ language: String) -> Strings {
-        switch language {
-            case "ru":
-                return Strings(newMessage: "Новое сообщение",
-                               newReaction: "Новая реакция",
-                               voice: "🎤 Голосовое сообщение",
-                               video: "🎬 Видео",
-                               photo: "📷 Фото",
-                               file: "📎 Файл",
-                               namedFile: "📎 {b}",
-                               reactedText: "Реакция {e} на «{b}»",
-                               reactedVoice: "Реакция {e} на ваше голосовое сообщение",
-                               reactedVideo: "Реакция {e} на ваше видео",
-                               reactedPhoto: "Реакция {e} на ваше фото",
-                               reactedFile: "Реакция {e} на ваш файл",
-                               reactedMessage: "Реакция {e} на ваше сообщение",
-                               location: "📍 Геопозиция",
-                               reactedLocation: "Реакция {e} на вашу геопозицию",
-                               emojiHidden: "Эмодзи скрыто")
-            case "ar":
-                return Strings(newMessage: "رسالة جديدة",
-                               newReaction: "تفاعل جديد",
-                               voice: "🎤 رسالة صوتية",
-                               video: "🎬 فيديو",
-                               photo: "📷 صورة",
-                               file: "📎 ملف",
-                               namedFile: "📎 {b}",
-                               reactedText: "تفاعل {e} مع «{b}»",
-                               reactedVoice: "تفاعل {e} مع رسالتك الصوتية",
-                               reactedVideo: "تفاعل {e} مع الفيديو الخاص بك",
-                               reactedPhoto: "تفاعل {e} مع صورتك",
-                               reactedFile: "تفاعل {e} مع ملفك",
-                               reactedMessage: "تفاعل {e} مع رسالتك",
-                               location: "📍 الموقع",
-                               reactedLocation: "تفاعل {e} مع موقعك",
-                               emojiHidden: "رمز تعبيري مخفي")
-            case "zh":
-                return Strings(newMessage: "新消息",
-                               newReaction: "新的表情回应",
-                               voice: "🎤 语音消息",
-                               video: "🎬 视频",
-                               photo: "📷 照片",
-                               file: "📎 文件",
-                               namedFile: "📎 {b}",
-                               reactedText: "对“{b}”回应了 {e}",
-                               reactedVoice: "对你的语音消息回应了 {e}",
-                               reactedVideo: "对你的视频回应了 {e}",
-                               reactedPhoto: "对你的照片回应了 {e}",
-                               reactedFile: "对你的文件回应了 {e}",
-                               reactedMessage: "对你的消息回应了 {e}",
-                               location: "📍 位置",
-                               reactedLocation: "对你的位置回应了 {e}",
-                               emojiHidden: "表情已隐藏")
-            default:
-                return Strings(newMessage: "New message",
-                               newReaction: "New reaction",
-                               voice: "🎤 Voice message",
-                               video: "🎬 Video",
-                               photo: "📷 Photo",
-                               file: "📎 File",
-                               namedFile: "📎 {b}",
-                               reactedText: "Reacted {e} to \"{b}\"",
-                               reactedVoice: "Reacted {e} to your voice message",
-                               reactedVideo: "Reacted {e} to your video",
-                               reactedPhoto: "Reacted {e} to your photo",
-                               reactedFile: "Reacted {e} to your file",
-                               reactedMessage: "Reacted {e} to your message",
-                               location: "📍 Location",
-                               reactedLocation: "Reacted {e} to your location",
-                               emojiHidden: "Emoji hidden")
-        }
+        let words = { (key: String) -> String in AppStrings.string(key, language: language) }
+        return Strings(newMessage: words("push_preview_new_message"),
+                       newReaction: words("push_preview_new_reaction"),
+                       voice: "\u{1F3A4} " + words("push_preview_voice"),
+                       video: "\u{1F3AC} " + words("push_preview_video"),
+                       photo: "\u{1F4F7} " + words("push_preview_photo"),
+                       file: "\u{1F4CE} " + words("push_preview_file"),
+                       namedFile: "\u{1F4CE} {b}",
+                       reactedText: words("push_preview_reacted_text"),
+                       reactedVoice: words("push_preview_reacted_voice"),
+                       reactedVideo: words("push_preview_reacted_video"),
+                       reactedPhoto: words("push_preview_reacted_photo"),
+                       reactedFile: words("push_preview_reacted_file"),
+                       reactedMessage: words("push_preview_reacted_message"),
+                       location: "\u{1F4CD} " + words("push_preview_location"),
+                       reactedLocation: words("push_preview_reacted_location"),
+                       emojiHidden: words("push_preview_emoji_hidden"))
     }
 
     /// KHANDAQ (media albums, DESIGN-media-albums.md 1.5): what an album of `count` items, `videos` of them videos,
@@ -710,31 +660,13 @@ enum PushPreviewText {
         if photos == 0 {
             return videoWords
         }
-        let joiner: String
-        switch language {
-            case "ar":
-                joiner = "، "
-            case "zh":
-                joiner = "，"
-            default:
-                joiner = ", "
-        }
-        return photoWords + joiner + videoWords
+        return String(format: AppStrings.string("push_album_holds_format", language: language), photoWords, videoWords)
     }
 
     /// "Album: 5 photos".
     static func albumTitle(count: Int, videos: Int, language: String) -> String {
         let holds = albumHolds(count: count, videos: videos, language: language)
-        switch language {
-            case "ru":
-                return "Альбом: " + holds
-            case "ar":
-                return "ألبوم: " + holds
-            case "zh":
-                return "相册：" + holds
-            default:
-                return "Album: " + holds
-        }
+        return String(format: AppStrings.string("push_album_title_format", language: language), holds)
     }
 
     /// The line of an album's notification (section 5.5): "📷 Album: 5 photos", and 🎬 when every item is a video.
@@ -743,47 +675,18 @@ enum PushPreviewText {
         return mark + " " + albumTitle(count: count, videos: videos, language: language)
     }
 
-    /// `count` photos or videos in `language`, by its plural rules.
+    /// `count` photos or videos in `language`, by its plural rules (Localizable.stringsdict), in its digits.
     private static func albumCount(_ count: Int, video: Bool, language: String) -> String {
-        switch language {
-            case "ru":
-                // The Russian words for photo and video do not change with the number.
-                return number(count, language: language) + " " + (video ? "видео" : "фото")
-            case "ar":
-                switch count {
-                    case 1:
-                        return video ? "فيديو واحد" : "صورة واحدة"
-                    case 2:
-                        return video ? "فيديوهان" : "صورتان"
-                    case 3...10:
-                        return number(count, language: language) + " " + (video ? "فيديوهات" : "صور")
-                    default:
-                        return number(count, language: language) + " " + (video ? "فيديو" : "صورة")
-                }
-            case "zh":
-                return number(count, language: language) + " " + (video ? "个视频" : "张照片")
-            default:
-                if count == 1 {
-                    return "1 " + (video ? "video" : "photo")
-                }
-                return number(count, language: language) + " " + (video ? "videos" : "photos")
-        }
+        let format = AppStrings.string(video ? "push_album_videos" : "push_album_photos", language: language)
+        return AppStrings.digits(String(format: format, locale: Locale(identifier: language), count), language: language)
     }
 
-    /// KHANDAQ (UX-1, CNT-10; DESIGN.md, Digits): `count` in the digits of `language`, Arabic-Indic in Arabic and 0 to
-    /// 9 in the others, with no separator of thousands. The app writes its counts with AppDigits.number, which the
-    /// extension does not have; AppDigitsTests holds the two to the same digits.
+    /// KHANDAQ (UX-1, CNT-10; DESIGN.md, Digits): `count` in the digits of `language` (AppStrings: Arabic-Indic in Arabic,
+    /// Extended Arabic-Indic in Persian and Pashto, 0 to 9 in the others), with no separator of thousands. The app
+    /// writes its counts with AppDigits.number, which the extension does not have; AppDigitsTests holds the two to the
+    /// same digits.
     static func number(_ count: Int, language: String) -> String {
-        let written = String(count)
-        guard language == "ar" else {
-            return written
-        }
-        var scalars = String.UnicodeScalarView()
-        for scalar in written.unicodeScalars {
-            let value = scalar.value
-            scalars.append(value >= 0x30 && value <= 0x39 ? Unicode.Scalar(value - 0x30 + 0x660) ?? scalar : scalar)
-        }
-        return String(scalars)
+        return AppStrings.digits(String(count), language: language)
     }
 
     /// The line for a message of `kind`: the text itself, or what kind of file it is.

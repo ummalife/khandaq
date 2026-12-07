@@ -94,7 +94,7 @@ struct AirSystemLine: Equatable {
         guard clean.isEmpty, key.utf8.count == 64 else {
             return clean
         }
-        return KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: language)
+        return KhandaqNames.shownFallbackLabel(publicKey: key, role: .member, language: language)
     }
 
     /// Text made safe to show on one line: sanitize_display_text (NAMES.md §8). Every run of white space, line breaks

@@ -530,5 +530,101 @@
 			<string>%d ساعة</string>
 		</dict>
 	</dict>
+	<key>push_album_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@photos@</string>
+		<key>photos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>%d صورة</string>
+			<key>one</key>
+			<string>صورة واحدة</string>
+			<key>two</key>
+			<string>صورتان</string>
+			<key>few</key>
+			<string>%d صور</string>
+			<key>many</key>
+			<string>%d صورة</string>
+			<key>other</key>
+			<string>%d صورة</string>
+		</dict>
+	</dict>
+	<key>push_album_videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@videos@</string>
+		<key>videos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>%d فيديو</string>
+			<key>one</key>
+			<string>فيديو واحد</string>
+			<key>two</key>
+			<string>فيديوهان</string>
+			<key>few</key>
+			<string>%d فيديوهات</string>
+			<key>many</key>
+			<string>%d فيديو</string>
+			<key>other</key>
+			<string>%d فيديو</string>
+		</dict>
+	</dict>
+	<key>air_compose_bytes_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@bytes@</string>
+		<key>bytes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>المتبقي: %d بايت</string>
+			<key>one</key>
+			<string>المتبقي: بايت واحد</string>
+			<key>two</key>
+			<string>المتبقي: بايتان</string>
+			<key>few</key>
+			<string>المتبقي: %d بايتات</string>
+			<key>many</key>
+			<string>المتبقي: %d بايت</string>
+			<key>other</key>
+			<string>المتبقي: %d بايت</string>
+		</dict>
+	</dict>
+	<key>air_compose_bytes_over</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@bytes@</string>
+		<key>bytes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>أكثر من الحد بـ %d بايت</string>
+			<key>one</key>
+			<string>أكثر من الحد ببايت واحد</string>
+			<key>two</key>
+			<string>أكثر من الحد ببايتين</string>
+			<key>few</key>
+			<string>أكثر من الحد بـ %d بايتات</string>
+			<key>many</key>
+			<string>أكثر من الحد بـ %d بايت</string>
+			<key>other</key>
+			<string>أكثر من الحد بـ %d بايت</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

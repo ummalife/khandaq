@@ -824,7 +824,7 @@
 "group_voice_all" = "Все участники";
 "group_voice_moderator" = "Модераторы и основатель";
 "group_voice_founder" = "Только основатель";
-"group_voice_set_failed" = "Не удалось обновить голосовой режим.";
+"group_voice_set_failed" = "Не удалось изменить, кто может писать.";
 "group_show_invite_qr" = "Показать QR-приглашение";
 "group_peer_limit_invalid" = "Введите число больше нуля.";
 "group_private_message_action" = "Личное сообщение";
@@ -1876,3 +1876,47 @@
 "air_lock_current_pin" = "Введите текущий PIN-код";
 "air_lock_new_pin" = "Новый PIN-код";
 "air_lock_changed" = "Блокировка изменена.";
+
+/* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
+"push_preview_new_message" = "Новое сообщение";
+"push_preview_new_reaction" = "Новая реакция";
+"push_preview_voice" = "Голосовое сообщение";
+"push_preview_video" = "Видео";
+"push_preview_photo" = "Фото";
+"push_preview_file" = "Файл";
+"push_preview_reacted_text" = "Реакция {e} на «{b}»";
+"push_preview_reacted_voice" = "Реакция {e} на ваше голосовое сообщение";
+"push_preview_reacted_video" = "Реакция {e} на ваше видео";
+"push_preview_reacted_photo" = "Реакция {e} на ваше фото";
+"push_preview_reacted_file" = "Реакция {e} на ваш файл";
+"push_preview_reacted_message" = "Реакция {e} на ваше сообщение";
+"push_preview_location" = "Геопозиция";
+"push_preview_reacted_location" = "Реакция {e} на вашу геопозицию";
+"push_preview_emoji_hidden" = "Эмодзи скрыто";
+/* What an album holds, and its title: in a notification, over the album, and in the quote of a reply to it, which travels (written in English by a device in a language other than en, ru, ar and zh). */
+"push_album_photos" = "%d фото";
+"push_album_videos" = "%d видео";
+"push_album_holds_format" = "%1$@, %2$@";
+"push_album_title_format" = "Альбом: %@";
+
+/* KHANDAQ (names, docs/NAMES.md 3.2 and 5.2; task 25): what a name that breaks a rule is told (name_error_<code>, the codes of tools/names/name_vectors.json; {remove}, {max}, {char} and {word} are put in, a text bidi-isolated), and the label of a key whose owner has no name (name_fallback_*, followed by " #" and the key's last 6 hex digits). */
+"name_error_empty" = "Введите имя.";
+"name_error_too_long" = "Имя слишком длинное. Сократите его на {remove} зн.";
+"name_error_markup" = "HTML и код в имени запрещены. Оставьте только буквы и цифры.";
+"name_error_digit" = "Этот числовой знак в имени запрещён: «{char}». Используйте обычные буквы и цифры.";
+"name_error_punctuation" = "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «{char}».";
+"name_error_symbol" = "Символы в имени запрещены: «{char}». Оставьте только буквы и цифры.";
+"name_error_emoji" = "Эмодзи в имени запрещены. Уберите их.";
+"name_error_space" = "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.";
+"name_error_double_space" = "Между словами можно ставить только один пробел.";
+"name_error_invisible" = "В имени есть невидимые символы. Удалите их или наберите имя заново.";
+"name_error_unsupported" = "В имени есть неподдерживаемый символ. Наберите имя заново.";
+"name_error_mark_without_letter" = "Знак ударения или огласовки должен стоять после буквы.";
+"name_error_too_many_marks" = "Над одной буквой слишком много знаков: оставьте не больше {max} разных.";
+"name_error_compat_char" = "Используйте обычные буквы и цифры вместо стилизованных: «{char}».";
+"name_error_mixed_script" = "В слове «{word}» смешаны алфавиты. Наберите каждое слово одним алфавитом.";
+"name_error_no_letter" = "В имени должна быть хотя бы одна буква.";
+"name_error_mixed_digits" = "В имени смешаны цифры разных письменностей: «{char}». Наберите все цифры одинаково.";
+"name_error_username_space" = "В имени пользователя не должно быть пробелов.";
+"name_fallback_member" = "Участник";
+"name_fallback_contact" = "Контакт";

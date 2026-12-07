@@ -194,6 +194,86 @@ final class ForwardVectorsTests: XCTestCase {
         XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(writes.count) writes differ:\n" + wrong.joined(separator: "\n"))
     }
 
+    /// KHANDAQ (task 25, docs/APP-LANGUAGES.md decision 5, "language" of tools/forwards): a write with a language is made
+    /// by a device in that language: its line is in the words of "wordsIn", English for a language other than those
+    /// every client reads, the label of a key in it too; a device in one of those writes its own.
+    func testAWriterInAnotherLanguageWritesTheWordsOfEnglish() throws {
+        let vectors = try Self.vectors()
+        XCTAssertEqual(Set(try XCTUnwrap(vectors["wireLanguages"] as? [String])), AppStrings.wireLanguages)
+        let keys = try XCTUnwrap(vectors["keys"] as? [String: String])
+        let writes = try XCTUnwrap(vectors["writes"] as? [[String: Any]]).filter { $0["language"] != nil }
+        XCTAssertGreaterThanOrEqual(writes.count, 12)
+        var wrong: [String] = []
+        for write in writes {
+            let language = try XCTUnwrap(write["language"] as? String)
+            let wordsIn = try XCTUnwrap(write["wordsIn"] as? String)
+            XCTAssertEqual(AppStrings.wireLanguage(language), wordsIn, language)
+            let from = write["from"] as? String ?? "?"
+            let author = write["author"] as? String ?? "?"
+            let key = keys[author] ?? ""
+            let name = write["name"] as? String ?? ""
+            let confirmed = write["confirmed"] as? Bool ?? true
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.uniqueIdentifier = Self.friendId
+            friend.publicKey = key
+            friend.name = name
+            friend.nickname = write["alias"] as? String ?? ""
+            let message = try self.message(write["text"] as? String ?? "", author: author, key: key, name: name,
+                                           confirmed: confirmed, inGroup: from == "group")
+            let source = MessageForwarder.forwardSource(of: message,
+                                                        ownName: author == "me" ? name : "Yusuf",
+                                                        inSavedMessages: from == "saved",
+                                                        isGroup: from == "group",
+                                                        groupTitle: write["group"] as? String,
+                                                        withholdsAuthor: !confirmed,
+                                                        language: language,
+                                                        friend: { $0 == ForwardVectorsTests.friendId ? friend : nil })
+            let goes = MessageForwarder.forwardedText(message, source: source, toSaved: write["to"] as? String == "saved",
+                                                      language: language)
+            let header = (write["goes"] as? [String: Any])?["header"] as? [String: Any]
+            let wanted: String?
+            if let header = header {
+                let group = header["group"] as? String
+                let line: ForwardHeaders.Header = header["label"] != nil ? .label(group: group)
+                    : .named(name: header["name"] as? String ?? "", group: group)
+                let role: KhandaqNames.Role = header["label"] as? String == "member" ? .member : .contact
+                wanted = ForwardHeaders.headerLine(line, label: KhandaqNames.fallbackLabel(publicKey: key, role: role,
+                                                                                          language: wordsIn),
+                                                   language: wordsIn)
+            }
+            else {
+                wanted = nil
+            }
+            if goes?.header != wanted {
+                wrong.append("\(Self.json(write)): \(String(describing: goes?.header)), not \(String(describing: wanted))")
+            }
+            // The words of English as the contract writes them, whatever this device's tables say.
+            if wordsIn == "en", let line = goes?.header {
+                let english = try XCTUnwrap(vectors["from"] as? [String]).first ?? "?"
+                let nobody = try XCTUnwrap(vectors["nobody"] as? [String]).first ?? "?"
+                XCTAssertTrue(line.hasPrefix(ForwardHeaders.mark + english) || line.hasPrefix(ForwardHeaders.mark + nobody),
+                              "\(language): \(line)")
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(writes.count) writes differ:\n" + wrong.joined(separator: "\n"))
+
+        // The label of the key of a contact with no name of their own goes into the line in the same words.
+        let key = keys["A"] ?? ""
+        for (language, wordsIn) in [("fa", "en"), ("de", "en"), ("ru", "ru"), ("ar", "ar")] {
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.uniqueIdentifier = Self.friendId
+            friend.publicKey = key
+            friend.name = ""
+            let message = try self.message("Salam", author: "A", key: key, name: "", confirmed: true, inGroup: false)
+            let source = MessageForwarder.forwardSource(of: message, ownName: "Yusuf", inSavedMessages: false, isGroup: false,
+                                                        groupTitle: nil, withholdsAuthor: false, language: language,
+                                                        friend: { $0 == ForwardVectorsTests.friendId ? friend : nil })
+            let goes = MessageForwarder.forwardedText(message, source: source, toSaved: false, language: language)
+            let label = KhandaqNames.fallbackLabel(publicKey: key, role: .contact, language: wordsIn)
+            XCTAssertEqual(goes?.header, ForwardHeaders.headerLine(.label(group: nil), label: label, language: wordsIn), language)
+        }
+    }
+
     /// KHANDAQ (03.12.2026, the names gate): our name goes into forwardSource as the profile keeps it (`names: raw` in
     /// MessageForwarder), and a forward of ours, from Saved Messages or from a chat with a person, writes it cleaned
     /// (sanitize_incoming_name, docs/NAMES.md §5.1 and §7): without a control or a mark of direction, and nobody for a

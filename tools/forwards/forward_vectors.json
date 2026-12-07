@@ -1944,7 +1944,9 @@
     "desktop": [
      "aWriterInAnotherLanguageWritesTheEnglishWords"
     ],
-    "ios": []
+    "ios": [
+     "testAWriterInAnotherLanguageWritesTheWordsOfEnglish"
+    ]
    }
   }
  ],

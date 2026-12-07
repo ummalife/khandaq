@@ -505,7 +505,7 @@ class ChatPrivateController: PortraitChatController {
                                     outgoing: message.isOutgoing(),
                                     authorName: person.map { NameDisplay.contactCleanName(nickname: nil, name: $0.name, publicKey: $0.publicKey) },
                                     authorLabel: person.map {
-                                        KhandaqNames.fallbackLabel(publicKey: $0.publicKey, role: .contact, language: NameDisplay.language)
+                                        KhandaqNames.shownFallbackLabel(publicKey: $0.publicKey, role: .contact, language: NameDisplay.language)
                                     } ?? "")
     }
 

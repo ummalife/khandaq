@@ -380,9 +380,10 @@ extension ChatGroupController {
 
         let parts = picked.compactMap { entry -> String? in
             let message = entry.message
-            // KHANDAQ (media albums): an album says its caption, else what it holds.
+            // KHANDAQ (media albums): an album says its caption, else what it holds, in the words of this device (task
+            // 25: the quote of a reply is written in the words every client reads, a copy in the person's own).
             if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
-                return MediaAlbumActions.quote(of: album)
+                return album.captionText ?? MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
             }
             return quoteText(for: message)
         }

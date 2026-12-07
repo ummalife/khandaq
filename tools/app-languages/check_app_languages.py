@@ -49,6 +49,8 @@ TM_DIR = "tools/app-languages/tm"
 
 IOS_DIR = "khandaq-ios/Antidote"
 IOS_TABLES = ("Localizable", "InfoPlist")
+# The build phase of the iOS app that writes the .lproj of the languages of CFBundleLocalizations into the bundle.
+IOS_COPY_SCRIPT = "scripts/copy-offered-languages.sh"
 ANDROID_RES = "khandaq-android-trifa/android-refimpl-app/app/src/main/res"
 DESKTOP_TS = "khandaq-desktop/translations"
 # The desktop's English is the source text of each message; Russian is the file every lupdate run refreshes whole
@@ -853,6 +855,16 @@ def wiring_points(root: Path) -> list[tuple[str, str, list[str] | None, object]]
                           text, re.S)
         return re.findall(r"/\* ([\w-]+) \*/", match.group(1)) if match else None
 
+    def ios_build(table: str):
+        """The languages of a table in the iOS build: its variant group, and, once the app's build phase runs
+        khandaq-ios/scripts/copy-offered-languages.sh, the languages of CFBundleLocalizations, which it copies."""
+        group = variant_group(table)
+        if group is None or IOS_COPY_SCRIPT not in read("khandaq-ios/Antidote.xcodeproj/project.pbxproj") \
+                or not (root / "khandaq-ios" / IOS_COPY_SCRIPT).is_file():
+            return group
+        copied = bundle_localizations("khandaq-ios/Antidote/Antidote-Info.plist") or []
+        return group + [code for code in copied if code not in group]
+
     def known_regions():
         match = re.search(r"knownRegions = \((.*?)\);", read("khandaq-ios/Antidote.xcodeproj/project.pbxproj"), re.S)
         return [r.strip().strip('"') for r in match.group(1).split(",") if r.strip()] if match else None
@@ -896,9 +908,9 @@ def wiring_points(root: Path) -> list[tuple[str, str, list[str] | None, object]]
         ("ios", ios + "Antidote/Antidote-Info.plist: CFBundleLocalizations",
          bundle_localizations(ios + "Antidote/Antidote-Info.plist"), ios_code),
         ("ios", ios + "Antidote.xcodeproj: knownRegions", known_regions(), ios_code),
-        ("ios", ios + "Antidote.xcodeproj: Localizable.strings in the build", variant_group("Localizable.strings"),
+        ("ios", ios + "Antidote.xcodeproj: Localizable.strings in the build", ios_build("Localizable.strings"),
          ios_code),
-        ("ios", ios + "Antidote.xcodeproj: InfoPlist.strings in the build", variant_group("InfoPlist.strings"),
+        ("ios", ios + "Antidote.xcodeproj: InfoPlist.strings in the build", ios_build("InfoPlist.strings"),
          ios_code),
         ("ios", ios + "shareextension/ShareViewController.swift: supported",
          listed(ios + "shareextension/ShareViewController.swift", r"static let supported = \[(.*?)\]",
@@ -1447,6 +1459,32 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(names["backgrounds.dots"]["fa"], "\u062e\u0627\u0644\u200c\u0647\u0627")
         self.assertEqual(names["backgrounds.brand"]["fa"], "Khandaq")
         self.assertEqual(names["themes.air"]["ru"], "Воздух")
+
+    def test_ios_build_takes_the_languages_its_copy_phase_copies(self):
+        """The iOS build takes the variant groups' languages, and those of CFBundleLocalizations once the app's
+        build phase copies them; without the phase (or its script) the variant groups alone."""
+        pbxproj = ("/* Localizable.strings */ = {\n\t\t\tisa = PBXVariantGroup;\n\t\t\tchildren = (\n"
+                   "\t\t\t\tA /* en */,\n\t\t\t\tB /* ru */,\n\t\t\t);\n\t\t};\n"
+                   "/* InfoPlist.strings */ = {\n\t\t\tisa = PBXVariantGroup;\n\t\t\tchildren = (\n"
+                   "\t\t\t\tC /* en */,\n\t\t\t);\n\t\t};\n")
+        phase = 'shellScript = "/bin/bash \\"${SRCROOT}/%s\\"\\n";\n' % IOS_COPY_SCRIPT
+        info = plist({"CFBundleLocalizations": ["ru", "en", "fa"]})
+
+        def built(changes: dict) -> dict:
+            root = self.tree(changes)
+            return {where.split(": ")[-1]: listed for client, where, listed, _ in wiring_points(root)
+                    if client == "ios" and "in the build" in where}
+
+        files = {"khandaq-ios/Antidote.xcodeproj/project.pbxproj": pbxproj,
+                 "khandaq-ios/Antidote/Antidote-Info.plist": info}
+        self.assertEqual(built(files), {"Localizable.strings in the build": ["en", "ru"],
+                                        "InfoPlist.strings in the build": ["en"]})
+        files["khandaq-ios/Antidote.xcodeproj/project.pbxproj"] = pbxproj + phase
+        self.assertEqual(built(files), {"Localizable.strings in the build": ["en", "ru"],
+                                        "InfoPlist.strings in the build": ["en"]}, "a phase without its script")
+        files["khandaq-ios/" + IOS_COPY_SCRIPT] = "#!/bin/bash\n"
+        self.assertEqual(built(files), {"Localizable.strings in the build": ["en", "ru", "fa"],
+                                        "InfoPlist.strings in the build": ["en", "ru", "fa"]})
 
     def test_wiring_reads_the_generated_list_a_client_names(self):
         """A client whose code takes the list gen_language_lists.py writes is read through that list."""

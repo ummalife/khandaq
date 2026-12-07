@@ -123,8 +123,9 @@ class ShareViewController: UIViewController {
 }
 
 /// The words of the sheet, from the app's own dictionary (one dictionary for both), in the language the
-/// app speaks: the one it keeps in the app group, or the phone's when it is one of the app's four, English
-/// otherwise, as AppLanguage picks it.
+/// app speaks: the one it keeps in the app group, or the phone's when the app offers it, English
+/// otherwise, as AppLanguage picks it. KHANDAQ (task 25): the languages are those the app offers (AppLanguageList), and a
+/// key the language lacks reads English (AppStrings).
 private enum ShareText {
     static var preparing: String {
         return string("air_share_ext_preparing", "Preparing to send")
@@ -142,17 +143,7 @@ private enum ShareText {
         return string("air_nc_done", "Done")
     }
 
-    private static let supported = ["en", "ru", "ar", "zh"]
-
-    private static let table: Bundle? = {
-        // The extension lies in the app's PlugIns folder.
-        let appURL = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        guard let app = Bundle(url: appURL),
-              let path = app.path(forResource: language, ofType: "lproj") else {
-            return nil
-        }
-        return Bundle(path: path)
-    }()
+    private static let supported = AppLanguageList.offered
 
     private static var language: String {
         if let kept = ShareInboxStorage.appLanguage, supported.contains(kept) {
@@ -164,10 +155,12 @@ private enum ShareText {
                 return base
             }
         }
-        return "en"
+        return AppStrings.english
     }
 
+    /// The words of `key`; `english` only when the app's bundle cannot be read.
     private static func string(_ key: String, _ english: String) -> String {
-        return table?.localizedString(forKey: key, value: english, table: nil) ?? english
+        let found = AppStrings.string(key, language: language)
+        return found == key ? english : found
     }
 }

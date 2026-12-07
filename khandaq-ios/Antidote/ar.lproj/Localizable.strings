@@ -812,7 +812,7 @@
 "group_voice_all" = "كل الأعضاء";
 "group_voice_moderator" = "المشرفون والمؤسس";
 "group_voice_founder" = "المؤسس فقط";
-"group_voice_set_failed" = "تعذر تحديث حالة الصوت.";
+"group_voice_set_failed" = "تعذر تغيير من يمكنه الكتابة.";
 "group_show_invite_qr" = "عرض رمز QR للدعوة";
 "group_peer_limit_invalid" = "أدخل رقما أكبر من صفر.";
 "group_private_message_action" = "رسالة خاصة";
@@ -1863,3 +1863,47 @@
 "air_lock_current_pin" = "أدخل رمز PIN الحالي";
 "air_lock_new_pin" = "رمز PIN الجديد";
 "air_lock_changed" = "تم تغيير القفل.";
+
+/* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
+"push_preview_new_message" = "رسالة جديدة";
+"push_preview_new_reaction" = "تفاعل جديد";
+"push_preview_voice" = "رسالة صوتية";
+"push_preview_video" = "فيديو";
+"push_preview_photo" = "صورة";
+"push_preview_file" = "ملف";
+"push_preview_reacted_text" = "تفاعل {e} مع «{b}»";
+"push_preview_reacted_voice" = "تفاعل {e} مع رسالتك الصوتية";
+"push_preview_reacted_video" = "تفاعل {e} مع الفيديو الخاص بك";
+"push_preview_reacted_photo" = "تفاعل {e} مع صورتك";
+"push_preview_reacted_file" = "تفاعل {e} مع ملفك";
+"push_preview_reacted_message" = "تفاعل {e} مع رسالتك";
+"push_preview_location" = "الموقع";
+"push_preview_reacted_location" = "تفاعل {e} مع موقعك";
+"push_preview_emoji_hidden" = "رمز تعبيري مخفي";
+/* What an album holds, and its title: in a notification, over the album, and in the quote of a reply to it, which travels (written in English by a device in a language other than en, ru, ar and zh). */
+"push_album_photos" = "%d صورة";
+"push_album_videos" = "%d فيديو";
+"push_album_holds_format" = "%1$@، %2$@";
+"push_album_title_format" = "ألبوم: %@";
+
+/* KHANDAQ (names, docs/NAMES.md 3.2 and 5.2; task 25): what a name that breaks a rule is told (name_error_<code>, the codes of tools/names/name_vectors.json; {remove}, {max}, {char} and {word} are put in, a text bidi-isolated), and the label of a key whose owner has no name (name_fallback_*, followed by " #" and the key's last 6 hex digits). */
+"name_error_empty" = "أدخل اسمًا.";
+"name_error_too_long" = "الاسم طويل جدًا. اختصره بمقدار {remove} حرف.";
+"name_error_markup" = "لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الحروف والأرقام فقط.";
+"name_error_digit" = "لا يُسمح بهذا الرمز العددي في الاسم: «{char}». استخدم الحروف والأرقام العادية.";
+"name_error_punctuation" = "يمكن وضع الشرطة أو الفاصلة العليا بين حرفين فقط، ولا يُسمح بعلامات ترقيم أخرى: «{char}».";
+"name_error_symbol" = "لا يُسمح بالرموز في الاسم: «{char}». استخدم الحروف والأرقام فقط.";
+"name_error_emoji" = "لا يُسمح بالرموز التعبيرية في الاسم. احذفها.";
+"name_error_space" = "افصل بين الكلمات بمسافة عادية فقط، دون علامات جدولة أو أسطر جديدة.";
+"name_error_double_space" = "استخدم مسافة واحدة فقط بين الكلمات.";
+"name_error_invisible" = "يحتوي الاسم على أحرف غير مرئية. احذفها أو اكتب الاسم من جديد.";
+"name_error_unsupported" = "يحتوي الاسم على حرف غير مدعوم. اكتب الاسم من جديد.";
+"name_error_mark_without_letter" = "يجب أن تأتي علامة النبر أو التشكيل بعد حرف.";
+"name_error_too_many_marks" = "علامات كثيرة جدًا على حرف واحد: أبقِ {max} علامات مختلفة على الأكثر.";
+"name_error_compat_char" = "استخدم الحروف والأرقام العادية بدلًا من المزخرفة: «{char}».";
+"name_error_mixed_script" = "الكلمة «{word}» تمزج بين أبجديات مختلفة. اكتب كل كلمة بأبجدية واحدة.";
+"name_error_no_letter" = "يجب أن يحتوي الاسم على حرف واحد على الأقل.";
+"name_error_mixed_digits" = "في الاسم أرقام من أنظمة كتابة مختلفة: «{char}». اكتب كل الأرقام بالشكل نفسه.";
+"name_error_username_space" = "لا يمكن أن يحتوي اسم المستخدم على مسافات.";
+"name_fallback_member" = "عضو";
+"name_fallback_contact" = "جهة اتصال";

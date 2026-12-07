@@ -797,15 +797,30 @@ enum KhandaqNames {
 
     // MARK: - Labels
 
-    private static func words(_ language: String) -> [String: String] {
-        return texts[language] ?? texts["en"]!
+    /// The words of `name` in `language`: KHANDAQ (task 25) from Localizable.strings ("name_" + name), English for a
+    /// language that lacks them; nil for a name no table has.
+    private static func word(_ name: String, language: String) -> String? {
+        let key = "name_" + name
+        let found = AppStrings.string(key, language: language)
+        return found == key ? nil : found
     }
 
     /// "Member #A1B2C3" / "Contact #A1B2C3" (contract §5.2): the last 6 hex digits of the key, upper case. Shown only,
     /// never stored or sent; "#" never occurs in a valid name.
     static func fallbackLabel(publicKey: String, role: Role, language: String) -> String {
-        let label = words(language)[role == .member ? "fallback_member" : "fallback_contact"] ?? ""
+        let label = word(role == .member ? "fallback_member" : "fallback_contact", language: language) ?? ""
         return label + " #" + keySuffix(publicKey)
+    }
+
+    /// KHANDAQ (task 25): the label of a key as a screen shows it. In a language written right to left "#A1B2C3" stands
+    /// isolated (FSI, PDI): the sentence moved the sign ("A1B2C3#"). The label that travels in a forward's line, and the
+    /// one of tools/names, is fallbackLabel, unchanged.
+    static func shownFallbackLabel(publicKey: String, role: Role, language: String) -> String {
+        guard AppStrings.isRightToLeft(language) else {
+            return fallbackLabel(publicKey: publicKey, role: role, language: language)
+        }
+        let label = word(role == .member ? "fallback_member" : "fallback_contact", language: language) ?? ""
+        return label + " " + isolate("#" + keySuffix(publicKey))
     }
 
     /// The last 6 hex digits of a key, upper case.
@@ -957,11 +972,13 @@ enum KhandaqNames {
 
     // MARK: - Messages (§3.2)
 
-    static let languages = ["en", "ru", "ar", "zh"]
+    /// The languages the messages are offered in: those of the app (task 25, AppLanguageList).
+    static let languages = AppLanguageList.offered
 
-    /// The words of `code` in `language` (English for a language not shipped), values bidi-isolated.
+    /// The words of `code` in `language` (English for a language not shipped), values bidi-isolated. KHANDAQ (task 25):
+    /// the templates are those of Localizable.strings, "name_error_" + code, with their {param} names.
     static func message(code: String, params: [String: Param], language: String) -> String {
-        let template = words(language)[code] ?? code
+        let template = word("error_" + code, language: language) ?? code
         // One pass over the template: a value put in is never read again as a placeholder.
         var out = ""
         var rest = Substring(template)
@@ -980,95 +997,4 @@ enum KhandaqNames {
         }
         return out + rest
     }
-
-    private static let texts: [String: [String: String]] = [
-        "en": [
-            "empty": "Enter a name.",
-            "too_long": "The name is too long. Shorten it by {remove} character(s).",
-            "markup": "HTML and code are not allowed in a name. Use letters and digits only.",
-            "digit": "This number sign is not allowed in a name: “{char}”. Use regular letters and digits.",
-            "punctuation": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “{char}”.",
-            "symbol": "Symbols are not allowed in a name: “{char}”. Use letters and digits only.",
-            "emoji": "Emoji are not allowed in a name. Remove them.",
-            "space": "Separate words with a regular space only, not with tabs or line breaks.",
-            "double_space": "Use a single space between words.",
-            "invisible": "The name contains invisible characters. Delete them or type the name again.",
-            "unsupported": "The name contains an unsupported character. Type the name again.",
-            "mark_without_letter": "An accent or vowel mark must follow a letter.",
-            "too_many_marks": "Too many marks on one letter: keep at most {max} different ones.",
-            "compat_char": "Use regular letters and digits instead of styled ones: “{char}”.",
-            "mixed_script": "The word “{word}” mixes alphabets. Type each word in one alphabet.",
-            "no_letter": "A name needs at least one letter.",
-            "mixed_digits": "The name mixes digits of different writing systems: “{char}”. Type all digits the same way.",
-            "username_space": "A username cannot contain spaces.",
-            "fallback_member": "Member",
-            "fallback_contact": "Contact",
-        ],
-        "ru": [
-            "empty": "Введите имя.",
-            "too_long": "Имя слишком длинное. Сократите его на {remove} зн.",
-            "markup": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
-            "digit": "Этот числовой знак в имени запрещён: «{char}». Используйте обычные буквы и цифры.",
-            "punctuation": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «{char}».",
-            "symbol": "Символы в имени запрещены: «{char}». Оставьте только буквы и цифры.",
-            "emoji": "Эмодзи в имени запрещены. Уберите их.",
-            "space": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
-            "double_space": "Между словами можно ставить только один пробел.",
-            "invisible": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
-            "unsupported": "В имени есть неподдерживаемый символ. Наберите имя заново.",
-            "mark_without_letter": "Знак ударения или огласовки должен стоять после буквы.",
-            "too_many_marks": "Над одной буквой слишком много знаков: оставьте не больше {max} разных.",
-            "compat_char": "Используйте обычные буквы и цифры вместо стилизованных: «{char}».",
-            "mixed_script": "В слове «{word}» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
-            "no_letter": "В имени должна быть хотя бы одна буква.",
-            "mixed_digits": "В имени смешаны цифры разных письменностей: «{char}». Наберите все цифры одинаково.",
-            "username_space": "В имени пользователя не должно быть пробелов.",
-            "fallback_member": "Участник",
-            "fallback_contact": "Контакт",
-        ],
-        "ar": [
-            "empty": "أدخل اسمًا.",
-            "too_long": "الاسم طويل جدًا. اختصره بمقدار {remove} حرف.",
-            "markup": "لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الحروف والأرقام فقط.",
-            "digit": "لا يُسمح بهذا الرمز العددي في الاسم: «{char}». استخدم الحروف والأرقام العادية.",
-            "punctuation": "يمكن وضع الشرطة أو الفاصلة العليا بين حرفين فقط، ولا يُسمح بعلامات ترقيم أخرى: «{char}».",
-            "symbol": "لا يُسمح بالرموز في الاسم: «{char}». استخدم الحروف والأرقام فقط.",
-            "emoji": "لا يُسمح بالرموز التعبيرية في الاسم. احذفها.",
-            "space": "افصل بين الكلمات بمسافة عادية فقط، دون علامات جدولة أو أسطر جديدة.",
-            "double_space": "استخدم مسافة واحدة فقط بين الكلمات.",
-            "invisible": "يحتوي الاسم على أحرف غير مرئية. احذفها أو اكتب الاسم من جديد.",
-            "unsupported": "يحتوي الاسم على حرف غير مدعوم. اكتب الاسم من جديد.",
-            "mark_without_letter": "يجب أن تأتي علامة النبر أو التشكيل بعد حرف.",
-            "too_many_marks": "علامات كثيرة جدًا على حرف واحد: أبقِ {max} علامات مختلفة على الأكثر.",
-            "compat_char": "استخدم الحروف والأرقام العادية بدلًا من المزخرفة: «{char}».",
-            "mixed_script": "الكلمة «{word}» تمزج بين أبجديات مختلفة. اكتب كل كلمة بأبجدية واحدة.",
-            "no_letter": "يجب أن يحتوي الاسم على حرف واحد على الأقل.",
-            "mixed_digits": "في الاسم أرقام من أنظمة كتابة مختلفة: «{char}». اكتب كل الأرقام بالشكل نفسه.",
-            "username_space": "لا يمكن أن يحتوي اسم المستخدم على مسافات.",
-            "fallback_member": "عضو",
-            "fallback_contact": "جهة اتصال",
-        ],
-        "zh": [
-            "empty": "请输入名字。",
-            "too_long": "名字太长。请删去 {remove} 个字符。",
-            "markup": "名字中不允许使用 HTML 和代码。请只使用文字和数字。",
-            "digit": "名字中不允许使用这种数字符号：“{char}”。请使用普通的文字和数字。",
-            "punctuation": "连字符和撇号只能放在两个文字之间，不能使用其他标点符号：“{char}”。",
-            "symbol": "名字中不允许使用符号：“{char}”。请只使用文字和数字。",
-            "emoji": "名字中不允许使用表情符号。请删除它们。",
-            "space": "词与词之间只能使用普通空格，不能使用制表符或换行。",
-            "double_space": "词与词之间只能有一个空格。",
-            "invisible": "名字中含有不可见字符。请删除它们或重新输入名字。",
-            "unsupported": "名字中含有不支持的字符。请重新输入名字。",
-            "mark_without_letter": "重音或元音符号必须紧跟在字母之后。",
-            "too_many_marks": "一个字母上的符号太多：最多保留 {max} 个不同的符号。",
-            "compat_char": "请使用普通的字母和数字代替花式字符：“{char}”。",
-            "mixed_script": "“{word}”一词混用了不同的文字。请每个词只用一种文字输入。",
-            "no_letter": "名字中至少要有一个字母或文字。",
-            "mixed_digits": "名字中混用了不同文字的数字：“{char}”。所有数字请使用同一种写法。",
-            "username_space": "用户名不能包含空格。",
-            "fallback_member": "成员",
-            "fallback_contact": "联系人",
-        ],
-    ]
 }

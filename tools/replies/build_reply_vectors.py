@@ -881,7 +881,8 @@ def glues():
     yield glue("language",
                "A writer in a language other than those of wireLanguages quotes a file or an album by the English "
                "label (labelsOnTheWire) and shows the label of its own language on its screen.",
-               desktop=["aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel"])
+               desktop=["aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel"],
+               ios=["testAWriterInAnotherLanguageQuotesByTheEnglishLabel"])
 
 
 def wrong_cases(all_cases):

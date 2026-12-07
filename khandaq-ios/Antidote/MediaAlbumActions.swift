@@ -24,9 +24,22 @@ enum MediaAlbumActions {
         facts.link = (album.captionText.map { ChatMessageCopy.text($0) } ?? .nothing).link(pressed: pressedLink)
     }
 
-    /// What the quote of a reply to the album says (section 5.1): its caption, else "Album: 5 photos".
+    /// What the quote of a reply to the album says (section 5.1): its caption, else "Album: 5 photos". KHANDAQ (task 25,
+    /// docs/APP-LANGUAGES.md decision 5): the quote travels in the reply's header, so a device in a language other than
+    /// those every client reads (AppStrings.wireLanguages) writes it in English.
     static func quote(of album: MediaAlbumLog.Album) -> String {
-        return album.captionText ?? MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
+        return quote(of: album, language: AppLanguage.current)
+    }
+
+    /// The quote of `album` written by a device in `language`.
+    static func quote(of album: MediaAlbumLog.Album, language: String) -> String {
+        return album.captionText ?? quote(count: album.grid.shape.count, videos: album.grid.shape.videos, language: language)
+    }
+
+    /// The quote of an album of `count` items, `videos` of them videos, with no caption, written by a device in
+    /// `language`: "Album: 5 photos" in the words every client reads ("labelsOnTheWire" of tools/replies).
+    static func quote(count: Int, videos: Int, language: String) -> String {
+        return MediaAlbum.title(count: count, videos: videos, language: AppStrings.wireLanguage(language))
     }
 
     /// Download all: every item of someone else that waits for Accept, or whose download stopped, starts.

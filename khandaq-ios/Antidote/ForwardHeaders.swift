@@ -276,8 +276,11 @@ enum ForwardHeaders {
 
     /// The header line of a forward in the words of this device: the mark and "Forwarded from" and the name (`label`, the
     /// label of the author's key, for .label), and the group after a dot; the mark and "Forwarded" for nobody, before the
-    /// dot of a group too ("Forwarded · Lessons"), which every client reads as nobody with the group.
-    static func headerLine(_ header: Header, label: String) -> String {
+    /// dot of a group too ("Forwarded · Lessons"), which every client reads as nobody with the group. KHANDAQ (task 25,
+    /// docs/APP-LANGUAGES.md decision 5): the line travels, so a device in a language other than those every client
+    /// reads (AppStrings.wireLanguages) writes it in English; its own screen shows it in its own words (`shown`).
+    static func headerLine(_ header: Header, label: String, language: String = AppLanguage.current) -> String {
+        let words = AppStrings.wireLanguage(language)
         let name: String
         let group: String?
         switch header {
@@ -289,8 +292,8 @@ enum ForwardHeaders {
                 group = inGroup
         }
         let said = name.isEmpty
-            ? String(localized: "chat_forwarded_noname")
-            : String(localized: "chat_forwarded_from_format", oneLine(name) as NSString)
+            ? AppStrings.string("chat_forwarded_noname", language: words)
+            : String(format: AppStrings.string("chat_forwarded_from_format", language: words), oneLine(name))
         return mark + said + (group.map { dot + oneLine($0) } ?? "")
     }
 

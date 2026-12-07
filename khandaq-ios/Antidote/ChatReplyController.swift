@@ -494,7 +494,7 @@ struct ReplyAuthorNames {
 
     /// The label of `key` here: "Member #A1B2C3" or "Contact #A1B2C3".
     func label(ofKey key: String) -> String {
-        return KhandaqNames.fallbackLabel(publicKey: key, role: role, language: NameDisplay.language)
+        return KhandaqNames.shownFallbackLabel(publicKey: key, role: role, language: NameDisplay.language)
     }
 }
 

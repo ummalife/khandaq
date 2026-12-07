@@ -14,7 +14,6 @@
     <string name="air_call_speaker">Speaker</string>
     <string name="air_call_speaker_on">on</string>
     <string name="air_call_speaker_off">off</string>
-    <string name="air_call_switch_camera">Switch camera</string>
     <!-- KHANDAQ (calls stage, 26.11): the short word under the circle, its full name to TalkBack, and the two pictures of a video call with what a tap and a long press do to them. -->
     <string name="air_call_flip">Flip</string>
     <string name="air_call_flip_camera">Flip camera</string>

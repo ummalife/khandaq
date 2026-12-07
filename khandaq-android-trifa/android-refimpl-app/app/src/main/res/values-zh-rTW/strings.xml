@@ -11,15 +11,12 @@
     <string name="title_activity_calling">呼叫</string>
     <string name="title_activity_profile">個人文件</string>
     <string name="title_activity_crash">崩潰</string>
-    <string name="title_activity_groupinfo">羣組信息</string>
     <string name="title_activity_conferencepeerinfo">對方信息</string>
     <string name="title_activity_aboutpage">關於</string>
     <string name="title_activity_set_password">設置密碼</string>
-    <string name="title_activity_check_password">輸入密碼</string>
     <string name="title_activity_share">用TRIfA打開</string>
     <string name="title_activity_maintenance">管理</string>
     <string name="pref_header_general">通用</string>
-    <string name="add_friend_activity_name">添加好友</string>
     <string name="group_message_list_activity_name">羣</string>
     <string name="conference_audio_activity_name">音頻會議</string>
     <string name="set_password_message_password_dont_match">密碼不匹配</string>
@@ -37,17 +34,10 @@
     <string name="group_video_join_message">向群組中的所有人傳送您的視訊和音訊？</string>
     <string name="group_video_join_confirm">是，開始視訊</string>
     <string name="group_video_join_decline">否</string>
-    <string name="group_send_voice_confirm_title">傳送語音訊息？</string>
-    <string name="group_send_voice_confirm_message">將此語音訊息傳送到群組？</string>
     <string name="group_peer_unknown">未知</string>
-    <string name="group_incoming_message_error">無法處理收到的群組訊息。</string>
     <string name="group_file_send_failed">群組檔案傳送失敗。</string>
     <string name="group_image_shrink_failed">無法準備要傳送的圖片。</string>
-    <string name="group_incoming_file_error">無法處理收到的群組檔案。</string>
-    <string name="chat_file_too_large">檔案太大。</string>
-    <string name="chat_incoming_file_too_large">收到的檔案太大。</string>
     <string name="chat_opening_file_failed">無法開啟檔案。</string>
-    <string name="group_file_too_large">檔案對此群組來說太大。</string>
     <string name="group_file_prepare_failed">無法準備要傳送的檔案。</string>
     <string name="add_group_failed_empty_name">請輸入群組名稱。</string>
     <string name="maintenance_exporting">正在匯出…</string>
@@ -73,7 +63,6 @@
 %1$s</string>
     <string name="maintenance_export_confirm">Export</string>
     <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>

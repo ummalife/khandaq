@@ -7,7 +7,6 @@
     <string name="air_new_contact">New contact</string>
     <string name="air_you">You</string>
     <string name="air_you_hint">Opens your profile</string>
-    <string name="air_you_share">Share ID</string>
     <string name="air_you_copy">Copy ID</string>
     <string name="air_you_copied">ID copied</string>
     <string name="air_you_qr">QR code of your ID</string>
@@ -87,9 +86,6 @@
     <string name="air_hint_request_sent">request sent</string>
     <string name="air_hint_saved">only on this device</string>
     <string name="air_hint_no_messages">no messages yet</string>
-    <string name="air_menu_select">Select</string>
-    <string name="air_menu_remove_contact">Remove contact</string>
-    <string name="air_selected_format">Selected: %1$d</string>
     <string name="air_empty_nothing_title">Nobody here yet</string>
     <string name="air_empty_nothing_body">Paste a person’s ID into the line at the top or open “New contact”.</string>
     <string name="air_empty_no_match_title">Nothing found</string>
@@ -178,7 +174,6 @@
     <string name="air_dossier_notifications_title">Notifications</string>
     <string name="air_dossier_push_on_format">Notifications get through. When %1$s is offline, the phone gets a signal with no text and fetches the messages itself.</string>
     <string name="air_dossier_push_off">No notifications: the other person\'s app has not turned them on. Messages arrive when they open Khandaq.</string>
-    <string name="air_dossier_mute">Mute</string>
     <string name="air_dossier_verify_title">Key check</string>
     <string name="air_dossier_not_verified">The key is not verified.</string>
     <string name="air_dossier_verified_format">Key verified on %1$s.</string>
@@ -416,7 +411,6 @@
     <string name="air_group_hint_offline">No connection to the group: messages wait on this device and go once it connects</string>
     <string name="air_group_hint_alone">Only you are in the group so far: invite people from the group dossier</string>
     <string name="air_group_hint_none">Nobody is online: members get it when they come online</string>
-    <string name="air_group_dossier_hint">Opens the group dossier</string>
     <string name="air_group_read_only_observer">Read only. You are an observer: a moderator can give you the right to write.</string>
     <string name="air_group_read_only_moderators">Read only. Here only the moderators and the founder write.</string>
     <string name="air_group_read_only_founder">Read only. Here only the founder writes.</string>
@@ -427,7 +421,6 @@
     <string name="air_group_member_status_format">%1$s, %2$s</string>
     <string name="air_group_member_offline">offline</string>
     <string name="air_group_your_role">Your role</string>
-    <string name="air_group_write_privately">Write privately</string>
     <string name="air_group_member_mute">Mute in this group</string>
     <string name="air_group_member_unmute">Unmute in this group</string>
     <string name="air_group_member_muted_format">%1$s muted in this group</string>
@@ -544,7 +537,6 @@
     <string name="air_group_author_unconfirmed">Author not confirmed</string>
     <string name="air_group_author_unknown">A member</string>
     <string name="air_group_mentions_you">Mentions you</string>
-    <string name="air_group_private_to_you">Private message to you</string>
     <string name="air_group_private_to_format">Private message to %1$s</string>
     <!-- The group dossier (redesign, stage 3b), the iOS keys and words -->
     <string name="air_group_dossier_title">Group</string>

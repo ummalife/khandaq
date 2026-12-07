@@ -66,8 +66,9 @@ public class StoredValuesTest
     public void every_value_array_is_english_only_and_untranslatable()
     {
         final TreeSet<String> names = valueArrays();
-        // The 11 of the checker (tools/app-languages/check_app_languages.py android_value_arrays).
-        assertEquals(11, names.size());
+        // The 7 of the checker (tools/app-languages/check_app_languages.py android_value_arrays); 4 more went with
+        // the strings no code reads.
+        assertEquals(7, names.size());
         final Map<String, Element> english = arrays("values");
         for (final String name : names)
         {

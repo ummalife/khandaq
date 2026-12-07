@@ -101,12 +101,6 @@
             android:summary="@string/air_pref_video_chip_summary"
             android:title="@string/air_pref_video_chip_title" />
 
-        <!--<SwitchPreference-->
-        <!--android:defaultValue="true"-->
-        <!--android:key="software_echo_cancel"-->
-        <!--android:summary="@string/pref_description_software_echo_cancel"-->
-        <!--android:title="@string/pref_title_software_echo_cancel"/>-->
-
         <SwitchPreference
             android:defaultValue="false"
             android:key="orbot_enabled"

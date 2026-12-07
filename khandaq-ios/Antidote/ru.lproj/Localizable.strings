@@ -12,22 +12,8 @@
 */
 
 /* Login screen text */
-"login_or_label" = "или";
-/* Login screen text */
-"create_account" = "Создать аккаунт";
-/* Login screen text */
 "import_profile" = "Импорт профиля";
-"import_step_1" = "Отправьте файл .tox на ваше устройство (используя почту, Dropbox, или другой вариант)";
-"import_step_2" = "Нажмите «Открыть»";
-"import_step_3" = "Выберите Khandaq в списке доступных приложений";
-"import_step_4" = "Проверьте имя нового профиля и нажмите ОК";
 /* Onboarding walkthrough (Figma) */
-"onboarding_no_number_title" = "Без номера телефона";
-"onboarding_no_number_subtitle" = "Регистрируйтесь в мессенджере без необходимости привязки к номеру телефона";
-"onboarding_encryption_title" = "Надежное шифрование";
-"onboarding_encryption_subtitle" = "Все сообщения шифруются протоколом Tox и недоступны никому кроме вас и собеседника";
-"onboarding_decentralized_title" = "Только Вы и собеседник";
-"onboarding_decentralized_subtitle" = "Ваши сообщения не хранятся на серверах. Наслаждайтесь полной децентрализацией";
 "onboarding_next" = "Далее";
 "onboarding_create_account" = "Создать аккаунт";
 "contacts_copy_myid" = "Копировать ID";
@@ -36,32 +22,9 @@
 /* Password field */
 "password" = "Пароль";
 /* Login button */
-"log_in" = "Войти";
-/* Login screen text */
-"create_profile" = "Создать профиль";
-"create_account_screen_title" = "Создание профиля";
-/* Login screen text */
-"import_to_khandaq" = "Импорт профиля";
-/* Login screen text */
-"create_account_username_title" = "Имя";
-/* Login screen text */
-"create_account_username_placeholder" = "Введите ваше имя";
-/* Login screen text */
-"create_account_profile_title" = "Название профиля";
-/* Login screen text */
-"create_account_profile_placeholder" = "Укажите название профиля";
-/* Login screen text */
-"create_account_profile_hint" = "Например: Home, Phone";
-/* Login screen text */
-"set_password_title" = "Установить пароль";
-/* Login screen text */
-"set_password_hint" = "Пароль нужен для защиты данных. Минимум 8 символов, буквы и цифры. Храните его в безопасности: восстановить его нельзя.";
-/* Login button */
 "create_account_next_button" = "Далее";
 /* Login button */
 "create_account_go_button" = "Создать";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Введите PIN-код";
@@ -75,44 +38,18 @@
 "pin_incorrect" = "Неправильный PIN";
 /* PIN pad delete key */
 "pin_delete" = "Удалить";
-/* PIN screen error details */
-"pin_failed_attempts" = "Неудачных попыток: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Слишком много неудачных попыток. Вы вышли.";
-/* PIN screen text shown while entering is blocked after too many failed attempts */
-"pin_locked_out" = "Ввод PIN-кода заблокирован";
-/* PIN screen details, %@ is the remaining time */
-"pin_locked_out_remaining" = "Повторите через %@";
 /* PIN screen screen */
 "pin_enabled" = "PIN-код включен";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "Touch ID включен";
-"pin_face_id_enabled" = "Face ID включен";
 "pin_biometrics_unavailable" = "Биометрическая разблокировка недоступна на этом устройстве.";
 "pin_biometrics_failed" = "Не удалось подтвердить биометрию. Попробуйте снова или введите PIN.";
 /* PIN screen screen */
-"pin_description" = "Предотвратить неавторизованный доступ к Khandaq с помощью PIN-кода.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Используйте ваш отпечаток пальца как альтернативу вводу PIN.";
-/* PIN screen screen */
-"pin_lock_timeout" = "Тайм-аут блокировки";
-/* PIN screen screen */
-"pin_lock_immediately" = "Сразу";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 секунд";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 минута";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 минуты";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 минут";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Соединение...";
-"conn_state_offline" = "Нет соединения";
-"conn_state_connected" = "В сети";
-"conn_state_weak" = "Слабое соединение";
-"conn_state_stable" = "Связь стабильна";
 "conn_quality_strong" = "сильное";
 "conn_quality_medium" = "среднее";
 "conn_quality_weak" = "слабое";
@@ -122,21 +59,15 @@
 "contacts_title" = "Контакты";
 /* Tab name and screen name */
 "chats_title" = "Чаты";
-"chat_filter_groups" = "Группы";
 "chat_filter_favorites" = "Избранные";
 "chat_filter_add_favorite" = "Добавить в избранные";
 "chat_filter_remove_favorite" = "Убрать из избранных";
-"theme_toggle_accessibility" = "Переключить тёмную тему";
 "voice_recording_cancel" = "Отмена";
 "voice_recording_send" = "Отправить голосовое сообщение";
 "voice_recording_pause" = "Приостановить запись";
 "voice_recording_resume" = "Продолжить запись";
-"voice_recording_slide_to_cancel" = "‹ сдвиньте для отмены";
 "voice_recording_slide_hint" = "‹ отмена   ⌃ закрепить";
 "voice_recording_release_to_cancel" = "Отпустите для отмены";
-"global_search_placeholder" = "Поиск";
-"global_search_section_chats" = "Контакты и группы:";
-"global_search_section_messages" = "Сообщения:";
 "global_search_no_results" = "Ничего не найдено";
 /* Tab name and screen name */
 "settings_title" = "Настройки";
@@ -184,7 +115,6 @@
 "add_contact_use_qr_gallery" = "QR-код из галереи";
 "add_contact_paste" = "Вставить из буфера обмена";
 "add_contact_paste_short" = "Вставить";
-"add_contact_help_text" = "Вставьте ID друга в поле выше или нажмите кнопку QR-кода для сканирования камерой.";
 /* Add contat placeholder text */
 "add_contact_default_message_title" = "Сообщение";
 /* Add contat default text sended to contact */
@@ -211,34 +141,18 @@
 "qr_my_id_subtitle" = "Друзья могут написать вам, отсканировав ваш QR-код";
 /* User public key text */
 "public_key" = "Публичный ключ";
-/* Share Tox ID text */
-"show_qr" = "QR-код";
 /* Profile menu item / screen name */
 "profile_details" = "Детали";
-/* Profile button */
-"logout_button" = "Выйти";
 
 /* QR code screen button */
 "qr_close_button" = "Закрыть";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Здесь будут ваши диалоги. Напишите первым или ответьте на сообщение, чтобы начать общение.";
 /* Chats screen message text */
 "chat_outgoing_file" = "Исходящий файл:";
 /* Chats screen message text */
 "chat_incoming_file" = "Входящий файл:";
-/* Chats screen message text */
-"chat_call_finished" = "Звонок завершен";
-/* Chats screen message text */
-"chat_unanwered_call" = "Нет ответа";
 /* Chat button */
 "chat_send_button" = "Отпр.";
-/* Chat notification toast */
-"chat_new_messages" = "Новые сообщения";
-/* Chat call information */
-"chat_call_message" = "Звонок, ";
-/* Chat call information */
-"chat_missed_call_message" = "Пропущенный вызов";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "Ещё";
 
@@ -268,8 +182,6 @@
 "settings_about" = "О приложении";
 /* Settings menu / screen name */
 "settings_faq" = "Вопросы и ответы";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Расширенные настройки";
 /* About screen menu */
 "settings_khandaq_version" = "Версия";
 /* About screen menu */
@@ -283,18 +195,11 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Загрузка вложений";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "Автоматически загружать входящие изображения.";
 "settings_longer_bg_mode" = "Расширенный фоновый режим";
 "settings_longer_bg_mode_description" = "Сообщения успевают уйти после сворачивания приложения, но сервер уведомлений узнаёт, к какой сети подключено это устройство.";
-"settings_profile_backup_description" = "Экспорт или импорт профиля Tox (.tox). Переносятся только ID и контакты; история чатов не переносится.";
 "settings_import_profile_invalid_file" = "Выбранный файл не является профилем Tox (.tox).";
 /* Settings screen menu */
-"settings_dark_theme" = "Тёмная тема";
-"settings_notifications_message_preview" = "Превью уведомлений";
 "settings_group_system_messages" = "Системные сообщения групп";
-"settings_group_system_messages_description" = "Показывать join/leave и другие системные строки в групповых чатах.";
-/* Settings screen menu */
-"settings_notifications_description" = "Вы будете получать уведомления в течении 10 минут после сворачивания Khandaq.";
 /* Settings screen menu */
 "settings_udp_enabled" = "Использовать UDP";
 "settings_call_audio_vpio" = "Подавление эха и шума";
@@ -316,28 +221,16 @@
 "settings_udp_restart_disable_message" = "Приложение перезапустится для применения сетевых настроек. Не сворачивайте Khandaq до завершения перезапуска.";
 "settings_udp_restart_confirm" = "Перезапустить";
 "settings_udp_restart_failed_message" = "Не удалось перезапустить сеть. Нажмите OK, чтобы попробовать снова.";
-/* Settings screen menu */
-"settings_restore_default" = "Сбросить настройки";
 /* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
 "air_settings_network_restored" = "Настройки сети сброшены";
 /* Settings screen autodownload images option */
 "settings_never" = "Никогда";
-/* Settings screen autodownload images option */
-"settings_wifi" = "Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "Через Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_always" = "Всегда";
 /* Profile settings menu */
 "change_password" = "Изменить пароль";
-/* Profile settings menu */
-"delete_password" = "Удалить пароль";
-/* Profile settings menu */
-"old_password" = "Старый пароль";
-/* Change password text */
-"new_password" = "Новый пароль";
-/* Change password text */
-"repeat_password" = "Подтвердите пароль";
 /* Change password button */
 "change_password_done" = "Готово";
 /* Change password error */
@@ -364,35 +257,9 @@
 "file_send_to_contact" = "Отправить контакту";
 "file_send_to_group" = "Отправить в группу";
 "group_select_no_groups" = "Групп пока нет";
-"share_extension_preparing" = "Подготовка...";
-"share_extension_open_app" = "Открываем Khandaq...";
-"share_extension_failed" = "Не удалось поделиться через Khandaq";
 
 /* Profile menu item */
 "export_profile" = "Экспорт профиля";
-/* Profile menu item */
-"delete_profile" = "Удалить профиль";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Удалить этот профиль?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Вы уверены?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "Это действие необратимо";
-
-/* Call screen text */
-"call_incoming" = "Входящий вызов";
-/* Call screen text */
-"call_ended" = "Конец вызова";
-/* Call screen text */
-"call_reaching" = "Вызов...";
-
-/* File message text */
-"chat_file_cancelled" = "Отменено";
-"chat_file_download_failed" = "Загрузка не удалась";
-/* File message text */
-"chat_waiting" = "Ожидание...";
-/* File message text */
-"chat_paused" = "Пауза";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Удалить чат и историю сообщений?";
@@ -429,11 +296,6 @@
 /* OK button */
 "alert_ok" = "OK";
 
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Имя и профиль должны быть заданы.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Такой профиль уже существует";
-
 /* General error title */
 "error_title" = "Ошибка";
 /* General error button */
@@ -449,12 +311,10 @@
 "video_send_preparing" = "Подготовка видео...";
 "media_pick_loading" = "Файлы загружаются из медиатеки...";
 "video_send_preparation_failed" = "Не удалось подготовить видео к отправке.";
-"video_send_too_large" = "Видео слишком большое (макс. 500 МБ).";
 "video_send_busy" = "Другое видео ещё обрабатывается. Подождите.";
 "video_send_too_long" = "Видео слишком длинное (макс. 10 минут).";
 "video_send_cancel" = "Отмена";
 "file_transfer_stalled" = "Передача файла зависла. Отмените и попробуйте снова.";
-"media_send_button" = "Отправить";
 "media_send_caption_hint" = "Добавить подпись...";
 "media_send_counter_format" = "%1$d / %2$d";
 "media_send_chosen_format" = "Выбрано: %1$d из %2$d";
@@ -554,8 +414,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "Не удалось открыть, тема имеет неверный формат";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "непрочитанные чаты";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "аватар";
 /* Avatar button hint in settings */
@@ -576,36 +434,23 @@
 "accessibility_show_copy_hint" = "Показать меню \"копировать\".";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Редактирует значение.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Сообщение";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "Ваше сообщение";
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "печатает...";
 "chat_draft_prefix" = "Черновик: %@";
 /* Text shown in chat when there are undelivered faux offline messages */
 
-"group_add_button" = "Добавить группу";
 "group_create_public" = "Создать публичную группу";
 "group_create_private" = "Создать приватную группу";
 "group_create_private_hint" = "Задайте пароль: без него войти смогут только приглашённые.";
 "group_create_private_failed" = "Не удалось создать приватную группу.";
-"group_join_by_id" = "Войти по ID чата";
 "group_name_placeholder" = "Название группы";
-"group_chat_id_placeholder" = "64-символьный ID чата";
-"group_join_hint" = "Вставьте ID группы с другого устройства.";
-"group_join_clipboard_prompt" = "В буфере обмена найден ID группы. Вступить в группу?";
-"group_join_action" = "Войти";
-"group_join_invalid_id" = "ID чата должен содержать 64 hex-символа.";
 "group_create_failed" = "Не удалось создать группу.";
 "group_create_in_progress" = "Создание группы...";
 "launch_loading" = "Загрузка...";
 "group_join_failed" = "Не удалось войти в группу.";
 "group_join_fail_peer_limit" = "Группа заполнена. Достигнут лимит участников.";
 "group_join_fail_invalid_password" = "Неверный пароль группы.";
-"group_join_password_hint" = "Введите пароль группы, если требуется.";
 "group_join_invalid_qr" = "QR-код не содержит корректный ID группы.";
-"group_scan_qr" = "Сканировать QR группы";
 "group_chat_default_title" = "Группа";
 "group_chat_list_subtitle" = "Групповой чат";
 "group_chat_list_private" = "Приватная";
@@ -616,23 +461,13 @@
 "group_member_count_format" = "%d участников";
 "group_member_online_count_format" = "%d участников, %d в сети";
 "group_send_observer_role" = "Вы наблюдатель в этой группе и не можете отправлять сообщения. Попросите модератора сменить вашу роль на «Участник».";
-"group_my_peer_name_header" = "Ваше имя в группе";
-"group_my_peer_name_placeholder" = "Введите отображаемое имя";
 "group_my_peer_name_set_failed" = "Не удалось обновить имя в группе.";
 "group_system_peer_renamed" = "%@ сменил(а) имя";
 "group_system_privacy_changed" = "Приватность изменена: %@";
 "group_system_privacy_public" = "Публичная";
 "group_system_privacy_private" = "Приватная";
 "group_info_button" = "Инфо";
-"group_info_title" = "О группе";
-"group_chat_id_header" = "ID чата";
-"group_chat_id_footer" = "Поделитесь этим ID, чтобы другие могли войти в группу.";
-"group_chat_id_loading" = "Загрузка...";
-"group_members_header" = "Участники";
-"group_members_empty" = "Пока нет участников";
 "group_member_status_offline" = "Не в сети";
-"group_member_action_private_msg" = "Личное сообщение в группе";
-"group_member_action_open_chat" = "Открыть личку";
 "group_member_action_add_friend_sent" = "Запрос в друзья отправлен.";
 "group_member_action_copy_id" = "Копировать ID";
 "group_member_action_copy_done" = "ID скопирован";
@@ -640,14 +475,12 @@
 "chat_search_counter_format" = "%1$d из %2$d";
 "chat_search_older" = "Более ранний результат";
 "chat_search_newer" = "Более поздний результат";
-"group_messages_quote_action" = "Цитировать";
 "chat_reply_action" = "Ответить";
 "chat_forward_action" = "Переслать";
 "chat_pin_action" = "Закрепить";
 "chat_report_action" = "Пожаловаться";
 "chat_pinned_banner_title" = "Закреплённое сообщение";
 "chat_pinned_banner_title_format" = "Закреплённое сообщение %1$d из %2$d";
-"chat_copy_action" = "Скопировать";
 "chat_select_action" = "Выделить";
 "chat_copy_text_action" = "Копировать текст";
 "chat_copy_photo_action" = "Копировать фото";
@@ -665,7 +498,6 @@
 "chat_forwarded_from_format" = "Переслано от %@";
 "chat_forwarded_noname" = "Переслано";
 "saved_messages_title" = "Избранное";
-"chat_reply_cancel" = "Отменить ответ";
 "chat_reply_header" = "В ответ %@";
 "chat_reply_self_name" = "Вы";
 "chat_reply_header_self" = "В ответ себе";
@@ -678,7 +510,6 @@
 "group_messages_select_action" = "Выбрать сообщения";
 "group_messages_copy_action" = "Копировать";
 "network_connections_title" = "Сетевые подключения";
-"network_connections_summary" = "DHT, реле, журнал переподключений";
 "network_connections_loading" = "Загрузка сетевого статуса...";
 "network_connections_beta_notice" = "Журнал событий и метрики качества соединения. Полный дамп UDP/TCP на iOS пока недоступен.";
 "group_peer_fallback_format" = "Участник %d";
@@ -693,14 +524,8 @@
 "group_invite_accept_failed" = "Не удалось войти в группу.";
 "group_invite_accept_bad_invite" = "Приглашение недействительно или устарело.";
 "group_invite_unknown_friend" = "Контакт";
-"group_invite_friend_action" = "Пригласить друга";
-"group_invite_friend_success" = "Приглашение отправлено.";
 "group_invite_friend_failed" = "Не удалось пригласить друга.";
 "group_invite_friend_not_found" = "Друг не найден.";
-"group_invite_friends_empty" = "Нет подключённых друзей для приглашения.";
-"group_invite_picker_title" = "Кого пригласить";
-"group_invite_confirm_format" = "Пригласить (%d)";
-"group_invite_multi_success_format" = "Приглашения отправлены: %d";
 "group_file_attach" = "Файл";
 "group_share_location" = "Поделиться геопозицией";
 "group_live_audio_toggle" = "Живое аудио";
@@ -716,16 +541,6 @@
 "group_video_join_message" = "Отправить своё видео и аудио всем в группе?";
 "group_video_join_confirm" = "Да, начать видео";
 "group_video_join_decline" = "Нет";
-"group_send_voice_confirm_title" = "Отправить голосовое?";
-"group_send_voice_confirm_message" = "Отправить это голосовое сообщение в группу?";
-"group_incoming_message_error" = "Не удалось обработать входящее групповое сообщение.";
-"group_image_shrink_failed" = "Не удалось подготовить изображение к отправке.";
-"group_incoming_file_error" = "Не удалось обработать входящий групповой файл.";
-"chat_file_too_large" = "Файл слишком большой.";
-"chat_incoming_file_too_large" = "Входящий файл слишком большой.";
-"chat_opening_file_failed" = "Не удалось открыть файл.";
-"group_file_prepare_failed" = "Не удалось подготовить файл к отправке.";
-"group_peer_unknown" = "Неизвестно";
 "group_live_video_stream_unknown_peer" = "Неизвестно";
 "group_live_media_not_connected" = "Группа не подключена. Дождитесь подключения и попробуйте снова.";
 "group_live_media_start_failed" = "Не удалось запустить live-медиа в этой группе.";
@@ -741,32 +556,20 @@
 "media_label_audio" = "Аудио";
 "group_file_too_large" = "Файл слишком большой (макс. 200 МБ).";
 "group_file_send_failed" = "Не удалось отправить файл.";
-"group_notifications_header" = "Уведомления";
-"group_notifications_mute" = "Без звука для группы";
 "group_peer_notifications_mute" = "Без звука от участника";
 "group_peer_notifications_unmute" = "Включить уведомления от участника";
 "group_peer_notifications_muted" = "Без звука";
 "group_peer_kick" = "Исключить из группы";
-"group_peer_kick_confirm_format" = "Исключить %@ из группы?";
 "group_peer_kick_failed" = "Не удалось исключить участника.";
 "group_peer_kick_not_found" = "Участник не найден в группе.";
 "group_leave_action" = "Выйти из группы";
-"group_leave_confirm_message" = "Вы покинете группу, и чат будет удалён из списка.";
-"group_leave_part_message_placeholder" = "Прощальное сообщение (необязательно)";
-"group_leave_footer" = "Позже можно снова войти по ID чата.";
 "group_leave_failed" = "Не удалось выйти из группы.";
 "group_clear_history_action" = "Очистить историю";
-"group_clear_history_confirm_message" = "Все сообщения группы будут удалены на этом устройстве. Вы останетесь в группе.";
 "group_delete_chat_title" = "Удалить групповой чат";
 "group_delete_chat_message" = "Очистить локальные сообщения или полностью выйти из группы?";
-"group_danger_header" = "Действия с чатом";
-"group_danger_footer" = "Очистка истории удаляет сообщения локально. Выход убирает чат из списка; можно вернуться по ID чата.";
 "group_danger_footer_with_system_format" = "Очистка истории удаляет сообщения локально. Можно отдельно удалить %ld системных сообщений.";
-"group_delete_system_msgs_action" = "Удалить системные сообщения";
 "group_delete_system_msgs_count_format" = "%ld сообщ.";
 "group_delete_system_msgs_title" = "Удалить системные сообщения";
-"group_delete_system_msgs_message" = "Удалить все системные сообщения (вход/выход) в этой группе навсегда?";
-"group_delete_system_msgs_confirm" = "Удалить";
 "group_info_member_online" = "онлайн";
 "group_member_last_seen_just_now" = "Был(а) только что";
 "group_member_last_seen_minutes_format" = "Был(а) %d мин назад";
@@ -788,12 +591,6 @@
 "group_role_set_failed" = "Не удалось изменить роль.";
 "group_role_set_invalid" = "Недопустимая роль для этого участника.";
 "group_role_set_self" = "Нельзя изменить свою роль.";
-"group_topic_header" = "Тема группы";
-"group_topic_placeholder" = "Введите тему";
-"group_topic_footer" = "Видна всем. Сохраняется после подтверждения.";
-"group_topic_footer_locked" = "Тема заблокирована. Обычные участники не могут её менять.";
-"group_topic_footer_locked_moderator" = "Тема заблокирована. Вы можете менять её как модератор.";
-"group_topic_footer_no_permission" = "Только основатель и модераторы могут менять тему.";
 "group_peer_private_unread_format" = "%d непр. ЛС";
 "group_private_message_unread_action_format" = "Личное сообщение (%d непр.)";
 "group_topic_set_failed" = "Не удалось обновить тему.";
@@ -801,31 +598,15 @@
 "group_name_too_long" = "Название слишком длинное.";
 "group_password_header" = "Пароль группы";
 "group_password_placeholder" = "Задать или изменить пароль";
-"group_password_footer" = "Только основатель. Пустое поле удаляет пароль.";
 "group_password_set_failed" = "Не удалось обновить пароль.";
 "group_password_too_long" = "Пароль слишком длинный.";
-"group_topic_lock_header" = "Блокировка темы";
-"group_topic_lock_label" = "Только основатель и модераторы могут менять тему";
-"group_topic_lock_footer" = "Если включено, обычные участники не смогут изменить тему группы.";
 "group_topic_lock_set_failed" = "Не удалось обновить блокировку темы.";
-"group_peer_limit_header" = "Лимит участников";
-"group_peer_limit_label" = "Максимум участников";
-"group_peer_limit_value_format" = "Лимит: %d";
-"group_peer_limit_placeholder" = "100";
-"group_peer_limit_footer" = "Только основатель. Максимальное число участников в группе.";
-"group_peer_limit_at_capacity_footer" = "Группа достигла лимита участников. Новые участники могут не войти.";
 "group_peer_limit_set_failed" = "Не удалось обновить лимит участников.";
-"group_privacy_header" = "Приватность";
-"group_privacy_private_label" = "Приватная группа";
-"group_privacy_footer" = "Для входа в приватную группу нужен пароль.";
 "group_privacy_set_failed" = "Не удалось обновить режим приватности.";
-"group_voice_header" = "Голосовые сообщения";
-"group_voice_footer" = "Кто может отправлять голосовые сообщения в группе.";
 "group_voice_all" = "Все участники";
 "group_voice_moderator" = "Модераторы и основатель";
 "group_voice_founder" = "Только основатель";
 "group_voice_set_failed" = "Не удалось изменить, кто может писать.";
-"group_show_invite_qr" = "Показать QR-приглашение";
 "group_peer_limit_invalid" = "Введите число больше нуля.";
 "group_private_message_action" = "Личное сообщение";
 "group_private_message_failed" = "Не удалось отправить личное сообщение.";
@@ -854,7 +635,6 @@
 
 /* KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the sender name when relayed
    history names an author whose signing key is stale. The row is kept; the identity is not. */
-"group_msg_relayed_unattributed" = "Пересланная история, автор не подтверждён";
 
 /* KHANDAQ redesign (B): the theme is a choice of three; a sheet names the current choice. */
 "settings_theme" = "Тема";
@@ -1055,7 +835,6 @@
 "air_dossier_link_none" = "Связи сейчас нет. Сообщения подождут в пути и уйдут сами.";
 "air_dossier_link_relay" = "Через ретранслятор. Он передаёт зашифрованные сообщения и не видит, что в них.";
 "air_dossier_link_title" = "Связь";
-"air_dossier_mute" = "Без звука";
 "air_dossier_not_verified" = "Ключ не сверен.";
 "air_dossier_notifications_title" = "Уведомления";
 "air_dossier_push_off" = "Уведомлений не будет: приложение собеседника их не подключило. Сообщения дойдут, когда собеседник откроет Khandaq.";

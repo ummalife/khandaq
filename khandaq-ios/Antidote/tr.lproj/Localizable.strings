@@ -1,25 +1,9 @@
 
-
-/* Login button */
-"log_in" = "giriş yap";
 /* Password field */
 "password" = "Şifre";
 /* Login screen text */
-"create_profile" = "Hesap oluştur";
-/* Login screen text */
-"create_account" = "Hesap oluştur";
-/* Login screen text */
 "import_profile" = "Dosyayı dışarı çıkar";
 /* Login screen text */
-"login_or_label" = "ya da";
-"import_to_khandaq" = "Khandaq'a Aktar";
-"create_account_username_placeholder" = "Kullanıcı adı";
-"create_account_username_title" = "Kişiler seni nasıl görecek?";
-"create_account_profile_title" = "Bu profile ne ad verilsin?";
-"create_account_profile_placeholder" = "Profil adı";
-"create_account_profile_hint" = "örn. Ev, iPhone";
-"set_password_title" = "Parola Belirle";
-"set_password_hint" = "Verilerinizi korumak için şifre gereklidir. Güvenli tutun - kaybolursa geri getirilemez.";
 "create_account_next_button" = "Sonraki";
 "create_account_go_button" = "Git";
 "pin_enter_to_unlock" = "Kilidi açmak için PIN girin";
@@ -27,7 +11,6 @@
 "pin_confirm" = "PIN Onayla";
 "pin_do_not_match" = "PIN'ler uyuşmadı. Tekrar deneyin";
 "pin_incorrect" = "Geçersiz PIN";
-"pin_failed_attempts" = "Denemeler başarısız: %@";
 "pin_logout_message" = "Çok fazla başarısız deneme. Çıkış yapıldı.";
 "pin_enabled" = "PIN aktif et";
 "group_live_audio_toggle" = "Canlı ses";
@@ -45,16 +28,6 @@
 "group_video_join_message" = "Videonuzu ve sesinizi gruptaki herkese gönder?";
 "group_video_join_confirm" = "Evet, videoyu başlat";
 "group_video_join_decline" = "Hayır";
-"group_send_voice_confirm_title" = "Sesli mesaj gönder?";
-"group_send_voice_confirm_message" = "Bu sesli mesajı gruba gönder?";
-"group_incoming_message_error" = "Gelen grup mesajı işlenemedi.";
-"group_image_shrink_failed" = "Görüntü gönderime hazırlanamadı.";
-"group_incoming_file_error" = "Gelen grup dosyası işlenemedi.";
-"chat_file_too_large" = "Dosya çok büyük.";
-"chat_incoming_file_too_large" = "Gelen dosya çok büyük.";
-"chat_opening_file_failed" = "Dosya açılamadı.";
-"group_file_prepare_failed" = "Dosya gönderime hazırlanamadı.";
-"group_peer_unknown" = "Bilinmiyor";
 "group_live_video_stream_unknown_peer" = "Bilinmiyor";
 
 "microphone_access_denied_message" = "Mikrofon erişimi kapalı. Bu özelliği kullanmak için Ayarlar'dan mikrofona izin verin.";

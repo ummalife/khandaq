@@ -268,16 +268,14 @@ class TabletLayoutTests: XCTestCase {
         }
     }
 
-    /// No words of the app call the device an iPhone: the app runs on an iPad too. The one example of a profile's
-    /// name nothing shows any more is left out.
+    /// No words of the app call the device an iPhone: the app runs on an iPad too.
     func testNoWordsCallTheDeviceAnIphone() throws {
         for language in ["en", "ru", "ar", "zh"] {
             let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
                                                       forLocalization: language), language)
             let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
-            let iphone = table.filter { key, value in
-                key != "create_account_profile_hint"
-                    && ["iphone", "айфон", "ايفون", "آيفون"].contains { value.lowercased().contains($0) }
+            let iphone = table.filter { _, value in
+                ["iphone", "айфон", "ايفون", "آيفون"].contains { value.lowercased().contains($0) }
             }
             XCTAssertEqual(iphone.keys.sorted(), [], "\(language): words that say iPhone on an iPad")
         }

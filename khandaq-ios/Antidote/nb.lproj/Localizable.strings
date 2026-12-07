@@ -1,9 +1,4 @@
 
-
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 minutt";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 minutter";
 /* Tab name and screen name */
 "chats_title" = "Sludringer";
 /* No contacts placeholder text */
@@ -14,8 +9,6 @@
 "contact_request" = "Kontaktforespørsel";
 /* Status message */
 "status_busy" = "Opptatt";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Melding";
 /* Deleting contat request confirmation */
 "delete_contact_request_title" = "Slett denne kontaktforespørselen?";
 /* Call button label in contact screen */
@@ -29,15 +22,11 @@
 /* User public key text */
 "public_key" = "Offentlig nøkkel";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Ingen sludringer";
 /* Contact request button */
 "contact_request_decline" = "Avslå";
 
 /* Share Tox ID text */
 "show_qr_code" = "Vis QR-kode";
-/* Login screen text */
-"create_profile" = "Opprett profil";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Skriv inn din PIN for å låse opp";
@@ -59,27 +48,15 @@
 "chat_outgoing_file" = "Utgående fil:";
 /* Chats screen message text */
 "chat_incoming_file" = "Innkommende fil:";
-/* Chats screen message text */
-"chat_call_finished" = "Samtale avsluttet";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Er du sikker?";
 /* Deleting all messages in chat. */
 "delete_all_messages" = "Slett alle";
 
 /* General error title */
 "error_title" = "Feil";
 /* Login screen text */
-"login_or_label" = "eller";
-/* Login screen text */
-"create_account" = "Opprett konto";
-/* Login screen text */
 "import_profile" = "Importer profil";
 /* Password field */
 "password" = "Passord";
-/* Login screen text */
-"create_account_username_placeholder" = "Brukernavn";
-/* Chats screen message text */
-"chat_unanwered_call" = "Ubesvart samtale";
 
 /* Notification text */
 "notification_new_message" = "Ny melding";
@@ -88,54 +65,26 @@
 "settings_about" = "Om";
 /* Settings menu / screen name */
 "settings_faq" = "O-S-S";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Avanserte innstillinger";
 /* About screen menu */
 "settings_khandaq_version" = "Khandaq-versjon";
 /* About screen menu */
 "settings_toxcore_version" = "Toxcore-versjon";
-/* Login screen text */
-"create_account_username_title" = "Hvordan kontakter vil se deg.";
-/* Login screen text */
-"create_account_profile_title" = "Hvordan skal denne profilen ringes?";
-/* Login screen text */
-"set_password_hint" = "Passord krever for å beskytte dataen din. Ta vare på det siden det ikke kan gjenopprettes.";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "For mange mislykkede forsøk. Du har blitt utlogget.";
-/* PIN screen screen */
-"pin_description" = "Forhindre uautorisert tilgang til Khandaq med en PIN.";
 /* Contact last seen status */
 "contact_last_seen" = "Sist sett: %@";
 /* Add contat default text sended to contact */
 "add_contact_default_message_text" = "Hei. Kan du legge meg til på kontaktlisten din?";
 /* Add contat error */
 "add_contact_wrong_qr" = "Feil QR-kode. Den skal inneholde en Tox-ID.";
-/* Chat notification toast */
-"chat_new_messages" = "↓ Nye meldinger";
-/* Chat call information */
-"chat_call_message" = "Anrop, ";
-/* Chat call information */
-"chat_missed_call_message" = "Tapt anrop";
 /* Status message */
 "status_online" = "Pålogget";
 /* Status message */
 "status_away" = "Borte";
 /* About screen menu */
 "settings_acknowledgements" = "Bidragsytere";
-/* Profile settings menu */
-"old_password" = "Gammelt passord";
-/* Change password text */
-"new_password" = "Nytt passord";
 /* Error while converting avatar image */
 "change_avatar_error_convert_image" = "Kan ikke konvertere bilde";
-/* Settings screen menu */
-"settings_autodownload_images_description" = "Last ned innkommende bilder automatisk";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "Merknadsforhåndsvisning";
-/* Settings screen menu */
-"settings_notifications_description" = "Når programmer blir relegert til bakgrunnen vil du fremdeles få merknader i 10 minutter.";
 /* Settings screen menu */
 "settings_udp_enabled" = "Skru på UDP";
 /* Settings screen autodownload images option */
@@ -146,8 +95,6 @@
 "passwords_do_not_match" = "Passordene samsvarer ikke";
 /* Source of photo to take */
 "photo_from_photo_library" = "Bildebibliotek";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "Denne handlingen kan ikke angres";
 /* Error */
 "error_too_many_files" = "For mange aktive filoverføringer";
 /* Error */
@@ -155,12 +102,8 @@
 /* Error */
 "error_wrong_password_title" = "Feil passord";
 
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Skriv inn både brukernavn og profilnavn.";
 /* Error */
 "error_contact_not_connected" = "Kontakten er ikke pålogget";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Profil med angitt navn finnes allerede.";
 /* Error */
 "error_wrong_password_message" = "Passord inneholder ulovlige symboler.";
 /* Error */
@@ -182,13 +125,9 @@
 "accessibility_show_copy_hint" = "Viser kopieringsmenyen.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Redigerer verdi.";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "Din melding";
 /* Settings screen menu */
 "settings_autodownload_images" = "Auto-nedlastede bilder";
 
-/* Call screen text */
-"call_incoming" = "Innkommende anrop";
 /* Contact request confirmation */
 "contact_request_delete_title" = "Slett kontaktforespørsel?";
 /* PIN screen error */
@@ -198,17 +137,9 @@
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Slett denne sludringen og meldingshistorikken fra den?";
-/* Settings screen menu */
-"settings_restore_default" = "Gjenopprett forvalgsinnstillinger";
-/* Settings screen autodownload images option */
-"settings_wifi" = "Wi-Fi";
 
 /* Profile settings menu */
 "change_password" = "Endre passord";
-/* Profile settings menu */
-"delete_password" = "Slett passord";
-/* Change password text */
-"repeat_password" = "Gjenta passord";
 /* Change password button */
 "change_password_done" = "Ferdig";
 /* Change password error */
@@ -219,15 +150,7 @@
 
 /* Profile menu item */
 "export_profile" = "Eksporter profil";
-/* Profile menu item */
-"delete_profile" = "Slett profil";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Slett denne profilen?";
 
-/* File message text */
-"chat_file_cancelled" = "Avbrutt";
-/* File message text */
-"chat_waiting" = "Venter …";
 /* Deleting multiple messages in chat. */
 "delete_multiple_messages" = "Slett meldinger";
 /* Delete button */
@@ -236,16 +159,6 @@
 "error_import_not_exist_message" = "Filen finnes ikke.";
 /* Error */
 "error_general_no_memory_message" = "Ikke nok minne.";
-/* Login screen text */
-"create_account_profile_placeholder" = "Profilnavn";
-/* Login screen text */
-"set_password_title" = "Sett passord";
-/* Login button */
-"log_in" = "Logg inn";
-/* Login screen text */
-"import_to_khandaq" = "Importer til Khandaq";
-/* Login screen text */
-"create_account_profile_hint" = "f.eks. Hjemme, iPhone";
 /* Login button */
 "create_account_next_button" = "Neste";
 /* Login button */
@@ -254,16 +167,10 @@
 "pin_confirm" = "Bekreft PIN";
 /* PIN screen error */
 "pin_do_not_match" = "PIN stemte ikke overens. Prøv igjen.";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 minutter";
 /* No contacts placeholder text */
 "contact_no_contacts_add_contact" = "Legg til kontakt\neller\n";
 /* PIN screen text */
 "pin_set" = "Sett PIN";
-/* PIN screen screen */
-"pin_lock_timeout" = "Låsingstidsavbrudd";
-/* PIN screen screen */
-"pin_lock_immediately" = "Umiddelbart";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Kobler til …";
@@ -287,12 +194,8 @@
 "name" = "Navn";
 /* User status text */
 "status_title" = "Status";
-/* Share Tox ID text */
-"show_qr" = "Vis QR";
 /* Profile menu item / screen name */
 "profile_details" = "Profildetaljer";
-/* Profile button */
-"logout_button" = "Logg ut";
 
 /* QR code screen button */
 "qr_close_button" = "Lukk";
@@ -321,13 +224,7 @@
 /* General error button */
 "error_retry_button" = "Gjenta";
 /* PIN screen screen */
-"pin_lock_30_seconds" = "30 sekunder";
-/* PIN screen screen */
 "pin_enabled" = "Skru på PIN";
-/* PIN screen screen */
-"pin_touch_id_enabled" = "Aktiver Touch-ID";
-/* PIN screen error details */
-"pin_failed_attempts" = "Mislykket forsøk: %@";
 /* Error */
 "error_general_bad_format_message" = "Filen har feil format eller er skadet.";
 /* Avatar button hint in settings */
@@ -352,8 +249,6 @@
 /* Error */
 "error_contact_request_already_sent" = "Kontaktforespørsel allerede sendt.";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "uleste sludringer";
 /* PIN screen screen */
 "pin_touch_id_description" = "Bruk fingeravtrykket ditt som alternativ til å skive inn PIN.";
 /* Notification text */
@@ -362,16 +257,12 @@
 "notification_is_calling" = "ringer …";
 /* Notification text */
 "notification_incoming_file" = "Innkommende fil";
-/* Call screen text */
-"call_reaching" = "Ringer …";
 /* Deleting contat confirmation */
 "delete_contact_title" = "Slett denne kontakten?\nSludringshistorikken vil gå tapt.";
 /* Error */
 "error_general_profile_encrypted_message" = "Profilen er kryptert.";
 /* Error */
 "error_proxy_title" = "Mellomtjenerfeil";
-/* File message text */
-"chat_paused" = "På hold";
 /* Error */
 "error_decrypt_wrong_password_message" = "Passordet er galt eller så er filen skadet.";
 /* Error */
@@ -411,16 +302,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Ukjent";
 
 "microphone_access_denied_message" = "Mikrofontilgang er deaktivert. Tillat mikrofon i Innstillinger for å bruke denne funksjonen.";

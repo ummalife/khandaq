@@ -12,39 +12,13 @@
 */
 
 /* Login screen text */
-"login_or_label" = "arba";
-/* Login screen text */
-"create_account" = "Sukurti paskyrą";
-/* Login screen text */
 "import_profile" = "Importuoti profilį";
 /* Password field */
 "password" = "Slaptažodis";
 /* Login button */
-"log_in" = "Prisijungti";
-/* Login screen text */
-"create_profile" = "Sukurti profilį";
-/* Login screen text */
-"import_to_khandaq" = "Importuoti į Khandaq";
-/* Login screen text */
-"create_account_username_title" = "Kokiu vardu jus matys jūsų kontaktai?";
-/* Login screen text */
-"create_account_username_placeholder" = "Naudotojo vardas";
-/* Login screen text */
-"create_account_profile_title" = "Kaip pavadinti šį profilį?";
-/* Login screen text */
-"create_account_profile_placeholder" = "Profilio pavadinimas";
-/* Login screen text */
-"create_account_profile_hint" = "pvz., Namai, iPhone";
-/* Login screen text */
-"set_password_title" = "Nustatyti slaptažodį";
-/* Login screen text */
-"set_password_hint" = "Slaptažodis yra reikalingas apsaugoti jūsų duomenis. Laikykite jį saugioje vietoje, kadangi praradę, negalėsite jo atkurti.";
-/* Login button */
 "create_account_next_button" = "Kitas";
 /* Login button */
 "create_account_go_button" = "Pirmyn";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Įrašykite savo PIN, kad atrakintumėte";
@@ -56,30 +30,12 @@
 "pin_do_not_match" = "PIN kodai nesutapo. Bandykite vėl";
 /* PIN screen error */
 "pin_incorrect" = "Neteisingas PIN";
-/* PIN screen error details */
-"pin_failed_attempts" = "Nepavykusių bandymų: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Per daug nepavykusių bandymų. Jūs buvote atjungti.";
 /* PIN screen screen */
 "pin_enabled" = "Įjungti PIN";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "Įjungti prisilietimo ID";
-/* PIN screen screen */
-"pin_description" = "Neleisti nesankcionuotą prieigą prie Khandaq, naudojant PIN.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Naudoti jūsų piršto antspaudą, kaip alternatyvą PIN įrašymui.";
-/* PIN screen screen */
-"pin_lock_timeout" = "Užrakinimo laukimo laikas";
-/* PIN screen screen */
-"pin_lock_immediately" = "Nedelsiant";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 sekundžių";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 minutė";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 minutės";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 minutės";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Jungiamasi...";
@@ -148,34 +104,18 @@
 "my_tox_id" = "Mano Tox ID";
 /* User public key text */
 "public_key" = "Viešasis raktas";
-/* Share Tox ID text */
-"show_qr" = "Rodyti QR";
 /* Profile menu item / screen name */
 "profile_details" = "Išsamesnė profilio informacija";
-/* Profile button */
-"logout_button" = "Atsijungti";
 
 /* QR code screen button */
 "qr_close_button" = "Užverti";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Pokalbių nėra";
 /* Chats screen message text */
 "chat_outgoing_file" = "Išsiunčiamas failas:";
 /* Chats screen message text */
 "chat_incoming_file" = "Atsiunčiamas failas:";
-/* Chats screen message text */
-"chat_call_finished" = "Skambutis baigtas";
-/* Chats screen message text */
-"chat_unanwered_call" = "Neatsilieptas skambutis";
 /* Chat button */
 "chat_send_button" = "Siųsti";
-/* Chat notification toast */
-"chat_new_messages" = "↓ Naujos žinutės";
-/* Chat call information */
-"chat_call_message" = "Skambutis, ";
-/* Chat call information */
-"chat_missed_call_message" = "Praleistas skambutis";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "Daugiau";
 
@@ -201,8 +141,6 @@
 "settings_about" = "Apie";
 /* Settings menu / screen name */
 "settings_faq" = "DUK";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Išplėstiniai nustatymai";
 /* About screen menu */
 "settings_khandaq_version" = "Khandaq versija";
 /* About screen menu */
@@ -214,19 +152,9 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Automatinis failų atsiuntimas";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "Automatiškai atsisiųsti gaunamus failus.";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "Pranešimo peržiūra";
-/* Settings screen menu */
-"settings_notifications_description" = "Kai programa pereis į foną, jūs vis dar 10-ies minučių laikotarpyje gausite pranešimus.";
-/* Settings screen menu */
 "settings_udp_enabled" = "Įjungti UDP";
-/* Settings screen menu */
-"settings_restore_default" = "Atkurti numatytuosius nustatymus";
 /* Settings screen autodownload images option */
 "settings_never" = "Niekada";
-/* Settings screen autodownload images option */
-"settings_wifi" = "Belaidis ryšys (Wi-Fi)";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "Besinaudojant belaidžiu ryšiu (Wi-Fi)";
 /* Settings screen autodownload images option */
@@ -234,14 +162,6 @@
 
 /* Profile settings menu */
 "change_password" = "Keisti slaptažodį";
-/* Profile settings menu */
-"delete_password" = "Ištrinti slaptažodį";
-/* Profile settings menu */
-"old_password" = "Senas slaptažodis";
-/* Change password text */
-"new_password" = "Naujas slaptažodis";
-/* Change password text */
-"repeat_password" = "Pakartokite slaptažodį";
 /* Change password button */
 "change_password_done" = "Atlikta";
 /* Change password error */
@@ -263,28 +183,6 @@
 
 /* Profile menu item */
 "export_profile" = "Eksportuoti profilį";
-/* Profile menu item */
-"delete_profile" = "Ištrinti profilį";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Ištrinti šį profilį?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Ar tikrai?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "Ši operacija negalės būti panaikinta";
-
-/* Call screen text */
-"call_incoming" = "Įeinantis skambutis";
-/* Call screen text */
-"call_ended" = "Skambutis baigtas";
-/* Call screen text */
-"call_reaching" = "Susisiekiama...";
-
-/* File message text */
-"chat_file_cancelled" = "Atšaukta";
-/* File message text */
-"chat_waiting" = "Laukiama...";
-/* File message text */
-"chat_paused" = "Pristabdyta";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Ištrinti šį pokalbį ir žinučių žurnalą?";
@@ -302,11 +200,6 @@
 "alert_delete" = "Ištrinti";
 /* Delete button */
 "alert_cancel" = "Atsisakyti";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Prašome įrašyti ir naudotojo vardą, ir profilio pavadinimą.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Profilis tokiu pavadinimu jau yra";
 
 /* General error title */
 "error_title" = "Klaida";
@@ -383,8 +276,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "Nepavyksta atverti temos, netinkamas formatas";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "neskaityti pokalbiai";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Avataras";
 /* Avatar button hint in settings */
@@ -405,10 +296,6 @@
 "accessibility_show_copy_hint" = "Rodo kopijavimo meniu.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Redaguoja reikšmę.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Žinutė";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "Jūsų žinutė";
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "rašo...";
 /* Text shown in chat when there are undelivered faux offline messages */
@@ -428,16 +315,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Nežinomas";
 
 "microphone_access_denied_message" = "Prieiga prie mikrofono išjungta. Leiskite mikrofoną Nustatymuose, kad naudotumėte šią funkciją.";

@@ -1,11 +1,6 @@
 {
  "comment": "The faults the languages offered before the gate (en, ru, ar and zh, 07.12.2026) still have, each as check_app_languages.py --list prints it: \"<kind> <key>\". The gate (docs/APP-LANGUAGES.md, 5) lets these wait for the client commits of batch 0 that fix them, and only these: a new fault of an offered language fails it, and so does an entry whose fault is gone, so the list only shrinks. No other language ever has an entry: a language is offered whole.",
- "ios": {
-  "ar": [
-   "brand Localizable:import_to_khandaq",
-   "brand Localizable:pin_touch_id_enabled"
-  ]
- },
+ "ios": {},
  "android": {},
  "desktop": {}
 }

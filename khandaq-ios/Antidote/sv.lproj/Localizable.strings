@@ -1,33 +1,8 @@
 
-
 /* Login screen text */
 "import_profile" = "Importera profil";
-/* Login screen text */
-"set_password_title" = "Välj lösenordet";
-/* Login screen text */
-"login_or_label" = "eller";
-/* Login button */
-"log_in" = "Logga in";
-/* Login screen text */
-"create_profile" = "Skapa konto";
-/* Login screen text */
-"import_to_khandaq" = "Importera till Khandaq";
-/* Login screen text */
-"create_account_profile_title" = "Hur kallar man denna profil?";
-/* Login screen text */
-"create_account_profile_placeholder" = "Profilnamn";
-/* Login screen text */
-"create_account_profile_hint" = "T.ex. Hem, Iphone";
-/* Login screen text */
-"create_account" = "Skapa konto";
 /* Password field */
 "password" = "Lösenordet";
-/* Login screen text */
-"create_account_username_placeholder" = "Användarnamn";
-/* Login screen text */
-"create_account_username_title" = "Hur vill du se dina kontakter?";
-/* Login screen text */
-"set_password_hint" = "Lösenordet behövs för att skydda din data. Förvara det säkert - om du har förlorat det går det inte att återskapa det.";
 /* Login button */
 "create_account_next_button" = "Nästa";
 /* Login button */
@@ -47,16 +22,6 @@
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
 "group_video_join_decline" = "No";
-"group_send_voice_confirm_title" = "Send voice message?";
-"group_send_voice_confirm_message" = "Send this voice message to the group?";
-"group_incoming_message_error" = "Could not process incoming group message.";
-"group_image_shrink_failed" = "Could not prepare image for sending.";
-"group_incoming_file_error" = "Could not process incoming group file.";
-"chat_file_too_large" = "File is too large.";
-"chat_incoming_file_too_large" = "Incoming file is too large.";
-"chat_opening_file_failed" = "Could not open file.";
-"group_file_prepare_failed" = "Could not prepare file for sending.";
-"group_peer_unknown" = "Unknown";
 "group_live_video_stream_unknown_peer" = "Okänd";
 
 "microphone_access_denied_message" = "Mikrofonåtkomst är inaktiverad. Tillåt mikrofon i Inställningar för att använda den här funktionen.";

@@ -6,41 +6,14 @@
   Copyright © 2015 dvor. All rights reserved.
 */
 
-
-/* Login screen text */
-"login_or_label" = "oder";
-/* Login screen text */
-"create_account" = "Konto erstellen";
 /* Login screen text */
 "import_profile" = "Profil importieren";
 /* Password field */
 "password" = "Passwort";
 /* Login button */
-"log_in" = "Anmelden";
-/* Login screen text */
-"create_profile" = "Profil erstellen";
-/* Login screen text */
-"import_to_khandaq" = "Profil importieren";
-/* Login screen text */
-"create_account_username_title" = "Wie sollen dich Kontakte sehen?";
-/* Login screen text */
-"create_account_username_placeholder" = "Nutzername";
-/* Login screen text */
-"create_account_profile_title" = "Wie soll dieses Profil heißen?";
-/* Login screen text */
-"create_account_profile_placeholder" = "Profilname";
-/* Login screen text */
-"create_account_profile_hint" = "Bsp.: Zu Hause, iPhone";
-/* Login screen text */
-"set_password_title" = "Passwort setzen";
-/* Login screen text */
-"set_password_hint" = "Ein Passwort wird benötigt, um deine Daten zu schützen. Bewahre es gut auf – es kann nicht wiederhergestellt werden wenn es verloren gegangen ist.";
-/* Login button */
 "create_account_next_button" = "Weiter";
 /* Login button */
 "create_account_go_button" = "Los";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "Gibt deine PIN ein zum entsprren";
@@ -52,30 +25,12 @@
 "pin_do_not_match" = "PIN ist falsch. Probier es noch mal";
 /* PIN screen error */
 "pin_incorrect" = "falsche PIN";
-/* PIN screen error details */
-"pin_failed_attempts" = "Fehlversuche: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "Zu viele Fehlversuche. Du wurdest ausgeloggt.";
 /* PIN screen screen */
 "pin_enabled" = "Aktiviere Pin";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "Aktiviere Touch-ID";
-/* PIN screen screen */
-"pin_description" = "Verhindere unberechtigten Zugriff auf Khandaq mittels einer PIN.";
-/* PIN screen screen */
 "pin_touch_id_description" = "Benutze deinen Fingerabdruck als Alternative zur PIN.";
-/* PIN screen screen */
-"pin_lock_timeout" = "Zeitsperre";
-/* PIN screen screen */
-"pin_lock_immediately" = "sofort";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 Sekunden";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 Minute";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 Minuten";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 Minuten";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Verbinde ...";
@@ -144,34 +99,18 @@
 "my_tox_id" = "Meine Tox-ID";
 /* User public key text */
 "public_key" = "Öffentlicher Schlüssel";
-/* Share Tox ID text */
-"show_qr" = "Zeige QR-Code";
 /* Profile menu item / screen name */
 "profile_details" = "Profil Details";
-/* Profile button */
-"logout_button" = "Abmelden";
 
 /* QR code screen button */
 "qr_close_button" = "Schließen";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "Keine Chats";
 /* Chats screen message text */
 "chat_outgoing_file" = "Ausgehende Datei:";
 /* Chats screen message text */
 "chat_incoming_file" = "Eingehende Datei:";
-/* Chats screen message text */
-"chat_call_finished" = "Anruf beendet";
-/* Chats screen message text */
-"chat_unanwered_call" = "Unbeantworteter Anruf";
 /* Chat button */
 "chat_send_button" = "Senden";
-/* Chat notification toast */
-"chat_new_messages" = "↓ Neue Nachrichten";
-/* Chat call information */
-"chat_call_message" = "Anruf, ";
-/* Chat call information */
-"chat_missed_call_message" = "Verpasster Anruf";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "Mehr";
 
@@ -197,8 +136,6 @@
 "settings_about" = "Über Khandaq";
 /* Settings menu / screen name */
 "settings_faq" = "FAQ";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "Erweiterte Einstellungen";
 /* About screen menu */
 "settings_khandaq_version" = "Khandaq Version";
 /* About screen menu */
@@ -210,19 +147,9 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "Dateien automatisch herunterladen";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "Eingehende Dateien automatisch herunterladen.";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "Mitteilungsvorschau";
-/* Settings screen menu */
-"settings_notifications_description" = "Wenn die App im Hintergrund ist, wirst du noch für bis zu 10 Minuten Benachrichtigungen erhalten.";
-/* Settings screen menu */
 "settings_udp_enabled" = "Aktiviere UDP";
-/* Settings screen menu */
-"settings_restore_default" = "Standardeinstellungen wiederherstellen";
 /* Settings screen autodownload images option */
 "settings_never" = "Nie";
-/* Settings screen autodownload images option */
-"settings_wifi" = "WLAN";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "Nur im WLAN";
 /* Settings screen autodownload images option */
@@ -230,14 +157,6 @@
 
 /* Profile settings menu */
 "change_password" = "Passwort ändern";
-/* Profile settings menu */
-"delete_password" = "Passwort löschen";
-/* Profile settings menu */
-"old_password" = "Altes Passwort";
-/* Change password text */
-"new_password" = "Neues Passwort";
-/* Change password text */
-"repeat_password" = "Passwort wiederholen";
 /* Change password button */
 "change_password_done" = "Fertig";
 /* Change password error */
@@ -259,28 +178,6 @@
 
 /* Profile menu item */
 "export_profile" = "Profil exportieren";
-/* Profile menu item */
-"delete_profile" = "Profil löschen";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "Dieses Profil löschen?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "Bist du sicher?";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "Diese Operation kann nicht rückgängig gemacht werden";
-
-/* Call screen text */
-"call_incoming" = "Eingehender Anruf";
-/* Call screen text */
-"call_ended" = "Anruf beendet";
-/* Call screen text */
-"call_reaching" = "Anrufen ...";
-
-/* File message text */
-"chat_file_cancelled" = "Abgebrochen";
-/* File message text */
-"chat_waiting" = "Warten ...";
-/* File message text */
-"chat_paused" = "Pausiert";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "Diesen Chat und den Chatverlauf löschen?";
@@ -298,11 +195,6 @@
 "alert_delete" = "Löschen";
 /* Delete button */
 "alert_cancel" = "Abbrechen";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "Bitte gib einen Usernamen und einen Profilnamen ein.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "Ein Profil mit diesem Namen existiert bereits";
 
 /* General error title */
 "error_title" = "Fehler";
@@ -379,8 +271,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "Kann Farbschema nicht öffnen, falsches Format";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "ungelesene Chats";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Avatar";
 /* Avatar button hint in settings */
@@ -401,10 +291,6 @@
 "accessibility_show_copy_hint" = "Zeigt Kopiermenü.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Bearbeitet den Wert.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "Nachricht";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "Deine Nachricht";
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "schreibt …";
 /* Text shown in chat when there are undelivered faux offline messages */
@@ -424,16 +310,6 @@
 "group_video_join_message" = "Video und Audio an alle in dieser Gruppe senden?";
 "group_video_join_confirm" = "Ja, Video starten";
 "group_video_join_decline" = "Nein";
-"group_send_voice_confirm_title" = "Sprachnachricht senden?";
-"group_send_voice_confirm_message" = "Diese Sprachnachricht an die Gruppe senden?";
-"group_incoming_message_error" = "Eingehende Gruppennachricht konnte nicht verarbeitet werden.";
-"group_image_shrink_failed" = "Bild konnte nicht zum Senden vorbereitet werden.";
-"group_incoming_file_error" = "Eingehende Gruppendatei konnte nicht verarbeitet werden.";
-"chat_file_too_large" = "Datei ist zu groß.";
-"chat_incoming_file_too_large" = "Eingehende Datei ist zu groß.";
-"chat_opening_file_failed" = "Datei konnte nicht geöffnet werden.";
-"group_file_prepare_failed" = "Datei konnte nicht zum Senden vorbereitet werden.";
-"group_peer_unknown" = "Unbekannt";
 "group_live_video_stream_unknown_peer" = "Unbekannt";
 
 "microphone_access_denied_message" = "Mikrofonzugriff ist deaktiviert. Erlaube Mikrofonzugriff in den Einstellungen, um diese Funktion zu nutzen.";

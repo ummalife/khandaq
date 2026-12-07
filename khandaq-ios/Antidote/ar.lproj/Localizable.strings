@@ -12,39 +12,13 @@
 */
 
 /* Login screen text */
-"login_or_label" = "أو";
-/* Login screen text */
-"create_account" = "حساب جديد";
-/* Login screen text */
 "import_profile" = "استيراد الملف الشخصي";
 /* Password field */
 "password" = "كلمة المرور";
 /* Login button */
-"log_in" = "دخول";
-/* Login screen text */
-"create_profile" = "إنشاء حساب";
-/* Login screen text */
-"import_to_khandaq" = "إنتقال الى انتيدوت";
-/* Login screen text */
-"create_account_username_title" = "كيف يتم مشاهدتك في قائمة الاتصال؟";
-/* Login screen text */
-"create_account_username_placeholder" = "إسم المستخدم";
-/* Login screen text */
-"create_account_profile_title" = "كيف تتصل بهذا الحساب؟";
-/* Login screen text */
-"create_account_profile_placeholder" = "إسم الحساب";
-/* Login screen text */
-"create_account_profile_hint" = "على سبيل المثال المنزل، الايفون";
-/* Login screen text */
-"set_password_title" = "ضع كلمة مرور";
-/* Login screen text */
-"set_password_hint" = "كلمة المرور تحمي بياناتك. استخدم 8 رموز على الأقل من الحروف والأرقام. احتفظ بها: إذا فقدتها فلا يمكن استعادتها.";
-/* Login button */
 "create_account_next_button" = "التالي";
 /* Login button */
 "create_account_go_button" = "إبدأ";
-/* Default status message */
-"default_user_status_message" = "Khandaq is Tox";
 
 /* PIN screen text */
 "pin_enter_to_unlock" = "أدخل رقم PIN الخاص بك للفتح";
@@ -56,34 +30,12 @@
 "pin_do_not_match" = "الأرقام غير مطابقة. حاول ثانية";
 /* PIN screen error */
 "pin_incorrect" = "PIN غير صحيح";
-/* PIN screen error details */
-"pin_failed_attempts" = "المحاولات الفاشلة: %@";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "الكثير من المحاولات الفاشلة. لقد تم تسجيل خروجك.";
-/* PIN screen text shown while entering is blocked after too many failed attempts */
-"pin_locked_out" = "تم حظر إدخال رمز PIN";
-/* PIN screen details, %@ is the remaining time */
-"pin_locked_out_remaining" = "أعد المحاولة بعد %@";
 /* PIN screen screen */
 "pin_enabled" = "تفعيل PIN";
 /* PIN screen screen */
-"pin_touch_id_enabled" = "تفعيل الهوية باللمس";
-/* PIN screen screen */
-"pin_description" = "منع الوصول غير المصرح به إلى Khandaq مع PIN.";
-/* PIN screen screen */
 "pin_touch_id_description" = "استخدام بصمة الإصبع كبديل لإدخال رمز PIN.";
-/* PIN screen screen */
-"pin_lock_timeout" = "إقفال عند نفاذ الوقت";
-/* PIN screen screen */
-"pin_lock_immediately" = "فورا";
-/* PIN screen screen */
-"pin_lock_30_seconds" = "30 ثانية";
-/* PIN screen screen */
-"pin_lock_1_minute" = "1 دقيقة";
-/* PIN screen screen */
-"pin_lock_2_minutes" = "2 دقيقة";
-/* PIN screen screen */
-"pin_lock_5_minutes" = "5 دقيقة";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "على قيد الإتصال...";
@@ -152,34 +104,18 @@
 "my_tox_id" = "معرّفك";
 /* User public key text */
 "public_key" = "مفتاح المعلن المشفر";
-/* Share Tox ID text */
-"show_qr" = "عرض رمز الاستجابة السريع او الباركود";
 /* Profile menu item / screen name */
 "profile_details" = "بيانات الحساب";
-/* Profile button */
-"logout_button" = "تسجيل خروج";
 
 /* QR code screen button */
 "qr_close_button" = "إغلاق";
 
-/* Chat screen placeholder */
-"chat_no_chats" = "لا توجد محادثات";
 /* Chats screen message text */
 "chat_outgoing_file" = "الملف الصادر:";
 /* Chats screen message text */
 "chat_incoming_file" = "الملف الوارد:";
-/* Chats screen message text */
-"chat_call_finished" = "انتهت المكالمة";
-/* Chats screen message text */
-"chat_unanwered_call" = "لم تتم الإستجابة على المكالمة";
 /* Chat button */
 "chat_send_button" = "إرسال";
-/* Chat notification toast */
-"chat_new_messages" = "رسائل جديدة";
-/* Chat call information */
-"chat_call_message" = "اتصل، ";
-/* Chat call information */
-"chat_missed_call_message" = "مكالمة لم يرد عليها";
 /* Item present in the menu on long press on message */
 "chat_more_menu_item" = "المزيد";
 
@@ -205,8 +141,6 @@
 "settings_about" = "حول التطبيق";
 /* Settings menu / screen name */
 "settings_faq" = "الأسئلة الشائعة";
-/* Settings menu / screen name */
-"settings_advanced_settings" = "خصائص الاعدادات";
 /* About screen menu */
 "settings_khandaq_version" = "إصدار Khandaq";
 /* About screen menu */
@@ -218,35 +152,17 @@
 /* Settings screen menu */
 "settings_autodownload_images" = "تنزيل المرفقات";
 /* Settings screen menu */
-"settings_autodownload_images_description" = "تنزيل الملفات الواردة تلقائيا.";
-/* Settings screen menu */
-"settings_notifications_message_preview" = "عرض الإشعارات";
-/* Settings screen menu */
-"settings_notifications_description" = "حينما يتم عمل البرنامج في النظام، سيتم عرض الإشعارات حتى 10 دقائق.";
-/* Settings screen menu */
 "settings_udp_enabled" = "استخدام UDP";
-/* Settings screen menu */
-"settings_restore_default" = "استعادة الإعدادات الافتراضية";
 /* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
 "air_settings_network_restored" = "تمت استعادة إعدادات الشبكة";
 /* Settings screen autodownload images option */
 "settings_never" = "أبدًا";
-/* Settings screen autodownload images option */
-"settings_wifi" = "إتصال لاسلكي او واي-فاي";
 /* Settings screen autodownload images option */
 "settings_using_wifi" = "عبر Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_always" = "دائمًا";
 /* Profile settings menu */
 "change_password" = "تغيير كلمة المرور";
-/* Profile settings menu */
-"delete_password" = "إزالة كلمة المرور";
-/* Profile settings menu */
-"old_password" = "كلمة المرور القديمة";
-/* Change password text */
-"new_password" = "كلمة المرور الجديدة";
-/* Change password text */
-"repeat_password" = "كرر كلمة المرور";
 /* Change password button */
 "change_password_done" = "انتهى";
 /* Change password error */
@@ -267,28 +183,6 @@
 
 /* Profile menu item */
 "export_profile" = "تصدير الملف الشخصي";
-/* Profile menu item */
-"delete_profile" = "حذف الحساب الشخصي";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_1" = "هل تريد حذف هذا الحساب؟";
-/* Delete profile confirmation */
-"delete_profile_confirmation_title_2" = "هل أنت متأكد؟";
-/* Delete profile confirmation */
-"delete_profile_confirmation_message" = "هذه العملية لا يمكن التراجع عنها";
-
-/* Call screen text */
-"call_incoming" = "مكالمة واردة";
-/* Call screen text */
-"call_ended" = "انتهت المكالمة";
-/* Call screen text */
-"call_reaching" = "على قيد الوصول...";
-
-/* File message text */
-"chat_file_cancelled" = "تم الإلغاء";
-/* File message text */
-"chat_waiting" = "إنتظار...";
-/* File message text */
-"chat_paused" = "إيقاف مؤقت";
 
 /* Deleting chat confirmation */
 "delete_chat_title" = "حذف هذه المحادثة والرسائل المحفوظة بها؟";
@@ -306,11 +200,6 @@
 "alert_delete" = "إزالة";
 /* Delete button */
 "alert_cancel" = "إلغاء الامر";
-
-/* Error while creating new profile */
-"login_enter_username_and_profile" = "الرجاء إدخال كل من اسم المستخدم واسم الحساب.";
-/* Error while creating new profile */
-"login_profile_already_exists" = "إسم الحساب موجود مسبقاً";
 
 /* General error title */
 "error_title" = "خطأ";
@@ -387,8 +276,6 @@
 /* Error while using color theme */
 "theme_error_cannot_open" = "لا يمكن فتح السمة، التنسيق خاطئ";
 
-/* Tab chats badge ending */
-"accessibility_chats_ending" = "المحادثات الغير مقروء";
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "الصورة الرمزية";
 /* Avatar button hint in settings */
@@ -409,10 +296,6 @@
 "accessibility_show_copy_hint" = "يظهر نسخة القائمة.";
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "تعديلات القيمة.";
-/* Incoming message label */
-"accessibility_incoming_message_label" = "رسالة";
-/* Outgoing message label */
-"accessibility_outgoing_message_label" = "رسالتك";
 /* Text shown in chat when there are undelivered faux offline messages */
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "يكتب...";
@@ -430,71 +313,38 @@
 "group_video_join_message" = "إرسال الفيديو والصوت إلى الجميع في هذه المجموعة؟";
 "group_video_join_confirm" = "نعم، بدء الفيديو";
 "group_video_join_decline" = "لا";
-"group_send_voice_confirm_title" = "إرسال رسالة صوتية؟";
-"group_send_voice_confirm_message" = "إرسال هذه الرسالة الصوتية إلى المجموعة؟";
-"group_incoming_message_error" = "تعذّر معالجة رسالة المجموعة الواردة.";
-"group_image_shrink_failed" = "تعذّر تحضير الصورة للإرسال.";
-"group_incoming_file_error" = "تعذّر معالجة ملف المجموعة الوارد.";
-"chat_file_too_large" = "الملف كبير جداً.";
-"chat_incoming_file_too_large" = "الملف الوارد كبير جداً.";
-"chat_opening_file_failed" = "تعذّر فتح الملف.";
-"group_file_prepare_failed" = "تعذّر تحضير الملف للإرسال.";
-"group_peer_unknown" = "غير معروف";
 "group_live_video_stream_unknown_peer" = "غير معروف";
 
 "microphone_access_denied_message" = "الوصول إلى الميكروفون معطل. اسمح بالميكروفون في الإعدادات لاستخدام هذه الميزة.";
 
 /* KHANDAQ (#248): completed localization */
-"import_step_1" = "أرسل ملف .tox إلى جهازك (عبر البريد الإلكتروني أو Dropbox أو أي طريقة أخرى)";
-"import_step_2" = "اضغط على \"فتح\"";
-"import_step_3" = "اختر Khandaq من قائمة التطبيقات المتاحة";
-"import_step_4" = "تحقق من اسم الملف الشخصي الجديد ثم اضغط على موافق";
-"onboarding_no_number_title" = "بلا رقم هاتف";
-"onboarding_no_number_subtitle" = "أنشئ حسابك في التطبيق دون الحاجة إلى ربط رقم هاتف";
-"onboarding_encryption_title" = "تشفير قوي";
-"onboarding_encryption_subtitle" = "جميع الرسائل مشفرة ببروتوكول Tox ولا يمكن لأحد الاطلاع عليها سواك أنت والمستلم";
-"onboarding_decentralized_title" = "أنت والمستلم فقط";
-"onboarding_decentralized_subtitle" = "لا تخزن رسائلك على أي خوادم. استمتع بلامركزية كاملة";
 "onboarding_next" = "التالي";
 "onboarding_create_account" = "إنشاء حساب";
 "contacts_copy_myid" = "نسخ المعرّف";
 "chat_encryption_badge" = "بروتوكول Tox";
 "chat_encryption_info" = "جميع بيانات المحادثة محمية بتشفير Tox من طرف إلى طرف ولا يمكن لأحد الاطلاع عليها سواك أنت والمستلم";
-"create_account_screen_title" = "إنشاء ملف شخصي";
 "pin_delete" = "حذف";
-"pin_face_id_enabled" = "تفعيل Face ID";
 "pin_biometrics_unavailable" = "فتح القفل بالبصمة غير متاح على هذا الجهاز.";
 "pin_biometrics_failed" = "فشل التحقق بالبصمة. حاول مرة أخرى أو استخدم رمز PIN.";
-"conn_state_offline" = "لا يوجد اتصال";
-"conn_state_connected" = "متصل";
-"conn_state_weak" = "اتصال ضعيف";
-"conn_state_stable" = "الاتصال مستقر";
 "conn_quality_strong" = "قوي";
 "conn_quality_medium" = "متوسط";
 "conn_quality_weak" = "ضعيف";
 "conn_quality_offline" = "غير متصل";
-"chat_filter_groups" = "المجموعات";
 "chat_filter_favorites" = "المفضلة";
 "chat_filter_add_favorite" = "إضافة إلى المفضلة";
 "chat_filter_remove_favorite" = "إزالة من المفضلة";
-"theme_toggle_accessibility" = "تبديل الوضع الداكن";
 "voice_recording_cancel" = "إلغاء";
 "voice_recording_send" = "إرسال رسالة صوتية";
 "voice_recording_pause" = "إيقاف التسجيل مؤقتًا";
 "voice_recording_resume" = "متابعة التسجيل";
-"voice_recording_slide_to_cancel" = "‹ اسحب للإلغاء";
 "voice_recording_slide_hint" = "‹ إلغاء   ⌃ قفل";
 "voice_recording_release_to_cancel" = "ارفع إصبعك للإلغاء";
-"global_search_placeholder" = "ابحث في كل المحادثات والرسائل";
-"global_search_section_chats" = "جهات الاتصال والمجموعات:";
-"global_search_section_messages" = "الرسائل:";
 "global_search_no_results" = "لا توجد نتائج";
 "add_contact_own_id_error" = "لا يمكنك إضافة معرّفك. استخدم ملفا شخصيا مختلفا على الجهاز الثاني، أو قم بتصدير الملف نفسه واستيراده (يمكن لجهاز واحد فقط أن يكون متصلا في الوقت نفسه).";
 "add_contact_myid_label" = "معرّف الطرف الآخر";
 "add_contact_use_qr_gallery" = "رمز QR من المعرض";
 "add_contact_paste" = "لصق من الحافظة";
 "add_contact_paste_short" = "لصق";
-"add_contact_help_text" = "الصق معرف صديقك في الحقل أعلاه، أو اضغط على زر رمز QR لمسح رمزه بالكاميرا.";
 "add_contact_invalid_id_format" = "صيغة المعرف غير صحيحة";
 "add_contact_already_friend" = "جهة الاتصال هذه موجودة في قائمتك بالفعل.";
 "add_contact_request_already_pending" = "هناك طلب صداقة معلق بالفعل إلى جهة الاتصال هذه.";
@@ -510,11 +360,8 @@
 "settings_website" = "الموقع الإلكتروني";
 "settings_longer_bg_mode" = "وضع الخلفية الممتد";
 "settings_longer_bg_mode_description" = "تحصل الرسائل على وقت أطول للإرسال بعد مغادرة التطبيق، لكن خادم الإشعارات يعرف الشبكة التي يتصل بها هذا الجهاز.";
-"settings_profile_backup_description" = "قم بتصدير ملف Tox الشخصي (.tox) أو استيراده. يشمل ذلك المعرّف وجهات الاتصال فقط؛ لا يتم نقل سجل المحادثات.";
 "settings_import_profile_invalid_file" = "الملف المحدد ليس ملف Tox شخصيا صالحا (.tox).";
-"settings_dark_theme" = "المظهر الداكن";
 "settings_group_system_messages" = "رسائل النظام في المجموعات";
-"settings_group_system_messages_description" = "إظهار رسائل الانضمام والمغادرة وغيرها من رسائل النظام في محادثات المجموعات.";
 "settings_call_audio_vpio" = "إلغاء الصدى والضوضاء";
 "settings_call_audio_vpio_detail" = "تزيل معالجة الصوت من Apple صوت السماعة والضجيج الثابت من الميكروفون. يسري من المكالمة التالية.";
 "settings_call_agc" = "المستوى التلقائي للميكروفون";
@@ -541,10 +388,6 @@
 "attach_location" = "الموقع";
 "file_send_to_group" = "إرسال إلى مجموعة";
 "group_select_no_groups" = "لا توجد مجموعات بعد";
-"share_extension_preparing" = "جاري التحضير للمشاركة...";
-"share_extension_open_app" = "جاري فتح Khandaq...";
-"share_extension_failed" = "تعذرت المشاركة إلى Khandaq";
-"chat_file_download_failed" = "فشل التنزيل";
 "delete_selected_chats_title" = "حذف المحادثات المحددة (%d)؟";
 "unread_messages_separator" = "رسائل غير مقروءة";
 "group_create_select_contacts" = "إنشاء مجموعة";
@@ -562,12 +405,10 @@
 "video_send_preparing" = "جاري تحضير الفيديو...";
 "media_pick_loading" = "جاري جلب الملفات من المكتبة...";
 "video_send_preparation_failed" = "تعذر تحضير الفيديو للإرسال.";
-"video_send_too_large" = "حجم الفيديو كبير جدا (الحد الأقصى 500 ميغابايت).";
 "video_send_busy" = "لا يزال هناك فيديو آخر قيد التحضير. يرجى الانتظار.";
 "video_send_too_long" = "مدة الفيديو طويلة جدا (الحد الأقصى 10 دقائق).";
 "video_send_cancel" = "إلغاء";
 "file_transfer_stalled" = "توقف نقل الملف. يمكنك الإلغاء والمحاولة مرة أخرى.";
-"media_send_button" = "إرسال";
 "media_send_caption_hint" = "أضف تعليقا...";
 "media_send_counter_format" = "%1$d / %2$d";
 "media_send_chosen_format" = "المحدد: %1$d من %2$d";
@@ -598,27 +439,18 @@
 "permission_denied_title" = "مطلوب إذن";
 "camera_access_denied_message" = "الوصول إلى الكاميرا معطل. اسمح بالوصول إلى الكاميرا من الإعدادات لاستخدام هذه الميزة.";
 "open_settings" = "الإعدادات";
-"group_add_button" = "إضافة مجموعة";
 "group_create_public" = "إنشاء مجموعة عامة";
 "group_create_private" = "إنشاء مجموعة خاصة";
 "group_create_private_hint" = "عين كلمة مرور ليتمكن المدعوون فقط من الانضمام.";
 "group_create_private_failed" = "تعذر إنشاء المجموعة الخاصة.";
-"group_join_by_id" = "الانضمام عبر معرف المحادثة";
 "group_name_placeholder" = "اسم المجموعة";
-"group_chat_id_placeholder" = "معرف محادثة من 64 حرفا";
-"group_join_hint" = "الصق معرف محادثة المجموعة من جهاز آخر.";
-"group_join_clipboard_prompt" = "تم العثور على معرف محادثة مجموعة في الحافظة. هل تريد الانضمام؟";
-"group_join_action" = "انضمام";
-"group_join_invalid_id" = "يجب أن يتكون معرف المحادثة من 64 حرفا ست عشريا.";
 "group_create_failed" = "تعذر إنشاء المجموعة.";
 "group_create_in_progress" = "جاري إنشاء المجموعة...";
 "launch_loading" = "جاري التحميل...";
 "group_join_failed" = "تعذر الانضمام إلى المجموعة.";
 "group_join_fail_peer_limit" = "المجموعة ممتلئة. تم بلوغ الحد الأقصى للأعضاء.";
 "group_join_fail_invalid_password" = "كلمة مرور المجموعة غير صحيحة.";
-"group_join_password_hint" = "أدخل كلمة مرور المجموعة إن كانت مطلوبة.";
 "group_join_invalid_qr" = "رمز QR هذا لا يحتوي على معرف محادثة مجموعة صالح.";
-"group_scan_qr" = "مسح رمز QR للمجموعة";
 "group_chat_default_title" = "مجموعة";
 "group_chat_list_subtitle" = "محادثة جماعية";
 "group_chat_list_private" = "خاصة";
@@ -629,23 +461,13 @@
 "group_member_count_format" = "%d عضو";
 "group_member_online_count_format" = "%d عضو، %d متصل";
 "group_send_observer_role" = "أنت مراقب في هذه المجموعة ولا يمكنك إرسال الرسائل. اطلب من أحد المشرفين تغيير دورك إلى عضو.";
-"group_my_peer_name_header" = "اسمك في المجموعة";
-"group_my_peer_name_placeholder" = "أدخل الاسم المعروض";
 "group_my_peer_name_set_failed" = "تعذر تحديث اسمك في المجموعة.";
 "group_system_peer_renamed" = "%@ غير اسمه";
 "group_system_privacy_changed" = "تم تغيير الخصوصية إلى: %@";
 "group_system_privacy_public" = "عامة";
 "group_system_privacy_private" = "خاصة";
 "group_info_button" = "معلومات";
-"group_info_title" = "معلومات المجموعة";
-"group_chat_id_header" = "معرف المحادثة";
-"group_chat_id_footer" = "شارك هذا المعرف ليتمكن الآخرون من الانضمام إلى المجموعة.";
-"group_chat_id_loading" = "جاري التحميل...";
-"group_members_header" = "الأعضاء";
-"group_members_empty" = "لا يوجد أعضاء بعد";
 "group_member_status_offline" = "غير متصل";
-"group_member_action_private_msg" = "رسالة خاصة داخل المجموعة";
-"group_member_action_open_chat" = "فتح محادثة مباشرة";
 "group_member_action_add_friend_sent" = "تم إرسال طلب الصداقة.";
 "group_member_action_copy_id" = "نسخ المعرف";
 "group_member_action_copy_done" = "تم نسخ المعرف";
@@ -653,14 +475,12 @@
 "chat_search_counter_format" = "%1$d من %2$d";
 "chat_search_older" = "النتيجة السابقة";
 "chat_search_newer" = "النتيجة التالية";
-"group_messages_quote_action" = "اقتباس";
 "chat_reply_action" = "رد";
 "chat_forward_action" = "إعادة توجيه";
 "chat_pin_action" = "تثبيت";
 "chat_report_action" = "إبلاغ";
 "chat_pinned_banner_title" = "رسالة مثبتة";
 "chat_pinned_banner_title_format" = "رسالة مثبتة %1$d من %2$d";
-"chat_copy_action" = "نسخ";
 "chat_select_action" = "تحديد";
 "chat_copy_text_action" = "نسخ النص";
 "chat_copy_photo_action" = "نسخ الصورة";
@@ -678,7 +498,6 @@
 "chat_forwarded_from_format" = "معاد توجيهها من %@";
 "chat_forwarded_noname" = "معاد توجيهها";
 "saved_messages_title" = "الرسائل المحفوظة";
-"chat_reply_cancel" = "إلغاء الرد";
 "chat_reply_header" = "ردا على %@";
 "chat_reply_self_name" = "أنت";
 "chat_reply_header_self" = "ردا على نفسك";
@@ -691,7 +510,6 @@
 "group_messages_select_action" = "تحديد الرسائل";
 "group_messages_copy_action" = "نسخ";
 "network_connections_title" = "اتصالات الشبكة";
-"network_connections_summary" = "DHT، المرحلات، سجل إعادة الاتصال";
 "network_connections_loading" = "جاري تحميل حالة الشبكة...";
 "network_connections_beta_notice" = "سجل أحداث الاتصال ومقاييس الجودة أثناء التشغيل. تفريغ UDP/TCP الكامل غير متاح على iOS بعد.";
 "group_peer_fallback_format" = "عضو %d";
@@ -705,14 +523,8 @@
 "group_invite_accept_failed" = "تعذر الانضمام إلى المجموعة.";
 "group_invite_accept_bad_invite" = "الدعوة غير صالحة أو منتهية الصلاحية.";
 "group_invite_unknown_friend" = "أحد جهات الاتصال";
-"group_invite_friend_action" = "دعوة صديق";
-"group_invite_friend_success" = "تم إرسال الدعوة.";
 "group_invite_friend_failed" = "تعذر إرسال الدعوة.";
 "group_invite_friend_not_found" = "لم يتم العثور على الصديق.";
-"group_invite_friends_empty" = "لا يوجد أصدقاء متصلون لدعوتهم.";
-"group_invite_picker_title" = "دعوة أصدقاء";
-"group_invite_confirm_format" = "دعوة (%d)";
-"group_invite_multi_success_format" = "تم إرسال الدعوات: %d";
 "group_error_password" = "كلمة مرور المجموعة غير صحيحة.";
 "group_file_attach" = "ملف";
 "group_share_location" = "مشاركة الموقع";
@@ -729,32 +541,20 @@
 "media_label_audio" = "صوت";
 "group_file_too_large" = "الملف كبير جدا (الحد الأقصى 200 MB).";
 "group_file_send_failed" = "تعذر إرسال الملف.";
-"group_notifications_header" = "الإشعارات";
-"group_notifications_mute" = "كتم إشعارات المجموعة";
 "group_peer_notifications_mute" = "كتم إشعارات العضو";
 "group_peer_notifications_unmute" = "إلغاء كتم إشعارات العضو";
 "group_peer_notifications_muted" = "مكتوم";
 "group_peer_kick" = "إزالة من المجموعة";
-"group_peer_kick_confirm_format" = "إزالة %@ من هذه المجموعة؟";
 "group_peer_kick_failed" = "تعذر إزالة العضو.";
 "group_peer_kick_not_found" = "العضو غير موجود في المجموعة.";
 "group_leave_action" = "مغادرة المجموعة";
-"group_leave_confirm_message" = "ستغادر هذه المجموعة وسيتم حذف المحادثة من قائمتك.";
-"group_leave_part_message_placeholder" = "رسالة وداع (اختياري)";
-"group_leave_footer" = "يمكنك الانضمام مجددا لاحقا باستخدام معرف المحادثة.";
 "group_leave_failed" = "تعذرت مغادرة المجموعة.";
 "group_clear_history_action" = "مسح سجل المحادثة";
-"group_clear_history_confirm_message" = "سيتم حذف كل الرسائل في هذه المجموعة على هذا الجهاز. وستبقى في المجموعة.";
 "group_delete_chat_title" = "حذف محادثة المجموعة";
 "group_delete_chat_message" = "مسح الرسائل محليا أم مغادرة المجموعة نهائيا؟";
-"group_danger_header" = "إجراءات المحادثة";
-"group_danger_footer" = "مسح السجل يحذف الرسائل محليا. المغادرة تزيل المحادثة من قائمتك، ويمكنك الانضمام مجددا عبر معرف المحادثة.";
 "group_danger_footer_with_system_format" = "مسح السجل يحذف الرسائل محليا. يمكن حذف %ld رسالة نظام بشكل منفصل.";
-"group_delete_system_msgs_action" = "حذف رسائل النظام";
 "group_delete_system_msgs_count_format" = "%ld رسالة";
 "group_delete_system_msgs_title" = "حذف رسائل النظام";
-"group_delete_system_msgs_message" = "حذف كل رسائل النظام (الانضمام/المغادرة) في هذه المجموعة نهائيا؟";
-"group_delete_system_msgs_confirm" = "حذف";
 "group_info_member_online" = "متصل";
 "group_member_last_seen_just_now" = "آخر ظهور الآن";
 "group_member_last_seen_minutes_format" = "آخر ظهور قبل %d دقيقة";
@@ -776,12 +576,6 @@
 "group_role_set_failed" = "تعذر تغيير دور العضو.";
 "group_role_set_invalid" = "دور غير صالح لهذا العضو.";
 "group_role_set_self" = "لا يمكنك تغيير دورك.";
-"group_topic_header" = "موضوع المجموعة";
-"group_topic_placeholder" = "أدخل موضوع المجموعة";
-"group_topic_footer" = "ظاهر لكل الأعضاء. يتم الحفظ عند التأكيد.";
-"group_topic_footer_locked" = "قفل الموضوع مفعل. لا يمكن للأعضاء العاديين تغيير الموضوع.";
-"group_topic_footer_locked_moderator" = "قفل الموضوع مفعل. يمكنك تغيير الموضوع بصفتك مشرفا.";
-"group_topic_footer_no_permission" = "يمكن للمؤسس والمشرفين فقط تغيير الموضوع.";
 "group_peer_private_unread_format" = "%d رسالة خاصة غير مقروءة";
 "group_private_message_unread_action_format" = "رسالة خاصة (%d غير مقروءة)";
 "group_topic_set_failed" = "تعذر تحديث موضوع المجموعة.";
@@ -789,31 +583,15 @@
 "group_name_too_long" = "الاسم طويل جدًا.";
 "group_password_header" = "كلمة مرور المجموعة";
 "group_password_placeholder" = "تعيين أو تغيير كلمة المرور";
-"group_password_footer" = "للمؤسس فقط. اتركها فارغة لإزالة كلمة المرور.";
 "group_password_set_failed" = "تعذر تحديث كلمة مرور المجموعة.";
 "group_password_too_long" = "كلمة المرور طويلة جدا.";
-"group_topic_lock_header" = "قفل الموضوع";
-"group_topic_lock_label" = "يمكن للمؤسس والمشرفين فقط تعيين الموضوع";
-"group_topic_lock_footer" = "عند التفعيل، لا يمكن للأعضاء العاديين تغيير موضوع المجموعة.";
 "group_topic_lock_set_failed" = "تعذر تحديث قفل الموضوع.";
-"group_peer_limit_header" = "حد الأعضاء";
-"group_peer_limit_label" = "الحد الأقصى للأعضاء";
-"group_peer_limit_value_format" = "الحد: %d";
-"group_peer_limit_placeholder" = "100";
-"group_peer_limit_footer" = "للمؤسس فقط. أقصى عدد للأعضاء المسموح به في المجموعة.";
-"group_peer_limit_at_capacity_footer" = "المجموعة بلغت حد الأعضاء. قد لا يتمكن أعضاء جدد من الانضمام.";
 "group_peer_limit_set_failed" = "تعذر تحديث حد الأعضاء.";
-"group_privacy_header" = "الخصوصية";
-"group_privacy_private_label" = "مجموعة خاصة";
-"group_privacy_footer" = "المجموعات الخاصة تتطلب كلمة مرور للانضمام.";
 "group_privacy_set_failed" = "تعذر تحديث حالة الخصوصية.";
-"group_voice_header" = "أذونات الرسائل الصوتية";
-"group_voice_footer" = "يحدد من يمكنه إرسال الرسائل الصوتية في المجموعة.";
 "group_voice_all" = "كل الأعضاء";
 "group_voice_moderator" = "المشرفون والمؤسس";
 "group_voice_founder" = "المؤسس فقط";
 "group_voice_set_failed" = "تعذر تغيير من يمكنه الكتابة.";
-"group_show_invite_qr" = "عرض رمز QR للدعوة";
 "group_peer_limit_invalid" = "أدخل رقما أكبر من صفر.";
 "group_private_message_action" = "رسالة خاصة";
 "group_private_message_failed" = "تعذر إرسال الرسالة الخاصة.";
@@ -841,7 +619,6 @@
 
 /* KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the sender name when relayed
    history names an author whose signing key is stale. The row is kept; the identity is not. */
-"group_msg_relayed_unattributed" = "سجل مُعاد إرساله، لم يتم التحقق من الكاتب";
 
 /* KHANDAQ redesign (B): the theme is a choice of three; a sheet names the current choice. */
 "settings_theme" = "السمة";
@@ -1042,7 +819,6 @@
 "air_dossier_link_none" = "لا اتصال الآن. ستنتظر الرسائل في الطريق وتُرسل تلقائيًا.";
 "air_dossier_link_relay" = "عبر خادم وسيط. ينقل الرسائل مشفّرة ولا يرى محتواها.";
 "air_dossier_link_title" = "الاتصال";
-"air_dossier_mute" = "كتم الصوت";
 "air_dossier_not_verified" = "لم يتم التحقق من المفتاح.";
 "air_dossier_notifications_title" = "الإشعارات";
 "air_dossier_push_off" = "لن تصل إشعارات: لم يفعّلها تطبيق الطرف الآخر. ستصل الرسائل حين يفتح Khandaq.";

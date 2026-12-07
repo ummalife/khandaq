@@ -1,6 +1,7 @@
 #!/bin/bash
 # KHANDAQ (task 25, docs/APP-LANGUAGES.md): the app's bundle holds the .lproj of exactly the languages iOS offers. They are
-# the CFBundleLocalizations of the built Info.plist, which tools/app-languages/gen_language_lists.py writes from
+# the CFBundleLocalizations of the app's Info.plist (its source, Antidote/Antidote-Info.plist: Xcode may write the built
+# one after this phase, or not yet at all in a fresh build), which tools/app-languages/gen_language_lists.py writes from
 # tools/app-languages/offered.json; a language is offered only once tools/app-languages/check_app_languages.py finds it
 # whole. A build phase of the app runs this after its resources: it writes Localizable.strings, Localizable.stringsdict
 # and InfoPlist.strings of every offered language from Antidote/<code>.lproj (checked and in binary form, as Xcode
@@ -8,13 +9,13 @@
 # every .lproj of a language not offered. The extensions read the app's .lproj (AppStrings), so they speak the same
 # languages.
 #
-# Run by Xcode (SRCROOT, TARGET_BUILD_DIR, UNLOCALIZED_RESOURCES_FOLDER_PATH, INFOPLIST_PATH), or by hand:
+# Run by Xcode (SRCROOT, TARGET_BUILD_DIR, UNLOCALIZED_RESOURCES_FOLDER_PATH, INFOPLIST_FILE), or by hand:
 #   copy-offered-languages.sh <source folder of the .lproj> <bundle> <Info.plist>
 set -euo pipefail
 
 SOURCE="${1:-${SRCROOT:-}/Antidote}"
 BUNDLE="${2:-${TARGET_BUILD_DIR:-}/${UNLOCALIZED_RESOURCES_FOLDER_PATH:-}}"
-PLIST="${3:-${TARGET_BUILD_DIR:-}/${INFOPLIST_PATH:-}}"
+PLIST="${3:-${SRCROOT:-}/${INFOPLIST_FILE:-}}"
 TABLES="Localizable.strings Localizable.stringsdict InfoPlist.strings"
 
 fail() {

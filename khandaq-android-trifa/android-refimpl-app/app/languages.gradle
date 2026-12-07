@@ -5,6 +5,6 @@
 // other values-* folder is left out of the APK, so a phone in another language reads English.
 android {
     defaultConfig {
-        resConfigs "ru", "en", "ar", "tr", "in", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "zh-rCN", "ja"
+        resConfigs "ru", "en", "ar", "tr", "in", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh-rCN", "ja"
     }
 }

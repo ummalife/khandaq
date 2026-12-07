@@ -36,6 +36,7 @@
     <locale android:name="am" />
     <locale android:name="so" />
     <locale android:name="ha" />
+    <locale android:name="ps" />
     <locale android:name="zh-CN" />
     <locale android:name="ja" />
 </locale-config>

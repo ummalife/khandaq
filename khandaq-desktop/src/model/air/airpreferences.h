@@ -124,24 +124,33 @@ QStringList withoutHiddenKey(const QStringList& blackList, const QString& key);
  */
 const AirLanguageList::Language* listedLanguage(const QString& tag);
 /**
- * The languages the interface offers, as locale names, in the order the list shows them after Match
- * system: English, Russian, Arabic and Chinese, those every client is translated into (task 19C,
- * SET-07).
+ * The languages the interface offers, as the desktop names them (Chinese is zh_CN), in the order the
+ * list shows them after Match system: those of tools/app-languages/offered.json for the desktop, in
+ * the owner's order of the set (task 25, batch 0; before, task 19C, SET-07). A language enters
+ * offered.json only once check_app_languages.py finds it whole here.
  */
 QStringList interfaceLanguages();
 /**
  * KHANDAQ (task 19C, SET-07): the language the interface speaks for a choice. A language the list
  * offers is itself; Match system (no choice) and a language the list no longer offers take the
  * first of the system's languages, most wanted first, that the list has, and English when it has
- * none of them.
+ * none of them. A system language is read by its language alone (listedLanguage): any Chinese is
+ * zh_CN, pt_BR and pt_PT are pt.
  */
 QString languageInEffect(const QString& choice, const QStringList& systemLanguages);
 /** Whether a choice follows the system: Match system, or a language the list no longer offers. */
 bool followsSystemLanguage(const QString& choice);
 /**
- * A language named in itself (Russian in Cyrillic, Arabic in Arabic), as the list shows it; no two
- * languages of the list read the same.
+ * A language named in itself (Russian in Cyrillic, Arabic in Arabic), as the list shows it: the
+ * "native" name of tools/site-i18n/languages.json, as the site names it; no two languages of the
+ * list read the same. A language outside the set is named as Qt names it in itself.
  */
 QString languageName(const QString& locale);
+/**
+ * KHANDAQ (task 25, batch 0): whether the language is written right to left, by the "dir" of
+ * tools/site-i18n/languages.json, whether or not its translation is whole; for a language outside
+ * the set, whether its translation says "RTL" (`translatedDirection`).
+ */
+bool rightToLeft(const QString& locale, const QString& translatedDirection);
 
 } // namespace Air

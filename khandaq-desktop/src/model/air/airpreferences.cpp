@@ -148,9 +148,14 @@ const AirLanguageList::Language* listedLanguage(const QString& tag)
 
 QStringList interfaceLanguages()
 {
-    // The languages the redesign is translated into on every client (task 19C, SET-07). The other
-    // translations of qTox left most of the interface in English, and are no longer offered.
-    return {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar"), QStringLiteral("zh_CN")};
+    // KHANDAQ (task 25, batch 0): offered.json through the generated list; the translations the
+    // build carries come from the same file (translations/languages.cmake). The other translations
+    // of qTox stay in the repository unbuilt.
+    QStringList offered;
+    for (const char* const code : AirLanguageList::OFFERED) {
+        offered.append(QString::fromLatin1(code));
+    }
+    return offered;
 }
 
 QString languageInEffect(const QString& choice, const QStringList& systemLanguages)
@@ -160,15 +165,11 @@ QString languageInEffect(const QString& choice, const QStringList& systemLanguag
         return choice;
     }
     for (const QString& tag : systemLanguages) {
-        // "ru-RU", "zh-Hans-CN", "pt_BR": the language comes first.
-        const QString language =
-            tag.section(QLatin1Char('-'), 0, 0).section(QLatin1Char('_'), 0, 0).toLower();
-        // Every Chinese reads the Chinese of the translation, as on the phones.
-        if (language == QLatin1String("zh")) {
-            return QStringLiteral("zh_CN");
-        }
-        if (offered.contains(language)) {
-            return language;
+        // Every Chinese reads the Chinese of the translation, as on the phones; Portuguese of
+        // Portugal reads the Brazilian one of the set.
+        const AirLanguageList::Language* const language = listedLanguage(tag);
+        if (language && offered.contains(QLatin1String(language->code))) {
+            return QString::fromLatin1(language->code);
         }
     }
     return QStringLiteral("en");
@@ -181,27 +182,11 @@ bool followsSystemLanguage(const QString& choice)
 
 QString languageName(const QString& locale)
 {
-    // Qt names some of them in English (en as "American English"), with a country nobody chose
-    // (es as "español de España"), the same as another (pt and pt_BR) or not at all (ber, jbo,
-    // pr; QTBUG-57802, QTBUG-47891). The pt translation is the one of Portugal.
-    const struct
-    {
-        const char* locale;
-        const char16_t* name;
-    } own[] = {
-        {"ber", u"ⵜⴰⵎⴰⵣⵉⵖⵜ"},
-        {"en", u"English"},
-        {"eo", u"Esperanto"},
-        {"es", u"Español"},
-        {"jbo", u"Lojban"},
-        {"pr", u"Pirate"},
-        {"pt", u"Português (Portugal)"},
-        {"pt_BR", u"Português (Brasil)"},
-    };
-    for (const auto& entry : own) {
-        if (locale == QLatin1String(entry.locale)) {
-            return QString::fromUtf16(entry.name);
-        }
+    // KHANDAQ (task 25, batch 0): the names the site gives the languages of the set. Qt names some
+    // in English (en as "American English") or with a country nobody chose (es as "español de
+    // España"); a language outside the set, never offered, is named as Qt names it.
+    if (const AirLanguageList::Language* const language = listedLanguage(locale)) {
+        return QString::fromUtf16(language->native);
     }
     const QString name = QLocale(locale).nativeLanguageName();
     if (name.isEmpty()) {
@@ -209,6 +194,14 @@ QString languageName(const QString& locale)
     }
     // A language names itself with a capital where its script has one ("Deutsch", not "deutsch").
     return QLocale(locale).toUpper(name.left(1)) + name.mid(1);
+}
+
+bool rightToLeft(const QString& locale, const QString& translatedDirection)
+{
+    if (const AirLanguageList::Language* const language = listedLanguage(locale)) {
+        return language->rightToLeft;
+    }
+    return translatedDirection == QLatin1String("RTL");
 }
 
 } // namespace Air

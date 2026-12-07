@@ -1,8 +1,10 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Bundle;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -67,6 +69,17 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
             custom = null;
         }
         super.onCreate(savedInstanceState);
+    }
+
+    /**
+     * KHANDAQ (task 25): a change this screen takes itself (a rotation, android:configChanges) gives its resources the
+     * plain locale again: its numbers keep the decided digits (AppDigits.applyNumbering).
+     */
+    @Override
+    public void onConfigurationChanged(@NonNull final Configuration newConfig)
+    {
+        super.onConfigurationChanged(newConfig);
+        AppDigits.applyNumbering(getResources());
     }
 
     @Nullable

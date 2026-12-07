@@ -26,10 +26,6 @@
     <string name="onboarding_create">Create</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_back">Back</string>
-    <string name="onboarding_login_title">Log in to profile</string>
-    <string name="onboarding_login_btn">Log in</string>
-    <string name="back">Back</string>
-    <string name="onboarding_forgot_password">Forgot your password?</string>
     <string name="import_step_1">Save your .tox profile file to this device (e.g. in Downloads, or from email or a messenger)</string>
     <string name="import_step_2">Tap the “Import profile” button below</string>
     <string name="import_step_3">Pick the .tox file in the file picker: your profile will be imported</string>
@@ -52,20 +48,13 @@
     <!-- Profile → Details (PIN / change password / delete) -->
     <string name="profile_details">Details</string>
     <string name="pd_lock_title">App lock</string>
-    <string name="pd_lock_summary">Ask for the password when opening the app</string>
     <string name="pd_timeout_title">Lock timeout</string>
     <string name="pd_timeout_now">Immediately</string>
     <string name="pd_timeout_1m">After 1 minute</string>
     <string name="pd_timeout_5m">After 5 minutes</string>
     <string name="pd_timeout_30m">After 30 minutes</string>
     <string name="pd_change_password">Change password</string>
-    <string name="cp_title">Change password</string>
-    <string name="cp_old_password">Current password</string>
     <string name="cp_new_password">New password</string>
-    <string name="cp_new_password_repeat">Repeat new password</string>
-    <string name="cp_password_rules">At least 6 characters, with letters and digits</string>
-    <string name="cp_restart_note">The profile databases will be re-encrypted with the new password. The app will restart; this can take a moment on large profiles.</string>
-    <string name="cp_save">Change password</string>
     <string name="cp_err_same">The new password matches the current one</string>
     <string name="pd_delete_profile">Delete profile</string>
     <string name="profile_edit_save">Save changes</string>
@@ -157,9 +146,6 @@
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->
     <string name="pref_header_general">General</string>
-    <string name="settings_backup_section_title">Backup</string>
-    <string name="settings_backup_export">Export</string>
-    <string name="settings_backup_import">Import</string>
     <string name="settings_export_tox_profile">Export profile (.tox)</string>
     <string name="settings_import_tox_profile">Import profile (.tox)</string>
     <string name="settings_import_tox_profile_pick_file">Choose file</string>
@@ -441,9 +427,6 @@
     <string name="friend_request_accept">Accept</string>
     <string name="friend_request_decline">Decline</string>
     <string name="group_password_placeholder">Group password (private groups only)</string>
-    <string name="group_password_set">Set group password</string>
-    <string name="group_topic_lock">Topic lock (founder only)</string>
-    <string name="group_privacy_set">Set privacy</string>
     <string name="group_create_private_password">Optional group password</string>
     <string name="FriendListHolder_toggle_notification_silent_title">toggle Notification</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Do you want to toggle Notification Silence for this Friend?</string>
@@ -586,14 +569,6 @@
     <string name="chat_list_preview_file">File</string>
     <string name="chat_list_preview_empty">Message</string>
     <string name="chat_list_time_yesterday">yesterday</string>
-    <string name="group_info_members_empty">No members to show yet</string>
-    <string name="group_info_section_settings">Settings</string>
-    <string name="group_info_section_manage">Manage group</string>
-    <string name="group_info_group_name_hint">Group name</string>
-    <string name="group_info_your_name_hint">Your name in this group</string>
-    <string name="group_info_copy_id">Copy</string>
-    <string name="group_info_voice_state_set">Apply who can write</string>
-    <string name="group_info_members_header_default">Members</string>
     <string name="group_info_member_online">online</string>
     <string name="group_info_member_offline">offline</string>
     <string name="group_member_last_seen_just_now">last seen just now</string>
@@ -795,8 +770,6 @@
     <string name="layout___nick">Nick:</string>
     <string name="layout___conf_id">Conference ID:</string>
     <string name="layout___conf_title">Title:</string>
-    <string name="layout___group_id2">Group ID:</string>
-    <string name="layout___group_peerlimit">Peer Limit</string>
     <string name="layout___friend_message_stats">Messages:</string>
     <string name="layout___conf_message_stats">Messages in Conference:</string>
     <string name="layout___pubkey">Pubkey:</string>
@@ -844,8 +817,6 @@
     <string name="layout___online">Online</string>
     <string name="layout___copy">Copy</string>
     <string name="layout___export">Export</string>
-    <string name="layout___migdb_text">Migrating Database files</string>
-    <string name="layout___migdb_do_not_close">DO NOT close this screen</string>
     <string name="title_activity_wrong_credentials">Wrong Credentials</string>
     <string name="wrong_credentials_error">Wrong Credentials</string>
     <string name="layout___add_friend">Add Friend</string>

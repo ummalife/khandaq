@@ -2,9 +2,6 @@
 <resources>
     <string name="layout___join_public_group">公開グループに参加する</string>
     <string name="group_password_placeholder">Group password (private groups only)</string>
-    <string name="group_password_set">Set group password</string>
-    <string name="group_topic_lock">Topic lock (founder only)</string>
-    <string name="group_privacy_set">Set privacy</string>
     <string name="group_create_private_password">Optional group password</string>
 
     <string name="group_video_join_title">グループビデオに参加しますか？</string>

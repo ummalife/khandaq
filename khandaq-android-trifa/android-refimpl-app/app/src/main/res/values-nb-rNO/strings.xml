@@ -53,9 +53,6 @@
     <string name="layout___info">Info</string>
     <string name="title_activity_calling">Anrop</string>
     <string name="group_password_placeholder">Group password (private groups only)</string>
-    <string name="group_password_set">Set group password</string>
-    <string name="group_topic_lock">Topic lock (founder only)</string>
-    <string name="group_privacy_set">Set privacy</string>
     <string name="group_create_private_password">Optional group password</string>
 
     <string name="group_video_join_title">Bli med i gruppevideo?</string>

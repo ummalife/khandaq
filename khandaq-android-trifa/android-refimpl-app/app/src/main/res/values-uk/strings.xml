@@ -57,9 +57,6 @@
 \nЗатримка AEC в мс</string>
     <string name="pref_title_X_eac_delay_ms">Затримка AEC</string>
     <string name="group_password_placeholder">Group password (private groups only)</string>
-    <string name="group_password_set">Set group password</string>
-    <string name="group_topic_lock">Topic lock (founder only)</string>
-    <string name="group_privacy_set">Set privacy</string>
     <string name="group_create_private_password">Optional group password</string>
 
     <string name="group_video_join_title">Приєднатися до групового відео?</string>

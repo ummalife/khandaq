@@ -8,6 +8,7 @@ import static com.zoffcc.applications.trifa.SettingsParitySource.LANGUAGES;
 import static com.zoffcc.applications.trifa.SettingsParitySource.string;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -32,14 +33,17 @@ public class GroupRoleWordsTest
     }
 
     @Test
-    public void who_can_write_is_said_in_the_words_of_its_row()
+    public void no_word_of_ours_calls_who_can_write_voice()
     {
+        // "Apply voice policy" went with the old group screen (activity_groupinfo); Who can write says it.
+        assertNull(string("values", "group_info_voice_state_set"));
         for (final String language : LANGUAGES)
         {
-            final String row = string(language, "air_gs_write").toLowerCase(Locale.ROOT);
-            final String apply = string(language, "group_info_voice_state_set").toLowerCase(Locale.ROOT);
-            assertTrue(language + ": " + apply, apply.contains(row));
+            assertNotNull(language, string(language, "air_gs_write"));
         }
-        assertFalse(string("values", "group_info_voice_state_set").toLowerCase(Locale.ROOT).contains("voice"));
+        final String english = SettingsParitySource.read(SettingsParitySource.RES + "values/strings.xml")
+                                                   .toLowerCase(Locale.ROOT);
+        assertFalse(english.contains("voice policy"));
+        assertFalse(english.contains("voice state"));
     }
 }

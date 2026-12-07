@@ -133,9 +133,6 @@
     <string name="add_public_group_failed">सार्वजनिक समूह बनाना विफल रहा</string>
     <string name="add_private_group_failed">निजी समूह बनाना विफल रहा</string>
     <string name="group_password_placeholder">समूह पासवर्ड (केवल निजी समूह)</string>
-    <string name="group_password_set">समूह पासवर्ड सेट करें</string>
-    <string name="group_topic_lock">विषय लॉक (केवल संस्थापक)</string>
-    <string name="group_privacy_set">गोपनीयता सेट करें</string>
     <string name="group_create_private_password">वैकल्पिक समूह पासवर्ड</string>
 
     <string name="add_private_group_success">आपने एक निजी समूह बनाया है</string>
@@ -143,13 +140,11 @@
     <string name="MainActivity_yes_button">हां</string>
     <string name="layout___group_id">ग्रुप आईडी</string>
     <string name="layout___group_name">समूह का नाम</string>
-    <string name="layout___group_id2">ग्रुप आईडी:</string>
     <string name="layout___remove_friends_pushurl">remove Friends Push URL</string>
     <string name="layout___export_tox_encrypted_files_unsecure">एन्क्रिप्टेड फ़ाइलों को निर्यात करें *असुरक्षित*</string>
     <string name="layout___own_pushurl">Push URL:</string>
     <string name="layout___join_public_group">सार्वजनिक समूह में शामिल हों</string>
     <string name="layout___create_new_public_group">नया सार्वजनिक समूह बनाएं</string>
-    <string name="layout___migdb_do_not_close">इस स्क्रीन को बंद न करें</string>
     <string name="pref_title_custom_bootstrap_nodes">कस्टम बूटस्ट्रैप नोड्स (Custom Bootstrap nodes) का उपयोग करें</string>
     <string name="title_activity_grouppeerinfo">समूह सहकर्मी की जानकारी</string>
     <string name="add_public_group_activity_help">दिए गए समूह नाम के साथ एक नया सार्वजनिक समूह बनाएं।</string>
@@ -164,7 +159,6 @@
     <string name="add_friend_success">आपने एक नया मित्र जोड़ा है</string>
     <string name="MessageListHolder_file_outgoing_cancel_ft_message">क्या आप इस फ़ाइल स्थानांतरण को रद्द करना चाहते हैं\?</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">पार्श्वचित्र चित्र हटाएं</string>
-    <string name="layout___migdb_text">डेटाबेस फ़ाइलों को स्थानांतरित किया जा रहा हैं</string>
     <string name="wrong_credentials_error">गलत प्रामाणिकताएं</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">एन्क्रिप्टेड चैट को निर्यात करें *असुरक्षित*</string>
     <string name="layout___add_friend">मित्र जोड़ें</string>

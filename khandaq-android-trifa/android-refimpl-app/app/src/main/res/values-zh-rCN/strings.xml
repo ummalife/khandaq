@@ -149,8 +149,6 @@
     <string name="pref_description_X_tox_set_do_not_sync_av">!!实验性!!
 \n不要同步视频或音频。如果您有视频通话问题，请使用此设置作为最后的手段。</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">不要同步音视频</string>
-    <string name="layout___migdb_do_not_close">不要关闭这个屏幕</string>
-    <string name="layout___migdb_text">正在迁移数据库文件</string>
     <string name="messages_search_default_text">搜索</string>
     <string name="wrong_credentials_error">错误的凭据</string>
     <string name="title_activity_wrong_credentials">错误的凭据</string>
@@ -202,16 +200,12 @@
     <string name="add_public_group_failed">创建公开群失败</string>
     <string name="add_private_group_failed">创建私密群失败</string>
     <string name="group_password_placeholder">群组密码（仅私密群）</string>
-    <string name="group_password_set">设置群组密码</string>
-    <string name="group_topic_lock">话题锁定（仅创始人）</string>
-    <string name="group_privacy_set">设置隐私</string>
     <string name="group_create_private_password">可选群组密码</string>
 
     <string name="add_private_group_success">你已创建了一个私密群</string>
     <string name="add_friend_failed">添加好友失败</string>
     <string name="add_friend_success">你已添加新好友</string>
     <string name="add_public_group_success">你已创建了一个公开群</string>
-    <string name="layout___group_id2">群 ID：</string>
     <string name="title_activity_grouppeerinfo">群成员</string>
     <string name="pref_title_custom_bootstrap_nodes">使用自定义引导节点</string>
     <string name="FriendListHolder_toggle_notification_silent_title">切换通知</string>
@@ -225,7 +219,6 @@
 \n尚无法稳定地通过群 ID 加入公共群！！</string>
     <string name="layout___audio_roundtrip_test_start">音频延迟测试</string>
     <string name="layout___conf_message_stats">会议中的消息：</string>
-    <string name="layout___group_peerlimit">Peer 限制</string>
     <string name="layout___friend_message_stats">消息：</string>
     <string name="pref_title_notification_show_content">显示通知内容</string>
     <string name="pref_description_notification_show_content">在通知中展示消息文本和发送人</string>
@@ -292,10 +285,6 @@
     <string name="onboarding_create">创建</string>
     <string name="onboarding_skip">跳过</string>
     <string name="onboarding_back">返回</string>
-    <string name="onboarding_login_title">登录账号</string>
-    <string name="onboarding_login_btn">登录</string>
-    <string name="back">返回</string>
-    <string name="onboarding_forgot_password">忘记密码？</string>
     <string name="import_step_1">把你的 .tox 账号文件保存到本设备（例如放在“下载”里，或从邮件、其他聊天软件里保存）</string>
     <string name="import_step_2">点击下方的“导入账号”按钮</string>
     <string name="import_step_3">在文件选择器里选中 .tox 文件，账号就会导入</string>
@@ -314,20 +303,13 @@
     <string name="profile_logout_confirm">要退出当前账号吗？</string>
     <string name="profile_details">详情</string>
     <string name="pd_lock_title">应用锁</string>
-    <string name="pd_lock_summary">打开应用时需要输入密码</string>
     <string name="pd_timeout_title">自动锁定时间</string>
     <string name="pd_timeout_now">立即</string>
     <string name="pd_timeout_1m">1 分钟后</string>
     <string name="pd_timeout_5m">5 分钟后</string>
     <string name="pd_timeout_30m">30 分钟后</string>
     <string name="pd_change_password">更改密码</string>
-    <string name="cp_title">更改密码</string>
-    <string name="cp_old_password">当前密码</string>
     <string name="cp_new_password">新密码</string>
-    <string name="cp_new_password_repeat">再次输入新密码</string>
-    <string name="cp_password_rules">至少 6 位，需包含字母和数字</string>
-    <string name="cp_restart_note">账号数据库会用新密码重新加密。应用将重启，账号数据较多时可能需要稍等片刻。</string>
-    <string name="cp_save">更改密码</string>
     <string name="cp_err_same">新密码和当前密码相同</string>
     <string name="pd_delete_profile">删除档案</string>
     <string name="profile_edit_save">保存修改</string>
@@ -379,9 +361,6 @@
     <string name="notification_incoming_call_decline">拒绝</string>
     <string name="notification_incoming_call_accept">接听</string>
     <string name="password_toggle_content_description">显示或隐藏密码</string>
-    <string name="settings_backup_section_title">备份</string>
-    <string name="settings_backup_export">导出</string>
-    <string name="settings_backup_import">导入</string>
     <string name="settings_export_tox_profile">导出资料（.tox）</string>
     <string name="settings_import_tox_profile">导入资料（.tox）</string>
     <string name="settings_import_tox_profile_pick_file">选择文件</string>
@@ -551,14 +530,6 @@
     <string name="chat_list_preview_file">文件</string>
     <string name="chat_list_preview_empty">消息</string>
     <string name="chat_list_time_yesterday">昨天</string>
-    <string name="group_info_members_empty">暂时没有可显示的成员</string>
-    <string name="group_info_section_settings">设置</string>
-    <string name="group_info_section_manage">群组管理</string>
-    <string name="group_info_group_name_hint">群组名称</string>
-    <string name="group_info_your_name_hint">你在本群的昵称</string>
-    <string name="group_info_copy_id">复制</string>
-    <string name="group_info_voice_state_set">应用“谁可以发言”</string>
-    <string name="group_info_members_header_default">成员</string>
     <string name="group_info_member_online">在线</string>
     <string name="group_info_member_offline">离线</string>
     <string name="group_member_last_seen_just_now">刚刚在线</string>

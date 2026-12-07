@@ -104,7 +104,6 @@
     <string name="layout___online">На линия</string>
     <string name="layout___copy">Копиране</string>
     <string name="layout___export">Изнасяне</string>
-    <string name="layout___migdb_text">Пренасяне на файловете на хранилището</string>
     <string name="title_activity_wrong_credentials">Грешни данни за удостоверяване</string>
     <string name="pref_description_X_misc_button_enabled">!!! Експериментална възможност !!!\nДобавяне на бутон на екрана за обаждане, който изпраща определено съобщение</string>
     <string name="pref_title_ringtone">Мелодия на звънене</string>
@@ -129,7 +128,6 @@
     <string name="layout___export_tox_encrypted_chats_unsecure">Изнасяне на шифрованите разговори – *несигурно*</string>
     <string name="layout___test_notification_sound">Проверяване на звука при известие</string>
     <string name="layout___im_port_tox_savadata_unsecure">Внасяне на „tox savedata“ – *несигурно*</string>
-    <string name="layout___migdb_do_not_close">НЕ затваряйте този екран</string>
     <string name="layout___active_network_connections">Връзки по мрежата:</string>
     <string name="wrong_credentials_error">Грешни данни за удостоверяване</string>
     <string name="add_group_activity_name">Създаване на затворена група</string>
@@ -169,9 +167,6 @@
     <string name="add_public_group_success">Създадохте отворена група</string>
     <string name="add_private_group_failed">Грешка при създаване на затворена група</string>
     <string name="group_password_placeholder">Парола на групата (само за частни групи)</string>
-    <string name="group_password_set">Задаване на парола</string>
-    <string name="group_topic_lock">Заключване на темата (само основател)</string>
-    <string name="group_privacy_set">Задаване на поверителност</string>
     <string name="group_create_private_password">Незадължителна парола на групата</string>
 
     <string name="add_friend_success">Добавихте контакт</string>
@@ -181,12 +176,10 @@
     <string name="layout___report_issue">Съобщаване за дефект или проблем</string>
     <string name="layout___audio_roundtrip_test_start">Проверка на забавянето на звука</string>
     <string name="layout___create_new_public_group">Създаване на отворена група</string>
-    <string name="layout___group_peerlimit">Ограничение на участниците</string>
     <string name="layout___friend_message_stats">Съобщения:</string>
     <string name="layout___conf_message_stats">Съобщения в груповия разговор:</string>
     <string name="layout___load_network_connections">Зареждане на мрежовите връзки</string>
     <string name="layout___create_new_private_group">Създаване на затворена група</string>
-    <string name="layout___group_id2">Group ID:</string>
     <string name="layout___join_public_group">Присъединяване към отворена група</string>
     <string name="layout___ipaddress">IP:</string>
     <string name="group_video_join_title">Присъединяване към групово видео?</string>

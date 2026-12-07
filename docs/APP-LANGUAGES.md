@@ -272,9 +272,9 @@ left untranslated: some 280 Android keys and 180 iOS keys have no reference in t
 section 6, batch 0). Android, batch 0: 285 keys went from the English and every translation, each unused by Android
 lint (`UnusedResources`) and named nowhere else; `password_toggle_content_description` stays (it overrides Material's
 string of the password toggle), and so does `forward_source_you` (tools/forwards reads it as a word older clients
-wrote). 29 keys only the 5 layouts no code inflates name (`activity_groupinfo`, `activity_check_password`,
-`activity_change_password`, `activity_profile_details`, `settings_backup_footer`) stay until those layouts go: they
-hold ids that old instrumentation tests and `GroupMemberActions` still name.
+wrote). The 29 keys only the 5 layouts no code inflated named (`activity_groupinfo`, `activity_check_password`,
+`activity_change_password`, `activity_profile_details`, `settings_backup_footer`) went with those layouts; the 3 ids
+of them that old instrumentation tests and `GroupMemberActions` still name are declared in `ids.xml`.
 
 ### Exceptions
 

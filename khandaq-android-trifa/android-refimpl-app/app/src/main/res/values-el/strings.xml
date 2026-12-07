@@ -119,8 +119,6 @@
     <string name="settings_toolbar_title">Ρυθμίσεις</string>
     <string name="wrong_credentials_error">Λάθος διαπιστευτήρια</string>
     <string name="title_activity_wrong_credentials">Λάθος διαπιστευτήρια</string>
-    <string name="layout___migdb_do_not_close">ΜΗΝ κλείσετε αυτή την οθόνη</string>
-    <string name="layout___migdb_text">Μετεγκατάσταση αρχείων βάσης δεδομένων</string>
     <string name="layout___export">Εξαγωγή</string>
     <string name="layout___copy">Αντιγραφή</string>
     <string name="layout___online">Συνδεδεμένος</string>
@@ -144,9 +142,6 @@
     <string name="add_group_activity_help">Δημιουργήστε μια νέα ιδιωτική (μόνο με πρόσκληση) ομάδα με ένα δεδομένο όνομα ομάδας.</string>
     <string name="add_private_group_failed">Η δημιουργία ιδιωτικής ομάδας απέτυχε</string>
     <string name="group_password_placeholder">Κωδικός ομάδας (μόνο ιδιωτικές ομάδες)</string>
-    <string name="group_password_set">Ορισμός κωδικού ομάδας</string>
-    <string name="group_topic_lock">Κλείδωμα θέματος (μόνο ιδρυτής)</string>
-    <string name="group_privacy_set">Ορισμός απορρήτου</string>
     <string name="group_create_private_password">Προαιρετικός κωδικός ομάδας</string>
 
     <string name="ProfileActivity_delete_avatar_dialog_title">Αφαίρεση εικόνας προφίλ</string>
@@ -174,7 +169,6 @@
     <string name="layout___group_name">Όνομα ομάδας</string>
     <string name="layout___group_id">Αναγνωριστικό ομάδας</string>
     <string name="layout___conf_id">Αναγνωριστικό διάσκεψης:</string>
-    <string name="layout___group_id2">Αναγνωριστικό ομάδας:</string>
     <string name="layout___add_friend">Προσθήκη φίλου</string>
     <string name="layout___join_public_group">Εγγραφείτε σε μια δημόσια ομάδα</string>
     <string name="pref_title_speakerphone_tweak">Διόρθωση μεγαφώνου για κλήσεις</string>

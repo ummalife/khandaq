@@ -337,6 +337,9 @@ public final class AppLocaleHelper
             public void onActivityCreated(@NonNull final Activity activity, @Nullable final Bundle state)
             {
                 openScreens.add(activity);
+                // KHANDAQ (task 25): after Lingver's own callback set the screen's language, its numbers take the
+                // decided digits (AppDigits.applyNumbering).
+                AppDigits.applyNumbering(activity.getResources());
             }
 
             @Override

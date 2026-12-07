@@ -257,8 +257,15 @@ final class ForwardVectorsTests: XCTestCase {
         }
         XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(writes.count) writes differ:\n" + wrong.joined(separator: "\n"))
 
-        // The label of the key of a contact with no name of their own goes into the line in the same words.
+        // The label of the key of a contact with no name of their own goes into the line in the same words, from a device
+        // whose language has words of its own too.
         let key = keys["A"] ?? ""
+        try withGermanWords {
+            try self.labelsGoInTheWordsOfTheLine(key: key)
+        }
+    }
+
+    private func labelsGoInTheWordsOfTheLine(key: String) throws {
         for (language, wordsIn) in [("fa", "en"), ("de", "en"), ("ru", "ru"), ("ar", "ar")] {
             let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
             friend.uniqueIdentifier = Self.friendId

@@ -1410,6 +1410,16 @@ constexpr char context[] = "Air";
 
 QString text(Text id);
 /**
+ * KHANDAQ (task 25, batch 0): the app's own words as they are shown, in a language written right
+ * to left (its "dir" in the set): when their first strong letter is Latin ("PIN ناسم دی.", "Khandaq ..."), a right-to-left
+ * mark before them. A label takes the direction of its text from its first strong letter (QLabel
+ * does, and AirWrapLabel), and would lay them out left to right with the full stop at the right.
+ * text() gives every word of the app so; what people wrote and names never pass here. In a
+ * language written left to right, and for words whose first strong letter is right to left, the
+ * words as they are.
+ */
+QString inAppDirection(const QString& words);
+/**
  * KHANDAQ (task 16, stage 2b, part 2): the name of an authored theme in the language of locale, or
  * of the app (tokens.json `themes.<id>.names`, written into airtokens.h); in English for a
  * language without names of its own.

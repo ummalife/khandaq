@@ -1541,10 +1541,78 @@ QString templateDigits(QString text, const QLocale& locale)
 }
 } // namespace
 
-QString text(Text id)
+namespace {
+/** The translation of a message as the translation file has it. */
+QString translated(Text id)
 {
     const Message& message = find(id).message;
     return QCoreApplication::translate(context, message.source, message.comment);
+}
+
+/** The same with its count, the count in the digits of the words around it. */
+QString translated(Text id, int count)
+{
+    const Message& message = find(id).message;
+    // Qt writes %n in 0 to 9; the count is read in the digits of the words around it.
+    return templateDigits(
+        QCoreApplication::translate(context, message.source, message.comment, count),
+        Translator::locale());
+}
+} // namespace
+
+QString inAppDirection(const QString& words)
+{
+    // The direction of the app's language, by its "dir" in the set (Air::rightToLeft).
+    if (!Air::rightToLeft(Translator::locale().name(), QString())) {
+        return words;
+    }
+    // The first strong letter, past the places of arguments ("%1", "%L2", "%n") and past what
+    // stands between an isolate and its PDI (a name put in), as the bidi algorithm reads it.
+    int isolated = 0;
+    for (int index = 0; index < words.size(); ++index) {
+        const QChar character = words.at(index);
+        const ushort code = character.unicode();
+        if (code >= 0x2066 && code <= 0x2068) {
+            ++isolated;
+            continue;
+        }
+        if (code == 0x2069) {
+            isolated = std::max(0, isolated - 1);
+            continue;
+        }
+        if (isolated > 0) {
+            continue;
+        }
+        if (character == QLatin1Char('%')) {
+            int next = index + 1;
+            if (next < words.size() && words.at(next) == QLatin1Char('L')) {
+                ++next;
+            }
+            if (next < words.size()
+                && (words.at(next) == QLatin1Char('n') || words.at(next).isDigit())) {
+                while (next + 1 < words.size() && words.at(next + 1).isDigit()) {
+                    ++next;
+                }
+                index = next;
+                continue;
+            }
+        }
+        switch (character.direction()) {
+        case QChar::DirL:
+            return QChar(0x200F) + words;
+        case QChar::DirR:
+        case QChar::DirAL:
+            return words;
+        default:
+            break;
+        }
+    }
+    return words;
+}
+
+QString text(Text id)
+{
+    return inAppDirection(translated(id));
 }
 
 QString themeName(AirTokens::Theme theme)
@@ -1591,11 +1659,7 @@ QString patternName(AirTokens::Backgrounds::Pattern pattern, const QLocale& loca
 
 QString text(Text id, int count)
 {
-    const Message& message = find(id).message;
-    // Qt writes %n in 0 to 9; the count is read in the digits of the words around it.
-    return templateDigits(
-        QCoreApplication::translate(context, message.source, message.comment, count),
-        Translator::locale());
+    return inAppDirection(translated(id, count));
 }
 
 namespace {
@@ -1634,12 +1698,13 @@ QString english(Text id, int count, bool numerus)
 
 QString wireText(Text id)
 {
-    return writesEnglish() ? english(id, -1, false) : text(id);
+    // As the translation has it: a mark of direction is for the screen (inAppDirection).
+    return writesEnglish() ? english(id, -1, false) : translated(id);
 }
 
 QString wireText(Text id, int count)
 {
-    return writesEnglish() ? english(id, count, true) : text(id, count);
+    return writesEnglish() ? english(id, count, true) : translated(id, count);
 }
 
 bool isNumerus(Text id)

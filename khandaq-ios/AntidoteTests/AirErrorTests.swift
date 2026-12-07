@@ -116,8 +116,15 @@ class AirErrorTests: XCTestCase {
         control.frame = CGRect(x: 16, y: 240, width: 160, height: 44)
         screen.view.addSubview(control)
 
+        // KHANDAQ (task 23): the app runs on an iPad too, where the sheet points at its source.
+        let onIpad = UIDevice.current.userInterfaceIdiom == .pad
         let byControl = AirConfirm.sheet(title: "Turn UDP off?", message: nil, verb: "Turn off", source: control) {}
-        XCTAssertNil(byControl.popoverPresentationController?.sourceView, "a popover by its control on a phone")
+        if onIpad {
+            XCTAssertTrue(byControl.popoverPresentationController?.sourceView === control, "no place by its control on an iPad")
+        }
+        else {
+            XCTAssertNil(byControl.popoverPresentationController?.sourceView, "a popover by its control on a phone")
+        }
         XCTAssertEqual(byControl.actions.map { $0.style }, [.destructive, .cancel])
 
         // A question as an iPad presents it: in a popover (an action sheet has none on a phone of the compatible design).
@@ -146,9 +153,14 @@ class AirErrorTests: XCTestCase {
         XCTAssertNil(onPhone.popoverPresentationController?.sourceView)
         XCTAssertNil(onPhone.popoverPresentationController?.barButtonItem)
 
-        let sheet = AirConfirm.sheet(title: "Log out?", message: "The profile stays on this iPhone.", verb: "Log out",
+        let sheet = AirConfirm.sheet(title: "Log out?", message: "The profile stays on this device.", verb: "Log out",
                                      style: .default, source: screen.view) {}
-        XCTAssertNil(sheet.popoverPresentationController?.sourceView, "a popover over the title on a phone")
+        if onIpad {
+            XCTAssertTrue(sheet.popoverPresentationController?.sourceView === screen.view, "no place on the screen on an iPad")
+        }
+        else {
+            XCTAssertNil(sheet.popoverPresentationController?.sourceView, "a popover over the title on a phone")
+        }
         screen.present(sheet, animated: false, completion: nil)
         let deadline = Date().addingTimeInterval(5)
         while (navigation.presentedViewController == nil || navigation.presentedViewController?.isBeingPresented == true)
@@ -236,6 +248,57 @@ class TabletLayoutTests: XCTestCase {
         XCTAssertEqual(pin.shouldAutorotate, isPad)
         XCTAssertEqual(InterfaceIdiom.uprightOnPhone, expected)
         XCTAssertEqual(InterfaceIdiom.turnsOnTablet, isPad)
+    }
+
+    /// The screens of sections (Settings, You, a dossier) stand in a column no wider than the text measure, in the
+    /// middle of a wide screen; a phone keeps 16 from its edges (design/DESIGN.md "Air on the phone").
+    func testTheScreensOfSectionsStandInAColumnOfTheTextMeasure() {
+        for (size, width) in [(CGSize(width: 1180, height: 820), KQSize.textMeasure), (CGSize(width: 820, height: 1180), KQSize.textMeasure),
+                              (CGSize(width: 390, height: 844), 358), (CGSize(width: 320, height: 568), 288)] {
+            let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
+            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+            window.rootViewController = settings
+            window.isHidden = false
+            settings.view.frame = window.bounds
+            settings.view.layoutIfNeeded()
+            let column = settings.column.convert(settings.column.bounds, to: settings.view)
+            XCTAssertEqual(column.width, width, accuracy: 0.5, "\(size)")
+            XCTAssertEqual(column.midX, size.width / 2, accuracy: 0.5, "\(size)")
+            window.isHidden = true
+        }
+    }
+
+    /// No words of the app call the device an iPhone: the app runs on an iPad too. The one example of a profile's
+    /// name nothing shows any more is left out.
+    func testNoWordsCallTheDeviceAnIphone() throws {
+        for language in ["en", "ru", "ar", "zh"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                      forLocalization: language), language)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
+            let iphone = table.filter { key, value in
+                key != "create_account_profile_hint"
+                    && ["iphone", "айфон", "ايفون", "آيفون"].contains { value.lowercased().contains($0) }
+            }
+            XCTAssertEqual(iphone.keys.sorted(), [], "\(language): words that say iPhone on an iPad")
+        }
+    }
+
+    /// The words about the device the app runs on call it a device: on an iPad "this phone" is as wrong as "iPhone".
+    /// The phone of the other person (a signal goes to their phone) stays a phone.
+    func testTheWordsOfThisDeviceDoNotCallItAPhone() throws {
+        let ownDevice = ["settings_longer_bg_mode_description", "air_you_delete_message_format",
+                         "air_network_meaning_connecting", "air_network_meaning_offline", "air_compose_hint_self_offline",
+                         "air_lock_no_answer", "air_you_logout_message_device", "air_signin_key_missing"]
+        for language in ["en", "ru", "ar", "zh"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                      forLocalization: language), language)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
+            for key in ownDevice {
+                let value = try XCTUnwrap(table[key], "\(language): no \(key)").lowercased()
+                XCTAssertFalse(["phone", "телефон", "هاتف", "手机"].contains { value.contains($0) },
+                               "\(language): \(key) calls this device a phone")
+            }
+        }
     }
 
     func testTheAppIsBuiltForTheIpad() throws {

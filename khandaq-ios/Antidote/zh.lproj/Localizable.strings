@@ -509,7 +509,7 @@
 "status_last_seen_long_ago" = "很久没上线了";
 "settings_website" = "官网";
 "settings_longer_bg_mode" = "延长后台运行";
-"settings_longer_bg_mode_description" = "离开应用后，消息有更多时间发出，但通知服务器会知道这部手机连接的网络。";
+"settings_longer_bg_mode_description" = "离开应用后，消息有更多时间发出，但通知服务器会知道这台设备连接的网络。";
 "settings_profile_backup_description" = "导出或导入你的 Tox 资料（.tox）。其中只包含你的 ID 和联系人，聊天记录不会一起转移。";
 "settings_import_profile_invalid_file" = "所选文件不是有效的 Tox 资料（.tox）。";
 "settings_dark_theme" = "深色主题";
@@ -1465,7 +1465,7 @@
 "air_you_logout_message" = "档案会留在这台设备上，之后可以用密码重新登录。";
 "air_you_delete" = "从这台设备删除档案";
 "air_you_delete_title" = "从这台设备删除档案？";
-"air_you_delete_message_format" = "%@：档案及其联系人和聊天记录会从这部手机上抹除。没有导出的副本就无法恢复。";
+"air_you_delete_message_format" = "%@：档案及其联系人和聊天记录会从这台设备上抹除。没有导出的副本就无法恢复。";
 "air_you_delete_action" = "删除";
 
 /* Settings by task (redesign stage 3, E18) */
@@ -1551,8 +1551,8 @@
 "air_network_title_restricted" = "无法通过此网络连接";
 "air_network_meaning_direct" = "消息立即发出，直接到达对方的手机。";
 "air_network_meaning_relay" = "消息立即发出，经中继服务器转发：当前网络不允许直连，但不影响送达。";
-"air_network_meaning_connecting" = "手机已联网，应用正在寻找网络。新消息在传送中等待，之后会自动发出。";
-"air_network_meaning_offline" = "手机没有网络。新消息在传送中等待，网络恢复后会发出。";
+"air_network_meaning_connecting" = "设备已联网，应用正在寻找网络。新消息在传送中等待，之后会自动发出。";
+"air_network_meaning_offline" = "设备没有网络。新消息在传送中等待，网络恢复后会发出。";
 /* KHANDAQ (RU wave 1, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). */
 "air_network_meaning_restricted" = "无法通过此网络连接到 Khandaq 网络。在俄罗斯的移动网络上，这通常意味着网络受到限制；连接 Wi-Fi 或家庭宽带后，Khandaq 会自动重新连接。";
 "air_network_internet" = "互联网";
@@ -1570,7 +1570,7 @@
 "air_network_diagnostics_copied" = "诊断信息已复制，没有发送到任何地方。";
 "air_net_hint" = "打开网络状态";
 "air_compose_hint_self_connecting" = "将在传送中等待：应用正在连接，之后会自动发出";
-"air_compose_hint_self_offline" = "将在传送中等待：这台手机没有网络，之后会自动发出";
+"air_compose_hint_self_offline" = "将在传送中等待：这台设备没有网络，之后会自动发出";
 "air_banner_hint" = "打开聊天";
 "air_banner_hint_request" = "打开请求";
 "notification_group_invite" = "邀请你加入群组";
@@ -1642,7 +1642,7 @@
 "air_first_password_set" = "设置密码";
 "air_first_password_set_detail" = "档案只能用密码打开。有了密码，档案也可以转移到其他设备。";
 "air_first_password_skip" = "不设密码继续";
-"air_first_password_skip_detail" = "档案仍然是加密的：密钥保存在这部 iPhone 的钥匙串中。不需要密码就能打开，但只能在这里打开。要转移档案，请先设置密码。";
+"air_first_password_skip_detail" = "档案仍然是加密的：密钥保存在这台设备的钥匙串中。不需要密码就能打开，但只能在这里打开。要转移档案，请先设置密码。";
 "air_first_password_placeholder" = "密码";
 "air_first_repeat_placeholder" = "再次输入密码";
 "air_first_password_rule" = "至少 8 个字符，包含字母和数字。";
@@ -1654,7 +1654,7 @@
 "air_first_create" = "创建档案";
 "air_first_creating" = "正在创建档案";
 "air_first_create_failed" = "档案没有创建成功。请再试一次。";
-"air_first_keychain_failed" = "这部 iPhone 的钥匙串没有接受密钥。请设置密码，用密码即可创建档案。";
+"air_first_keychain_failed" = "这台设备的钥匙串没有接受密钥。请设置密码，用密码即可创建档案。";
 "air_first_id_title" = "你的 ID 已准备好";
 "air_first_id_body" = "把 ID 发给想联系的人，或者让他们扫描二维码。";
 "air_first_share" = "分享";
@@ -1667,7 +1667,7 @@
 "air_signin_go" = "登录";
 "air_signin_opening" = "正在打开档案";
 "air_signin_enter_password" = "请先输入密码。";
-"air_signin_no_password" = "这个档案无需密码即可打开，但只能在这部 iPhone 上。";
+"air_signin_no_password" = "这个档案无需密码即可打开，但只能在这台设备上。";
 "air_signin_no_password_short" = "无密码";
 "air_signin_screen_title" = "%@。%@";
 "air_signin_profiles" = "这台设备上的档案";
@@ -1680,7 +1680,7 @@
 "air_signin_delete_short" = "删除";
 "air_signin_wrong_password" = "密码不正确。请检查键盘语言和大小写。";
 "air_signin_damaged" = "档案文件已损坏。如果有导出的副本，请从副本转移档案。";
-"air_signin_no_access" = "无法访问档案文件。请解锁 iPhone 后再试一次。";
+"air_signin_no_access" = "无法访问档案文件。请解锁设备后再试一次。";
 "air_signin_failed_title" = "档案没有打开";
 "air_import_title" = "转移档案";
 "air_import_password_body_format" = "文件“%@”受密码保护。请输入保存档案时使用的密码。";
@@ -1706,20 +1706,20 @@
 "air_share_ext_failed" = "无法把它交给 Khandaq。";
 "air_settings_import_message_device" = "应用会退出此档案并打开文件中的档案。此档案会留在设备上，之后无需密码即可再次打开。";
 "air_password_set_title" = "设置密码";
-"air_password_set_body" = "这个档案目前用这部 iPhone 钥匙串中的密钥打开。设置密码后，可以把它转移到其他设备。密码无法找回：没有服务器。";
+"air_password_set_body" = "这个档案目前用这台设备钥匙串中的密钥打开。设置密码后，可以把它转移到其他设备。密码无法找回：没有服务器。";
 "air_password_set_action" = "设置密码";
 "air_password_change_action" = "修改密码";
 "air_password_old_first" = "请先输入旧密码。";
 "air_password_saving" = "正在保存密码";
 "air_password_wrong_old" = "旧密码不正确。";
-"air_password_set_failed" = "密码没有设置成功：这部 iPhone 的密钥没能打开档案。请再试一次。";
+"air_password_set_failed" = "密码没有设置成功：这台设备的密钥没能打开档案。请再试一次。";
 "air_password_changed" = "密码已修改";
 "air_password_set_done" = "密码已设置";
 "air_password_old_placeholder" = "旧密码";
 "air_password_new_placeholder" = "新密码";
 "air_export_needs_password_title" = "请先设置密码";
-"air_export_needs_password_message" = "没有密码的档案只能用这部 iPhone 的密钥打开，它的文件在其他设备上打不开。设置密码后，文件就能用密码打开。";
-"air_you_logout_message_device" = "档案会留在这台设备上，之后无需密码即可再次打开，但只能在这部 iPhone 上。";
+"air_export_needs_password_message" = "没有密码的档案只能用这台设备的密钥打开，它的文件在其他设备上打不开。设置密码后，文件就能用密码打开。";
+"air_you_logout_message_device" = "档案会留在这台设备上，之后无需密码即可再次打开，但只能在这里。";
 "air_pin_set_note" = "PIN 码无法找回。连续输错五次后，需要等待才能再次输入，且每次等待更长。";
 "air_pin_entered_format" = "已输入 %1$ld 位，共 %2$ld 位";
 
@@ -1797,13 +1797,13 @@
 "air_security_touch_id" = "使用触控 ID 解锁";
 "air_security_biometrics_note" = "代替 PIN 码。PIN 码也能打开 Khandaq。";
 "air_security_password_section" = "档案密码";
-"air_security_password_note" = "这台 iPhone 上的档案用它加密。密码无法找回：没有服务器。";
-"air_security_device_key_note" = "档案用这台 iPhone 钥匙串中的密钥打开。设置密码后，可以把它迁移到其他设备。";
+"air_security_password_note" = "这台设备上的档案用它加密。密码无法找回：没有服务器。";
+"air_security_device_key_note" = "档案用这台设备钥匙串中的密钥打开。设置密码后，可以把它迁移到其他设备。";
 
-/* Stage 5: a profile whose key is not on this iPhone */
-"air_signin_key_missing" = "这个档案原本无需密码，用创建它的那部 iPhone 上的密钥打开。这部 iPhone 上没有那把密钥，所以档案在这里打不开。";
-"air_signin_key_missing_note" = "如果那部 iPhone 还在手边，请在它的“密码和 PIN 码”中设置密码，导出档案，再把文件转移到这里。";
-"air_signin_key_missing_short" = "这部 iPhone 上没有密钥";
+/* Stage 5: a profile whose key is not on this device */
+"air_signin_key_missing" = "这个档案原本无需密码，用创建它的那台设备上的密钥打开。这台设备上没有那把密钥，所以档案在这里打不开。";
+"air_signin_key_missing_note" = "如果那台设备还在手边，请在它的“密码和 PIN 码”中设置密码，导出档案，再把文件转移到这里。";
+"air_signin_key_missing_short" = "这台设备上没有密钥";
 "air_signin_key_missing_move" = "转移档案";
 
 /* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
@@ -1855,7 +1855,7 @@
 "air_lock_enter_password" = "输入密码";
 "air_lock_wrong_password" = "密码错误。";
 "air_lock_wait" = "尝试次数过多。请在 %@ 后重试。";
-"air_lock_no_answer" = "手机的密钥库没有响应，请重试。";
+"air_lock_no_answer" = "设备的密钥库没有响应，请重试。";
 "air_lock_cannot_use_pin" = "无法使用此 PIN 码，请换一个。";
 "air_lock_cannot_use_password" = "无法使用此密码，请换一个。";
 "air_lock_not_written" = "未写入任何内容，请重试。";

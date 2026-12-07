@@ -509,7 +509,7 @@
 "status_last_seen_long_ago" = "آخر اتصال منذ زمن بعيد";
 "settings_website" = "الموقع الإلكتروني";
 "settings_longer_bg_mode" = "وضع الخلفية الممتد";
-"settings_longer_bg_mode_description" = "تحصل الرسائل على وقت أطول للإرسال بعد مغادرة التطبيق، لكن خادم الإشعارات يعرف الشبكة التي يتصل بها هذا الهاتف.";
+"settings_longer_bg_mode_description" = "تحصل الرسائل على وقت أطول للإرسال بعد مغادرة التطبيق، لكن خادم الإشعارات يعرف الشبكة التي يتصل بها هذا الجهاز.";
 "settings_profile_backup_description" = "قم بتصدير ملف Tox الشخصي (.tox) أو استيراده. يشمل ذلك المعرّف وجهات الاتصال فقط؛ لا يتم نقل سجل المحادثات.";
 "settings_import_profile_invalid_file" = "الملف المحدد ليس ملف Tox شخصيا صالحا (.tox).";
 "settings_dark_theme" = "المظهر الداكن";
@@ -1465,7 +1465,7 @@
 "air_you_logout_message" = "يبقى الملف الشخصي على هذا الجهاز، ويمكنك الدخول مجددًا بكلمة مروره.";
 "air_you_delete" = "حذف الملف الشخصي من هذا الجهاز";
 "air_you_delete_title" = "حذف الملف الشخصي من هذا الجهاز؟";
-"air_you_delete_message_format" = "%@: سيُمحى الملف الشخصي وجهات اتصاله وسجلّه من هذا الهاتف. لا يمكن استعادتها دون نسخة مُصدَّرة.";
+"air_you_delete_message_format" = "%@: سيُمحى الملف الشخصي وجهات اتصاله وسجلّه من هذا الجهاز. لا يمكن استعادتها دون نسخة مُصدَّرة.";
 "air_you_delete_action" = "حذف";
 
 /* Settings by task (redesign stage 3, E18) */
@@ -1552,7 +1552,7 @@
 "air_network_meaning_direct" = "تُرسل الرسائل فورًا، مباشرةً إلى هاتف الطرف الآخر.";
 "air_network_meaning_relay" = "تُرسل الرسائل فورًا عبر خادم وسيط: هذه الشبكة تغلق الطريق المباشر، ولا يؤثر ذلك على التسليم.";
 "air_network_meaning_connecting" = "الإنترنت متوفر والتطبيق يبحث عن الشبكة. تنتظر الرسائل الجديدة في الطريق وستُرسل تلقائيًا.";
-"air_network_meaning_offline" = "لا يوجد إنترنت على الهاتف. تنتظر الرسائل الجديدة في الطريق وستُرسل عند عودته.";
+"air_network_meaning_offline" = "لا يوجد إنترنت على الجهاز. تنتظر الرسائل الجديدة في الطريق وستُرسل عند عودته.";
 /* KHANDAQ (RU wave 1, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). */
 "air_network_meaning_restricted" = "لا يوجد اتصال بشبكة Khandaq عبر هذا الإنترنت. على إنترنت الهاتف المحمول في روسيا يعني هذا عادةً وجود قيود؛ سيعيد Khandaq الاتصال تلقائيًا عبر Wi-Fi أو الإنترنت المنزلي.";
 "air_network_internet" = "الإنترنت";
@@ -1570,7 +1570,7 @@
 "air_network_diagnostics_copied" = "نُسخت بيانات التشخيص. لم يُرسل أي شيء إلى أي مكان.";
 "air_net_hint" = "يفتح حالة الشبكة";
 "air_compose_hint_self_connecting" = "ستنتظر في الطريق: التطبيق يتصل بالشبكة. ستُرسل تلقائيًا";
-"air_compose_hint_self_offline" = "ستنتظر في الطريق: لا شبكة على هذا الهاتف. ستُرسل تلقائيًا";
+"air_compose_hint_self_offline" = "ستنتظر في الطريق: لا شبكة على هذا الجهاز. ستُرسل تلقائيًا";
 "air_banner_hint" = "يفتح المحادثة";
 "air_banner_hint_request" = "يفتح الطلب";
 "notification_group_invite" = "يدعوك إلى مجموعة";
@@ -1642,7 +1642,7 @@
 "air_first_password_set" = "تعيين كلمة مرور";
 "air_first_password_set_detail" = "لا يُفتح الملف الشخصي إلا بكلمة المرور، وبها يمكن نقله إلى جهاز آخر.";
 "air_first_password_skip" = "المتابعة دون كلمة مرور";
-"air_first_password_skip_detail" = "يبقى الملف الشخصي مشفّرًا: مفتاحه محفوظ في سلسلة المفاتيح على جهاز iPhone هذا. يُفتح دون كلمة مرور، لكن هنا فقط. لنقله، عيّن كلمة مرور أولًا.";
+"air_first_password_skip_detail" = "يبقى الملف الشخصي مشفّرًا: مفتاحه محفوظ في سلسلة المفاتيح على هذا الجهاز. يُفتح دون كلمة مرور، لكن هنا فقط. لنقله، عيّن كلمة مرور أولًا.";
 "air_first_password_placeholder" = "كلمة المرور";
 "air_first_repeat_placeholder" = "كلمة المرور مرة أخرى";
 "air_first_password_rule" = "8 أحرف على الأقل، مع حرف ورقم.";
@@ -1654,7 +1654,7 @@
 "air_first_create" = "إنشاء الملف الشخصي";
 "air_first_creating" = "جارٍ إنشاء الملف الشخصي";
 "air_first_create_failed" = "لم يُنشأ الملف الشخصي. حاول مرة أخرى.";
-"air_first_keychain_failed" = "لم تقبل سلسلة المفاتيح على جهاز iPhone هذا المفتاح. عيّن كلمة مرور، وبها يُنشأ الملف الشخصي.";
+"air_first_keychain_failed" = "لم تقبل سلسلة المفاتيح على هذا الجهاز المفتاحَ. عيّن كلمة مرور، وبها يُنشأ الملف الشخصي.";
 "air_first_id_title" = "معرّفك جاهز";
 "air_first_id_body" = "أرسل معرّفك إلى من تريد مراسلتهم، أو أرِهم رمز QR.";
 "air_first_share" = "مشاركة";
@@ -1667,7 +1667,7 @@
 "air_signin_go" = "تسجيل الدخول";
 "air_signin_opening" = "جارٍ فتح الملف الشخصي";
 "air_signin_enter_password" = "أدخل كلمة المرور أولًا.";
-"air_signin_no_password" = "يُفتح هذا الملف الشخصي دون كلمة مرور، على جهاز iPhone هذا فقط.";
+"air_signin_no_password" = "يُفتح هذا الملف الشخصي دون كلمة مرور، على هذا الجهاز فقط.";
 "air_signin_no_password_short" = "دون كلمة مرور";
 "air_signin_screen_title" = "%@. %@";
 "air_signin_profiles" = "الملفات الشخصية على هذا الجهاز";
@@ -1680,7 +1680,7 @@
 "air_signin_delete_short" = "حذف";
 "air_signin_wrong_password" = "كلمة المرور غير صحيحة. تحقّق من لغة لوحة المفاتيح والأحرف الكبيرة.";
 "air_signin_damaged" = "ملف الملف الشخصي تالف. إن كانت لديك نسخة مُصدَّرة، فانقل الملف الشخصي منها.";
-"air_signin_no_access" = "لا يمكن الوصول إلى ملف الملف الشخصي. افتح قفل جهاز iPhone وحاول مرة أخرى.";
+"air_signin_no_access" = "لا يمكن الوصول إلى ملف الملف الشخصي. افتح قفل الجهاز وحاول مرة أخرى.";
 "air_signin_failed_title" = "لم يُفتح الملف الشخصي";
 "air_import_title" = "نقل ملف شخصي";
 "air_import_password_body_format" = "الملف «%@» محمي بكلمة مرور. أدخل كلمة المرور التي حُفظ بها الملف الشخصي.";
@@ -1706,20 +1706,20 @@
 "air_share_ext_failed" = "تعذّر تمرير هذا إلى Khandaq.";
 "air_settings_import_message_device" = "سيخرج التطبيق من هذا الملف الشخصي ويفتح الملف الشخصي المحفوظ في الملف المختار. يبقى هذا الملف الشخصي على الجهاز ويُفتح مجددًا دون كلمة مرور.";
 "air_password_set_title" = "تعيين كلمة مرور";
-"air_password_set_body" = "يُفتح الملف الشخصي الآن بمفتاح من سلسلة المفاتيح على جهاز iPhone هذا. مع كلمة مرور يمكن نقله إلى جهاز آخر. لا يمكن استعادة كلمة المرور: لا توجد خوادم.";
+"air_password_set_body" = "يُفتح الملف الشخصي الآن بمفتاح من سلسلة المفاتيح على هذا الجهاز. مع كلمة مرور يمكن نقله إلى جهاز آخر. لا يمكن استعادة كلمة المرور: لا توجد خوادم.";
 "air_password_set_action" = "تعيين كلمة المرور";
 "air_password_change_action" = "تغيير كلمة المرور";
 "air_password_old_first" = "أدخل كلمة المرور القديمة أولًا.";
 "air_password_saving" = "جارٍ حفظ كلمة المرور";
 "air_password_wrong_old" = "كلمة المرور القديمة غير صحيحة.";
-"air_password_set_failed" = "لم تُعيَّن كلمة المرور: لم يفتح مفتاح جهاز iPhone هذا الملف الشخصي. حاول مرة أخرى.";
+"air_password_set_failed" = "لم تُعيَّن كلمة المرور: لم يفتح مفتاح هذا الجهاز الملف الشخصي. حاول مرة أخرى.";
 "air_password_changed" = "تم تغيير كلمة المرور";
 "air_password_set_done" = "تم تعيين كلمة المرور";
 "air_password_old_placeholder" = "كلمة المرور القديمة";
 "air_password_new_placeholder" = "كلمة المرور الجديدة";
 "air_export_needs_password_title" = "عيّن كلمة مرور أولًا";
-"air_export_needs_password_message" = "الملف الشخصي دون كلمة مرور لا يُفتح إلا بمفتاح جهاز iPhone هذا، فلن يُفتح ملفه على جهاز آخر. عيّن كلمة مرور، وبها يُفتح الملف.";
-"air_you_logout_message_device" = "يبقى الملف الشخصي على هذا الجهاز ويُفتح مجددًا دون كلمة مرور، على جهاز iPhone هذا فقط.";
+"air_export_needs_password_message" = "الملف الشخصي دون كلمة مرور لا يُفتح إلا بمفتاح هذا الجهاز، فلن يُفتح ملفه على جهاز آخر. عيّن كلمة مرور، وبها يُفتح الملف.";
+"air_you_logout_message_device" = "يبقى الملف الشخصي على هذا الجهاز ويُفتح مجددًا دون كلمة مرور، هنا فقط.";
 "air_pin_set_note" = "لا يمكن استعادة رمز PIN. بعد خمس محاولات خاطئة متتالية ينتظر الإدخال لبعض الوقت، وتطول المدة في كل مرة.";
 "air_pin_entered_format" = "أُدخل %1$ld من %2$ld";
 
@@ -1797,13 +1797,13 @@
 "air_security_touch_id" = "الفتح عبر Touch ID";
 "air_security_biometrics_note" = "بدلًا من رمز PIN. يفتح الرمز Khandaq أيضًا.";
 "air_security_password_section" = "كلمة مرور الملف الشخصي";
-"air_security_password_note" = "بها يُشفَّر الملف الشخصي على هذا الـ iPhone. لا يمكن استعادة كلمة المرور: لا توجد خوادم.";
-"air_security_device_key_note" = "يُفتح الملف الشخصي بمفتاح من سلسلة مفاتيح هذا الـ iPhone. مع كلمة مرور يمكن نقله إلى جهاز آخر.";
+"air_security_password_note" = "بها يُشفَّر الملف الشخصي على هذا الجهاز. لا يمكن استعادة كلمة المرور: لا توجد خوادم.";
+"air_security_device_key_note" = "يُفتح الملف الشخصي بمفتاح من سلسلة مفاتيح هذا الجهاز. مع كلمة مرور يمكن نقله إلى جهاز آخر.";
 
-/* Stage 5: a profile whose key is not on this iPhone */
-"air_signin_key_missing" = "كان هذا الملف الشخصي يُفتح دون كلمة مرور، بمفتاح جهاز iPhone الذي أُنشئ عليه. هذا المفتاح غير موجود على هذا الـ iPhone، لذلك لن يُفتح الملف الشخصي هنا.";
-"air_signin_key_missing_note" = "إن كان ذلك الـ iPhone في متناولك، فعيّن عليه كلمة مرور في «كلمة المرور ورمز PIN»، ثم صدّر الملف الشخصي وانقل الملف إلى هنا.";
-"air_signin_key_missing_short" = "لا مفتاح له على هذا الـ iPhone";
+/* Stage 5: a profile whose key is not on this device */
+"air_signin_key_missing" = "كان هذا الملف الشخصي يُفتح دون كلمة مرور، بمفتاح الجهاز الذي أُنشئ عليه. هذا المفتاح غير موجود على هذا الجهاز، لذلك لن يُفتح الملف الشخصي هنا.";
+"air_signin_key_missing_note" = "إن كان ذلك الجهاز في متناولك، فعيّن عليه كلمة مرور في «كلمة المرور ورمز PIN»، ثم صدّر الملف الشخصي وانقل الملف إلى هنا.";
+"air_signin_key_missing_short" = "لا مفتاح له على هذا الجهاز";
 "air_signin_key_missing_move" = "نقل ملف شخصي";
 
 /* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
@@ -1855,7 +1855,7 @@
 "air_lock_enter_password" = "أدخل كلمة المرور";
 "air_lock_wrong_password" = "كلمة المرور غير صحيحة.";
 "air_lock_wait" = "محاولات كثيرة. حاول مرة أخرى بعد %@.";
-"air_lock_no_answer" = "لم يستجب مخزن المفاتيح في الهاتف. حاول مرة أخرى.";
+"air_lock_no_answer" = "لم يستجب مخزن المفاتيح في الجهاز. حاول مرة أخرى.";
 "air_lock_cannot_use_pin" = "لا يمكن استخدام رمز PIN هذا. اختر رمزًا آخر.";
 "air_lock_cannot_use_password" = "لا يمكن استخدام كلمة المرور هذه. اختر كلمة أخرى.";
 "air_lock_not_written" = "لم يُكتب شيء. حاول مرة أخرى.";

@@ -197,6 +197,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   change the same screen comes back over Air. The iPad takes the same stack at its own size, in every
   orientation and in windows of any width (task 23, 06.12.2026): the split of the old iPad layout held the
   screens from before the redesign and was never shipped; a two-column iPad is a design of its own, not yet made.
+  On a screen wider than `text-measure` (760) and its 16-point edges, Air, Settings, You and every screen of
+  sections stand in a column of `text-measure` in the middle; a phone keeps them edge to edge. A conversation
+  takes the whole width, and its bubbles keep the widest-bubble rule below (0.8 of the column, at most
+  `bubble-measure`).
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,
@@ -1048,7 +1052,7 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   Connect through your own proxy, a SOCKS5 proxy at an IP address and a port (task 19C on iOS, as on
   Android and the desktop); Restore default network settings in the danger style. The longer background mode, still only in
   debug builds, says its cost in one phrase: "Messages get more time to go out after you leave the
-  app, but the notification server learns which network this phone is on."
+  app, but the notification server learns which network this device is on."
 - **Help:** FAQ, the questions and answers; Report a problem, a mail to support with the system and the
   versions; Copy diagnostics, which Network keeps too; on Android also Send logs by mail (task 19C).
 

@@ -1717,6 +1717,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// holds (DEMO_STORE). Meant for an iPhone 17 Pro Max with the status bar at 9:41.
     func testStageFiveStoreCaptures() {
         let lang = beginStageFourWalk("stage5c")
+        // KHANDAQ (task 23): on an iPad the frames are of the whole screen (2048x2732 on a 13-inch one).
+        fillTheScreenOnAnIpad()
         guard let people = Self.demoPeople[lang] else {
             XCTFail("no demo names for \(lang)")
             return
@@ -1789,6 +1791,12 @@ final class SwipeAndLanguageUITests: XCTestCase {
         sleep(2)
         app.buttons["air.you"].tap()
         XCTAssertTrue(app.buttons["air.you.qrCard"].waitForExistence(timeout: 5), "My profile did not open")
+        if !waitForScreen(dark: true), let marker = ProcessInfo.processInfo.environment["KHANDAQ_APPEARANCE_MARKER"] {
+            // KHANDAQ (task 23): the iPad simulator of iPadOS 26 did not turn dark for XCUIDevice; the run's script turns
+            // the simulator dark from the Mac when it finds this file.
+            try? "dark".write(toFile: marker, atomically: true, encoding: .utf8)
+            _ = waitForScreen(dark: true, timeout: 30)
+        }
         XCTAssertTrue(waitForScreen(dark: true), "the screen stayed light: no dark frame of You")
         capture("you.png")
         app.returnToAir()
@@ -4105,6 +4113,25 @@ final class SwipeAndLanguageUITests: XCTestCase {
                        rowTitles: [Expected.englishLanguageRow, Expected.arabicLanguageRow, "Язык"])
     }
 
+    /// KHANDAQ (task 23): iPadOS 26 opens an app in a window, half the screen wide here; the window's controls at its top
+    /// left open to close, minimize and zoom, and zoom fills the screen. Nothing on a phone. The screen's size.
+    @discardableResult
+    private func fillTheScreenOnAnIpad() -> CGSize {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let screen = springboard.frame.size
+        guard UIDevice.current.userInterfaceIdiom == .pad, app.windows.firstMatch.frame.width < screen.width - 1 else {
+            return screen
+        }
+        let window = app.windows.firstMatch.frame
+        springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.minX + 42, dy: 17)).tap()
+        let zoom = springboard.buttons["Zoom-button"]
+        if zoom.waitForExistence(timeout: 3) {
+            zoom.tap()
+            sleep(2)
+        }
+        return screen
+    }
+
     // MARK: - The iPad (task 23)
 
     /// KHANDAQ (task 23, 06.12.2026): the app at the iPad's own size, the owner's iPad having run it as a scaled iPhone:
@@ -4139,30 +4166,14 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // 0. iPadOS 26 opened the app in a window half the screen wide; the walk fills the screen with the window's zoom.
         let name = app.textFields["air.first.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 30), "the first launch did not start")
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let screen = springboard.frame.size
-        if app.windows.firstMatch.frame.width < screen.width - 1 {
-            // The window's controls stand at its top left; the green one fills the screen.
-            let window = app.windows.firstMatch.frame
-            try? springboard.debugDescription.write(toFile: auditDir + "springboard-0.txt", atomically: true, encoding: .utf8)
-            springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.minX + 42, dy: 17)).tap()
-            sleep(1)
-            try? springboard.debugDescription.write(toFile: auditDir + "springboard-1.txt", atomically: true, encoding: .utf8)
-            // Tapped, the controls open: close, minimize and zoom, which fills the screen.
-            let fill = springboard.buttons["Zoom-button"]
-            if fill.waitForExistence(timeout: 2) {
-                fill.tap()
-                sleep(2)
-            }
-        }
+        let screen = fillTheScreenOnAnIpad()
         try? "window \(app.windows.firstMatch.frame) screen \(screen)\n".write(toFile: auditDir + "window.txt", atomically: true,
                                                                              encoding: .utf8)
 
         // 1. First launch, upright and on its side, then into the app upright.
         both("first-launch")
         name.tap()
-        // A name needs a letter.
-        name.typeText("Isa 9001")
+        name.typeText(Self.firstLaunchName)
         auditShot("first-launch-named")
         app.buttons["air.step.main"].tap()
         let skip = app.descendants(matching: .any)["air.first.password.skip"]
@@ -4178,6 +4189,12 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.buttons["air.step.main"].tap()
         app.leaveCommandLine()
         openAir()
+        // Air stands in a column no wider than the text measure in the middle of a wide screen.
+        let saved = app.cells["air.row.saved"]
+        if saved.waitForExistence(timeout: 10), screen.width > 792 {
+            XCTAssertLessThanOrEqual(saved.frame.width, 760.5, "Air is wider than the text measure")
+            XCTAssertEqual(saved.frame.midX, screen.width / 2, accuracy: 1, "Air is not in the middle")
+        }
         both("air")
 
         // 2. Create, as a sheet over Air.
@@ -4210,6 +4227,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // 5. Settings and its first screens.
         app.buttons["air.settings"].tap()
         XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "Settings did not open")
+        if screen.width > 792 {
+            XCTAssertLessThanOrEqual(app.buttons["settings.appearance"].frame.width, 760.5, "Settings is wider than the text measure")
+        }
         both("settings")
         app.buttons["settings.appearance"].tap()
         sleep(1)

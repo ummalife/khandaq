@@ -120,11 +120,15 @@ public class ChatCaptionHelper
         {
             return false;
         }
-        if (!shows_media_inline(m.direction, m.state, m.filedb_id, m.filetransfer_id))
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs before its bytes stands in
+        // the box of its kind, by its name, and its caption under it, as under a picture.
+        if ((m.direction == 0)
+            && (!shows_media_inline(m.direction, m.state, m.filedb_id, m.filetransfer_id)
+                || !HelperFiletransfer.is_message_file_complete(m)))
         {
-            return false;
+            return AirFileEntry.beforeBytes(AirFileEntry.directFileName(m)) != null;
         }
-        if ((m.direction == 0) && (!HelperFiletransfer.is_message_file_complete(m)))
+        if (!shows_media_inline(m.direction, m.state, m.filedb_id, m.filetransfer_id))
         {
             return false;
         }

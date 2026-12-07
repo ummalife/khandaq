@@ -387,4 +387,59 @@ final class LargeFileRules
         return new BeginV2(msgId, flags, new String(nameField, 0, end, StandardCharsets.UTF_8), size, chunks,
                            fileSha256, noticeHash);
     }
+
+    // ---- KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, and why one stopped ----
+
+    /** What a file of theirs is before its bytes are here, by its name (vectors: fileKind). */
+    enum TheirFileKind
+    {
+        PHOTO, VIDEO, FILE
+    }
+
+    private static final java.util.Set<String> PHOTO_NAMES = new java.util.HashSet<>(
+            java.util.Arrays.asList("jpg", "jpeg", "png", "gif", "webp", "heic", "heif"));
+    private static final java.util.Set<String> VIDEO_NAMES = new java.util.HashSet<>(
+            java.util.Arrays.asList("mp4", "mov", "m4v", "3gp", "3gpp", "webm", "mkv", "avi"));
+
+    /** By the letters after the last dot of the name, in any case; a name without a dot, or a dot alone, is a file. */
+    static TheirFileKind kindBeforeBytes(@Nullable final String name)
+    {
+        final String trimmed = (name == null) ? "" : name.trim();
+        final int dot = trimmed.lastIndexOf('.');
+        if (dot <= 0)
+        {
+            return TheirFileKind.FILE;
+        }
+        final String ext = trimmed.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+        if (PHOTO_NAMES.contains(ext))
+        {
+            return TheirFileKind.PHOTO;
+        }
+        return VIDEO_NAMES.contains(ext) ? TheirFileKind.VIDEO : TheirFileKind.FILE;
+    }
+
+    /** The width over the height of the box a photo or a video stands in before its shape is known; 0 for a file. */
+    static float boxBeforeShape(final TheirFileKind kind)
+    {
+        return kind == TheirFileKind.PHOTO ? 4f / 3f : kind == TheirFileKind.VIDEO ? 16f / 9f : 0f;
+    }
+
+    /** Why a file of theirs stopped coming, by the first that holds (vectors: stoppedNote). */
+    enum StoppedNote
+    {
+        BY_YOU, APP_CLOSED, SENDER_OFFLINE, SILENCE
+    }
+
+    static StoppedNote stoppedNote(final boolean byYou, final boolean appClosed, final boolean senderOnline)
+    {
+        if (byYou)
+        {
+            return StoppedNote.BY_YOU;
+        }
+        if (appClosed)
+        {
+            return StoppedNote.APP_CLOSED;
+        }
+        return senderOnline ? StoppedNote.SILENCE : StoppedNote.SENDER_OFFLINE;
+    }
 }

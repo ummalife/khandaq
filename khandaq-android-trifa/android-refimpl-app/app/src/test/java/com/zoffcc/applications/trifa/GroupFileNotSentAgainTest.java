@@ -58,10 +58,17 @@ public class GroupFileNotSentAgainTest
                                    + "HelperGroup.mark_ngc_manual_download_requested("));
 
         final String entry = bare(method(read(JAVA + "AirFileEntry.java"), "static void applyGroupState("));
-        assertTrue(entry.contains("e.state=State.FAILED;sayFailed(context,e);"
-                                  + "if(!outgoing&&GroupFileNotSentAgain.says(m.group_identifier,m.msg_id_hash)){"
-                                  + "e.note=context.getString(R.string.air_file_not_sent_again_format,"
-                                  + "groupSenderInSentence(context,m));}"));
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why it stopped comes between, by the member's name as a
+        // sentence says it, and "did not send it again" still comes first in what is shown (TheirFileBeforeBytesTest).
+        final int stopped = entry.indexOf("e.state=State.FAILED;sayFailed(context,e);");
+        final int why = entry.indexOf("e.note=stoppedText(context,LargeFileRules.stoppedNote(", stopped);
+        final int named = entry.indexOf("HelperGroup.is_group_message_sender_online(m)),"
+                                        + "groupSenderInSentence(context,m));", why);
+        final int notSentAgain = entry.indexOf("if(!outgoing&&GroupFileNotSentAgain.says(m.group_identifier,"
+                                               + "m.msg_id_hash)){e.note=context.getString("
+                                               + "R.string.air_file_not_sent_again_format,"
+                                               + "groupSenderInSentence(context,m));}", named);
+        assertTrue(stopped >= 0 && why > stopped && named > why && notSentAgain > named);
         assertEquals(1, entry.split("GroupFileNotSentAgain.says\\(", -1).length - 1);
     }
 

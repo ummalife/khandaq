@@ -40,24 +40,6 @@
   "android:air_pref_picture_format_entries[0]": "Обычный",
   "android:air_pref_resolution_entries[0]": "Обычное",
   "android:air_pref_section_system": "Система",
-  "android:air_reach_days": {
-   "few": "{1} дн назад",
-   "many": "{1} дн назад",
-   "one": "{1} дн назад",
-   "other": "{1} дн назад"
-  },
-  "android:air_reach_hours": {
-   "few": "{1} ч назад",
-   "many": "{1} ч назад",
-   "one": "{1} ч назад",
-   "other": "{1} ч назад"
-  },
-  "android:air_reach_minutes": {
-   "few": "{1} мин назад",
-   "many": "{1} мин назад",
-   "one": "{1} мин назад",
-   "other": "{1} мин назад"
-  },
   "android:album_group": "Группировать",
   "android:album_remove_item": "Убрать",
   "android:attach_location": "Геолокация",
@@ -93,7 +75,10 @@
   "android:profile_details": "Детали",
   "android:title_activity_aboutpage": "О программе",
   "android:title_activity_calling": "Вызов",
+  "desktop:Air|%1 d ago|contact last seen": "{1} дн назад",
   "desktop:Air|%1 digits|Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4": "{1} цифры",
+  "desktop:Air|%1 h ago|contact last seen": "{1} ч назад",
+  "desktop:Air|%1 min ago|contact last seen": "{1} мин назад",
   "desktop:Air|Add to favorites|row action": "В избранное",
   "desktop:Air|Cancel|file entry: stop the transfer for good": "Отменить",
   "desktop:Air|Cancel|the call band: stop waiting for the person": "Отменить",
@@ -2773,11 +2758,21 @@
    "other": "Попросим {1} контакта в сети впустить вас. Только открытые группы."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "Не удалось прочитать {1}. Проверьте, что файл на месте и открывается.",
-  "{1} d ago": "{1} дн назад",
+  "{1} d ago": {
+   "few": "{1} дн назад",
+   "many": "{1} дн назад",
+   "one": "{1} дн назад",
+   "other": "{1} дн назад"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} не отправил(а) файл снова. Возможно, его уже нет на устройстве.",
   "{1} digits": "{1} цифр",
   "{1} h": "{1} ч",
-  "{1} h ago": "{1} ч назад",
+  "{1} h ago": {
+   "few": "{1} ч назад",
+   "many": "{1} ч назад",
+   "one": "{1} ч назад",
+   "other": "{1} ч назад"
+  },
   "{1} has joined the group": "{1} вошёл(а) в группу",
   "{1} has left the group": "{1} вышел(а) из группы",
   "{1} hour": "{1} час",
@@ -2837,7 +2832,12 @@
   },
   "{1} messages": "{1} сообщ.",
   "{1} min": "{1} мин",
-  "{1} min ago": "{1} мин назад",
+  "{1} min ago": {
+   "few": "{1} мин назад",
+   "many": "{1} мин назад",
+   "one": "{1} мин назад",
+   "other": "{1} мин назад"
+  },
   "{1} minute": "{1} минуту",
   "{1} minutes": "{1} минут",
   "{1} moved to {2} so messages stand out": "{1}: {2}, чтобы сообщения не сливались с фоном",

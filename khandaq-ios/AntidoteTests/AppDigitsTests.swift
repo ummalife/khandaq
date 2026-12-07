@@ -128,6 +128,25 @@ final class AppDigitsTests: XCTestCase {
         XCTAssertFalse(String(localized: "air_tray_file_format", "photo.jpg", AirByteSize.text(12_600_000)).contains(fsi))
     }
 
+    /// KHANDAQ (task 25, as the desktop's d05be5998): our words that start with a Latin word read right to left in a
+    /// language written right to left: a right-to-left mark goes before them, as a label takes the direction of the first
+    /// letter it meets ("PIN" first laid the sentence out left to right, its full stop at the right). A place of a text put
+    /// in is not our words: a Latin name first is no reason; nor are a digit or words that start right to left; and a
+    /// language written left to right gets no mark.
+    func testOurWordsThatStartInLatinReadRightToLeft() {
+        let rlm = "\u{200F}"
+        XCTAssertEqual(AppDigits.format("PIN ناسم دی.", locale: nil, arguments: [], language: "ps"), rlm + "PIN ناسم دی.")
+        XCTAssertEqual(AppDigits.format("Khandaq را باز کنید", locale: nil, arguments: [], language: "fa"),
+                       rlm + "Khandaq را باز کنید")
+        XCTAssertEqual(AppDigits.format("%d PIN کوډونه", locale: nil, arguments: [4], language: "ps"), rlm + "۴ PIN کوډونه")
+        XCTAssertEqual(AppDigits.format("Plex %@", locale: nil, arguments: ["عربي"], language: "ar"), rlm + "Plex عربي")
+        XCTAssertEqual(AppDigits.format("رمز PIN", locale: nil, arguments: [], language: "fa"), "رمز PIN")
+        XCTAssertEqual(AppDigits.format("%@ گروه را ساخت", locale: nil, arguments: ["Bilal"], language: "fa"),
+                       "\u{2068}Bilal\u{2069} گروه را ساخت")
+        XCTAssertEqual(AppDigits.format("%d%%", locale: nil, arguments: [5], language: "fa"), "۵%")
+        XCTAssertEqual(AppDigits.format("PIN code", locale: nil, arguments: [], language: "en"), "PIN code")
+    }
+
     /// KHANDAQ (task 25, docs/APP-LANGUAGES.md 2.5, decided): Arabic in Arabic-Indic digits, Persian and Pashto in
     /// Extended Arabic-Indic, Bengali, Urdu, Hindi and English in 0 to 9; the extension's own count writes the same, and
     /// so do the dates of the app, whatever the phone and its region.

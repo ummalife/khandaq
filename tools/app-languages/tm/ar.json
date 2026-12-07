@@ -66,31 +66,7 @@
   "android:air_pref_resolution_entries[0]": "عادية",
   "android:air_pref_resolution_entries[1]": "عالية الدقة (HD)",
   "android:air_privacy_read_receipts_note": "عند الإيقاف لا يرى الآخرون أنك قرأت رسائلهم.",
-  "android:air_reach_days": {
-   "few": "منذ {1} ي",
-   "many": "منذ {1} ي",
-   "one": "منذ {1} ي",
-   "other": "منذ {1} ي",
-   "two": "منذ {1} ي",
-   "zero": "منذ {1} ي"
-  },
   "android:air_reach_group_online": "متصلون: {1}",
-  "android:air_reach_hours": {
-   "few": "منذ {1} س",
-   "many": "منذ {1} س",
-   "one": "منذ {1} س",
-   "other": "منذ {1} س",
-   "two": "منذ {1} س",
-   "zero": "منذ {1} س"
-  },
-  "android:air_reach_minutes": {
-   "few": "منذ {1} د",
-   "many": "منذ {1} د",
-   "one": "منذ {1} د",
-   "other": "منذ {1} د",
-   "two": "منذ {1} د",
-   "zero": "منذ {1} د"
-  },
   "android:air_section_away": "غير متصلين",
   "android:air_theme_dark": "داكنة",
   "android:air_theme_light": "فاتحة",
@@ -126,7 +102,10 @@
   "android:settings_dl_never": "أبدا",
   "android:title_activity_aboutpage": "حول",
   "android:title_activity_calling": "مكالمة",
+  "desktop:Air|%1 d ago|contact last seen": "منذ {1} ي",
+  "desktop:Air|%1 h ago|contact last seen": "منذ {1} س",
   "desktop:Air|%1 is now in your contacts|toast: the member accepted the offer to become contacts; %1 is the member": "أصبح {1} الآن في جهات اتصالك",
+  "desktop:Air|%1 min ago|contact last seen": "منذ {1} د",
   "desktop:Air|%1 minutes|Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30": "{1} دقيقة",
   "desktop:Air|%1 min|Settings: a number of minutes in a number field; %1 is the number": "{1} دقيقة",
   "desktop:Air|%1 of %2 entered|Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers": "تم إدخال {1} من {2}",
@@ -2940,7 +2919,14 @@
    "zero": "جهات الاتصال المتصلة التي سنطلب منها إدخالك: {1}. للمجموعات المفتوحة فقط."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "تعذّرت قراءة {1}. تحقّق من أن الملف ما زال موجودًا ويمكن فتحه.",
-  "{1} d ago": "منذ {1} ي",
+  "{1} d ago": {
+   "few": "منذ {1} ي",
+   "many": "منذ {1} ي",
+   "one": "منذ {1} ي",
+   "other": "منذ {1} ي",
+   "two": "منذ {1} ي",
+   "zero": "منذ {1} ي"
+  },
   "{1} did not send it again. It may no longer be on their device.": "لم يُرسل {1} الملف مجددًا. ربما لم يعد على جهازه.",
   "{1} digits": "{1} أرقام",
   "{1} h": {
@@ -2951,7 +2937,14 @@
    "two": "{1} ساعتان",
    "zero": "{1} ساعة"
   },
-  "{1} h ago": "منذ {1} س",
+  "{1} h ago": {
+   "few": "منذ {1} س",
+   "many": "منذ {1} س",
+   "one": "منذ {1} س",
+   "other": "منذ {1} س",
+   "two": "منذ {1} س",
+   "zero": "منذ {1} س"
+  },
   "{1} has joined the group": "انضم {1} إلى المجموعة",
   "{1} has left the group": "غادر {1} المجموعة",
   "{1} hour": "{1} ساعة",
@@ -3033,7 +3026,14 @@
    "two": "{1} دقيقتان",
    "zero": "{1} دقيقة"
   },
-  "{1} min ago": "منذ {1} د",
+  "{1} min ago": {
+   "few": "منذ {1} د",
+   "many": "منذ {1} د",
+   "one": "منذ {1} د",
+   "other": "منذ {1} د",
+   "two": "منذ {1} د",
+   "zero": "منذ {1} د"
+  },
   "{1} minute": "{1} دقيقة",
   "{1} minutes": "{1} دقائق",
   "{1} moved to {2} so messages stand out": "تغيّر {1} إلى {2} لتبقى الرسائل واضحة",

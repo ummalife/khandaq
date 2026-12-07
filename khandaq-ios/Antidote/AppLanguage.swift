@@ -272,7 +272,8 @@ enum AppDigits {
     /// with a letter written left to right, or one that does not start and end with a letter or a digit ("-30dB",
     /// "#A1B2C3", "photo.jpg" read as written, not "30dB-"). Words of the language alone ("المؤسس", "١٫٣ م.ب") stay as
     /// they are, and a text isolated already is not isolated again. A sentence whose letters were all in its isolated
-    /// texts keeps the direction they gave it (a right-to-left mark in front).
+    /// texts keeps the direction they gave it, and words of ours that start with a Latin word read right to left (a
+    /// right-to-left mark in front of both).
     static func format(_ format: String, locale: Locale?, arguments: [CVarArg],
                        language: String = AppLanguage.current) -> String {
         let latin = zero(forLanguage: language) == latinZero
@@ -291,8 +292,13 @@ enum AppDigits {
         }
         let formatted = String(format: format, locale: locale, arguments: marked)
         let written = latin ? formatted : local(formatted, language: language)
+        // KHANDAQ (task 25, as the desktop's AirStrings::inAppDirection): our words that start with a Latin word ("PIN
+        // ...", "Khandaq ...") read right to left in a language written right to left. A label lays its text out in
+        // the direction of its first letter, so a right-to-left mark goes before them; the places of the texts put in
+        // are not our words and do not count. Only here: no word on the wire nor anything people wrote passes this way.
+        let leadsLatin = isolates && firstStrongIsRightToLeft(written) == false
         guard !texts.isEmpty else {
-            return written
+            return leadsLatin ? rightToLeftMark + written : written
         }
         var plain = ""
         var result = ""
@@ -307,10 +313,9 @@ enum AppDigits {
                 result.unicodeScalars.append(scalar)
             }
         }
-        if result != plain, firstStrongIsRightToLeft(plain) == true, firstStrongIsRightToLeft(result) == nil {
-            return rightToLeftMark + result
-        }
-        return result
+        let lostItsLetters = result != plain && firstStrongIsRightToLeft(plain) == true
+            && firstStrongIsRightToLeft(result) == nil
+        return leadsLatin || lostItsLetters ? rightToLeftMark + result : result
     }
 
     /// The first scalar of the Supplementary Private Use Area-A: no text of ours holds one, and a text argument is

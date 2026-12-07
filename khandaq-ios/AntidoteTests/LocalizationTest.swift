@@ -177,6 +177,50 @@ class LocalizationTest: XCTestCase {
         XCTAssertEqual(String(localized: "no_such_key_in_any_table"), "no_such_key_in_any_table")
     }
 
+    /// KHANDAQ (task 25): through String(localized:), the way every screen takes our words: in Arabic a text of ours that
+    /// starts with a Latin word gets a right-to-left mark before it, one that starts in Arabic does not; in English none.
+    func testOurWordsThatStartInLatinGetTheMarkOnTheirWayToTheScreen() throws {
+        use("ar")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("latin-\(UUID().uuidString).lproj")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        try "\"latin\" = \"PIN %@\";\n\"arabic\" = \"رمز PIN\";\n".write(to: folder.appendingPathComponent("Localizable.strings"),
+                                                                             atomically: true, encoding: .utf8)
+        Bundle.setLanguageBundle(Bundle(path: folder.path))
+        XCTAssertEqual(String(localized: "latin", "١٢٣٤"), "\u{200F}PIN ١٢٣٤")
+        XCTAssertEqual(String(localized: "arabic"), "رمز PIN")
+        use("en")
+        XCTAssertEqual(String(localized: "chat_reply_self_name"), "You")
+    }
+
+    /// KHANDAQ (task 25): how long ago a contact was here, in the list, is a count with its forms in each language, as
+    /// "last seen" is, so a language whose words change with the number can say so; English, Russian and Arabic keep
+    /// their short units, the words of Android and the desktop, and Chinese its one form.
+    func testHowLongAgoAContactWasHereIsACount() throws {
+        for language in ["en", "ru", "ar"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), language)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path + "/Localizable.stringsdict") as? [String: Any], language)
+            for key in ["air_reach_minutes", "air_reach_hours", "air_reach_days"] {
+                let entry = table[key] as? [String: Any]
+                XCTAssertTrue((entry?["NSStringLocalizedFormatKey"] as? String)?.contains("%#@") == true, "\(language) \(key)")
+            }
+        }
+        use("ru")
+        XCTAssertEqual(String(localized: "air_reach_days", 1), "1 дн назад")
+        XCTAssertEqual(String(localized: "air_reach_days", 5), "5 дн назад")
+        XCTAssertEqual(String(localized: "air_reach_minutes", 21), "21 мин назад")
+        XCTAssertEqual(AirRowCell.reachText(.away(secondsAgo: 2 * 86400)), "2 дн назад")
+        use("ar")
+        XCTAssertEqual(String(localized: "air_reach_minutes", 2), "منذ ٢ د")
+        use("en")
+        XCTAssertEqual(String(localized: "air_reach_hours", 1), "1 h ago")
+        XCTAssertEqual(String(localized: "air_reach_days", 3), "3 d ago")
+        use("zh")
+        XCTAssertEqual(String(localized: "air_reach_days", 3), "3 天前")
+    }
+
     /// KHANDAQ (task 25, docs/APP-LANGUAGES.md 2.6): the private messages a group holds unread agree with their number
     /// in Russian (one form for every number before, the plural of five for one).
     func testRussianPrivateUnreadAgreesWithTheNumber() {

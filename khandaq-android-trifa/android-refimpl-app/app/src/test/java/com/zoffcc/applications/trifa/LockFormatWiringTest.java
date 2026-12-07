@@ -49,7 +49,9 @@ public class LockFormatWiringTest
                                      + "                               ? AppLockHelper.lockSession(this).format() : -1;"));
         assertTrue(settings.contains("formatRow.setVisibility(formatShown(format) ? View.VISIBLE : View.GONE);"));
         assertTrue(settings.contains("move.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_FORMAT);\n"
-                                     + "                move.putExtra(PinActivity.EXTRA_FORMAT, each);"));
+                                     + "                                    move.putExtra(PinActivity.EXTRA_FORMAT, each);"));
+        // A11: the question first, as another format brings a new recovery key (11).
+        assertTrue(settings.contains("AirQuestion.ask(this, getString(R.string.air_lock_format_title, formatName(this, each)),"));
         assertTrue(settings.contains("plateOf(this, lockRow, timeoutRow, formatRow, changeRow"));
     }
 
@@ -58,13 +60,13 @@ public class LockFormatWiringTest
     {
         final String pin = code("PinActivity.java");
         assertTrue("without the vault there is no format to change",
-                   pin.contains("|| MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode)))\n"
+                   pin.contains("|| MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)))\n"
                                 + "            {\n"
                                 + "                // Changing the PIN and biometrics come with the vault"));
         assertTrue(pin.contains("if (!formatOffered(newFormat) || newFormat == format)"));
         assertTrue("the input changes once the current PIN opened the lock",
                    pin.contains("                useFormat(newFormat);\n            }\n            moveTo(Step.NEW);"));
         assertTrue(pin.contains("chosen(typed, LockSession.formatRefusal(typed, format) != null);"));
-        assertTrue(pin.contains("written = opened != null && lock.changeFormat(opened, first, into);"));
+        assertTrue(pin.contains("written = opened != null && lock.changeFormat(opened, first, into, key);"));
     }
 }

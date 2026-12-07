@@ -17,6 +17,7 @@ import javax.crypto.spec.SecretKeySpec;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -47,6 +48,8 @@ public class LockSessionTest
         byte made = 0;
         boolean screenLock = false;
         boolean storeAnswers = true;
+        /** A key that is there but the key store refuses, as one some phones invalidate (A11). */
+        int refusedKey = -1;
 
         LockVault.Binder binderOf(final int place)
         {
@@ -61,7 +64,8 @@ public class LockSessionTest
                 @Override
                 public byte[] bind(final byte[] x)
                 {
-                    return storeAnswers && keys[place] != 0 ? hmac(new byte[]{keys[place]}, x) : null;
+                    return storeAnswers && keys[place] != 0 && keys[place] != refusedKey
+                           ? hmac(new byte[]{keys[place]}, x) : null;
                 }
             };
         }
@@ -574,6 +578,162 @@ public class LockSessionTest
         assertEquals("the old key is gone", 0, binding.keys[1 - binding.live]);
         monotonic++;
         assertArrayEquals(made.sk, session.attempt("4815").opened.sk);
+    }
+
+    // ---- the way back (task 18, A11; docs/DESIGN-spaces.md 11) ----
+
+    private static final byte[] KEY_ONE = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+    private static final byte[] KEY_TWO = {16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
+
+    @Test
+    public void the_recovery_key_opens_the_main_space_and_outlives_pin_and_level_changes()
+    {
+        final LockVault.Slot made = session.make("582039", LockVault.FORMAT_SIX, KEY_ONE.clone());
+        final LockSession.Result byKey = session.attempt("582039");
+        assertNotNull(byKey.opened);
+        monotonic++;
+        final LockSession.Result recovered = session.attemptRecovery(LockVault.recoveryText(KEY_ONE).toLowerCase());
+        assertTrue(recovered.right);
+        assertEquals(0, recovered.opened.index);
+        assertArrayEquals(made.sk, recovered.opened.sk);
+        monotonic++;
+        assertFalse("another key opens nothing", session.attemptRecovery(LockVault.recoveryText(KEY_TWO)).right);
+
+        // Change the PIN and the level: the recovery slot is kept as it is.
+        assertTrue(session.changePin(made, "907316"));
+        monotonic++;
+        assertTrue(session.setLevel(session.attempt("907316").opened, "907316", 2));
+        monotonic++;
+        assertArrayEquals(made.sk, session.attemptRecovery(LockVault.recoveryText(KEY_ONE)).opened.sk);
+    }
+
+    @Test
+    public void text_that_is_no_recovery_key_counts_nothing_and_a_wrong_key_counts()
+    {
+        session.make("582039", LockVault.FORMAT_SIX, KEY_ONE.clone());
+        for (int i = 1; i <= 4; i++)
+        {
+            final LockSession.Result wrong = session.attemptRecovery(LockVault.recoveryText(KEY_TWO));
+            assertFalse(wrong.right);
+            assertFalse(wrong.notRecoveryKey);
+            assertEquals(0, wrong.wait);
+            monotonic++;
+        }
+        final LockSession.Result typo = session.attemptRecovery("not a key at all");
+        assertTrue(typo.notRecoveryKey);
+        assertEquals("not counted", 0, typo.wait);
+        final LockSession.Result fifth = session.attemptRecovery(LockVault.recoveryText(KEY_TWO));
+        assertFalse("the typo started no wait: this one is read", fifth.refusedByWait);
+        assertEquals("the fifth counted try waits", 30, fifth.wait);
+        monotonic += 10;
+        final LockSession.Result during = session.attemptRecovery(LockVault.recoveryText(KEY_ONE));
+        assertTrue("a wait refuses a recovery key unread", during.refusedByWait);
+        assertNull(during.opened);
+        monotonic += 20;
+        assertTrue(session.attemptRecovery(LockVault.recoveryText(KEY_ONE)).right);
+        monotonic++;
+        assertEquals("a right key starts the count again", 0, session.attempt("000000").wait);
+    }
+
+    @Test
+    public void the_profile_password_counts_on_the_same_counter()
+    {
+        session.make("582039", LockVault.FORMAT_SIX);
+        final int[] checked = {0};
+        for (int i = 1; i <= 4; i++)
+        {
+            assertFalse(session.attemptPassword(() -> ++checked[0] < 0).right);
+            monotonic++;
+        }
+        assertEquals(30, session.attemptPassword(() -> ++checked[0] < 0).wait);
+        final LockSession.Result during = session.attemptPassword(() -> ++checked[0] > 0);
+        assertTrue(during.refusedByWait);
+        assertEquals("a wait refuses it before the password is checked", 5, checked[0]);
+        monotonic += 30;
+        final LockSession.Result right = session.attemptPassword(() -> true);
+        assertTrue(right.right);
+        assertNull("the password opens no slot", right.opened);
+    }
+
+    @Test
+    public void a_new_recovery_key_replaces_the_old_one()
+    {
+        final LockVault.Slot made = session.make("582039", LockVault.FORMAT_SIX, KEY_ONE.clone());
+        assertTrue(session.newRecoveryKey(made, KEY_TWO.clone()));
+        assertFalse(session.attemptRecovery(LockVault.recoveryText(KEY_ONE)).right);
+        monotonic++;
+        assertArrayEquals(made.sk, session.attemptRecovery(LockVault.recoveryText(KEY_TWO)).opened.sk);
+        monotonic++;
+        assertNotNull("the PIN still opens", session.attempt("582039").opened);
+    }
+
+    @Test
+    public void another_format_brings_a_new_recovery_key()
+    {
+        final LockVault.Slot made = session.make("582039", LockVault.FORMAT_SIX, KEY_ONE.clone());
+        assertTrue(session.changeFormat(made, "4815", LockVault.FORMAT_FOUR, KEY_TWO.clone()));
+        assertFalse("the old key opens nothing", session.attemptRecovery(LockVault.recoveryText(KEY_ONE)).right);
+        monotonic++;
+        assertArrayEquals(made.sk, session.attemptRecovery(LockVault.recoveryText(KEY_TWO)).opened.sk);
+    }
+
+    @Test
+    public void opened_without_the_pin_the_lock_is_made_anew()
+    {
+        final LockVault.Slot made = session.make("582039", LockVault.FORMAT_SIX, KEY_ONE.clone());
+        final byte[] before = session.vault();
+        // The binding's key is there but refused, as on some phones when the screen lock changes (16.9).
+        binding.refusedKey = binding.keys[binding.live];
+        monotonic++;
+        assertTrue(session.attempt("582039").noAnswer);
+        final LockSession.Result recovered = session.attemptRecovery(LockVault.recoveryText(KEY_ONE));
+        assertNull("a weak PIN is refused", session.remake(recovered.opened.sk, 1, "123456", KEY_TWO.clone()));
+        final LockVault.Slot anew = session.remake(recovered.opened.sk, 1, "907316", KEY_TWO.clone());
+        assertNotNull(anew);
+        assertArrayEquals("the same space key", made.sk, anew.sk);
+        assertNotEquals("a new key of the binding", binding.refusedKey, binding.keys[binding.live]);
+        assertFalse("a new salt", Arrays.equals(Arrays.copyOfRange(before, 18, 34),
+                                                Arrays.copyOfRange(session.vault(), 18, 34)));
+        monotonic++;
+        assertArrayEquals(made.sk, session.attempt("907316").opened.sk);
+        monotonic++;
+        assertNull(session.attempt("582039").opened);
+        monotonic++;
+        assertFalse(session.attemptRecovery(LockVault.recoveryText(KEY_ONE)).right);
+        monotonic++;
+        assertTrue(session.attemptRecovery(LockVault.recoveryText(KEY_TWO)).right);
+
+        // After the profile password, which opens no slot: a new space key, the level kept, the old PIN record gone.
+        oldPin.pin = "4590";
+        monotonic++;
+        final LockVault.Slot fresh = session.remake(null, 2, "258147", null);
+        assertNotNull(fresh);
+        assertFalse(Arrays.equals(made.sk, fresh.sk));
+        assertFalse(oldPin.has());
+        monotonic++;
+        final LockVault.Slot opened = session.attempt("258147").opened;
+        assertArrayEquals(fresh.sk, opened.sk);
+        assertEquals(2, opened.level);
+        assertFalse("no key was given: none opens", session.attemptRecovery(LockVault.recoveryText(KEY_TWO)).right);
+    }
+
+    @Test
+    public void with_erasing_on_the_lock_says_what_is_left_and_the_tenth_erases()
+    {
+        final LockSession erasing = new LockSession(vaultFile, new LockStateStore(
+                new File(folder.getRoot(), "files/lock/state"), new File(folder.getRoot(), "no_backup/lock-state-copy"),
+                body -> hmac(new byte[]{7}, body), true), new LockVaultTestPrimitives(), binding, clock, oldPin, 1, 64);
+        erasing.make("582039", LockVault.FORMAT_SIX);
+        LockSession.Result wrong = null;
+        for (int i = 1; i <= 10; i++)
+        {
+            monotonic += 3600;
+            wrong = i % 2 == 0 ? erasing.attempt("000000") : erasing.attemptRecovery(LockVault.recoveryText(KEY_TWO));
+            assertEquals("try " + i, i >= 7 && i < 10 ? 10 - i : -1, wrong.remaining);
+            assertEquals(i == 10, wrong.erase);
+        }
+        monotonic += 3600;
+        assertFalse("off by default", session.attempt("000000").erase);
     }
 
     @Test

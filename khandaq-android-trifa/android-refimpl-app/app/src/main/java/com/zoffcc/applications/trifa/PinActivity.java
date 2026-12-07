@@ -71,7 +71,14 @@ import javax.crypto.Cipher;
  * space's slot into lock/bio.bin (task 18, A5; 9.1).</li>
  * <li>MODE_FORMAT, from Settings > Privacy > Lock: the current PIN in the format in force, then a new one in the format
  * of {@link #EXTRA_FORMAT}, entered and repeated; the vault is made again in it with the same space key (7.2, 13.3).</li>
+ * <li>MODE_RECOVERY, from Settings > Privacy > Lock: the current PIN, then a new recovery key, shown once (11).</li>
  * </ul>
+ * KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 6, 11, 13.3): the way back. A new lock, another format and level 2 end
+ * on a new recovery key, shown once on a page of its own, kept nowhere but as the key of its slot; one not kept is said
+ * in one sentence. The lock has Forgot PIN: a recovery key, the profile's password where the profile has one (both on
+ * the one counter of wrong tries), or Erase everything after a question held for 3 seconds; opened without the PIN,
+ * the lock is made anew with a new PIN and a new recovery key. With erasing after ten wrong tries on, the lock says
+ * from the seventh how many are left, and the tenth erases everything.
  * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 6, 7, 14): the lock is the vault's. The input is the vault's format: 4
  * or 6 cells with the keypad, which submits at the last digit, or a password field, which submits with Enter; a PIN of
  * the builds before the vault is 4 digits, and its first right entry makes the vault. Every try goes through
@@ -106,6 +113,8 @@ public class PinActivity extends AirScreenActivity
     static final String EXTRA_LEVEL = "level";
     /** Settings > Privacy > Lock: the current PIN, then a new one in the format of EXTRA_FORMAT (7.2, 13.3). */
     static final String MODE_FORMAT = "format";
+    /** Settings > Privacy > Lock: the current PIN, then a new recovery key, shown once (task 18, A11; 11). */
+    static final String MODE_RECOVERY = "recovery";
     /**
      * The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD; in
      * MODE_FORMAT the format the lock moves to.
@@ -128,7 +137,11 @@ public class PinActivity extends AirScreenActivity
     /** Where a set or a change stands: the lock's own PIN (to open it), a new one, its repetition. */
     private enum Step
     {
-        CURRENT, NEW, REPEAT
+        CURRENT, NEW, REPEAT,
+        /** Forgot PIN (11): a recovery key, or the profile's password, typed in a field of their own. */
+        RECOVERY, PROFILE,
+        /** A new recovery key on its page, shown once. */
+        KEY
     }
 
     private String mode;
@@ -137,6 +150,25 @@ public class PinActivity extends AirScreenActivity
     private int format;
     /** MODE_FORMAT: the format the new PIN or password takes once the current one opened the lock. */
     private int newFormat = -1;
+    /**
+     * Opened without the PIN (11): the new PIN makes the lock anew (LockSession.remake). forgotSk is the space key a
+     * recovery key gave, null after the profile's password; forgotDbKey the database key that password gives.
+     */
+    private boolean forgot = false;
+    @Nullable
+    private byte[] forgotSk;
+    @Nullable
+    private String forgotDbKey;
+    /** The recovery key on its page, until it is closed; then overwritten. */
+    @Nullable
+    private byte[] shownKey;
+    @Nullable
+    private Runnable afterKey;
+    /** The words under the title: what a new lock or one opened without the PIN means, the recovery key's note. */
+    private TextView noteView;
+    /** Forgot PIN? on the lock (11), with the vault. */
+    @Nullable
+    private TextView forgotButton;
     /** The PIN's digits, 0 for a password. */
     private int length;
     private Step step;
@@ -226,7 +258,8 @@ public class PinActivity extends AirScreenActivity
         super.onCreate(savedInstanceState);
         final String asked = getIntent().getStringExtra(EXTRA_MODE);
         mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) || MODE_BIOMETRIC.equals(asked)
-               || MODE_OPEN.equals(asked) || MODE_LEVEL.equals(asked) || MODE_FORMAT.equals(asked) ? asked : MODE_SET;
+               || MODE_OPEN.equals(asked) || MODE_LEVEL.equals(asked) || MODE_FORMAT.equals(asked)
+               || MODE_RECOVERY.equals(asked) ? asked : MODE_SET;
         vault = AppLockHelper.vaultOn;
         session = AppLockHelper.lockSession(this);
         if (MODE_SET.equals(mode))
@@ -247,7 +280,7 @@ public class PinActivity extends AirScreenActivity
         else
         {
             if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)
-                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode)))
+                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)))
             {
                 // Changing the PIN and biometrics come with the vault: biometrics unwrap its slot (9.1).
                 finish();
@@ -289,18 +322,18 @@ public class PinActivity extends AirScreenActivity
         }
         if (unlockMode())
         {
-            // The lock has no way back: no header, and Back does nothing.
+            // The lock has no way back: no header, and Back does nothing (onBack).
             findViewById(R.id.air_screen_toolbar).setVisibility(View.GONE);
-            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true)
-            {
-                @Override
-                public void handleOnBackPressed()
-                {
-                    // Do NOT let the user bypass the lock with the back button.
-                }
-            });
             styleLockGround();
         }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true)
+        {
+            @Override
+            public void handleOnBackPressed()
+            {
+                onBack();
+            }
+        });
 
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         if (unlockMode())
@@ -322,13 +355,17 @@ public class PinActivity extends AirScreenActivity
                                               unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink));
         ViewCompat.setAccessibilityHeading(titleView, true);
         column.addView(titleView, unlockMode() ? spaced(R.dimen.kq_space_24) : AirScreenKit.matchWidth());
+        // With the vault, the format a new lock starts at and what it can become (Settings, PIN or password); the PIN
+        // record of the builds before: what a forgotten PIN means here. Later the words of the other steps (11).
+        noteView = centred(AirScreenKit.body(this, null));
+        column.addView(noteView, spaced(R.dimen.kq_space_8));
         if (MODE_SET.equals(mode))
         {
-            // With the vault, the format a new lock starts at and what it can become (Settings, PIN or password); the
-            // PIN record of the builds before: what a forgotten PIN means here.
-            final String note = vault && format == LockVault.FORMAT_SIX ? setNote()
-                                                                        : getString(R.string.air_pin_set_note);
-            column.addView(centred(AirScreenKit.body(this, note)), spaced(R.dimen.kq_space_8));
+            showNote(vault && format == LockVault.FORMAT_SIX ? setNote() : getString(R.string.air_pin_set_note));
+        }
+        else
+        {
+            showNote(null);
         }
 
         if (length > 0)
@@ -349,6 +386,12 @@ public class PinActivity extends AirScreenActivity
             keypad = buildKeypad();
             column.addView(keypad, centredWrap(R.dimen.kq_space_16));
             fitKeypad(keypad);
+        }
+        if (unlockMode() && vault)
+        {
+            // Forgot PIN? (11): the last thing on the lock, under the keypad or the field.
+            forgotButton = buildForgotButton();
+            column.addView(forgotButton, centredWrap(R.dimen.kq_space_16));
         }
         showTitle(titleFor(step));
         restRefusal();
@@ -388,7 +431,7 @@ public class PinActivity extends AirScreenActivity
     /** A lock is being opened: the lock screen, or the current PIN of a change. Its tries count (section 6). */
     private boolean locking()
     {
-        return step == Step.CURRENT;
+        return step == Step.CURRENT || step == Step.RECOVERY || step == Step.PROFILE;
     }
 
     @StringRes
@@ -403,7 +446,17 @@ public class PinActivity extends AirScreenActivity
                     return password ? R.string.air_lock_enter_password : R.string.air_pin_enter_title;
                 }
                 return password ? R.string.air_lock_current_password : R.string.air_lock_current_pin;
+            case RECOVERY:
+                return R.string.air_lock_use_recovery;
+            case PROFILE:
+                return R.string.air_lock_use_profile_password;
+            case KEY:
+                return R.string.air_lock_recovery_title;
             case NEW:
+                if (forgot)
+                {
+                    return R.string.air_lock_set_new_title;
+                }
                 if (MODE_CHANGE.equals(mode) || MODE_FORMAT.equals(mode))
                 {
                     return password ? R.string.air_lock_new_password : R.string.air_lock_new_pin;
@@ -458,6 +511,12 @@ public class PinActivity extends AirScreenActivity
             cellsRow.removeCallbacks(complete);
         }
         wipeOpened();
+        wipeForgot();
+        if (shownKey != null)
+        {
+            Arrays.fill(shownKey, (byte) 0);
+            shownKey = null;
+        }
         firstEntry = null;
         entered.setLength(0);
         super.onDestroy();
@@ -483,24 +542,7 @@ public class PinActivity extends AirScreenActivity
      */
     private void useFormat(final int next)
     {
-        if (cellsRow != null)
-        {
-            cellsRow.removeCallbacks(emptyCells);
-            cellsRow.removeCallbacks(complete);
-            column.removeView(cellsRow);
-            cellsRow = null;
-        }
-        if (keypad != null)
-        {
-            column.removeView(keypad);
-            keypad = null;
-        }
-        if (passwordField != null)
-        {
-            AirStepKit.hideKeyboard(this, column);
-            column.removeView(passwordField);
-            passwordField = null;
-        }
+        removeInput();
         format = next;
         length = next == LockVault.FORMAT_PASSWORD ? 0 : next;
         entered.setLength(0);
@@ -519,6 +561,51 @@ public class PinActivity extends AirScreenActivity
         {
             passwordField = buildPasswordField();
             column.addView(passwordField, at, spaced(R.dimen.kq_space_24));
+        }
+    }
+
+    /** The input taken away: the cells and the keypad, a field, or the recovery key's page. */
+    private void removeInput()
+    {
+        if (cellsRow != null)
+        {
+            cellsRow.removeCallbacks(emptyCells);
+            cellsRow.removeCallbacks(complete);
+            column.removeView(cellsRow);
+            cellsRow = null;
+        }
+        if (keypad != null)
+        {
+            column.removeView(keypad);
+            keypad = null;
+        }
+        if (passwordField != null)
+        {
+            AirStepKit.hideKeyboard(this, column);
+            column.removeView(passwordField);
+            passwordField = null;
+        }
+        for (int i = column.getChildCount() - 1; i >= 0; i--)
+        {
+            final Object tag = column.getChildAt(i).getTag(R.id.air_screen_root);
+            if ("recovery_key".equals(tag) || "recovery_kept".equals(tag))
+            {
+                column.removeViewAt(i);
+            }
+        }
+        entered.setLength(0);
+        cells = new View[0];
+        dots = new View[0];
+    }
+
+    /** The words under the title, or none. */
+    private void showNote(@Nullable final CharSequence words)
+    {
+        noteView.setText(words);
+        noteView.setVisibility(words == null || words.length() == 0 ? View.GONE : View.VISIBLE);
+        if (unlockMode())
+        {
+            noteView.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
         }
     }
 
@@ -730,14 +817,36 @@ public class PinActivity extends AirScreenActivity
      */
     private AirStepKit.LineField buildPasswordField()
     {
-        final AirStepKit.LineField field = new AirStepKit.LineField(this, null, true);
+        return buildPasswordField(false);
+    }
+
+    /**
+     * recovery: the field of a recovery key (11), its 28 characters seen as typed, in capitals, left to right, with
+     * the same rules of no suggestions, no learning, no saved state and no autofill.
+     */
+    private AirStepKit.LineField buildPasswordField(final boolean recovery)
+    {
+        final AirStepKit.LineField field = new AirStepKit.LineField(this, null, !recovery);
         final EditText edit = field.edit;
         // As LineField: the input type sets the monospace face, and the dots keep the body face.
         final Typeface face = edit.getTypeface();
-        edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
-                          | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        if (recovery)
+        {
+            edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                              | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            edit.setHint(R.string.air_lock_recovery_hint);
+            edit.setTextDirection(View.TEXT_DIRECTION_LTR);
+        }
+        else
+        {
+            edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
+                              | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        }
         edit.setTypeface(face);
-        edit.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        if (!recovery)
+        {
+            edit.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        }
         edit.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         edit.setSaveEnabled(false);
@@ -888,6 +997,14 @@ public class PinActivity extends AirScreenActivity
             case CURRENT:
                 attempt(typed);
                 break;
+            case RECOVERY:
+                attemptForgot(typed, true);
+                break;
+            case PROFILE:
+                attemptForgot(typed, false);
+                break;
+            case KEY:
+                break;
             case NEW:
                 chooseNew(typed);
                 break;
@@ -959,6 +1076,11 @@ public class PinActivity extends AirScreenActivity
                 promptTurnOn();
                 return;
             }
+            if (MODE_RECOVERY.equals(mode))
+            {
+                makeRecoveryKey();
+                return;
+            }
             if (MODE_FORMAT.equals(mode))
             {
                 // The new PIN or password is typed in the format it moves to.
@@ -979,7 +1101,30 @@ public class PinActivity extends AirScreenActivity
             startWait(result.wait);
             return;
         }
-        refuse(length == 0 ? R.string.air_lock_wrong_password : R.string.air_pin_wrong);
+        refuseWrong(length == 0 ? R.string.air_lock_wrong_password : R.string.air_pin_wrong, result);
+    }
+
+    /**
+     * A wrong try: the same reaction, with the tries left before the erase from the seventh when erasing is on (6);
+     * the tenth with erasing on erases everything at once (eraseNow); else the wait it starts.
+     */
+    private void refuseWrong(@StringRes final int words, final LockSession.Result result)
+    {
+        if (result.remaining >= 0)
+        {
+            final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
+            refuse(getString(words) + " " + getString(R.string.air_lock_remaining, numerals.format(result.remaining)));
+        }
+        else
+        {
+            refuse(words);
+        }
+        if (result.erase)
+        {
+            Log.i(TAG, "the tenth wrong try with erasing on: erase everything");
+            eraseNow();
+            return;
+        }
         if (result.wait > 0)
         {
             startWait(result.wait);
@@ -998,9 +1143,10 @@ public class PinActivity extends AirScreenActivity
             chosen(typed, vault && weakNew(typed));
             return;
         }
-        if (MODE_FORMAT.equals(mode))
+        if (MODE_FORMAT.equals(mode) || forgot)
         {
-            // The vault is made again in the new format: no other slot can open with it, only the rules of 7.2.
+            // The vault is made again (in the new format, or anew after Forgot PIN): no other slot can open with it,
+            // only the rules of 7.2; nothing here needs the binding's key, which may be what was lost.
             chosen(typed, LockSession.formatRefusal(typed, format) != null);
             return;
         }
@@ -1063,6 +1209,11 @@ public class PinActivity extends AirScreenActivity
             finish();
             return;
         }
+        if (forgot)
+        {
+            remakeAfterForgot(first);
+            return;
+        }
         setBusy(true);
         final LockSession lock = session;
         final LockVault.Slot opened = openedMain;
@@ -1071,17 +1222,19 @@ public class PinActivity extends AirScreenActivity
         final int into = format;
         WORK.execute(() -> {
             boolean written;
+            // A new lock and another format end on a new recovery key (11); Change the PIN keeps the one there is.
+            final byte[] key = change ? null : lock.newRecoveryKeyBytes();
             if (change)
             {
                 written = opened != null && lock.changePin(opened, first);
             }
             else if (reformat)
             {
-                written = opened != null && lock.changeFormat(opened, first, into);
+                written = opened != null && lock.changeFormat(opened, first, into, key);
             }
             else
             {
-                final LockVault.Slot made = lock.make(first, format);
+                final LockVault.Slot made = lock.make(first, format, key);
                 written = made != null;
                 if (made != null)
                 {
@@ -1089,14 +1242,22 @@ public class PinActivity extends AirScreenActivity
                 }
             }
             final boolean done = written;
-            main.post(() -> written(done));
+            if (!done && key != null)
+            {
+                Arrays.fill(key, (byte) 0);
+            }
+            main.post(() -> written(done, done ? key : null));
         });
     }
 
-    private void written(final boolean done)
+    private void written(final boolean done, @Nullable final byte[] key)
     {
         if (isDestroyed())
         {
+            if (key != null)
+            {
+                Arrays.fill(key, (byte) 0);
+            }
             return;
         }
         setBusy(false);
@@ -1104,6 +1265,11 @@ public class PinActivity extends AirScreenActivity
         if (done)
         {
             setResult(RESULT_OK);
+            if (key != null)
+            {
+                showKey(key, this::finish);
+                return;
+            }
             finish();
             return;
         }
@@ -1117,6 +1283,14 @@ public class PinActivity extends AirScreenActivity
         step = next;
         clearInput();
         showTitle(titleFor(next));
+        if (forgot && (next == Step.NEW || next == Step.REPEAT))
+        {
+            showNote(getString(R.string.air_lock_set_new_message));
+        }
+        if (forgotButton != null)
+        {
+            forgotButton.setVisibility(next == Step.CURRENT ? View.VISIBLE : View.GONE);
+        }
         restRefusal();
         if (passwordField != null)
         {
@@ -1174,23 +1348,47 @@ public class PinActivity extends AirScreenActivity
         WORK.execute(() -> {
             final LockSession.Result result = lock.attempt(typed);
             boolean moved = false;
+            byte[] recovery = null;
             if (result.right && result.opened != null)
             {
                 final String key = MainActivity.PREF__DB_secrect_key;
                 moved = level == 2 ? AppLockHelper.toLevelTwo(app, result.opened, typed, key)
                                    : AppLockHelper.toLevelOne(app, result.opened, typed);
+                if (moved && level == 2)
+                {
+                    // Level 2 is offered a new recovery key (11): with key.bin, it is the way back without the PIN.
+                    recovery = lock.newRecoveryKeyBytes();
+                    final LockVault.Slot atTwo = new LockVault.Slot(0, LockVault.KIND_MAIN, 2, result.opened.spaceId,
+                                                                    result.opened.sk);
+                    if (!lock.newRecoveryKey(atTwo, recovery))
+                    {
+                        Arrays.fill(recovery, (byte) 0);
+                        recovery = null;
+                    }
+                }
                 result.opened.wipe();
             }
             final boolean done = moved;
+            final byte[] shown = recovery;
             final long early = lastKey + ANSWER_FLOOR_MS - SystemClock.uptimeMillis();
             main.postDelayed(() -> {
                 if (isDestroyed() || isFinishing())
                 {
+                    if (shown != null)
+                    {
+                        Arrays.fill(shown, (byte) 0);
+                    }
                     return;
                 }
                 if (done)
                 {
                     setResult(RESULT_OK);
+                    if (shown != null)
+                    {
+                        setBusy(false);
+                        showKey(shown, this::finish);
+                        return;
+                    }
                     finish();
                     return;
                 }
@@ -1203,6 +1401,363 @@ public class PinActivity extends AirScreenActivity
                 answered(result);
             }, Math.max(0L, early));
         });
+    }
+
+    // ---- the way back (task 18, A11; DESIGN-spaces.md 6, 11, 13.3) ----
+
+    /** Back: from a field of Forgot PIN to the PIN; on the key's page the key is not kept; the lock has no way back. */
+    private void onBack()
+    {
+        if (step == Step.KEY)
+        {
+            declineKey();
+            return;
+        }
+        if (step == Step.RECOVERY || step == Step.PROFILE)
+        {
+            backToPin();
+            return;
+        }
+        if (unlockMode() || forgot || busy)
+        {
+            // Do NOT let the user bypass the lock with the back button, nor leave a lock half made.
+            return;
+        }
+        finish();
+    }
+
+    /** Forgot PIN? (or Forgot password?): quiet, under the keypad or the field. */
+    private TextView buildForgotButton()
+    {
+        final TextView button = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label,
+                                                  unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink_2);
+        button.setText(format == LockVault.FORMAT_PASSWORD ? R.string.air_lock_forgot_password
+                                                           : R.string.air_lock_forgot_pin);
+        button.setGravity(Gravity.CENTER);
+        button.setBackgroundResource(R.drawable.air_bg_icon_button);
+        final int pad = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
+        button.setPadding(pad, pad, pad, pad);
+        button.setMinHeight(getResources().getDimensionPixelSize(R.dimen.kq_size_target_android));
+        button.setOnClickListener(v -> showForgot());
+        AirUi.markAsButton(button);
+        return button;
+    }
+
+    /**
+     * The three ways (11): a recovery key, always; the profile's password only where the profile has one, which says
+     * nothing of any other space; Erase everything, always. Nothing here names a space.
+     */
+    private void showForgot()
+    {
+        if (busy || step != Step.CURRENT)
+        {
+            return;
+        }
+        final AirSheet sheet = AirSheet.create(this, getString(R.string.air_lock_forgot_title),
+                                               getString(R.string.air_lock_forgot_message));
+        if (sheet == null)
+        {
+            return;
+        }
+        sheet.verbThen(getString(R.string.air_lock_use_recovery), false, () -> toField(Step.RECOVERY));
+        if (DbSecretKeyStorage.prefersManualPasswordUnlock(this))
+        {
+            sheet.otherVerb(getString(R.string.air_lock_use_profile_password), () -> toField(Step.PROFILE));
+        }
+        sheet.otherVerb(getString(R.string.air_lock_erase_everything), this::askErase);
+        sheet.cancel(null);
+        sheet.show();
+    }
+
+    /** The question of Erase everything, held for 3 seconds (LockEraseQuestion). */
+    private void askErase()
+    {
+        LockEraseQuestion.ask(this, this::eraseNow);
+    }
+
+    /** Erase everything now: the preferences and the lock at once, then the app starts again and finishes it. */
+    private void eraseNow()
+    {
+        setBusy(true);
+        if (!AppLockHelper.eraseEverything(this))
+        {
+            setBusy(false);
+            sayRefusal(getString(R.string.air_lock_erase_failed));
+        }
+    }
+
+    /** A field of Forgot PIN in place of the keypad: the recovery key, or the profile's password. */
+    private void toField(final Step field)
+    {
+        removeInput();
+        length = 0;
+        passwordField = buildPasswordField(field == Step.RECOVERY);
+        column.addView(passwordField, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
+        moveTo(field);
+    }
+
+    /** Back from a field of Forgot PIN to the PIN, in the lock's format. */
+    private void backToPin()
+    {
+        useFormat(format);
+        moveTo(Step.CURRENT);
+        checkWait();
+    }
+
+    /**
+     * A recovery key (recovery) or the profile's password tried at the lock, off the main thread and on the one counter
+     * of wrong tries, its answer not before 600 ms after the last key (7.3). The password is checked as the sign-in
+     * checks it: its key, from the profile's salt, opens the database.
+     */
+    private void attemptForgot(final String typed, final boolean recovery)
+    {
+        setBusy(true);
+        final long lastKey = SystemClock.uptimeMillis();
+        final LockSession lock = session;
+        final android.content.Context app = getApplicationContext();
+        WORK.execute(() -> {
+            final String[] dbKey = new String[1];
+            final LockSession.Result result = recovery ? lock.attemptRecovery(typed) : lock.attemptPassword(() -> {
+                dbKey[0] = profileKey(app, typed);
+                return dbKey[0] != null && DbSecretKeyStorage.opensDatabase(app, dbKey[0]);
+            });
+            final long early = lastKey + ANSWER_FLOOR_MS - SystemClock.uptimeMillis();
+            main.postDelayed(() -> answeredForgot(result, recovery, result.right ? dbKey[0] : null),
+                             Math.max(0L, early));
+        });
+    }
+
+    /** The database key the profile's password gives (the sign-in's PBKDF2 with the profile's salt), or null. */
+    @Nullable
+    private static String profileKey(final android.content.Context app, final String password)
+    {
+        try
+        {
+            final String salt = androidx.preference.PreferenceManager.getDefaultSharedPreferences(app)
+                                                                     .getString("DB_secret_salt", null);
+            return salt == null || password.isEmpty() ? null
+                                                      : DbSecretKeyStorage.deriveManualPasswordHashWithSalt(password, salt);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "profileKey:EE:" + e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private void answeredForgot(final LockSession.Result result, final boolean recovery, @Nullable final String dbKey)
+    {
+        if (isDestroyed() || isFinishing())
+        {
+            if (result.opened != null)
+            {
+                result.opened.wipe();
+            }
+            return;
+        }
+        setBusy(false);
+        if (result.notRecoveryKey)
+        {
+            // Not a key at all: said so, and nothing was counted.
+            refuse(R.string.air_lock_not_recovery);
+            return;
+        }
+        if (result.refusedByWait)
+        {
+            clearInput();
+            startWait(result.wait);
+            return;
+        }
+        if (!result.right)
+        {
+            refuseWrong(recovery ? R.string.air_lock_not_recovery : R.string.air_lock_wrong_password, result);
+            return;
+        }
+        // Opened without the PIN: a new PIN in the lock's format, and the lock made anew with a new recovery key.
+        forgot = true;
+        forgotSk = result.opened != null ? Arrays.copyOf(result.opened.sk, result.opened.sk.length) : null;
+        if (result.opened != null)
+        {
+            result.opened.wipe();
+        }
+        forgotDbKey = dbKey;
+        useFormat(format);
+        moveTo(Step.NEW);
+    }
+
+    /**
+     * The new PIN after Forgot PIN: the lock made anew (LockSession.remake) at the level the lock is at (key.bin says
+     * level 2), with the space key the recovery key gave, or a new one after the profile's password, whose database key
+     * then goes into key.bin under it at level 2; a biometric copy of an old key goes. Then the new recovery key, then
+     * the lock opens (MODE_OPEN: the profile, from key.bin).
+     */
+    private void remakeAfterForgot(final String first)
+    {
+        setBusy(true);
+        final LockSession lock = session;
+        final android.content.Context app = getApplicationContext();
+        final byte[] sk = forgotSk;
+        final String dbKey = forgotDbKey;
+        WORK.execute(() -> {
+            final int level = lock.levelTwo() ? 2 : 1;
+            final byte[] key = lock.newRecoveryKeyBytes();
+            LockVault.Slot made = lock.remake(sk, level, first, key);
+            if (made != null && sk == null)
+            {
+                // A new space key: the biometric copy of the old one opens nothing (9.1).
+                LockBiometric.turnOff(app);
+                if (level == 2)
+                {
+                    final byte[] secret = dbKey != null ? dbKey.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                                                        : null;
+                    if (secret == null || !lock.writeProfileSecret(made, secret))
+                    {
+                        Log.i(TAG, "forgot: key.bin was not written under the new key");
+                    }
+                    if (secret != null)
+                    {
+                        Arrays.fill(secret, (byte) 0);
+                    }
+                }
+            }
+            final LockVault.Slot opened = made;
+            main.post(() -> {
+                if (isDestroyed())
+                {
+                    Arrays.fill(key, (byte) 0);
+                    if (opened != null)
+                    {
+                        opened.wipe();
+                    }
+                    return;
+                }
+                setBusy(false);
+                firstEntry = null;
+                if (opened == null)
+                {
+                    Arrays.fill(key, (byte) 0);
+                    Log.i(TAG, "forgot: the lock was not made anew");
+                    moveTo(Step.NEW);
+                    refuse(R.string.air_lock_not_written);
+                    return;
+                }
+                wipeForgot();
+                showKey(key, () -> {
+                    if (MODE_OPEN.equals(mode))
+                    {
+                        openProfile(opened);
+                        return;
+                    }
+                    opened.wipe();
+                    AppLockHelper.markProcessUnlocked();
+                    finish();
+                });
+            });
+        });
+    }
+
+    private void wipeForgot()
+    {
+        if (forgotSk != null)
+        {
+            Arrays.fill(forgotSk, (byte) 0);
+            forgotSk = null;
+        }
+        forgotDbKey = null;
+    }
+
+    /** MODE_RECOVERY, the current PIN right: a new recovery key for the main space, then its page. */
+    private void makeRecoveryKey()
+    {
+        final LockVault.Slot slot = openedMain;
+        if (slot == null)
+        {
+            finish();
+            return;
+        }
+        setBusy(true);
+        final LockSession lock = session;
+        WORK.execute(() -> {
+            final byte[] key = lock.newRecoveryKeyBytes();
+            final boolean done = lock.newRecoveryKey(slot, key);
+            if (!done)
+            {
+                Arrays.fill(key, (byte) 0);
+            }
+            main.post(() -> written(done, done ? key : null));
+        });
+    }
+
+    /**
+     * The recovery key on its page, shown once (11): its 28 characters left to right, what it is for, and I wrote it
+     * down, which closes the page; Back closes it too, as a key not kept, which one sentence says. Nothing copies it.
+     */
+    private void showKey(final byte[] key, final Runnable done)
+    {
+        shownKey = key;
+        afterKey = done;
+        removeInput();
+        length = 0;
+        // The mono face of the design system, as an ID is shown, so each character reads apart.
+        final TextView text = AirScreenKit.text(this, R.style.TextAppearance_KQ_Mono,
+                                                unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink);
+        text.setText(LockVault.recoveryText(key));
+        text.setTextDirection(View.TEXT_DIRECTION_LTR);
+        text.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        text.setTextIsSelectable(false);
+        text.setTag(R.id.air_screen_root, "recovery_key");
+        centred(text);
+        column.addView(text, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
+        final TextView kept = AirScreenKit.button(this, getString(R.string.air_lock_recovery_kept), true);
+        if (unlockMode())
+        {
+            // On the dark lock ground the ink button would not show its shape: the lock's own translucent white.
+            kept.setBackgroundResource(R.drawable.air_bg_pin_cell_lock);
+            kept.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
+        }
+        kept.setTag(R.id.air_screen_root, "recovery_kept");
+        kept.setOnClickListener(v -> closeKey());
+        column.addView(kept, column.indexOfChild(refusal) + 1, spaced(R.dimen.kq_space_24));
+        step = Step.KEY;
+        showTitle(titleFor(Step.KEY));
+        showNote(getString(R.string.air_lock_recovery_message));
+        if (forgotButton != null)
+        {
+            forgotButton.setVisibility(View.GONE);
+        }
+        restRefusal();
+        titleView.announceForAccessibility(titleView.getText());
+    }
+
+    /** I wrote it down: the key overwritten, and on. */
+    private void closeKey()
+    {
+        final Runnable done = afterKey;
+        afterKey = null;
+        if (shownKey != null)
+        {
+            Arrays.fill(shownKey, (byte) 0);
+            shownKey = null;
+        }
+        if (done != null)
+        {
+            done.run();
+        }
+    }
+
+    /** A key not kept: one sentence says what that means (11), then on, as with the key kept. */
+    private void declineKey()
+    {
+        final AirSheet sheet = AirSheet.create(this, getString(R.string.air_lock_recovery_declined_title),
+                                               getString(R.string.air_lock_recovery_declined));
+        if (sheet == null)
+        {
+            closeKey();
+            return;
+        }
+        sheet.verbThen(getString(android.R.string.ok), false, this::closeKey);
+        sheet.holdOpen();
+        sheet.show();
     }
 
     // ---- biometrics (task 18, A5; DESIGN-spaces.md 9.1) ----
@@ -1387,6 +1942,11 @@ public class PinActivity extends AirScreenActivity
      */
     private void refuse(@StringRes final int words)
     {
+        refuse(getString(words));
+    }
+
+    private void refuse(final CharSequence words)
+    {
         refused = true;
         final View shaken = cellsRow != null ? cellsRow : passwordField;
         if (shaken != null)
@@ -1403,8 +1963,10 @@ public class PinActivity extends AirScreenActivity
         else if (passwordField != null)
         {
             passwordField.clear();
+            // The next try is typed in the same field: the focus stays there, not on the show-password toggle.
+            passwordField.edit.requestFocus();
         }
-        sayRefusal(getString(words));
+        sayRefusal(words);
     }
 
     /** Android 11 and later: REJECT; before: two keyboard taps. Both follow the system's touch feedback setting. */

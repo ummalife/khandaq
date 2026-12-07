@@ -39,15 +39,27 @@ public class AppLockHelper
 
     /**
      * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 14, 17): whether this build uses the lock vault: new locks, the
-     * move of the old PIN into a vault, and Change the PIN. Off until A11 brings the recovery key and Forgot PIN with
-     * it: before them, a binding key the Keystore loses (a screen lock removed or changed on some phones, a restore, a
-     * bug of the phone) would leave the person nothing but clearing the app's data. While it is off, the PIN record
-     * above is the lock, as before, and its tries wait as section 6 says. A constant of the build, not a setting; A11
-     * turns it on.
+     * move of the old PIN into a vault, and Change the PIN. It was off until the way back came: a binding key the
+     * Keystore loses (a screen lock removed or changed on some phones, a restore, a bug of the phone) would have left
+     * the person nothing but clearing the app's data. A11 brings the recovery key and Forgot PIN, and turns it on.
+     * With it off (the JVM tests only), the PIN record above is the lock, as before, and its tries wait as section 6
+     * says. A constant of the build, not a setting.
      */
-    static final boolean LOCK_VAULT = false;
+    static final boolean LOCK_VAULT = true;
     /** LOCK_VAULT, which only the device tests change, for their own process. */
     static volatile boolean vaultOn = LOCK_VAULT;
+
+    /**
+     * KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 6, 13.1): erase after ten wrong tries in a row, a setting of the
+     * device, off by default (F13: no erasing without the person's own setting).
+     */
+    static final String PREF_ERASE_AFTER_TEN = "PREF__lock_erase_after_ten";
+    /**
+     * Erase everything is under way (DESIGN-spaces.md 11, 13.3): written with the default preferences cleared in one
+     * commit, before the lock goes; the next start finishes the erase before anything of the profile is read, and
+     * this goes last.
+     */
+    static final String PREF_ERASE_PENDING = "PREF__erase_everything_pending";
 
     private static int started_count = 0;
     private static long backgrounded_at_ms = 0L;
@@ -177,6 +189,19 @@ public class AppLockHelper
         return lockSession(c).hasLock();
     }
 
+    /** Erase after ten wrong tries in a row: on only where the person turned it on (13.1). */
+    static boolean eraseAfterTen(final Context c)
+    {
+        try
+        {
+            return PreferenceManager.getDefaultSharedPreferences(c).getBoolean(PREF_ERASE_AFTER_TEN, false);
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+    }
+
     /** The PIN record of the builds before the vault (14). */
     static boolean hasOldPin(final Context c)
     {
@@ -198,14 +223,14 @@ public class AppLockHelper
     }
 
     /**
-     * The lock of this phone: the vault, the wrong tries (erasing after ten is not offered yet, A11), the binding's
-     * keys, the device's clocks and the old PIN record; without the vault (vaultOn), the record and its wrong tries.
-     * Its work runs off the main thread, except the reading of the vault's header.
+     * The lock of this phone: the vault, the wrong tries (erasing after ten when the person turned it on, A11), the
+     * binding's keys, the device's clocks and the old PIN record; without the vault (vaultOn), the record and its wrong
+     * tries. Its work runs off the main thread, except the reading of the vault's header.
      */
     static LockSession lockSession(final Context c)
     {
         final Context app = c.getApplicationContext();
-        return new LockSession(vaultFile(app), LockStateStore.of(app, false), LockVault.NATIVE,
+        return new LockSession(vaultFile(app), LockStateStore.of(app, eraseAfterTen(app)), LockVault.NATIVE,
                                new LockKeystoreBinding.Keys(app), new LockSession.Clock()
         {
             @Override
@@ -303,6 +328,133 @@ public class AppLockHelper
         lockSession(c).remove();
         // The biometric copy of the slot and its key go with the lock (task 18, A5).
         LockBiometric.turnOff(c);
+    }
+
+    /**
+     * KHANDAQ (task 18, A11): everything of the lock on this phone taken away, whatever level it is at: the lock
+     * folder (the vault, key.bin, lock/bio.bin, lock/state), the copy of the tries, the keys of the binding, of the
+     * tries' record and of biometrics. Part of Erase everything and of deleting the profile (wipeUserProfile), never of
+     * turning the lock off, which keeps level 2's key.bin until level 1 (clearPin).
+     */
+    static void eraseLock(final Context c)
+    {
+        final Context app = c.getApplicationContext();
+        LockBiometric.turnOff(app);
+        new LockKeystoreBinding.Keys(app).deleteKeys();
+        LockStateStore.of(app, false).delete();
+        LockStateStore.deleteKey();
+        deleteTree(vaultFile(app).getParentFile());
+    }
+
+    static void deleteTree(final File file)
+    {
+        final File[] inside = file == null ? null : file.listFiles();
+        if (inside != null)
+        {
+            for (final File each : inside)
+            {
+                deleteTree(each);
+            }
+        }
+        if (file != null)
+        {
+            // noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 6, 11, 13.3): Erase everything, the first step, at once: the default
+     * preferences cleared with the marker of an erase under way in one commit (the keys of the database go with them,
+     * so nothing opens the profile from then), then the lock. False, and nothing touched, when the marker could not be
+     * written.
+     */
+    static boolean beginErase(final Context c)
+    {
+        final boolean marked;
+        try
+        {
+            marked = PreferenceManager.getDefaultSharedPreferences(c).edit().clear()
+                                      .putBoolean(PREF_ERASE_PENDING, true).commit();
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+        if (!marked)
+        {
+            return false;
+        }
+        eraseLock(c);
+        return true;
+    }
+
+    /** An erase was begun and is not finished yet. */
+    static boolean erasePending(final Context c)
+    {
+        try
+        {
+            return PreferenceManager.getDefaultSharedPreferences(c).getBoolean(PREF_ERASE_PENDING, false);
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+    }
+
+    /**
+     * The second step, in a fresh process before anything of the profile is read (StartMainActivityWrapper): the
+     * profile with its files, keys and chat wallpaper photos (wipeUserProfile, which takes the lock again in case the
+     * first step was cut short), then the default preferences cleared once more, the marker with them, last. A start
+     * that finds the marker runs it again, whatever stopped the last one.
+     */
+    static void finishErase(final Context c)
+    {
+        DbSecretKeyStorage.wipeUserProfile(c);
+        try
+        {
+            PreferenceManager.getDefaultSharedPreferences(c).edit().clear().commit();
+        }
+        catch (Exception ignored)
+        {
+        }
+    }
+
+    /**
+     * Erase everything from the lock screen or Settings: the first step, then the process ends and the app starts
+     * again, where the second step runs before the first start's screens. False when the erase could not begin.
+     */
+    static boolean eraseEverything(final Activity a)
+    {
+        if (!beginErase(a))
+        {
+            return false;
+        }
+        try
+        {
+            MainActivity.manually_log_out();
+        }
+        catch (Exception ignored)
+        {
+        }
+        try
+        {
+            final Intent restart = new Intent(a.getApplicationContext(), StartMainActivityWrapper.class);
+            restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            a.startActivity(restart);
+        }
+        catch (Exception e)
+        {
+            try
+            {
+                a.finishAffinity();
+            }
+            catch (Exception ignored)
+            {
+            }
+        }
+        System.exit(0);
+        return true;
     }
 
     /** The old PIN record removed, written at once: the vault that replaces it is already on disk. */

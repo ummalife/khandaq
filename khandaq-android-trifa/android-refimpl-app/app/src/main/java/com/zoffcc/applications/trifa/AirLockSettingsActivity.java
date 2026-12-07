@@ -28,6 +28,10 @@ import org.khandaq.messenger.R;
  * KHANDAQ (task 18; docs/DESIGN-spaces.md 7.2, 13.1, 13.3): PIN or password, the input format of the device's lock (6
  * digits, 4 digits, a password), with the lock vault: another format asks for the current PIN, then a new one in it
  * (PinActivity MODE_FORMAT), and the vault is made again with the same space key.
+ * <p>
+ * KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 6, 11, 13.1, 13.3): New recovery key (the current PIN, then the key
+ * shown once), Erase after 10 wrong tries (a setting of the device, off by default), and Erase everything, after the
+ * question held for 3 seconds. Another format says first that it brings a new recovery key.
  */
 public class AirLockSettingsActivity extends AirScreenActivity
 {
@@ -36,6 +40,9 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private static final int REQ_BIOMETRIC = 4803;
     private static final int REQ_LEVEL = 4804;
     private static final int REQ_FORMAT = 4805;
+    private static final int REQ_RECOVERY = 4806;
+    /** Erase after this many wrong tries in a row (section 6). */
+    static final int ERASE_AFTER = LockTries.ERASE_AFTER;
 
     /** The input formats the lock offers, in their order (7.2): 6 digits for a new lock, 4 digits, a password. */
     static final int[] FORMATS = {LockVault.FORMAT_SIX, LockVault.FORMAT_FOUR, LockVault.FORMAT_PASSWORD};
@@ -48,6 +55,10 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private AirSettingRow timeoutRow;
     /** PIN or password: the input format, while a lock of the vault is on (7.2). */
     private AirSettingRow formatRow;
+    /** New recovery key, and Erase after 10 wrong tries, while a lock of the vault is on (A11). */
+    private AirSettingRow recoveryRow;
+    private AirSettingRow eraseTenRow;
+    private SwitchCompat eraseTenSwitch;
     /** Change the PIN (or the lock password): while a PIN lock is on (task 18, A3; docs/DESIGN-spaces.md 13.3). */
     private AirSettingRow changeRow;
     /** Unlock with biometrics (task 18, A5; DESIGN-spaces.md 9.1): with the vault, on a phone that can. */
@@ -129,15 +140,47 @@ public class AirLockSettingsActivity extends AirScreenActivity
             change.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_CHANGE);
             startActivityForResult(change, REQ_CHANGE_PIN);
         });
+        recoveryRow = new AirSettingRow(this, getString(R.string.air_lock_new_recovery), true)
+                .detail(getString(R.string.air_lock_new_recovery_detail));
+        recoveryRow.setOnClickListener(v -> {
+            final Intent renew = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+            renew.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_RECOVERY);
+            startActivityForResult(renew, REQ_RECOVERY);
+        });
+        final java.text.NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
+        eraseTenRow = new AirSettingRow(this, getString(R.string.air_lock_erase_after_ten,
+                                                        numerals.format(ERASE_AFTER)), false)
+                .detail(getString(R.string.air_lock_erase_after_ten_detail));
+        // A setting of the device, off by default; the lock reads it at every try (AppLockHelper.lockSession).
+        eraseTenSwitch = eraseTenRow.withSwitch(AppLockHelper.eraseAfterTen(this), (button, checked) -> {
+            if (!suppressToggle)
+            {
+                prefs.edit().putBoolean(AppLockHelper.PREF_ERASE_AFTER_TEN, checked).apply();
+            }
+        });
         AirScreenKit.addSection(column, getString(R.string.air_security_pin_section),
-                                getString(R.string.air_security_pin_note),
-                                AirScreenKit.plateOf(this, lockRow, timeoutRow, formatRow, changeRow, biometricRow(),
-                                                     levelRow()));
+                                getString(AppLockHelper.vaultOn ? R.string.air_lock_section_note
+                                                                : R.string.air_security_pin_note),
+                                AirScreenKit.plateOf(this, lockRow, timeoutRow, formatRow, changeRow, recoveryRow,
+                                                     eraseTenRow, biometricRow(), levelRow()));
         // What the lock keeps out of the recent apps, and below Android 13 out of screenshots too (9.7).
         final TextView recents = AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
                                                                    ? R.string.air_lock_recents_note_secure
                                                                    : R.string.air_lock_recents_note));
         column.addView(recents, AirScreenKit.matchWidth());
+        if (AppLockHelper.vaultOn)
+        {
+            // Erase everything (13.3): with or without a lock, after the question held for 3 seconds.
+            final AirSettingRow eraseRow = new AirSettingRow(this, getString(R.string.air_lock_erase_everything), true)
+                    .danger().detail(getString(R.string.air_lock_erase_message));
+            eraseRow.setOnClickListener(v -> LockEraseQuestion.ask(this, () -> {
+                if (!AppLockHelper.eraseEverything(this))
+                {
+                    toast(R.string.air_lock_erase_failed);
+                }
+            }));
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, eraseRow));
+        }
         showTimeoutRow();
 
     }
@@ -186,7 +229,7 @@ public class AirLockSettingsActivity extends AirScreenActivity
         {
             toast(R.string.air_lock_changed);
         }
-        else if (requestCode == REQ_FORMAT && resultCode == RESULT_OK)
+        else if ((requestCode == REQ_FORMAT || requestCode == REQ_RECOVERY) && resultCode == RESULT_OK)
         {
             toast(R.string.air_lock_changed);
             showTimeoutRow();
@@ -313,6 +356,21 @@ public class AirLockSettingsActivity extends AirScreenActivity
             changeRow.setVisibility(format >= 0 ? View.VISIBLE : View.GONE);
             changeRow.setTitleText(getString(format == LockVault.FORMAT_PASSWORD ? R.string.air_lock_change_password
                                                                               : R.string.air_lock_change_pin));
+            // A recovery key and erasing after ten come with the vault's lock (A11).
+            if (recoveryRow != null)
+            {
+                recoveryRow.setVisibility(formatShown(format) ? View.VISIBLE : View.GONE);
+            }
+            if (eraseTenRow != null)
+            {
+                eraseTenRow.setVisibility(formatShown(format) ? View.VISIBLE : View.GONE);
+                if (eraseTenSwitch != null)
+                {
+                    suppressToggle = true;
+                    eraseTenSwitch.setChecked(AppLockHelper.eraseAfterTen(this));
+                    suppressToggle = false;
+                }
+            }
             if (formatRow != null)
             {
                 // The format moves with the vault: the PIN of the builds before has none to make again (14).
@@ -381,10 +439,15 @@ public class AirLockSettingsActivity extends AirScreenActivity
                 {
                     return;
                 }
-                final Intent move = new Intent(AirLockSettingsActivity.this, PinActivity.class);
-                move.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_FORMAT);
-                move.putExtra(PinActivity.EXTRA_FORMAT, each);
-                startActivityForResult(move, REQ_FORMAT);
+                // What another format brings (11), then the current PIN and the new one.
+                AirQuestion.ask(this, getString(R.string.air_lock_format_title, formatName(this, each)),
+                                getString(R.string.air_lock_format_message), getString(R.string.air_lock_change),
+                                false, () -> {
+                                    final Intent move = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+                                    move.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_FORMAT);
+                                    move.putExtra(PinActivity.EXTRA_FORMAT, each);
+                                    startActivityForResult(move, REQ_FORMAT);
+                                });
             });
             choices.addView(choice, AirScreenKit.matchWidth());
         }

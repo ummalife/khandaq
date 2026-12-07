@@ -122,6 +122,14 @@ public class StartMainActivityWrapper extends KqActivity
     /** The pending wipe, then the staged rekey, then the way to the profile (continueStartup). */
     private void openProfile()
     {
+        // KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 11, 13.3): Erase everything begun (the preferences and the lock
+        // went at once) is finished here, in a fresh process, before anything of the profile is read; the marker goes
+        // last, so a start cut short finishes it again.
+        if (AppLockHelper.erasePending(this))
+        {
+            Log.i(TAG, "erase everything: finishing");
+            AppLockHelper.finishErase(this);
+        }
         // KHANDAQ (Профиль → Детали → Удалить профиль): a pending wipe deletes the encrypted DB here,
         // in this fresh process (no open file handles), before any DB/VFS resolution → onboarding.
         try

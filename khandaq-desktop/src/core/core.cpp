@@ -37,6 +37,7 @@
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airfilesteps.h"
+#include "src/model/air/airbegintail.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
@@ -4057,7 +4058,10 @@ QByteArray ngcFilePacket(const QByteArray& fileId, const QString& fileName, cons
     return packet;
 }
 
-/** The BEGIN of a file of ours that goes in chunks (pkt 0x12). */
+/**
+ * The BEGIN of a file of ours that goes in chunks (pkt 0x12), with the tail of a photo or a video
+ * made for it (KHANDAQ task 24, D1, docs/LARGE-FILES.md section 11.3; groupFileTailed).
+ */
 QByteArray ngcBeginPacket(const QByteArray& fileId, const QString& fileName, qint64 size)
 {
     QByteArray packet(static_cast<int>(NGC_FILE_BEGIN_SIZE), 0);
@@ -4069,7 +4073,7 @@ QByteArray ngcBeginPacket(const QByteArray& fileId, const QString& fileName, qin
     ngcPutU64Be(p + 299, static_cast<uint64_t>(size));
     ngcPutU32Be(p + 307, static_cast<uint32_t>(NGC_CHUNK_PAYLOAD_MAX));
     ngcPutU32Be(p + 311, static_cast<uint32_t>(Air::GroupFileQueue::chunkCount(size)));
-    return packet;
+    return packet + Air::BeginTail::Kept::ours(fileId);
 }
 
 /**
@@ -5219,6 +5223,13 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         if (totalChunks != expectedChunks || totalChunks > maxChunks || totalChunks > 0x7FFFFFFFu) {
             return;
         }
+        // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what a BEGIN of v1 says of its
+        // photo or video before the bytes, for its entry; a tail that does not hold says nothing.
+        if (!v2) {
+            Air::BeginTail::Kept::keep(
+                msgId, Air::BeginTail::of(QByteArray(reinterpret_cast<const char*>(data),
+                                                     static_cast<int>(length))));
+        }
 
         // KHANDAQ (audit F-5): RE-BINDING LIVES HERE, not in the CHUNK path. The msgId is broadcast, so any
         // member can forge a BEGIN for a transfer that is not theirs — but a repeat BEGIN used to be dropped
@@ -5744,7 +5755,9 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     // (GroupMessageDispatcher). Such a file waits now as a file of more packets does
     // (Air::GroupFileQueue), and so does one chosen while the files of its group wait: it goes
     // after them. A group that is not connected, or where we only observe, refuses it at once.
-    if (groupFileMembers(groupId) <= 0 || groupFileQueue.waits(groupId)) {
+    // KHANDAQ (task 24, D1): and one chosen while a photo or a video before it waits for its tail.
+    if (groupFileMembers(groupId) <= 0 || groupFileQueue.waits(groupId)
+        || groupFileTails.contains(groupId)) {
         return queueGroupFile(groupId, fileName, localPath, fileData.size(), replyHeader,
                               fileData, queuedId);
     }
@@ -5956,7 +5969,20 @@ bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& l
         return false;
     }
     // A file of v2 waits for the hash of the whole of it before its BEGIN (groupFileHashed).
-    if (!v2) {
+    // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): a photo or a video of v1 in chunks
+    // waits for the tail of its BEGIN, made from its picture (groupFileTailed).
+    // One chosen after such a photo or video waits for it.
+    const bool tailed = !v2 && data.isEmpty()
+                        && Air::LargeFiles::kindBeforeBytes(fileName)
+                               != Air::LargeFiles::TheirKind::File;
+    const bool behindTails = !v2 && !groupFileTails.value(groupId).isEmpty();
+    if (tailed || behindTails) {
+        TailWait wait;
+        wait.fileId = msgId;
+        wait.size = size;
+        wait.ready = !tailed;
+        groupFileTails[groupId].append(wait);
+    } else if (!v2) {
         groupFileQueue.add(groupId, msgId, size, !data.isEmpty());
         groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
     }
@@ -5968,6 +5994,8 @@ bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& l
     emit groupFileSendStarted(groupId, fileName, localPath, size, msgId, replyHeader);
     if (v2) {
         hashGroupFile(msgId, localPath, size);
+    } else if (tailed) {
+        tailGroupFile(msgId, localPath, fileName, size);
     }
     return true;
 }
@@ -6010,6 +6038,74 @@ void Core::hashGroupFile(const QByteArray& fileId, const QString& localPath, qin
                 groupFileHashed(fileId, localPath, size, sha256);
             }
         }));
+}
+
+/**
+ * @brief KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): makes the tail of the BEGIN of a
+ * photo or a video of ours from its picture, on the threads of the files of the user, never on the
+ * node's (groupFileTailed). Called with coreLoopLock held.
+ */
+void Core::tailGroupFile(const QByteArray& fileId, const QString& localPath,
+                         const QString& fileName, qint64 size)
+{
+    const std::shared_ptr<std::atomic_bool> stop = groupFileHashStop;
+    groupFileHashJobs.append(QtConcurrent::run(
+        &Air::fileReads(), [this, stop, fileId, localPath, fileName, size] {
+            const QByteArray tail = Air::BeginTail::ofFile(localPath, fileName);
+            // The core goes: it waits for this read (~Core), and is read no more.
+            if (!stop->load()) {
+                groupFileTailed(fileId, localPath, size, tail);
+            }
+        }));
+}
+
+/**
+ * @brief KHANDAQ (task 24, D1): the tail of a photo or a video of ours came, or none could be made:
+ * its BEGIN carries it from now on (ngcBeginPacket), and it joins the queue. One cancelled or
+ * changed meanwhile is left as it is.
+ */
+void Core::groupFileTailed(const QByteArray& fileId, const QString& localPath, qint64 size,
+                           const QByteArray& tail)
+{
+    QMutexLocker ml{&coreLoopLock};
+    Air::BeginTail::Kept::keepOurs(fileId, tail);
+    for (auto group = groupFileTails.begin(); group != groupFileTails.end(); ++group) {
+        for (TailWait& wait : group.value()) {
+            if (wait.fileId == fileId && wait.size == size) {
+                wait.ready = true;
+                const auto going = outgoingGroupFiles.constFind(fileId);
+                // One changed meanwhile is left as it is: it goes nowhere from here.
+                if (going != outgoingGroupFiles.constEnd()
+                    && going.value().localPath != localPath) {
+                    wait.size = -1;
+                }
+                flushGroupFileTails(group.key());
+                return;
+            }
+        }
+    }
+}
+
+/**
+ * @brief KHANDAQ (task 24, D1): the files of a group whose tails are ready, and every one before
+ * them, join the queue in the order they were chosen; one cancelled meanwhile is passed over.
+ * Called with coreLoopLock held.
+ */
+void Core::flushGroupFileTails(int groupId)
+{
+    QList<TailWait>& waits = groupFileTails[groupId];
+    while (!waits.isEmpty() && waits.first().ready) {
+        const TailWait wait = waits.takeFirst();
+        const auto going = outgoingGroupFiles.constFind(wait.fileId);
+        if (going == outgoingGroupFiles.constEnd() || wait.size != going.value().size) {
+            continue;
+        }
+        groupFileQueue.add(groupId, wait.fileId, wait.size, !going.value().data.isEmpty());
+        groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
+    }
+    if (waits.isEmpty()) {
+        groupFileTails.remove(groupId);
+    }
 }
 
 /**

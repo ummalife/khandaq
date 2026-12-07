@@ -40,6 +40,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airbegintail.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airtypescale.h"
 #include "src/model/air/airlocalstore.h"
@@ -380,6 +381,7 @@ private slots:
     void ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed();
     void aVideoShowsItsFirstPictureWithAPlayMark();
     void aVideoOfAMemberBeforeItsBytesStandsWholeInItsBubble();
+    void aMemberFileBeforeItsBytesDrawsWhatItsBeginSaid();
     void aLongTextShowsItsStartAndReadMoreTheRest();
     void readMoreAndASearchShowTheRestInTheTranscript();
     void aSearchFindsTheWordsUnderTheLineOfAForward();
@@ -3340,6 +3342,141 @@ void TestAirEntryLayout::aVideoOfAMemberBeforeItsBytesStandsWholeInItsBubble()
             QVERIFY(!rowBar->isVisibleTo(card));
         }
     }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+
+/**
+ * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the same three entries of a member's
+ * file with the tails their BEGINs sent: each box in the shape of the original, its poster blurred,
+ * the length of a video on it. KHANDAQ_CAPTION_SHOTS draws them, light and dark.
+ */
+void TestAirEntryLayout::aMemberFileBeforeItsBytesDrawsWhatItsBeginSaid()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    const auto fileOf = [](uint32_t number, ToxFile::FileStatus status) {
+        ToxFile file(number, 0, QStringLiteral("how to get round the blocks.mp4"), QString(),
+                     155100000, ToxFile::RECEIVING);
+        file.resumeFileId = QByteArray(32, static_cast<char>('\x40' + number));
+        file.status = status;
+        if (status == ToxFile::TRANSMITTING) {
+            file.progress.addSample(1000000, QTime::currentTime());
+        }
+        return file;
+    };
+    const ChatMessage::AirLook sender = member(QStringLiteral("CyberNattor Win"), 3);
+    const auto cardOf = [](const ChatMessage::Ptr& entry) -> FileTransferWidget* {
+        const auto* const proxy = qobject_cast<ChatLineContentProxy*>(entry->getContent(1));
+        return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
+    };
+    // What the BEGIN of each said (docs/LARGE-FILES.md section 11.3): a video held upright, its
+    // first picture as the poster, a photo, a video of a computer's screen.
+    const auto posterOf = [](const QSize& size, const QColor& sky, const QColor& ground) {
+        QImage picture(size, QImage::Format_RGB32);
+        picture.fill(sky);
+        QPainter paint(&picture);
+        paint.fillRect(QRect(0, size.height() * 2 / 3, size.width(), size.height() / 3), ground);
+        paint.end();
+        return Air::BeginTail::posterOf(picture);
+    };
+    const auto tailOf = [&posterOf](Air::LargeFiles::TheirKind kind, const QSize& shape,
+                                    qint64 durationMs, const QColor& sky, const QColor& ground) {
+        Air::BeginTail::Tail tail;
+        tail.valid = true;
+        tail.kind = kind;
+        tail.shape = shape;
+        tail.durationMs = durationMs;
+        tail.poster = posterOf(shape.scaled(160, 160, Qt::KeepAspectRatio), sky, ground);
+        return tail;
+    };
+    Air::BeginTail::Kept::keep(QByteArray(32, '\x4a'),
+                               tailOf(Air::LargeFiles::TheirKind::Video, QSize(1080, 1920), 0,
+                                      QColor(46, 134, 171), QColor(70, 90, 80)));
+    Air::BeginTail::Kept::keep(QByteArray(32, '\x4b'),
+                               tailOf(Air::LargeFiles::TheirKind::Video, QSize(1920, 1080),
+                                      3723000, QColor(246, 200, 95), QColor(60, 60, 60)));
+    Air::BeginTail::Kept::keep(QByteArray(32, '\x4c'),
+                               tailOf(Air::LargeFiles::TheirKind::Video, QSize(1280, 720), 65000,
+                                      QColor(120, 160, 200), QColor(40, 80, 60)));
+    const QString shots = qEnvironmentVariable("KHANDAQ_CAPTION_SHOTS");
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        const qreal width = 560;
+        QGraphicsScene scene;
+        std::vector<ChatMessage::Ptr> entries;
+        // Off the scene before the scene goes, whatever check ends the test.
+        struct OffTheScene
+        {
+            std::vector<ChatMessage::Ptr>& entries;
+            ~OffTheScene()
+            {
+                for (const ChatMessage::Ptr& entry : entries) {
+                    entry->removeFromScene();
+                }
+            }
+        } offTheScene{entries};
+        std::vector<FileTransferWidget*> cards;
+        qreal y = Space::s8;
+        uint32_t number = 10;
+        for (const ToxFile::FileStatus status :
+             {ToxFile::INITIALIZING, ToxFile::TRANSMITTING, ToxFile::BROKEN}) {
+            const ChatMessage::Ptr entry = ChatMessage::createFileTransferMessage(
+                sender, *core->getCoreFile(), fileOf(number++, status), fiveOClock,
+                Air::EntryMarks{}, *documents, *smileys, *settings, style, messages);
+            FileTransferWidget* const card = cardOf(entry);
+            QVERIFY(card);
+            card->setConversation(true, QStringLiteral("Khandaq Community"), true);
+            card->setSender(QStringLiteral("CyberNattor Win"), false);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            entry->addToScene(&scene);
+            entries.push_back(entry);
+            cards.push_back(card);
+            layOut(*entry, width, true);
+            entry->layout(width, QPointF(0, y));
+            y += entry->sceneBoundingRect().height();
+        }
+        // The picture first, so a check that fails still leaves what it saw.
+        if (!shots.isEmpty()) {
+            QVERIFY(QDir().mkpath(shots));
+            const QRectF area(0, 0, width, y + Space::s8);
+            const qreal scale = 2;
+            QImage image(qCeil(area.width() * scale), qCeil(area.height() * scale),
+                         QImage::Format_ARGB32_Premultiplied);
+            image.setDevicePixelRatio(scale);
+            image.fill(AirStyle::instance().color(Color::Bg));
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setRenderHint(QPainter::TextAntialiasing);
+            scene.render(&painter, area, area);
+            painter.end();
+            const QString path = QDir(shots).filePath(
+                QStringLiteral("desktop-d1-bubbles-%1.png")
+                    .arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+            QVERIFY2(image.save(path), qPrintable(path));
+        }
+        for (std::size_t at = 0; at < entries.size(); ++at) {
+            FileTransferWidget* const card = cards[at];
+            QVERIFY(card->showsBoxBeforeBytes());
+            // The whole card, its action under the box, fits its line: nothing is cut.
+            QCOMPARE(card->height(), card->heightForWidth(card->width()));
+            const QRectF cardRect = entries[at]->getContent(1)->sceneBoundingRect();
+            QVERIFY2(entries[at]->sceneBoundingRect().contains(cardRect),
+                     qPrintable(QStringLiteral("%1 in %2").arg(cardRect.bottom()).arg(
+                         entries[at]->sceneBoundingRect().bottom())));
+            // Its shape and poster are those of its BEGIN.
+            QVERIFY(card->showsPosterBeforeBytes());
+            const QByteArray id(32, static_cast<char>(0x4a + static_cast<int>(at)));
+            QCOMPARE(card->pictureShape(), Air::BeginTail::Kept::of(id).shape);
+        }
+    }
+    Air::BeginTail::Kept::clear();
     settings->setThemeMode(Settings::ThemeMode::Light);
     AirStyle::instance().follow(*settings, style, nullptr);
 }

@@ -140,6 +140,10 @@ public:
     void setSender(const QString& name, bool online);
     /** KHANDAQ (task 24, section 11.1): one of theirs stands in its box before its bytes. */
     bool showsBoxBeforeBytes() const;
+    /** KHANDAQ (task 24, D1, section 11.3): that box draws the poster its BEGIN sent. */
+    bool showsPosterBeforeBytes() const;
+    /** The length a video's box or picture says; empty for none. */
+    QString shownLength() const;
 
     /** The mark of a file of ours, for the line around the entry. */
     Air::EntryStatus status() const;
@@ -319,6 +323,14 @@ private:
     bool senderOnline = true;
     /** KHANDAQ (task 24, section 11.1): the box of one of theirs before its bytes is shown. */
     bool boxBeforeBytes = false;
+    /**
+     * KHANDAQ (task 24, D1): the poster of the BEGIN the box draws, and it blurred
+     * (docs/LARGE-FILES.md section 11.3), made once for a poster.
+     */
+    QByteArray posterOf;
+    QImage posterBlurred;
+    /** The blur of a poster, as a photo's wallpaper blur (Air::Photo::blurred), its most. */
+    static constexpr int posterBlur = 24;
     Air::NetworkState network = Air::NetworkState::Direct;
     /** Send again was pressed once: the new transfer is an entry of its own. */
     bool resent = false;

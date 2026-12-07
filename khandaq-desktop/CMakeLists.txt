@@ -401,6 +401,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airmessagemenu.h
   src/model/air/airlargefiles.cpp
   src/model/air/airlargefiles.h
+  src/model/air/airbegintail.cpp
+  src/model/air/airbegintail.h
   src/model/air/airmedia.cpp
   src/model/air/airmedia.h
   src/model/air/airmention.cpp

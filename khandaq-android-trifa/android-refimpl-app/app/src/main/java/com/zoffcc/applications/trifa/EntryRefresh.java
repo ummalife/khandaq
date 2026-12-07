@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewTreeObserver;
@@ -161,6 +162,13 @@ final class EntryRefresh implements Runnable
         private void watchWindow()
         {
             unwatchWindow();
+            // KHANDAQ (task 24): the visibility of a window can be watched from API 34 on; below it the call is not
+            // there, and the app crashed (NoSuchMethodError) as soon as a file under way was on screen. There the row
+            // is drawn while it is attached, as before the watch.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            {
+                return;
+            }
             final ViewTreeObserver observer = itemRoot.getViewTreeObserver();
             if (observer.isAlive())
             {
@@ -171,7 +179,7 @@ final class EntryRefresh implements Runnable
 
         private void unwatchWindow()
         {
-            if ((watched != null) && watched.isAlive())
+            if ((watched != null) && watched.isAlive() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
             {
                 watched.removeOnWindowVisibilityChangeListener(this);
             }

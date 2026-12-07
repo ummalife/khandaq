@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji të fshehura";
 
-"air_settings_preview" = "Shfaq tekstin e mesazheve";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Njofto për mesazhet e reja";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Njoftimet e Khandaq i aktivizon dhe i çaktivizon iOS: një prekje hap faqen e tyre te cilësimet e sistemit.";
 
-"air_settings_preview_note" = "Teksti i mesazheve dhe emrat e skedarëve shfaqen në ekranin e kyçjes. Kur është çaktivizuar, njoftimi thotë vetëm „Mesazh i ri“.";
+"air_settings_notify_level" = "Përmbajtja e njoftimeve";
+
+"air_notify_level_off" = "Joaktiv";
+
+"air_notify_level_no_text" = "Pa tekst";
+
+"air_notify_level_no_sender" = "Pa emrin e dërguesit";
+
+"air_notify_level_normal" = "Normale";
+
+"air_settings_notify_level_note" = "„Pa tekst“ tregon kush shkroi, pa fjalët. „Pa emrin e dërguesit“ shfaq fjalët pa emrin, grupin apo foton, megjithëse vetë fjalët mund të tregojnë kush i shkroi. „Joaktiv“ nuk shfaq asgjë për këtë profil.";
+
+"air_settings_notify_level_off_note" = "Me “Joaktiv”, një push nga një kontakt mund të shfaqë ende “Mesazh i ri”: iOS shfaq çdo push që mbërrin.";
 
 "air_settings_chat_sounds" = "Tingujt në bisedë";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Mesazh i ri";
 
 "push_preview_new_reaction" = "Reagim i ri";
+
+"push_preview_new_file" = "Skedar i ri";
 
 "push_preview_voice" = "Mesazh zanor";
 

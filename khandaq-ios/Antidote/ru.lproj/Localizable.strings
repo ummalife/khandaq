@@ -1270,7 +1270,6 @@
 "air_settings_hide_living_emoji" = "Скрыть эмодзи с изображением живого";
 "air_settings_hide_living_emoji_detail" = "Скрывает лица, людей, животных и фигуры в наборе эмодзи, реакциях и сообщениях. Руки, сердца и растения остаются. Алкоголь, идолы, колдовство, черти, ЛГБТ-символика и символы других религий скрыты всегда. Системную клавиатуру эмодзи приложение отфильтровать не может.";
 "air_emoji_hidden" = "Эмодзи скрыто";
-"air_settings_preview" = "Показывать текст сообщений";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Уведомлять о новых сообщениях";
 "air_settings_notification_sound" = "Звук";
@@ -1279,7 +1278,13 @@
 "air_settings_system_on" = "Вкл.";
 "air_settings_system_off" = "Выкл.";
 "air_settings_notify_system_note" = "Уведомления Khandaq включает и выключает iOS: нажатие откроет их страницу в её настройках.";
-"air_settings_preview_note" = "Текст сообщений и имена файлов видны на заблокированном экране. Без них уведомление скажет только «Новое сообщение».";
+"air_settings_notify_level" = "Содержимое уведомлений";
+"air_notify_level_off" = "Выключены";
+"air_notify_level_no_text" = "Без текста";
+"air_notify_level_no_sender" = "Без имени отправителя";
+"air_notify_level_normal" = "Обычные";
+"air_settings_notify_level_note" = "«Без текста» показывает, кто написал, но не что. «Без имени отправителя» показывает слова без имени, группы и фото, хотя сами слова могут выдать, кто их написал. «Выключены» не показывают ничего для этого профиля.";
+"air_settings_notify_level_off_note" = "При «Выключены» push от контакта всё равно может показать «Новое сообщение»: iOS показывает каждый пришедший push.";
 "air_settings_chat_sounds" = "Звуки в чате";
 "air_settings_chat_sounds_note" = "Звук при отправке и получении сообщения в открытом чате";
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
@@ -1668,6 +1673,7 @@
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Новое сообщение";
 "push_preview_new_reaction" = "Новая реакция";
+"push_preview_new_file" = "Новый файл";
 "push_preview_voice" = "Голосовое сообщение";
 "push_preview_video" = "Видео";
 "push_preview_photo" = "Фото";

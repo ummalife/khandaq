@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji gizlədilib";
 
-"air_settings_preview" = "Mesaj mətnini göstər";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Yeni mesajlar barədə bildir";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq bildirişlərini iOS yandırıb-söndürür: toxunuş onların səhifəsini iOS ayarlarında açır.";
 
-"air_settings_preview_note" = "Mesaj mətni və fayl adları kilid ekranında görünür. Söndürüləndə bildirişdə yalnız «Yeni mesaj» yazılır.";
+"air_settings_notify_level" = "Bildirişin məzmunu";
+
+"air_notify_level_off" = "Söndürülüb";
+
+"air_notify_level_no_text" = "Mətnsiz";
+
+"air_notify_level_no_sender" = "Göndərənin adı olmadan";
+
+"air_notify_level_normal" = "Normal";
+
+"air_settings_notify_level_note" = "«Mətnsiz» kimin yazdığını göstərir, mətni isə gizlədir. «Göndərənin adı olmadan» mətni adsız, qrupsuz və fotosuz göstərir, baxmayaraq ki, mətnin özü kimin yazdığını bildirə bilər. «Söndürülüb» bu profil üçün heç nə göstərmir.";
+
+"air_settings_notify_level_off_note" = "«Söndürülüb» seçiləndə kontaktdan gələn push yenə də «Yeni mesaj» göstərə bilər: iOS gələn hər push-u göstərir.";
 
 "air_settings_chat_sounds" = "Çatda səslər";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Yeni mesaj";
 
 "push_preview_new_reaction" = "Yeni reaksiya";
+
+"push_preview_new_file" = "Yeni fayl";
 
 "push_preview_voice" = "Səsli mesaj";
 

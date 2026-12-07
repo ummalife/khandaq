@@ -227,6 +227,7 @@ class UserDefaultsManager {
         }
     }
 
+    /// "Show message preview" of the builds before the levels: what a profile without a level starts from.
     var showNotificationPreview: Bool {
         get {
             return boolForKey(Keys.ShowNotificationsPreview, defaultValue: true)
@@ -235,6 +236,26 @@ class UserDefaultsManager {
             setBool(newValue, forKey: Keys.ShowNotificationsPreview)
             // KHANDAQ (0.2.64): the push extension words previews by it too, and reads it from the Keychain.
             PushPreviewStore.mirror(showContent: newValue, language: AppLanguage.current)
+        }
+    }
+
+    /**
+     KHANDAQ (task 18, I6; docs/DESIGN-spaces.md 9.2, F9): what a notification shows, the four levels, in place of "show
+     message preview". Without one kept, the level that setting maps to: on, Normal; off, No text, which shows the name
+     as the setting did. The push extension reads it from the Keychain, and keeps the names of contacts and groups only
+     at No text and Normal (9.6).
+     */
+    var notificationLevel: NotifyLevel {
+        get {
+            guard UserDefaults.standard.object(forKey: Keys.NotificationLevel) != nil else {
+                return NotifyLevel.ofShowText(showNotificationPreview)
+            }
+            return NotifyLevel.of(intForKey(Keys.NotificationLevel, defaultValue: NotifyLevel.normal.rawValue))
+        }
+        set {
+            setInt(newValue.rawValue, forKey: Keys.NotificationLevel)
+            PushPreviewStore.mirror(level: newValue)
+            PushNameMirror.levelChanged(newValue)
         }
     }
 
@@ -517,6 +538,7 @@ private extension UserDefaultsManager {
         static let OwnProxyHost = "user-info/own-proxy-host"
         static let OwnProxyPort = "user-info/own-proxy-port"
         static let ShowNotificationsPreview = "user-info/snow-notification-preview"
+        static let NotificationLevel = "user-info/notification-level"
         static let LongerbgMode = "user-info/longerbg-mode"
         static let AutodownloadImages = "user-info/autodownload-images"
         static let AutoDownloadDefaultApplied = "user-info/auto_download_default_v0257_applied"

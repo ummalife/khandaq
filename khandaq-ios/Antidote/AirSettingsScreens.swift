@@ -245,10 +245,14 @@ enum AirLanguageSheet {
     }
 }
 
-/// Settings > Notifications: whether a notification shows the text, with what that means. KHANDAQ (task 19C,
-/// G-29): Sounds is a section of its own, as on Android and the desktop.
+/// Settings > Notifications: what a notification shows, with what that means. KHANDAQ (task 19C, G-29): Sounds is a
+/// section of its own, as on Android and the desktop. KHANDAQ (task 18, I6; docs/DESIGN-spaces.md 9.2, F9): the four
+/// levels in place of "Show message text", in the words of every client.
 final class AirNotificationsController: AirScrollController {
     private let userDefaults = UserDefaultsManager()
+    /// Off, No text, No sender name, Normal: the levels in the order every client shows them.
+    static let levels: [NotifyLevel] = [.off, .noText, .noSender, .normal]
+    private(set) var levelRows: [AirChoiceRow] = []
     /// KHANDAQ (task 19C, NOT-05): the system's state of Khandaq's notifications, read now; and how its page of
     /// the settings opens. This phone's, or a test's own.
     var readSystemState: (@escaping (SystemNotificationState) -> Void) -> Void = SystemNotificationState.read
@@ -261,6 +265,29 @@ final class AirNotificationsController: AirScrollController {
         if let activeObserver = activeObserver {
             NotificationCenter.default.removeObserver(activeObserver)
         }
+    }
+
+    static func title(of level: NotifyLevel) -> String {
+        switch level {
+            case .off:
+                return String(localized: "air_notify_level_off")
+            case .noText:
+                return String(localized: "air_notify_level_no_text")
+            case .noSender:
+                return String(localized: "air_notify_level_no_sender")
+            case .normal:
+                return String(localized: "air_notify_level_normal")
+        }
+    }
+
+    @objc private func levelTapped(_ row: AirChoiceRow) {
+        guard let index = levelRows.firstIndex(where: { $0 === row }) else {
+            return
+        }
+        for other in levelRows {
+            other.isSelected = other === row
+        }
+        userDefaults.notificationLevel = AirNotificationsController.levels[index]
     }
 
     override func viewDidLoad() {
@@ -278,12 +305,19 @@ final class AirNotificationsController: AirScrollController {
             }
         }
         addSection(nil, rows: [notifyRow, soundRow], note: String(localized: "air_settings_notify_system_note"))
-        let preview = AirSettingRow.toggle(title: String(localized: "air_settings_preview"),
-                                           isOn: userDefaults.showNotificationPreview,
-                                           identifier: "settings.preview") { [weak self] on in
-            self?.userDefaults.showNotificationPreview = on
+        let current = userDefaults.notificationLevel
+        levelRows = AirNotificationsController.levels.map { level in
+            let row = AirChoiceRow(title: AirNotificationsController.title(of: level))
+            row.accessibilityIdentifier = "settings.level." + String(level.rawValue)
+            row.isSelected = level == current
+            row.addTarget(self, action: #selector(levelTapped(_:)), for: .touchUpInside)
+            return row
         }
-        addSection(nil, rows: [preview], note: String(localized: "air_settings_preview_note"))
+        let levels = addSection(String(localized: "air_settings_notify_level"), rows: levelRows,
+                                note: String(localized: "air_settings_notify_level_note"))
+        levels.accessibilityIdentifier = "settings.preview"
+        // What iOS does with a push it got, which the app cannot hide (DESIGN-spaces.md 10).
+        levels.addArrangedSubview(AirKit.note(String(localized: "air_settings_notify_level_off_note")))
         // KHANDAQ (task 19C, NOT-09): Sound while Busy, as on Android and the desktop; Busy is picked on My profile.
         let busySound = AirSettingRow.toggle(title: String(localized: "air_settings_busy_sound"),
                                              isOn: userDefaults.busySound,

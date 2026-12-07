@@ -309,11 +309,18 @@ class NotificationCoordinator: NSObject {
 
     /// `ringtone`: what the notification rings with, where the app rings the call itself (CallCoordinator).
     func showCallNotificationWithCaller(_ caller: String, userInfo: String, ringtone: KhandaqSound?) {
+        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): a call says "Incoming call" at every level but Off; at No
+        // sender name without who calls. The call itself rings as before (CallCoordinator).
+        let level = userDefaults.notificationLevel
+        guard let shown = level.shown(.call) else {
+            return
+        }
+        let named = shown.title != .khandaq
         let object = NotificationObject(
-                title: caller,
-                body: String(localized: "notification_is_calling"),
+                title: named ? caller : "Khandaq",
+                body: String(localized: named ? "notification_is_calling" : "air_call_incoming"),
                 action: .answerIncomingCall(userInfo: userInfo),
-                icon: avatarManager.avatarFromString(caller, diameter: 44, type: .Call),
+                icon: named ? avatarManager.avatarFromString(caller, diameter: 44, type: .Call) : nil,
                 tile: nil)
 
         // KHANDAQ (notification parity, 2026-11-20): it stands in for the wake banner of the caller alone.
@@ -471,6 +478,22 @@ extension NotificationCoordinator {
             }
         }
         return marks
+    }
+}
+
+extension NotificationCoordinator {
+    /// KHANDAQ (task 18, I6): what a message, a request or an invitation would show now, at the level kept; the tests
+    /// read the rule of DESIGN-spaces.md 9.2 through it.
+    func shownObject(message: OCTMessageAbstract) -> NotificationObject {
+        return notificationObjectFromMessage(message)
+    }
+
+    func shownObject(request: OCTFriendRequest) -> NotificationObject {
+        return notificationObjectFromRequest(request)
+    }
+
+    func shownObject(invite: AirGroupInvite) -> NotificationObject {
+        return notificationObjectFromGroupInvite(invite)
     }
 }
 
@@ -669,6 +692,11 @@ private extension NotificationCoordinator {
     }
 
     func enqueueNotification(_ notification: NotificationType) {
+        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): at Off nothing is told: no notification, band or sound of one.
+        // Notify about new messages stays the switch of the whole app, and the sounds of an open chat keep to it.
+        guard userDefaults.notificationLevel != .off else {
+            return
+        }
         notificationQueue.append(notification)
 
         showNextNotification()
@@ -909,9 +937,11 @@ private extension NotificationCoordinator {
         let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
         let action = NotificationAction.openChat(chatUniqueIdentifier: message.chatUniqueIdentifier)
 
-        let title: String
+        let level = userDefaults.notificationLevel
+        let shown = level.shown(chat?.isGroup == true ? .groupReaction : .reaction)
+        var title: String
         var icon: UIImage?
-        let tile: AirTileView.Style?
+        var tile: AirTileView.Style?
         if chat?.isGroup == true {
             let groupName = NotificationCoordinator.groupName(of: chat)
             title = groupName
@@ -929,8 +959,14 @@ private extension NotificationCoordinator {
             tile = nil
         }
 
+        // KHANDAQ (task 18, I6): No sender name says it under "Khandaq", without the chat's name or photo.
+        if shown?.title == .khandaq {
+            title = "Khandaq"
+            icon = nil
+            tile = nil
+        }
         let body: String
-        if userDefaults.showNotificationPreview {
+        if let shown = shown, shown.body == .reaction {
             var reactedKind: PushPreview.Kind?
             var reactedText: String?
             if let file = message.messageFile {
@@ -944,7 +980,7 @@ private extension NotificationCoordinator {
             }
             let line = PushPreviewText.reactionBody(emoji: notice.emoji, reactedKind: reactedKind, text: reactedText, language: language)
             let reactor = NameDisplay.memberCleanName(notice.reactorName)
-            if chat?.isGroup == true, !reactor.isEmpty {
+            if shown.author, !reactor.isEmpty {
                 // KHANDAQ (names, docs/NAMES.md §6.2): the name cleaned and isolated before the colon.
                 body = NameDisplay.isolate(reactor) + ": " + line
             }
@@ -967,6 +1003,12 @@ private extension NotificationCoordinator {
         let friend: OCTFriend? = friends.count > 0 ? friends[0] : nil
         let name = friend?.displayName ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: invite.inviterKey)
         let groupName = KhandaqCommunity.displayName(forInviteData: invite.data) ?? NameDisplay.text(invite.groupName) ?? ""
+        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): an invitation has no text, so No text shows it whole, and No
+        // sender name says "Invites you to a group" without who or the group.
+        guard userDefaults.notificationLevel != .noSender else {
+            return NotificationObject(title: "Khandaq", body: String(localized: "notification_group_invite"),
+                                      action: .openGroupInvite(inviteIdentifier: invite.id), icon: nil, tile: nil)
+        }
         let body = groupName.isEmpty
             ? String(localized: "notification_group_invite")
             : String(localized: "notification_group_invite_format", NameDisplay.isolate(groupName))
@@ -981,9 +1023,12 @@ private extension NotificationCoordinator {
 
     func notificationObjectFromRequest(_ request: OCTFriendRequest) -> NotificationObject {
         let title = String(localized: "notification_incoming_contact_request")
-        var body = request.message ?? ""
+        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): a request names nobody: its words at No sender name, none at No
+        // text; the name of a member who asked from a group only at Normal.
+        let level = userDefaults.notificationLevel
+        var body = level == .noText ? "" : (request.message ?? "")
         // A member who asked from a group: their name there over the group it came from.
-        if let offer = groupContactOffer?(request) {
+        if level == .normal, let offer = groupContactOffer?(request) {
             let memberName = groupContactRequesterName?(offer) ?? NameDisplay.memberCleanName(offer.memberName)
             if !memberName.isEmpty {
                 body = memberName + "\n" + body
@@ -995,11 +1040,15 @@ private extension NotificationCoordinator {
     }
 
     func notificationObjectFromMessage(_ message: OCTMessageAbstract) -> NotificationObject {
-        let title: String
+        var title: String
         var icon: UIImage?
         var tile: AirTileView.Style?
         let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
         let isGroup = chat?.isGroup ?? false
+        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): what the level shows of it.
+        let event: NotifyLevel.Event = message.messageFile != nil ? (isGroup ? .groupFile : .file)
+                                                                   : (isGroup ? .groupMessage : .message)
+        let shown = userDefaults.notificationLevel.shown(event)
         let isGroupPrivate = isGroup && message.groupPrivateMessage
         let groupName = NotificationCoordinator.groupName(of: chat)
         // The band shows the tile the Air screen shows for this chat (E22).
@@ -1041,12 +1090,18 @@ private extension NotificationCoordinator {
         else {
             title = ""
         }
+        // No sender name: under "Khandaq", without the contact, the group, who wrote or the photo.
+        if shown?.title == .khandaq {
+            title = "Khandaq"
+            icon = nil
+            tile = nil
+        }
 
         var body: String = ""
         let action = NotificationAction.openChat(chatUniqueIdentifier: message.chatUniqueIdentifier)
         let peerPrefix: String = {
             // Private messages already name the sender in the title, so no in-body peer prefix.
-            guard isGroup, !isGroupPrivate, !groupPeerName.isEmpty else {
+            guard shown?.author == true, !isGroupPrivate, !groupPeerName.isEmpty else {
                 return ""
             }
 
@@ -1057,7 +1112,7 @@ private extension NotificationCoordinator {
         if let messageText = message.messageText {
             let defaultString = String(localized: "notification_new_message")
 
-            if userDefaults.showNotificationPreview {
+            if shown?.body == .text {
                 let preview = GroupMentionHelper.notificationPreviewText(messageText.text)
                 // KHANDAQ (owner, 28.11): a place is named as the push names it, not shown as its wire text.
                 // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left of them.
@@ -1071,13 +1126,15 @@ private extension NotificationCoordinator {
             }
         }
         else if let messageFile = message.messageFile {
-            let defaultString = String(localized: "notification_incoming_file")
+            // KHANDAQ (task 18, I6): at No text a file of any kind is a new file, as the push says it.
+            let defaultString = shown?.body == .newFile ? PushPreviewText.strings(AppLanguage.current).newFile
+                                                        : String(localized: "notification_incoming_file")
 
-            if userDefaults.showNotificationPreview, let album = albumVerdict(of: message)?.album {
+            if shown?.body == .fileKind, let album = albumVerdict(of: message)?.album {
                 // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): what the album holds, as the push says it.
                 body = peerPrefix + MediaAlbum.body(count: album.count, videos: album.videos)
             }
-            else if userDefaults.showNotificationPreview {
+            else if shown?.body == .fileKind {
                 // KHANDAQ (0.2.64): a voice message, a video and a photo are named for what they are, as the
                 // push preview names them; any other file by its name.
                 let kindName = OCTPushPreview.kind(forFileName: messageFile.fileName)

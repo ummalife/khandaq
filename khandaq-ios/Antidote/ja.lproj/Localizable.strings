@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "絵文字は非表示です";
 
-"air_settings_preview" = "メッセージの本文を表示";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "新しいメッセージを通知";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaqの通知のオンとオフはiOSで切り替えます。タップすると「設定」の通知のページが開きます。";
 
-"air_settings_preview_note" = "メッセージの本文とファイル名がロック画面に表示されます。オフにすると、通知には「新しいメッセージ」とだけ表示されます。";
+"air_settings_notify_level" = "通知の内容";
+
+"air_notify_level_off" = "オフ";
+
+"air_notify_level_no_text" = "本文なし";
+
+"air_notify_level_no_sender" = "送信者名なし";
+
+"air_notify_level_normal" = "標準";
+
+"air_settings_notify_level_note" = "「本文なし」は送信者を表示し、本文は表示しません。「送信者名なし」は、名前、グループ、写真を表示せずに本文を表示します。ただし、本文そのものから送信者がわかる場合があります。「オフ」は、このプロファイルの通知を何も表示しません。";
+
+"air_settings_notify_level_off_note" = "「オフ」でも、連絡先からのプッシュに「新しいメッセージ」と表示されることがあります。iOS は届いたプッシュをすべて表示します。";
 
 "air_settings_chat_sounds" = "チャット内のサウンド";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "新しいメッセージ";
 
 "push_preview_new_reaction" = "新しいリアクション";
+
+"push_preview_new_file" = "新しいファイル";
 
 "push_preview_voice" = "ボイスメッセージ";
 

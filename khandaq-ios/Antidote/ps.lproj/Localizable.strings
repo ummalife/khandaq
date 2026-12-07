@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "ایموجي پټ شوی";
 
-"air_settings_preview" = "د پیغام متن ښودل";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "د نویو پیغامونو خبرتیا";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS د Khandaq خبرتیاوې فعالوي او بندوي: په کېکاږلو سره یې په «Settings» کې د هغو پاڼه پرانیستل کېږي.";
 
-"air_settings_preview_note" = "د پیغام متن او د فایلونو نومونه په قلف شوي سکرین ښکاري. کله چې بند وي، خبرتیا یوازې «نوی پیغام» وايي.";
+"air_settings_notify_level" = "د خبرتیا منځپانګه";
+
+"air_notify_level_off" = "بند";
+
+"air_notify_level_no_text" = "متن نه";
+
+"air_notify_level_no_sender" = "د لېږونکي نوم نه";
+
+"air_notify_level_normal" = "عادي";
+
+"air_settings_notify_level_note" = "«متن نه» دا ښيي چې چا لیکلي او خبرې نه ښيي. «د لېږونکي نوم نه» خبرې له نوم، ګروپ یا انځور پرته ښيي، که څه هم خبرې پخپله ښودلی شي چې چا لیکلي. «بند» د دې پروفایل لپاره هېڅ نه ښيي.";
+
+"air_settings_notify_level_off_note" = "د «بند» په حالت کې هم د یوې اړیکې پوش لا هم «نوی پیغام» ښودلی شي، ځکه iOS هر راغلی پوش ښيي.";
 
 "air_settings_chat_sounds" = "په چټ کې غږونه";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "نوی پیغام";
 
 "push_preview_new_reaction" = "نوی غبرګون";
+
+"push_preview_new_file" = "نوی فایل";
 
 "push_preview_voice" = "غږیز پیغام";
 

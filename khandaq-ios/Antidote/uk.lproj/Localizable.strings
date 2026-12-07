@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Емодзі приховано";
 
-"air_settings_preview" = "Показувати текст повідомлень";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Сповіщати про нові повідомлення";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Сповіщення Khandaq вмикає й вимикає iOS: натискання відкриває їхню сторінку в «Параметрах».";
 
-"air_settings_preview_note" = "Текст повідомлень і назви файлів показуються на замкненому екрані. Якщо вимкнено, сповіщення каже лише «Нове повідомлення».";
+"air_settings_notify_level" = "Вміст сповіщень";
+
+"air_notify_level_off" = "Вимкнено";
+
+"air_notify_level_no_text" = "Без тексту";
+
+"air_notify_level_no_sender" = "Без імені відправника";
+
+"air_notify_level_normal" = "Звичайний";
+
+"air_settings_notify_level_note" = "«Без тексту» показує, хто написав, але не показує слів. «Без імені відправника» показує слова без імені, групи й фото, хоча самі слова можуть видати, хто їх написав. «Вимкнено» нічого не показує для цього профілю.";
+
+"air_settings_notify_level_off_note" = "Коли вибрано «Вимкнено», push від контакту все одно може показати «Нове повідомлення»: iOS показує кожен push, що надходить.";
 
 "air_settings_chat_sounds" = "Звуки в чаті";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Нове повідомлення";
 
 "push_preview_new_reaction" = "Нова реакція";
+
+"push_preview_new_file" = "Новий файл";
 
 "push_preview_voice" = "Голосове повідомлення";
 

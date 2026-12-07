@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji disembunyikan";
 
-"air_settings_preview" = "Tampilkan teks pesan";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Beri tahu tentang pesan baru";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS yang mengaktifkan dan menonaktifkan notifikasi Khandaq: ketuk untuk membuka halamannya di pengaturan iOS.";
 
-"air_settings_preview_note" = "Teks pesan dan nama file ditampilkan di layar kunci. Jika dinonaktifkan, notifikasi hanya bertuliskan “Pesan baru”.";
+"air_settings_notify_level" = "Isi notifikasi";
+
+"air_notify_level_off" = "Nonaktif";
+
+"air_notify_level_no_text" = "Tanpa teks";
+
+"air_notify_level_no_sender" = "Tanpa nama pengirim";
+
+"air_notify_level_normal" = "Normal";
+
+"air_settings_notify_level_note" = "“Tanpa teks” menampilkan siapa yang menulis tanpa isinya. “Tanpa nama pengirim” menampilkan isinya tanpa nama, grup, atau foto, meski isinya sendiri bisa menunjukkan siapa penulisnya. “Nonaktif” tidak menampilkan apa pun untuk profil ini.";
+
+"air_settings_notify_level_off_note" = "Saat “Nonaktif”, push dari kontak tetap bisa menampilkan “Pesan baru”: iOS menampilkan setiap push yang masuk.";
 
 "air_settings_chat_sounds" = "Suara di chat";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Pesan baru";
 
 "push_preview_new_reaction" = "Reaksi baru";
+
+"push_preview_new_file" = "File baru";
 
 "push_preview_voice" = "Pesan suara";
 

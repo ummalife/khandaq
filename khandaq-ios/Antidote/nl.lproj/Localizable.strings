@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji verborgen";
 
-"air_settings_preview" = "Berichttekst tonen";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Meldingen bij nieuwe berichten";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS zet de berichtgeving van Khandaq aan en uit: tik om de pagina ervan in Instellingen te openen.";
 
-"air_settings_preview_note" = "Berichttekst en bestandsnamen verschijnen op het toegangsscherm. Als dit uit staat, zegt een melding alleen “Nieuw bericht”.";
+"air_settings_notify_level" = "Inhoud van meldingen";
+
+"air_notify_level_off" = "Uit";
+
+"air_notify_level_no_text" = "Geen tekst";
+
+"air_notify_level_no_sender" = "Geen naam van afzender";
+
+"air_notify_level_normal" = "Normaal";
+
+"air_settings_notify_level_note" = "“Geen tekst” noemt wie schreef en laat de tekst weg. “Geen naam van afzender” toont de tekst zonder de naam, de groep of de foto, al kan de tekst zelf verraden wie schreef. “Uit” toont niets voor dit profiel.";
+
+"air_settings_notify_level_off_note" = "Bij ‘Uit’ kan een push van een contact nog steeds ‘Nieuw bericht’ tonen: iOS toont elke push die binnenkomt.";
 
 "air_settings_chat_sounds" = "Geluiden in chat";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Nieuw bericht";
 
 "push_preview_new_reaction" = "Nieuwe reactie";
+
+"push_preview_new_file" = "Nieuw bestand";
 
 "push_preview_voice" = "Spraakbericht";
 

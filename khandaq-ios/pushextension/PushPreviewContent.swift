@@ -246,6 +246,18 @@ enum PushPreviewStore {
         return String(data: value, encoding: .utf8) != "0"
     }
 
+    /// KHANDAQ (task 18, I6): `level`, the notification level's number; missing means the level `show` maps to (9.2).
+    static func level() -> NotifyLevel {
+        if let value = read("level"), let text = String(data: value, encoding: .utf8), let number = Int(text) {
+            return NotifyLevel.of(number)
+        }
+        return NotifyLevel.ofShowText(showsContent())
+    }
+
+    static func mirror(level: NotifyLevel) {
+        write("level", Data(String(level.rawValue).utf8))
+    }
+
     /// `lang`: the app's language; missing means the phone's, if the app speaks it.
     static func language() -> String {
         if let value = read("lang"), let code = String(data: value, encoding: .utf8), PushPreviewText.languages.contains(code) {
@@ -598,6 +610,112 @@ enum PushSound {
     }
 }
 
+/**
+ KHANDAQ (task 18, I6; docs/DESIGN-spaces.md 9.2, F9): what a notification shows, the owner's four levels exactly, the
+ same on every client and held to tools/spaces/spaces_vectors.json ("notify"), as Android's NotifyLevel and the
+ desktop's Air::Notify are:
+
+     | Level          | Title           | Body                                         | Avatar   |
+     | Off            | none            | none                                         | none     |
+     | No text        | sender or group | New message, New reaction, Incoming call...  | sender's |
+     | No sender name | Khandaq         | the text, the reaction, the file's kind      | none     |
+     | Normal         | sender or group | the text, a group's led by who wrote it      | sender's |
+
+ Shared by the app and the notification extension, which reads the level the app mirrors (PushPreviewStore).
+ */
+enum NotifyLevel: Int {
+    case off = 0
+    case noText = 1
+    case noSender = 2
+    case normal = 3
+
+    enum Event {
+        case message, groupMessage, reaction, groupReaction, call, file, groupFile
+
+        var isGroup: Bool {
+            return self == .groupMessage || self == .groupReaction || self == .groupFile
+        }
+    }
+
+    enum Title {
+        case sender, group, khandaq
+    }
+
+    enum Body {
+        case text, reaction, fileKind, newMessage, newReaction, incomingCall, newFile
+    }
+
+    struct Shown: Equatable {
+        let title: Title
+        let body: Body
+        /// A group's line is led by the name of who wrote, reacted or sent.
+        let author: Bool
+        let avatar: Bool
+        /// The public version on the device's lock screen: "Khandaq", "New message" (the second space's).
+        let publicVersion: Bool
+    }
+
+    /// A level from the number it is kept under; another number is Normal, as the switch before the levels was.
+    static func of(_ stored: Int) -> NotifyLevel {
+        return NotifyLevel(rawValue: stored) ?? .normal
+    }
+
+    /// The level "show message preview" maps to (9.2): on, Normal; off, No text.
+    static func ofShowText(_ showText: Bool) -> NotifyLevel {
+        return showText ? .normal : .noText
+    }
+
+    /// What `event` shows at this level, in the second space or the main one; nil at Off.
+    func shown(_ event: Event, secondSpace: Bool = false) -> Shown? {
+        let group = event.isGroup
+        switch self {
+            case .off:
+                return nil
+            case .noText:
+                return Shown(title: group ? .group : .sender, body: NotifyLevel.noTextBody(event), author: false,
+                             avatar: true, publicVersion: secondSpace)
+            case .noSender:
+                return Shown(title: .khandaq, body: NotifyLevel.contentBody(event), author: false, avatar: false,
+                             publicVersion: secondSpace)
+            case .normal:
+                // As before the levels: a group's message, reaction or file is led by who wrote, reacted or sent it.
+                return Shown(title: group ? .group : .sender, body: NotifyLevel.contentBody(event), author: group,
+                             avatar: true, publicVersion: secondSpace)
+        }
+    }
+
+    /// Whether names are shown at all: the extension keeps the names of contacts and groups only then (9.6).
+    var showsNames: Bool {
+        return self == .noText || self == .normal
+    }
+
+    private static func noTextBody(_ event: Event) -> Body {
+        switch event {
+            case .reaction, .groupReaction:
+                return .newReaction
+            case .call:
+                return .incomingCall
+            case .file, .groupFile:
+                return .newFile
+            case .message, .groupMessage:
+                return .newMessage
+        }
+    }
+
+    private static func contentBody(_ event: Event) -> Body {
+        switch event {
+            case .reaction, .groupReaction:
+                return .reaction
+            case .call:
+                return .incomingCall
+            case .file, .groupFile:
+                return .fileKind
+            case .message, .groupMessage:
+                return .text
+        }
+    }
+}
+
 /// How a preview reads, in the language of the app. KHANDAQ (task 25, docs/APP-LANGUAGES.md 2.2): the words come from the
 /// app's Localizable.strings and .stringsdict, read from the app's bundle as the share extension reads them, English for
 /// a key a language lacks; the marks before them are no words and stay here.
@@ -608,6 +726,8 @@ enum PushPreviewText {
     struct Strings {
         let newMessage: String
         let newReaction: String
+        /// KHANDAQ (task 18, I6): what a file of any kind says at No text.
+        let newFile: String
         let voice: String
         let video: String
         let photo: String
@@ -632,6 +752,7 @@ enum PushPreviewText {
         let words = { (key: String) -> String in AppStrings.string(key, language: language) }
         return Strings(newMessage: words("push_preview_new_message"),
                        newReaction: words("push_preview_new_reaction"),
+                       newFile: words("push_preview_new_file"),
                        voice: "\u{1F3A4} " + words("push_preview_voice"),
                        video: "\u{1F3AC} " + words("push_preview_video"),
                        photo: "\u{1F4F7} " + words("push_preview_photo"),
@@ -737,17 +858,47 @@ enum PushPreviewText {
     /// the preview only for ones it does not know; the sender in a group's body isolated (§6.2).
     /// KHANDAQ (task 27, docs/DESIGN-emoji.md): the words drawn without the emoji the rules hide (`hidesLivingBeings`,
     /// the app's setting); a reaction with a hidden emoji says only that there is a new one.
+    ///
+    /// KHANDAQ (task 18, I6; docs/DESIGN-spaces.md 9.2): by the level (NotifyLevel), `showsContent` being the switch
+    /// before the levels (on Normal, off No text). At Off the extension cannot hide a push it got (10): it says only
+    /// "Khandaq", "New message", as a wake without a preview does.
     static func content(for preview: PushPreview, showsContent: Bool, language: String,
                         names: PushNamesRecord? = nil, senderKey: String? = nil,
-                        hidesLivingBeings: Bool = false) -> (title: String, body: String) {
+                        hidesLivingBeings: Bool = false, level: NotifyLevel? = nil) -> (title: String, body: String) {
         let s = strings(language)
         let isGroup = preview.groupId != nil
         let senderName = names?.contactName(senderKey) ?? preview.senderName
         let groupName = names?.groupName(preview.groupId) ?? preview.groupName
-        let title = (isGroup ? groupName : senderName) ?? "Khandaq"
-
-        guard showsContent else {
-            return (title, preview.kind == .reaction ? s.newReaction : s.newMessage)
+        let event: NotifyLevel.Event
+        switch preview.kind {
+            case .reaction:
+                event = isGroup ? .groupReaction : .reaction
+            case .text:
+                event = preview.album != nil ? (isGroup ? .groupFile : .file) : (isGroup ? .groupMessage : .message)
+            default:
+                event = isGroup ? .groupFile : .file
+        }
+        guard let shown = (level ?? NotifyLevel.ofShowText(showsContent)).shown(event) else {
+            return ("Khandaq", s.newMessage)
+        }
+        let title: String
+        switch shown.title {
+            case .sender:
+                title = senderName ?? "Khandaq"
+            case .group:
+                title = groupName ?? "Khandaq"
+            case .khandaq:
+                title = "Khandaq"
+        }
+        switch shown.body {
+            case .newMessage:
+                return (title, s.newMessage)
+            case .newReaction:
+                return (title, s.newReaction)
+            case .newFile:
+                return (title, s.newFile)
+            case .incomingCall, .text, .reaction, .fileKind:
+                break
         }
 
         let drawn = { (text: String) -> String in EmojiRules.drawn(text, hidingLivingBeings: hidesLivingBeings) }
@@ -775,7 +926,7 @@ enum PushPreviewText {
         else {
             body = messageBody(kind: preview.kind, text: preview.kind == .text ? words : preview.body, language: language)
         }
-        if isGroup, let sender = senderName {
+        if shown.author, let sender = senderName {
             body = KhandaqNames.isolate(sender) + ": " + body
         }
         return (title, body)
@@ -818,7 +969,8 @@ enum PushPreviewPresenter {
                       userInfo: [AnyHashable: Any],
                       masterKey: Data? = PushPreviewStore.masterKey(),
                       allowedSenders: Data? = PushPreviewStore.allowedSenders(),
-                      showsContent: Bool = PushPreviewStore.showsContent(),
+                      showsContent: Bool? = nil,
+                      level: NotifyLevel? = nil,
                       language: String = PushPreviewStore.language(),
                       names: PushNamesRecord? = PushPreviewStore.namesRecord(),
                       hidesLivingBeings: Bool = PushPreviewStore.hidesLivingBeings(),
@@ -834,8 +986,12 @@ enum PushPreviewPresenter {
             return false
         }
 
-        let shown = PushPreviewText.content(for: preview, showsContent: showsContent, language: language, names: names,
-                                            senderKey: sender, hidesLivingBeings: hidesLivingBeings)
+        // KHANDAQ (task 18, I6): the level given, or the switch before the levels, or the level the app mirrored.
+        let resolved = level ?? showsContent.map { NotifyLevel.ofShowText($0) } ?? PushPreviewStore.level()
+        // At a level without names the extension uses none it keeps (the app keeps none there for it either).
+        let shown = PushPreviewText.content(for: preview, showsContent: resolved == .normal, language: language,
+                                            names: resolved.showsNames ? names : nil, senderKey: sender,
+                                            hidesLivingBeings: hidesLivingBeings, level: resolved)
         content.title = shown.title
         content.body = shown.body
         content.threadIdentifier = preview.groupId ?? sender.uppercased()

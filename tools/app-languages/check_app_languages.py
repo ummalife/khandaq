@@ -41,6 +41,7 @@ SOURCE = "en"
 LANGUAGES_JSON = "tools/site-i18n/languages.json"
 EXCEPTIONS_JSON = "tools/app-languages/exceptions.json"
 GLOSSARY_JSON = "tools/app-languages/glossary.json"
+TM_DIR = "tools/app-languages/tm"
 
 IOS_DIR = "khandaq-ios/Antidote"
 IOS_TABLES = ("Localizable", "InfoPlist")
@@ -205,6 +206,49 @@ def describe(found: Placeholders) -> str:
     return "[" + " ".join(parts) + "]"
 
 
+# The form a text takes in the translation memory (tools/app-languages/tm.py): each placeholder written {position}.
+QT_SPOT = re.compile(r"%(L?)(\d{1,2}|n)")
+
+
+def spots(text: str, style: str) -> list[tuple[int, int, str, str]]:
+    """Each placeholder of text: start, end, its position ("1", "2", "n", "L1") and how it is spelt."""
+    found = []
+    if style == "qt":
+        for match in QT_SPOT.finditer(text):
+            found.append((match.start(), match.end(), match.group(1) + match.group(2), match.group(0)))
+        return found
+    pattern = JAVA if style == "java" else PRINTF
+    i, unnumbered = 0, 0
+    while i < len(text):
+        if text[i] != "%":
+            i += 1
+            continue
+        if text.startswith("%%", i):
+            i += 2
+            continue
+        match = pattern.match(text, i)
+        if not match:
+            i += 1
+            continue
+        if match.group(1):
+            position = match.group(1)
+        else:
+            unnumbered += 1
+            position = str(unnumbered)
+        found.append((match.start(), match.end(), position, match.group(0)))
+        i = match.end()
+    return found
+
+
+def normalize(text: str, style: str) -> str:
+    """text with each placeholder written {position}: the form every client's text of it shares."""
+    out, last = [], 0
+    for start, end, position, _ in spots(text, style):
+        out.append(text[last:start] + "{" + position + "}")
+        last = end
+    return "".join(out) + text[last:]
+
+
 # ---- entries -------------------------------------------------------------------------------------------------------
 
 @dataclass
@@ -265,7 +309,13 @@ def parse_strings(text: str) -> tuple[dict, list]:
     return pairs, duplicates
 
 
-def strings_tokens(text: str):
+class StringsComment(str):
+    """The words of a comment of a .strings file, as strings_tokens yields them when asked to."""
+
+
+def strings_tokens(text: str, comments: bool = False):
+    """The tokens of a .strings file: "=", ";", the words of each string or bare word, and with comments the
+    comments as StringsComment."""
     i, n = 0, len(text)
     while i < n:
         c = text[i]
@@ -275,9 +325,13 @@ def strings_tokens(text: str):
             end = text.find("*/", i + 2)
             if end < 0:
                 raise ValueError("an unclosed comment")
+            if comments:
+                yield StringsComment(text[i + 2:end].strip())
             i = end + 2
         elif text.startswith("//", i):
             end = text.find("\n", i)
+            if comments:
+                yield StringsComment(text[i + 2:n if end < 0 else end].strip())
             i = n if end < 0 else end + 1
         elif c in "=;":
             yield c
@@ -479,14 +533,24 @@ class Rules:
     plural_free: dict
     brand_free: dict
     brand: dict
+    # language to the texts its TM says are rightly the English (tm/<code>.json "same_as_english").
+    same_texts: dict
 
     @classmethod
     def load(cls, root: Path) -> "Rules":
         exceptions = json.loads((root / EXCEPTIONS_JSON).read_text("utf-8"))
         glossary = json.loads((root / GLOSSARY_JSON).read_text("utf-8"))
+        same_texts = {}
+        for path in sorted((root / TM_DIR).glob("*.json")):
+            same_texts[path.stem] = set(json.loads(path.read_text("utf-8")).get("same_as_english", []))
         return cls(tuple(glossary.get("keep", [])), exceptions.get("same_as_english", {}),
                    exceptions.get("plural_free", {}), exceptions.get("brand_free", {}),
-                   glossary.get("brand", {"Khandaq": {}}))
+                   glossary.get("brand", {"Khandaq": {}}), same_texts)
+
+    def same_allowed(self, language: str, client: str, key: str, english: str, style: str) -> bool:
+        """Whether a text left as the English is right: listed for its key, or for its text in the language's TM."""
+        return self.allowed(self.same_as_english, language, client, key) or \
+            normalize(english, style) in self.same_texts.get(language, set())
 
     def brand_dropped(self, english: str, translated: str, language: str) -> list[str]:
         """The brand words of english that translated neither keeps nor renders as its language does."""
@@ -531,7 +595,7 @@ def check_text(result: Result, rules: Rules, key: str, english: str, translated:
 
 def check_english_left(result: Result, rules: Rules, client: str, key: str, english: Entry, translated: Entry,
                        style: str) -> None:
-    if result.language == SOURCE or rules.allowed(rules.same_as_english, result.language, client, key):
+    if result.language == SOURCE or rules.same_allowed(result.language, client, key, english.other(), style):
         return
     if english.texts() == translated.texts() and any(rules.has_words(t, style) for t in english.texts()):
         result.add("english", key, english.texts()[0][:60])
@@ -676,7 +740,7 @@ def check_desktop(root: Path, language: str, rules: Rules, source: dict, directi
                 result.add("direction", key, "says %s, the language is %s" % (have.text, direction.upper()))
             continue
         check_text(result, rules, key, text, have.text or "", "qt")
-        if not rules.allowed(rules.same_as_english, language, "desktop", key) and have.text == text \
+        if not rules.same_allowed(language, "desktop", key, text, "qt") and have.text == text \
                 and rules.has_words(text, "qt"):
             result.add("english", key, text[:60])
     result.extra = len([key for key in translated if key not in source])
@@ -1146,7 +1210,8 @@ class SelfTest(unittest.TestCase):
         root = self.tree({ANDROID_RES + "/values/strings.xml": english,
                           ANDROID_RES + "/values-ru/strings.xml":
                               '<resources><string name="hello">Привет, %1$s!</string>'
-                              '<string-array name="quality_values"><item>0</item><item>2</item></string-array></resources>'})
+                              '<string-array name="quality_values"><item>0</item><item>2</item></string-array>'
+                              '</resources>'})
         self.assertEqual(self.kinds(self.result(root, "android", "ru")), {"placeholder": ["quality_values"]})
         self.assertEqual(self.result(root, "android", "en").total, 1)
 
@@ -1167,6 +1232,12 @@ class SelfTest(unittest.TestCase):
                           '"hello" = "Hello, %@!";\n"brand" = "Откройте Khandaq";\n"same_ok" = "Status";\n'
                           '"wifi" = "Wi-Fi";\n'})
         self.assertEqual(self.kinds(self.result(root, "ios", "ru"))["english"], ["Localizable:hello"])
+
+    def test_a_text_the_tm_keeps_in_english(self):
+        changes = {IOS_DIR + "/fa.lproj/Localizable.strings": '"hello" = "Hello, %@!";\n'}
+        self.assertIn("english", self.kinds(self.result(self.tree(changes), "ios", "fa")))
+        changes[TM_DIR + "/fa.json"] = json.dumps({"same_as_english": ["Hello, {1}!"]})
+        self.assertNotIn("english", self.kinds(self.result(self.tree(changes), "ios", "fa")))
 
     def test_unfinished_and_direction_on_the_desktop(self):
         root = self.tree({DESKTOP_TS + "/fa.ts": ts("fa", [("Air", "Open %1", "", "باز کردن %1", "unfinished"),

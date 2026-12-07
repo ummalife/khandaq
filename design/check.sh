@@ -38,6 +38,9 @@ python3 -W error "$ROOT/scripts/test_generate_changelog.py"
 # translations land; the checker's own cases must pass.
 python3 -I "$ROOT/tools/app-languages/check_app_languages.py" --warn --summary
 python3 -I -W error "$ROOT/tools/app-languages/check_app_languages.py" --self-test
+# Their translation memory: every language written from its TM still matches it, and the tool's own cases.
+python3 -I "$ROOT/tools/app-languages/tm.py" check
+python3 -I -W error "$ROOT/tools/app-languages/tm.py" --self-test
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"
@@ -766,7 +769,10 @@ CLIENT_FILES=(
   scripts/check-appearance-literals.py
   tools/appearance
   docs/APP-LANGUAGES.md
-  tools/app-languages
+  tools/app-languages/check_app_languages.py
+  tools/app-languages/exceptions.json
+  tools/app-languages/glossary.json
+  tools/app-languages/tm.py
 )
 
 python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "${CLIENT_FILES[@]/#/$ROOT/}"

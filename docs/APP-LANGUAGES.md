@@ -11,8 +11,11 @@ languages of the iOS, Android and desktop apps, says what "translated" means, an
 | `tools/app-languages/check_app_languages.py` | the checker (Python 3, standard library); `--self-test` runs its own cases |
 | `tools/app-languages/glossary.json` | the words site and apps say alike, the words never translated, the brand words |
 | `tools/app-languages/exceptions.json` | reviewed exceptions to the rules, per language, client and key |
+| `tools/app-languages/tm.py` | the translation memory: seed, export, import into the files of every client, check (section 6) |
+| `tools/app-languages/tm/<code>.json` | the translation memory of a language: unique English text to its translation |
 
-The words MUST and SHOULD are used as usual. Where this document and the checker disagree, the checker wins and the
+The coordinator's decisions of 07.12.2026 are written in where they apply and listed in section 7. The words MUST and
+SHOULD are used as usual. Where this document and the checker disagree, the checker wins and the
 document gets fixed.
 
 ## 1. The set
@@ -28,17 +31,16 @@ a language its own way; the checker knows the differences:
 | any | `<code>.lproj` | `values-<code>` | `<code>` | `translations/<code>.ts` |
 | `zh` (Simplified) | `zh.lproj` | `values-zh-rCN` | `zh-CN` | `zh_CN.ts` |
 | `id` | `id.lproj` | `values-in` (see 8.1) | `id` | `id.ts` |
-| `pt` (Brazilian, as the site) | `pt.lproj` | `values-pt` | `pt` | `pt.ts` |
+| `pt` (Brazilian, as the site; decided) | `pt.lproj` | `values-pt` | `pt` | `pt.ts` |
 
-**Languages a client carries outside the set.** No client offers one: each builds and offers exactly English,
-Russian, Arabic and Chinese today (section 2.1). The other folders are inherited and unbuilt: iOS `br ca cs da el enm
-ko lt nb pl pt-BR sv ta zgh` (Antidote), Android `bg el et hu hy kn lt mr nb-rNO pl pt-rBR sv ta tzm vi zh-rTW`
-(TRIfA), the desktop 36 `.ts` files (qTox). The checker lists them and checks none of them. Proposal, **a decision
-for the coordinator**: a language outside the set is offered only once it is whole by this contract and the owner
-adds it to `languages.json`; the unbuilt files of languages outside the set are deleted in a commit of their own
-(they cost nothing at run time, but every audit has to tell them from the real ones). The inherited files of
-languages in the set (de, es, fr, it, nl, pt, tr, uk, fa, hi, ja, ur, bn, sq) are a starting point, and each of their
-strings is read again like a new one (section 6).
+**Languages a client carries outside the set** (decided, coordinator 07.12). No client offers one, as today: each
+builds and offers exactly English, Russian, Arabic and Chinese (section 2.1). Their inherited, unbuilt files stay in
+the repository, not shipped and not counted: iOS `br ca cs da el enm ko lt nb pl pt-BR sv ta zgh` (Antidote), Android
+`bg el et hu hy kn lt mr nb-rNO pl pt-rBR sv ta tzm vi zh-rTW` (TRIfA), the desktop's 36 `.ts` files (qTox); some may
+be among the five languages the owner has still to name. The checker lists them and checks none of them. The inherited
+files of languages in the set (fr, es, it, de, tr, pt, nl, uk, fa, hi, ja, ur, bn, sq) are seeds: their strings reach
+the translation memory only after a reader has read them again, never as they are (`tm.py export` shows each beside
+its English as `inherited`).
 
 ## 2. The audit of 07.12.2026
 
@@ -120,11 +122,18 @@ files or take every language of the set:
   (`strings_names.xml`) and the desktop (context `Names`) keep them in their translation files.
 - `design/system/tokens.json`: theme and background names; `design/system/build.py` writes them for the four
   languages only (`languages = ["en", "ru", "ar", "zh"]`, `ANDROID_NAME_FOLDERS`).
-- Words that travel in messages: the head of a reply and the header of a forward carry the sender's words ("Photo",
+- Words that travel in messages: the head of a reply and the line of a forward carry the sender's words ("Photo",
   "Forwarded from"), and every client recognises them in the four languages (`tools/replies`, `tools/forwards`,
-  Android `ReplyHeads`, `AirForward`). A fifth language's words would not be recognised by any client already out.
-  **A decision for the coordinator**: grow those lists with every language (old clients keep showing the words as
-  text), or make what travels independent of the language.
+  Android `ReplyHeads`, `AirForward`) and shows its own words for them. **Decided (coordinator 07.12)**: compatibility
+  with the clients already out comes first. No word goes on the wire that today's lists do not know: a client in any
+  language other than en, ru, ar and zh writes the English form, and every receiver shows the words of its own
+  language. A receiver may recognise more languages; no sender relies on it. The format stays: forwards and file
+  labels are recognised by their words already, so only what a sender writes changes (batch 0). The keys are those
+  `tm.py` marks `wire` in an export: iOS `chat_forwarded_from_format`, `chat_forwarded_noname`, `media_label_photo`,
+  `media_label_video`, `media_label_audio`, `voice_message_label`, `chat_reply_self_name`; Android the same and
+  `forward_source_you`, `chat_ft_generic_file`, `album_photos`, `album_videos`, `album_photos_videos`, `album_words`;
+  the desktop's `Air` messages "Forwarded from %1", "Forwarded", "Photo", "Video", "Voice message", "%n photo(s)",
+  "%n video(s)", "%1, %2" and "Album: %1". They are translated like every other key, for the screen.
 - The desktop's day marks (`AirStrings::dayMarkText`) choose a date pattern for Chinese, English and the rest:
   Japanese needs the Chinese pattern (`yyyy年M月d日`). iOS and Android ask the locale for theirs.
 - The release notes of the update window come in en, ru, ar, zh-Hans from the update manifest (`UpdatePolicy`
@@ -146,10 +155,10 @@ desktop also DejaVu Sans. Measured with `fc-query` against the bundled files:
 iOS and Android ship system fonts for all of them (to see in the shots of section 6). The desktop takes them from the
 computer: by their documentation, not checked here, macOS and Windows 10 and 11 have them (Kefa or Ebrima, Bangla and
 Devanagari faces or Nirmala UI, PingFang or Microsoft YaHei, Hiragino or Yu Gothic); Linux has them only when the
-distribution installed them, and the `.deb` depends on no font. **Decisions for the coordinator**: the `.deb`
-recommends `fonts-noto-core` and `fonts-noto-cjk` (or the desktop bundles Noto subsets of these four scripts); Urdu
-stays in the Naskh of the brand fonts or takes Nastaliq. `tokens.json` `cascade.arabic-first` holds ar, fa and ur and
-MUST also hold ps (the checker says so).
+distribution installed them, and the `.deb` depends on no font. **Decided (coordinator 07.12)**: the `.deb` recommends
+(not depends on) `fonts-noto-core` and `fonts-noto-cjk`; the desktop bundles no Noto. Urdu stays in the Naskh of the
+brand fonts on the desktop for now; the phones draw it with their system fonts. `tokens.json` `cascade.arabic-first`
+holds ar, fa and ur and MUST also hold ps (the checker says so).
 
 ### 2.4 Plurals
 
@@ -176,12 +185,13 @@ The right-to-left languages of the set are ar, ur, fa and ps.
   (`Translator::translate`); the checker requires it of every right-to-left language. Digits are the locale's
   (`QLocale::zeroDigit`), as on Android.
 
-CLDR's default digits, as the ICU of macOS 27 writes them: Extended Arabic-Indic `۰` for fa and ps, 0 to 9 for ur,
-bn, hi and for Arabic without a region, Arabic-Indic for Arabic in Saudi Arabia or Egypt. Android and Qt carry CLDR
-versions of their own, so the two may differ from it and from each other; not yet seen. **A decision for the
-coordinator**: the digits of fa, ps, ur and bn. Proposal: `۰` in fa and ps, 0 to 9 in ur and bn, held the same in the
-three clients as Arabic is now (AppDigits on iOS, a fixed zero per language on Android and the desktop); the rule of
-design/DESIGN.md ("Arabic-Indic in Arabic, 0 to 9 in the others") is then written for the set.
+**Decided (coordinator 07.12)**: the digits of our words follow the default numbering system of the language, the same
+in the three clients: Arabic-Indic (`arab`) in ar; Extended Arabic-Indic (`arabext`, `۰`) in fa and ps; Bengali
+(`beng`, `০`) in bn; 0 to 9 (`latn`) in ur, hi and every other language. Each client holds this as a fixed zero per
+language, as iOS holds Arabic now (`AppDigits`), rather than asking its own CLDR data, as Android and Qt carry
+versions of their own. design/DESIGN.md (Digits) says so. The ICU of macOS 27 (ICU 78) gives `latn` for bn and for
+Arabic without a region (`arab` for Saudi Arabia and Egypt): the list above is the decision and wins over it (section
+8).
 
 ### 2.6 Faults found in the shipped languages
 
@@ -218,18 +228,20 @@ A language is whole in a client when, for every key of that client's English sou
    where the text does not change with the number (an abbreviation, "мин."): then it is listed in `plural_free`.
 4. **No English left.** A translation is not the English text, unless what the English says is only placeholders,
    markup and words of `glossary.json` `keep` (Khandaq, Tox, ID, QR, PIN, OK, Wi-Fi, HD, KB, IBM Plex, Android and
-   the like), or the key is listed in `same_as_english` for the language (a word that is the same: "Status" in
-   German).
-5. **Brand words kept.** "Khandaq" and "ID" are written as they are, in Latin letters, as the site writes them. Arabic
-   mostly writes ID as "معرّف", in the site and the apps alike, and `glossary.json` `brand` lets it. A translation may
-   leave a brand word out where the sentence says the same without it, listed in `brand_free`. **A decision for the
-   coordinator**: the brief names "Air" as a brand word too; in the apps Air is the name of the default theme, and
-   Russian, Arabic and Chinese translate it (Воздух, هواء, 空气). Proposal: it stays a translated theme name. 6. **The
-   house rule.** No em dash U+2014, no en dash U+2013 and no one-character ellipsis U+2026, in a translation and in
-   the English. 7. **Direction.** In a right-to-left language the desktop's `LTR` message reads `RTL`; in the others
-   it does not. 8. **Values are not words.** An Android array of stored values (an `entryValues` of a preference
-   screen, or a name ending in `_values`) is never translated: a language that has it holds the English items. 9.
-   **Offered.** Every list of section 2.1 holds the language, and `tokens.json` `cascade.arabic-first` holds each
+   the like), or the text is rightly the same in the language ("Status" in German, "online" in Indonesian): listed
+   once for the text in the language's TM (`tm/<code>.json` `same_as_english`), or for one key in `exceptions.json`.
+5. **Brand words kept.** "Khandaq" and "ID" are the only brand words (decided, coordinator 07.12), written as they
+   are, in Latin letters, as the site writes them. Arabic mostly writes ID as "معرّف", in the site and the apps
+   alike, and `glossary.json` `brand` lets it. A translation may leave a brand word out where the sentence says the
+   same without it, listed in `brand_free`. "Air" is the name of the default theme and is translated like the other
+   theme names (Воздух, هواء, 空气).
+6. **The house rule.** No em dash U+2014, no en dash U+2013 and no one-character ellipsis U+2026, in a translation and
+   in the English.
+7. **Direction.** In a right-to-left language the desktop's `LTR` message reads `RTL`; in the others it does not.
+   `tm.py import` writes it from `dir`.
+8. **Values are not words.** An Android array of stored values (an `entryValues` of a preference screen, or a name
+   ending in `_values`) is never translated: a language that has it holds the English items. `tm.py` leaves them out.
+9. **Offered.** Every list of section 2.1 holds the language, and `tokens.json` `cascade.arabic-first` holds each
    right-to-left language.
 
 Every key of the English is user-visible by this contract. Strings no code reads are removed from the English, not
@@ -238,10 +250,12 @@ section 6, batch 0).
 
 ### Exceptions
 
-`tools/app-languages/exceptions.json` lists, per language, client and key, the reviewed exceptions to rules 3, 4 and 5.
-An entry is added by the native reader of the language (section 6) in the batch that needs it, never to make the
-checker quiet. The seeds of 07.12.2026: Russian "Escape" (a key on the keyboard), the English and Russian count keys
-whose text is an abbreviation, and seven Russian texts that say the same without "Khandaq".
+`tools/app-languages/exceptions.json` lists, per language, client and key, the reviewed exceptions to rules 3, 4 and
+5; a text rightly the same as the English in a language is listed once in its TM instead (`same_as_english`; the
+site's own such words are there already, as "online" in Indonesian). An entry is added by the native reader of the
+language (section 6) in the batch that needs it, never to make the checker quiet. The seeds of 07.12.2026: Russian
+"Escape" (a key on the keyboard), the English and Russian count keys whose text is an abbreviation, and seven Russian
+texts that say the same without "Khandaq".
 
 ## 4. The glossary
 
@@ -276,40 +290,89 @@ It reads the translation files of the three clients and `tokens.json` (section 2
 language of the set, reads the 16 lists of rule 9, and lists the translation files of languages outside the set. It
 exits 1 on any gap, 0 when every language of the set is whole; `--warn` always exits 0.
 
-**Wiring.** `design/check.sh` runs it with `--warn --summary`, and its `--self-test`; the security checks of CI (job
+**Wiring.** `design/check.sh` runs it with `--warn --summary`, and its `--self-test`, and `tm.py check` and
+`tm.py --self-test` (section 6); the security checks of CI (job
 `design-system`, next to the feature matrix) print the whole table with `--warn` and run the self-test. It is a
 warning, not a failure, until the translations land: master misses some 141,500 keys today. When the last batch is in,
 `--warn` comes off in both places and a gap fails the build. The self-test fails the build already.
 
 On master `dfa2cd082` it reports: iOS 1 of 32 languages whole (English), 42,438 keys missing, 154 wrong; Android none
 whole, 55,308 missing, 439 wrong; the desktop none whole, 43,337 missing, 292 wrong; the tokens 4 of 32 whole, 420
-missing; 14 lists leave the 28 other languages out, macOS's leaves 22 out, and `cascade.arabic-first` lacks ps.
+missing; 14 lists leave the 28 other languages out, macOS's leaves 22 out, and `cascade.arabic-first` lacks ps. With
+the translation memory in, the words the site's readers kept in English stop counting as English left over in the
+inherited files: 150 wrong on iOS, 285 on the desktop.
 
 ## 6. The plan
 
-### Batch 0: the code, before any translation
+Decided (coordinator 07.12): batch 0, the code, comes first; the translation memory decouples the languages from it,
+so the language batches run alongside it.
+
+### Batch 0: the code
 
 One change per client, each with its own red and green, MUST land before the first language is offered:
 
 - The language lists of section 2.1 come from the set: generated from `languages.json` (the way `design/system/
   build.py` writes the tokens), so a language added there is offered everywhere; the picker shows `native`.
-- iOS: direction and digits from the set (section 2.5); the push extension reads its words from
+- iOS: direction from `dir` and digits as decided (section 2.5); the push extension reads its words from
   `Localizable.strings` like the share extension; `KhandaqNames` takes its messages from `Localizable.strings` too.
-- `design/system/build.py` writes theme and background names for every language of the set; `cascade.arabic-first`
-  gains ps.
-- The words that travel in messages (section 2.2), as the coordinator decides.
+  Android and the desktop: the digits as decided.
+- `design/system/build.py` writes theme and background names for every language of the set, the languages beyond the
+  four from `tm/<code>.json` (the texts "Air", "Sand" and the rest); `cascade.arabic-first` gains ps.
+- The words that travel in messages: written in English by a client in a language other than en, ru, ar and zh
+  (section 2.2).
 - The faults of section 2.6 fixed, the value arrays of Android removed from every translation.
-- Strings no code reads removed from the English of iOS and Android, after a check of each by its name and by the
-  build (Android lint `UnusedResources`).
+- The strings no code reads removed from the English (decided): unused is proven beyond the name, by looking for keys
+  built at run time (a prefix and a variable, `String(format:)`, `getIdentifier`, `tr()` of a variable, string
+  arrays) as well as the build (Android lint `UnusedResources`); one commit a client, its build and tests green.
 - Desktop: `tools/update-translation-files.sh` run for the `.ts` of every language of the set (it creates the missing
-  files and drops the 16 stale messages); `osx/info.plist` takes the set; the `.deb` font decision.
+  files and drops the 16 stale messages); `osx/info.plist` takes the set; the `.deb` recommends the Noto fonts.
 
-### Batches of languages
+### The translation memory
 
-The unit of work is one language in all three clients, the tokens and the glossary. The three clients share much of
-their English: 5,285 keys hold 3,005 different texts (17,891 words). A language is translated once by English text
-and applied to every key with that text, then each key is read in its client's context (the iOS comment, the
-desktop's `<comment>`).
+A translation is made once per unique English text, with the names of its keys and their context, and a generator
+writes the files of each client from it (decided). The clients share much of their English: 5,323 units (a key, or an
+item of an Android array) hold 3,065 different texts, 17,941 words.
+
+`tools/app-languages/tm/<code>.json` (one a language, written and read by `tm.py`):
+
+- `texts`: the English text, each placeholder written `{1}`, `{2}` (a Qt plural's count `{n}`, `%L1` `{L1}`), to its
+  translation with the same placeholders, in any order: a text, or plural forms by CLDR category
+  (`{"one": "{1} Datei", "other": "{1} Dateien"}`).
+- `keys`: the translation of one key whose meaning differs from the others with the same text, by client and key
+  (`ios:Localizable:settings_theme_light`, `android:pref_dark_mode_titles[1]`, `desktop:Air|Light|theme choice`).
+- `same_as_english`: texts rightly the same as the English in the language (rule 4).
+- `from`: where a translation came from when not from a translator (`site`).
+- `source` and `generated`: `clients` for ru, ar and zh, whose files stay the truth (the TM is seeded from them and
+  serves as a reference); `tm` for the other 28, whose files are written from the TM once `generated` is true.
+
+`tm.py`:
+
+- `seed`: tm/ru, tm/ar and tm/zh from the files of the clients (each text's most common translation, the others by
+  key; seeding them again gives back every translation of the files, which the self-test checks on the real tree),
+  and into each of the other 28 the site's translation of every app text whose English is a site string, except
+  words with another meaning there ("OK" is a made-up person's initials on the site, "Low" and "Medium" severities of
+  the changelog, "Desktop" and "Downloads" a platform and a page). These are the only sources taken without a
+  reader: 35 texts a language today.
+- `export --lang de [--out FILE] [--all]`: the texts de lacks, each with its keys (client, key, file, comment,
+  nearby keys, the English as the client writes it), its placeholders in each client's syntax, `plural` with the
+  CLDR categories de needs (and Qt's forms for the desktop), length notes from the comments ("short, as 5 min"),
+  the glossary terms it holds with de's word where there is one, the Russian, Arabic and Chinese translations, the
+  inherited de text to read again, and `wire` for words that travel in messages.
+- `import --lang de`: writes de's `de.lproj/Localizable.strings`, `.stringsdict` and `InfoPlist.strings`, the files of
+  `values-de/` that mirror the English ones, and `translations/de.ts` with no unfinished mark on a translated message
+  (an untranslated one stays unfinished and empty, as lupdate writes it). Each placeholder is written as the English
+  spells it, numbered where the translation changes the order. A plural on iOS is one variable whose forms are whole
+  texts (Foundation formats them, reordered arguments too; tried on macOS); on Android the items of `<plurals>`; on
+  the desktop Qt's forms in Qt's order. A translation that drops or invents a placeholder, or breaks the house rule,
+  is left out and named. `--check` compares instead of writing.
+- `check`: every language written from its TM still matches it (design/check.sh). `status`: how much of each language
+  the TM holds.
+
+**A batch of languages.** For each language: its glossary row first (the 53 app terms), read by its reader; then
+`tm.py export`, translated text by text into `tm/<code>.json` (an inherited text read again and taken, or written
+anew); the plural forms; the exceptions; then `tm.py import`, and the language is done when
+`check_app_languages.py --lang <code>` prints no gap and `tm.py check` passes. The language is offered once batch 0
+has wired the lists.
 
 | Batch | Languages | Why together |
 |---|---|---|
@@ -318,10 +381,6 @@ desktop's `<comment>`).
 | 3 | az, tk, uk, bs, sq, fr | Ukrainian and Bosnian bring the plural forms of few and many |
 | 4 | de, es, pt, it, nl, sw | the languages with the most inherited strings to read again |
 | 5 | am, so, ha, ps, ja | Ethiopic and Japanese, the last right-to-left language |
-
-For each language: its glossary row first (the 53 app terms), read by its reader; then the missing keys of
-`--list`, client by client; then every inherited string read again; the plural forms; the exceptions, each with its
-reason in the review notes. The language is done when `check_app_languages.py --lang <code>` prints no gap.
 
 ### How a batch is verified
 
@@ -336,25 +395,27 @@ reason in the review notes. The language is done when `check_app_languages.py --
 
 ### How many strings
 
-28 languages are to be translated (the set less English, Russian, Arabic and Chinese): **141,487 keys**, some 725,000
-English words (iOS 42,438, Android 55,296, desktop 43,333, tokens 420). By English text it is **84,140 translations**
-(3,005 a language), some 500,000 words; the strings no code reads, once removed, take up to some 13,000 keys off.
-Besides that, 6,913 inherited strings in 14 of the 28 languages are read again, and 87 faults and missing keys of
-Russian, Arabic, Chinese and English are fixed (section 2.6).
+28 languages are to be translated (the set less English, Russian, Arabic and Chinese). By key it is **141,487 keys**,
+some 725,000 English words (iOS 42,438, Android 55,296, desktop 43,333, tokens 420). Through the translation memory
+it is **84,840 texts** (3,030 a language: 3,065 less the 35 the site gives), some 500,000 words; the strings no code
+reads, once removed, take some more off. Besides that, 6,913 inherited strings in 14 of the 28 languages are read
+again, and 87 faults and missing keys of Russian, Arabic, Chinese and English are fixed (section 2.6).
 
-## 7. Decisions for the coordinator
+## 7. Decisions (coordinator 07.12)
 
-1. The languages outside the set: offered only when whole and added to the list; their unbuilt files deleted
-   (section 1).
-2. Portuguese is Brazilian, as on the site, and lives in the generic folders (`pt.lproj`, `values-pt`, `pt.ts`, whose
-   desktop text is European Portuguese today).
-3. "Air" is a translated theme name, not a brand word (rule 5).
-4. The digits of fa, ps, ur and bn (section 2.5).
-5. The words that travel in replies and forwards (section 2.2).
-6. Fonts: the `.deb` and the Ethiopic, Bengali, Devanagari and CJK faces on Linux; Naskh or Nastaliq for Urdu
-   (section 2.3).
-7. The strings no code reads are removed before translation (batch 0).
-8. The batches and their order (section 6).
+1. Languages outside the set are not offered, as today; their files stay in the repository, not shipped and not
+   counted, for the five languages the owner has still to name. The files of languages in the set are seeds: their
+   strings reach the TM only after a reader has read them again (section 1).
+2. Portuguese is Brazilian, as on the site, in the plain `pt` folders and files of every client.
+3. "Air" stays translatable, a theme name; the brand words are Khandaq and ID, with Arabic's "معرّف" (rule 5).
+4. Digits: the default numbering system of each language, the same in the three clients: ar `arab`, fa and ps
+   `arabext`, bn `beng`, ur, hi and the rest `latn` (section 2.5, design/DESIGN.md).
+5. Words on the wire: no word today's clients do not recognise; a client in any other language writes the English
+   form, and every receiver shows its own words (section 2.2).
+6. Fonts: the `.deb` recommends `fonts-noto-core` and `fonts-noto-cjk`; no Noto bundled; Urdu stays Naskh on the
+   desktop for now (section 2.3).
+7. Strings no code reads are removed before translating, proven beyond the name, one commit a client (batch 0).
+8. The batches as proposed, batch 0 first, the languages alongside it through the translation memory (section 6).
 
 ## 8. Open points
 
@@ -363,3 +424,8 @@ Russian, Arabic, Chinese and English are fixed (section 2.6).
 2. The fonts of the phones for Amharic, Bengali, Hindi and Japanese are assumed from the systems, not yet seen.
 3. The old TRIfA picker of the maintenance screen (`SelectLanguageActivity`) lists 15 languages; it should list the
    set or go.
+4. The ICU of macOS 27 (ICU 78) gives Bengali the digits 0 to 9 by default, not `beng`, and Arabic without a region
+   too: the decision of section 2.5 is kept as a fixed list per language, so no client depends on its own CLDR data;
+   whether bn keeps `beng` is the coordinator's to confirm.
+5. The names of the design tokens are in the TM (client `tokens`) but `tm.py import` does not write
+   `design/system/tokens.json`: `build.py` accepts the four languages only until batch 0.

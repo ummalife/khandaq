@@ -183,6 +183,14 @@ QString sanitizeDisplayText(const QByteArray& raw);
 
 /** NAMES.md §6.2: a value put into a sentence, between FSI and PDI. */
 QString isolate(const QString& text);
+/**
+ * KHANDAQ (task 25, batch 0): a name or a label shown with the mark of a key at its end ("عضو
+ * #A1B2C3", "أمينة #A1B2C3"), the mark "#A1B2C3" between FSI and PDI when the text holds a letter
+ * written right to left, so that the line does not turn it into "A1B2C3#". For the screen only:
+ * what goes on the wire and the vectors keep the label as fallbackLabel and keySuffix write it. Any
+ * other text is given back as it is, and so is one isolated already.
+ */
+QString shownKeyMark(const QString& text);
 
 /** At most maxBytes of UTF-8 of text, cut before a code point, never inside one or a pair. */
 QByteArray utf8Prefix(const QString& text, int maxBytes);

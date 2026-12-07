@@ -3036,9 +3036,9 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
         const auto& message = item.getContentAsMessage();
         look.forward = forwardOf(item, messageTypeOf(look, message) == ChatMessage::ACTION).line;
         if (look.forward.kind == Air::ForwardLine::Kind::AuthorLabel) {
-            look.forward.name =
+            look.forward.name = Names::shownKeyMark(
                 Names::fallbackLabel(item.getSender().toString(),
-                                     groupChat ? Names::Role::Member : Names::Role::Contact);
+                                     groupChat ? Names::Role::Member : Names::Role::Contact));
         }
     }
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
@@ -3081,7 +3081,7 @@ void ChatWidget::signLook(ChatMessage::AirLook& look, const ChatLogItem& item) c
         const QString name = groupChat && Air::authorUnnamed(item.getDisplayName(), key)
                                  ? Air::unnamedAuthorName(key)
                                  : item.getDisplayName();
-        look.who = Air::authorName(name, personChat);
+        look.who = Names::shownKeyMark(Air::authorName(name, personChat));
         look.tone = Air::toneIndex(key);
         look.role = roleWordOf(item.getSender());
         look.spokenWho = name;

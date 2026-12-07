@@ -124,16 +124,16 @@
         <translation>Воспроизводить тестовый звук во время изменения выходной громкости.</translation>
     </message>
     <message>
-        <source>Use slider to set the gain of your input device ranging from %1dB to %2dB.</source>
-        <translation>Используйте ползунок, чтобы установить усиление вашего устройства ввода в пределах от %1dB до %2dB.</translation>
-    </message>
-    <message>
         <source>Use slider to set the activation volume for your input device.</source>
         <translation>Используйте ползунок, чтобы установить громкость активации для вашего устройства ввода.</translation>
     </message>
     <message>
         <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
         <translation>Разрешение вашей камеры. Чем оно выше, тем чётче картинка у ваших контактов и тем лучше должно быть соединение для видеозвонка.</translation>
+    </message>
+    <message>
+        <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
+        <translation>Используйте ползунок, чтобы установить усиление вашего устройства ввода в пределах от %1 до %2.</translation>
     </message>
 </context>
 <context>

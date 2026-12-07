@@ -31,6 +31,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDebug>
+#include <QGuiApplication>
 #include <QTranslator>
 
 #include <algorithm>
@@ -1684,6 +1685,19 @@ QString localDigits(QString text, const QLocale& locale)
 QString appDigits(const QString& text)
 {
     return localDigits(text, Translator::locale());
+}
+
+QString isolatedValue(const QString& value)
+{
+    return QGuiApplication::layoutDirection() == Qt::RightToLeft ? Names::isolate(value) : value;
+}
+
+QString decibelText(double decibels)
+{
+    const QString sign = decibels > 0 ? QStringLiteral("+") : QString();
+    return isolatedValue(
+        sign + appDigits(QString::number(decibels, 'f', QLocale::FloatingPointShortest))
+        + QStringLiteral("dB"));
 }
 
 QString appNumber(qint64 value)

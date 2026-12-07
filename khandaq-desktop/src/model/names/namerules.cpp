@@ -1401,6 +1401,28 @@ QString isolate(const QString& text)
     return QChar(firstStrongIsolate) + text + QChar(popDirectionalIsolate);
 }
 
+QString shownKeyMark(const QString& text)
+{
+    // " #" and the hex digits of the key at the very end, as keySuffix and fallbackLabel write it.
+    const int hex = fallbackKeyHexChars;
+    const int mark = text.size() - hex - 1;
+    if (mark < 1 || text.at(mark) != QLatin1Char('#') || text.at(mark - 1) != QLatin1Char(' ')) {
+        return text;
+    }
+    for (int index = mark + 1; index < text.size(); ++index) {
+        const QChar digit = text.at(index);
+        const bool isHex = (digit >= QLatin1Char('0') && digit <= QLatin1Char('9'))
+                           || (digit >= QLatin1Char('A') && digit <= QLatin1Char('F'));
+        if (!isHex) {
+            return text;
+        }
+    }
+    const bool rightToLeft = std::any_of(text.cbegin(), text.cbegin() + mark, [](QChar letter) {
+        return letter.direction() == QChar::DirR || letter.direction() == QChar::DirAL;
+    });
+    return rightToLeft ? text.left(mark) + isolate(text.mid(mark)) : text;
+}
+
 QByteArray utf8Prefix(const QString& text, int maxBytes)
 {
     QByteArray bytes = text.toUtf8();

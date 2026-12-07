@@ -42,6 +42,7 @@
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextDocument>
+#include <QTextLayout>
 #include <QTimer>
 #include <QUrl>
 #include <QtTest/QtTest>
@@ -104,6 +105,7 @@ private slots:
     void aNameInASentenceKeepsItsOrder();
     void aPercentInANameStaysInIt();
     void aNameInOurWordsIsIsolatedInEveryLanguage();
+    void theMarkOfAKeyStaysAsWrittenInALabelWrittenRightToLeft();
 
 private:
     QTemporaryDir folder;
@@ -363,6 +365,63 @@ void TestNamesDisplay::aNameInOurWordsIsIsolatedInEveryLanguage()
         QVERIFY2(kept(said.first(), name), qPrintable(said.first()));
     }
     Translator::translate(QStringLiteral("en"));
+}
+
+namespace {
+/** Where the line draws the character at index of text, laid out right to left, from its left. */
+qreal drawnAt(const QString& text, int index)
+{
+    QTextLayout layout(text, QApplication::font());
+    QTextOption option;
+    option.setTextDirection(Qt::RightToLeft);
+    layout.setTextOption(option);
+    layout.beginLayout();
+    QTextLine line = layout.createLine();
+    line.setLineWidth(1000);
+    layout.endLayout();
+    return line.cursorToX(index);
+}
+} // namespace
+
+/**
+ * KHANDAQ (task 25, batch 0): the label of a member or a contact with no name, and a name with the
+ * mark of its key, read "#A1B2C3" at their end when written right to left, not "A1B2C3#": on the
+ * screen the mark stands between FSI and PDI (Names::shownKeyMark). What the label is on the wire,
+ * and in the vectors of the names, does not change.
+ */
+void TestNamesDisplay::theMarkOfAKeyStaysAsWrittenInALabelWrittenRightToLeft()
+{
+    const QString fsi(QChar(0x2068));
+    const QString pdi(QChar(0x2069));
+    const QString member = QStringLiteral("عضو #A1B2C3");
+    const QString named = QStringLiteral("أمينة #A1B2C3");
+    const QString persian = QStringLiteral("عضو #00FF9A");
+    const QString mark = fsi + QStringLiteral("#A1B2C3") + pdi;
+    QCOMPARE(Names::shownKeyMark(member), QStringLiteral("عضو ") + mark);
+    QCOMPARE(Names::shownKeyMark(named), QStringLiteral("أمينة ") + mark);
+    QCOMPARE(Names::shownKeyMark(persian),
+             QStringLiteral("عضو ") + fsi + QStringLiteral("#00FF9A") + pdi);
+    // Shown once is shown: nothing more is put in.
+    QCOMPARE(Names::shownKeyMark(Names::shownKeyMark(member)), Names::shownKeyMark(member));
+    // A label written left to right, and words with no mark of a key, stay as they are.
+    for (const QString& same :
+         {QStringLiteral("Member #A1B2C3"), QStringLiteral("Amina #A1B2C3"), QStringLiteral("عضو"),
+          QStringLiteral("عضو #A1B2"), QStringLiteral("عضو #a1b2c3"), QStringLiteral("عضو#A1B2C3"),
+          QStringLiteral("#A1B2C3"), QString()}) {
+        QCOMPARE(Names::shownKeyMark(same), same);
+    }
+    // The label as fallbackLabel writes it is what the wire and the vectors keep.
+    const QString key(64, QLatin1Char('A'));
+    QVERIFY(!Names::fallbackLabel(key, Names::Role::Member).contains(fsi));
+
+    // Drawn right to left: the sign of the mark stands before its digits, to their left, as in
+    // "#A1B2C3"; without the marks the line puts it after them.
+    const int sign = member.indexOf(QLatin1Char('#'));
+    QVERIFY2(drawnAt(member, sign) > drawnAt(member, sign + 1), "the plain label is not turned");
+    const QString shown = Names::shownKeyMark(member);
+    const int shownSign = shown.indexOf(QLatin1Char('#'));
+    QVERIFY2(drawnAt(shown, shownSign) < drawnAt(shown, shownSign + 1),
+             "the sign of the mark is not before its digits");
 }
 
 int main(int argc, char* argv[])

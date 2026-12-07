@@ -2431,7 +2431,7 @@
   "Use regular expressions": "Использовать регулярные выражения",
   "Use regular letters and digits instead of styled ones: “{1}”.": "Используйте обычные буквы и цифры вместо стилизованных: «{1}».",
   "Use slider to set the activation volume for your input device.": "Используйте ползунок, чтобы установить громкость активации для вашего устройства ввода.",
-  "Use slider to set the gain of your input device ranging from {1}dB to {2}dB.": "Используйте ползунок, чтобы установить усиление вашего устройства ввода в пределах от {1}dB до {2}dB.",
+  "Use slider to set the gain of your input device ranging from {1} to {2}.": "Используйте ползунок, чтобы установить усиление вашего устройства ввода в пределах от {1} до {2}.",
   "Use slider to set the volume of your speakers.": "Используйте ползунок, чтобы выставить громкость ваших динамиков.",
   "Use the full Tox ID from your contact, not only the public key.": "Используйте полный Tox ID контакта, а не только публичный ключ.",
   "Use the phone's video chip": "Видеочип телефона",

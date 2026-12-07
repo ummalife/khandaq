@@ -37,6 +37,7 @@
 #include "src/video/ivideosettings.h"
 #include "src/video/videosurface.h"
 #include "src/widget/tool/recursivesignalblocker.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/tool/screenshotgrabber.h"
 #include "src/widget/translator.h"
 
@@ -79,10 +80,12 @@ AVForm::AVForm(IAudioControl& audio_, CoreAV* coreAV_, CameraSource& camera_,
                                                audioSettings_->getOutVolumeMax()));
     playbackSlider->installEventFilter(this);
 
-    microphoneSlider->setToolTip(tr("Use slider to set the gain of your input device ranging"
-                                    " from %1dB to %2dB.")
-                                     .arg(audio_.minInputGain())
-                                     .arg(audio_.maxInputGain()));
+    // KHANDAQ (task 25, batch 0): each level a value of its own, its sign kept to it in a language
+    // written right to left (AirStrings::decibelText).
+    microphoneSlider->setToolTip(
+        tr("Use slider to set the gain of your input device ranging from %1 to %2.")
+            .arg(AirStrings::decibelText(audio_.minInputGain()),
+                 AirStrings::decibelText(audio_.maxInputGain())));
     microphoneSlider->setMaximum(totalSliderSteps);
     microphoneSlider->setTickPosition(QSlider::TicksBothSides);
     static const int numTicks = 4;

@@ -2429,7 +2429,7 @@
   "Use regular expressions": "使用正则表达式",
   "Use regular letters and digits instead of styled ones: “{1}”.": "请使用普通的字母和数字，不要使用花体字符：“{1}”。",
   "Use slider to set the activation volume for your input device.": "使用滑块设置输入设备的激活音量。",
-  "Use slider to set the gain of your input device ranging from {1}dB to {2}dB.": "使用滑块设置输入设备的增益范围为 {1}dB 到 {2}dB。",
+  "Use slider to set the gain of your input device ranging from {1} to {2}.": "使用滑块设置输入设备的增益范围为 {1} 到 {2}。",
   "Use slider to set the volume of your speakers.": "拖动滑块调整音量.",
   "Use the full Tox ID from your contact, not only the public key.": "请使用联系人提供的完整Tox ID，而不只是公钥。",
   "Use the phone's video chip": "使用手机视频芯片",

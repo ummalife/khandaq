@@ -346,7 +346,9 @@ One change per client, each with its own red and green, MUST land before the fir
   from `tokens.json` for the four and from the language's TM (the key `tokens:<path>`, the text, or the text kept in
   English) for the others, so the gate keeps a language without them unoffered.
 - The words that travel in messages: written in English by a client in a language other than en, ru, ar and zh
-  (section 2.2).
+  (section 2.2). The vectors hold the rule: `wireLanguages` and the writes with a `language` and the language of
+  their words (`wordsIn`) in `tools/forwards/forward_vectors.json`, `heads.wireLanguages` and
+  `heads.labelsOnTheWire` in `tools/replies/reply_vectors.json`; each client's test takes them (glue `language`).
 - The faults of section 2.6 fixed, the value arrays of Android removed from every translation.
 - The strings no code reads removed from the English (decided): unused is proven beyond the name, by looking for keys
   built at run time (a prefix and a variable, `String(format:)`, `getIdentifier`, `tr()` of a variable, string

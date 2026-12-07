@@ -34,6 +34,13 @@ row here in a reply of ours alone; a head that is of no row of the log and has a
 replies that a chat kept with the words in its field: "kept" as it was written, "ours" when it answers a message of
 ours, and what goes out. "wires" are heads as they travel: the text that is written, and read as these fields.
 
+The words that travel (the label a reply quotes a file or an album by, a word for nobody or for us) are read by the
+clients out there only in the "wireLanguages" (English, Russian, Arabic, Chinese): a writer whose interface language is
+another one writes the words of English (docs/APP-LANGUAGES.md, decision 5) and shows its own on its screen; the lists
+a receiver reads stay those four. "labelsOnTheWire" are labels a writer in a "language" quotes a "kind" of file by
+("photo", "video", "audio", "voice", "file"), or an album of so many "photos" and "videos": the "words" that go, in the
+language "wordsIn"; each of them a label of the lists above.
+
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.
@@ -72,9 +79,14 @@ TEST_FILES = {
 }
 # What the clients up to 0.2.98 wrote in place of a name they did not have: English, Russian, Arabic, Chinese.
 UNKNOWN_WORDS = ["Unknown", "Неизвестно", "غير معروف", "未知"]
+# The languages whose words the clients read on the wire, in the order of the lists below (docs/APP-LANGUAGES.md,
+# decision 5); a writer in any other writes the words of English.
+WIRE_LANGUAGES = ["en", "ru", "ar", "zh"]
 # What a client shows in place of the name of whoever uses it, in these languages.
 SELF_WORDS = ["You", "Вы", "أنت", "你"]
-# What the clients write for a photo, a video, a sound, a voice message and a file without a name, in these languages.
+# What the clients write for a photo, a video, a sound, a voice message and a file without a name, in these languages
+# (LABEL_KINDS in each).
+LABEL_KINDS = ["photo", "video", "audio", "voice", "file"]
 FILE_LABELS = ["Photo", "Video", "Audio", "Voice message", "File",
                "Фото", "Видео", "Аудио", "Голосовое сообщение", "Файл",
                "صورة", "فيديو", "صوت", "رسالة صوتية", "ملف",
@@ -184,6 +196,30 @@ def is_album_label(words):
             if holds in label["photos"] + label["videos"] or (photos in label["photos"] and videos in label["videos"]):
                 return True
     return False
+
+
+def wire_language(language):
+    """The language of the words a writer in language puts on the wire: its own where every client reads it, else
+    English."""
+    return language if language in WIRE_LANGUAGES else "en"
+
+
+def label_on_the_wire(language, kind=None, photos=0, videos=0):
+    """The label a writer in language quotes a file of a kind by, or an album of so many photos and videos."""
+    index = WIRE_LANGUAGES.index(wire_language(language))
+    if kind:
+        return FILE_LABELS[index * len(LABEL_KINDS) + LABEL_KINDS.index(kind)]
+    label = ALBUM_LABELS[index]
+
+    def counted(forms, number):
+        if len(forms) == 1:
+            return forms[0].replace("#", str(number))
+        if len(forms) == 2:
+            return forms[0 if number == 1 else 1].replace("#", str(number))
+        raise ValueError("no case of the labels in a language of more forms than two")
+
+    holds = [counted(label[what], number) for what, number in (("photos", photos), ("videos", videos)) if number]
+    return label["opens"] + label["joins"].join(holds)
 
 
 def album_labels(label, number):
@@ -774,6 +810,30 @@ def drafts():
     yield draft("Such a word and no tail.", None, "You", None, "", "message")
 
 
+def on_the_wire(says_, language, words_in, words, kind=None, photos=0, videos=0):
+    case = {"says": says_, "language": language, "wordsIn": words_in, "words": words}
+    if kind:
+        case["kind"] = kind
+    else:
+        case.update(photos=photos, videos=videos)
+    return case
+
+
+def labels_on_the_wire():
+    yield on_the_wire("A writer in German quotes a photo by the English label.", "de", "en", "Photo", "photo")
+    yield on_the_wire("In Persian, a video.", "fa", "en", "Video", "video")
+    yield on_the_wire("In Urdu, a voice message.", "ur", "en", "Voice message", "voice")
+    yield on_the_wire("In Turkish, a sound.", "tr", "en", "Audio", "audio")
+    yield on_the_wire("In Japanese, a file without a name.", "ja", "en", "File", "file")
+    yield on_the_wire("In German, an album of photos.", "de", "en", "Album: 2 photos", photos=2)
+    yield on_the_wire("In Persian, an album of a photo and a video.", "fa", "en", "Album: 1 photo, 1 video", photos=1,
+                      videos=1)
+    yield on_the_wire("In Russian, its own words.", "ru", "ru", "Фото", "photo")
+    yield on_the_wire("In Arabic, its own words.", "ar", "ar", "رسالة صوتية", "voice")
+    yield on_the_wire("In Chinese, its own words.", "zh", "zh", "相册：2 张照片", photos=2)
+    yield on_the_wire("In English.", "en", "en", "Album: 3 videos", videos=3)
+
+
 def wires():
     for tail, name in (("", ""), ("ABCDEF12", ""), ("ABCDEF12", "Amina")):
         wire = {"id": 7, "tail": tail, "ms": 1_795_000_000_000, "name": name, "words": LESSON}
@@ -818,6 +878,9 @@ def glues():
                desktop=["aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges"],
                ios=["testAQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges",
                     "testAQuoteIsDrawnAgainWhenTheMessageItQuotesComesOrChanges"])
+    yield glue("language",
+               "A writer in a language other than those of wireLanguages quotes a file or an album by the English "
+               "label (labelsOnTheWire) and shows the label of its own language on its screen.")
 
 
 def wrong_cases(all_cases):
@@ -925,6 +988,17 @@ def wrong_self_words():
             yield "a client shows %s for whoever uses it: no such word in the list" % word
 
 
+def wrong_labels_on_the_wire(all_labels):
+    """Labels on the wire that are not those of the reference, or that a receiver of today would not read as one."""
+    for case in all_labels:
+        words = label_on_the_wire(case["language"], case.get("kind"), case.get("photos", 0), case.get("videos", 0))
+        if (case["wordsIn"], case["words"]) != (wire_language(case["language"]), words):
+            yield "%s\n  on the wire: the reference says %s in %s" % (case["says"], words,
+                                                                     wire_language(case["language"]))
+        if not (is_file_label(case["words"]) if "kind" in case else is_album_label(case["words"])):
+            yield "%s\n  %s is no label a receiver reads" % (case["says"], case["words"])
+
+
 def wrong_labels():
     """Labels that the clients write now and the lists do not have, and words that are no label to us and are one."""
     for client in (labels_of_android, labels_of_ios, labels_of_the_desktop):
@@ -949,8 +1023,9 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
+    all_labels = list(labels_on_the_wire())
     wrong = (list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_labels())
-             + list(wrong_self_words()) + list(missing_tests(all_glue)))
+             + list(wrong_labels_on_the_wire(all_labels)) + list(wrong_self_words()) + list(missing_tests(all_glue)))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
@@ -961,7 +1036,8 @@ def main(argv):
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\"", "captionMs": CAPTION_MS,
                        "sameTimeMs": SAME_TIME_MS, "sameWordsMs": SAME_WORDS_MS, "cases": all_cases,
                        "heads": {"unknownWords": UNKNOWN_WORDS, "selfWords": SELF_WORDS, "fileLabels": labels,
-                                 "cases": all_heads, "drafts": all_drafts, "wires": list(wires())},
+                                 "cases": all_heads, "drafts": all_drafts, "wires": list(wires()),
+                                 "wireLanguages": WIRE_LANGUAGES, "labelsOnTheWire": all_labels},
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

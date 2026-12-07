@@ -93,6 +93,21 @@ enum AppStrings {
         return found
     }
 
+    /// Reads the words of `language` from `table` from now on, as if the app held it; nil gives the language back to the
+    /// app's bundle. For the tests of a language the bundle does not hold (its words must not reach the wire).
+    static func setTable(_ table: Bundle?, for language: String) {
+        tablesLock.lock()
+        defer {
+            tablesLock.unlock()
+        }
+        if let table = table {
+            tables[language] = .some(table)
+        }
+        else {
+            tables[language] = nil
+        }
+    }
+
     /// The app's bundle: the main bundle in the app, the app that holds the extension in an extension (it lies in the
     /// app's PlugIns folder).
     static let appBundle: Bundle = {

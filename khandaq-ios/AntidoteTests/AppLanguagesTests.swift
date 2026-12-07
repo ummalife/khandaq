@@ -175,8 +175,14 @@ final class AppLanguagesTests: XCTestCase {
     // MARK: - Words on the wire
 
     /// A forward's line travels: a device in a language every client reads writes it in its own words; any other writes
-    /// it in English, and shows it on its screen in its own.
-    func testAForwardLineIsWrittenInWordsEveryClientReads() {
+    /// it in English, and shows it on its screen in its own (German words of its own here: they stay off the wire).
+    func testAForwardLineIsWrittenInWordsEveryClientReads() throws {
+        try withGermanWords {
+            let amina = ForwardHeaders.Header.named(name: "Amina", group: nil)
+            XCTAssertEqual(ForwardHeaders.headerLine(amina, label: "", language: "de"), ForwardHeaders.mark + "Forwarded from Amina")
+            XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "", group: nil), label: "", language: "de"),
+                           ForwardHeaders.mark + "Forwarded")
+        }
         let mark = ForwardHeaders.mark
         let amina = ForwardHeaders.Header.named(name: "Amina", group: nil)
         let nobody = ForwardHeaders.Header.named(name: "", group: "Lessons")
@@ -195,8 +201,18 @@ final class AppLanguagesTests: XCTestCase {
     }
 
     /// The quote of a reply to a file says its kind in words every client reads: English from a device in any other
-    /// language.
-    func testTheQuoteOfAFileIsWrittenInWordsEveryClientReads() {
+    /// language, one with words of its own too; and so does the quote of an album.
+    func testTheQuoteOfAFileIsWrittenInWordsEveryClientReads() throws {
+        try withGermanWords {
+            for (name, uti, english) in [("IMG_0001.jpg", "public.jpeg", "Photo"), ("clip.mp4", "public.mpeg-4", "Video"),
+                                         ("song.mp3", "public.mp3", "Audio"), ("voice_E4954286.file.m4a", nil, "Voice message")] {
+                XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: name, filePath: nil, uti: uti, language: "de"), english)
+            }
+            XCTAssertEqual(MediaAlbumActions.quote(count: 2, videos: 0, language: "de"), "Album: 2 photos")
+            XCTAssertEqual(MediaAlbumActions.quote(count: 3, videos: 1, language: "de"), "Album: 2 photos, 1 video")
+            // On the screen the device keeps its own words.
+            XCTAssertEqual(MediaAlbum.title(count: 2, videos: 0, language: "de"), "Fotoalbum: 2 Fotos")
+        }
         func quote(_ name: String, _ uti: String?, _ language: String) -> String? {
             return MessageReplyHelper.replyPreviewLabel(fileName: name, filePath: nil, uti: uti, language: language)
         }
@@ -210,5 +226,30 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertEqual(quote("IMG_0001.jpg", "public.jpeg", "ru"), "Фото")
         XCTAssertEqual(quote("IMG_0001.jpg", "public.jpeg", "ar"), "صورة")
         XCTAssertEqual(quote("clip.mp4", "public.mpeg-4", "zh"), "视频")
+    }
+}
+
+extension XCTestCase {
+    /// Runs `body` while German, a language the bundle does not hold, has words of its own for what travels in a message
+    /// (AppStrings.setTable): a writer that took its own words would write these, not English.
+    func withGermanWords(_ body: () throws -> Void) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("de-\(UUID().uuidString).lproj")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let words = [
+            "chat_forwarded_from_format": "Weitergeleitet von %@", "chat_forwarded_noname": "Weitergeleitet",
+            "media_label_photo": "Foto", "media_label_video": "Filmchen", "media_label_audio": "Ton",
+            "voice_message_label": "Sprachnachricht", "push_album_photos": "%d Fotos", "push_album_videos": "%d Filme",
+            "push_album_holds_format": "%1$@ und %2$@", "push_album_title_format": "Fotoalbum: %@",
+            "name_fallback_contact": "Kontakt", "name_fallback_member": "Mitglied",
+        ]
+        let table = words.map { "\"\($0.key)\" = \"\($0.value)\";" }.joined(separator: "\n") + "\n"
+        try table.write(to: folder.appendingPathComponent("Localizable.strings"), atomically: true, encoding: .utf8)
+        AppStrings.setTable(Bundle(path: folder.path), for: "de")
+        defer {
+            AppStrings.setTable(nil, for: "de")
+            try? FileManager.default.removeItem(at: folder)
+        }
+        XCTAssertEqual(AppStrings.string("media_label_photo", language: "de"), "Foto", "the German words are not read")
+        try body()
     }
 }

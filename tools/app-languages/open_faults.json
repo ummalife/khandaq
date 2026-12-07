@@ -75,13 +75,5 @@
    "placeholder group_file_too_large"
   ]
  },
- "desktop": {
-  "ar": [
-   "brand QObject|Khandaq couldn't open your chat logs, they will be disabled.|",
-   "english AppManager|on/off|"
-  ],
-  "zh": [
-   "english QApplication|Ok|"
-  ]
- }
+ "desktop": {}
 }

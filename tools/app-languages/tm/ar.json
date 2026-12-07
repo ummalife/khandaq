@@ -1355,7 +1355,7 @@
   "Khandaq could not open the profile file on this device. The file is kept as it is, and Khandaq closes now": "تعذّر على Khandaq فتح ملف الملف الشخصي على هذا الجهاز. بقي الملف كما هو، وسيُغلق Khandaq الآن",
   "Khandaq could not start the erase. Try again.": "تعذّر على Khandaq بدء المسح. حاول مرة أخرى.",
   "Khandaq could not start this profile. Try again; if it fails again, write to support and attach the details.": "لم يتمكن Khandaq من تشغيل هذا الملف الشخصي. حاول مرة أخرى. وإذا لم ينجح، فاكتب إلى الدعم وأرفق التفاصيل.",
-  "Khandaq couldn't open your chat logs, they will be disabled.": "غير قادر على فتح سجل المحادثات , قد يكون معطلاً.",
+  "Khandaq couldn't open your chat logs, they will be disabled.": "تعذّر على Khandaq فتح سجلات محادثاتك، وسيتم تعطيلها.",
   "Khandaq crashed": "تعطّل Khandaq",
   "Khandaq icon": "أيقونة Khandaq",
   "Khandaq is Tox": "Khandaq is Tox",
@@ -3130,7 +3130,7 @@
    "zero": "غير متصل منذ {n} دقيقة"
   },
   "on": "مفعّل",
-  "on/off": "on/off",
+  "on/off": "تشغيل/إيقاف",
   "online": "متصل",
   "online in «{1}»": "متصل في المجموعة «{1}»",
   "online, direct": "متصل، مباشرةً",

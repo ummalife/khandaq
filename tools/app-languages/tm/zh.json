@@ -155,7 +155,7 @@
   "desktop:Names|The word “%1” mixes alphabets. Type each word in one alphabet.|under the name field; %1 is the word": "单词“{1}”混用了不同的字母表。请每个单词只用一种字母表。",
   "desktop:Names|Use a single space between words.|under the name field": "单词之间只能有一个空格。",
   "desktop:Names|Use regular letters and digits instead of styled ones: “%1”.|under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one": "请使用普通的字母和数字，不要使用花式字符：“{1}”。",
-  "desktop:QApplication|Ok|": "Ok",
+  "desktop:QApplication|Ok|": "确定",
   "desktop:Widget|File|": "文件名",
   "ios:Localizable:add_contact_default_message_title": "信息",
   "ios:Localizable:air_chat_back_to_reply": "返回回复",

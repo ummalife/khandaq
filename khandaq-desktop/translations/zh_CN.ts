@@ -7074,7 +7074,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <name>QApplication</name>
     <message>
         <source>Ok</source>
-        <translation>Ok</translation>
+        <translation>确定</translation>
     </message>
     <message>
         <source>Cancel</source>

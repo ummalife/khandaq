@@ -72,7 +72,7 @@
     <string name="air_lock_level2_row">Open the profile only with the PIN</string>
     <string name="air_lock_level2_note">After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone\'s data cannot open the profile without the PIN.</string>
     <string name="air_lock_level2_question">Open the profile only with the PIN?</string>
-    <string name="air_lock_level2_warning">If you forget the PIN, the profile opens only with its password, where it has one. Without one, it is lost.</string>
+    <string name="air_lock_level2_warning">If you forget the PIN, the profile opens only with its recovery key, or with its password where it has one. Without them, it is lost.</string>
     <string name="air_lock_level2_verb">Turn on</string>
     <string name="air_lock_open_failed">The profile did not open. Try again.</string>
     <string name="air_level2_no_password_change">While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</string>
@@ -89,4 +89,46 @@
     <string name="air_lock_format_password">Password</string>
     <!-- Under the title when a lock is set; %1$s is 6, %2$s is 4, in the app's numerals -->
     <string name="air_lock_set_note">Choose a PIN of %1$s digits. Later you can make it %2$s digits or a password.</string>
+    <!-- The way back (task 18, A11, docs/DESIGN-spaces.md 6, 11, 13.3); the desktop's words where they fit a phone -->
+    <!-- Lock screen: the quiet button under the keypad -->
+    <string name="air_lock_forgot_pin">Forgot PIN?</string>
+    <!-- Lock screen: the quiet button under the field, when the lock takes a password -->
+    <string name="air_lock_forgot_password">Forgot password?</string>
+    <string name="air_lock_forgot_title">Open without the PIN</string>
+    <string name="air_lock_forgot_message">Open with your recovery key, or with your profile\'s password where it has one. Then choose a new PIN.</string>
+    <string name="air_lock_use_recovery">Use a recovery key</string>
+    <!-- Lock screen: Forgot PIN, a choice shown only when the profile has a password -->
+    <string name="air_lock_use_profile_password">Use the profile password</string>
+    <!-- Lock screen: the field of a recovery key -->
+    <string name="air_lock_recovery_hint">The 28 characters of the recovery key</string>
+    <string name="air_lock_not_recovery">This is not a recovery key. Check its 28 characters.</string>
+    <!-- Lock screen: from the seventh wrong try when erasing is on; %1$s is a number -->
+    <string name="air_lock_remaining">Tries left before everything on this device is erased: %1$s.</string>
+    <!-- The page that shows a new recovery key once -->
+    <string name="air_lock_recovery_title">Your recovery key</string>
+    <string name="air_lock_recovery_message">Write it down and keep it away from this phone. If you forget the PIN, it opens Khandaq. It is shown only now.</string>
+    <string name="air_lock_recovery_kept">I wrote it down</string>
+    <string name="air_lock_recovery_declined_title">No recovery key</string>
+    <string name="air_lock_recovery_declined">Without the key, a forgotten PIN is passed only with the profile\'s password, where it has one, or by erasing everything.</string>
+    <!-- After a recovery key or the profile password opened the lock -->
+    <string name="air_lock_set_new_title">Set a new PIN</string>
+    <string name="air_lock_set_new_message">You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</string>
+    <!-- Settings, Privacy, Lock -->
+    <string name="air_lock_section_note">Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</string>
+    <string name="air_lock_new_recovery">New recovery key</string>
+    <string name="air_lock_new_recovery_detail">The key you have now will open nothing.</string>
+    <!-- Settings, Privacy, Lock: the switch; %1$s is 10 -->
+    <string name="air_lock_erase_after_ten">Erase after %1$s wrong tries</string>
+    <string name="air_lock_erase_after_ten_detail">After ten wrong tries in a row, everything Khandaq keeps on this device is erased.</string>
+    <!-- Lock screen and Settings: the third way out of a forgotten PIN, the row and the verb -->
+    <string name="air_lock_erase_everything">Erase everything</string>
+    <string name="air_lock_erase_message">This erases the lock and everything Khandaq keeps on this device. This cannot be undone.</string>
+    <!-- After what Erase everything erases; %1$s is 3 -->
+    <string name="air_lock_erase_hold">To erase, hold Erase everything for %1$s seconds.</string>
+    <string name="air_lock_erase_failed">Khandaq could not start the erase. Try again.</string>
+    <!-- The question before another input format; %1$s is 4 digits, 6 digits or Password -->
+    <string name="air_lock_format_title">Change to: %1$s</string>
+    <string name="air_lock_format_message">You get a new recovery key; the one you have now will open nothing.</string>
+    <!-- The verb that changes the lock -->
+    <string name="air_lock_change">Change</string>
 </resources>

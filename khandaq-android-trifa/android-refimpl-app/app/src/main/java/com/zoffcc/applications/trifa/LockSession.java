@@ -16,9 +16,13 @@ import java.util.List;
  * the JVM tests run it on folders of their own with the vectors' primitives, a binding of their own and a clock they
  * set.
  * <p>
- * Without the vault (AppLockHelper.LOCK_VAULT off, until A11 brings the recovery key; DESIGN-spaces.md 14) the PIN
+ * Without the vault (AppLockHelper.vaultOn off, which only the JVM tests do since A11; DESIGN-spaces.md 14) the PIN
  * record of the builds before is the lock: it is never moved, no vault is made or read and no key is used, and its
  * tries still wait as section 6 says, since lock/state can cost a wait at most, never the lock.
+ * <p>
+ * KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 11): the way back. Recovery slot 0 holds the main space's SK under a
+ * recovery key shown once (make, changeFormat, newRecoveryKey); a recovery key or the profile's password is tried on
+ * the same counter as a PIN, and after either the lock is made anew (remake).
  */
 final class LockSession
 {
@@ -89,9 +93,17 @@ final class LockSession
         /** Tries left before Erase everything, or -1 when nothing is to be said of it. */
         final int remaining;
         final boolean erase;
+        /** What was typed for a recovery key is none (11): nothing was checked or counted. */
+        final boolean notRecoveryKey;
 
         Result(final LockVault.Slot opened, final boolean right, final boolean refusedByWait, final boolean noAnswer,
                final long wait, final int remaining, final boolean erase)
+        {
+            this(opened, right, refusedByWait, noAnswer, wait, remaining, erase, false);
+        }
+
+        Result(final LockVault.Slot opened, final boolean right, final boolean refusedByWait, final boolean noAnswer,
+               final long wait, final int remaining, final boolean erase, final boolean notRecoveryKey)
         {
             this.opened = opened;
             this.right = right;
@@ -100,7 +112,14 @@ final class LockSession
             this.wait = wait;
             this.remaining = remaining;
             this.erase = erase;
+            this.notRecoveryKey = notRecoveryKey;
         }
+    }
+
+    /** The profile's password tried off the main thread (11): whether it opens the profile. */
+    interface PasswordCheck
+    {
+        boolean opens();
     }
 
     private final File vaultFile;
@@ -262,6 +281,15 @@ final class LockSession
      */
     LockVault.Slot make(final String typed, final int format)
     {
+        return make(typed, format, null);
+    }
+
+    /**
+     * A new lock as make(typed, format), and recovery slot 0 under recoveryKey (16 bytes, newRecoveryKeyBytes) when
+     * it is given: the key the person is shown once (11). Without one, that slot is random bytes like an empty one.
+     */
+    LockVault.Slot make(final String typed, final int format, final byte[] recoveryKey)
+    {
         if (!vaultOn)
         {
             return null;
@@ -278,12 +306,20 @@ final class LockSession
         final byte[] sk = primitives.random(LockVault.KEY_SIZE);
         final byte[] slot = sealMain(header, input, binder, sk, 1);
         Arrays.fill(input, (byte) 0);
-        if (slot == null || !write(LockVault.buildVault(primitives, header, new byte[][]{slot, null, null, null})))
+        final byte[] recovery = recoveryKey != null ? sealRecovery(header, recoveryKey, sk, 1) : null;
+        if (slot == null || (recoveryKey != null && recovery == null)
+            || !write(LockVault.buildVault(primitives, header, new byte[][]{slot, null, recovery, null})))
         {
             Arrays.fill(sk, (byte) 0);
             return null;
         }
         return new LockVault.Slot(0, LockVault.KIND_MAIN, 1, new byte[LockVault.SPACE_ID_SIZE], sk);
+    }
+
+    /** A new recovery key: 16 random bytes, shown once and kept nowhere but as the key of its slot (11). */
+    byte[] newRecoveryKeyBytes()
+    {
+        return primitives.random(LockVault.RECOVERY_KEY_SIZE);
     }
 
     /**
@@ -329,10 +365,10 @@ final class LockSession
         final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
         final byte[] slot = sealMain(head, input, staged != null ? staged : binding.binder(), main.sk, main.level);
         Arrays.fill(input, (byte) 0);
-        // The main slot sealed again; the other slots drawn anew, so the file changes the same way whatever it holds.
-        // Until the second space (A9) and the recovery keys (A11) the vault holds the main slot alone; those steps pass
-        // in the slots that hold something, and keep the key while a second slot needs it.
-        if (slot == null || !write(LockVault.buildVault(primitives, head, new byte[][]{slot, null, null, null})))
+        // The main slot sealed again; recovery slot 0 kept as it is, whatever it holds, as only the person knows its
+        // key (A11); the second space's slots drawn anew until the second space (A9) passes in what they hold.
+        if (slot == null || !write(LockVault.buildVault(primitives, head,
+                                                        new byte[][]{slot, null, keptRecovery(vault), null})))
         {
             return false;
         }
@@ -372,6 +408,15 @@ final class LockSession
      */
     boolean changeFormat(final LockVault.Slot main, final String next, final int format)
     {
+        return changeFormat(main, next, format, null);
+    }
+
+    /**
+     * changeFormat with recovery slot 0 under recoveryKey (A11): the header changed, so the key the person had opens
+     * nothing any more and a new one is shown (11). Without one, that slot is random bytes like an empty one.
+     */
+    boolean changeFormat(final LockVault.Slot main, final String next, final int format, final byte[] recoveryKey)
+    {
         final byte[] vault = vault();
         final LockVault.Header header = LockVault.readHeader(vault);
         if (header == null || main.index != 0 || main.kind != LockVault.KIND_MAIN || formatRefusal(next, format) != null)
@@ -390,7 +435,9 @@ final class LockSession
                                                                        binder.binding(), format));
         final byte[] slot = sealMain(head, input, binder, main.sk, main.level);
         Arrays.fill(input, (byte) 0);
-        if (slot == null || !write(LockVault.buildVault(primitives, head, new byte[][]{slot, null, null, null})))
+        final byte[] recovery = recoveryKey != null ? sealRecovery(head, recoveryKey, main.sk, main.level) : null;
+        if (slot == null || (recoveryKey != null && recovery == null)
+            || !write(LockVault.buildVault(primitives, head, new byte[][]{slot, null, recovery, null})))
         {
             return false;
         }
@@ -399,6 +446,142 @@ final class LockSession
             binding.commitStaged();
         }
         return true;
+    }
+
+    // ---- the way back (task 18, A11; docs/DESIGN-spaces.md 11) ----
+
+    /**
+     * A new recovery key for the open main space: recovery slot 0 sealed again under it, with the SK and the level of
+     * main, so the key the person had opens nothing from then; the main slot is kept as it is. False when the vault or
+     * the file refuses.
+     */
+    boolean newRecoveryKey(final LockVault.Slot main, final byte[] recoveryKey)
+    {
+        final byte[] vault = vault();
+        if (LockVault.readHeader(vault) == null || main.index != 0 || main.kind != LockVault.KIND_MAIN)
+        {
+            return false;
+        }
+        final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
+        final byte[] recovery = sealRecovery(head, recoveryKey, main.sk, main.level);
+        final int at = LockVault.slotOffset(LockVault.UNLOCK, 0);
+        return recovery != null && write(LockVault.buildVault(primitives, head, new byte[][]{
+                Arrays.copyOfRange(vault, at, at + LockVault.SLOT_SIZE), null, recovery, null}));
+    }
+
+    /**
+     * A recovery key typed at the lock (11): refused by a wait before it is read, like a PIN; text that is no recovery
+     * key (its length, a character or its check) is said so and counts for nothing; a key that reads is tried on both
+     * recovery slots and counted, right or wrong, on the one counter of section 6.
+     */
+    Result attemptRecovery(final String typed)
+    {
+        final LockTries.Lock lock = state.load();
+        final long left = lock.show(clock.boot(), clock.monotonic(), clock.wall());
+        if (left > 0)
+        {
+            state.save(lock);
+            return new Result(null, false, true, false, left, -1, false);
+        }
+        final byte[] key = LockVault.readRecovery(typed);
+        if (key == null)
+        {
+            state.save(lock);
+            return new Result(null, false, false, false, 0, -1, false, true);
+        }
+        final byte[] vault = vault();
+        final LockVault.Slot opened = vault != null ? LockVault.unlockWithRecovery(primitives, vault, key) : null;
+        Arrays.fill(key, (byte) 0);
+        final LockTries.Attempt counted = lock.attempt(clock.boot(), clock.monotonic(), clock.wall(), opened != null);
+        state.save(lock);
+        return new Result(opened, opened != null, false, false, counted.wait, counted.remaining, counted.erase);
+    }
+
+    /**
+     * The profile's password typed at the lock (11), where the profile has one: refused by a wait like a PIN, then
+     * check runs and its answer is counted on the one counter. It opens no slot: the lock is made anew after it.
+     */
+    Result attemptPassword(final PasswordCheck check)
+    {
+        final LockTries.Lock lock = state.load();
+        final long left = lock.show(clock.boot(), clock.monotonic(), clock.wall());
+        if (left > 0)
+        {
+            state.save(lock);
+            return new Result(null, false, true, false, left, -1, false);
+        }
+        final boolean right = check.opens();
+        final LockTries.Attempt counted = lock.attempt(clock.boot(), clock.monotonic(), clock.wall(), right);
+        state.save(lock);
+        return new Result(null, right, false, false, counted.wait, counted.remaining, counted.erase);
+    }
+
+    /**
+     * The lock made anew after a recovery key or the profile's password opened it (11), in the format in force: a new
+     * salt, a new key of the binding (the one in use may be what was lost, 16.9), the main slot under typed at level,
+     * recovery slot 0 under recoveryKey, the other slots drawn anew; the PIN record of the builds before goes. sk is
+     * the space key the recovery slot gave, so key.bin and lock/bio.bin open as before; null after the profile's
+     * password, which opens no slot: a new one is drawn. The slot that opens now, or null when the input is refused
+     * (7.2) or the key store or the file refuses; the lock in force is then left as it was.
+     */
+    LockVault.Slot remake(final byte[] sk, final int level, final String typed, final byte[] recoveryKey)
+    {
+        final int format = format();
+        if (!vaultOn || format < 0 || (level != 1 && level != 2) || formatRefusal(typed, format) != null)
+        {
+            return null;
+        }
+        final byte[] input = LockVault.normalizeInput(typed, format);
+        LockVault.Binder staged = binding.stageKey();
+        final LockVault.Binder binder = staged != null ? staged : binding.ensureKey() ? binding.binder() : null;
+        if (input == null || binder == null)
+        {
+            return null;
+        }
+        final LockVault.Header old = LockVault.readHeader(vault());
+        final byte[] header = LockVault.headerBytes(new LockVault.Header(old != null ? old.passes : passes,
+                                                                         old != null ? old.memoryKib : memoryKib,
+                                                                         primitives.random(LockVault.SALT_SIZE),
+                                                                         binder.binding(), format));
+        final byte[] key = sk != null ? Arrays.copyOf(sk, sk.length) : primitives.random(LockVault.KEY_SIZE);
+        final byte[] slot = sealMain(header, input, binder, key, level);
+        Arrays.fill(input, (byte) 0);
+        final byte[] recovery = recoveryKey != null ? sealRecovery(header, recoveryKey, key, level) : null;
+        if (slot == null || (recoveryKey != null && recovery == null)
+            || !write(LockVault.buildVault(primitives, header, new byte[][]{slot, null, recovery, null})))
+        {
+            Arrays.fill(key, (byte) 0);
+            return null;
+        }
+        if (staged != null)
+        {
+            binding.commitStaged();
+        }
+        oldPin.clear();
+        return new LockVault.Slot(0, LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE], key);
+    }
+
+    /** Recovery slot 0 of the main space under header: SK and level under the key recoveryKey gives; null if not. */
+    private byte[] sealRecovery(final byte[] header, final byte[] recoveryKey, final byte[] sk, final int level)
+    {
+        if (recoveryKey == null || recoveryKey.length != LockVault.RECOVERY_KEY_SIZE)
+        {
+            return null;
+        }
+        final byte[] key = LockVault.recoverySlotKey(recoveryKey, 0);
+        final byte[] plain = LockVault.slotPlain(LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE], sk);
+        final byte[] slot = LockVault.sealSlot(primitives, header, LockVault.RECOVERY, 0, key,
+                                               primitives.random(LockVault.NONCE_SIZE), plain);
+        Arrays.fill(key, (byte) 0);
+        Arrays.fill(plain, (byte) 0);
+        return slot;
+    }
+
+    /** Recovery slot 0 as vault holds it: kept when another slot is written, since only the person knows its key. */
+    private static byte[] keptRecovery(final byte[] vault)
+    {
+        final int at = LockVault.slotOffset(LockVault.RECOVERY, 0);
+        return Arrays.copyOfRange(vault, at, at + LockVault.SLOT_SIZE);
     }
 
     // ---- level 2 (task 18, A7; docs/DESIGN-spaces.md 5.1, 5.6) ----
@@ -484,8 +667,9 @@ final class LockSession
         final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
         final byte[] slot = sealMain(head, input, binding.binder(), main.sk, level);
         Arrays.fill(input, (byte) 0);
-        // The vault holds the main slot alone until A9 and A11, as in changePin.
-        return slot != null && write(LockVault.buildVault(primitives, head, new byte[][]{slot, null, null, null}));
+        // Recovery slot 0 kept, the second space's slots drawn anew, as in changePin.
+        return slot != null && write(LockVault.buildVault(primitives, head,
+                                                          new byte[][]{slot, null, keptRecovery(vault), null}));
     }
 
     /**

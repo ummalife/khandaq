@@ -103,6 +103,21 @@ final class LockStateStore
         copy.delete();
     }
 
+    /** The key of the record taken away: Erase everything (AppLockHelper.eraseLock). */
+    static void deleteKey()
+    {
+        try
+        {
+            final KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            store.deleteEntry(KEY_ALIAS);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteKey:EE:" + e.getClass().getSimpleName());
+        }
+    }
+
     private static byte[] read(final File file)
     {
         try

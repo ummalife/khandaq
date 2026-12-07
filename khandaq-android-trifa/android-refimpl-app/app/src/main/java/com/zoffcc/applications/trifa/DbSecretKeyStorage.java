@@ -741,6 +741,7 @@ public final class DbSecretKeyStorage
                     .remove(AppLockHelper.PREF_ENABLED)
                     .remove(AppLockHelper.PREF_PIN_HASH)
                     .remove(AppLockHelper.PREF_PIN_SALT)
+                    .remove(AppLockHelper.PREF_ERASE_AFTER_TEN)
                     // The note that the deleted profile's files did not open (stage 5).
                     .remove(CheckPasswordActivity.PREF_PROFILE_NOT_OPENED)
                     .putBoolean("PW_SET_SCREEN_DONE", false)
@@ -749,6 +750,18 @@ public final class DbSecretKeyStorage
         catch (Exception ignored)
         {
         }
+        // 2a) KHANDAQ (task 18, A11): the lock vault guarded the deleted profile too, and at level 2 its key.bin held the
+        // profile's only key: kept, it made the next profile count as one at level 2 (deviceCopiesForbidden). The lock
+        // goes whole, with its keys. And the photos chosen as chat wallpapers (task 16, stage 3, part 3), which live
+        // outside the profile's folders, in noBackupFilesDir/wallpapers (KqPhotoFolder).
+        try
+        {
+            AppLockHelper.eraseLock(context);
+        }
+        catch (Exception ignored)
+        {
+        }
+        deleteRecursive(new File(context.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS));
         // 2b) KHANDAQ (0.2.64): the push previews of the deleted profile: its master key, so that no K its contacts
         // were given opens anything any more, the keys they gave it, and the rest of what previews keep.
         try

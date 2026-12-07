@@ -714,7 +714,9 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   erases every space on this device, with its chats, contacts, files and settings, and the lock." Everything includes
   the photos chosen as chat wallpapers (task 16, stage 3, part 3, design/DESIGN.md "Your photo"), wherever each client
   keeps them: on the desktop the folder `wallpapers` under the local application data, which on Windows and in a
-  portable copy lies outside the settings, data and cache folders, so the erase takes it by itself (06.12.2026).
+  portable copy lies outside the settings, data and cache folders, so the erase takes it by itself (06.12.2026); on
+  Android the folder `wallpapers` under `noBackupFilesDir`, outside the profile's folders, which Erase everything and
+  deleting the profile take whole, with the lock (A11, 08.12.2026).
 
 ## 14. Existing users
 
@@ -732,7 +734,8 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   with the main slot's `SK`) are behind a switch of the build, off by default, as the sending of large group files is
   (`LargeFileRules.GROUP_V2_SEND`): Android `AppLockHelper.LOCK_VAULT` since A3, iOS `LockSession.lockVault` since
   I3. With it off, the old PIN works as before.
-  A11 turns it on together with the recovery path, and I11 does the same on iOS; the device tests run with it on. The
+  A11 turns it on together with the recovery path (done 08.12.2026), and I11 does the same on iOS; the device tests
+  run with it on. The
   waits of section 6 apply before the vault: the old PIN waits too, since lock/state can cost a wait at most, never
   the lock, and a 4-digit PIN without waits is tried through in an afternoon.
 - iOS with a PIN: the same at the first right PIN; the old PIN record is removed; the old attempt counters are

@@ -25,7 +25,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 14, 17): the lock vault is behind a switch of the build, off until A11
- * brings the recovery key (AppLockHelper.LOCK_VAULT). With it off the PIN record of 4 digits is the lock, as before the
+ * brought the recovery key and Forgot PIN, which turned it on (AppLockHelper.LOCK_VAULT). With it off (the tests below
+ * turn it off for their process) the PIN record of 4 digits is the lock, as before the
  * vault: a PIN is saved there, checked there, kept there after a right entry, and a vault file is no lock; Change the
  * PIN is not offered, and the PIN screen reads the switch before it uses the vault. Its tries go through LockSession,
  * which keeps the waits of section 6 for it (LockSessionTest; lock/state needs the Keystore, which Robolectric has
@@ -43,7 +44,7 @@ public class LockVaultSwitchTest
     public void off()
     {
         context = ApplicationProvider.getApplicationContext();
-        AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
+        AppLockHelper.vaultOn = false;
         AppLockHelper.clearPin(context);
     }
 
@@ -59,11 +60,25 @@ public class LockVaultSwitchTest
         return new String(Files.readAllBytes(Paths.get(JAVA + name)), StandardCharsets.UTF_8);
     }
 
+    /** A11 brings the way back (Forgot PIN, the recovery key, Erase everything), and the switch with it (14). */
     @Test
-    public void the_switch_is_off_in_this_build()
+    public void the_switch_is_on_since_the_way_back_came()
     {
-        assertFalse(AppLockHelper.LOCK_VAULT);
-        assertFalse(AppLockHelper.vaultOn);
+        assertTrue(AppLockHelper.LOCK_VAULT);
+        final String helper = new String(readQuietly(JAVA + "AppLockHelper.java"), StandardCharsets.UTF_8);
+        assertTrue(helper.contains("static volatile boolean vaultOn = LOCK_VAULT;"));
+    }
+
+    private static byte[] readQuietly(final String path)
+    {
+        try
+        {
+            return Files.readAllBytes(Paths.get(path));
+        }
+        catch (IOException e)
+        {
+            throw new AssertionError(e);
+        }
     }
 
     @Test
@@ -102,7 +117,7 @@ public class LockVaultSwitchTest
         assertTrue(pin.contains("format = LockVault.FORMAT_FOUR;"));
         assertTrue(pin.contains(
                 "if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)\n"
-                + "                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode)))"));
+                + "                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)))"));
         assertTrue(pin.contains("chosen(typed, vault && weakNew(typed));"));
         assertTrue(pin.contains("final LockSession.Result result = lock.attempt(typed);"));
         assertTrue(pin.contains("AppLockHelper.savePin(this, first);"));

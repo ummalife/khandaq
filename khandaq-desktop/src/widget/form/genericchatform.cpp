@@ -38,6 +38,7 @@
 #include "src/persistence/emojirules.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/spaces.h"
 #include "src/persistence/smileypack.h"
 #include "src/platform/mediaaccess.h"
 #include "src/widget/air/airchatparts.h"
@@ -822,7 +823,8 @@ void GenericChatForm::sendVoiceNote(bool atLimit)
         AirToast::post(this, AirStrings::text(AirStrings::Text::VoiceTooShort));
         return;
     }
-    const QString folder = Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath());
+    // KHANDAQ (task 18, D9): in the second space, its own folder.
+    const QString folder = Air::voiceNoteFolder(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
     if (!QDir().mkpath(folder)) {
         recorder.cancel();
         AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
@@ -921,12 +923,14 @@ void GenericChatForm::sendImageFromPreview()
         return;
     }
 
-    QDir(settings.getPaths().getAppDataDirPath()).mkpath("images");
+    // KHANDAQ (task 18, D9): in the second space, its own folder.
+    const QString mediaRoot = Spaces::mediaRoot(settings.getPaths().getAppDataDirPath());
+    QDir(mediaRoot).mkpath("images");
 
     // ~ISO 8601 for the name, without the colons Windows does not take in a file name.
     const QString filepath =
         QString("%1images%2Khandaq_Image_%3.png")
-            .arg(settings.getPaths().getAppDataDirPath())
+            .arg(mediaRoot)
             .arg(QDir::separator())
             .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd HH-mm-ss.zzz"));
     QFile file(filepath);

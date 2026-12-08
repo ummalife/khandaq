@@ -24,6 +24,10 @@
 #include "src/model/air/airstart.h"
 #include "src/model/links/linkrouter.h"
 #include "src/persistence/lockvault.h"
+#include "src/persistence/spacefiles.h"
+
+#include <QFutureWatcher>
+#include <QTimer>
 
 #include <QObject>
 #include <QString>
@@ -178,6 +182,10 @@ private:
     void leaveProfile();
     /** KHANDAQ (task 18, D8): the main space starts again (setMainStart), or the sign-in window comes. */
     void startMain();
+    /** KHANDAQ (task 18, D9): a pass of SpaceFiles::keep off the GUI thread, unless one runs. */
+    void keepSpaceFiles();
+    /** KHANDAQ (task 18, D9): the passes stop, and the one that runs is waited for. */
+    void stopKeepingSpaceFiles();
 
 private:
     Profile* profile;
@@ -207,4 +215,9 @@ private:
     /** KHANDAQ (task 18, D8): the second space is the live one. */
     bool space = false;
     std::function<void()> mainStart;
+    /** KHANDAQ (task 18, D9): its folder, and the pass that seals its plain files while it is open. */
+    QString spaceFolder;
+    QTimer* spaceKeeper = nullptr;
+    QFutureWatcher<int>* spaceKeeping = nullptr;
+    std::shared_ptr<SpaceFiles::Seen> spaceSeen;
 };

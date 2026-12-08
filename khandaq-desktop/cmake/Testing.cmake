@@ -155,6 +155,8 @@ auto_test(persistence lockerase "" "")
 auto_test(persistence locklevel "" "")
 # KHANDAQ (task 18, D7): the second space's profile in a folder of its own, never listed, current, stored or logged.
 auto_test(persistence spaces "" "")
+# KHANDAQ (task 18, D9): the second space's files, encrypted in chunks, kept, brought back, never left in plain.
+auto_test(persistence spacefiles "" "")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.
 auto_test(persistence settings "" "")
 # KHANDAQ (task 16, stage 2b, part 3): a person's colours in force against the vectors "custom".

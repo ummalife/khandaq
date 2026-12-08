@@ -22,6 +22,7 @@
 #include "profile.h"
 #include "profilefile.h"
 #include "settings.h"
+#include "spacefiles.h"
 #include "spaces.h"
 
 #include "src/core/core.h"
@@ -83,11 +84,29 @@ Profile* open(Settings& settings, const LockVault::SlotContents& slot, CameraSou
     if (!profile) {
         return failed(Failure::Profile);
     }
+    // KHANDAQ (task 18, D9; DESIGN-spaces.md 3.1, F12): its files back from its store into its plain folder, where its
+    // window writes and reads them while it is open.
+    const QString spaceFolder = Spaces::folderOf(folder, slot.spaceId);
+    SpaceFiles::removeOpen(spaceFolder);
+    if (profile->getPasskey()) {
+        SpaceFiles::restore(*profile->getPasskey(), spaceFolder);
+    }
+    Spaces::setOpenFolder(SpaceFiles::openFolder(spaceFolder));
+    // Its folder of files is there before the first one comes, which is taken only where it can be written.
+    QDir().mkpath(Spaces::filesFolderOr(QString()));
     return profile;
 }
 
-void closed(Settings& settings)
+void closed(Settings& settings, const QString& spaceFolder, const std::shared_ptr<const ToxEncrypt>& key)
 {
+    // KHANDAQ (task 18, D9): every plain file sealed, then no plain copy stays.
+    Spaces::setOpenFolder(QString());
+    if (!spaceFolder.isEmpty()) {
+        if (key) {
+            SpaceFiles::keep(*key, spaceFolder, true);
+        }
+        SpaceFiles::removeOpen(spaceFolder);
+    }
     // The space's own saves are done; the global settings in memory, which the space may have changed, are read
     // again as the main space left them on disk.
     settings.sync();

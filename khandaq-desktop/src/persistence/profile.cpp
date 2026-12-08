@@ -33,6 +33,7 @@
 #include "locklevel.h"
 #include "profilelocker.h"
 #include "settings.h"
+#include "spacefiles.h"
 #include "spaces.h"
 #include "src/core/core.h"
 #include "src/core/coreav.h"
@@ -399,7 +400,8 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
     // KHANDAQ (task 18, D7): a space keeps them in its own folder, as everything of it.
     const QString photosRoot =
         Spaces::isSpaceName(name)
-            ? Spaces::folderOfProfile(paths.getSettingsDirPath(), name) + QStringLiteral("wallpapers")
+            ? SpaceFiles::openFolder(Spaces::folderOfProfile(paths.getSettingsDirPath(), name))
+                  + QStringLiteral("wallpapers")
             : WallpaperPhotos::root();
     s.openWallpaperPhotos(WallpaperPhotos::folderOf(photosRoot, core->getSelfPublicKey().toString()),
                           name + Core::TOX_EXT);
@@ -996,6 +998,11 @@ void Profile::removeAvatar(const ToxPk& owner)
 
 QString Profile::savedFilesFolder(const QString& name, Paths& paths)
 {
+    // KHANDAQ (task 18, D9): a space keeps them in its plain folder, sealed into its store (SpaceFiles).
+    if (Spaces::isSpaceName(name)) {
+        return SpaceFiles::openFolder(Spaces::folderOfProfile(paths.getSettingsDirPath(), name))
+               + QStringLiteral("saved");
+    }
     return paths.getSettingsDirPath() + name + QStringLiteral(".saved");
 }
 

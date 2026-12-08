@@ -2400,10 +2400,11 @@ void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::
         }
         // Download attachments (Settings, Network): Never leaves every file waiting for Accept,
         // except where a folder was chosen for this contact; Small files takes them up to the limit.
+        // KHANDAQ (task 18, D9): in the second space, into its own folder, never the Downloads (DESIGN-spaces.md 3.1).
         facts.acceptFolder =
             Air::autoAcceptFolder(settings.getAutoAcceptDir(f->getPublicKey()),
-                                  settings.getAutoSaveEnabled(), settings.getGlobalAutoAcceptDir(),
-                                  QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                                  settings.getAutoSaveEnabled(), Spaces::filesFolderOr(settings.getGlobalAutoAcceptDir()),
+                                  Spaces::filesFolderOr(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)),
                                   static_cast<qint64>(settings.getMaxAutoAcceptSize()),
                                   static_cast<qint64>(file.progress.getFileSize()));
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): one asked for again
@@ -2415,8 +2416,8 @@ void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::
             if (facts.acceptFolder.isEmpty()) {
                 facts.acceptFolder = Air::autoAcceptFolder(
                     settings.getAutoAcceptDir(f->getPublicKey()), true,
-                    settings.getGlobalAutoAcceptDir(),
-                    QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), 0,
+                    Spaces::filesFolderOr(settings.getGlobalAutoAcceptDir()),
+                    Spaces::filesFolderOr(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)), 0,
                     static_cast<qint64>(file.progress.getFileSize()));
             }
         }
@@ -2427,7 +2428,7 @@ void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::
         if (Air::isVoiceNote(file.fileName)
             && (!facts.acceptFolder.isEmpty()
                 || Air::voiceNoteComesByItself(file.fileName, facts.size))) {
-            facts.acceptFolder = Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath());
+            facts.acceptFolder = Air::voiceNoteFolder(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
             facts.makeFolder = true;
         }
         fileOffers->read([this, file, cameFrom, facts]() -> Air::FileSteps::Finish {
@@ -5050,6 +5051,8 @@ QString Widget::groupDownloadDir(const Group* g) const
     if (base.isEmpty()) {
         base = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     }
+    // KHANDAQ (task 18, D9): the second space's groups keep their files in its own folder.
+    base = Spaces::filesFolderOr(base);
     // A folder of the disk: by the name the group shows (NAMES.md §8), never by bidi controls.
     QString groupPart = g->getDisplayedName();
     groupPart.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
@@ -5373,6 +5376,11 @@ void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
 
 QString Widget::heldFilesFolder() const
 {
+    // KHANDAQ (task 18, D9): the second space holds them in its own folder, named by no profile.
+    const QString open = Spaces::openFolder();
+    if (!open.isEmpty()) {
+        return open + QStringLiteral("held");
+    }
     return QDir(settings.getPaths().getAppCacheDirPath())
         .filePath(QStringLiteral("held-files/") + profile.getName());
 }

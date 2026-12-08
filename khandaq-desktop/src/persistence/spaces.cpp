@@ -22,6 +22,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QSaveFile>
 
 #include <sodium.h>
@@ -40,6 +42,19 @@
 namespace {
 std::atomic<bool> enabledForTest{false};
 std::atomic<bool> liveNow{false};
+
+/** The plain folder of the live second space, read from the threads of files and settings too. */
+QMutex& openFolderLock()
+{
+    static QMutex lock;
+    return lock;
+}
+
+QString& openFolderNow()
+{
+    static QString folder;
+    return folder;
+}
 
 void wipeBytes(QByteArray& bytes)
 {
@@ -277,5 +292,29 @@ bool live()
 void setLive(bool on)
 {
     liveNow.store(on);
+}
+
+QString openFolder()
+{
+    QMutexLocker locker(&openFolderLock());
+    return openFolderNow();
+}
+
+void setOpenFolder(const QString& folder)
+{
+    QMutexLocker locker(&openFolderLock());
+    openFolderNow() = folder;
+}
+
+QString mediaRoot(const QString& appDataDir)
+{
+    const QString open = openFolder();
+    return open.isEmpty() ? appDataDir : open;
+}
+
+QString filesFolderOr(const QString& folder)
+{
+    const QString open = openFolder();
+    return open.isEmpty() ? folder : open + QStringLiteral("files");
 }
 } // namespace Spaces

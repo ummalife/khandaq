@@ -35,6 +35,7 @@
 #include "src/model/air/airvoicedecoder.h"
 #include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/spaces.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/airmediaparts.h"
@@ -2046,7 +2047,7 @@ void FileTransferWidget::accept()
     // KHANDAQ (task 26): a circle is watched in the app, not kept as a file: it goes into the app's
     // own folder of circles, as a voice note goes into its own.
     if (circle) {
-        acceptIntoApp(Air::videoMessageFolder(settings.getPaths().getAppDataDirPath()), false);
+        acceptIntoApp(Air::videoMessageFolder(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath())), false);
         return;
     }
     acceptAsked();
@@ -2067,7 +2068,8 @@ void FileTransferWidget::acceptVoiceNote(bool play)
     // KHANDAQ (QA live 2026-11-14): a voice note is listened to, not kept as a file. It had to be
     // accepted and saved somewhere before Listen would play it. Accept and Listen now take it into
     // the app's own folder without asking where. It still comes only when one of them is pressed.
-    acceptIntoApp(Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath()), play);
+    // KHANDAQ (task 18, D9): in the second space, its own folder.
+    acceptIntoApp(Air::voiceNoteFolder(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath())), play);
 }
 
 void FileTransferWidget::acceptIntoApp(const QString& folder, bool play)

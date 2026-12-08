@@ -30,6 +30,7 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/spacefiles.h"
 #include "src/persistence/spaceprofile.h"
 #include "src/persistence/spaces.h"
 #include "src/video/camerasource.h"
@@ -173,6 +174,7 @@ private slots:
     void aSpaceThatDoesNotOpenIsNotLive();
     void closingASpaceGivesBackTheGlobalSettingsOfTheMainOne();
     void anImportedProfileBecomesTheSpacesAccount();
+    void aSpaceKeepsItsFilesSealedBetweenOpenings();
 
 private:
     Profile* makeSpace(const QByteArray& id, const QString& secret);
@@ -212,6 +214,7 @@ void TestSpaces::cleanup()
     delete profile;
     profile = nullptr;
     Spaces::setLive(false);
+    Spaces::setOpenFolder(QString());
     Spaces::setEnabledForTest(false);
     camera.reset();
     settings.reset();
@@ -722,6 +725,68 @@ void TestSpaces::anImportedProfileBecomesTheSpacesAccount()
     delete profile;
     profile = nullptr;
     SpaceProfile::closed(*settings);
+}
+
+/**
+ * KHANDAQ (task 18, D9; docs/DESIGN-spaces.md 3.1, F12): while the second space is open its media go into its plain
+ * folder; when it closes they are sealed into its store and no plain copy stays; its next opening brings them back.
+ */
+void TestSpaces::aSpaceKeepsItsFilesSealedBetweenOpenings()
+{
+    Spaces::setEnabledForTest(true);
+    LockVault::Opened opened;
+    QVERIFY(makeSecondSpace(opened));
+    const QString space = Spaces::folderOf(settingsFolder(), opened.contents.spaceId);
+    const QString appData = QStringLiteral("/somewhere/of/the/app/");
+    QCOMPARE(Spaces::mediaRoot(appData), appData);
+
+    profile = SpaceProfile::open(*settings, opened.contents, *camera, messages);
+    QVERIFY(profile);
+    const QString open = Spaces::openFolder();
+    QCOMPARE(open, SpaceFiles::openFolder(space));
+    QCOMPARE(Spaces::mediaRoot(appData), open);
+    QCOMPARE(Spaces::filesFolderOr(QStringLiteral("/home/amina/Downloads")), open + QStringLiteral("files"));
+    // A voice note and a file that came, as the window writes them. A file that comes by itself is taken only where it
+    // can be written: the folder of files is there at once.
+    const QByteArray voice = QByteArrayLiteral("the voice note of the second space");
+    QVERIFY(QDir().mkpath(open + QStringLiteral("voice")));
+    QFile note(open + QStringLiteral("voice/voice_1.file.m4a"));
+    QVERIFY(note.open(QIODevice::WriteOnly));
+    note.write(voice);
+    note.close();
+    const QByteArray came = QByteArrayLiteral("a file that came to the second space");
+    QFile file(open + QStringLiteral("files/came.txt"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(came);
+    file.close();
+    const std::shared_ptr<const ToxEncrypt> key = profile->getSharedPasskey();
+    QVERIFY(key);
+    delete profile;
+    profile = nullptr;
+    SpaceProfile::closed(*settings, space, key);
+    QVERIFY(Spaces::openFolder().isEmpty());
+    QVERIFY(!Spaces::live());
+    QCOMPARE(Spaces::mediaRoot(appData), appData);
+    // No plain copy is left; what the store holds names nothing and says nothing in the clear.
+    QVERIFY(!QFileInfo::exists(SpaceFiles::openFolder(space)));
+    const QStringList sealed = filesUnder(SpaceFiles::storeFolder(space));
+    QCOMPARE(sealed.size(), 3);
+    for (const QString& name : sealed) {
+        QVERIFY2(!name.contains(QStringLiteral("voice")) && !name.contains(QStringLiteral("came")), qPrintable(name));
+        QVERIFY(!fileBytes(SpaceFiles::storeFolder(space) + name).contains(voice));
+        QVERIFY(!fileBytes(SpaceFiles::storeFolder(space) + name).contains(came));
+    }
+
+    // The next opening brings it back where it was.
+    profile = SpaceProfile::open(*settings, opened.contents, *camera, messages);
+    QVERIFY(profile);
+    QCOMPARE(fileBytes(Spaces::openFolder() + QStringLiteral("voice/voice_1.file.m4a")), voice);
+    QCOMPARE(fileBytes(Spaces::openFolder() + QStringLiteral("files/came.txt")), came);
+    const std::shared_ptr<const ToxEncrypt> again = profile->getSharedPasskey();
+    delete profile;
+    profile = nullptr;
+    SpaceProfile::closed(*settings, space, again);
+    QVERIFY(!QFileInfo::exists(SpaceFiles::openFolder(space)));
 }
 
 int main(int argc, char* argv[])

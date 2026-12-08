@@ -26,36 +26,54 @@ final class AppLanguageList
     /** Every language of the set, in the owner's order (languages.json); the arrays below follow it. */
     static final String[] LANGUAGES = {
             "ru", "en", "ar", "tr", "id", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk",
-            "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh", "ja",
+            "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh", "ja", "ku", "pnb",
+            "sd", "ug", "yo",
     };
     /** The resource folder of each language of the set: values-&lt;this&gt;. */
     static final String[] QUALIFIERS = {
             "ru", "en", "ar", "tr", "in", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk",
-            "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh-rCN", "ja",
+            "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh-rCN", "ja", "ku",
+            "pa-rPK", "sd", "ug", "yo",
     };
     /** The name of each language in itself (languages.json "native"). */
     static final String[] NATIVE_NAMES = {
             "Русский", "English", "العربية", "Türkçe", "Bahasa Indonesia", "Bahasa Melayu", "اردو", "فارسی",
             "हिन्दी", "বাংলা", "Oʻzbekcha", "Қазақша", "Кыргызча", "Тоҷикӣ", "Azərbaycanca", "Türkmençe",
             "Українська", "Bosanski", "Shqip", "Français", "Deutsch", "Español", "Português", "Italiano",
-            "Nederlands", "Kiswahili", "አማርኛ", "Soomaali", "Hausa", "پښتو", "简体中文", "日本語",
+            "Nederlands", "Kiswahili", "አማርኛ", "Soomaali", "Hausa", "پښتو", "简体中文", "日本語", "Kurmancî", "پنجابی",
+            "سنڌي", "ئۇيغۇرچە", "Yorùbá",
     };
     /** Whether each language is written right to left (languages.json "dir"). */
     static final boolean[] RIGHT_TO_LEFT = {
             false, false, true, false, false, false, true, true, false, false, false, false, false, false, false,
             false, false, false, false, false, false, false, false, false, false, false, false, false, false, true,
-            false, false,
+            false, false, false, true, true, true, false,
     };
     /** The CLDR numbering system of each language's digits (digits.json): latn is 0 to 9. */
     static final String[] NUMBERING_SYSTEMS = {
             "latn", "latn", "arab", "latn", "latn", "latn", "latn", "arabext", "latn", "latn", "latn", "latn",
             "latn", "latn", "latn", "latn", "latn", "latn", "latn", "latn", "latn", "latn", "latn", "latn", "latn",
-            "latn", "latn", "latn", "latn", "arabext", "latn", "latn",
+            "latn", "latn", "latn", "latn", "arabext", "latn", "latn", "latn", "arabext", "arab", "latn", "latn",
     };
     /** The zero of each language's digits (digits.json); the other nine follow it. */
     static final char[] ZERO_DIGITS = {
             '0', '0', '\u0660', '0', '0', '0', '0', '\u06F0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0',
-            '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '\u06F0', '0', '0',
+            '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '\u06F0', '0', '0', '0', '\u06F0', '\u0660', '0', '0',
+    };
+    /**
+     * The tags of the phone's languages that name each language, lowercase with "-": a tag names it when it is one
+     * of these or begins with one and a "-" (its code in the set, then languages.json "tags").
+     */
+    static final String[][] SYSTEM_TAGS = {
+            {"ru"}, {"en"}, {"ar"}, {"tr"}, {"id"}, {"ms"}, {"ur"}, {"fa"}, {"hi"}, {"bn"}, {"uz"}, {"kk"}, {"ky"},
+            {"tg"}, {"az"}, {"tk"}, {"uk"}, {"bs"}, {"sq"}, {"fr"}, {"de"}, {"es"}, {"pt"}, {"it"}, {"nl"}, {"sw"},
+            {"am"}, {"so"}, {"ha"}, {"ps"}, {"zh"}, {"ja"}, {"ku"}, {"pnb", "pa-arab", "pa-aran", "pa-pk"}, {"sd"},
+            {"ug"}, {"yo"},
+    };
+    /** The tags that never name each language, though they begin with one of SYSTEM_TAGS ("not_tags"). */
+    static final String[][] NOT_SYSTEM_TAGS = {
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, {}, {}, {}, {"ku-arab"}, {}, {"sd-deva"}, {}, {},
     };
 
     private AppLanguageList()

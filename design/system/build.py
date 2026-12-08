@@ -549,6 +549,12 @@ def app_languages():
     return check_app_languages
 
 
+def ios_language(code):
+    """A language as iOS names it (its .lproj, AppLanguage.current): pnb, Punjabi in Shahmukhi, is pa-Arab
+    (tools/app-languages/check_app_languages.py ios_code)."""
+    return app_languages().ios_code(code)
+
+
 def token_names(client):
     """(the languages whose theme and pattern names the client's files hold, name path to {language: name}).
 
@@ -660,7 +666,8 @@ def ios_palette_lines(tokens, legacy_roles):
         missing = [language for language in languages if not names.get(language)]
         if missing:
             raise TokenError(f"themes.{theme_id}.names: no name in {', '.join(missing)}")
-        pairs = ", ".join(f"{swift_string(language)}: {swift_text(names[language])}" for language in languages)
+        pairs = ", ".join(f"{swift_string(ios_language(language))}: {swift_text(names[language])}"
+                          for language in languages)
         out.append(f"        {swift_string(theme_id)}: [{pairs}],")
     out += [
         "    ]",
@@ -931,7 +938,8 @@ def ios_background_lines(tokens):
         missing = [language for language in languages if not names.get(language)]
         if missing:
             raise TokenError(f"backgrounds.names.{pattern}: no name in {', '.join(missing)}")
-        pairs = ", ".join(f"{swift_string(language)}: {swift_text(names[language])}" for language in languages)
+        pairs = ", ".join(f"{swift_string(ios_language(language))}: {swift_text(names[language])}"
+                          for language in languages)
         out.append(f"        {swift_string(pattern)}: [{pairs}],")
     out += [
         "    ]",
@@ -1155,7 +1163,17 @@ def ios_swift(tokens, faces, legacy_roles):
         "    }",
         "",
         "    /// tokens.json cascade.arabic-first: an interface in one of these languages puts the Arabic face first.",
-        f"    static let arabicFirst: Set<String> = [{', '.join(swift_string(code) for code in cascade['arabic-first'])}]",
+        f"    static let arabicFirst: Set<String> = [{', '.join(swift_string(ios_language(code)) for code in cascade['arabic-first'])}]",
+        "",
+        "    /// tokens.json cascade.naskh-first: an interface in one of these languages draws our own words with the",
+        "    /// choice naskh, as IBM Plex Sans Arabic does not join every letter of its script (Sindhi).",
+        f"    static let naskhFirst: Set<String> = [{', '.join(swift_string(ios_language(code)) for code in cascade['naskh-first'])}]",
+        "",
+        "    /// The choice for Arabic our own words take in an interface language: naskh in one of naskhFirst, else plex;",
+        "    /// people's words take the person's choice.",
+        "    static func ownArabic(language: String) -> String {",
+        "        return naskhFirst.contains(language) ? \"naskh\" : \"plex\"",
+        "    }",
         "",
         "    /// The faces of people's words in order, the system's last (tokens.json cascade): the person's choice for",
         "    /// Arabic (plex, naskh, system), ordered by the interface language (chains); with the system's face for",
@@ -1476,7 +1494,9 @@ def appearance_tables(tokens):
             f"layout of a conversation starts at {number(scale['accessibility-layout-from'])}. Line spacing: "
             + ", ".join(f"{name} {number(value)}" for name, value in scale["line-spacing"].items()) + ".", ""]
     out += ["### Font cascade", "", "The first face of the chain that has a character draws it. Arabic-first interfaces: "
-            + ", ".join(f"`{code}`" for code in tokens["cascade"]["arabic-first"]) + ".", ""]
+            + ", ".join(f"`{code}`" for code in tokens["cascade"]["arabic-first"]) + ". Our own words take the choice "
+            "naskh in the naskh-first interfaces: "
+            + ", ".join(f"`{code}`" for code in tokens["cascade"]["naskh-first"]) + "; plex in the others.", ""]
     out += table(["Latin", "Arabic", "Interface", "Chain"],
                  [("plex", choice, order, ", ".join(f"`{face}`" for face in chain))
                   for choice, orders in tokens["cascade"]["chains"].items() for order, chain in orders.items()]

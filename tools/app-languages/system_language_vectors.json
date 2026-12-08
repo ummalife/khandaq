@@ -1,0 +1,263 @@
+{
+ "about": "The language an app shows when it follows the phone's or the computer's (docs/APP-LANGUAGES.md, 2.1): the first of the system's tags, in their order, that names an offered language, else English. A tag names a language of the set when it is the language's code or one of its tags (tools/site-i18n/languages.json \"tags\"), whole or followed by more subtags, and none of its \"not_tags\"; case and \"_\" or \"-\" do not matter. offered: the codes offered, every language of the set when absent. expect: the code in the set; codes: what each client calls a language whose name there differs (check_app_languages.py ios_code, android_qualifier, desktop_code). The reference is tools/app-languages/gen_language_lists.py (system_language); every client's test and the site's (scripts/check-link-page.py) read these cases. site false: a case the site answers otherwise, as it keeps Traditional Chinese out of its Simplified pages (web/assets/link.js pickLanguage).",
+ "codes": {
+  "ios": {
+   "pnb": "pa-Arab"
+  },
+  "android": {
+   "id": "in",
+   "zh": "zh-rCN",
+   "pnb": "pa-rPK"
+  },
+  "desktop": {
+   "zh": "zh_CN",
+   "pnb": "pa_PK"
+  }
+ },
+ "cases": [
+  {
+   "why": "Punjabi in Gurmukhi is not the Shahmukhi of the set",
+   "tags": [
+    "pa-IN"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "pa alone is Gurmukhi",
+   "tags": [
+    "pa"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "past a Gurmukhi tag to the next",
+   "tags": [
+    "pa-Guru-IN",
+    "ur-PK"
+   ],
+   "expect": "ur"
+  },
+  {
+   "why": "Punjabi in Arabic script",
+   "tags": [
+    "pa-Arab-PK"
+   ],
+   "expect": "pnb"
+  },
+  {
+   "why": "Punjabi of Pakistan",
+   "tags": [
+    "pa-PK"
+   ],
+   "expect": "pnb"
+  },
+  {
+   "why": "as Qt and ICU write it",
+   "tags": [
+    "pa_PK"
+   ],
+   "expect": "pnb"
+  },
+  {
+   "why": "the Nastaliq script code of Apple",
+   "tags": [
+    "pa-Aran-PK"
+   ],
+   "expect": "pnb"
+  },
+  {
+   "why": "its own code",
+   "tags": [
+    "pnb"
+   ],
+   "expect": "pnb"
+  },
+  {
+   "why": "its own code and a region",
+   "tags": [
+    "pnb-PK"
+   ],
+   "expect": "pnb"
+  },
+  {
+   "why": "Central Kurdish as Windows names it is not Kurmanji",
+   "tags": [
+    "ku-Arab-IQ",
+    "ar-IQ"
+   ],
+   "expect": "ar"
+  },
+  {
+   "why": "the same with underscores",
+   "tags": [
+    "ku_Arab_IQ"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "Kurmanji of Turkey",
+   "tags": [
+    "ku-TR"
+   ],
+   "expect": "ku"
+  },
+  {
+   "why": "Kurmanji with its script",
+   "tags": [
+    "ku-Latn-TR"
+   ],
+   "expect": "ku"
+  },
+  {
+   "why": "case does not matter",
+   "tags": [
+    "KU"
+   ],
+   "expect": "ku"
+  },
+  {
+   "why": "Central Kurdish by its own code",
+   "tags": [
+    "ckb-IQ"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "a three-letter code is not a two-letter one",
+   "tags": [
+    "kur"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "Sindhi in Devanagari is not the Sindhi of the set",
+   "tags": [
+    "sd-Deva-IN"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "Sindhi in Arabic script",
+   "tags": [
+    "sd-Arab-PK"
+   ],
+   "expect": "sd"
+  },
+  {
+   "why": "Sindhi of Pakistan",
+   "tags": [
+    "sd-PK"
+   ],
+   "expect": "sd"
+  },
+  {
+   "why": "Uyghur",
+   "tags": [
+    "ug-CN"
+   ],
+   "expect": "ug"
+  },
+  {
+   "why": "Uyghur with its script",
+   "tags": [
+    "ug-Arab-CN"
+   ],
+   "expect": "ug"
+  },
+  {
+   "why": "Yoruba of Nigeria",
+   "tags": [
+    "yo-NG"
+   ],
+   "expect": "yo"
+  },
+  {
+   "why": "Yoruba of Benin",
+   "tags": [
+    "yo-BJ"
+   ],
+   "expect": "yo"
+  },
+  {
+   "why": "a three-letter code of Yoruba is not yo",
+   "tags": [
+    "yor"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "the 32: any Chinese is the set's",
+   "tags": [
+    "zh-Hant-TW"
+   ],
+   "expect": "zh",
+   "site": false
+  },
+  {
+   "why": "the 32: Portuguese of Portugal",
+   "tags": [
+    "pt-PT"
+   ],
+   "expect": "pt"
+  },
+  {
+   "why": "the 32: Uzbek in Cyrillic",
+   "tags": [
+    "uz-Cyrl-UZ"
+   ],
+   "expect": "uz"
+  },
+  {
+   "why": "the 32: the first tag that names one",
+   "tags": [
+    "de-DE",
+    "ru-RU"
+   ],
+   "expect": "de"
+  },
+  {
+   "why": "the 32: past a tag that names none",
+   "tags": [
+    "xx-YY",
+    "ru"
+   ],
+   "expect": "ru"
+  },
+  {
+   "why": "the 32: English",
+   "tags": [
+    "en-US"
+   ],
+   "expect": "en"
+  },
+  {
+   "why": "no tag",
+   "tags": [],
+   "expect": "en"
+  },
+  {
+   "why": "only offered languages",
+   "tags": [
+    "pa-PK",
+    "ur-PK"
+   ],
+   "offered": [
+    "en",
+    "ur"
+   ],
+   "expect": "ur"
+  },
+  {
+   "why": "Kurmanji not offered",
+   "tags": [
+    "ku-TR",
+    "tr-TR"
+   ],
+   "offered": [
+    "en",
+    "ru"
+   ],
+   "expect": "en"
+  }
+ ]
+}

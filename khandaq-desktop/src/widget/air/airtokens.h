@@ -2339,6 +2339,8 @@ constexpr UseStyle typeUses[] = {
 constexpr const char textFamily[] = "IBM Plex Sans";
 constexpr const char arabicFamily[] = "IBM Plex Sans Arabic";
 constexpr const char monoFamily[] = "IBM Plex Mono";
+constexpr int naskhFirstLanguageCount = 1;
+constexpr const char* naskhFirstLanguages[naskhFirstLanguageCount] = {"sd"};
 constexpr const char naskhFamily[] = "Noto Naskh Arabic"; // offered by choice
 
 // The bundled faces, as resource paths for QFontDatabase::addApplicationFont().

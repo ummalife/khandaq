@@ -16,7 +16,11 @@ final class AppearanceCascadeTests: XCTestCase {
 
     func testTheChainsAreThoseOfTheTokensAndTheVectors() throws {
         let cascade = try XCTUnwrap(try AppearanceCascadeTests.json("design/system/tokens.json")["cascade"] as? [String: Any])
-        XCTAssertEqual(Set(try XCTUnwrap(cascade["arabic-first"] as? [String])), KQFont.arabicFirst)
+        // The set's codes as iOS names the languages (tools/app-languages/system_language_vectors.json "codes"):
+        // Punjabi in Shahmukhi, pnb, is pa-Arab.
+        let names = try XCTUnwrap((try AppearanceCascadeTests.json("tools/app-languages/system_language_vectors.json")["codes"]
+            as? [String: [String: String]])?["ios"])
+        XCTAssertEqual(Set(try XCTUnwrap(cascade["arabic-first"] as? [String]).map { names[$0] ?? $0 }), KQFont.arabicFirst)
         let chains = try XCTUnwrap(cascade["chains"] as? [String: [String: [String]]])
         for (arabic, orders) in chains {
             XCTAssertEqual(KQFont.chain(arabic: arabic, language: "en"), orders["default"], arabic)

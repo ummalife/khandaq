@@ -39,8 +39,13 @@
   <link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/changelog.html">
   <link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/changelog.html">
   <link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/changelog.html">
+  <link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/changelog.html">
+  <link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/changelog.html">
+  <link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/changelog.html">
+  <link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/changelog.html">
+  <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/changelog.html">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/changelog">
-  <script>(function(){try{var c=['ru','ar','tr','id','ms','ur','fa','hi','bn','uz','kk','ky','tg','az','tk','uk','bs','sq','fr','de','es','pt','it','nl','sw','am','so','ha','ps','zh','ja'],p={'/':'','/index.html':'','/changelog':'changelog.html','/changelog.html':'changelog.html','/privacy.html':'privacy.html'},l=location,k=l.pathname,n=navigator;if(!Object.prototype.hasOwnProperty.call(p,k)||/bot|crawl|spider|slurp|lighthouse|inspectiontool/i.test(n.userAgent))return;var w=localStorage.getItem('kq-lang');if(!w){var a=n.languages&&n.languages.length?n.languages:[n.language||''];for(var i=0;i<a.length;i++){var t=String(a[i]).toLowerCase(),b=t.split('-')[0];if(b==='zh'&&/-(tw|hk|mo|hant)\b/.test(t))continue;if(b==='en'||c.indexOf(b)>=0){w=b;break;}}}if(w&&w!=='en'&&c.indexOf(w)>=0)l.replace('/'+w+'/'+p[k]+l.hash);}catch(e){}})();</script>
+  <script>(function(){try{var c=['ru','ar','tr','id','ms','ur','fa','hi','bn','uz','kk','ky','tg','az','tk','uk','bs','sq','fr','de','es','pt','it','nl','sw','am','so','ha','ps','zh','ja','ku','pnb','sd','ug','yo'],x={'pnb':['pa-arab','pa-aran','pa-pk']},y={'ku':['ku-arab'],'sd':['sd-deva']},p={'/':'','/index.html':'','/changelog':'changelog.html','/changelog.html':'changelog.html','/privacy.html':'privacy.html'},l=location,k=l.pathname,n=navigator,g=function(t,q){return t===q||t.indexOf(q+'-')===0},f=function(t,o){var z=y[o]||[],m=[o].concat(x[o]||[]),u;for(u=0;u<z.length;u++)if(g(t,z[u]))return false;for(u=0;u<m.length;u++)if(g(t,m[u]))return true;return false};if(!Object.prototype.hasOwnProperty.call(p,k)||/bot|crawl|spider|slurp|lighthouse|inspectiontool/i.test(n.userAgent))return;var w=localStorage.getItem('kq-lang');if(!w){var a=n.languages&&n.languages.length?n.languages:[n.language||''];for(var i=0;i<a.length&&!w;i++){var t=String(a[i]).toLowerCase().replace(/_/g,'-');if(g(t,'zh')&&/-(tw|hk|mo|hant)\b/.test(t))continue;if(g(t,'en')){w='en';break;}for(var j=0;j<c.length;j++)if(f(t,c[j])){w=c[j];break;}}}if(w&&w!=='en'&&c.indexOf(w)>=0)l.replace('/'+w+'/'+p[k]+l.hash);}catch(e){}})();</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -68,7 +73,7 @@
   <link rel="preload" href="/changelog.json" as="fetch" type="application/json" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=fa779c3418">
+  <link rel="stylesheet" href="/style.css?v=91c7173521">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -124,6 +129,11 @@
               <li><a href="/ps/changelog.html" hreflang="ps" data-lang="ps" data-names="pashto ps پښتو"><img class="lang-flag" src="/assets/flags/af.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Pashto</span> <span class="lang-native">(<bdi lang="ps">پښتو</bdi>)</span></span></a></li>
               <li><a href="/zh/changelog.html" hreflang="zh-Hans" data-lang="zh" data-names="chinese zh 简体中文"><img class="lang-flag" src="/assets/flags/cn.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Chinese</span> <span class="lang-native">(<bdi lang="zh-Hans">简体中文</bdi>)</span></span></a></li>
               <li><a href="/ja/changelog.html" hreflang="ja" data-lang="ja" data-names="ja japanese 日本語"><img class="lang-flag" src="/assets/flags/jp.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Japanese</span> <span class="lang-native">(<bdi lang="ja">日本語</bdi>)</span></span></a></li>
+              <li><a href="/ku/changelog.html" hreflang="ku" data-lang="ku" data-names="ku kurmancî kurmanji kurdish"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Kurmanji Kurdish</span> <span class="lang-native">(<bdi lang="ku">Kurmancî</bdi>)</span></span></a></li>
+              <li><a href="/pnb/changelog.html" hreflang="pa-Arab" data-lang="pnb" data-names="pnb shahmukhi punjabi پنجابی"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Shahmukhi Punjabi</span> <span class="lang-native">(<bdi lang="pa-Arab">پنجابی</bdi>)</span></span></a></li>
+              <li><a href="/sd/changelog.html" hreflang="sd" data-lang="sd" data-names="sd sindhi سنڌي"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Sindhi</span> <span class="lang-native">(<bdi lang="sd">سنڌي</bdi>)</span></span></a></li>
+              <li><a href="/ug/changelog.html" hreflang="ug" data-lang="ug" data-names="ug uyghur ئۇيغۇرچە"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Uyghur</span> <span class="lang-native">(<bdi lang="ug">ئۇيغۇرچە</bdi>)</span></span></a></li>
+              <li><a href="/yo/changelog.html" hreflang="yo" data-lang="yo" data-names="yo yoruba yorùbá"><img class="lang-flag" src="/assets/flags/ng.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Yoruba</span> <span class="lang-native">(<bdi lang="yo">Yorùbá</bdi>)</span></span></a></li>
             </ul>
             <p class="lang-none small" data-lang-none hidden>No language by that name.</p>
           </div>

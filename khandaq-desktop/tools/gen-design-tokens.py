@@ -425,6 +425,14 @@ def token_names():
     return [code for code in languages if code == apps.SOURCE or all(texts.get(code) for texts in names.values())], names
 
 
+def locale_language(code):
+    """A language of the set as the language of the desktop's locale for it: zh_CN is zh, pa_PK (pnb) is pa."""
+    if str(APP_LANGUAGES) not in sys.path:
+        sys.path.insert(0, str(APP_LANGUAGES))
+    import check_app_languages as apps
+    return apps.desktop_code(code).split("_")[0]
+
+
 def backgrounds_lines(tokens, languages, all_names):
     """The chat wallpapers (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): the constants of tokens.json
     "backgrounds" (the tile unit and stroke, the pattern ink, the defaults, ranges and fit steps), the names of the
@@ -624,10 +632,12 @@ def header_text(tokens, icons, faces, optional):
     lines += ["};", ""]
     # The names of the themes in the languages of the app (task 16, stage 2b, part 2), as Settings > Appearance
     # shows them under the cards; UTF-8.
+    # Each language as the desktop's locale names its language (QLocale::name() before the "_"): Punjabi in
+    # Shahmukhi, pnb in the set, is pa_PK, so pa (tools/app-languages/check_app_languages.py desktop_code).
     languages, all_names = token_names()
     lines += [f"constexpr int themeNameLanguageCount = {len(languages)};",
               "constexpr const char* themeNameLanguages[themeNameLanguageCount] = {"]
-    lines += [f'    "{language}",' for language in languages]
+    lines += [f'    "{locale_language(language)}",' for language in languages]
     lines += ["};", "", "constexpr const char* themeNames[themeCount][themeNameLanguageCount] = {"]
     for theme, _ in palettes:
         names_of = all_names.get("themes." + theme, {})
@@ -799,6 +809,13 @@ def header_text(tokens, icons, faces, optional):
         f'constexpr const char arabicFamily[] = "{family_name(tokens, "arabic")}";',
         f'constexpr const char monoFamily[] = "{family_name(tokens, "mono")}";',
     ]
+    # tokens.json cascade.naskh-first: an interface in one of these languages draws our own words with the choice
+    # naskh, as IBM Plex Sans Arabic does not join every letter of its script (Sindhi); by the language of its
+    # locale, as themeNameLanguages.
+    naskh_first = [locale_language(code) for code in tokens["cascade"]["naskh-first"]]
+    lines += [f"constexpr int naskhFirstLanguageCount = {len(naskh_first)};",
+              "constexpr const char* naskhFirstLanguages[naskhFirstLanguageCount] = {"
+              + ", ".join(f'"{code}"' for code in naskh_first) + "};"]
     lines += [f'constexpr const char {family}Family[] = "{name}"; // offered by choice' for family, name, _, _ in optional]
     lines += [
         "",

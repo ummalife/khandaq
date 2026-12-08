@@ -6,10 +6,12 @@
 
 namespace AirLanguageList {
 
-// A language of the set: its code as the desktop names it (zh as zh_CN: the name of its .ts file and of the
-// setting), its name in itself (languages.json "native"), whether it is written right to left
-// (languages.json "dir"), the CLDR numbering system of its digits and their zero (digits.json; the other
-// nine follow it).
+// A language of the set: its code as the desktop names it (zh as zh_CN, pnb, Punjabi in Shahmukhi, as pa_PK:
+// the name of its .ts file and of the setting), its name in itself (languages.json "native"), whether it is
+// written right to left (languages.json "dir"), the CLDR numbering system of its digits and their zero
+// (digits.json; the other nine follow it), and the tags of the system's languages that name it, lowercase with
+// "-" and separated by a space: a tag names it when it is one of systemTags or begins with one and a "-" (its
+// code in the set, then languages.json "tags"), and none of notSystemTags ("not_tags").
 struct Language
 {
     const char* code;
@@ -17,42 +19,49 @@ struct Language
     bool rightToLeft;
     const char* numberingSystem;
     char16_t zero;
+    const char* systemTags;
+    const char* notSystemTags;
 };
 
 // Every language of the set, in the owner's order (languages.json).
 constexpr Language LANGUAGES[] = {
-    {"ru", u"Русский", false, "latn", u'0'},
-    {"en", u"English", false, "latn", u'0'},
-    {"ar", u"العربية", true, "arab", u'\u0660'},
-    {"tr", u"Türkçe", false, "latn", u'0'},
-    {"id", u"Bahasa Indonesia", false, "latn", u'0'},
-    {"ms", u"Bahasa Melayu", false, "latn", u'0'},
-    {"ur", u"اردو", true, "latn", u'0'},
-    {"fa", u"فارسی", true, "arabext", u'\u06F0'},
-    {"hi", u"हिन्दी", false, "latn", u'0'},
-    {"bn", u"বাংলা", false, "latn", u'0'},
-    {"uz", u"Oʻzbekcha", false, "latn", u'0'},
-    {"kk", u"Қазақша", false, "latn", u'0'},
-    {"ky", u"Кыргызча", false, "latn", u'0'},
-    {"tg", u"Тоҷикӣ", false, "latn", u'0'},
-    {"az", u"Azərbaycanca", false, "latn", u'0'},
-    {"tk", u"Türkmençe", false, "latn", u'0'},
-    {"uk", u"Українська", false, "latn", u'0'},
-    {"bs", u"Bosanski", false, "latn", u'0'},
-    {"sq", u"Shqip", false, "latn", u'0'},
-    {"fr", u"Français", false, "latn", u'0'},
-    {"de", u"Deutsch", false, "latn", u'0'},
-    {"es", u"Español", false, "latn", u'0'},
-    {"pt", u"Português", false, "latn", u'0'},
-    {"it", u"Italiano", false, "latn", u'0'},
-    {"nl", u"Nederlands", false, "latn", u'0'},
-    {"sw", u"Kiswahili", false, "latn", u'0'},
-    {"am", u"አማርኛ", false, "latn", u'0'},
-    {"so", u"Soomaali", false, "latn", u'0'},
-    {"ha", u"Hausa", false, "latn", u'0'},
-    {"ps", u"پښتو", true, "arabext", u'\u06F0'},
-    {"zh_CN", u"简体中文", false, "latn", u'0'},
-    {"ja", u"日本語", false, "latn", u'0'},
+    {"ru", u"Русский", false, "latn", u'0', "ru", ""},
+    {"en", u"English", false, "latn", u'0', "en", ""},
+    {"ar", u"العربية", true, "arab", u'\u0660', "ar", ""},
+    {"tr", u"Türkçe", false, "latn", u'0', "tr", ""},
+    {"id", u"Bahasa Indonesia", false, "latn", u'0', "id", ""},
+    {"ms", u"Bahasa Melayu", false, "latn", u'0', "ms", ""},
+    {"ur", u"اردو", true, "latn", u'0', "ur", ""},
+    {"fa", u"فارسی", true, "arabext", u'\u06F0', "fa", ""},
+    {"hi", u"हिन्दी", false, "latn", u'0', "hi", ""},
+    {"bn", u"বাংলা", false, "latn", u'0', "bn", ""},
+    {"uz", u"Oʻzbekcha", false, "latn", u'0', "uz", ""},
+    {"kk", u"Қазақша", false, "latn", u'0', "kk", ""},
+    {"ky", u"Кыргызча", false, "latn", u'0', "ky", ""},
+    {"tg", u"Тоҷикӣ", false, "latn", u'0', "tg", ""},
+    {"az", u"Azərbaycanca", false, "latn", u'0', "az", ""},
+    {"tk", u"Türkmençe", false, "latn", u'0', "tk", ""},
+    {"uk", u"Українська", false, "latn", u'0', "uk", ""},
+    {"bs", u"Bosanski", false, "latn", u'0', "bs", ""},
+    {"sq", u"Shqip", false, "latn", u'0', "sq", ""},
+    {"fr", u"Français", false, "latn", u'0', "fr", ""},
+    {"de", u"Deutsch", false, "latn", u'0', "de", ""},
+    {"es", u"Español", false, "latn", u'0', "es", ""},
+    {"pt", u"Português", false, "latn", u'0', "pt", ""},
+    {"it", u"Italiano", false, "latn", u'0', "it", ""},
+    {"nl", u"Nederlands", false, "latn", u'0', "nl", ""},
+    {"sw", u"Kiswahili", false, "latn", u'0', "sw", ""},
+    {"am", u"አማርኛ", false, "latn", u'0', "am", ""},
+    {"so", u"Soomaali", false, "latn", u'0', "so", ""},
+    {"ha", u"Hausa", false, "latn", u'0', "ha", ""},
+    {"ps", u"پښتو", true, "arabext", u'\u06F0', "ps", ""},
+    {"zh_CN", u"简体中文", false, "latn", u'0', "zh", ""},
+    {"ja", u"日本語", false, "latn", u'0', "ja", ""},
+    {"ku", u"Kurmancî", false, "latn", u'0', "ku", "ku-arab"},
+    {"pa_PK", u"پنجابی", true, "arabext", u'\u06F0', "pnb pa-arab pa-aran pa-pk", ""},
+    {"sd", u"سنڌي", true, "arab", u'\u0660', "sd", "sd-deva"},
+    {"ug", u"ئۇيغۇرچە", true, "latn", u'0', "ug", ""},
+    {"yo", u"Yorùbá", false, "latn", u'0', "yo", ""},
 };
 
 // The languages the desktop offers, in the order of the picker (offered.json "desktop").

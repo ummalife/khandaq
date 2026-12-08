@@ -1,5 +1,5 @@
 {
- "about": "Font cascade vectors (task 16, design/DESIGN.md Appearance). Each case: the interface language, the person's choice for Arabic (plex, naskh, system), a text, and pieces of it with the face that must draw every character of the piece (spaces, ZWNJ, ZWJ and variation selectors excepted). Faces are the families of design/system/tokens.json (text, arabic) and cascade.optional (naskh); system is the operating system's fallback. Checked by script_runs_check.py against the cmaps of design/system/fonts. chains and cases are those of the Plex face for Latin and Cyrillic (type.families.latin \"plex\"); latin-system holds those of the system's face (\"system\"), whose chains start with ui, the system's interface face, in every interface language (04.12.2026). The reference gives ui Latin, Greek and Cyrillic and no Arabic (script_runs_check.UI_BLOCKS): what SF Pro, Roboto and the desktops' interface faces all draw.",
+ "about": "Font cascade vectors (task 16, design/DESIGN.md Appearance). Each case: the interface language, the person's choice for Arabic (plex, naskh, system), a text, and pieces of it with the face that must draw every character of the piece (spaces, ZWNJ, ZWJ and variation selectors excepted). Faces are the families of design/system/tokens.json (text, arabic) and cascade.optional (naskh); system is the operating system's fallback. Checked by script_runs_check.py against the cmaps of design/system/fonts. chains and cases are those of the Plex face for Latin and Cyrillic (type.families.latin \"plex\"); latin-system holds those of the system's face (\"system\"), whose chains start with ui, the system's interface face, in every interface language (04.12.2026). The reference gives ui Latin, Greek and Cyrillic and no Arabic (script_runs_check.UI_BLOCKS): what SF Pro, Roboto and the desktops' interface faces all draw. own: the choice our own words take in each interface language (cascade.naskh-first), and cases of our own words.",
  "faces": {
   "text": "IBM Plex Sans",
   "arabic": "IBM Plex Sans Arabic",
@@ -55,6 +55,22 @@
    "system"
   ],
   "ar/system": [
+   "text",
+   "system"
+  ],
+  "sd/plex": [
+   "arabic",
+   "text",
+   "system"
+  ],
+  "ug/plex": [
+   "arabic",
+   "text",
+   "system"
+  ],
+  "sd/naskh": [
+   "naskh",
+   "arabic",
    "text",
    "system"
   ]
@@ -461,6 +477,38 @@
     [
      "👨‍👩‍👧",
      "system"
+    ]
+   ]
+  },
+  {
+   "name": "sindhi-ui-people-plex",
+   "ui": "sd",
+   "arabic": "plex",
+   "text": "ڪجھ به نه ٿيو، Khandaq",
+   "expect": [
+    [
+     "ڪجھ به نه ٿيو",
+     "arabic"
+    ],
+    [
+     "Khandaq",
+     "arabic"
+    ]
+   ]
+  },
+  {
+   "name": "uyghur-ui",
+   "ui": "ug",
+   "arabic": "plex",
+   "text": "ئۇچۇر يوللاندى: Khandaq",
+   "expect": [
+    [
+     "ئۇچۇر يوللاندى",
+     "arabic"
+    ],
+    [
+     "Khandaq",
+     "arabic"
     ]
    ]
   }
@@ -906,6 +954,63 @@
      [
       "👨‍👩‍👧",
       "system"
+     ]
+    ]
+   }
+  ]
+ },
+ "own": {
+  "about": "Our own words (labels, buttons, the app's sentences) take the choice for Arabic of their interface language: naskh in one of tokens.json cascade.naskh-first, plex in the others, whatever the person chose for people's words (09.12.2026: IBM Plex Sans Arabic has the Sindhi kaf U+06AA without its joined forms and the Sindhi noon U+06BB without its initial and medial ones). choices: the choice per interface language; cases: as above, with that choice.",
+  "choices": {
+   "en": "plex",
+   "ar": "plex",
+   "ur": "plex",
+   "ug": "plex",
+   "sd": "naskh"
+  },
+  "cases": [
+   {
+    "name": "sindhi-own-words",
+    "ui": "sd",
+    "text": "پيغام ڪريو ۽ ڳالهايو: Khandaq",
+    "expect": [
+     [
+      "پيغام ڪريو ۽ ڳالهايو",
+      "naskh"
+     ],
+     [
+      "Khandaq",
+      "arabic"
+     ]
+    ]
+   },
+   {
+    "name": "urdu-own-words",
+    "ui": "ur",
+    "text": "پیغام بھیجیں: Khandaq",
+    "expect": [
+     [
+      "پیغام بھیجیں",
+      "arabic"
+     ],
+     [
+      "Khandaq",
+      "arabic"
+     ]
+    ]
+   },
+   {
+    "name": "english-own-words",
+    "ui": "en",
+    "text": "Message سلام",
+    "expect": [
+     [
+      "Message",
+      "text"
+     ],
+     [
+      "سلام",
+      "arabic"
      ]
     ]
    }

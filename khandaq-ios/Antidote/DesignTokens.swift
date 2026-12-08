@@ -2093,7 +2093,17 @@ enum KQFont {
     }
 
     /// tokens.json cascade.arabic-first: an interface in one of these languages puts the Arabic face first.
-    static let arabicFirst: Set<String> = ["ar", "fa", "ur", "ps"]
+    static let arabicFirst: Set<String> = ["ar", "fa", "ur", "ps", "pa-Arab", "sd", "ug"]
+
+    /// tokens.json cascade.naskh-first: an interface in one of these languages draws our own words with the
+    /// choice naskh, as IBM Plex Sans Arabic does not join every letter of its script (Sindhi).
+    static let naskhFirst: Set<String> = ["sd"]
+
+    /// The choice for Arabic our own words take in an interface language: naskh in one of naskhFirst, else plex;
+    /// people's words take the person's choice.
+    static func ownArabic(language: String) -> String {
+        return naskhFirst.contains(language) ? "naskh" : "plex"
+    }
 
     /// The faces of people's words in order, the system's last (tokens.json cascade): the person's choice for
     /// Arabic (plex, naskh, system), ordered by the interface language (chains); with the system's face for

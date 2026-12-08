@@ -293,8 +293,11 @@ void AirCircleRecorder::cameraFailed()
         return;
     }
     qWarning() << "A video message could not be recorded: the camera gave no picture";
+    // cancel() forgets whose recording it was and says ended, on which its form closes the live
+    // circle: the owner goes with failed, or no form would know the words are its own.
+    QObject* const owner = recordingFor.data();
     cancel();
-    emit failed();
+    emit failed(owner);
 }
 
 bool AirCircleRecorder::finish(std::function<void(Recorded)> done)

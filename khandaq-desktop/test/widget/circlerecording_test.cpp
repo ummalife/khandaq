@@ -377,6 +377,7 @@ private slots:
     void aLockedCircleIsStoppedShownAndSent();
     void deleteAndSlideToCancelSendNothing();
     void aKeyRecordsHandsFree();
+    void aCameraThatGivesNoPictureSaysSoAndSendsNothing();
     void accessIsAskedAndTheNextHoldRecords();
     void aHeldVoiceNoteToo();
     void theGroupTakesTheCircleUnderItsTag();
@@ -1005,6 +1006,62 @@ void TestCircleRecording::aKeyRecordsHandsFree()
     const QString path = overlay()->previewPath();
     QTest::keyClick(composer(), Qt::Key_Escape);
     QVERIFY(!QFile::exists(path));
+    QVERIFY(form->sent.isEmpty());
+}
+
+/**
+ * KHANDAQ (task 26, the Windows and Linux pass of 08.12.2026): a camera that gives no picture, as on
+ * a computer without one (its open fails at once) or one another app holds (no picture in time),
+ * says "The video message could not be recorded." (section 1). The recording's end closed the live
+ * circle before the failure was told, and the words were never said: holding the button did nothing
+ * visible.
+ */
+void TestCircleRecording::aCameraThatGivesNoPictureSaysSoAndSendsNothing()
+{
+    AirCircleRecorder& recorder = AirCircleRecorder::instance();
+    const QString words = AirStrings::text(Words::CircleFailed);
+    // Another conversation's form, which recorded nothing, says nothing.
+    CircleForm other(*core, group.get(), *log, *dispatcher, *settings, *documents, *smileys, style,
+                     messages, friendList, groupList);
+    other.resize(720, 640);
+    other.setVisible(true);
+    QVERIFY(QTest::qWaitForWindowExposed(&other));
+
+    // Held, and the camera does not open (CameraSource::openFailed comes queued).
+    QAbstractButton* const voice = button();
+    holdDown(voice);
+    // The hold starts once its timer runs, which a loaded machine may run late.
+    QTRY_VERIFY(recorder.isRecordingFor(form.get()));
+    QVERIFY(overlay() && overlay()->isVisible());
+    QTimer::singleShot(0, &recorder, [&recorder] { recorder.cameraFailed(); });
+    QTRY_COMPARE(toastOver(form.get()), words);
+    QVERIFY(!recorder.isRecording());
+    QCOMPARE(camera.subscribers, 0);
+    QTRY_VERIFY(!overlay() || !overlay()->isVisible());
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
+    QVERIFY(toastOver(&other).isEmpty());
+    letGo(voice);
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
+    QTest::qWait(300);
+    QVERIFY(form->sent.isEmpty());
+    AirToast::dismiss(form.get());
+    QTRY_VERIFY(toastOver(form.get()).isEmpty());
+
+    // Hands-free, and no picture comes in time: the wait for the first picture runs out.
+    voice->setFocus();
+    QTest::keyClick(voice, Qt::Key_Space);
+    QVERIFY(recorder.isRecordingFor(form.get()));
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::Locked);
+    say(600);
+    recorder.cameraFailed();
+    QTRY_COMPARE(toastOver(form.get()), words);
+    QVERIFY(!recorder.isRecording());
+    QCOMPARE(camera.subscribers, 0);
+    QTRY_VERIFY(!overlay() || !overlay()->isVisible());
+    // The row of a locked recording does not stay for one that is not there.
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
+    QVERIFY(toastOver(&other).isEmpty());
+    QTest::qWait(300);
     QVERIFY(form->sent.isEmpty());
 }
 

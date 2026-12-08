@@ -132,8 +132,11 @@ void GenericChatForm::setUpRecording()
     };
     connect(recorder, &AirCircleRecorder::limitReached, this, ended);
     connect(recorder, &AirCircleRecorder::lost, this, ended);
-    connect(recorder, &AirCircleRecorder::failed, this, [this] {
-        if (circleRecording && !circleInPreview) {
+    // The camera gave no picture (none there, held by another app, or failing): the live circle
+    // closed with the recording's end before this comes, so whose it was is the recorder's word,
+    // and the form whose recording it was says why (section 1).
+    connect(recorder, &AirCircleRecorder::failed, this, [this](QObject* owner) {
+        if (owner == this && !circleInPreview) {
             closeCircleRecording();
             AirToast::post(this, AirStrings::text(Words::CircleFailed));
         }

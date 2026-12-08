@@ -271,8 +271,7 @@ Core::~Core()
      * First stop the thread to stop the timer and avoid Core emitting callbacks
      * into an already destructed CoreAV.
      */
-    coreThread->exit(0);
-    coreThread->wait();
+    stop();
 
     // KHANDAQ (task 14, desktop part 2): the reads of our v2 files for their hash stop, and are
     // waited for: one that ends reads the core under its lock.
@@ -521,6 +520,12 @@ void Core::onStarted()
 void Core::start()
 {
     coreThread->start();
+}
+
+void Core::stop()
+{
+    coreThread->exit(0);
+    coreThread->wait();
 }
 
 void Core::setRoutes(NetworkLook::SourceToward sourceToward)

@@ -139,6 +139,8 @@ target_compile_definitions(test_wallpaperphotos PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 # KHANDAQ (task 18, X3): a profile's password removed or changed while it is open keeps its settings and avatars.
 auto_test(persistence profilepassword "" "")
+# KHANDAQ (task 18 S2): a profile closes with its core's loop ended before what the loop reads and calls goes.
+auto_test(persistence profileteardown "" "")
 # KHANDAQ (task 18, D1): the lock vault against the cases every client reads (docs/DESIGN-spaces.md
 # section 15).
 set(KHANDAQ_SPACES_VECTORS "${CMAKE_SOURCE_DIR}/../tools/spaces/spaces_vectors.json")

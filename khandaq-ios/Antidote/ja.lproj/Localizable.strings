@@ -1394,7 +1394,7 @@
 
 "air_compose_voice_hint" = "長押しで録音、タップで手を離したまま録音";
 
-"voice_recording_too_short" = "短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音してください。";
+"voice_recording_too_short" = "短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音・録画してください。";
 
 "air_delivery_failed" = "未送信";
 

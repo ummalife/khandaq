@@ -671,6 +671,18 @@ release. Nothing is listed as tested without a run.
   description read on the emulator, API 33) until the conversation was opened again. It is said anew as its dot
   goes. Robolectric test (CirclePlaybackTest a_circle_heard_to_its_end_is_no_longer_said_not_played_yet): failed
   before the change ("Video message, 0:03, Not played yet"), passes after. Not heard with TalkBack on a phone.
+- MED-19 and every file of ours on iOS, to a friend who takes it at once (task 26, the hand pass of 08.12.2026): the
+  desktop takes a file within a few milliseconds, and its asks for chunks came while objcTox still wrote the row of
+  the offer, found no upload operation and made objcTox cancel the file itself; the id it went with was lost with it,
+  so a circle came back as an ordinary video, "Not sent", and Send again offered it under a new id. Now the asks wait
+  for the operation from the moment of the offer, an operation takes those that come before it starts, and the id is
+  read right after the offer; a friend's Cancel while the asks wait leaves the upload unqueued, and an offer that
+  gets no row lets them go and is called off. Unit tests on the simulator (UploadToQuickReceiverTests, a Tox of the
+  test as strict as toxcore about the order of chunks, whose friend asks for the first ones from another thread at
+  once and for the next as each arrives: a circle and a plain file go whole under their ids, 40 chunks in their
+  order, Send again keeps the circle's tag, a file called off before its upload is never uploaded, an offer without a
+  row is called off; 6 of 6 failed before the change). Not run by hand again yet: a circle and a file from an
+  iPhone to a desktop that takes files by itself.
 - MED-20 on iOS (task 24): unit tests in the simulator (the vectors of a file's kind and of why it stopped; a video
   of a member on its way in its box with its caption, a file as its line; the words of why by the first that
   holds; a file of Khandaq Community that stopped asked for again) with the classes of captions and emoji (146

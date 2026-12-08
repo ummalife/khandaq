@@ -68,6 +68,13 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 @property (strong, nonatomic, readonly) NSMutableDictionary<NSString *, OCTFileReofferBudget *> *reofferBudgets;
 /// KHANDAQ (inbox #106, task 14): the messages of files of theirs whose ask no offer answered in time.
 @property (strong, nonatomic, readonly) NSMutableSet<NSString *> *notSentAgain;
+/// KHANDAQ (task 26, 08.12.2026): the files of ours offered whose upload operation is not in the queue yet, by its
+/// operation id, with the chunks the friend asked for meanwhile, each [position, length]. Under its own lock: the
+/// friend's asks come on the thread of Tox, the offer on the main thread.
+@property (strong, nonatomic, readonly) NSMutableDictionary<NSString *, NSMutableArray<NSArray<NSNumber *> *> *> *uploadsBeingQueued;
+/// KHANDAQ (task 26, 08.12.2026): those of uploadsBeingQueued the friend called off meanwhile: their operation is never
+/// queued. Under the lock of uploadsBeingQueued.
+@property (strong, nonatomic, readonly) NSMutableSet<NSString *> *uploadsCancelledWhileQueued;
 
 @end
 
@@ -95,6 +102,8 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     _reofferAsks = [NSMutableDictionary new];
     _reofferBudgets = [NSMutableDictionary new];
     _notSentAgain = [NSMutableSet new];
+    _uploadsBeingQueued = [NSMutableDictionary new];
+    _uploadsCancelledWhileQueued = [NSMutableSet new];
     _reofferGraceInterval = kReofferGraceInterval;
 
     return self;
@@ -397,6 +406,12 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         return;
     }
 
+    // KHANDAQ (task 26, 08.12.2026): a friend who takes files by themselves (the desktop does within a few ms) asks
+    // for chunks before the operation is in the queue: they wait for it (holdChunkRequests...). The id the file went
+    // with is read now, before a cancel can end the file and take it along: a circle keeps its tag.
+    [self holdChunkRequestsOfFileNumber:fileNumber friendNumber:friend.friendNumber];
+    NSString *sentFileIdHex = [self fileIdHexForFileNumber:fileNumber friendNumber:friend.friendNumber] ?: fileIdHex.uppercaseString;
+
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTMessageAbstract *message = [realmManager addMessageWithFileNumber:fileNumber
                                                                 fileType:OCTMessageFileTypeWaitingConfirmation
@@ -406,7 +421,15 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                                                                  fileUTI:[self fileUTIFromFileName:fileName]
                                                                     chat:chat
                                                                   sender:nil];
-    [self stampFileIdHexOnMessage:message fileNumber:fileNumber friendNumber:friend.friendNumber];
+    if (! message) {
+        OCTLogWarn(@"no row for the file offered %@: it is called off", fileName);
+        [self dropHeldChunksOfFileNumber:fileNumber friendNumber:friend.friendNumber];
+        if (failureBlock) {
+            failureBlock([NSError sendFileErrorInternalError]);
+        }
+        return;
+    }
+    [self stampFileIdHex:sentFileIdHex onMessage:message];
     // KHANDAQ (28.11.2026): the reply it answers, kept on our row and told to the friend right after the offer.
     [self keepReplyHeader:replyHeader onMessage:message];
     [self sendFileReplyOfMessage:message friendNumber:friend.friendNumber];
@@ -426,7 +449,14 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                                                                        failureBlock:[self   fileFailureBlockWithMessage:message
                                                                                                        userFailureBlock:failureBlock]];
 
-    [self.queue addOperation:operation];
+    if (! operation) {
+        [self dropHeldChunksOfFileNumber:fileNumber friendNumber:friend.friendNumber];
+        if (failureBlock) {
+            failureBlock([NSError sendFileErrorInternalError]);
+        }
+        return;
+    }
+    [self queueUploadOperation:operation ofMessage:message];
 }
 
 - (OCTMessageAbstract *)incomingMessageWithFileNumber:(OCTToxFileNumber)fileNumber
@@ -745,6 +775,10 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         return;
     }
 
+    // KHANDAQ (task 26, 08.12.2026): as for a new file (sendFileAtPath).
+    [self holdChunkRequestsOfFileNumber:fileNumber friendNumber:friend.friendNumber];
+    NSString *sentFileIdHex = [self fileIdHexForFileNumber:fileNumber friendNumber:friend.friendNumber];
+
     [self updateMessageFile:message withBlock:^(OCTMessageFile *messageFile) {
         messageFile.internalFileNumber = fileNumber;
         messageFile.fileType = OCTMessageFileTypeWaitingConfirmation;
@@ -759,7 +793,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     // KHANDAQ (0.2.57): the friend knows the file by its id alone: their read receipt, reaction or delete for
     // it, and their side of a transfer that goes on after an interruption. A file queued from 0.2.64 on brought
     // its id from the queue and keeps it; one queued before leaves here without an id until this offer makes one.
-    [self stampFileIdHexOnMessage:message fileNumber:fileNumber friendNumber:friend.friendNumber];
+    [self stampFileIdHex:sentFileIdHex onMessage:message];
     // KHANDAQ (28.11.2026): every offer of a file sent as a reply tells the reply again (packet 191): the friend's
     // device may have the file's row only from now on.
     [self sendFileReplyOfMessage:message friendNumber:friend.friendNumber];
@@ -779,7 +813,14 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                                                                        failureBlock:[self   fileFailureBlockWithMessage:message
                                                                                                        userFailureBlock:failureBlock]];
 
-    [self.queue addOperation:operation];
+    if (! operation) {
+        [self dropHeldChunksOfFileNumber:fileNumber friendNumber:friend.friendNumber];
+        if (failureBlock) {
+            failureBlock([NSError sendFileErrorInternalError]);
+        }
+        return;
+    }
+    [self queueUploadOperation:operation ofMessage:message];
 }
 
 // KHANDAQ (task 14): a file that has ended, cancelled or here whole, neither pauses nor resumes, by the person or by
@@ -943,7 +984,20 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
     friendNumber:(OCTToxFriendNumber)friendNumber
       fileNumber:(OCTToxFileNumber)fileNumber
 {
-    OCTFileBaseOperation *operation = [self operationWithFileNumber:fileNumber friendNumber:friendNumber];
+    OCTFileBaseOperation *operation;
+    @synchronized(self.uploadsBeingQueued) {
+        operation = [self operationWithFileNumber:fileNumber friendNumber:friendNumber];
+        NSString *operationId = [OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber];
+        if (! operation && self.uploadsBeingQueued[operationId]) {
+            // KHANDAQ (task 26, 08.12.2026): an offer of ours whose operation is on its way to the queue: called off,
+            // it is never queued, and its row says so then (queueUploadOperation:ofMessage:); a Resume or a Pause
+            // comes before any chunk, which the operation sends as they are asked.
+            if (control == OCTToxFileControlCancel) {
+                [self.uploadsCancelledWhileQueued addObject:operationId];
+            }
+            return;
+        }
+    }
 
     NSString *identifier = operation.userInfo[kMessageIdentifierKey];
     OCTMessageAbstract *message;
@@ -1007,7 +1061,17 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
         position:(OCTToxFileSize)position
           length:(size_t)length
 {
-    OCTFileBaseOperation *operation = [self operationWithFileNumber:fileNumber friendNumber:friendNumber];
+    OCTFileBaseOperation *operation;
+    @synchronized(self.uploadsBeingQueued) {
+        operation = [self operationWithFileNumber:fileNumber friendNumber:friendNumber];
+        NSMutableArray<NSArray<NSNumber *> *> *held =
+            self.uploadsBeingQueued[[OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber]];
+        if (! operation && held) {
+            // An offer of ours whose operation is on its way to the queue: the ask waits for it.
+            [held addObject:@[@(position), @(length)]];
+            return;
+        }
+    }
 
     if ([operation isKindOfClass:[OCTFileUploadOperation class]]) {
         [(OCTFileUploadOperation *)operation chunkRequestWithPosition:position length:length];
@@ -2403,6 +2467,84 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 // KHANDAQ (#192): capture the symmetric tox file_id (identical for both peers) and stamp it as
 // uppercase hex on the message so reactions can anchor to files/media/voice. Must run while the
 // file_number is still live (right after send/receive), since the id is released with the transfer.
+/// KHANDAQ (task 26, 08.12.2026): the id a file of ours went with, read right after its offer, on its row.
+- (void)stampFileIdHex:(NSString *)hex onMessage:(OCTMessageAbstract *)message
+{
+    if (! message.messageFile || hex.length == 0) {
+        return;
+    }
+    [self updateMessageFile:message withBlock:^(OCTMessageFile *file) {
+        file.fileIdHex = hex;
+    }];
+}
+
+/// KHANDAQ (task 26, 08.12.2026): from now until queueUploadOperation: the friend's asks for chunks of this file of
+/// ours wait (tox:fileChunkRequestForFileNumber:...), instead of finding no operation and cancelling the file.
+- (void)holdChunkRequestsOfFileNumber:(OCTToxFileNumber)fileNumber friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    @synchronized(self.uploadsBeingQueued) {
+        self.uploadsBeingQueued[[OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber]] =
+            [NSMutableArray new];
+    }
+}
+
+/// KHANDAQ (task 26, 08.12.2026): the operation of a file of ours into the queue, the asks that came before it handed
+/// to it in their order: they are first in its list, and an ask that comes after joins the end, so the chunks go in
+/// the order they were asked (the operation sends its list in order under its own lock). They are sent once out of
+/// this lock: Tox is never called under it, as its thread may wait here inside a callback. A file the friend called
+/// off meanwhile is never queued: its row says so, as a Cancel of theirs makes it say.
+- (void)queueUploadOperation:(OCTFileUploadOperation *)operation ofMessage:(OCTMessageAbstract *)message
+{
+    NSMutableArray<NSArray<NSNumber *> *> *ends = [NSMutableArray new];
+    BOOL cancelled;
+    @synchronized(self.uploadsBeingQueued) {
+        NSString *operationId = operation.operationId;
+        NSArray<NSArray<NSNumber *> *> *held = self.uploadsBeingQueued[operationId];
+        [self.uploadsBeingQueued removeObjectForKey:operationId];
+        cancelled = [self.uploadsCancelledWhileQueued containsObject:operationId];
+        [self.uploadsCancelledWhileQueued removeObject:operationId];
+        if (! cancelled) {
+            for (NSArray<NSNumber *> *ask in held) {
+                if (ask[1].unsignedLongValue == 0) {
+                    [ends addObject:ask];
+                }
+                else {
+                    [operation holdChunkRequestWithPosition:ask[0].unsignedLongLongValue length:ask[1].unsignedLongValue];
+                }
+            }
+            [self.queue addOperation:operation];
+        }
+    }
+    if (cancelled) {
+        OCTLogInfo(@"the friend called off a file of ours before its upload began: %@", message);
+        [self updateMessageFile:message withBlock:^(OCTMessageFile *file) {
+            file.fileType = OCTMessageFileTypeCanceled;
+            file.pausedBy = OCTMessageFilePausedByUserCancel;
+            file.transferredBytes = 0;
+        }];
+        return;
+    }
+    [operation sendHeldChunks];
+    for (NSArray<NSNumber *> *ask in ends) {
+        [operation chunkRequestWithPosition:ask[0].unsignedLongLongValue length:0];
+    }
+}
+
+/// KHANDAQ (task 26, 08.12.2026): an offer of ours that ends before its operation is queued (no row for it): the
+/// friend's asks are no longer held, and the file is called off, as an ask that finds no operation does.
+- (void)dropHeldChunksOfFileNumber:(OCTToxFileNumber)fileNumber friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    @synchronized(self.uploadsBeingQueued) {
+        NSString *operationId = [OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber];
+        [self.uploadsBeingQueued removeObjectForKey:operationId];
+        [self.uploadsCancelledWhileQueued removeObject:operationId];
+    }
+    [[self.dataSource managerGetTox] fileSendControlForFileNumber:fileNumber
+                                                     friendNumber:friendNumber
+                                                          control:OCTToxFileControlCancel
+                                                            error:nil];
+}
+
 - (void)stampFileIdHexOnMessage:(OCTMessageAbstract *)message
                      fileNumber:(OCTToxFileNumber)fileNumber
                    friendNumber:(OCTToxFriendNumber)friendNumber

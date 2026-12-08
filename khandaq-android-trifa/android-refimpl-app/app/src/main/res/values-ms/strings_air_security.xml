@@ -112,7 +112,7 @@
     <string name="air_space_create_question">Cipta ruang kedua?</string>
     <string name="air_space_create_warning">Ini memadam mana-mana ruang lain pada peranti ini, bersama sembang, kenalan, fail dan tetapannya. Ruang semasa anda tidak disentuh.</string>
     <string name="air_space_create_verb">Cipta</string>
-    <string name="air_space_pin_note">Apabila ditaip pada skrin kunci, PIN ini membuka ruang kedua, dengan Khandaq ID sendiri.</string>
+    <string name="air_space_pin_note">Apabila ditaip pada skrin kunci, PIN ini membuka ruang kedua, dengan ID Khandaq sendiri.</string>
     <string name="air_space_created">Ruang kedua sudah sedia. Untuk membukanya, kunci Khandaq dan taip PIN-nya.</string>
     <string name="air_space_biometric_row">Buka kunci ruang ini dengan biometrik</string>
     <string name="air_space_biometric_warning">Sesiapa yang boleh membuka kunci telefon ini dengan wajah atau cap jari anda akan membuka ruang ini, dan akan nampak bahawa ia wujud.</string>
@@ -123,7 +123,7 @@
     <string name="air_space_delete_warning">Ini memadam sembang, kenalan, fail dan tetapan ruang ini daripada telefon ini. Kemudian Khandaq dikunci, dan ruang utama anda dibuka dengan PIN-nya.</string>
     <string name="air_space_delete_verb">Padam</string>
     <string name="air_space_switch_question">Panggilan atau pemindahan fail sedang berjalan</string>
-    <string name="air_space_switch_message">Ia akan tamat jika anda teruskan.</string>
+    <string name="air_space_switch_message">Ia akan tamat jika anda meneruskan.</string>
     <string name="air_space_open_verb">Teruskan</string>
     <string name="air_channel_unbadged">Pemberitahuan tanpa lencana</string>
     <string name="air_channel_unbadged_silent">Pemberitahuan senyap tanpa lencana</string>

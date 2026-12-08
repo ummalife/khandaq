@@ -6826,7 +6826,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Uning akkaunti, chatlari, kontaktlari, fayllari va sozlamalari, PIN-kodi va tiklash kaliti shu qurilmadan oʻchiriladi. Buni qaytarib boʻlmaydi.</translation>
+        <translation>Uning akkaunti, chatlari, kontaktlari, fayllari va sozlamalari, PIN-kodi va tiklash kaliti shu qurilmadan oʻchiriladi. Buni ortga qaytarib boʻlmaydi.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

@@ -3073,27 +3073,27 @@
 
 "air_space_create" = "Ikinji giňişlik döret";
 
-"air_space_create_detail" = "Öz söhbetdeşlikleri, kontaktlary we Khandaq ID-si bar, şol bir gulp ekranynda öz PIN-i bilen açylýar.";
+"air_space_create_detail" = "Öz çatlary, kontaktlary we Khandaq ID-si bar, şol bir gulp ekranynda öz PIN kody bilen açylýar.";
 
-"air_space_replace_warning" = "Bu, bu enjamdaky islendik beýleki giňişligi onuň çatlary, kontaktlary, faýllary we sazlamalary bilen bilelikde öçürýär. Häzirki giňişligiňize degilmeýär.";
+"air_space_replace_warning" = "Bu enjamdaky islendik beýleki giňişlik çatlary, kontaktlary, faýllary we sazlamalary bilen bilelikde pozulýar. Häzirki giňişligiňize degilmeýär.";
 
 "air_space_create_verb" = "Dowam et";
 
-"air_space_new_pin" = "Ikinji giňişligiň PIN-i";
+"air_space_new_pin" = "Ikinji giňişligiň PIN kody";
 
-"air_space_new_pin_note" = "Gulp ekranynda ýazylsa, ikinji giňişligi açýar. Ol bu giňişligiň PIN-inden tapawutly bolmaly.";
+"air_space_new_pin_note" = "Gulp ekranynda ýazylsa, ikinji giňişligi açýar. Ol bu giňişligiň PIN kodundan tapawutly bolmaly.";
 
-"air_space_created" = "Ikinji giňişlik taýýar. Khandaq-y gulplaň we açmak üçin onuň PIN-ini giriziň.";
+"air_space_created" = "Ikinji giňişlik taýýar. Khandaq-y gulplaň we açmak üçin onuň PIN kodyny giriziň.";
 
 "air_space_delete" = "Bu giňişligi poz";
 
-"air_space_delete_detail" = "Onuň söhbetdeşlikleri, kontaktlary, faýllary we sazlamalary öçürilýär, Khandaq bolsa gulply ýagdaýda beýleki giňişligiňize gaýdýar.";
+"air_space_delete_detail" = "Onuň çatlary, kontaktlary, faýllary we sazlamalary pozulýar, Khandaq bolsa gulply ýagdaýda beýleki giňişligiňize gaýdýar.";
 
-"air_space_delete_warning" = "Bu, bu giňişligi söhbetdeşlikleri, kontaktlary, faýllary we sazlamalary bilen bilelikde öçürýär. Beýleki giňişligiňize degilmeýär.";
+"air_space_delete_warning" = "Bu giňişlik çatlary, kontaktlary, faýllary we sazlamalary bilen bilelikde pozulýar. Beýleki giňişligiňize degilmeýär.";
 
 "air_space_delete_verb" = "Poz";
 
-"air_space_lock_off_question" = "Gulp öçürilsinmi?";
+"air_space_lock_off_question" = "Gulp aýrylsynmy?";
 
 "air_space_lock_off_verb" = "Aýyr";
 

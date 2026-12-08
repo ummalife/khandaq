@@ -6806,7 +6806,7 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Questo cancella qualsiasi altro spazio su questo dispositivo, con le sue chat, i contatti, i file e le impostazioni. Il tuo spazio attuale non viene toccato.</translation>
+        <translation>Verrà cancellato qualsiasi altro spazio su questo dispositivo, con le sue chat, i contatti, i file e le impostazioni. Il tuo spazio attuale non viene toccato.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
@@ -6826,7 +6826,7 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Il suo account, chat, contatti, file e impostazioni, il suo PIN e la sua chiave di recupero vengono cancellati da questo dispositivo. L’operazione non si può annullare.</translation>
+        <translation>Il suo account, chat, contatti, file e impostazioni, il suo PIN e la sua chiave di recupero vengono cancellati da questo dispositivo. Questa operazione non può essere annullata.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

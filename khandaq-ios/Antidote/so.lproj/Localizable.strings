@@ -3075,7 +3075,7 @@
 
 "air_space_create_detail" = "Wada-sheekaysiyadeeda, xiriirradeeda iyo Khandaq ID-geeda, oo lagu furo PIN-keeda gaarka ah isla shaashadda qufulka.";
 
-"air_space_replace_warning" = "Tani waxay tirtirtaa meel kasta oo kale oo ku jirta qalabkan, iyo wadahadalladeeda, xiriirradeeda, faylasheeda iyo dejimadeeda. Meeshaada hadda lama taabto.";
+"air_space_replace_warning" = "Tani waxay tirtirtaa meel kasta oo kale oo ku jirta qalabkan, iyo wada-sheekaysiyadeeda, xiriirradeeda, faylasheeda iyo dejinteeda. Meeshaada hadda lama taabto.";
 
 "air_space_create_verb" = "Sii wad";
 
@@ -3093,11 +3093,11 @@
 
 "air_space_delete_verb" = "Tirtir";
 
-"air_space_lock_off_question" = "Ma la damiyaa qufulka?";
+"air_space_lock_off_question" = "Ma damisaa qufulka?";
 
 "air_space_lock_off_verb" = "Dami";
 
-"air_space_biometric" = "Ku fur meeshan biometrics";
+"air_space_biometric" = "Ku fur meeshan farta ama wejiga";
 
 "air_space_biometric_warning" = "Qof kasta oo ku furi kara taleefankan wejigaaga ama faraha-raadkaaga wuxuu furi doonaa meeshan, wuxuuna arki doonaa inay jirto.";
 

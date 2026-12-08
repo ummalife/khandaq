@@ -6806,7 +6806,7 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Tani waxay tirtirtaa meel kasta oo kale oo ku jirta qalabkan, iyo wadahadalladeeda, xiriirradeeda, faylasheeda iyo dejimadeeda. Meeshaada hadda lama taabto.</translation>
+        <translation>Tani waxay tirtirtaa meel kasta oo kale oo ku jirta qalabkan, iyo wada-sheekaysiyadeeda, xiriirradeeda, faylasheeda iyo dejinteeda. Meeshaada hadda lama taabto.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>

@@ -112,9 +112,9 @@
     <string name="air_space_create_question">Të krijohet një hapësirë e dytë?</string>
     <string name="air_space_create_warning">Kjo fshin çdo hapësirë tjetër në këtë pajisje, me bisedat, kontaktet, skedarët dhe cilësimet e saj. Hapësira juaj aktuale nuk preket.</string>
     <string name="air_space_create_verb">Krijo</string>
-    <string name="air_space_pin_note">Kur shkruhet në ekranin e kyçjes, ky PIN hap hapësirën e dytë, me një Khandaq ID të vetin.</string>
-    <string name="air_space_created">Hapësira e dytë është gati. Për ta hapur, kyçeni Khandaq-un dhe shkruani PIN-in e saj.</string>
-    <string name="air_space_biometric_row">Shkyç këtë hapësirë me biometrikë</string>
+    <string name="air_space_pin_note">Kur shkruhet në ekranin e kyçjes, ky PIN hap hapësirën e dytë, me ID-në e vet të Khandaq.</string>
+    <string name="air_space_created">Hapësira e dytë është gati. Për ta hapur, kyçni Khandaq dhe shkruani PIN-in e saj.</string>
+    <string name="air_space_biometric_row">Shkyç këtë hapësirë me biometri</string>
     <string name="air_space_biometric_warning">Kushdo që mund ta shkyçë këtë telefon me fytyrën ose gjurmën tuaj të gishtit do ta hapë këtë hapësirë dhe do të shohë që ajo ekziston.</string>
     <string name="air_space_biometric_verb">Aktivizo</string>
     <string name="air_space_delete_row">Fshi këtë hapësirë</string>

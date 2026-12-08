@@ -6797,7 +6797,7 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Akaun, sembang, kenalan, fail dan tetapannya, PIN dan kunci pemulihannya akan dipadamkan daripada peranti ini. Tindakan ini tidak boleh dibuat asal.</translation>
+        <translation>Akaun, sembang, kenalan, fail dan tetapannya, PIN dan kunci pemulihannya akan dipadam daripada peranti ini. Tindakan ini tidak boleh dibuat asal.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

@@ -6826,7 +6826,7 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Sein Konto, seine Chats, Kontakte, Dateien und Einstellungen, seine PIN und sein Wiederherstellungsschlüssel werden von diesem Gerät gelöscht. Dies kann nicht rückgängig gemacht werden.</translation>
+        <translation>Sein Konto, seine Chats, Kontakte, Dateien und Einstellungen, seine PIN und sein Wiederherstellungsschlüssel werden von diesem Gerät gelöscht. Das kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

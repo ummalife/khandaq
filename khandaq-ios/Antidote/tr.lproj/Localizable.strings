@@ -3073,23 +3073,23 @@
 
 "air_space_create" = "İkinci bir alan oluştur";
 
-"air_space_create_detail" = "Kendi sohbetleri, kişileri ve Khandaq ID'si; aynı kilit ekranında kendi PIN'iyle açılır.";
+"air_space_create_detail" = "Kendi sohbetleri, kişileri ve Khandaq ID’si; aynı kilit ekranında kendi PIN’iyle açılır.";
 
-"air_space_replace_warning" = "Bu, bu cihazdaki diğer tüm alanları sohbetleri, kişileri, dosyaları ve ayarlarıyla birlikte siler. Mevcut alanınıza dokunulmaz.";
+"air_space_replace_warning" = "Bu işlem, bu cihazdaki diğer tüm alanları sohbetleri, kişileri, dosyaları ve ayarlarıyla birlikte siler. Mevcut alanınıza dokunulmaz.";
 
 "air_space_create_verb" = "Devam";
 
-"air_space_new_pin" = "İkinci alanın PIN'i";
+"air_space_new_pin" = "İkinci alanın PIN’i";
 
-"air_space_new_pin_note" = "Kilit ekranında girildiğinde ikinci alanı açar. Bu alanın PIN'inden farklı olmalıdır.";
+"air_space_new_pin_note" = "Kilit ekranında girildiğinde ikinci alanı açar. Bu alanın PIN’inden farklı olmalıdır.";
 
-"air_space_created" = "İkinci alan hazır. Khandaq'ı kilitleyin ve açmak için onun PIN'ini girin.";
+"air_space_created" = "İkinci alan hazır. Açmak için Khandaq’ı kilitleyin ve onun PIN’ini girin.";
 
 "air_space_delete" = "Bu alanı sil";
 
 "air_space_delete_detail" = "Sohbetleri, kişileri, dosyaları ve ayarları silinir; Khandaq kilitli olarak diğer alanınıza döner.";
 
-"air_space_delete_warning" = "Bu, bu alanı sohbetleri, kişileri, dosyaları ve ayarlarıyla birlikte siler. Diğer alanınıza dokunulmaz.";
+"air_space_delete_warning" = "Bu işlem bu alanı sohbetleri, kişileri, dosyaları ve ayarlarıyla birlikte siler. Diğer alanınıza dokunulmaz.";
 
 "air_space_delete_verb" = "Sil";
 

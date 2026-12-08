@@ -6781,12 +6781,12 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
     <message>
         <source>Second space</source>
         <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>Sehemu ya pili</translation>
+        <translation>Nafasi ya pili</translation>
     </message>
     <message>
         <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
         <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Akaunti nyingine nyuma ya PIN yake yenyewe, yenye gumzo, waasiliani na mipangilio yake. Skrini ya kufunga hufungua sehemu ambayo umeingiza PIN yake.</translation>
+        <translation>Akaunti nyingine nyuma ya PIN yake yenyewe, yenye gumzo, waasiliani na mipangilio yake. Skrini ya kufunga hufungua nafasi ambayo umeweka PIN yake.</translation>
     </message>
     <message>
         <source>Create</source>
@@ -6801,22 +6801,22 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
     <message>
         <source>Import a profile as the second space</source>
         <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
-        <translation>Leta wasifu kama sehemu ya pili</translation>
+        <translation>Leta wasifu kama nafasi ya pili</translation>
     </message>
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Hii inafuta nafasi nyingine yoyote kwenye kifaa hiki, pamoja na gumzo, waasiliani, faili na mipangilio yake. Nafasi yako ya sasa haiguswi.</translation>
+        <translation>Hii itafuta nafasi nyingine yoyote kwenye kifaa hiki, pamoja na gumzo, waasiliani, faili na mipangilio yake. Nafasi yako ya sasa haiguswi.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
         <comment>Lock: once the second space is made and its recovery key shown</comment>
-        <translation>Sehemu ya pili iko tayari. Funga Khandaq kisha uingize PIN yake ili kuifungua. Arifa zake zimezimwa hadi utakapoziwasha huko.</translation>
+        <translation>Nafasi ya pili iko tayari. Funga Khandaq kisha uweke PIN yake ili kuifungua. Arifa zake zimezimwa hadi utakapoziwasha huko.</translation>
     </message>
     <message>
         <source>This is the profile open now. The second space needs an account of its own.</source>
         <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
-        <translation>Huu ndio wasifu ulio wazi sasa. Sehemu ya pili inahitaji akaunti yake yenyewe.</translation>
+        <translation>Huu ndio wasifu ulio wazi sasa. Nafasi ya pili inahitaji akaunti yake yenyewe.</translation>
     </message>
     <message>
         <source>Delete this space</source>
@@ -6831,7 +6831,7 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
     <message>
         <source>This space could not be opened</source>
         <comment>Lock: its PIN was right, and its files did not open</comment>
-        <translation>Sehemu hii haikuweza kufunguliwa</translation>
+        <translation>Nafasi hii haikuweza kufunguliwa</translation>
     </message>
     <message>
         <source>Its files on this device are damaged or missing.</source>
@@ -6841,7 +6841,7 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
     <message>
         <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
         <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
-        <translation>Mipangilio ya kompyuta hii (lugha, sauti, dirisha, vifaa, mtandao) iliyobadilishwa hapa inadumu tu hadi utakapofunga sehemu hii.</translation>
+        <translation>Mipangilio ya kompyuta hii (lugha, sauti, dirisha, vifaa, mtandao) iliyobadilishwa hapa inadumu tu hadi utakapofunga nafasi hii.</translation>
     </message>
 </context>
 <context>

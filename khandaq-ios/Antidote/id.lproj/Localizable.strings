@@ -3073,9 +3073,9 @@
 
 "air_space_create" = "Buat ruang kedua";
 
-"air_space_create_detail" = "Obrolan, kontak, dan ID Khandaq sendiri, dibuka dengan PIN-nya sendiri di layar kunci yang sama.";
+"air_space_create_detail" = "Chat, kontak, dan ID Khandaq sendiri, dibuka dengan PIN-nya sendiri di layar kunci yang sama.";
 
-"air_space_replace_warning" = "Ini menghapus ruang lain mana pun di perangkat ini, beserta chat, kontak, file, dan pengaturannya. Ruang Anda saat ini tidak tersentuh.";
+"air_space_replace_warning" = "Ini akan menghapus ruang lain mana pun di perangkat ini, beserta chat, kontak, file, dan pengaturannya. Ruang Anda saat ini tidak tersentuh.";
 
 "air_space_create_verb" = "Lanjutkan";
 
@@ -3087,13 +3087,13 @@
 
 "air_space_delete" = "Hapus ruang ini";
 
-"air_space_delete_detail" = "Obrolan, kontak, file, dan pengaturannya dihapus, dan Khandaq kembali ke ruang Anda yang lain dalam keadaan terkunci.";
+"air_space_delete_detail" = "Chat, kontak, file, dan pengaturannya dihapus, dan Khandaq kembali ke ruang Anda yang lain dalam keadaan terkunci.";
 
-"air_space_delete_warning" = "Ini menghapus ruang ini, beserta obrolan, kontak, file, dan pengaturannya. Ruang Anda yang lain tidak tersentuh.";
+"air_space_delete_warning" = "Ini akan menghapus ruang ini, beserta chat, kontak, file, dan pengaturannya. Ruang Anda yang lain tidak tersentuh.";
 
 "air_space_delete_verb" = "Hapus";
 
-"air_space_lock_off_question" = "Matikan kunci?";
+"air_space_lock_off_question" = "Nonaktifkan kunci aplikasi?";
 
 "air_space_lock_off_verb" = "Nonaktifkan";
 

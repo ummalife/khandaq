@@ -6797,7 +6797,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>このスペースのアカウント、チャット、連絡先、ファイル、設定、PIN、復旧キーがこの端末から消去されます。元に戻すことはできません。</translation>
+        <translation>このスペースのアカウント、チャット、連絡先、ファイル、設定、PIN、復旧キーがこの端末から消去されます。この操作は取り消せません。</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

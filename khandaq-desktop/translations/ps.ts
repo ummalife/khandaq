@@ -6786,7 +6786,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
         <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>بل حساب د خپل PIN تر شا، له خپلو چټونو، اړیکو او ترتیباتو سره. د قلف پرده هغه ځای پرانیزي چې تاسو یې PIN ولیکئ.</translation>
+        <translation>بل حساب د خپل PIN تر شا، له خپلو چټونو، اړیکو او ترتیباتو سره. د قلف سکرین هغه ځای پرانیزي چې تاسو یې PIN ولیکئ.</translation>
     </message>
     <message>
         <source>Create</source>

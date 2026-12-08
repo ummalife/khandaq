@@ -6786,7 +6786,7 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
     <message>
         <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
         <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Otra cuenta tras su propio PIN, con sus propios chats, contactos y ajustes. La pantalla de bloqueo abre el espacio cuyo PIN introduces.</translation>
+        <translation>Otra cuenta tras su propio PIN, con sus propios chats, contactos y ajustes. La pantalla de bloqueo abre el espacio cuyo PIN escribes.</translation>
     </message>
     <message>
         <source>Create</source>
@@ -6806,12 +6806,12 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Esto borra cualquier otro espacio de este dispositivo, con sus chats, contactos, archivos y ajustes. Tu espacio actual no se toca.</translation>
+        <translation>Esto borra cualquier otro espacio de este dispositivo, con sus chats, contactos, archivos y ajustes. Tu espacio actual no se ve afectado.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
         <comment>Lock: once the second space is made and its recovery key shown</comment>
-        <translation>El segundo espacio está listo. Bloquea Khandaq e introduce su PIN para abrirlo. Sus notificaciones están desactivadas hasta que las actives allí.</translation>
+        <translation>El segundo espacio está listo. Bloquea Khandaq y escribe su PIN para abrirlo. Sus notificaciones están desactivadas hasta que las actives allí.</translation>
     </message>
     <message>
         <source>This is the profile open now. The second space needs an account of its own.</source>
@@ -6826,7 +6826,7 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Su cuenta, chats, contactos, archivos y ajustes, su PIN y su clave de recuperación se borran de este dispositivo. Esto no se puede deshacer.</translation>
+        <translation>Su cuenta, chats, contactos, archivos y ajustes, su PIN y su clave de recuperación se borran de este dispositivo. No se puede deshacer.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>
@@ -6841,7 +6841,7 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
     <message>
         <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
         <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
-        <translation>Los ajustes de este ordenador (idioma, sonidos, ventana, dispositivos, red) que cambies aquí solo duran hasta que bloquees este espacio.</translation>
+        <translation>Los ajustes de este equipo (idioma, sonidos, ventana, dispositivos, red) que cambies aquí solo duran hasta que bloquees este espacio.</translation>
     </message>
 </context>
 <context>

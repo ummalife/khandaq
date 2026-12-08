@@ -110,7 +110,7 @@
     <string name="air_space_create_row">İkinci məkan yarat</string>
     <string name="air_space_create_detail">Öz PIN-i, ID-si, çatları və ayarları</string>
     <string name="air_space_create_question">İkinci məkan yaradılsın?</string>
-    <string name="air_space_create_warning">Bu, cihazdakı hər hansı digər məkanı çatları, kontaktları, faylları və ayarları ilə birlikdə silir. Cari məkanınıza toxunulmur.</string>
+    <string name="air_space_create_warning">Bu cihazdakı hər hansı digər məkan çatları, kontaktları, faylları və ayarları ilə birlikdə silinir. Cari məkanınıza toxunulmur.</string>
     <string name="air_space_create_verb">Yarat</string>
     <string name="air_space_pin_note">Kilid ekranında yazıldıqda bu PIN öz Khandaq ID-si olan ikinci məkanı açır.</string>
     <string name="air_space_created">İkinci məkan hazırdır. Onu açmaq üçün Khandaq-ı kilidləyin və onun PIN-ini yazın.</string>
@@ -120,7 +120,7 @@
     <string name="air_space_delete_row">Bu məkanı sil</string>
     <string name="air_space_delete_detail">Bu telefondakı çatları, kontaktları, faylları və ayarları</string>
     <string name="air_space_delete_question">Bu məkan silinsin?</string>
-    <string name="air_space_delete_warning">Bu, məkanın çatlarını, kontaktlarını, fayllarını və ayarlarını bu telefondan silir. Sonra Khandaq kilidlənir və əsas məkanınız öz PIN-i ilə açılır.</string>
+    <string name="air_space_delete_warning">Bu məkanın çatları, kontaktları, faylları və ayarları bu telefondan silinir. Sonra Khandaq kilidlənir və əsas məkanınız öz PIN-i ilə açılır.</string>
     <string name="air_space_delete_verb">Sil</string>
     <string name="air_space_switch_question">Zəng və ya fayl ötürülməsi gedir</string>
     <string name="air_space_switch_message">Davam etsəniz, o dayanacaq.</string>

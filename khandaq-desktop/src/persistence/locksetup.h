@@ -47,8 +47,12 @@ struct Result
 /**
  * A new lock in folder: typed in format opens the main space (level 1, a new SK), with a new recovery key. On
  * Windows the vault is bound to this user by DPAPI (lock.pepper).
+ *
+ * KHANDAQ (task 18, D6): with sk, the new lock keeps that SK (a lock made anew after a recovery key opened it, 11), so
+ * that the .lockkey files sealed under it (LockLevel) still open.
  */
-Result make(const QString& folder, const QString& typed, LockVault::Format format);
+Result make(const QString& folder, const QString& typed, LockVault::Format format,
+            const LockVault::SecretKey* sk = nullptr);
 
 /** A new PIN or password for the main space, in the format in force; its recovery key stays. */
 bool changePin(const QString& folder, const LockVault::Opened& opened, const QString& typed);
@@ -63,6 +67,10 @@ Result changeFormat(const QString& folder, const LockVault::Opened& opened, cons
 /** A new recovery key for the main space; the old one opens nothing from then. */
 Result newRecoveryKey(const QString& folder, const LockVault::Opened& opened);
 
-/** The lock taken off: the vault and its binding go. The count of wrong tries stays, as it is the device's. */
+/**
+ * The lock taken off: the vault and its binding go, then the .lockkey of every profile (LockLevel), which opened only
+ * through the vault; each of those profiles still opens with its password. The count of wrong tries stays, as it is
+ * the device's.
+ */
 bool remove(const QString& folder);
 } // namespace LockSetup

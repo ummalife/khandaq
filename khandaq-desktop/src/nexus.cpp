@@ -25,6 +25,7 @@
 #include "src/model/groupinvite.h"
 #include "src/model/status.h"
 #include "src/persistence/credentialstore.h"
+#include "src/persistence/locklevel.h"
 #include "src/persistence/profile.h"
 #include "src/widget/widget.h"
 #include "src/widget/style.h"
@@ -381,6 +382,18 @@ void Nexus::showMainGUI()
     }
 }
 
+void Nexus::setStartLock(const StartLock& opened)
+{
+    startLock = opened;
+}
+
+Nexus::StartLock Nexus::takeStartLock()
+{
+    StartLock taken = startLock;
+    startLock = StartLock();
+    return taken;
+}
+
 /**
  * @brief Get current user profile.
  * @return nullptr if not started, profile otherwise.
@@ -437,7 +450,8 @@ void Nexus::onLoadProfile(const QString& name, const QString& pass, bool without
     Profile* p = Profile::loadProfile(name, pass, settings, parser, cameraSource, messageBoxManager,
                                       &failure, withoutProxy);
     if (p) {
-        if (settings.getAutoLogin()) {
+        // KHANDAQ (task 18, D6): at level 2 no copy of the password is written (DESIGN-spaces.md 5.1).
+        if (settings.getAutoLogin() && LockLevel::copyAllowed(settings.getPaths().getSettingsDirPath(), name)) {
             if (!pass.isEmpty() && CredentialStore::isSupported()) {
                 CredentialStore::save(name, pass);
             }

@@ -570,6 +570,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/locksession.h
   src/persistence/lockerase.cpp
   src/persistence/lockerase.h
+  src/persistence/locklevel.cpp
+  src/persistence/locklevel.h
   src/persistence/locksetup.cpp
   src/persistence/locksetup.h
   src/persistence/lockstore.cpp
@@ -710,6 +712,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airsettingspage.h
   src/widget/air/airsource.cpp
   src/widget/air/airsource.h
+  src/widget/air/airstartlock.cpp
+  src/widget/air/airstartlock.h
   src/widget/air/airstartparts.cpp
   src/widget/air/airstartparts.h
   src/widget/air/airstrings.cpp

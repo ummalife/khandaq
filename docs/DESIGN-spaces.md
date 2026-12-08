@@ -253,7 +253,8 @@ The 64 bytes inside a slot: kind (1 main, 2 second), level (1 or 2), two reserve
 all zero for the main space), `SK` (32 bytes), 12 zero bytes.
 
 `<space>/key.bin`: `KHQSKEY1`, a 24-byte nonce, then XChaCha20-Poly1305 of the profile secret under `SK` with the
-associated data `KHQSKEY1` and the space id.
+associated data `KHQSKEY1` and the space id. The desktop keeps the main space's as `<name>.lockkey` beside `<name>.tox`,
+one for each of its profiles at level 2 (5.6).
 
 ### 5.5 Unlocking
 
@@ -291,6 +292,27 @@ counted, and the lock says that the phone's key store did not answer, not that t
 | A new device | As today. | Through the profile password where the profile has one, the recovery key with a restored backup (5.4), or a profile export. A random "device key" profile with neither is lost with the old device. |
 
 The second space is always level 2 and, being offline when locked, keeps nothing in memory then.
+
+On the desktop (D6, 8 December 2026) the profile secret is the profile's password, and a profile without one is not
+encrypted, so there is nothing to put under `SK`: only a profile with a password of its own takes level 2, and its
+row says where the password is set (My profile, Password) when it has none. That password therefore always stays a way
+in. The desktop keeps several profiles under one lock: each takes level 2 by itself, in its own `<name>.lockkey`
+sealed under the main slot's `SK`, which a new PIN, format or recovery key keeps; the slot's level byte stays 1.
+- Level 2 on: the PIN in force and the profile's password are asked, the password is checked against the profile's
+  file, the `.lockkey` is written (a temporary file, synced, then renamed, for this user only) and read back, and only
+  then does the copy in the system's credential store go; none is written again while the file is there.
+- At a start of that profile by itself, a lock screen in a window of its own comes before anything of the profile is
+  read: the PIN or the recovery key opens the slot, its `SK` the `.lockkey`, the password the profile, and the main
+  window does not ask again. "Forgot PIN?" offers the recovery key, the profile's password and Erase everything, as
+  everywhere. A `.lockkey` that does not open after a right PIN leads to the sign-in window, which asks for the
+  password: never a lock out. Signed in by hand (after Log out), the profile asks for its password, as before.
+- Level 1 again: the copy is written and read back (when the profile logs in by itself) before the `.lockkey` goes.
+  The lock is turned off only once the open profile is at level 1; the `.lockkey` of the computer's other profiles go
+  with it, each opening with its password.
+- After a recovery key opened the lock, the new PIN keeps its `SK`; after the profile's password, the open profile's
+  `.lockkey` is sealed again under the new one and those of other profiles go.
+- While at level 2 the password is not changed (My profile says so); renaming the profile renames its `.lockkey`;
+  deleting it and Erase everything take it.
 
 ### 5.7 What closing a space wipes
 
@@ -687,7 +709,7 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   Export profile is no longer repeated there (it stays in Settings > Profile transfer). The level replaces "show
   message preview" in `AirSettingsScreens`.
 - Desktop: Settings > Privacy > Lock; the password stays on the "You" page (`airyou.cpp`). The level in the notification
-  settings.
+  settings. "Open the profile only with the PIN" (level 2, 5.6) is a row of a lock that is set.
 - Themes are per space, and the lock screen follows the system in the default palette (7.1). Task 16 stores every
   appearance setting in the profile's store (Android `TRIFADatabaseGlobalsNew`, iOS `ProfileSettings`, the desktop's
   `Settings::savePersonal`), never in Android's default `SharedPreferences`, iOS `UserDefaults` or the desktop's

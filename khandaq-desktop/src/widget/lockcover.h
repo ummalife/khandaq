@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/persistence/lockvault.h"
 #include "src/widget/air/airlockscreen.h"
 
 #include <QObject>
@@ -76,6 +77,11 @@ public:
      * or null; showName at the level of the profile. Kept while open, for the next lock.
      */
     void setCall(AirCallBand* lead, bool showName);
+    /**
+     * KHANDAQ (task 18, D6): what the last opening took from a recovery key (its slot and SK), taken once, for the new
+     * PIN to keep that SK (DESIGN-spaces.md 11); null after a PIN or the profile's password.
+     */
+    std::shared_ptr<LockVault::Opened> takeOpened();
 
 signals:
     /** The lock opened: the slot (0 the main space), and whether a recovery key or the profile's password did it. */
@@ -133,4 +139,5 @@ private:
     QVector<QPair<QString, std::function<void()>>> waiting;
     QPointer<AirCallBand> call;
     bool callShowsName = true;
+    std::shared_ptr<LockVault::Opened> openedBy;
 };

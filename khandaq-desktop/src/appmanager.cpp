@@ -26,7 +26,10 @@
 #include "src/persistence/profile.h"
 #include "src/ipc.h"
 #include "src/persistence/lockerase.h"
+#include "src/persistence/locklevel.h"
+#include "src/persistence/locksession.h"
 #include "src/model/links/linkrouter.h"
+#include "src/widget/air/airstartlock.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
@@ -439,9 +442,25 @@ int AppManager::run()
     if (autoLogin && Profile::exists(profileName, settings->getPaths())) {
         QString loginPassword;
         const bool encrypted = Profile::isEncrypted(profileName, settings->getPaths());
-        const bool canAutoLogin =
-            !encrypted || (CredentialStore::isSupported()
-                           && CredentialStore::load(profileName, loginPassword));
+        // KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): at level 2 the lock opens the profile; no copy of its password
+        // is read, and one that is there anyway goes.
+        const QString settingsFolder = settings->getPaths().getSettingsDirPath();
+        const bool levelTwo =
+            encrypted && LockLevel::isOn(settingsFolder, profileName) && LockSession::exists(settingsFolder);
+        if (levelTwo && CredentialStore::isSupported()) {
+            CredentialStore::remove(profileName);
+        }
+        bool canAutoLogin = !encrypted
+                            || (!levelTwo && CredentialStore::isSupported()
+                                && CredentialStore::load(profileName, loginPassword));
+        if (levelTwo) {
+            const StartLockAnswer answer = askStartLock(profileName, loginPassword);
+            if (answer == StartLockAnswer::Erase) {
+                // The erase has begun; it finishes at the next start, before any profile is read.
+                return EXIT_SUCCESS;
+            }
+            canAutoLogin = answer == StartLockAnswer::Opened;
+        }
 
         if (canAutoLogin) {
             Air::OpenFailure failure;
@@ -480,6 +499,55 @@ int AppManager::run()
 }
 
 AppManager::~AppManager() = default;
+
+AppManager::StartLockAnswer AppManager::askStartLock(const QString& profileName, QString& password)
+{
+    Paths& paths = settings->getPaths();
+    const QString folder = paths.getSettingsDirPath();
+    std::unique_ptr<LockSession> session(new LockSession(folder, settings->getLockErase()));
+    if (!session->available()) {
+        return StartLockAnswer::SignIn;
+    }
+    AirStartLock lock(folder, profileName, std::move(session),
+                      [profileName, &paths](const QString& typed) { return Profile::passwordOpens(profileName, typed, paths); });
+    lock.beginErase = [&paths] {
+        if (!LockErase::begin(LockErase::foldersOf(paths))) {
+            return false;
+        }
+        AppRestart::request({});
+        return true;
+    };
+    lock.exec();
+    const AirStartLock::Outcome& outcome = lock.outcome();
+    Nexus::StartLock opened;
+    switch (outcome.kind) {
+    case AirStartLock::Outcome::Kind::Erase:
+        return StartLockAnswer::Erase;
+    case AirStartLock::Outcome::Kind::Closed:
+        return StartLockAnswer::SignIn;
+    case AirStartLock::Outcome::Kind::KeyFailed:
+        // The lock opened and the .lockkey did not: the profile's password, at sign-in, and no PIN after it.
+        opened.opened = true;
+        opened.withoutPin = outcome.withoutPin;
+        opened.slot = outcome.slot;
+        nexus->setStartLock(opened);
+        nexus->setLoginFailure(profileName, Air::OpenFailure(Air::OpenFailure::Kind::WrongPassword,
+                                                             QStringLiteral("lockkey")));
+        return StartLockAnswer::SignIn;
+    case AirStartLock::Outcome::Kind::Opened:
+        break;
+    }
+    opened.opened = true;
+    opened.withoutPin = outcome.withoutPin;
+    opened.slot = outcome.slot;
+    if (outcome.withoutPin && !outcome.slot) {
+        // The profile's password opened it: the open profile's .lockkey is sealed again under the new PIN (11).
+        opened.password = std::make_shared<QString>(outcome.password);
+    }
+    nexus->setStartLock(opened);
+    password = outcome.password;
+    return StartLockAnswer::Opened;
+}
 
 void AppManager::cleanup()
 {

@@ -76,6 +76,7 @@ public:
 
 private:
     void storePassword(const QString& password);
+    bool passwordLocked() const;
     static IProfileInfo::SetAvatarResult createAvatarFromFile(QFile& file, QByteArray& avatar);
     static IProfileInfo::SetAvatarResult byteArrayToPng(QByteArray inData, QByteArray& outPng);
     static IProfileInfo::SetAvatarResult scalePngToAvatar(QByteArray& avatar);

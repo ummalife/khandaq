@@ -42,6 +42,13 @@ AutoLock::Clocks systemClocks()
     clocks.mono = [] { return BootClock::monotonicSeconds(); };
     clocks.wall = [] { return QDateTime::currentSecsSinceEpoch(); };
     clocks.idleMs = []() -> qint64 {
+#ifdef KHANDAQ_SCREENSHOT_HOOK
+        // Test builds only: a walk in a session nobody touches (a remote one) finds the system idle for hours, and the
+        // lock would close again at once after the PIN the walk types into the window, which the system never sees.
+        if (qEnvironmentVariableIsSet("KHANDAQ_SHOT_NO_IDLE")) {
+            return 0;
+        }
+#endif
 #ifdef QTOX_PLATFORM_EXT
         return static_cast<qint64>(Platform::getIdleTime());
 #else

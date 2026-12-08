@@ -31,6 +31,7 @@
 #endif
 #include "src/persistence/history.h"
 #include "src/persistence/lockerase.h"
+#include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/locktries.h"
 #include "src/persistence/profile.h"
@@ -2132,6 +2133,33 @@ void AirSettingsPage::buildLock(Page& page)
         [this](QWidget* anchor) { openLockFormatMenu(anchor); });
     format->setObjectName(QStringLiteral("settingsLockFormat"));
 
+    // KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): level 2, the profile's password kept only under the lock. Only a
+    // profile with a password of its own takes it (its password stays a way in); one that has it can always leave it.
+    const std::function<bool()> hasPassword = [this] { return profile && profile->isEncrypted(); };
+    const std::function<bool()> levelTwoOn = [this] { return AirLockFlow::levelTwoIsOn(lockPlace()); };
+    AirSwitch* const levelTwo = switchRow(
+        rows, words(Text::LockLevelTwo),
+        [hasPassword] {
+            return AirStrings::text(hasPassword() ? Text::LockLevelTwoDetail : Text::LockLevelTwoNoPassword);
+        },
+        levelTwoOn,
+        [this](bool on) {
+            const QPointer<AirSettingsPage> self(this);
+            const AirLockFlow::Done done = [self](bool changed) {
+                if (self) {
+                    self->lockFlowDone(changed);
+                }
+            };
+            if (on) {
+                AirLockFlow::levelTwoOn(this, lockPlace(), done);
+            } else {
+                AirLockFlow::levelTwoOff(this, lockPlace(), done);
+            }
+        },
+        [hasPassword, levelTwoOn] { return hasPassword() || levelTwoOn(); });
+    levelTwo->setObjectName(QStringLiteral("settingsLockLevelTwo"));
+    QWidget* const levelTwoRow = levelTwo->parentWidget();
+
     // Change the PIN, or the password when the lock takes one; a new recovery key.
     const auto changeRow = [this, rows](Text title, const QString& name) {
         auto* const button = new AirButton(AirButton::Kind::Plain, this);
@@ -2188,11 +2216,13 @@ void AirSettingsPage::buildLock(Page& page)
     row(rows, words(Text::LockEraseEverything), words(Text::LockEraseEverythingDetail), eraseAll);
 
     // The rows of a lock that is set, and the change of the kind it takes.
-    enablers.push_back([after, format, changePin, changePassword, renewRow, eraseAfterTenRow, lockSet, takesPassword] {
+    enablers.push_back([after, format, levelTwoRow, changePin, changePassword, renewRow, eraseAfterTenRow, lockSet,
+                        takesPassword] {
         const bool set = lockSet();
         const bool password = set && takesPassword();
         after->setVisible(set);
         format->setVisible(set);
+        levelTwoRow->setVisible(set);
         changePin->setVisible(set && !password);
         changePassword->setVisible(password);
         renewRow->setVisible(set);
@@ -2282,6 +2312,11 @@ AirLockFlow::Place AirSettingsPage::lockPlace()
     AirLockFlow::Place place;
     place.folder = settings.getPaths().getSettingsDirPath();
     place.eraseOn = settings.getLockErase();
+    // KHANDAQ (task 18, D6): the profile that is open, for its level.
+    if (profile) {
+        place.profile = AirLockFlow::openProfile(profile->getName(), profile->isEncrypted(), settings.getPaths(),
+                                                 settings.getAutoLogin());
+    }
     // The tenth wrong PIN in force in a row, with erasing on: as at the lock screen, without a question.
     const QPointer<AirSettingsPage> self(this);
     place.eraseDue = [self] {

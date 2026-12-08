@@ -1229,4 +1229,6 @@ private:
     LockCover* lockCover = nullptr;
     AutoLock* autoLock = nullptr;
     QAction* lockAction = nullptr;
+    /** KHANDAQ (task 18, D6): the profile's password that opened the lock, until the new PIN takes it. */
+    std::shared_ptr<QString> unlockPassword;
 };

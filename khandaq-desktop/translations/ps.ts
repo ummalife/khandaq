@@ -4438,6 +4438,46 @@
         <translation>Khandaq ونه توانېد چې پاکول پیل کړي. بیا هڅه وکړئ.</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>پروفایل یوازې په PIN خلاصول</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>له بیا پیلولو وروسته، تر هغه چې PIN ولیکئ، Khandaq آفلاین پاتې کېږي. د پروفایل پاسورډ د دې کمپیوټر د سیسټم د ننوتلو معلوماتو په زېرمه کې نه ساتل کېږي.</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>لومړی په «زما پروفایل، پاسورډ» کې پروفایل ته پاسورډ وټاکئ.</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>پروفایل یوازې په PIN خلاص شي؟</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>که PIN هېر کړئ، پروفایل په خپل پاسورډ یا د بېرته راګرځولو په کیلي خلاصېږي.</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>تر هغه چې پروفایل یوازې په PIN خلاصېږي، د هغه پاسورډ نشي بدلېدای. لومړی دا په «ترتیبات، محرمیت، د اپلیکېشن قلف» کې غیرفعال کړئ.</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>لومړی پروفایل پرته له PIN خلاص شي؟</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>پروفایل یوازې په PIN خلاصېږي، نو تر هغه چې دا غیرفعال نشي، قلف فعال پاتې کېږي. وروسته قلف غیرفعالولی شئ.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>تر اوسه ساتل شوې تاریخچه پاکه شي؟</translation>

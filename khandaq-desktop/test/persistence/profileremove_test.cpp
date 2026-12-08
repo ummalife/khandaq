@@ -18,6 +18,7 @@
 */
 
 #include "src/core/core.h"
+#include "src/persistence/locklevel.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/profilelocker.h"
@@ -70,8 +71,9 @@ void TestProfileRemove::initTestCase()
 QStringList TestProfileRemove::files()
 {
     const QString base = paths->getSettingsDirPath() + name;
-    return {base + QStringLiteral(".tox"), base + QStringLiteral(".ini"),
-            Profile::getDbPath(name, *paths)};
+    // KHANDAQ (task 18, D6): with its password sealed under the lock, at level 2.
+    return {base + QStringLiteral(".tox"), base + QStringLiteral(".ini"), Profile::getDbPath(name, *paths),
+            LockLevel::pathOf(paths->getSettingsDirPath(), name)};
 }
 
 QString TestProfileRemove::lockPath() const

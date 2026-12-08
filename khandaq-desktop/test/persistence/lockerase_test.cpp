@@ -166,6 +166,8 @@ void TestLockErase::fill()
     write(config.filePath(QStringLiteral("bootstrapNodes.json")));
     write(config.filePath(QStringLiteral("pending-link.json")));
     write(config.filePath(QStringLiteral("spaces/0123/key.bin")));
+    // KHANDAQ (task 18, D6): a profile at level 2, its password sealed under the lock.
+    write(config.filePath(QStringLiteral("Amina.lockkey")));
     for (const QString& name : {QStringLiteral("lock.vault"), QStringLiteral("lock.pepper"),
                                 QStringLiteral("lock.state"), QStringLiteral("lock.state-key")}) {
         write(config.filePath(name));
@@ -195,8 +197,10 @@ void TestLockErase::theFirstStepTakesTheLockAfterItsMarkerAndNothingElse()
     QVERIFY(LockErase::pending(settings));
     QVERIFY(!LockSession::exists(settings));
     QStringList expected = before;
+    // The lock, and the passwords sealed under it (D6).
     for (const QString& name : {QStringLiteral("lock.vault"), QStringLiteral("lock.pepper"),
-                                QStringLiteral("lock.state"), QStringLiteral("lock.state-key")}) {
+                                QStringLiteral("lock.state"), QStringLiteral("lock.state-key"),
+                                QStringLiteral("Amina.lockkey")}) {
         expected.removeAll(name);
     }
     expected.append(LockErase::markerFile);

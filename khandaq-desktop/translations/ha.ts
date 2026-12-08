@@ -4438,6 +4438,46 @@
         <translation>Khandaq bai iya fara sharewa ba. Ku sake gwadawa.</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>Buɗe bayanan martaba da PIN kawai</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>Bayan sake farawa, Khandaq zai kasance ba a kan layi ba har sai kun shigar da PIN. Ba a ajiye kalmar sirrin bayanan martaba a maʼajiyar bayanan shiga ta tsarin wannan kwamfuta ba.</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>Da farko ku saita kalmar sirri don bayanan martaba a “Bayanan martabata, Kalmar sirri”.</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>A buɗe bayanan martaba da PIN kawai?</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>Idan kun manta PIN, bayanan martaba suna buɗewa da kalmar sirrinsu ko da maɓallin dawowa.</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>Yayin da bayanan martaba ke buɗewa da PIN kawai, ba za a iya canza kalmar sirrinsu ba. Da farko ku kashe wannan a “Saituna, Sirri, Kullen manhaja”.</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>A buɗe bayanan martaba ba tare da PIN ba da farko?</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>Bayanan martaba suna buɗewa da PIN kawai, don haka kullen yana nan kunne har sai an kashe wannan. Sannan kuna iya kashe kullen.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>A share tarihin da aka ajiye zuwa yanzu?</translation>

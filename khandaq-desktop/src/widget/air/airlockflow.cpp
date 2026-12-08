@@ -24,8 +24,10 @@
 #include "airstartparts.h"
 #include "airstrings.h"
 
+#include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/locksetup.h"
+#include "src/persistence/profile.h"
 
 #include <QFontDatabase>
 #include <QFutureWatcher>
@@ -172,7 +174,8 @@ void askNew(QWidget* anchor, const QString& title, const QString& message, const
  */
 void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString& title, const QString& message,
                 const QString& verb, std::function<void(std::shared_ptr<LockVault::Opened>)> opened,
-                AirLockFlow::Done done)
+                AirLockFlow::Done done, AirSecretField* extra = nullptr,
+                std::shared_ptr<QString> extraText = std::shared_ptr<QString>())
 {
     Format format = Format::Six;
     if (!LockSession::exists(place.folder, &format)) {
@@ -183,16 +186,23 @@ void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString&
     AirSecretField* const field = secretField(
         QStringLiteral("lockCurrentField"), words(password ? Text::LockCurrentPassword : Text::LockCurrentPin), format);
     const QPointer<AirSecretField> typed(field);
+    const QPointer<AirSecretField> second(extra);
     const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
-    AirDialog* const dialog = AirDialog::confirm(anchor, title, message, verb, AirDialog::Verb::Ink, [typed, over, place,
-                                                                                                     password, opened,
-                                                                                                     done] {
+    AirDialog* const dialog = AirDialog::confirm(anchor, title, message, verb, AirDialog::Verb::Ink, [typed, second,
+                                                                                                     extraText, over,
+                                                                                                     place, password,
+                                                                                                     opened, done] {
         if (!typed || !over) {
             done(false);
             return;
         }
         QString text = typed->text();
         typed->clear();
+        // KHANDAQ (task 18, D6): what the second field holds, read with the first and cleared at once.
+        if (second && extraText) {
+            *extraText = second->text();
+            second->clear();
+        }
         LockSession* const session = place.makeSession ? place.makeSession(over.data())
                                                        : new LockSession(place.folder, place.eraseOn, over.data());
         QObject::connect(session, &LockSession::opened, session, [session, over, opened, done](int, bool) {
@@ -232,12 +242,23 @@ void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString&
     });
     if (!dialog) {
         delete field;
+        delete extra;
         done(false);
         return;
     }
-    dialog->setContent(field);
+    if (extra) {
+        dialog->setContent(column({field, extra}));
+        QObject::connect(field, &AirSecretField::submitted, extra, [second] {
+            if (second) {
+                second->edit()->setFocus(Qt::OtherFocusReason);
+            }
+        });
+        QObject::connect(extra, &AirSecretField::submitted, dialog, [dialog] { dialog->accept(); });
+    } else {
+        dialog->setContent(field);
+        QObject::connect(field, &AirSecretField::submitted, dialog, [dialog] { dialog->accept(); });
+    }
     cancelEnds(dialog, done);
-    QObject::connect(field, &AirSecretField::submitted, dialog, [dialog] { dialog->accept(); });
     field->edit()->setFocus(Qt::OtherFocusReason);
 }
 
@@ -262,6 +283,55 @@ void finishWith(const QPointer<QWidget>& over, const LockSetup::Result& result, 
         }
         done(true);
     });
+}
+void wipeBytes(QByteArray& bytes)
+{
+    bytes.fill('\0');
+    bytes.clear();
+}
+
+/**
+ * KHANDAQ (task 18, D6): after a lock made anew under sk without the old SK, the open profile's .lockkey sealed again
+ * with the password that opened the lock; every other one, which nothing opens now, goes (each profile still opens
+ * with its password).
+ */
+void sealAgain(const QString& folder, const QString& open, const LockVault::SecretKey& sk,
+               const std::shared_ptr<QString>& password)
+{
+    for (const QString& profile : LockLevel::profiles(folder)) {
+        const bool resealed = profile == open && password && !password->isEmpty()
+                              && LockLevel::write(folder, profile, sk, *password);
+        if (!resealed) {
+            LockLevel::remove(folder, profile);
+        }
+    }
+}
+
+/** Back to level 1 after the PIN in force opened slot (LockLevel::turnOff), off the GUI thread. */
+void levelTwoBack(const QPointer<QWidget>& over, const AirLockFlow::Place& place,
+                  const std::shared_ptr<LockVault::Opened>& slot, const AirLockFlow::Done& done)
+{
+    if (!over) {
+        done(false);
+        return;
+    }
+    offThread<bool>(
+        over.data(),
+        [place, slot]() -> bool {
+            return LockLevel::turnOff(place.folder, place.profile.name, slot->contents.sk, place.profile.autoLogin,
+                                      place.profile.store);
+        },
+        [over, done](bool back) {
+            if (!back) {
+                failed(over, words(Text::LockFailedMessage));
+                done(false);
+                return;
+            }
+            if (over) {
+                AirToast::post(over, words(Text::LockChanged));
+            }
+            done(true);
+        });
 }
 } // namespace
 
@@ -293,6 +363,14 @@ void turnOn(QWidget* anchor, const Place& place, Done done)
 void turnOff(QWidget* anchor, const Place& place, Done done)
 {
     const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
+    if (levelTwoIsOn(place)) {
+        // KHANDAQ (task 18, D6): the profile opens only through the lock, so the lock stays until that is off.
+        askCurrent(anchor, place, words(Text::LockLevelTwoFirstQuestion), words(Text::LockLevelTwoFirstNote),
+                   words(Text::LockTurnOff),
+                   [over, place, done](std::shared_ptr<LockVault::Opened> slot) { levelTwoBack(over, place, slot, done); },
+                   done);
+        return;
+    }
     askCurrent(anchor, place, words(Text::LockTurnOffTitle), words(Text::LockTurnOffMessage), words(Text::LockTurnOff),
                [over, place, done](std::shared_ptr<LockVault::Opened>) {
                    if (!LockSetup::remove(place.folder)) {
@@ -391,7 +469,7 @@ void newRecoveryKey(QWidget* anchor, const Place& place, Done done)
                done);
 }
 
-void setAfterForgot(QWidget* anchor, const Place& place, Done done)
+void setAfterForgot(QWidget* anchor, const Place& place, const Kept& kept, Done done)
 {
     Format format = Format::Six;
     if (!LockSession::exists(place.folder, &format)) {
@@ -400,23 +478,121 @@ void setAfterForgot(QWidget* anchor, const Place& place, Done done)
     }
     const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
     askNew(anchor, words(Text::LockSetNewTitle), words(Text::LockSetNewMessage), words(Text::LockSave), format,
-           [over, place, format, done](std::shared_ptr<QString> typed) {
+           [over, place, format, kept, done](std::shared_ptr<QString> typed) {
                if (!over) {
                    wipe(*typed);
                    done(false);
                    return;
                }
                const QString folder = place.folder;
+               const QString profile = place.profile.name;
                offThread<LockSetup::Result>(
                    over.data(),
-                   [folder, typed, format]() -> LockSetup::Result {
-                       const LockSetup::Result result = LockSetup::make(folder, *typed, format);
+                   [folder, profile, typed, format, kept]() -> LockSetup::Result {
+                       // KHANDAQ (task 18, D6): the SK a recovery key opened, kept; else a new one.
+                       QByteArray fresh = kept.slot ? kept.slot->contents.sk.toByteArray()
+                                                    : LockVault::randomBytes(LockVault::keySize);
+                       const LockVault::SecretKey sk = LockVault::SecretKey::fromBytes(fresh);
+                       wipeBytes(fresh);
+                       const LockSetup::Result result = LockSetup::make(folder, *typed, format, &sk);
                        wipe(*typed);
+                       if (result.written && !kept.slot) {
+                           sealAgain(folder, profile, sk, kept.password);
+                       }
+                       if (kept.password) {
+                           wipe(*kept.password);
+                       }
                        return result;
                    },
                    [over, done](LockSetup::Result result) { finishWith(over, result, Text::LockChanged, done); });
            },
            done);
+}
+
+Place::OpenProfile openProfile(const QString& name, bool encrypted, Paths& paths, bool autoLogin)
+{
+    Place::OpenProfile open;
+    open.name = name;
+    if (encrypted) {
+        Paths* const kept = &paths;
+        open.passwordOpens = [name, kept](const QString& password) {
+            return Profile::passwordOpens(name, password, *kept);
+        };
+    }
+    open.autoLogin = autoLogin;
+    open.store = LockLevel::systemStore();
+    return open;
+}
+
+bool levelTwoIsOn(const Place& place)
+{
+    return !place.profile.name.isEmpty() && LockLevel::isOn(place.folder, place.profile.name);
+}
+
+void levelTwoOn(QWidget* anchor, const Place& place, Done done)
+{
+    if (place.profile.name.isEmpty() || !place.profile.passwordOpens || !LockSession::exists(place.folder)) {
+        done(false);
+        return;
+    }
+    const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
+    // The profile's password, asked with the PIN in force: it goes under the SK, and it is the way back when the PIN is
+    // forgotten, so it is checked against the profile's file first.
+    AirSecretField* const field = secretField(QStringLiteral("lockLevelTwoPasswordField"),
+                                              words(Text::StartPasswordPlaceholder), Format::Password);
+    const std::shared_ptr<QString> password = std::make_shared<QString>();
+    askCurrent(
+        anchor, place, words(Text::LockLevelTwoQuestion), words(Text::LockLevelTwoWarning), words(Text::LockTurnOn),
+        [over, place, password, done](std::shared_ptr<LockVault::Opened> slot) {
+            if (!over) {
+                wipe(*password);
+                done(false);
+                return;
+            }
+            enum Answer
+            {
+                Written,
+                WrongPassword,
+                NotWritten,
+            };
+            offThread<int>(
+                over.data(),
+                [place, slot, password]() -> int {
+                    int answer = NotWritten;
+                    if (password->isEmpty() || !place.profile.passwordOpens(*password)) {
+                        answer = WrongPassword;
+                    } else if (LockLevel::turnOn(place.folder, place.profile.name, slot->contents.sk, *password,
+                                                 place.profile.store)) {
+                        answer = Written;
+                    }
+                    wipe(*password);
+                    return answer;
+                },
+                [over, done](int answer) {
+                    if (answer != Written) {
+                        failed(over, words(answer == WrongPassword ? Text::LockWrongPassword : Text::LockFailedMessage));
+                        done(false);
+                        return;
+                    }
+                    if (over) {
+                        AirToast::post(over, words(Text::LockChanged));
+                    }
+                    done(true);
+                });
+        },
+        done, field, password);
+}
+
+void levelTwoOff(QWidget* anchor, const Place& place, Done done)
+{
+    if (!levelTwoIsOn(place)) {
+        done(false);
+        return;
+    }
+    const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
+    askCurrent(anchor, place, words(Text::LockLevelTwo), QString(), words(Text::LockTurnOff),
+               [over, place, done](std::shared_ptr<LockVault::Opened> slot) { levelTwoBack(over, place, slot, done); },
+               done);
 }
 
 void showRecoveryKey(QWidget* anchor, const QByteArray& key, std::function<void()> done)

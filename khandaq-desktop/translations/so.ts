@@ -4438,6 +4438,46 @@
         <translation>Khandaq ma bilaabi karin tirtirka. Isku day mar kale.</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>Ku fur profile-ka PIN-ka oo keliya</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>Dib u kicinta kadib, Khandaq wuxuu ahaanayaa khadka ka maqan ilaa aad geliso PIN-ka. Erayga sirta ah ee profile-ka laguma hayo kaydka aqoonsiga nidaamka ee kombiyuutarkan.</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>Marka hore u samee erayga sirta ah profile-ka “Profile-kayga, Erayga sirta ah”.</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>Profile-ka ma lagu furaa PIN-ka oo keliya?</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>Haddii aad illowdo PIN-ka, profile-ka waxaa lagu furaa erayga sirta ah ama furaha soo celinta.</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>Inta profile-ka lagu furayo PIN-ka oo keliya, erayga sirta ah lama beddeli karo. Marka hore dami tan “Dejinta, Asturnaanta, Qufulka app-ka”.</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>Marka hore profile-ka ma lagu furaa PIN-ka la&apos;aantiis?</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>Profile-ka waxaa lagu furaa PIN-ka oo keliya, sidaa darteed qufulku wuu shidnaanayaa ilaa tan la damiyo. Kadib waad dami kartaa qufulka.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Ma tirtirtaa taariikhda ilaa hadda la hayay?</translation>

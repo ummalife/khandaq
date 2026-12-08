@@ -30,6 +30,7 @@
 #include <sodium.h>
 
 #include "profile.h"
+#include "locklevel.h"
 #include "profilelocker.h"
 #include "settings.h"
 #include "src/core/core.h"
@@ -984,8 +985,9 @@ QString Profile::savedFilesFolder(const QString& name, Paths& paths)
 QStringList Profile::removeFiles(const QString& name, Paths& paths, const QString& photosRoot)
 {
     const QString path = paths.getSettingsDirPath() + name;
-    const QStringList files{path + Core::TOX_EXT, path + QStringLiteral(".ini"),
-                            getDbPath(name, paths)};
+    // KHANDAQ (task 18, D6): with its password sealed under the lock, when it was at level 2.
+    const QStringList files{path + Core::TOX_EXT, path + QStringLiteral(".ini"), getDbPath(name, paths),
+                            LockLevel::pathOf(paths.getSettingsDirPath(), name)};
     // The files go only while this lock is held, so no instance can open the profile meanwhile. As
     // in ProfileLocker::lock(), the lock of another instance is stale only once its process is gone.
     QLockFile lock(ProfileLocker::lockPathFromName(name, paths));
@@ -1157,6 +1159,10 @@ bool Profile::rename(QString newName)
 
     QFile::rename(path + ".tox", newPath + ".tox");
     QFile::rename(path + ".ini", newPath + ".ini");
+    // KHANDAQ (task 18, D6): at level 2 its password sealed under the lock goes with it.
+    if (!LockLevel::rename(paths.getSettingsDirPath(), name, newName)) {
+        qWarning() << "Could not rename the key file of the lock";
+    }
     if (database) {
         database->rename(newName);
     }

@@ -824,9 +824,14 @@ void Widget::init()
         }
         emit lockOpened();
         if (withoutPin) {
-            // DESIGN-spaces.md 11: opened by a recovery key or the profile's password, a new PIN is set now.
-            AirLockFlow::setAfterForgot(this, lockPlace(), [this](bool) { refreshLock(); });
+            // DESIGN-spaces.md 11: opened by a recovery key or the profile's password, a new PIN is set now; it keeps
+            // the SK a recovery key opened, or seals this profile's .lockkey again with its password (D6).
+            AirLockFlow::Kept kept;
+            kept.slot = lockCover->takeOpened();
+            kept.password = unlockPassword;
+            AirLockFlow::setAfterForgot(this, lockPlace(), kept, [this](bool) { refreshLock(); });
         }
+        unlockPassword.reset();
     });
 
     // keyboard shortcuts
@@ -963,11 +968,22 @@ void Widget::init()
     Translator::registerHandler(std::bind(&Widget::retranslateUi, this), this);
 
     // KHANDAQ (task 18, D3; DESIGN-spaces.md 13.1): with a lock set on this computer, the window opens at the lock
-    // screen, before anything of the profile is on the screen.
-    if (LockSession::exists(settings.getPaths().getSettingsDirPath())) {
+    // screen, before anything of the profile is on the screen. KHANDAQ (task 18, D6): unless the lock opened just now,
+    // at the start, before the profile at level 2.
+    const Nexus::StartLock startLock = nexus.takeStartLock();
+    if (LockSession::exists(settings.getPaths().getSettingsDirPath()) && !startLock.opened) {
         lockNow();
     }
     refreshLock();
+    if (startLock.opened && startLock.withoutPin) {
+        // DESIGN-spaces.md 11: opened by a recovery key or the profile's password, a new PIN is set once it shows.
+        AirLockFlow::Kept kept;
+        kept.slot = startLock.slot;
+        kept.password = startLock.password;
+        QTimer::singleShot(0, this, [this, kept] {
+            AirLockFlow::setAfterForgot(this, lockPlace(), kept, [this](bool) { refreshLock(); });
+        });
+    }
 
     // Behind the start window the window waits for it to give way (showFromStart).
     if (!settings.getShowSystemTray() && !heldByStart) {
@@ -1004,9 +1020,16 @@ bool Widget::lockNow()
     AirLockScreen::PasswordCheck profilePassword;
     if (profile.isEncrypted()) {
         const QString name = profile.getName();
+        // KHANDAQ (task 18, D6): the password that opened it is kept until the new PIN seals this profile's .lockkey.
+        unlockPassword = std::make_shared<QString>();
+        const std::shared_ptr<QString> kept = unlockPassword;
         // Asked off the GUI thread (LockSession::attemptPassword): it reads the profile's file, not the open profile.
-        profilePassword = [name, &paths](const QString& password) {
-            return Profile::passwordOpens(name, password, paths);
+        profilePassword = [name, &paths, kept](const QString& password) {
+            const bool opens = Profile::passwordOpens(name, password, paths);
+            if (opens) {
+                *kept = password;
+            }
+            return opens;
         };
     }
     const bool locked = lockCover->lock(std::move(session), std::move(profilePassword));
@@ -1038,6 +1061,9 @@ AirLockFlow::Place Widget::lockPlace()
     AirLockFlow::Place place;
     place.folder = settings.getPaths().getSettingsDirPath();
     place.eraseOn = settings.getLockErase();
+    // KHANDAQ (task 18, D6): this profile, for its level.
+    place.profile =
+        AirLockFlow::openProfile(profile.getName(), profile.isEncrypted(), settings.getPaths(), settings.getAutoLogin());
     place.eraseDue = [this] { eraseEverything(); };
     return place;
 }

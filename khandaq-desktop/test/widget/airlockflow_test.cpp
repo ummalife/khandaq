@@ -17,6 +17,7 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/locksetup.h"
 #include "src/persistence/lockstore.h"
@@ -32,6 +33,7 @@
 #include <QFile>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMap>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
@@ -72,6 +74,49 @@ bool recoveryOpens(const QString& folder, const QByteArray& key)
     Opened opened;
     return unlockWithRecovery(vaultIn(folder), key, opened);
 }
+
+/** The SK the main slot holds, opened with typed; a key of zeros when it does not open. */
+SecretKey skOf(const QString& folder, const QString& typed)
+{
+    QByteArray pepper;
+    Header header;
+    if (readHeader(vaultIn(folder), header) && header.binding == Binding::Windows) {
+        windowsPepper(QDir(folder).filePath(LockSession::pepperFile), pepper);
+    }
+    Opened opened;
+    if (!unlock(vaultIn(folder), typed, opened, pepper)) {
+        return SecretKey::fromBytes(QByteArray(keySize, '\0'));
+    }
+    return SecretKey::fromBytes(opened.contents.sk.toByteArray());
+}
+
+/** KHANDAQ (task 18, D6): the copies of a credential store of the test's own. */
+using Copies = std::shared_ptr<QMap<QString, QString>>;
+
+LockLevel::CopyStore storeOf(const Copies& copies)
+{
+    LockLevel::CopyStore store;
+    store.supported = true;
+    store.load = [copies](const QString& name, QString& value) {
+        if (!copies->contains(name)) {
+            return false;
+        }
+        value = copies->value(name);
+        return true;
+    };
+    store.save = [copies](const QString& name, const QString& value) {
+        copies->insert(name, value);
+        return true;
+    };
+    store.remove = [copies](const QString& name) {
+        copies->remove(name);
+        return true;
+    };
+    return store;
+}
+
+const QString profileName = QStringLiteral("Amina");
+const QString profilePassword = QStringLiteral("the password 1");
 
 /** The dialog on top of window, the newest that shows. */
 AirDialog* topDialog(QWidget* window)
@@ -151,9 +196,19 @@ private slots:
     void turningOffTakesTheVault();
     void openedWithoutThePinANewOneIsSet();
     void theWordsOfFormatsAndIntervals();
+    void levelTwoTakesThePinInForceAndThePasswordThenTheCopyGoes();
+    void aWrongProfilePasswordOrPinSealsNothing();
+    void levelOneWritesTheCopyBackThenTheFileGoes();
+    void turningTheLockOffAtLevelTwoAsksForLevelOneFirst();
+    void aNewPinAfterARecoveryKeyKeepsTheSkAndEveryFile();
+    void aNewPinAfterTheProfilePasswordSealsThisProfileAgain();
 
 private:
     AirLockFlow::Place place();
+    /** KHANDAQ (task 18, D6): place with the profile of the tests, its password checked, on copies. */
+    AirLockFlow::Place placeWithProfile(const Copies& copies);
+    /** Level 2 turned on through its questions. */
+    bool turnLevelTwoOn(const Copies& copies);
     /** Runs a flow and waits for its end. */
     bool finished(int ms = 15000);
 
@@ -197,6 +252,30 @@ AirLockFlow::Place TestAirLockFlow::place()
         return new LockSession(kept, LockStore(kept, LockStore::Place(), false), parent);
     };
     return where;
+}
+
+AirLockFlow::Place TestAirLockFlow::placeWithProfile(const Copies& copies)
+{
+    AirLockFlow::Place where = place();
+    where.profile.name = profileName;
+    where.profile.passwordOpens = [](const QString& typed) { return typed == profilePassword; };
+    where.profile.autoLogin = true;
+    where.profile.store = storeOf(copies);
+    return where;
+}
+
+bool TestAirLockFlow::turnLevelTwoOn(const Copies& copies)
+{
+    ends = 0;
+    AirLockFlow::levelTwoOn(window.get(), placeWithProfile(copies), done);
+    AirDialog* const asked = waitForDialogWith(window.get(), QStringLiteral("lockLevelTwoPasswordField"));
+    if (!asked || asked->accessibleName() != AirStrings::text(Text::LockLevelTwoQuestion)) {
+        return false;
+    }
+    asked->findChild<AirSecretField*>(QStringLiteral("lockCurrentField"))->edit()->setText(firstPin);
+    asked->findChild<AirSecretField*>(QStringLiteral("lockLevelTwoPasswordField"))->edit()->setText(profilePassword);
+    asked->accept();
+    return finished() && changed;
 }
 
 bool TestAirLockFlow::finished(int ms)
@@ -384,7 +463,7 @@ void TestAirLockFlow::openedWithoutThePinANewOneIsSet()
 {
     const LockSetup::Result made = LockSetup::make(path, firstPin, Format::Six);
     QVERIFY(made.written);
-    AirLockFlow::setAfterForgot(window.get(), place(), done);
+    AirLockFlow::setAfterForgot(window.get(), place(), AirLockFlow::Kept(), done);
     AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
     QVERIFY(next);
     // No PIN in force is asked: the lock opened without it.
@@ -419,6 +498,162 @@ void TestAirLockFlow::theWordsOfFormatsAndIntervals()
     QVERIFY(many.contains(QStringLiteral("Amina")));
     QVERIFY(many.contains(QStringLiteral("work")));
     QVERIFY(many.contains(AirStrings::appDigits(QStringLiteral("2"))));
+}
+
+void TestAirLockFlow::levelTwoTakesThePinInForceAndThePasswordThenTheCopyGoes()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const Copies copies = std::make_shared<QMap<QString, QString>>();
+    copies->insert(profileName, profilePassword);
+    QVERIFY(!AirLockFlow::levelTwoIsOn(placeWithProfile(copies)));
+    QVERIFY(turnLevelTwoOn(copies));
+    QVERIFY(AirLockFlow::levelTwoIsOn(placeWithProfile(copies)));
+    // The password under the SK of the main slot, and no copy of it left.
+    QString sealed;
+    QVERIFY(LockLevel::read(path, profileName, skOf(path, firstPin), sealed));
+    QCOMPARE(sealed, profilePassword);
+    QVERIFY(!copies->contains(profileName));
+}
+
+void TestAirLockFlow::aWrongProfilePasswordOrPinSealsNothing()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const Copies copies = std::make_shared<QMap<QString, QString>>();
+    copies->insert(profileName, profilePassword);
+    AirLockFlow::levelTwoOn(window.get(), placeWithProfile(copies), done);
+    AirDialog* asked = waitForDialogWith(window.get(), QStringLiteral("lockLevelTwoPasswordField"));
+    QVERIFY(asked);
+    type(asked, QStringLiteral("lockCurrentField"), firstPin);
+    type(asked, QStringLiteral("lockLevelTwoPasswordField"), QStringLiteral("not it 2"));
+    asked->accept();
+    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockFailedTitle)),
+             AirStrings::text(Text::LockWrongPassword));
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    QVERIFY(!LockLevel::isOn(path, profileName));
+    QCOMPARE(copies->value(profileName), profilePassword);
+    topDialog(window.get())->accept();
+
+    ends = 0;
+    AirLockFlow::levelTwoOn(window.get(), placeWithProfile(copies), done);
+    asked = waitForDialogWith(window.get(), QStringLiteral("lockLevelTwoPasswordField"));
+    QVERIFY(asked);
+    type(asked, QStringLiteral("lockCurrentField"), secondPin);
+    type(asked, QStringLiteral("lockLevelTwoPasswordField"), profilePassword);
+    asked->accept();
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    QVERIFY(!LockLevel::isOn(path, profileName));
+    QCOMPARE(copies->value(profileName), profilePassword);
+}
+
+void TestAirLockFlow::levelOneWritesTheCopyBackThenTheFileGoes()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const Copies copies = std::make_shared<QMap<QString, QString>>();
+    QVERIFY(turnLevelTwoOn(copies));
+    ends = 0;
+    AirLockFlow::levelTwoOff(window.get(), placeWithProfile(copies), done);
+    AirDialog* const asked = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(asked);
+    QVERIFY(!asked->findChild<QWidget*>(QStringLiteral("lockLevelTwoPasswordField")));
+    type(asked, QStringLiteral("lockCurrentField"), firstPin);
+    asked->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    QVERIFY(!LockLevel::isOn(path, profileName));
+    // It logs in by itself: the copy is back, as at level 1.
+    QCOMPARE(copies->value(profileName), profilePassword);
+    QVERIFY(LockSession::exists(path));
+}
+
+void TestAirLockFlow::turningTheLockOffAtLevelTwoAsksForLevelOneFirst()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const Copies copies = std::make_shared<QMap<QString, QString>>();
+    QVERIFY(turnLevelTwoOn(copies));
+    ends = 0;
+    AirLockFlow::turnOff(window.get(), placeWithProfile(copies), done);
+    AirDialog* const asked = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(asked);
+    QCOMPARE(asked->accessibleName(), AirStrings::text(Text::LockLevelTwoFirstQuestion));
+    type(asked, QStringLiteral("lockCurrentField"), firstPin);
+    asked->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    // Level 1 first; the lock stays until it is turned off again.
+    QVERIFY(!LockLevel::isOn(path, profileName));
+    QVERIFY(LockSession::exists(path));
+    ends = 0;
+    AirLockFlow::turnOff(window.get(), placeWithProfile(copies), done);
+    AirDialog* const again = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(again);
+    QCOMPARE(again->accessibleName(), AirStrings::text(Text::LockTurnOffTitle));
+    type(again, QStringLiteral("lockCurrentField"), firstPin);
+    again->accept();
+    QVERIFY(finished());
+    QVERIFY(!LockSession::exists(path));
+}
+
+void TestAirLockFlow::aNewPinAfterARecoveryKeyKeepsTheSkAndEveryFile()
+{
+    const LockSetup::Result made = LockSetup::make(path, firstPin, Format::Six);
+    QVERIFY(made.written);
+    const Copies copies = std::make_shared<QMap<QString, QString>>();
+    QVERIFY(turnLevelTwoOn(copies));
+    QVERIFY(LockLevel::write(path, QStringLiteral("Bilal"), skOf(path, firstPin), QStringLiteral("other 3")));
+    AirLockFlow::Kept kept;
+    kept.slot = std::make_shared<Opened>();
+    QVERIFY(unlockWithRecovery(vaultIn(path), made.recoveryKey, *kept.slot));
+    ends = 0;
+    AirLockFlow::setAfterForgot(window.get(), placeWithProfile(copies), kept, done);
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    type(next, QStringLiteral("lockNewField"), secondPin);
+    type(next, QStringLiteral("lockAgainField"), secondPin);
+    next->accept();
+    AirDialog* const shown = waitForDialogWith(window.get(), QStringLiteral("lockRecoveryKeyText"));
+    QVERIFY(shown);
+    shown->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    QVERIFY(opens(path, secondPin));
+    QVERIFY(!recoveryOpens(path, made.recoveryKey));
+    // The SK the key opened is the new lock's: every .lockkey still opens.
+    QString sealed;
+    QVERIFY(LockLevel::read(path, profileName, skOf(path, secondPin), sealed));
+    QCOMPARE(sealed, profilePassword);
+    QVERIFY(LockLevel::read(path, QStringLiteral("Bilal"), skOf(path, secondPin), sealed));
+    QCOMPARE(sealed, QStringLiteral("other 3"));
+}
+
+void TestAirLockFlow::aNewPinAfterTheProfilePasswordSealsThisProfileAgain()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const Copies copies = std::make_shared<QMap<QString, QString>>();
+    QVERIFY(turnLevelTwoOn(copies));
+    QVERIFY(LockLevel::write(path, QStringLiteral("Bilal"), skOf(path, firstPin), QStringLiteral("other 3")));
+    AirLockFlow::Kept kept;
+    kept.password = std::make_shared<QString>(profilePassword);
+    ends = 0;
+    AirLockFlow::setAfterForgot(window.get(), placeWithProfile(copies), kept, done);
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    type(next, QStringLiteral("lockNewField"), secondPin);
+    type(next, QStringLiteral("lockAgainField"), secondPin);
+    next->accept();
+    AirDialog* const shown = waitForDialogWith(window.get(), QStringLiteral("lockRecoveryKeyText"));
+    QVERIFY(shown);
+    shown->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    // A new SK: this profile's password sealed again under it; the other profile's file, which nothing opens now,
+    // gone (that profile opens with its password).
+    QString sealed;
+    QVERIFY(LockLevel::read(path, profileName, skOf(path, secondPin), sealed));
+    QCOMPARE(sealed, profilePassword);
+    QVERIFY(!LockLevel::isOn(path, QStringLiteral("Bilal")));
+    QVERIFY(kept.password->isEmpty());
 }
 
 QTEST_MAIN(TestAirLockFlow)

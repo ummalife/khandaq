@@ -157,6 +157,8 @@ signals:
      * a question of the lock: everything of this computer is to go.
      */
     void eraseRequested();
+    /** KHANDAQ (task 18, D8): Delete this space was confirmed with its PIN: the second space is to stop and go. */
+    void spaceDeleteRequested();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -248,6 +250,8 @@ private:
     void openLockFormatMenu(QWidget* anchor);
     /** Where the lock is kept, for its questions (AirLockFlow). */
     AirLockFlow::Place lockPlace();
+    /** KHANDAQ (task 18, D8): the open profile is the second space's. */
+    bool inSpace() const;
     /** The end of a question of the lock: the rows read again, and the window told when it changed. */
     void lockFlowDone(bool changed);
     void buildChats();

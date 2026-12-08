@@ -6778,6 +6778,71 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>Die Videonachricht konnte nicht aufgenommen werden.</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Zweiter Bereich</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>Ein weiteres Konto hinter einer eigenen PIN, mit eigenen Chats, Kontakten und Einstellungen. Der Sperrbildschirm öffnet den Bereich, dessen PIN Sie eingeben.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>Erstellen</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>Zweiten Bereich erstellen</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>Profil als zweiten Bereich importieren</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>Dadurch wird jeder andere Bereich auf diesem Gerät mit seinen Chats, Kontakten, Dateien und Einstellungen gelöscht. Ihr aktueller Bereich bleibt unberührt.</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>Der zweite Bereich ist bereit. Sperren Sie Khandaq und geben Sie seine PIN ein, um ihn zu öffnen. Seine Benachrichtigungen sind aus, bis Sie sie dort einschalten.</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>Das ist das gerade geöffnete Profil. Der zweite Bereich braucht ein eigenes Konto.</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>Diesen Bereich löschen</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>Sein Konto, seine Chats, Kontakte, Dateien und Einstellungen, seine PIN und sein Wiederherstellungsschlüssel werden von diesem Gerät gelöscht. Dies kann nicht rückgängig gemacht werden.</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>Dieser Bereich konnte nicht geöffnet werden</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>Seine Dateien auf diesem Gerät sind beschädigt oder fehlen.</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>Hier geänderte Einstellungen dieses Computers (Sprache, Töne, Fenster, Geräte, Netzwerk) gelten nur, bis Sie diesen Bereich sperren.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

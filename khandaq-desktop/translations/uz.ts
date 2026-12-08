@@ -6778,6 +6778,71 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>Video xabarni yozib boʻlmadi.</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Ikkinchi makon</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>Oʻz PIN-kodi ortidagi yana bir akkaunt: oʻz chatlari, kontaktlari va sozlamalari bilan. Qulf ekrani siz PIN-kodini kiritgan makonni ochadi.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>Yaratish</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>Ikkinchi makon yaratish</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>Profilni ikkinchi makon sifatida import qilish</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>Bu qurilmadagi boshqa har qanday makonni uning chatlari, kontaktlari, fayllari va sozlamalari bilan birga oʻchiradi. Joriy makoningizga tegilmaydi.</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>Ikkinchi makon tayyor. Uni ochish uchun Khandaq’ni qulflang va uning PIN-kodini kiriting. Siz u yerda yoqmaguningizcha bildirishnomalari oʻchiq turadi.</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>Bu hozir ochiq turgan profil. Ikkinchi makonga oʻzining akkaunti kerak.</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>Bu makonni oʻchirish</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>Uning akkaunti, chatlari, kontaktlari, fayllari va sozlamalari, PIN-kodi va tiklash kaliti shu qurilmadan oʻchiriladi. Buni qaytarib boʻlmaydi.</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>Bu makonni ochib boʻlmadi</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>Uning shu qurilmadagi fayllari buzilgan yoki yoʻq.</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>Bu yerda oʻzgartirilgan ushbu kompyuter sozlamalari (til, tovushlar, oyna, qurilmalar, tarmoq) faqat siz bu makonni qulflaguningizcha amal qiladi.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

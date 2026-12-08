@@ -6778,6 +6778,71 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>ভিডিও মেসেজ রেকর্ড করা যায়নি।</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>দ্বিতীয় স্পেস</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>নিজস্ব PIN-এর আড়ালে আরেকটি অ্যাকাউন্ট, নিজস্ব চ্যাট, কন্টাক্ট ও সেটিংসসহ। লক স্ক্রিন সেই স্পেসটি খোলে যার PIN আপনি দেন।</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>দ্বিতীয় স্পেস তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>একটি প্রোফাইলকে দ্বিতীয় স্পেস হিসেবে ইমপোর্ট করুন</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>এতে এই ডিভাইসের অন্য যেকোনো স্পেস তার চ্যাট, কন্টাক্ট, ফাইল ও সেটিংসসহ মুছে যাবে। আপনার বর্তমান স্পেসে কিছু হবে না।</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>দ্বিতীয় স্পেস তৈরি। খুলতে Khandaq লক করুন এবং তার PIN দিন। সেখানে চালু না করা পর্যন্ত তার নোটিফিকেশন বন্ধ থাকবে।</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>এটি এখন খোলা প্রোফাইল। দ্বিতীয় স্পেসের নিজস্ব একটি অ্যাকাউন্ট দরকার।</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>এই স্পেস মুছুন</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>এর অ্যাকাউন্ট, চ্যাট, কন্টাক্ট, ফাইল ও সেটিংস, এর PIN এবং পুনরুদ্ধার-কি এই ডিভাইস থেকে মুছে ফেলা হয়। এটি আর ফেরানো যাবে না।</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>এই স্পেস খোলা যায়নি</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>এই ডিভাইসে এর ফাইলগুলো নষ্ট হয়ে গেছে বা নেই।</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>এখানে বদলানো এই কম্পিউটারের সেটিংস (ভাষা, শব্দ, উইন্ডো, ডিভাইস, নেটওয়ার্ক) কেবল এই স্পেস লক না করা পর্যন্ত থাকে।</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

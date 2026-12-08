@@ -79,12 +79,17 @@ public:
     void setCall(AirCallBand* lead, bool showName);
     /**
      * KHANDAQ (task 18, D6): what the last opening took from a recovery key (its slot and SK), taken once, for the new
-     * PIN to keep that SK (DESIGN-spaces.md 11); null after a PIN or the profile's password.
+     * PIN to keep that SK (DESIGN-spaces.md 11); null after a PIN or the profile's password. KHANDAQ (task 18, D8): and
+     * the second space's slot, whatever opened it.
      */
     std::shared_ptr<LockVault::Opened> takeOpened();
 
 signals:
-    /** The lock opened: the slot (0 the main space), and whether a recovery key or the profile's password did it. */
+    /**
+     * The lock opened: the slot (0 the main space), and whether a recovery key or the profile's password did it.
+     * KHANDAQ (task 18, D8): slot 1, the second space's: the window and the app's other windows stay covered and what
+     * waited is dropped, as the main space stops; takeOpened gives its slot.
+     */
     void unlocked(int slot, bool withoutPin);
     /** The tenth wrong try in a row with erasing on (section 6). */
     void eraseDue();
@@ -140,4 +145,6 @@ private:
     QPointer<AirCallBand> call;
     bool callShowsName = true;
     std::shared_ptr<LockVault::Opened> openedBy;
+    /** KHANDAQ (task 18, D8): the second space's slot opened: covered until the window goes. */
+    bool leaving = false;
 };

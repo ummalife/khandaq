@@ -180,6 +180,7 @@
 #include "src/widget/windowticker.h"
 #include "tool/removechatdialog.h"
 #include "src/persistence/smileypack.h"
+#include "src/persistence/spaces.h"
 #include "src/persistence/toxsave.h"
 #include "src/ipc.h"
 
@@ -456,6 +457,7 @@ Widget::Widget(Profile& profile_, IAudioControl& audio_, CameraSource& cameraSou
     installEventFilter(this);
     QString locale = settings.getTranslation();
     Translator::translate(locale);
+    space = Spaces::isSpaceName(profile.getName());
 }
 
 void Widget::init()
@@ -847,6 +849,9 @@ void Widget::init()
     // KHANDAQ (task 18, D2): the lock over this window and the app's other windows. What the menu bar, the dock and
     // the tray could do behind it waits until it opens; Show, Quit and the window's own items stay.
     lockCover = new LockCover(*this, this);
+    // KHANDAQ (task 18, D8): Log out leads to the sign-in window of the computer's profiles, which the second space is
+    // not one of: it locks instead (Lock), and Log out is not offered in it.
+    actionLogout->setVisible(!space);
     for (QAction* const action : {statusOnline, statusAway, statusBusy, actionLogout}) {
         lockCover->guard(action);
     }
@@ -864,7 +869,16 @@ void Widget::init()
     connect(autoLock, &AutoLock::due, this, [this] { lockNow(); });
     // KHANDAQ (task 18, D10): the tenth wrong try in a row with erasing on, or Erase everything held at the lock.
     connect(lockCover, &LockCover::eraseDue, this, &Widget::eraseEverything);
-    connect(lockCover, &LockCover::unlocked, this, [this](int, bool withoutPin) {
+    connect(lockCover, &LockCover::unlocked, this, [this](int slot, bool withoutPin) {
+        if (slot == 1) {
+            // KHANDAQ (task 18, D8; DESIGN-spaces.md 3.3): the second space's PIN: this space stops and that one opens,
+            // in a turn of the event loop of its own, as this window goes with it.
+            unlockPassword.reset();
+            const std::shared_ptr<LockVault::Opened> opened = lockCover->takeOpened();
+            Nexus* const switcher = &nexus;
+            QTimer::singleShot(0, switcher, [switcher, opened, withoutPin] { switcher->openSpace(opened, withoutPin); });
+            return;
+        }
         refreshLock();
         // KHANDAQ (task 18, D4): the window in front is seen now, and what waited for the lock goes (links: Nexus).
         if (isActiveWindow()) {
@@ -1063,6 +1077,17 @@ bool Widget::lockNow()
     if (lockCover->locked()) {
         return true;
     }
+    // KHANDAQ (task 18, D8; DESIGN-spaces.md 3.3): the second space does not lock over its window: it stops, and the main
+    // space starts again, locked. The window goes off the screen at once.
+    if (space) {
+        if (!leavingSpace) {
+            leavingSpace = true;
+            hide();
+            Nexus* const switcher = &nexus;
+            QTimer::singleShot(0, switcher, [switcher] { switcher->closeSpace(); });
+        }
+        return true;
+    }
     Paths& paths = settings.getPaths();
     std::unique_ptr<LockSession> session(new LockSession(paths.getSettingsDirPath(), settings.getLockErase()));
     AirLockScreen::PasswordCheck profilePassword;
@@ -1109,6 +1134,8 @@ AirLockFlow::Place Widget::lockPlace()
     AirLockFlow::Place place;
     place.folder = settings.getPaths().getSettingsDirPath();
     place.eraseOn = settings.getLockErase();
+    // KHANDAQ (task 18, D8): the slot of the space that is open.
+    place.slot = space ? 1 : 0;
     // KHANDAQ (task 18, D6): this profile, for its level.
     place.profile =
         AirLockFlow::openProfile(profile.getName(), profile.isEncrypted(), settings.getPaths(), settings.getAutoLogin());
@@ -1967,6 +1994,16 @@ AirSettingsPage& Widget::settingsScreen()
         connect(settingsPage, &AirSettingsPage::soundPreviewStopped, this, &Widget::stopSoundPreview);
         connect(settingsPage, &AirSettingsPage::lockChanged, this, &Widget::refreshLock);
         connect(settingsPage, &AirSettingsPage::eraseRequested, this, &Widget::eraseEverything);
+        // KHANDAQ (task 18, D8): Delete this space, confirmed with its PIN: it stops and goes (Nexus).
+        connect(settingsPage, &AirSettingsPage::spaceDeleteRequested, this, [this] {
+            if (leavingSpace) {
+                return;
+            }
+            leavingSpace = true;
+            hide();
+            Nexus* const switcher = &nexus;
+            QTimer::singleShot(0, switcher, [switcher] { switcher->deleteSpace(); });
+        });
 #if UPDATE_CHECK_ENABLED
         // KHANDAQ (task 15): what Check now finds opens the window; Update goes as in the band.
         connect(settingsPage, &AirSettingsPage::updateCheckRequested, updateFlow,
@@ -3554,7 +3591,8 @@ bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds:
             currentWindow->show();
         }
 
-        if (settings.getNotify() && inactiveWindow) {
+        // KHANDAQ (task 18, D8; DESIGN-spaces.md 9.3): the taskbar, the dock and the tray tell of the main space only.
+        if (settings.getNotify() && inactiveWindow && !space) {
             // A system notification says it already; without one the window asks for attention.
             if (!systemNotificationShows()) {
                 QApplication::alert(currentWindow);
@@ -6646,8 +6684,9 @@ void Widget::restartApplication()
     saveWindowGeometry();
     saveSplitterGeometry();
     // The same profile again: one without a password, or with its password kept, opens by itself;
-    // another stops at the sign-in with this profile chosen.
-    AppRestart::request({QStringLiteral("-p"), profile.getName()});
+    // another stops at the sign-in with this profile chosen. KHANDAQ (task 18, D8): the second space never starts by
+    // itself (DESIGN-spaces.md 3.3): the app starts as it would, at the main space.
+    AppRestart::request(space ? QStringList() : QStringList{QStringLiteral("-p"), profile.getName()});
 }
 
 void Widget::saveSplitterGeometry()
@@ -7323,7 +7362,11 @@ void Widget::setupAir()
     restyleAir();
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK
-    const QString shotScript = qEnvironmentVariable("KHANDAQ_SHOT_SCRIPT");
+    // KHANDAQ (task 18, D8): scripts separated by ";", one for each main window of the run in its order (the main
+    // space, the second space after the switch, the main space again).
+    static int shotWindows = 0;
+    const QString shotScript =
+        qEnvironmentVariable("KHANDAQ_SHOT_SCRIPT").split(QLatin1Char(';')).value(shotWindows++);
     if (!shotScript.isEmpty()) {
         // Behind the start window, the script waits for the window to show (showFromStart).
         if (heldByStart) {
@@ -8102,7 +8145,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
  * quote <text> | spoken list|log | grab <file.png> | grabpopup <file.png> |
  * frames <count> <ms> <path prefix> | audit <label> | idle <ms> <label> |
- * least <name> <depth> <label> | quit
+ * least <name> <depth> <label> | lock | quit
  * The title "saved" names the saved messages; the group commands act on the open group. access
  * sets what the system answers before a call, without asking it; voicefile records the voice
  * notes from a file of raw 16-bit samples at 48 kHz instead of the microphone. A click lands once
@@ -8342,6 +8385,9 @@ void Widget::runShotScript(const QString& path)
                 // widget with the focus; it goes through the shortcuts first, as a real one does,
                 // which needs the window to be the active one.
                 activateWindow();
+                // KHANDAQ (task 18, D8): a run the system did not bring to the front is told so by Qt, as the window
+                // after a switch of spaces is a new one.
+                QApplication::setActiveWindow(this);
                 const QKeySequence sequence = QKeySequence::fromString(rest);
                 // A menu that is open takes the key, else the widget with the focus.
                 const auto keyTarget = [this]() -> QWidget* {
@@ -8349,6 +8395,12 @@ void Widget::runShotScript(const QString& path)
                         return popup;
                     }
                     QWidget* const focus = QApplication::focusWidget();
+                    // KHANDAQ (task 18, D8): behind the lock the keys are the lock screen's, as they are when the
+                    // window is in front; a run the system did not bring to the front has no focus to send them to.
+                    AirLockScreen* const lockScreen = isLocked() ? lockCover->screen() : nullptr;
+                    if (lockScreen && (!focus || !lockScreen->isAncestorOf(focus))) {
+                        return static_cast<QWidget*>(lockScreen);
+                    }
                     return focus ? focus : this;
                 };
                 QWidget* const target = keyTarget();
@@ -8659,6 +8711,9 @@ void Widget::runShotScript(const QString& path)
                 if (!popup || !popup->grab().save(rest)) {
                     qWarning() << "No menu to save:" << rest;
                 }
+            } else if (command == QStringLiteral("lock")) {
+                // KHANDAQ (task 18, D8): Lock, as the menu, the tray and the shortcut take it.
+                lockNow();
             } else if (command == QStringLiteral("quit")) {
                 qApp->quit();
                 return;

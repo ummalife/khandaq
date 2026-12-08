@@ -38,6 +38,7 @@
 #include "src/persistence/profilefile.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/persistence/spaces.h"
 #include "src/platform/capture.h"
 #include "src/platform/interfacescale.h"
 #if !DESKTOP_NOTIFICATIONS
@@ -1129,6 +1130,13 @@ AirSettingsPage::Page& AirSettingsPage::addPage(Section section, Text title)
     stack->addWidget(page.scroller);
 
     page.column->addWidget(label(TextRole::Heading, Color::Ink, page.content, words(title)));
+    // KHANDAQ (task 18, D8): in the second space a change of a setting of the computer lasts until it is locked, as the
+    // global settings, which the main space reads, are not written there; said under each title.
+    if (inSpace()) {
+        QLabel* const spaceNote = note(page.column, words(Text::LockSpaceSettingsNote));
+        spaceNote->setObjectName(QStringLiteral("settingsSpaceNote_") + name);
+        spaceNote->setMaximumWidth(Size::textMeasure);
+    }
     pages.push_back(page);
     return pages.back();
 }
@@ -2098,6 +2106,9 @@ void AirSettingsPage::buildLock(Page& page)
 {
     QVBoxLayout* const rows = group(page, nullptr, QStringLiteral("lock"));
     const QString folder = settings.getPaths().getSettingsDirPath();
+    // KHANDAQ (task 18, D8; DESIGN-spaces.md 13.1): in the second space only its own rows: its PIN, its interval, its
+    // recovery key and Delete this space. The lock itself, its format, erasing and the second space are the main space's.
+    const bool space = inSpace();
     const std::function<bool()> lockSet = [folder] { return LockSession::exists(folder); };
     const std::function<bool()> takesPassword = [folder] {
         LockVault::Format format = LockVault::Format::Six;
@@ -2119,6 +2130,7 @@ void AirSettingsPage::buildLock(Page& page)
                                             }
                                         });
     toggle->setObjectName(QStringLiteral("settingsLock"));
+    toggle->parentWidget()->setVisible(!space);
 
     QWidget* const after = menuRow(
         rows, words(Text::LockAfter), [this] { return AirLockFlow::intervalName(settings.getLockInterval()); },
@@ -2213,20 +2225,79 @@ void AirSettingsPage::buildLock(Page& page)
             }
         });
     });
-    row(rows, words(Text::LockEraseEverything), words(Text::LockEraseEverythingDetail), eraseAll);
+    QWidget* const eraseAllRow =
+        row(rows, words(Text::LockEraseEverything), words(Text::LockEraseEverythingDetail), eraseAll);
+    eraseAllRow->setVisible(!space);
+
+    // KHANDAQ (task 18, D8; DESIGN-spaces.md 3.1, 13.3): Create a second space, from the main space, with a new ID or
+    // a profile file; the row is the same whether one is there or not.
+    auto* const spaceButtons = new QWidget(this);
+    auto* const spaceButtonsBox = new FitLayout(FitLayout::Kind::Buttons, Space::s8, Space::s8, spaceButtons);
+    auto* const createSpace = new AirButton(AirButton::Kind::Plain, spaceButtons);
+    createSpace->setObjectName(QStringLiteral("settingsLockSpaceCreate"));
+    auto* const importSpace = new AirButton(AirButton::Kind::Plain, spaceButtons);
+    importSpace->setObjectName(QStringLiteral("settingsLockSpaceImport"));
+    spaceButtonsBox->addWidget(createSpace);
+    spaceButtonsBox->addWidget(importSpace);
+    wordings.push_back([createSpace, importSpace] {
+        createSpace->setText(AirStrings::text(Text::LockSpaceCreate));
+        importSpace->setText(AirStrings::text(Text::SettingsImport));
+    });
+    for (AirButton* const button : {createSpace, importSpace}) {
+        const bool fromFile = button == importSpace;
+        connect(button, &AirButton::clicked, this, [this, fromFile] {
+            const QPointer<AirSettingsPage> self(this);
+            const AirLockFlow::Done done = [self](bool changed) {
+                if (self) {
+                    self->lockFlowDone(changed);
+                }
+            };
+            const auto pick = [](QWidget* over) {
+                return QFileDialog::getOpenFileName(over, AirStrings::text(Text::LockSpaceImportTitle),
+                                                    QDir::homePath(), AirStrings::text(Text::YouExportFilter));
+            };
+            AirLockFlow::createSpace(this, lockPlace(), fromFile, profileInfo.getSelfId().toString(), pick, done);
+        });
+    }
+    QWidget* const spaceRow = row(rows, words(Text::LockSpace), words(Text::LockSpaceDetail), spaceButtons);
+    spaceRow->setObjectName(QStringLiteral("settingsLockSpace"));
+
+    // KHANDAQ (task 18, D8; DESIGN-spaces.md 13.3): Delete this space, in the second space only.
+    auto* const deleteSpace = new AirButton(AirButton::Kind::Danger, this);
+    deleteSpace->setObjectName(QStringLiteral("settingsLockSpaceDelete"));
+    wordings.push_back([deleteSpace] { deleteSpace->setText(AirStrings::text(Text::Delete)); });
+    connect(deleteSpace, &AirButton::clicked, this, [this] {
+        const QPointer<AirSettingsPage> self(this);
+        AirLockFlow::deleteSpace(
+            this, lockPlace(),
+            [self] {
+                if (self) {
+                    emit self->spaceDeleteRequested();
+                }
+            },
+            [self](bool) {
+                if (self) {
+                    self->refresh();
+                }
+            });
+    });
+    QWidget* const deleteSpaceRow =
+        row(rows, words(Text::LockSpaceDelete), words(Text::LockSpaceDeleteMessage), deleteSpace);
 
     // The rows of a lock that is set, and the change of the kind it takes.
-    enablers.push_back([after, format, levelTwoRow, changePin, changePassword, renewRow, eraseAfterTenRow, lockSet,
-                        takesPassword] {
+    enablers.push_back([after, format, levelTwoRow, changePin, changePassword, renewRow, eraseAfterTenRow, spaceRow,
+                        deleteSpaceRow, lockSet, takesPassword, space] {
         const bool set = lockSet();
         const bool password = set && takesPassword();
         after->setVisible(set);
-        format->setVisible(set);
-        levelTwoRow->setVisible(set);
+        format->setVisible(set && !space);
+        levelTwoRow->setVisible(set && !space);
         changePin->setVisible(set && !password);
         changePassword->setVisible(password);
         renewRow->setVisible(set);
-        eraseAfterTenRow->setVisible(set);
+        eraseAfterTenRow->setVisible(set && !space);
+        spaceRow->setVisible(set && !space && Spaces::enabled());
+        deleteSpaceRow->setVisible(set && space);
     });
 }
 
@@ -2307,11 +2378,18 @@ void AirSettingsPage::openLockFormatMenu(QWidget* anchor)
     });
 }
 
+bool AirSettingsPage::inSpace() const
+{
+    return profile && Spaces::isSpaceName(profile->getName());
+}
+
 AirLockFlow::Place AirSettingsPage::lockPlace()
 {
     AirLockFlow::Place place;
     place.folder = settings.getPaths().getSettingsDirPath();
     place.eraseOn = settings.getLockErase();
+    // KHANDAQ (task 18, D8): the PIN in force is the open space's.
+    place.slot = inSpace() ? 1 : 0;
     // KHANDAQ (task 18, D6): the profile that is open, for its level.
     if (profile) {
         place.profile = AirLockFlow::openProfile(profile->getName(), profile->isEncrypted(), settings.getPaths(),
@@ -2451,6 +2529,11 @@ void AirSettingsPage::buildCalls(QWidget* form)
 void AirSettingsPage::buildTransfer()
 {
     Page& page = addPage(Section::Transfer, Text::SettingsTransfer);
+    // KHANDAQ (task 18, D8): moving profiles in and out, and the portable copy, act on the computer's profiles, which
+    // the second space is not one of: not offered there.
+    if (inSpace()) {
+        page.button->hide();
+    }
     QVBoxLayout* const file = group(page, nullptr, QStringLiteral("file"));
     auto* const actions = new FitLayout(FitLayout::Kind::Buttons, Space::s8, Space::s8);
     auto* const exportButton = new AirButton(AirButton::Kind::Plain, page.content);

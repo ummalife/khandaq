@@ -6749,6 +6749,71 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>ضبط پیام ویدیویی ممکن نشد.</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>فضای دوم</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>حسابی دیگر پشت PIN خودش، با گفت‌وگوها، مخاطبان و تنظیمات خودش. صفحهٔ قفل فضایی را باز می‌کند که PIN آن را وارد کنید.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>ساخت</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>ساخت فضای دوم</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>وارد کردن یک پروفایل به‌عنوان فضای دوم</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>این کار هر فضای دیگری را در این دستگاه، همراه با گفتگوها، مخاطبان، فایل‌ها و تنظیماتش پاک می‌کند. فضای فعلی شما دست نمی‌خورد.</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>فضای دوم آماده است. Khandaq را قفل کنید و PIN آن را وارد کنید تا باز شود. اعلان‌هایش خاموش است تا وقتی آن‌ها را در همان‌جا روشن کنید.</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>این پروفایلی است که الان باز است. فضای دوم به حسابی مخصوص خودش نیاز دارد.</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>حذف این فضا</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>حساب، گفت‌وگوها، مخاطبان، فایل‌ها و تنظیمات آن، و PIN و کلید بازیابی‌اش از این دستگاه پاک می‌شوند. این کار برگشت‌پذیر نیست.</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>این فضا باز نشد</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>فایل‌های آن روی این دستگاه آسیب دیده‌اند یا وجود ندارند.</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>تنظیمات این رایانه (زبان، صداها، پنجره، دستگاه‌ها، شبکه) که اینجا تغییر می‌کنند فقط تا وقتی این فضا را قفل کنید برقرارند.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

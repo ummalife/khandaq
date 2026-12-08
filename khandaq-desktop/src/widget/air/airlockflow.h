@@ -56,6 +56,11 @@ struct Place
     std::function<void()> eraseDue;
     /** The session that tries the PIN in force; null for the one of folder (a test keeps its own store). */
     std::function<LockSession*(QObject* parent)> makeSession;
+    /**
+     * KHANDAQ (task 18, D8): the slot of the space that is open, 0 the main space or 1 the second: the PIN in force
+     * is its PIN, and one that opens the other slot is said as a wrong one.
+     */
+    int slot = 0;
 
     /** KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): the profile that is open, for its level. */
     struct OpenProfile
@@ -118,6 +123,23 @@ bool levelTwoIsOn(const Place& place);
 Place::OpenProfile openProfile(const QString& name, bool encrypted, Paths& paths, bool autoLogin);
 /** A recovery key shown once, as its 28 characters; done when the person closes it. */
 void showRecoveryKey(QWidget* anchor, const QByteArray& key, std::function<void()> done);
+
+/**
+ * KHANDAQ (task 18, D8; docs/DESIGN-spaces.md 3.1, 13.3, F11): Create a second space, from the main space: the
+ * question that says, every time, what it erases; the PIN in force; with fromFile, the profile file it takes (picked
+ * by pickFile, its password asked when it has one, refused when it is the open profile, whose ID is ownId); a new PIN
+ * of the format in force, typed twice and refused when weak or the main one; then LockSetup::makeSecond and its
+ * recovery key, shown once.
+ */
+void createSpace(QWidget* anchor, const Place& place, bool fromFile, const QString& ownId,
+                 std::function<QString(QWidget*)> pickFile, Done done);
+/**
+ * KHANDAQ (task 18, D8; DESIGN-spaces.md 13.3): Delete this space, from the second space: the question and its PIN once
+ * more, then confirmed; the space is deleted by who closes it (Nexus), and done(true).
+ */
+void deleteSpace(QWidget* anchor, const Place& place, std::function<void()> confirmed, Done done);
+/** The words a change of the lock that erases any second space adds, while the second space is offered (13.3). */
+QString spaceEraseWords();
 
 /**
  * KHANDAQ (task 18, D10; docs/DESIGN-spaces.md 11, 13.3): the question before Erase everything, over the window of

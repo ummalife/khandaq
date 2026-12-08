@@ -330,8 +330,11 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
         // which the name of the profile file only follows. KHANDAQ (names, 30.11.2026, NAMES.md
         // §3.3, §3.4): a profile made without one takes the name of its file as the name rules
         // clean it, and none when nothing is left: Core::setUsername takes no name they refuse.
-        const QString selfName =
-            initialUsername.isEmpty() ? Names::sanitizeIncomingName(name) : initialUsername;
+        // KHANDAQ (task 18, D8): a space takes no name from its file, whose name is the path of its folder: it starts
+        // without one, as its contacts must learn nothing of it.
+        const QString selfName = !initialUsername.isEmpty() ? initialUsername
+                                 : Spaces::isSpaceName(name) ? QString()
+                                                             : Names::sanitizeIncomingName(name);
         if (!selfName.isEmpty()) {
             core->setUsername(selfName);
         }

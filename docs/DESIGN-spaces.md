@@ -156,6 +156,20 @@ What a switch costs on each client:
 - **Desktop.** The `Nexus::showLogin` path (delete the window and the Profile, which destroys Core), then the other
   profile is loaded, without the sign-in screen and without a restart. `Settings::unloadPersonal` clears everything it
   held.
+  How the desktop does it (D7, D8, 8 December 2026): the second space's profile is named `spaces/<id>/space`, a path
+  under the settings folder, so every file a profile keeps beside its save lands in the space's folder and the list of
+  profiles, which reads the settings folder alone, never shows it; it is never the current profile and never in the
+  system's credential store, and a new ID there starts without a name, not one made of that path. While it is live the
+  log takes no line and the global settings, which the main space reads, are not written: a setting of the computer
+  changed there lasts until it closes. Its PIN or its recovery key at the lock screen (or at the start lock of a
+  profile at level 2) ends the main space and opens it; locking it, by hand, by its interval, by the screen or by
+  sleep, ends it, reads the global settings again and starts the main space as a start of the app does (by itself
+  where it may, else the sign-in window), its window at the lock screen. A switch ends what the main space was doing,
+  a call or a transfer included, without a question: the lock screen asks nothing that would tell that a space opens.
+  In the second space there is no Log out (it locks instead), no profile password or file (its password is random,
+  under its `SK`), no Delete profile (Delete this space is in Settings > Privacy > Lock) and no Profile transfer; the
+  tray, the dock and the taskbar tell of the main space only (9.3). A new PIN or recovery key of one space keeps the
+  other's slots, and so does a lock opened without the PIN.
 
 ### 3.4 What does not change
 

@@ -6778,6 +6778,71 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>Het videobericht kon niet worden opgenomen.</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Tweede ruimte</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>Nog een account achter een eigen pincode, met eigen chats, contacten en instellingen. Het vergrendelscherm opent de ruimte waarvan je de pincode invoert.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>Aanmaken</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>Tweede ruimte aanmaken</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>Een profiel importeren als tweede ruimte</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>Hiermee wordt elke andere ruimte op dit apparaat gewist, met de chats, contacten, bestanden en instellingen ervan. Je huidige ruimte blijft ongemoeid.</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>De tweede ruimte is klaar. Vergrendel Khandaq en voer de pincode ervan in om haar te openen. De meldingen ervan staan uit tot je ze daar aanzet.</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>Dit is het profiel dat nu open is. De tweede ruimte heeft een eigen account nodig.</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>Deze ruimte verwijderen</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>Het account, de chats, contacten, bestanden en instellingen, de pincode en de herstelsleutel ervan worden van dit apparaat gewist. Dit kan niet ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>Deze ruimte kon niet worden geopend</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>De bestanden ervan op dit apparaat zijn beschadigd of ontbreken.</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>Instellingen van deze computer (taal, geluiden, venster, apparaten, netwerk) die je hier wijzigt, gelden alleen tot je deze ruimte vergrendelt.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

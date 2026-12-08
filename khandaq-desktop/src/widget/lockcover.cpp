@@ -144,7 +144,7 @@ std::shared_ptr<LockVault::Opened> LockCover::takeOpened()
 
 bool LockCover::locked() const
 {
-    return !lockScreen.isNull();
+    return !lockScreen.isNull() || leaving;
 }
 
 void LockCover::guard(QAction* action)
@@ -268,6 +268,22 @@ void LockCover::unlock(int slot, bool withoutPin)
     }
     // KHANDAQ (task 18, D6): a recovery key's slot is kept for the new PIN, which keeps its SK.
     openedBy.reset();
+    if (slot == 1) {
+        // KHANDAQ (task 18, D8; DESIGN-spaces.md 3.3): the second space's PIN opened its slot: the main space stops
+        // and nothing of it shows again, nor does what waited for it. The slot goes to the switch (takeOpened).
+        const std::shared_ptr<LockVault::Opened> taken = std::make_shared<LockVault::Opened>();
+        if (session->takeOpened(*taken)) {
+            openedBy = taken;
+        }
+        done->hide();
+        done->deleteLater();
+        session.release()->deleteLater();
+        waiting.clear();
+        // Still locked for the window, whose space goes: no link or file is handed to it meanwhile.
+        leaving = true;
+        emit unlocked(slot, withoutPin);
+        return;
+    }
     if (withoutPin) {
         const std::shared_ptr<LockVault::Opened> taken = std::make_shared<LockVault::Opened>();
         if (session->takeOpened(*taken)) {

@@ -26,7 +26,11 @@
 #include "src/model/status.h"
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/locklevel.h"
+#include "src/persistence/locksetup.h"
 #include "src/persistence/profile.h"
+#include "src/persistence/spaceprofile.h"
+#include "src/persistence/spaces.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/widget.h"
 #include "src/widget/style.h"
 #include "video/camerasource.h"
@@ -103,6 +107,13 @@ Nexus::Nexus(Settings& settings_, IMessageBoxManager& messageBoxManager_,
 Nexus::~Nexus()
 {
     ipc.unregisterEventHandler(linkEventKey);
+    // KHANDAQ (task 18, D8): the app quits with the second space open: it closes as it does when it locks, and the log
+    // and the global settings are the main space's again.
+    if (space) {
+        leaveProfile();
+        SpaceProfile::closed(settings);
+        space = false;
+    }
     delete widget;
     widget = nullptr;
     delete profile;
@@ -392,6 +403,88 @@ Nexus::StartLock Nexus::takeStartLock()
     StartLock taken = startLock;
     startLock = StartLock();
     return taken;
+}
+
+void Nexus::leaveProfile()
+{
+    windowReady = false;
+    delete widget;
+    widget = nullptr;
+    delete profile;
+    profile = nullptr;
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+void Nexus::startMain()
+{
+    if (mainStart) {
+        mainStart();
+    } else {
+        showLogin(settings.getCurrentProfile());
+    }
+}
+
+void Nexus::setMainStart(std::function<void()> start)
+{
+    mainStart = std::move(start);
+}
+
+bool Nexus::inSpace() const
+{
+    return space;
+}
+
+void Nexus::openSpace(std::shared_ptr<LockVault::Opened> slot, bool recovery)
+{
+    if (!slot || slot->slot != 1 || !Spaces::enabled()) {
+        return;
+    }
+    // One live space at a time (3.3): the main space is gone before anything of the second is read.
+    leaveProfile();
+    SpaceProfile::Failure failure = SpaceProfile::Failure::None;
+    Profile* const opened = SpaceProfile::open(settings, slot->contents, cameraSource, messageBoxManager, &failure);
+    if (!opened) {
+        // Its key file or its profile did not open: said once, and the main space comes back, locked.
+        messageBoxManager.showError(AirStrings::text(AirStrings::Text::LockSpaceOpenFailedTitle),
+                                    AirStrings::text(AirStrings::Text::LockSpaceOpenFailed));
+        startMain();
+        return;
+    }
+    space = true;
+    // Its window opens without the lock, just opened; after its recovery key, a new PIN for it is asked at once (11).
+    StartLock open;
+    open.opened = true;
+    open.withoutPin = recovery;
+    open.slot = open.withoutPin ? slot : std::shared_ptr<LockVault::Opened>();
+    setStartLock(open);
+    bootstrapWithProfile(opened);
+    if (widget) {
+        widget->forceShow();
+    }
+}
+
+void Nexus::closeSpace()
+{
+    if (!space) {
+        return;
+    }
+    leaveProfile();
+    SpaceProfile::closed(settings);
+    space = false;
+    startMain();
+}
+
+void Nexus::deleteSpace()
+{
+    if (!space) {
+        return;
+    }
+    leaveProfile();
+    // Its slots first, which takes its key, then its folder (13.3).
+    LockSetup::removeSecond(settings.getPaths().getSettingsDirPath());
+    SpaceProfile::closed(settings);
+    space = false;
+    startMain();
 }
 
 /**

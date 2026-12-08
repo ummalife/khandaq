@@ -35,6 +35,7 @@
 #include "src/persistence/globalsettingsupgrader.h"
 #include "src/persistence/personalsettingsupgrader.h"
 #include "src/persistence/smileypack.h"
+#include "src/persistence/spaces.h"
 #include "src/platform/interfacescale.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/style.h"
@@ -424,8 +425,11 @@ void Settings::updateProfileData(Profile* profile, const QCommandLineParser* par
             qWarning() << QString("Could not load new settings (profile change to nullptr)");
             return;
         }
-        setCurrentProfile(profile->getName());
-        saveGlobal();
+        // KHANDAQ (task 18, D7; DESIGN-spaces.md 3.3): a space is never the profile a start opens.
+        if (!Spaces::isSpaceName(profile->getName())) {
+            setCurrentProfile(profile->getName());
+            saveGlobal();
+        }
         loadPersonal(*profile, newProfile);
         if (parser) {
             applyCommandLineOptions(*parser);
@@ -636,7 +640,9 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
 
     // load from a profile specific friend data list if possible
     QString tmp = dir.filePath(profileName + ".ini");
-    if (QFile(tmp).exists()) { // otherwise, filePath remains the global file
+    // KHANDAQ (task 18, D7): a space reads only its own file, never the global one, which the main space writes.
+    const bool space = Spaces::isSpaceName(profileName);
+    if (space || QFile(tmp).exists()) { // otherwise, filePath remains the global file
         filePath = tmp;
     }
 
@@ -668,7 +674,8 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
     {
         typingNotification = ps.value("typingNotification", true).toBool();
         sendReadReceipts = ps.value("sendReadReceipts", true).toBool();
-        blockScreenshots = ps.value("blockScreenshots", false).toBool();
+        // KHANDAQ (task 18, D7; DESIGN-spaces.md 9.7, F17): on in a new second space, off in the main one.
+        blockScreenshots = ps.value("blockScreenshots", space).toBool();
         const int interval = ps.value("lockInterval", 60).toInt();
         lockInterval = LockTries::autolockIntervals().contains(interval) ? interval : 60;
         enableLogging = ps.value("enableLogging", true).toBool();
@@ -684,6 +691,10 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
         if (stored.isValid()) {
             notifyLevel = Air::Notify::levelOf(stored.toInt());
             notifyNameless = ps.value("notifyNameless", false).toBool();
+        } else if (space) {
+            // KHANDAQ (task 18, D7; DESIGN-spaces.md 9.2, F9): a second space starts at Off.
+            notifyLevel = Air::Notify::Level::Off;
+            notifyNameless = false;
         } else {
             notifyLevel = Air::Notify::levelOfHide(notifyHide);
             notifyNameless = notifyHide;
@@ -912,6 +923,10 @@ void Settings::resetToDefault()
  */
 void Settings::saveGlobal()
 {
+    // KHANDAQ (task 18, D7; DESIGN-spaces.md 3.3, 13): the global settings are the main space's to write; while a
+    // second space is live they stay as the main space left them.
+    if (Spaces::live())
+        return;
     if (QThread::currentThread() != settingsThread)
         return (void)QMetaObject::invokeMethod(this, "saveGlobal");
 
@@ -3203,6 +3218,10 @@ bool Settings::getEnableGroupChatsColor() const
  */
 void Settings::createPersonal(const QString& basename) const
 {
+    // KHANDAQ (task 18, D7): a space has no plain file of settings: its own, encrypted, comes with its first save.
+    if (Spaces::isSpaceName(basename)) {
+        return;
+    }
     QMutexLocker locker{&bigLock};
 
     QString path = paths.getSettingsDirPath() + QDir::separator() + basename + ".ini";

@@ -21,6 +21,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QtGlobal>
 
 #include <memory>
 
@@ -40,6 +41,8 @@ public:
     AppManager(int& argc, char** argv);
     ~AppManager();
     int run();
+    /** KHANDAQ (task 18, D7): the handler of the app's log, for a test that reads what it writes. */
+    static QtMessageHandler messageHandler();
 
 private slots:
     void cleanup();

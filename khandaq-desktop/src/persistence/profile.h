@@ -150,6 +150,7 @@ private:
         Settings &settings_);
     static QStringList getFilesByExt(QString extension, Settings& settings);
     QString avatarPath(const ToxPk& owner, bool forceUnencrypted = false);
+    QString avatarsFolder() const;
     bool saveToxSave(QByteArray data);
     /** Starts toxcore and toxav for the profile; false, with why in failure, when they did not. */
     bool initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile,

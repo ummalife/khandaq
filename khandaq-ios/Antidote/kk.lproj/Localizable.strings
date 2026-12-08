@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Бірден";
 
-"air_security_lock_30s" = "30 секундтан кейін";
-
 "air_security_lock_1m" = "1 минуттан кейін";
 
-"air_security_lock_2m" = "2 минуттан кейін";
-
 "air_security_lock_5m" = "5 минуттан кейін";
+
+"air_security_lock_15m" = "15 минуттан кейін";
+
+"air_security_lock_30m" = "30 минуттан кейін";
+
+"air_security_lock_1h" = "1 сағаттан кейін";
+
+"air_security_lock_timeout" = "Құлыптау уақыты";
+
+"air_lock_now" = "Қазір құлыптау";
+
+"air_lock_switcher_note" = "Құлып қосулы кезде қолданба ауыстырғышында Khandaq жабық көрінеді, қоңырау кезінде де.";
 
 "air_security_lock_note" = "Khandaq-тан шыққан сәттен бастап есептеледі.";
 

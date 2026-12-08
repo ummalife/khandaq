@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "तुरंत";
 
-"air_security_lock_30s" = "30 सेकंड बाद";
-
 "air_security_lock_1m" = "1 मिनट बाद";
 
-"air_security_lock_2m" = "2 मिनट बाद";
-
 "air_security_lock_5m" = "5 मिनट बाद";
+
+"air_security_lock_15m" = "15 मिनट बाद";
+
+"air_security_lock_30m" = "30 मिनट बाद";
+
+"air_security_lock_1h" = "1 घंटे बाद";
+
+"air_security_lock_timeout" = "लॉक होने का समय";
+
+"air_lock_now" = "अभी लॉक करें";
+
+"air_lock_switcher_note" = "लॉक चालू रहने तक ऐप स्विचर में Khandaq ढका हुआ दिखता है, कॉल के दौरान भी।";
 
 "air_security_lock_note" = "समय उस पल से गिना जाता है जब आप Khandaq से बाहर जाते हैं।";
 

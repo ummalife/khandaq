@@ -8,8 +8,8 @@ protocol ChangePinTimeoutControllerDelegate: class {
     func changePinTimeoutControllerDone(_ controller: ChangePinTimeoutController)
 }
 
-/// "Lock" from "Password and PIN": how long after Khandaq was left it asks for the PIN again, one
-/// choice of five; choosing one keeps it and goes back.
+/// Lock timeout, from Settings > Privacy > Lock: how long after Khandaq was left it asks for the PIN again, one
+/// choice of the list every client offers (task 18, I4); choosing one keeps it, as the person's own, and goes back.
 final class ChangePinTimeoutController: AirScrollController {
     weak var delegate: ChangePinTimeoutControllerDelegate?
 
@@ -20,7 +20,7 @@ final class ChangePinTimeoutController: AirScrollController {
         self.submanagerObjects = submanagerObjects
         super.init(nibName: nil, bundle: nil)
         hidesBottomBarWhenPushed = true
-        title = String(localized: "air_security_lock")
+        title = String(localized: "air_security_lock_timeout")
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -50,6 +50,7 @@ final class ChangePinTimeoutController: AirScrollController {
         }
         let settings = submanagerObjects.getProfileSettings()
         settings.lockTimeout = AirLockTimeoutText.all[index]
+        settings.lockTimeoutChosen = true
         submanagerObjects.saveProfileSettings(settings)
         delegate?.changePinTimeoutControllerDone(self)
     }

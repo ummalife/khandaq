@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "ወዲያውኑ";
 
-"air_security_lock_30s" = "ከ30 ሰከንድ በኋላ";
-
 "air_security_lock_1m" = "ከ1 ደቂቃ በኋላ";
 
-"air_security_lock_2m" = "ከ2 ደቂቃ በኋላ";
-
 "air_security_lock_5m" = "ከ5 ደቂቃ በኋላ";
+
+"air_security_lock_15m" = "ከ15 ደቂቃ በኋላ";
+
+"air_security_lock_30m" = "ከ30 ደቂቃ በኋላ";
+
+"air_security_lock_1h" = "ከ1 ሰዓት በኋላ";
+
+"air_security_lock_timeout" = "የመቆለፊያ ጊዜ ገደብ";
+
+"air_lock_now" = "አሁን ቆልፍ";
+
+"air_lock_switcher_note" = "መቆለፊያው ሲበራ በመተግበሪያ መቀያየሪያው ውስጥ Khandaq ተሸፍኖ ይታያል፣ በጥሪ ጊዜም እንዲሁ።";
 
 "air_security_lock_note" = "የሚቆጠረው ከKhandaq ከወጡበት ቅጽበት ጀምሮ ነው።";
 

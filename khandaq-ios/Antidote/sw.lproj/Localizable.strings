@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Mara moja";
 
-"air_security_lock_30s" = "Baada ya sekunde 30";
-
 "air_security_lock_1m" = "Baada ya dakika 1";
 
-"air_security_lock_2m" = "Baada ya dakika 2";
-
 "air_security_lock_5m" = "Baada ya dakika 5";
+
+"air_security_lock_15m" = "Baada ya dakika 15";
+
+"air_security_lock_30m" = "Baada ya dakika 30";
+
+"air_security_lock_1h" = "Baada ya saa 1";
+
+"air_security_lock_timeout" = "Muda wa kufunga";
+
+"air_lock_now" = "Funga sasa";
+
+"air_lock_switcher_note" = "Kufuli ikiwa imewashwa, kibadilishaji cha programu huonyesha Khandaq ikiwa imefunikwa, hata wakati wa simu.";
 
 "air_security_lock_note" = "Huhesabiwa kuanzia unapotoka kwenye Khandaq.";
 

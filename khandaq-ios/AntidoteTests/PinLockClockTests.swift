@@ -36,8 +36,10 @@ final class PinLockClockTests: XCTestCase {
 
     /// Each interval as before: not at its end, a second past it by either clock; "immediately" always.
     func testEachIntervalIsCountedAsBefore() {
-        let intervals: [(ProfileSettings.LockTimeout, TimeInterval)] = [(.Seconds30, 30), (.Minute1, 60),
-                                                                         (.Minute2, 120), (.Minute5, 300)]
+        // KHANDAQ (task 18, I4): the list of every client; 30 seconds and 2 minutes are read as the next shorter one.
+        let intervals: [(ProfileSettings.LockTimeout, TimeInterval)] = [(.Minute1, 60), (.Minute5, 300),
+                                                                         (.Minute15, 900), (.Minute30, 1_800),
+                                                                         (.Hour1, 3_600)]
         for (timeout, seconds) in intervals {
             let atItsEnd = PinLockMoment(continuous: left.continuous + seconds, wall: left.wall + seconds)
             XCTAssertFalse(PinLockMoment.hasIntervalPassed(timeout, since: left, now: atItsEnd), "\(seconds) s")
@@ -47,7 +49,7 @@ final class PinLockClockTests: XCTestCase {
             XCTAssertTrue(PinLockMoment.hasIntervalPassed(timeout, since: left, now: pastByTheWall), "\(seconds) s")
         }
         XCTAssertTrue(PinLockMoment.hasIntervalPassed(.Immediately, since: left, now: left))
-        XCTAssertTrue(PinLockMoment.hasIntervalPassed(.Seconds30, since: .longAgo, now: left),
+        XCTAssertTrue(PinLockMoment.hasIntervalPassed(.Hour1, since: .longAgo, now: left),
                       "a lock at the start of the app waited for its interval")
     }
 

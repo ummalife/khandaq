@@ -1,0 +1,537 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import UIKit
+import LocalAuthentication
+
+protocol AirLockSettingsControllerDelegate: class {
+    func airLockSettingsSetPin(_ controller: AirLockSettingsController)
+    /// Change the PIN, with the lock vault on (LockSession.vaultOn).
+    func airLockSettingsChangePin(_ controller: AirLockSettingsController)
+    func airLockSettingsChangeTimeout(_ controller: AirLockSettingsController)
+}
+
+/**
+ KHANDAQ (task 18, I4; docs/DESIGN-spaces.md 13.1, 13.2, 9.7): Settings > Privacy > Lock, as on every client. The rows of
+ the lock moved here from You > Password and PIN, where the profile password stays: Ask for a PIN, Lock timeout with
+ the list every client has (immediately, 1, 5, 15, 30 minutes, 1 hour; 1 minute for a lock turned on for the first
+ time), Change the PIN with the lock vault, and Face ID or Touch ID. The note under them says that the app switcher
+ shows the cover while the lock is on, during a call too.
+ */
+final class AirLockSettingsController: AirScrollController {
+    weak var delegate: AirLockSettingsControllerDelegate?
+
+    private weak var objects: OCTSubmanagerObjects?
+    /// The lock of this phone with the profile's PIN record; a test gives one on folders of its own.
+    private let makeSession: (OCTSubmanagerObjects?) -> LockSession
+
+    private let pinSwitch = UISwitch()
+    private let biometricSwitch = UISwitch()
+    private(set) var timeoutRow: AirSettingRow!
+    private(set) var changePinRow: AirSettingRow!
+    private(set) var biometricRow: AirSettingRow?
+
+    init(objects: OCTSubmanagerObjects?,
+         makeSession: @escaping (OCTSubmanagerObjects?) -> LockSession = { objects in
+             LockSession.app(oldPin: ProfileOldPin(objects: objects))
+         }) {
+        self.objects = objects
+        self.makeSession = makeSession
+        super.init(nibName: nil, bundle: nil)
+        hidesBottomBarWhenPushed = true
+        title = String(localized: "air_security_lock")
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.accessibilityIdentifier = "air.lock.screen"
+
+        let pinRow = makeToggleRow(title: String(localized: "air_security_pin"), detail: nil, toggle: pinSwitch,
+                                   identifier: "air.security.pin", action: #selector(pinChanged))
+        timeoutRow = AirSettingRow(title: String(localized: "air_security_lock_timeout"))
+        timeoutRow.accessibilityIdentifier = "air.security.lock"
+        timeoutRow.addTarget(self, action: #selector(timeoutTapped), for: .touchUpInside)
+        changePinRow = AirSettingRow(title: String(localized: "air_lock_change_pin"))
+        changePinRow.accessibilityIdentifier = "air.security.change_pin"
+        changePinRow.addTarget(self, action: #selector(changePinTapped), for: .touchUpInside)
+        var rows: [UIView] = [pinRow, timeoutRow, changePinRow]
+        if let title = AirBiometrics.toggleTitle() {
+            let row = makeToggleRow(title: title, detail: String(localized: "air_security_biometrics_note"),
+                                    toggle: biometricSwitch, identifier: "air.security.biometrics",
+                                    action: #selector(biometricsChanged))
+            biometricRow = row
+            rows.append(row)
+        }
+        let section = addSection(String(localized: "air_security_pin_section"), rows: rows,
+                                 note: String(localized: "air_security_pin_note"))
+        // What the lock keeps out of the app switcher (9.7).
+        let switcher = AirKit.note(String(localized: "air_lock_switcher_note"))
+        switcher.accessibilityIdentifier = "air.security.switcher_note"
+        section.addArrangedSubview(switcher)
+
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(profileSettingsDidChange),
+                                               name: .khandaqProfileSettingsDidChange,
+                                               object: nil)
+        refresh()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Back from the interval's choice.
+        refresh()
+    }
+
+    // MARK: State
+
+    func refresh() {
+        // A page of a session that has ended (Log out, another profile) can still hear the settings notification of
+        // the next session: its profile is gone, so there is nothing to show.
+        guard let objects = objects, isViewLoaded else {
+            return
+        }
+        let settings = objects.getProfileSettings()
+        // KHANDAQ (task 18, I3): the lock is the vault, or the PIN record of the builds before it (LockSession).
+        let isPinEnabled = makeSession(objects).hasLock
+        pinSwitch.setOn(isPinEnabled, animated: pinSwitch.window != nil)
+        // When it locks and the face or the finger mean something only with a PIN.
+        timeoutRow.isHidden = !isPinEnabled
+        // Changing the PIN comes with the vault (13.3), off until I11.
+        changePinRow.isHidden = !(LockSession.vaultOn && isPinEnabled)
+        timeoutRow.setValue(AirLockTimeoutText.title(settings.lockTimeout))
+        biometricRow?.isHidden = !isPinEnabled
+        biometricSwitch.setOn(isPinEnabled && settings.useTouchID, animated: biometricSwitch.window != nil)
+    }
+
+    @objc private func profileSettingsDidChange() {
+        refresh()
+    }
+
+    private func notifyProfileSettingsDidChange() {
+        refresh()
+        NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
+    }
+
+    private func makeToggleRow(title: String, detail: String?, toggle: UISwitch, identifier: String,
+                               action: Selector) -> AirSettingRow {
+        let row = AirSettingRow(title: title, detail: detail, opens: false)
+        toggle.onTintColor = KQColor.switchOn
+        toggle.accessibilityIdentifier = identifier
+        toggle.accessibilityLabel = title
+        toggle.accessibilityHint = detail
+        toggle.addTarget(self, action: action, for: .valueChanged)
+        row.setAccessory(toggle)
+        return row
+    }
+
+    // MARK: The PIN
+
+    @objc private func pinChanged() {
+        guard let objects = objects else {
+            return
+        }
+        if pinSwitch.isOn {
+            // The switch shows on while the PIN is set on its sheet; the settings notification puts it back when the
+            // sheet is closed without one.
+            delegate?.airLockSettingsSetPin(self)
+            return
+        }
+        // KHANDAQ (task 18, I3): the lock taken away with it: the vault and its key (with the vault on), the wrong tries.
+        makeSession(nil).remove()
+        let settings = objects.getProfileSettings()
+        settings.unlockPinCode = nil
+        settings.useTouchID = false
+        objects.saveProfileSettings(settings)
+        notifyProfileSettingsDidChange()
+    }
+
+    @objc private func timeoutTapped() {
+        delegate?.airLockSettingsChangeTimeout(self)
+    }
+
+    @objc private func changePinTapped() {
+        delegate?.airLockSettingsChangePin(self)
+    }
+
+    @objc private func biometricsChanged() {
+        guard let objects = objects else {
+            return
+        }
+        let settings = objects.getProfileSettings()
+        guard makeSession(objects).hasLock else {
+            notifyProfileSettingsDidChange()
+            return
+        }
+        guard biometricSwitch.isOn else {
+            settings.useTouchID = false
+            objects.saveProfileSettings(settings)
+            notifyProfileSettingsDidChange()
+            return
+        }
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
+            presentNotice(String(localized: "pin_biometrics_unavailable"))
+            notifyProfileSettingsDidChange()
+            return
+        }
+        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
+                               localizedReason: String(localized: "air_security_biometrics_note")) { [weak self] success, evaluateError in
+            DispatchQueue.main.async {
+                guard let self = self, let objects = self.objects else {
+                    return
+                }
+                let settings = objects.getProfileSettings()
+                settings.useTouchID = success
+                objects.saveProfileSettings(settings)
+                let cancelled = [LAError.userCancel, .systemCancel, .appCancel].map { $0.rawValue }
+                if !success, let code = (evaluateError as NSError?)?.code, !cancelled.contains(code) {
+                    self.presentNotice(String(localized: "pin_biometrics_failed"))
+                }
+                self.notifyProfileSettingsDidChange()
+            }
+        }
+    }
+
+    private func presentNotice(_ message: String) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default, handler: nil))
+        present(alert, animated: true, completion: nil)
+    }
+}
+
+/**
+ KHANDAQ (task 18, I4): the sheets of Settings > Privacy > Lock, which You > Password and PIN opened before: Set PIN and
+ its repetition, Change the PIN (the current one at the lock, then a new one), and the choice of the interval.
+ */
+final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDelegate {
+    private let theme: Theme
+    private weak var objects: OCTSubmanagerObjects?
+    private weak var navigationController: UINavigationController?
+
+    /// KHANDAQ (task 18, I3): in a change of the PIN, the main space the current PIN opened; nil while a PIN is set.
+    private var changing: LockVault.Slot?
+
+    init(theme: Theme, objects: OCTSubmanagerObjects?, navigationController: UINavigationController) {
+        self.theme = theme
+        self.objects = objects
+        self.navigationController = navigationController
+        super.init()
+    }
+
+    /// The Lock screen, with this flow behind its rows.
+    func makeController() -> AirLockSettingsController {
+        let controller = AirLockSettingsController(objects: objects)
+        controller.delegate = self
+        return controller
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        changing = nil
+        NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
+    }
+
+    private func presentSheet(_ controller: EnterPinController) {
+        let toPresent = PortraitNavigationController(rootViewController: controller)
+        toPresent.isNavigationBarHidden = true
+        toPresent.presentationController?.delegate = self
+        navigationController?.present(toPresent, animated: true, completion: nil)
+    }
+
+    private var newLockFormat: UInt8 {
+        return LockSession.vaultOn ? LockVault.formatSix : LockVault.formatFour
+    }
+
+    private func lockSession() -> LockSession {
+        return LockSession.app(oldPin: ProfileOldPin(objects: objects))
+    }
+
+    private func makeNewPinController(format: UInt8) -> EnterPinController {
+        let controller = EnterPinController(theme: theme, state: .setPin, format: format)
+        controller.topText = String(localized: changing != nil ? "air_lock_new_pin" : "pin_set")
+        if changing == nil {
+            // What a forgotten PIN means, said before it is set (E20).
+            controller.descriptionText = String(localized: "air_pin_set_note")
+        }
+        controller.delegate = self
+        controller.closeHandler = makePinSheetCloseHandler()
+        return controller
+    }
+
+    // KHANDAQ (Figma): X button on the set-PIN sheet; mirrors the interactive swipe-dismiss path
+    // (presentationControllerDidDismiss) which also posts the settings-changed notification.
+    private func makePinSheetCloseHandler() -> () -> Void {
+        return { [weak self] in
+            self?.changing = nil
+            self?.navigationController?.dismiss(animated: true) {
+                NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
+            }
+        }
+    }
+}
+
+extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
+    func airLockSettingsSetPin(_ controller: AirLockSettingsController) {
+        changing = nil
+        // KHANDAQ (task 18, I3; DESIGN-spaces.md 7.2): a new lock is 6 digits with the vault on; without it, the PIN
+        // record of 4 digits as before.
+        presentSheet(makeNewPinController(format: newLockFormat))
+    }
+
+    /// KHANDAQ (task 18, I3; DESIGN-spaces.md 13.3): Change the PIN: the current one at the lock, its tries counted as
+    /// at the lock screen, then a new one of the same format and its repetition.
+    func airLockSettingsChangePin(_ controller: AirLockSettingsController) {
+        guard LockSession.vaultOn, let format = lockSession().format else {
+            return
+        }
+        changing = nil
+        let current = EnterPinController(theme: theme, state: .unlock, format: format)
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+                                                                               : "air_lock_current_pin")
+        current.delegate = self
+        current.closeHandler = makePinSheetCloseHandler()
+        presentSheet(current)
+    }
+
+    func airLockSettingsChangeTimeout(_ controller: AirLockSettingsController) {
+        guard let objects = objects else {
+            return
+        }
+        let choice = ChangePinTimeoutController(theme: theme, submanagerObjects: objects)
+        choice.delegate = self
+        navigationController?.pushViewController(choice, animated: true)
+    }
+}
+
+extension AirLockSettingsFlow: ChangePinTimeoutControllerDelegate {
+    func changePinTimeoutControllerDone(_ controller: ChangePinTimeoutController) {
+        navigationController?.popViewController(animated: true)
+    }
+}
+
+extension AirLockSettingsFlow: EnterPinControllerDelegate {
+    func enterPinController(_ controller: EnterPinController, successWithPin pin: String) {
+        guard let presentedNavigation = controller.navigationController else {
+            return
+        }
+        switch controller.state {
+            case .validatePin:
+                // The repetition matched: the lock is written (a vault with the vault on, the PIN record without it).
+                write(pin, format: controller.format, controller: controller, navigation: presentedNavigation)
+            case .setPin:
+                chooseNew(pin, controller: controller, navigation: presentedNavigation)
+            case .unlock:
+                break
+        }
+    }
+
+    func enterPinControllerFailure(_ controller: EnterPinController) {
+        guard let presentedNavigation = controller.navigationController else {
+            return
+        }
+        let setPin = makeNewPinController(format: controller.format)
+        setPin.topText = String(localized: "pin_do_not_match")
+        UINotificationFeedbackGenerator().notificationOccurred(.error)
+        presentedNavigation.viewControllers = [setPin]
+    }
+
+    /// The current PIN of a change, tried at the lock off the main thread; its answer not before 600 ms after the last
+    /// key, as at the lock screen.
+    func enterPinController(_ controller: EnterPinController, entered: String) {
+        controller.inputEnabled = false
+        let lastKey = ProcessInfo.processInfo.systemUptime
+        let session = lockSession()
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let result = session.attempt(entered)
+            let early = lastKey + 0.6 - ProcessInfo.processInfo.systemUptime
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
+                self?.currentAnswered(result, controller: controller)
+            }
+        }
+    }
+
+    private func currentAnswered(_ result: LockSession.Result, controller: EnterPinController) {
+        guard let navigation = controller.navigationController else {
+            return
+        }
+        controller.inputEnabled = true
+        if result.right, let opened = result.opened {
+            changing = opened
+            navigation.viewControllers = [makeNewPinController(format: controller.format)]
+            return
+        }
+        if result.right || result.noAnswer {
+            // The PIN of the builds before was right and its vault could not be made now, or no answer came.
+            controller.refuse(String(localized: result.noAnswer ? "air_lock_no_answer" : "air_lock_not_written"))
+            return
+        }
+        if !result.refusedByWait {
+            controller.refuse(String(localized: controller.format == LockVault.formatPassword
+                                         ? "air_lock_wrong_password" : "pin_incorrect"))
+        }
+        if result.wait > 0 {
+            controller.showWait(PinAuthorizationCoordinator.waitWords(result.wait))
+            DispatchQueue.main.asyncAfter(deadline: .now() + TimeInterval(result.wait)) { [weak controller] in
+                controller?.showWait(nil)
+                controller?.descriptionText = nil
+            }
+        }
+    }
+
+    /// A new PIN: one of the weak list, or (in a change) one that opens the other slot, is refused with the same words
+    /// (7.2); else its repetition is asked.
+    private func chooseNew(_ pin: String, controller: EnterPinController, navigation: UINavigationController) {
+        let next = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            let validate = EnterPinController(theme: self.theme, state: .validatePin(validPin: pin),
+                                              format: controller.format)
+            validate.topText = String(localized: "pin_confirm")
+            validate.delegate = self
+            validate.closeHandler = self.makePinSheetCloseHandler()
+            navigation.viewControllers = [validate]
+        }
+        let refused = String(localized: controller.format == LockVault.formatPassword ? "air_lock_cannot_use_password"
+                                                                                      : "air_lock_cannot_use_pin")
+        guard LockSession.vaultOn else {
+            // The PIN record takes any 4 digits, as before the vault.
+            next()
+            return
+        }
+        guard changing != nil else {
+            let weak = controller.format == LockVault.formatPassword
+                ? LockVault.passwordProblem(pin) != nil
+                : LockVault.normalizePin(pin, length: Int(controller.format)).map { LockVault.weakReason($0) != nil } ?? true
+            weak ? controller.refuse(refused) : next()
+            return
+        }
+        controller.inputEnabled = false
+        let session = lockSession()
+        PinAuthorizationCoordinator.work.async {
+            let refusal = session.changeRefusal(pin)
+            DispatchQueue.main.async {
+                controller.inputEnabled = true
+                refusal != nil ? controller.refuse(refused) : next()
+            }
+        }
+    }
+
+    /// The lock written: the vault made, or the main slot sealed again in a change, off the main thread; without the
+    /// vault, the PIN record of the profile. A lock turned on for the first time locks after 1 minute (13.1).
+    private func write(_ pin: String, format: UInt8, controller: EnterPinController, navigation: UINavigationController) {
+        guard LockSession.vaultOn else {
+            guard let objects = objects else {
+                return
+            }
+            let settings = objects.getProfileSettings()
+            settings.unlockPinCode = pin
+            settings.lockTurnedOn()
+            objects.saveProfileSettings(settings)
+            finish(changed: false)
+            return
+        }
+        controller.inputEnabled = false
+        let session = lockSession()
+        let main = changing
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let done: Bool
+            if let main = main {
+                done = session.changePin(main, to: pin)
+            } else {
+                done = session.make(pin, format: format) != nil
+            }
+            DispatchQueue.main.async {
+                guard let self = self else {
+                    return
+                }
+                guard done else {
+                    let again = self.makeNewPinController(format: format)
+                    navigation.viewControllers = [again]
+                    again.refuse(String(localized: "air_lock_not_written"))
+                    return
+                }
+                if main == nil, let objects = self.objects {
+                    // A new lock is the vault: no PIN record beside it.
+                    let settings = objects.getProfileSettings()
+                    settings.unlockPinCode = nil
+                    settings.lockTurnedOn()
+                    objects.saveProfileSettings(settings)
+                }
+                self.finish(changed: main != nil)
+            }
+        }
+    }
+
+    private func finish(changed: Bool) {
+        changing = nil
+        navigationController?.dismiss(animated: true) { [weak self] in
+            NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
+            guard changed, let self = self else {
+                return
+            }
+            let alert = UIAlertController(title: nil, message: String(localized: "air_lock_changed"),
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default))
+            self.navigationController?.present(alert, animated: true)
+        }
+    }
+}
+
+extension ProfileSettings {
+    /// KHANDAQ (task 18, I4; DESIGN-spaces.md 13.1): the lock turned on: 1 minute, unless the person picked an interval.
+    func lockTurnedOn() {
+        if !lockTimeoutChosen {
+            lockTimeout = .Minute1
+        }
+    }
+}
+
+/// The words for when the app locks after it was left: the list every client offers (DESIGN-spaces.md 13.1).
+enum AirLockTimeoutText {
+    static let all: [ProfileSettings.LockTimeout] = [.Immediately, .Minute1, .Minute5, .Minute15, .Minute30, .Hour1]
+
+    static func title(_ timeout: ProfileSettings.LockTimeout) -> String {
+        switch timeout {
+            case .Immediately:
+                return String(localized: "air_security_lock_now")
+            case .Minute1:
+                return String(localized: "air_security_lock_1m")
+            case .Minute5:
+                return String(localized: "air_security_lock_5m")
+            case .Minute15:
+                return String(localized: "air_security_lock_15m")
+            case .Minute30:
+                return String(localized: "air_security_lock_30m")
+            case .Hour1:
+                return String(localized: "air_security_lock_1h")
+        }
+    }
+}
+
+/// Face ID or Touch ID, as this iPhone has it.
+enum AirBiometrics {
+    /// The title of the switch, nil when the iPhone has neither.
+    static func toggleTitle() -> String? {
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
+            return nil
+        }
+        switch context.biometryType {
+            case .faceID:
+                return String(localized: "air_security_face_id")
+            default:
+                return String(localized: "air_security_touch_id")
+        }
+    }
+}

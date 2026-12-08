@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Meteen";
 
-"air_security_lock_30s" = "Na 30 seconden";
-
 "air_security_lock_1m" = "Na 1 minuut";
 
-"air_security_lock_2m" = "Na 2 minuten";
-
 "air_security_lock_5m" = "Na 5 minuten";
+
+"air_security_lock_15m" = "Na 15 minuten";
+
+"air_security_lock_30m" = "Na 30 minuten";
+
+"air_security_lock_1h" = "Na 1 uur";
+
+"air_security_lock_timeout" = "Vergrendelen na";
+
+"air_lock_now" = "Nu vergrendelen";
+
+"air_lock_switcher_note" = "Zolang de vergrendeling aan staat, toont de appkiezer Khandaq afgedekt, ook tijdens een oproep.";
 
 "air_security_lock_note" = "Gerekend vanaf het moment dat je Khandaq verlaat.";
 

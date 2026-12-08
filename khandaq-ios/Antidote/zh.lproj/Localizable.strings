@@ -1564,10 +1564,14 @@
 "air_security_pin_note" = "回到 Khandaq 时会要求输入 PIN 码。PIN 码无法找回。";
 "air_security_lock" = "锁定";
 "air_security_lock_now" = "立即";
-"air_security_lock_30s" = "30 秒后";
 "air_security_lock_1m" = "1 分钟后";
-"air_security_lock_2m" = "2 分钟后";
 "air_security_lock_5m" = "5 分钟后";
+"air_security_lock_15m" = "15 分钟后";
+"air_security_lock_30m" = "30 分钟后";
+"air_security_lock_1h" = "1 小时后";
+"air_security_lock_timeout" = "自动锁定时间";
+"air_lock_now" = "立即锁定";
+"air_lock_switcher_note" = "开启锁定后，应用切换器中的 Khandaq 会被遮住，通话时也一样。";
 "air_security_lock_note" = "从离开 Khandaq 时开始计时。";
 "air_security_face_id" = "使用面容 ID 解锁";
 "air_security_touch_id" = "使用触控 ID 解锁";

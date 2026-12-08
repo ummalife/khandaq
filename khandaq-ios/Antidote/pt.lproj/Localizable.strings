@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Imediatamente";
 
-"air_security_lock_30s" = "Após 30 segundos";
-
 "air_security_lock_1m" = "Após 1 minuto";
 
-"air_security_lock_2m" = "Após 2 minutos";
-
 "air_security_lock_5m" = "Após 5 minutos";
+
+"air_security_lock_15m" = "Após 15 minutos";
+
+"air_security_lock_30m" = "Após 30 minutos";
+
+"air_security_lock_1h" = "Após 1 hora";
+
+"air_security_lock_timeout" = "Tempo até o bloqueio";
+
+"air_lock_now" = "Bloquear agora";
+
+"air_lock_switcher_note" = "Enquanto o bloqueio estiver ativado, o seletor de apps mostra o Khandaq coberto, também durante as chamadas.";
 
 "air_security_lock_note" = "Contado a partir do momento em que você sai do Khandaq.";
 

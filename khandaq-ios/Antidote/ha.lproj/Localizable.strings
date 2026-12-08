@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Nan take";
 
-"air_security_lock_30s" = "Bayan daƙiƙa 30";
-
 "air_security_lock_1m" = "Bayan minti 1";
 
-"air_security_lock_2m" = "Bayan minti 2";
-
 "air_security_lock_5m" = "Bayan minti 5";
+
+"air_security_lock_15m" = "Bayan minti 15";
+
+"air_security_lock_30m" = "Bayan minti 30";
+
+"air_security_lock_1h" = "Bayan awa 1";
+
+"air_security_lock_timeout" = "Lokacin kullewa";
+
+"air_lock_now" = "Kulle yanzu";
+
+"air_lock_switcher_note" = "Yayin da kullen manhaja yake kunne, mai sauya manhajoji yana nuna Khandaq a rufe, har ma lokacin kira.";
 
 "air_security_lock_note" = "Ana ƙirga daga lokacin da kuka bar Khandaq.";
 

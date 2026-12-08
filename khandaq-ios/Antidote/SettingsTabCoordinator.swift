@@ -28,6 +28,8 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     fileprivate weak var toxManager: OCTManager!
 
     fileprivate var documentInteractionController: UIDocumentInteractionController?
+    /// KHANDAQ (task 18, I4): the sheets behind Settings > Privacy > Lock, while it is open.
+    fileprivate var lockFlow: AirLockSettingsFlow?
 
     /// `navigationController`: on the phone the stack is shared with the Air screen at its root.
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, toxManager: OCTManager, navigationController: UINavigationController? = nil) {
@@ -144,6 +146,15 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
         }
         privacy.onReadReceiptsChange = { [weak self] on in
             self?.toxManager?.chats.setSendsSeenReceipts(on)
+        }
+        privacy.onShowLock = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            let flow = AirLockSettingsFlow(theme: self.theme, objects: self.submanagerObjects,
+                                           navigationController: self.navigationController)
+            self.lockFlow = flow
+            self.navigationController.pushViewController(flow.makeController(), animated: true)
         }
         navigationController.pushViewController(privacy, animated: true)
     }

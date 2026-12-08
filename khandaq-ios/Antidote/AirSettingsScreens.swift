@@ -818,9 +818,12 @@ extension AirSettingRow {
 }
 
 /// Settings > Privacy: whether read receipts leave and whether the other side sees that you type (both on
-/// until turned off; the receipts of other people show either way), then the blocked keys.
+/// until turned off; the receipts of other people show either way), the lock (task 18, I4; docs/DESIGN-spaces.md
+/// 13.2, F15), then the blocked keys.
 final class AirPrivacyController: AirScrollController {
     var onShowBlocked: (() -> Void)?
+    /// KHANDAQ (task 18, I4): Settings > Privacy > Lock, as on every client.
+    var onShowLock: (() -> Void)?
     /// KHANDAQ (ideas 1): the running session applies a new receipts choice at once (objcTox drops a
     /// receipt that waited for a friend who was offline).
     var onReadReceiptsChange: ((Bool) -> Void)?
@@ -846,6 +849,10 @@ final class AirPrivacyController: AirScrollController {
             self?.userDefaults.sendTypingIndicator = on
         }
         addSection(nil, rows: [receipts, typing])
+        let lockRow = AirSettingRow(title: String(localized: "air_security_lock"))
+        lockRow.accessibilityIdentifier = "air.settings.privacy.lock"
+        lockRow.addTarget(self, action: #selector(lockTapped), for: .touchUpInside)
+        addSection(nil, rows: [lockRow])
         blockedRow.accessibilityIdentifier = "air.settings.privacy.blocked"
         blockedRow.addTarget(self, action: #selector(blockedTapped), for: .touchUpInside)
         addSection(String(localized: "air_blocked_title"), rows: [blockedRow], note: String(localized: "air_blocked_section_note"))
@@ -868,6 +875,10 @@ final class AirPrivacyController: AirScrollController {
 
     @objc private func blockedTapped() {
         onShowBlocked?()
+    }
+
+    @objc private func lockTapped() {
+        onShowLock?()
     }
 }
 

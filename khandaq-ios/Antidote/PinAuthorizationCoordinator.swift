@@ -20,6 +20,8 @@ protocol PinAuthorizationCoordinatorDelegate: class {
 extension Notification.Name {
     /// KHANDAQ (0.2.57): the PIN lock screen went away, and what it covered is in front of the person again.
     static let khandaqLockScreenDidHide = Notification.Name("KhandaqLockScreenDidHide")
+    /// KHANDAQ (task 18, I4; DESIGN-spaces.md 13.1): Lock, by hand (the chat list header): the lock comes at once.
+    static let khandaqLockNow = Notification.Name("KhandaqLockNow")
 }
 
 class PinAuthorizationCoordinator: NSObject {
@@ -43,6 +45,15 @@ class PinAuthorizationCoordinator: NSObject {
     /// KHANDAQ (security, 05.12.2026): the clocks the lock reads (PinLockMoment.now); a test gives its own.
     var clock: () -> PinLockMoment = PinLockMoment.now
 
+    /// KHANDAQ (task 18, I4): the lock of this phone with the open profile's PIN record (LockSession.app); a test gives
+    /// one on folders of its own, so that it never reads or writes the lock of the app it runs in.
+    var makeSession: ((OCTSubmanagerObjects?) -> LockSession) = { objects in
+        LockSession.app(oldPin: ProfileOldPin(objects: objects))
+    }
+
+    /// KHANDAQ (task 18, I4): Lock was pressed during a call; the lock comes when the call ends.
+    fileprivate var lockAfterCall = false
+
     /// The window of the lock, over every other window of the app.
     let window: UIWindow
 
@@ -63,9 +74,17 @@ class PinAuthorizationCoordinator: NSObject {
     /// Writes the running clock about once a minute while the lock is up.
     fileprivate var clockTimer: Timer?
 
+    /// True during a call: the call stays in front, so the PIN is not asked; with a lock on, the cover still hides the
+    /// app in the app switcher (DESIGN-spaces.md 9.7).
     var preventFromLocking: Bool = false {
         didSet {
-            if !preventFromLocking && UIApplication.shared.applicationState != .active {
+            guard !preventFromLocking else {
+                return
+            }
+            if lockAfterCall {
+                lockAfterCall = false
+                lockNow()
+            } else if UIApplication.shared.applicationState != .active {
                 // In case if locking option change in background we want to lock app when user comes back.
                 lockIfNeeded(clock())
             }
@@ -101,6 +120,13 @@ class PinAuthorizationCoordinator: NSObject {
             name: NSNotification.Name.UIApplicationDidBecomeActive,
             object: nil
         )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(PinAuthorizationCoordinator.lockNowNotification),
+            name: .khandaqLockNow,
+            object: nil
+        )
     }
 
     deinit {
@@ -112,7 +138,7 @@ class PinAuthorizationCoordinator: NSObject {
     /// The lock of this phone with the PIN record of this profile, read here on the main thread: the background work
     /// gets a copy of it, and taking it away (the move into a vault, 14) goes back to the main thread.
     func lockSession() -> LockSession {
-        return LockSession.app(oldPin: ProfileOldPin(objects: submanagerObjects))
+        return makeSession(submanagerObjects)
     }
 
     /// KHANDAQ (App Review 2.1(a), 2026-10-21): under the scene lifecycle a window built from a frame
@@ -141,6 +167,42 @@ class PinAuthorizationCoordinator: NSObject {
 
     @objc func appDidBecomeActiveNotification() {
         presentLockChallengeIfApplicationActive()
+    }
+
+    @objc func lockNowNotification() {
+        lockNow()
+    }
+
+    /**
+     KHANDAQ (task 18, I4; DESIGN-spaces.md 13.1): Lock, by hand: whatever the interval, the lock comes now, with the PIN
+     screen at once when the app is in front. Face ID is not asked by itself here: it would open the lock that was just
+     closed. Nothing happens without a lock. During a call the call stays in front, and the lock comes when it ends.
+     */
+    func lockNow() {
+        guard lockSession().hasLock else {
+            return
+        }
+        guard !preventFromLocking else {
+            lockAfterCall = true
+            return
+        }
+        if case .locked = state {
+            state = .locked(lockTime: .longAgo)
+        }
+        lockIfNeeded(.longAgo)
+        guard UIApplication.shared.applicationState == .active, !(window.rootViewController is EnterPinController),
+              case .locked = state else {
+            return
+        }
+        showValidatePinController()
+    }
+
+    /// Whether the window shows the cover of a call (the app switcher sees it), with nothing locked.
+    var showsCallCover: Bool {
+        if case .unlocked = state {
+            return !window.isHidden
+        }
+        return false
     }
 }
 
@@ -181,7 +243,13 @@ private extension PinAuthorizationCoordinator {
         }
 
         switch state {
-            case .unlocked, .validatingPin:
+            case .unlocked:
+                if !window.isHidden {
+                    // The cover of a call goes when the app is back in front: nothing was locked (9.7).
+                    window.isHidden = true
+                    NotificationCenter.default.post(name: .khandaqLockScreenDidHide, object: self)
+                }
+            case .validatingPin:
                 break
             case .locked(let lockTime):
                 isPinDateExpired(lockTime) ? challengeUserToAuthorize(lockTime) : unlock()
@@ -194,17 +262,15 @@ private extension PinAuthorizationCoordinator {
         }
 
         if preventFromLocking {
+            // KHANDAQ (task 18, I4; DESIGN-spaces.md 9.7): during a call the PIN is not asked, but the app switcher
+            // still sees the cover, not the chats behind the call. It goes when the app is back in front.
+            if case .unlocked = state {
+                showCover()
+            }
             return
         }
 
-        for window in UIApplication.shared.windows {
-            window.endEditing(true)
-        }
-
-        let storyboard = UIStoryboard(name: "LaunchPlaceholderBoard", bundle: Bundle.main)
-        // The cover's colors follow the traits of this window, which follows the phone.
-        window.rootViewController = storyboard.instantiateViewController(withIdentifier: "LaunchPlaceholderController")
-        window.isHidden = false
+        showCover()
 
         switch state {
             case .unlocked:
@@ -216,6 +282,18 @@ private extension PinAuthorizationCoordinator {
                 // In case of ValidatingPin state we also don't want to do anything.
                 break
         }
+    }
+
+    /// The cover over the app: the launch placeholder, in the phone's own light or dark.
+    func showCover() {
+        for window in UIApplication.shared.windows {
+            window.endEditing(true)
+        }
+
+        let storyboard = UIStoryboard(name: "LaunchPlaceholderBoard", bundle: Bundle.main)
+        // The cover's colors follow the traits of this window, which follows the phone.
+        window.rootViewController = storyboard.instantiateViewController(withIdentifier: "LaunchPlaceholderController")
+        window.isHidden = false
     }
 
     func unlock() {
@@ -451,14 +529,16 @@ struct PinLockMoment: Equatable {
         switch timeout {
             case .Immediately:
                 return true
-            case .Seconds30:
-                interval = 30
             case .Minute1:
                 interval = 60
-            case .Minute2:
-                interval = 60 * 2
             case .Minute5:
                 interval = 60 * 5
+            case .Minute15:
+                interval = 60 * 15
+            case .Minute30:
+                interval = 60 * 30
+            case .Hour1:
+                interval = 60 * 60
         }
         return now.continuous - lockTime.continuous > interval || now.wall - lockTime.wall > interval
     }
@@ -468,8 +548,8 @@ struct PinLockMoment: Equatable {
  KHANDAQ (task 18, I3; DESIGN-spaces.md 14): the PIN record of the builds before the vault, ProfileSettings.unlockPinCode
  of the open profile, as LockSession reads it. It is read when this is made, on the main thread, since the profile's
  settings live in its database; the lock's work off the main thread reads that copy. Taking it away, at the move into
- a vault, goes back to the main thread, and maps the intervals the new list has not (30 seconds and 2 minutes) to the
- nearest shorter one (immediately and 1 minute), so the lock never comes later than the person chose.
+ a vault, goes back to the main thread. The intervals the new list has not (30 seconds and 2 minutes) are read as the
+ nearest shorter one (immediately and 1 minute) by ProfileSettings itself, with or without the vault (I4).
  */
 final class ProfileOldPin: LockOldPin {
     private weak var objects: OCTSubmanagerObjects?
@@ -507,14 +587,6 @@ final class ProfileOldPin: LockOldPin {
                 return
             }
             settings.unlockPinCode = nil
-            switch settings.lockTimeout {
-                case .Seconds30:
-                    settings.lockTimeout = .Immediately
-                case .Minute2:
-                    settings.lockTimeout = .Minute1
-                default:
-                    break
-            }
             objects.saveProfileSettings(settings)
         }
         if Thread.isMainThread {

@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Derrew";
 
-"air_security_lock_30s" = "30 sekuntdan soň";
-
 "air_security_lock_1m" = "1 minutdan soň";
 
-"air_security_lock_2m" = "2 minutdan soň";
-
 "air_security_lock_5m" = "5 minutdan soň";
+
+"air_security_lock_15m" = "15 minutdan soň";
+
+"air_security_lock_30m" = "30 minutdan soň";
+
+"air_security_lock_1h" = "1 sagatdan soň";
+
+"air_security_lock_timeout" = "Gulplamak möhleti";
+
+"air_lock_now" = "Häzir gulpla";
+
+"air_lock_switcher_note" = "Gulp işleýän wagty programma çalşyjysynda Khandaq ýapyk görünýär, jaň wagtynda hem.";
 
 "air_security_lock_note" = "Khandaq-dan çykan pursatyňyzdan hasaplanýar.";
 

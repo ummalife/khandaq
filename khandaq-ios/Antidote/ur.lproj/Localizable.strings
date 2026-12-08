@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "فوراً";
 
-"air_security_lock_30s" = "30 سیکنڈ بعد";
-
 "air_security_lock_1m" = "1 منٹ بعد";
 
-"air_security_lock_2m" = "2 منٹ بعد";
-
 "air_security_lock_5m" = "5 منٹ بعد";
+
+"air_security_lock_15m" = "15 منٹ بعد";
+
+"air_security_lock_30m" = "30 منٹ بعد";
+
+"air_security_lock_1h" = "1 گھنٹے بعد";
+
+"air_security_lock_timeout" = "لاک ہونے کا وقت";
+
+"air_lock_now" = "ابھی لاک کریں";
+
+"air_lock_switcher_note" = "لاک آن ہونے تک ایپ سوئچر میں Khandaq ڈھکا ہوا نظر آتا ہے، کال کے دوران بھی۔";
 
 "air_security_lock_note" = "Khandaq سے نکلنے کے وقت سے شمار ہوتا ہے۔";
 

@@ -160,8 +160,11 @@ signals:
      * with Stop.
      */
     void lost();
-    /** The camera gave no picture, or x264 could not code them: nothing can be recorded. */
-    void failed();
+    /**
+     * The camera gave no picture: nothing can be recorded. owner is the one the recording was for;
+     * the recording is over by then (ended came first), so owner is how it knows the words are its.
+     */
+    void failed(QObject* owner);
     /** A recording stopped: finished, cancelled, failed, or its form is gone. */
     void ended();
 

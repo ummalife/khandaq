@@ -339,6 +339,8 @@ void TestAirCircleRecorder::aCameraThatGivesNoPictureFails()
                            cameraOf(&camera)));
     recorder.cameraFailed();
     QCOMPARE(failed.count(), 1);
+    // Whose recording it was goes with it: the recording is over by then.
+    QCOMPARE(failed.at(0).value(0).value<QObject*>(), &owner);
     QVERIFY(!recorder.isRecording());
     QCOMPARE(camera.subscribers, 0);
     // A camera that failed once a picture came changes nothing.

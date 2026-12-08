@@ -688,6 +688,17 @@ release. Nothing is listed as tested without a run.
   order, Send again keeps the circle's tag, a file called off before its upload is never uploaded, an offer without a
   row is called off; 6 of 6 failed before the change). Not run by hand again yet: a circle and a file from an
   iPhone to a desktop that takes files by itself.
+- MED-19 on the desktop, a camera that gives no picture (task 26, the Windows and Linux pass of 08.12.2026): held
+  or started hands-free on a computer without a camera (its open fails at once), or with one that gives no picture
+  in time, the recording ended without a word: the end closed the live circle before the failure was told, and the
+  form looked for that circle to know the recording was its own, so "The video message could not be recorded."
+  (section 1) never showed. The recorder now says whose recording failed. Unit tests offscreen on macOS
+  (test_circlerecording aCameraThatGivesNoPictureSaysSoAndSendsNothing: the words, the live circle gone, the row
+  back to rest after a locked start too, nothing sent, nothing said in another conversation;
+  test_aircirclerecorder: the owner goes with the failure): both failed before the change, pass after; mutants of
+  the order and the owner killed. By hand on the Windows node (Server 2022, no camera; a Debug build with its
+  harness's microphone of a tone): the words held and hands-free. Not run: a camera another app holds, on any
+  computer.
 - MED-20 on iOS (task 24): unit tests in the simulator (the vectors of a file's kind and of why it stopped; a video
   of a member on its way in its box with its caption, a file as its line; the words of why by the first that
   holds; a file of Khandaq Community that stopped asked for again) with the classes of captions and emoji (146

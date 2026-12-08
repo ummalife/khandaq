@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">कॉल या फ़ाइल ट्रांसफ़र चल रहा है</string>
     <string name="air_space_switch_message">आगे बढ़ने पर यह खत्म हो जाएगा।</string>
     <string name="air_space_open_verb">आगे बढ़ें</string>
+    <string name="air_channel_unbadged">बैज के बिना सूचनाएँ</string>
+    <string name="air_channel_unbadged_silent">बैज के बिना मौन सूचनाएँ</string>
 </resources>

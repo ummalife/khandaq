@@ -89,8 +89,10 @@ final class NotificationGroup
     {
         synchronized (LOCK)
         {
-            nm.notify(tag, id, n);
-            if (!needed())
+            // KHANDAQ (task 18, A10): in the second space under its own tag, private, on a channel of its own (9.2).
+            final boolean space = SpaceNotifications.applies();
+            nm.notify(SpaceNotifications.tag(tag), id, SpaceNotifications.forSpace(context, n, false));
+            if (!needed() || space)
             {
                 return;
             }
@@ -114,7 +116,7 @@ final class NotificationGroup
     {
         synchronized (LOCK)
         {
-            nm.cancel(tag, id);
+            nm.cancel(SpaceNotifications.tag(tag), id);
             if (needed())
             {
                 taken(nm, slot(tag, id));

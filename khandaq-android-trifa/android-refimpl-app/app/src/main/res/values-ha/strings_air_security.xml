@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Ana kira ko canja wurin fayil</string>
     <string name="air_space_switch_message">Zai tsaya idan ka ci gaba.</string>
     <string name="air_space_open_verb">Ci gaba</string>
+    <string name="air_channel_unbadged">Sanarwa ba tare da alama ba</string>
+    <string name="air_channel_unbadged_silent">Sanarwa marasa sauti ba tare da alama ba</string>
 </resources>

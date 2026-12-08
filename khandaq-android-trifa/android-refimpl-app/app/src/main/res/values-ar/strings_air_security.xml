@@ -126,4 +126,6 @@
     <string name="air_space_create_verb">إنشاء</string>
     <string name="air_space_delete_verb">حذف</string>
     <string name="air_space_biometric_verb">تشغيل</string>
+    <string name="air_channel_unbadged">إشعارات بلا شارة</string>
+    <string name="air_channel_unbadged_silent">إشعارات صامتة بلا شارة</string>
 </resources>

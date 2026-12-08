@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Qoʻngʻiroq yoki fayl uzatish davom etmoqda</string>
     <string name="air_space_switch_message">Davom etsangiz, u tugaydi.</string>
     <string name="air_space_open_verb">Davom etish</string>
+    <string name="air_channel_unbadged">Belgisiz bildirishnomalar</string>
+    <string name="air_channel_unbadged_silent">Belgisiz ovozsiz bildirishnomalar</string>
 </resources>

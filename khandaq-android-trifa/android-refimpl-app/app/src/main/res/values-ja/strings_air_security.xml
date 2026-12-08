@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">通話またはファイル転送が進行中です</string>
     <string name="air_space_switch_message">続けると終了します。</string>
     <string name="air_space_open_verb">続ける</string>
+    <string name="air_channel_unbadged">バッジなしの通知</string>
+    <string name="air_channel_unbadged_silent">バッジなしのサイレント通知</string>
 </resources>

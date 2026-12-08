@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">کال یا فائل کی منتقلی جاری ہے</string>
     <string name="air_space_switch_message">جاری رکھنے پر یہ ختم ہو جائے گی۔</string>
     <string name="air_space_open_verb">جاری رکھیں</string>
+    <string name="air_channel_unbadged">بیج کے بغیر اطلاعات</string>
+    <string name="air_channel_unbadged_silent">بیج کے بغیر خاموش اطلاعات</string>
 </resources>

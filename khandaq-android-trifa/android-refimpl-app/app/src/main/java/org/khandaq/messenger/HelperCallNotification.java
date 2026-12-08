@@ -76,7 +76,10 @@ public final class HelperCallNotification {
     private static boolean post(NotificationManager nm, Context context, String callerName, boolean videoCall,
                                 boolean asCall) {
         try {
-            nm.notify(INCOMING_CALL_NOTIFICATION_ID, notification(context, callerName, videoCall, asCall));
+            // KHANDAQ (task 18, A10): in the second space private on the lock screen, under its own tag (9.2, 9.4).
+            nm.notify(com.zoffcc.applications.trifa.SpaceNotifications.tag(null), INCOMING_CALL_NOTIFICATION_ID,
+                      com.zoffcc.applications.trifa.SpaceNotifications.forSpace(
+                              context, notification(context, callerName, videoCall, asCall), true));
             Log.i(TAG, "incoming call notification shown");
             return true;
         } catch (Exception e) {
@@ -174,7 +177,7 @@ public final class HelperCallNotification {
         try {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
-                nm.cancel(INCOMING_CALL_NOTIFICATION_ID);
+                nm.cancel(com.zoffcc.applications.trifa.SpaceNotifications.tag(null), INCOMING_CALL_NOTIFICATION_ID);
             }
         } catch (Exception ignored) {
         }

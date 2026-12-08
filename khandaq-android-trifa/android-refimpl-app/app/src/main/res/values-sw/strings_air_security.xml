@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Simu au uhamishaji wa faili unaendelea</string>
     <string name="air_space_switch_message">Utakatika ukiendelea.</string>
     <string name="air_space_open_verb">Endelea</string>
+    <string name="air_channel_unbadged">Arifa bila beji</string>
+    <string name="air_channel_unbadged_silent">Arifa za kimya bila beji</string>
 </resources>

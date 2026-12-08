@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Jaň ýa-da faýl geçirmek dowam edýär</string>
     <string name="air_space_switch_message">Dowam etseňiz, ol tamamlanar.</string>
     <string name="air_space_open_verb">Dowam et</string>
+    <string name="air_channel_unbadged">Nyşansyz bildirişler</string>
+    <string name="air_channel_unbadged_silent">Nyşansyz sessiz bildirişler</string>
 </resources>

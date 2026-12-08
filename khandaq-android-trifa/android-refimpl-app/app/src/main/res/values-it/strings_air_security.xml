@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">È in corso una chiamata o un trasferimento di file</string>
     <string name="air_space_switch_message">Terminerà se continui.</string>
     <string name="air_space_open_verb">Continua</string>
+    <string name="air_channel_unbadged">Notifiche senza badge</string>
+    <string name="air_channel_unbadged_silent">Notifiche silenziose senza badge</string>
 </resources>

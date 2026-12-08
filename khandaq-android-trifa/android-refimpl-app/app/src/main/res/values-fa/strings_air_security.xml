@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">یک تماس یا انتقال فایل در جریان است</string>
     <string name="air_space_switch_message">اگر ادامه دهید، پایان می‌یابد.</string>
     <string name="air_space_open_verb">ادامه</string>
+    <string name="air_channel_unbadged">اعلان‌های بدون نشان</string>
+    <string name="air_channel_unbadged_silent">اعلان‌های بی‌صدا بدون نشان</string>
 </resources>

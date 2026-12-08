@@ -126,4 +126,6 @@
     <string name="air_space_create_verb">Создать</string>
     <string name="air_space_delete_verb">Удалить</string>
     <string name="air_space_biometric_verb">Включить</string>
+    <string name="air_channel_unbadged">Уведомления без значка</string>
+    <string name="air_channel_unbadged_silent">Беззвучные уведомления без значка</string>
 </resources>

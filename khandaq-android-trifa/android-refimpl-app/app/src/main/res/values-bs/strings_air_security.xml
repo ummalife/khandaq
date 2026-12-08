@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Poziv ili prijenos fajla je u toku</string>
     <string name="air_space_switch_message">Prekinut će se ako nastavite.</string>
     <string name="air_space_open_verb">Nastavi</string>
+    <string name="air_channel_unbadged">Obavještenja bez značke</string>
+    <string name="air_channel_unbadged_silent">Tiha obavještenja bez značke</string>
 </resources>

@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Bir arama veya dosya aktarımı sürüyor</string>
     <string name="air_space_switch_message">Devam ederseniz sona erer.</string>
     <string name="air_space_open_verb">Devam et</string>
+    <string name="air_channel_unbadged">Rozetsiz bildirimler</string>
+    <string name="air_channel_unbadged_silent">Rozetsiz sessiz bildirimler</string>
 </resources>

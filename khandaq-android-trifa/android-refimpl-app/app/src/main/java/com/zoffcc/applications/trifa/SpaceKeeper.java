@@ -111,6 +111,7 @@ final class SpaceKeeper
         }
         AppLockHelper.deleteTree(SpaceRoots.spacesDir(device.getFilesDir()));
         emptyTemporary(device);
+        SpaceNotifications.removeAll(device);
     }
 
     /** The second space's caches and temporary copies (5.7, 9.9): what no closed space needs. */
@@ -299,6 +300,8 @@ final class SpaceKeeper
             eraseAll(app);
         }
         emptyTemporary(app);
+        // What a second space cut short left on screen (9.2).
+        SpaceNotifications.removeAll(app);
     }
 
     /**
@@ -333,6 +336,8 @@ final class SpaceKeeper
         }
         HelperGeneric.logI(TAG, "close: the second space");
         SpacePreferences.flush();
+        // Its delivered notifications go with it (9.2); the main space's wakes shown meanwhile stay.
+        SpaceNotifications.removeAll(context);
         emptyTemporary(context);
         if (inFront)
         {

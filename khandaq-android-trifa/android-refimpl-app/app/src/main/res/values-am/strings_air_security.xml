@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">ጥሪ ወይም የፋይል ማስተላለፍ በሂደት ላይ ነው</string>
     <string name="air_space_switch_message">ከቀጠሉ ይቋረጣል።</string>
     <string name="air_space_open_verb">ቀጥል</string>
+    <string name="air_channel_unbadged">ባጅ የሌላቸው ማሳወቂያዎች</string>
+    <string name="air_channel_unbadged_silent">ባጅ የሌላቸው ጸጥ ያሉ ማሳወቂያዎች</string>
 </resources>

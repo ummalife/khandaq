@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Қоңырау немесе файл жіберу жүріп жатыр</string>
     <string name="air_space_switch_message">Жалғастырсаңыз, ол тоқтайды.</string>
     <string name="air_space_open_verb">Жалғастыру</string>
+    <string name="air_channel_unbadged">Белгішесіз хабарландырулар</string>
+    <string name="air_channel_unbadged_silent">Белгішесіз дыбыссыз хабарландырулар</string>
 </resources>

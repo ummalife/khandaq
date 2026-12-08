@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">یو زنګ یا د فایل لېږد روان دی</string>
     <string name="air_space_switch_message">که دوام ورکړئ، پای ته رسېږي.</string>
     <string name="air_space_open_verb">دوام ورکړئ</string>
+    <string name="air_channel_unbadged">پرته له نښې خبرتیاوې</string>
+    <string name="air_channel_unbadged_silent">پرته له نښې غلي خبرتیاوې</string>
 </resources>

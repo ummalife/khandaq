@@ -1637,7 +1637,8 @@ extension ChatGroupController: UITableViewDelegate {
                 return nil
             }
         }
-        return daySeparatorFormatter.string(from: message.date())
+        // KHANDAQ (09.12.2026): our words for today and yesterday where the locale has none (relativeString).
+        return daySeparatorFormatter.relativeString(from: message.date())
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {

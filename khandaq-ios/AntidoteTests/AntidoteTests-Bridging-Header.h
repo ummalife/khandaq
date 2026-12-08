@@ -749,6 +749,16 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 - (void)tox:(OCTTox *)tox friendSeenWithAnchorType:(uint8_t)anchorType anchorHex:(NSString *)anchorHex seenTime:(uint32_t)seenTime friendNumber:(OCTToxFriendNumber)friendNumber;
 - (void)tox:(OCTTox *)tox friendHighLevelACK:(NSString *)message friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
 - (void)tox:(OCTTox *)tox messageDelivered:(OCTToxMessageId)messageId friendNumber:(OCTToxFriendNumber)friendNumber;
+// KHANDAQ (task 18 R1): the request a wake goes as (PushRouteIdsTests).
++ (nullable NSURLRequest *)khandaqWakeRequestForPushURL:(nonnull NSString *)pushUrl
+                                          previewFields:(nullable NSDictionary<NSString *, NSString *> *)previewFields;
+@end
+
+// KHANDAQ (task 18 R1): objcTox's check of a contact's push address, declared here so the tests can read which
+// addresses it takes (PushRouteIdsTests). objcTox is unchanged by this declaration.
+@interface OCTPushUrlValidator : NSObject
++ (BOOL)isAllowedPushURL:(nullable NSString *)pushUrl;
++ (nullable NSString *)routeIdInPushURL:(nullable NSString *)pushUrl;
 @end
 
 // KHANDAQ (calls stage, 26.11): objcTox's view of the remote video, declared here so the tests can feed it frames

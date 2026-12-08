@@ -302,6 +302,19 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
 @implementation OCTSubmanagerChatsImpl
 @synthesize dataSource = _dataSource;
 
+/// KHANDAQ (task 18 R1): the request a wake to `pushUrl` goes as, with `previewFields` when there are any: what
+/// triggerPushWithPreview sends, built by the same two functions. AntidoteTests declares it to read the shape of a
+/// wake to a route address; nothing else calls it.
++ (nullable NSURLRequest *)khandaqWakeRequestForPushURL:(NSString *)pushUrl
+                                          previewFields:(nullable NSDictionary<NSString *, NSString *> *)previewFields
+{
+    NSMutableURLRequest *request = khandaqBuildWakeRequest(pushUrl);
+    if (request != nil) {
+        khandaqAddPreviewToWakeRequest(request, previewFields);
+    }
+    return request;
+}
+
 - (instancetype)init
 {
     self = [super init];
@@ -786,7 +799,11 @@ static NSMutableURLRequest *khandaqBuildWakeRequest(NSString *pushToken)
     }
 
     BOOL isOurs = [pushToken hasPrefix:@"https://push.khandaq.org/toxfcm/fcm.php?"];
-    if (!isOurs) {
+    // KHANDAQ (task 18 R1; docs/PUSH_RELAY.md, Route ids): a route address goes as a token address does, the route id
+    // in the body ("r") where the token was ("token") and signed in its place. The route id is no token, and no less a
+    // way to reach the device, so it leaves the URL the same way.
+    NSString *routeId = [OCTPushUrlValidator routeIdInPushURL:pushToken];
+    if (!isOurs && routeId == nil) {
         NSString *signed_pushToken = khandaqAppendRelayAuth(pushToken);
         NSURL *pushURL = [NSURL URLWithString:signed_pushToken];
         if (pushURL == nil) {
@@ -814,7 +831,10 @@ static NSMutableURLRequest *khandaqBuildWakeRequest(NSString *pushToken)
             capValue = item.value ?: @"";
         }
     }
-    if (idValue.length < 10) {
+    if (routeId != nil) {
+        idValue = routeId;
+    }
+    else if (idValue.length < 10) {
         return nil;
     }
 
@@ -824,7 +844,12 @@ static NSMutableURLRequest *khandaqBuildWakeRequest(NSString *pushToken)
     [req setValue:@"application/json; charset=utf-8" forHTTPHeaderField:@"Content-Type"];
 
     NSMutableDictionary *body = [NSMutableDictionary dictionary];
-    body[@"token"] = idValue;
+    if (routeId != nil) {
+        body[@"r"] = routeId;
+    }
+    else {
+        body[@"token"] = idValue;
+    }
     body[@"sender"] = fromValue;
     if (capValue.length > 0) {
         // The capability the RECIPIENT minted for us and published in its wake URL. Carried across
@@ -942,18 +967,22 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     if ((used_pushToken != nil) && (used_pushToken.length > 5)) {
 
         // Strict push URL whitelist (security audit #10)
+        // KHANDAQ (task 18 R1): and a route address of our relay (https://push.khandaq.org/wake?r=<route id>).
+        const BOOL isRouteAddress = ([OCTPushUrlValidator routeIdInPushURL:used_pushToken] != nil);
         if (
             ([used_pushToken hasPrefix:@"https://push.khandaq.org/toxfcm/fcm.php?id="] &&
              [used_pushToken containsString:@"id="])
             ||
             ([used_pushToken hasPrefix:@"https://tox.zoff.xyz/toxfcm/fcm.php?id="] &&
              [used_pushToken containsString:@"id="])
+            ||
+            isRouteAddress
         ) {
 
             NSString *strong_pushToken = used_pushToken;
             // Our own device (sendOwnPush) is the only wake without a sender; it stops once the app is open.
             const BOOL isSelfWake = (chat == nil && strongSelf == nil);
-            if ((strongSelf != nil) && ([strong_pushToken containsString:@"fcm.php?id="]) && (![strong_pushToken containsString:@"from="])) {
+            if ((strongSelf != nil) && ([strong_pushToken containsString:@"fcm.php?id="] || isRouteAddress) && (![strong_pushToken containsString:@"from="])) {
                 NSString *selfPublicKey = [[strongSelf.dataSource managerGetTox] publicKey];
                 if ((selfPublicKey != nil) && (selfPublicKey.length > 0)) {
                     strong_pushToken = [NSString stringWithFormat:@"%@%@from=%@",
@@ -1218,6 +1247,8 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                     ([friend.pushToken hasPrefix:@"https://push.khandaq.org/toxfcm/fcm.php?id="])
                     ||
                     ([friend.pushToken hasPrefix:@"https://tox.zoff.xyz/toxfcm/fcm.php?id="])
+                    ||
+                    ([OCTPushUrlValidator routeIdInPushURL:friend.pushToken] != nil)
                 ) {
                     sent_push = YES;
                 }

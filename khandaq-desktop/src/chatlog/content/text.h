@@ -80,6 +80,13 @@ public:
      */
     void setArabicFamilies(const QStringList& families);
     /**
+     * KHANDAQ (task 16, hand pass 08.12.2026): these are the words of a message: they take the line
+     * spacing and the faces of the runs of Arabic script of the profile (Settings::getMessageText)
+     * now, and again with each font the log gives them (fontChanged), so that a choice reaches the
+     * entries already in the log as the message size and Heavier do.
+     */
+    void followMessageText();
+    /**
      * KHANDAQ (01.12.2026, #102): whether a paragraph runs as the interface does: one of emoji or
      * signs, without a letter of either direction and without a figure.
      */
@@ -207,6 +214,8 @@ private:
     bool ownDirection = false;
     qreal lineSpacing = 1.0;
     QStringList arabicFamilies;
+    /** The words of a message, which follow the text settings of the profile (followMessageText). */
+    bool followsMessageText = false;
     int emojiSide = 0;
     QFont defFont;
     TextType textType;

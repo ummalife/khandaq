@@ -280,12 +280,11 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
         new Text(documentCache, settings, style, text, bodyFont(settings), false,
                  type == ACTION ? QString("%1 %2").arg(sender, copied) : copied, textType);
     body->setDocumentMargin(0);
-    // KHANDAQ (task 16, stage 4): the line spacing of the profile, on the words of the message.
-    const AppearanceDocument::Text chosen = settings.getMessageText();
-    body->setLineSpacing(Air::TypeScale::lineMultiple(chosen.spacing));
-    // With the system's face for Latin, Arabic takes the faces of its own choice by runs, whatever
-    // the interface face of this desktop draws (design/DESIGN.md, "Appearance").
-    body->setArabicFamilies(AirStyle::arabicRunFamilies(chosen.latin, chosen.arabic));
+    // KHANDAQ (task 16, stage 4): the line spacing of the profile, on the words of the message; with
+    // the system's face for Latin, Arabic takes the faces of its own choice by runs, whatever the
+    // interface face of this desktop draws (design/DESIGN.md, "Appearance"). Each new font the log
+    // gives the words reads both again (Text::followMessageText).
+    body->followMessageText();
     // KHANDAQ (owner, 28.11.2026): each paragraph by its own direction, as on the phones: an
     // Arabic one stands at the right in an English interface, and its time goes under it, as the
     // last line has no room left at its end (ChatLine::layoutAir).

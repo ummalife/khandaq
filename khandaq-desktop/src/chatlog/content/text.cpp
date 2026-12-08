@@ -21,6 +21,7 @@
 #include "../customtextdocument.h"
 #include "../documentcache.h"
 #include "src/model/air/airmention.h"
+#include "src/model/air/airtypescale.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -268,6 +269,14 @@ void Text::setArabicFamilies(const QStringList& families)
     }
 }
 
+void Text::followMessageText()
+{
+    followsMessageText = true;
+    const AppearanceDocument::Text chosen = settings.getMessageText();
+    setLineSpacing(Air::TypeScale::lineMultiple(chosen.spacing));
+    setArabicFamilies(AirStyle::arabicRunFamilies(chosen.latin, chosen.arabic));
+}
+
 bool Text::runsAsInterface(const QString& paragraph)
 {
     return !hasStrongLetter(paragraph) && !hasFigure(paragraph);
@@ -390,6 +399,13 @@ bool Text::menuTintHidesSelection() const
 void Text::fontChanged(const QFont& font)
 {
     defFont = font;
+    // KHANDAQ (task 16, hand pass 08.12.2026): the words of a message take the line spacing and the
+    // Arabic faces of the new choice with its font.
+    if (followsMessageText) {
+        const AppearanceDocument::Text chosen = settings.getMessageText();
+        lineSpacing = Air::TypeScale::lineMultiple(chosen.spacing);
+        arabicFamilies = AirStyle::arabicRunFamilies(chosen.latin, chosen.arabic);
+    }
     wordsChanged();
 }
 

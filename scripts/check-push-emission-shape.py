@@ -99,6 +99,9 @@ def main() -> int:
     for field in ("token", "sender", "cap"):
         require(f'\\"{field}\\"' in raw_push,
                 f"Android: в теле запроса нет поля {field}")
+    # KHANDAQ (task 18 R1): a route address goes the same way, its route id in the body where the token was.
+    require('\\"r\\"' in raw_push and "isOwnRelayRouteUrl(pushUrl)" in android_push,
+            "Android: a route address is not woken with the route id in the body")
     require('id + "\\n" + from + "\\n" + ts' in raw_push
             or 'id + "\\n" + from + "\\n" + ts' in raw_push.replace("\\\\n", "\\n"),
             "Android: прообраз HMAC изменился — реле сочтёт клиента носителем чужого секрета")

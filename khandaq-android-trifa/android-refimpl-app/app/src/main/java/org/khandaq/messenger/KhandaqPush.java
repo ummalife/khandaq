@@ -11,6 +11,13 @@ public final class KhandaqPush {
 
     public static final String RELAY_BASE = "https://push.khandaq.org";
     public static final String FCM_PUSH_URL_PREFIX = RELAY_BASE + "/toxfcm/fcm.php?id=";
+    /**
+     * KHANDAQ (task 18 R1; docs/PUSH_RELAY.md, Route ids): the path of a route address,
+     * https://push.khandaq.org/wake?r=<route id>, in which a route id the relay maps to the device token takes the
+     * token's place. This client wakes such an address from R1; it publishes one only from R2.
+     */
+    public static final String ROUTE_PATH = "/wake";
+    public static final String ROUTE_URL_PREFIX = RELAY_BASE + ROUTE_PATH + "?r=";
     public static final String TOKEN_CHANGED_ACTION = "org.khandaq.messenger.TOKEN_CHANGED";
     /**
      * Heads-up channel for FCM wake notifications (created in MainApplication). KHANDAQ (sounds, 29.11): a new id for
@@ -108,6 +115,51 @@ public final class KhandaqPush {
                && !queryValue(pushUrl, "id").isEmpty();
     }
 
+    /** KHANDAQ (task 18 R1): a route id is 128 bits, 32 lowercase hex characters. */
+    public static boolean isRouteId(final String route)
+    {
+        if (route == null || route.length() != 32)
+        {
+            return false;
+        }
+        for (int i = 0; i < route.length(); i++)
+        {
+            final char c = route.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * KHANDAQ (task 18 R1): the route id of a route address of our relay (https://push.khandaq.org/wake?...r=), or
+     * "" when the URL is not one or names a route twice, which is no address anyone publishes.
+     */
+    public static String routeOf(final String pushUrl)
+    {
+        if (pushUrl == null || !pushUrl.startsWith(RELAY_BASE + ROUTE_PATH + "?"))
+        {
+            return "";
+        }
+        int named = 0;
+        for (final String pair : pushUrl.substring(pushUrl.indexOf('?') + 1).split("&"))
+        {
+            if (pair.startsWith("r="))
+            {
+                named++;
+            }
+        }
+        return (named == 1) ? queryValue(pushUrl, "r") : "";
+    }
+
+    /** KHANDAQ (task 18 R1): an address of our relay that names a route id (and no token). */
+    public static boolean isOwnRelayRouteUrl(final String pushUrl)
+    {
+        return isRouteId(routeOf(pushUrl)) && queryValue(pushUrl, "id").isEmpty();
+    }
+
     public static WakeRequest buildWakeRequest(final String pushUrl, final String senderPubkeyHex)
     {
         return buildWakeRequest(pushUrl, senderPubkeyHex, null, null);
@@ -124,20 +176,24 @@ public final class KhandaqPush {
     public static WakeRequest buildWakeRequest(final String pushUrl, final String senderPubkeyHex,
                                                final String preview, final String pid)
     {
-        if (!isOwnRelayWakeUrl(pushUrl))
+        // KHANDAQ (task 18 R1): a route address goes as a token address does, with the route id in the body
+        // ("r") where the token was ("token"), and signed in the token's place. The route id is not a token, and
+        // it is no less a way to reach the device, so it leaves the URL the same way.
+        final boolean route = isOwnRelayRouteUrl(pushUrl);
+        if (!route && !isOwnRelayWakeUrl(pushUrl))
         {
             // Unchanged behaviour for every URL that is not ours.
             return new WakeRequest(withWakeParams(pushUrl, senderPubkeyHex), null, null, null);
         }
 
-        final String id = queryValue(pushUrl, "id");
+        final String id = route ? routeOf(pushUrl) : queryValue(pushUrl, "id");
         final String from = (senderPubkeyHex == null) ? "" : senderPubkeyHex;
         // The capability the RECIPIENT minted for us and published inside its wake URL. We carry it
         // across verbatim; we never mint or guess one for somebody else's device.
         final String cap = queryValue(pushUrl, "cap");
 
         final StringBuilder body = new StringBuilder(128);
-        body.append("{\"token\":").append(jsonString(id));
+        body.append(route ? "{\"r\":" : "{\"token\":").append(jsonString(id));
         body.append(",\"sender\":").append(jsonString(from));
         if (!cap.isEmpty())
         {
@@ -158,7 +214,8 @@ public final class KhandaqPush {
             ts = Long.toString(System.currentTimeMillis() / 1000L);
             // Byte-for-byte the pre-image the legacy path signs: id + "\n" + from + "\n" + ts.
             // Moving the request shape must not move the signature, or a client that switches
-            // endpoints looks to the relay like a client with the wrong secret.
+            // endpoints looks to the relay like a client with the wrong secret. For a route address id is the
+            // route id, which the relay checks the signature over before it looks the token up.
             final String mac = hmacSha256Hex(secret, id + "\n" + from + "\n" + ts);
             if (!mac.isEmpty())
             {

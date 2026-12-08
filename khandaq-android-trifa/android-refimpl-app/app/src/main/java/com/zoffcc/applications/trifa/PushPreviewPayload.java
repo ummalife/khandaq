@@ -19,6 +19,11 @@ final class PushPreviewPayload
     static final String KIND_PHOTO = "photo";
     static final String KIND_FILE = "file";
     static final String KIND_REACTION = "reaction";
+    /**
+     * KHANDAQ (task 18 R1; docs/PUSH_PREVIEWS.md, A call): a call to a phone that is asleep, or to a space that is
+     * locked, which cannot ring. Read from R1, sent from R2: only n and ts, never a group event.
+     */
+    static final String KIND_CALL = "call";
 
     static final int VERSION = 1;
     static final int MAX_PLAINTEXT_BYTES = 900;
@@ -483,7 +488,7 @@ final class PushPreviewPayload
             return null;
         }
         final String k = (String) kind;
-        if (!KIND_REACTION.equals(k) && !isMessageKind(k))
+        if (!KIND_REACTION.equals(k) && !isMessageKind(k) && !KIND_CALL.equals(k))
         {
             return null;
         }
@@ -513,6 +518,16 @@ final class PushPreviewPayload
             p.albumCount = (int) (long) (Long) an;
             p.albumVideos = (int) (long) (Long) av;
             p.albumCaption = string(fields, "ac");
+        }
+        if (KIND_CALL.equals(k))
+        {
+            // A call says who calls and nothing else: no words, and a group call does not wake, so whatever a
+            // sender put besides is left out rather than shown under "Incoming call".
+            p.body = null;
+            p.groupName = null;
+            p.groupId = null;
+            p.groupPeerKey = null;
+            p.albumId = null;
         }
         return p;
     }

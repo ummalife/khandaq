@@ -71,6 +71,12 @@ public final class PushUrlValidator
             // Khandaq relay — exact path only
             if ("push.khandaq.org".equalsIgnoreCase(host))
             {
+                // KHANDAQ (task 18 R1; docs/PUSH_RELAY.md, Route ids): a contact's address may be a route id in
+                // place of the token, https://push.khandaq.org/wake?r=<32 lowercase hex>, with its &cap= as today.
+                if (KhandaqPush.ROUTE_PATH.equals(path))
+                {
+                    return KhandaqPush.isOwnRelayRouteUrl(pushUrl);
+                }
                 return "/toxfcm/fcm.php".equals(path) && hasNonEmptyQueryId(uri);
             }
 

@@ -117,6 +117,36 @@ public class PushPreviewWiringTest
     }
 
     /** The text of the method that starts with signature, up to its closing brace at class level. */
+    @Test
+    public void a_call_preview_says_incoming_call_in_the_apps_words()
+    {
+        // KHANDAQ (task 18 R1): without the override a call's preview reads "New message", which is what the interface
+        // falls back to, and no other test would notice.
+        final String labels = method(read(TRIFA + "PushPreviewReceiver.java"),
+                                     "static PushPreviewText.Labels labels(final Context context)");
+        final int call = labels.indexOf("public String incomingCall()");
+        assertTrue(call >= 0);
+        assertTrue(labels.indexOf("context.getString(R.string.air_call_incoming)", call) > call);
+    }
+
+    @Test
+    public void a_route_address_is_woken_through_the_validator_and_the_body()
+    {
+        // KHANDAQ (task 18 R1): every wake to a contact passes the validator, then KhandaqPush builds the request,
+        // which for a route address puts the route id in the body.
+        final String wakeUrl = method(read(TRIFA + "HelperFriend.java"),
+                                      "static String wake_url_for_friend(final String friend_pubkey)");
+        assertTrue(wakeUrl.contains("is_valid_pushurl_for_friend_with_whitelist(pushurl_for_friend)"));
+        assertTrue(read(TRIFA + "HelperRelay.java").contains("return PushUrlValidator.isAllowedPushUrl(push_url);"));
+        final String validator = read(TRIFA + "PushUrlValidator.java");
+        assertTrue(validator.contains("return KhandaqPush.isOwnRelayRouteUrl(pushUrl);"));
+        final String build = method(read(MESSENGER + "KhandaqPush.java"),
+                                    "public static WakeRequest buildWakeRequest(final String pushUrl, final String senderPubkeyHex,\n"
+                                    + "                                               final String preview, final String pid)");
+        assertTrue(build.contains("final boolean route = isOwnRelayRouteUrl(pushUrl);"));
+        assertTrue(build.contains("id + \"\\n\" + from + \"\\n\" + ts"));
+    }
+
     private static String method(final String source, final String signature)
     {
         final int start = source.indexOf(signature);

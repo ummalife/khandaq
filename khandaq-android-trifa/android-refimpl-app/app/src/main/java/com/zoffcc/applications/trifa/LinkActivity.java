@@ -19,7 +19,7 @@ public final class LinkActivity extends Activity
     @Override
     protected void attachBaseContext(final Context newBase)
     {
-        super.attachBaseContext(KqInterfaceSize.attach(newBase));
+        super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));
     }
 
     @Override

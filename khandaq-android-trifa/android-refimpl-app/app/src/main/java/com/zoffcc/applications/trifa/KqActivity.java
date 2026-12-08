@@ -38,12 +38,13 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     @Override
     protected void attachBaseContext(final Context newBase)
     {
+        // KHANDAQ (task 18, A8): the second space's preferences and folders, while this process runs it (Spaces.wrap).
         if (!profileLook())
         {
-            super.attachBaseContext(newBase);
+            super.attachBaseContext(Spaces.wrap(newBase));
             return;
         }
-        super.attachBaseContext(KqInterfaceSize.attach(newBase));
+        super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));
     }
 
     /**

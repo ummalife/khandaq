@@ -21,8 +21,8 @@ import java.util.TreeSet;
  * KHANDAQ (task 16, stage 3, part 3, design/DESIGN.md "Your photo", "Where it lives"): the folder of a profile's
  * photos, wallpapers/&lt;profile&gt; under Context.getNoBackupFilesDir(): the app's credential-encrypted storage, outside
  * every cloud backup and device transfer, and outside the IOCipher store and the database (app_vfs, app_dbs), which are
- * all the encrypted backup (.kbk) copies, so no backup carries a photo. The phone holds one profile, the main space
- * (app_dbs/main.db), whose folder is "main"; a second space gets its own when it comes (docs/DESIGN-spaces.md, A8).
+ * all the encrypted backup (.kbk) copies, so no backup carries a photo. The main space's folder is "main"; the second
+ * space's is named by its id (docs/DESIGN-spaces.md 3.1, A8).
  * <p>
  * A photo is &lt;id&gt;.jpg. It is written as &lt;id&gt;.jpg.part and renamed; the sweep (derive.photos_to_delete) deletes
  * every name the document does not name as &lt;id&gt;.jpg, a partial write included. Nothing here logs a name or a path.
@@ -43,11 +43,14 @@ final class KqPhotoFolder
         this.dir = dir;
     }
 
-    /** The folder of the photos of the profile on this phone (the main space). */
+    /**
+     * The folder of the photos of the space this process runs: "main" for the main space, the second space's id for it
+     * (task 18, A8; SpaceRoots.photosDir).
+     */
     @NonNull
     static KqPhotoFolder of(@NonNull final Context context)
     {
-        return new KqPhotoFolder(new File(new File(context.getNoBackupFilesDir(), WALLPAPERS), MAIN));
+        return new KqPhotoFolder(SpaceRoots.photosDir(context.getNoBackupFilesDir(), Spaces.liveId()));
     }
 
     /** The names in the folder, sorted; none when it is not there. */

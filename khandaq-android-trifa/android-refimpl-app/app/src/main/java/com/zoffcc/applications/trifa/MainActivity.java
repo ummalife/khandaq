@@ -1739,7 +1739,8 @@ public class MainActivity extends KqActivity
         //        // ---------- DEBUG, just a test ----------
         //        // ---------- DEBUG, just a test ----------
         //        // ---------- DEBUG, just a test ----------
-        app_files_directory = getFilesDir().getAbsolutePath();
+        // KHANDAQ (task 18, A8; docs/DESIGN-spaces.md 3.1): files/ for the main space, files/spaces/<id> for the second.
+        app_files_directory = Spaces.savedataDir(this).getAbsolutePath();
         // --- forground service ---
         // --- forground service ---
         // --- forground service ---

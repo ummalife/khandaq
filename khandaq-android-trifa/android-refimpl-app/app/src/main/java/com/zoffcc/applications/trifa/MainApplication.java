@@ -249,6 +249,53 @@ public class MainApplication extends Application
         warmUpMediaCodecsAsync();
     }
 
+    // KHANDAQ (task 18, A8; docs/DESIGN-spaces.md 3.1): while this process runs the second space, the application's
+    // context gives the space's preferences and folders, as SpaceContext does for the activities and services (the
+    // application's own base is left as the system made it: a receiver's context is made from it). In a process of the
+    // main space each of these is the system's own.
+
+    @Override
+    public SharedPreferences getSharedPreferences(final String name, final int mode)
+    {
+        final SharedPreferences space = Spaces.preferences(name);
+        return space != null ? space : super.getSharedPreferences(name, mode);
+    }
+
+    @Override
+    public File getDir(final String name, final int mode)
+    {
+        final File space = Spaces.dir(getBaseContext(), name);
+        return space != null ? space : super.getDir(name, mode);
+    }
+
+    @Override
+    public File getCacheDir()
+    {
+        final File space = Spaces.cacheDir(getBaseContext());
+        return space != null ? space : super.getCacheDir();
+    }
+
+    @Override
+    public File getExternalFilesDir(final String type)
+    {
+        if (Spaces.liveId() == null)
+        {
+            return super.getExternalFilesDir(type);
+        }
+        return Spaces.externalFilesDir(getBaseContext(), type);
+    }
+
+    @Override
+    public File[] getExternalFilesDirs(final String type)
+    {
+        if (Spaces.liveId() == null)
+        {
+            return super.getExternalFilesDirs(type);
+        }
+        final File space = Spaces.externalFilesDir(getBaseContext(), type);
+        return space != null ? new File[]{space} : new File[0];
+    }
+
     /** KHANDAQ: read the crash-counter prefs and install the process-wide UncaughtExceptionHandler.
      *  Fully guarded + idempotent, so it can be called as early as attachBaseContext and re-called from
      *  onCreate as a belt-and-suspenders guarantee. */

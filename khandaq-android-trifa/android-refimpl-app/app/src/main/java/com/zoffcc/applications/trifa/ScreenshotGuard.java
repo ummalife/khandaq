@@ -71,10 +71,13 @@ final class ScreenshotGuard
         return screen != null ? wantsSecure(screen.getClass(), prefs) : wantsSecure(prefs);
     }
 
-    /** Whether the lock is on (App lock): the recent apps then show no chat. */
+    /**
+     * Whether the lock is on (App lock): the recent apps then show no chat. Always in the second space (task 18, A8),
+     * which exists only behind the lock and whose preferences do not hold the device's switch.
+     */
     static boolean lockOn(@NonNull final SharedPreferences prefs)
     {
-        return prefs.getBoolean(AppLockHelper.PREF_ENABLED, false);
+        return prefs.getBoolean(AppLockHelper.PREF_ENABLED, false) || Spaces.secondLive();
     }
 
     /**

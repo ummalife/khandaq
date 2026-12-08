@@ -204,6 +204,13 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_HASH_LENGTH;
 
 public class TrifaToxService extends Service
 {
+    /** KHANDAQ (task 18, A8): the second space's preferences and folders, while this process runs it (Spaces.wrap). */
+    @Override
+    protected void attachBaseContext(final android.content.Context base)
+    {
+        super.attachBaseContext(Spaces.wrap(base));
+    }
+
     static final String TAG = "trifa.ToxService";
     Notification notification2 = null;
     NotificationManager nmn2 = null;

@@ -56,7 +56,7 @@ public class IOBrowser extends ListActivity
     @Override
     protected void attachBaseContext(final Context newBase)
     {
-        super.attachBaseContext(KqInterfaceSize.attach(newBase));
+        super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));
     }
 
     private static final String TAG = "trifa.IOBrowser";

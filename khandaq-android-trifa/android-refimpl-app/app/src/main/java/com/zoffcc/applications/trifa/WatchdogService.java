@@ -47,6 +47,13 @@ import static com.zoffcc.applications.trifa.MainActivity.context_s;
 
 public class WatchdogService extends Service
 {
+    /** KHANDAQ (task 18, A8): the second space's preferences and folders, while this process runs it (Spaces.wrap). */
+    @Override
+    protected void attachBaseContext(final android.content.Context base)
+    {
+        super.attachBaseContext(Spaces.wrap(base));
+    }
+
     static final String TAG = "trifa.WatchdogService";
 
     @Nullable

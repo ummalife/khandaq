@@ -37,6 +37,8 @@ static const NSTimeInterval kPendingChunksSlowRetryAfter = 1.0;
 /// The queue has stayed full long enough to say so in the log. A fast transfer finds it full many times a second.
 @property (assign, nonatomic) BOOL sendQueueStallLogged;
 @property (assign, nonatomic) BOOL pendingChunksRetryScheduled;
+/// KHANDAQ (task 26, 08.12.2026): the file is open (operationStarted): chunks may be read. Under pendingChunks.
+@property (assign, nonatomic) BOOL inputReady;
 
 @end
 
@@ -96,6 +98,22 @@ static const NSTimeInterval kPendingChunksSlowRetryAfter = 1.0;
     [self sendPendingChunks];
 }
 
+- (void)holdChunkRequestWithPosition:(OCTToxFileSize)position length:(size_t)length
+{
+    OCTFileUploadPendingChunk *chunk = [OCTFileUploadPendingChunk new];
+    chunk.position = position;
+    chunk.length = length;
+
+    @synchronized(self.pendingChunks) {
+        [self.pendingChunks addObject:chunk];
+    }
+}
+
+- (void)sendHeldChunks
+{
+    [self sendPendingChunks];
+}
+
 #pragma mark -  Private
 
 /**
@@ -113,6 +131,10 @@ static const NSTimeInterval kPendingChunksSlowRetryAfter = 1.0;
 - (void)sendPendingChunks
 {
     @synchronized(self.pendingChunks) {
+        // KHANDAQ (task 26, 08.12.2026): an ask before the start waits for it (operationStarted).
+        if (! self.inputReady) {
+            return;
+        }
         while (self.pendingChunks.count > 0) {
             if (self.isCancelled || self.isFinished) {
                 [self.pendingChunks removeAllObjects];
@@ -208,7 +230,13 @@ static const NSTimeInterval kPendingChunksSlowRetryAfter = 1.0;
 
     if (! [self.input prepareToRead]) {
         [self finishWithError:[NSError sendFileErrorCannotReadFile]];
+        return;
     }
+    @synchronized(self.pendingChunks) {
+        self.inputReady = YES;
+    }
+    // KHANDAQ (task 26, 08.12.2026): the asks that came before the start.
+    [self sendPendingChunks];
 }
 
 @end

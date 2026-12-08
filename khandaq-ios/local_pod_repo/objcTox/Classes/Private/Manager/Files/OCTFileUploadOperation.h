@@ -36,4 +36,15 @@
  */
 - (void)chunkRequestWithPosition:(OCTToxFileSize)position length:(size_t)length;
 
+/**
+ * KHANDAQ (task 26, 08.12.2026): an ask of the friend's that came before this operation was in the queue: kept in its
+ * order and sent with those that follow, by sendHeldChunks or once the operation has started.
+ */
+- (void)holdChunkRequestWithPosition:(OCTToxFileSize)position length:(size_t)length;
+
+/**
+ * KHANDAQ (task 26, 08.12.2026): the asks held go out, once the file can be read.
+ */
+- (void)sendHeldChunks;
+
 @end

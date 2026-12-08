@@ -714,6 +714,22 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 - (BOOL)fileWasNotSentAgain:(OCTMessageAbstract *)message;
 @end
 
+// KHANDAQ (task 26, 08.12.2026): a file of ours offered to a friend who takes it at once, as
+// UploadToQuickReceiverTests gives it: the offer, Send again and the friend's asks for chunks.
+@interface OCTSubmanagerFilesImpl (UploadToQuickReceiver)
+- (void)sendFileAtPath:(nonnull NSString *)filePath
+         moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+             fileIdHex:(nullable NSString *)fileIdHex
+                toChat:(nonnull OCTChat *)chat
+          failureBlock:(nullable void (^)(NSError *_Nonnull error))failureBlock;
+- (void)retrySendingFile:(nonnull OCTMessageAbstract *)message failureBlock:(nullable void (^)(NSError *_Nonnull error))failureBlock;
+- (void)tox:(nullable OCTTox *)tox fileChunkRequestForFileNumber:(OCTToxFileNumber)fileNumber
+    friendNumber:(OCTToxFriendNumber)friendNumber
+        position:(OCTToxFileSize)position
+          length:(size_t)length NS_SWIFT_NAME(receiveChunkRequest(tox:fileNumber:friendNumber:position:length:));
+@end
+
 // KHANDAQ (task 24, docs/LARGE-FILES.md section 11): what a start does with a file of a member of a group, as
 // LargeFileRulesTests gives it files.
 @interface OCTSubmanagerFilesImpl (StartOfAGroupFile)

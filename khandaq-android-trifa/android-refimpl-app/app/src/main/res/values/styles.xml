@@ -14,6 +14,15 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
+    <!-- KHANDAQ (task 18; docs/DESIGN-spaces.md 3.3, 7.1): with the lock on, the launch screen is the lock's ground, so a
+         start, and the restart of a switch of space, goes from the lock to the lock without a light frame between. -->
+    <style name="SplashTheme.Lock">
+        <item name="android:windowBackground">@color/launch_bg_lock</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/launch_bg_lock</item>
+        <item name="android:statusBarColor">@color/launch_bg_lock</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
     <style name="SplashTheme.Dark">
         <item name="android:windowBackground">@color/launch_bg_dark</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/launch_bg_dark</item>

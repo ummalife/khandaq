@@ -3895,7 +3895,8 @@ public class MainActivity extends KqActivity
         main_activity_resumed_ts = System.currentTimeMillis();
         super.onResume();
         // KHANDAQ (task 16, stage 2): the launch screen follows the system; a theme it was told before is taken back.
-        LaunchTheme.followSystem(this);
+        // KHANDAQ (task 18): with the lock on, the lock's ground instead (LaunchTheme.forLock).
+        LaunchTheme.forLock(this, AppLockHelper.isEnabled(this) && AppLockHelper.hasPin(this));
         refreshFriendListFragmentReferences();
         // A filter Air restored with its state did not pass through applyFilter.
         updateMainBackCallback();

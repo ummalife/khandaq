@@ -304,7 +304,7 @@ final class LockSession {
 
     /**
      The lock taken away: the vault, the wrong tries, the binding's key and the old record; without the vault, the
-     record and its wrong tries.
+     record and its wrong tries. Then the lock's folder, when nothing else is in it.
      */
     func remove() {
         if vaultOn {
@@ -317,6 +317,12 @@ final class LockSession {
         biometric?.delete()
         state.delete()
         oldPin.clear()
+        // KHANDAQ (task 18): the lock's folder goes too once nothing is left in it, so that a lock turned off leaves
+        // no folder of one; a lock made again makes it again. A file there that is not the lock's keeps it.
+        let folder = vaultURL.deletingLastPathComponent()
+        if let left = try? FileManager.default.contentsOfDirectory(atPath: folder.path), left.isEmpty {
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 
     // MARK: - Level 2 (task 18, I7; DESIGN-spaces.md 5.1, 5.6)

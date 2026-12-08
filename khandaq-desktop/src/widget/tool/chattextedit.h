@@ -80,6 +80,11 @@ protected:
     void keyPressEvent(QKeyEvent* event) final;
     void insertFromMimeData(const QMimeData* source) override;
     void resizeEvent(QResizeEvent* event) final;
+    /**
+     * KHANDAQ (task 16, design/DESIGN.md "Typography"): a new font, the type of message text at the message size,
+     * reaches the placeholder too and the height of the field.
+     */
+    void changeEvent(QEvent* event) final;
 
 private:
     void updateHeightForContent();

@@ -462,6 +462,12 @@ auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (task 16): the name, the quote, the line of a forward and the time at the message size, on the entries and
+# on those a group shows, against tokens.json use-role and the type vectors.
+auto_test(widget messagesizeuses "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+target_compile_definitions(test_messagesizeuses PRIVATE
+  KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json"
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 # KHANDAQ (task 14, desktop part 2): the question before a long send to a group, with sparse files.
 auto_test(widget grouplongsend "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 28): typing between two people, from the field into the title and the list.

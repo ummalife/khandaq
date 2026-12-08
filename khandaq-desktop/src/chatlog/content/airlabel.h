@@ -27,6 +27,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airreplyheads.h"
+#include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 
 #include <QColor>
@@ -37,6 +38,7 @@
 #include <QTextOption>
 #include <QVector>
 
+class Settings;
 class SmileyPack;
 
 /**
@@ -55,10 +57,20 @@ public:
     /** The widest of the lines, in whole pixels. */
     qreal width() const;
     QFont font() const;
+    /** The height of one of them: the line of the role, or of the use. */
+    int lineHeight() const;
+    /**
+     * KHANDAQ (task 16): the lines are of a use of the message size (tokens.json "use-role"), drawn at size
+     * (AirStyle::font of a use) in place of the role and weight they were made with.
+     */
+    void setUse(AirTokens::TypeUse use, const AirStyle::MessageSize& size);
 
 private:
     AirTokens::TextRole role;
     int weight;
+    bool used = false;
+    AirTokens::TypeUse use = AirTokens::TypeUse::MessageText;
+    AirStyle::MessageSize size;
     int most;
     QTextOption::WrapMode wrapMode;
     QStringList broken;
@@ -124,6 +136,13 @@ public:
      */
     void setOpensMenu(bool opens);
     bool opensMenu() const;
+    /**
+     * KHANDAQ (task 16, design/DESIGN.md "Typography"): it shows a use of the message size (tokens.json "use-role"),
+     * the time of an entry, the line of a forward or an author's name: it is drawn at the message size and Heavier of
+     * settings, as message text is, in place of the role and weight it was made with, and again when they change
+     * (fontChanged). settings outlives it, as it outlives the entry.
+     */
+    void setUse(AirTokens::TypeUse use, const Settings& settings);
 
     void setWidth(float width) override;
     Measure measureWithin(qreal most) override;
@@ -132,6 +151,8 @@ public:
     QString getText() const override;
     QString getSpokenText() const override;
     qreal getAscent() const override;
+    /** KHANDAQ (task 16): a new message size or Heavier: a label of a use of it reads them again. */
+    void fontChanged(const QFont& font) override;
     /** KHANDAQ (#102): in a bubble ink is its ink, ink-2 and ink-3 are its meta. */
     void setBubbleInks(const AirBubble::Inks& inks) override;
     /** The colour it is painted in now. */
@@ -156,12 +177,18 @@ protected:
     virtual QString drawnWords() const;
     /** The words drawn changed: lineHeight() measures them again. */
     void wordsChanged();
+    /** The use it shows, at size, came or changed: the lines of a subclass take them (AirAuthorName). */
+    virtual void useChanged(AirTokens::TypeUse use, const AirStyle::MessageSize& size);
 
     qreal width = 0;
 
 private:
     QString text;
     QString lead;
+    /** The use it shows, of the settings it follows; none (null) for a label of its role. */
+    const Settings* sizeSource = nullptr;
+    AirTokens::TypeUse use = AirTokens::TypeUse::MessageText;
+    AirStyle::MessageSize size;
     /** What lineHeight() measured: the layout direction it was for, or none yet, and the height of the faces. */
     mutable bool measured = false;
     mutable Qt::LayoutDirection measuredDirection = Qt::LayoutDirectionAuto;
@@ -201,6 +228,7 @@ public:
 
 protected:
     QString drawnWords() const override;
+    void useChanged(AirTokens::TypeUse use_, const AirStyle::MessageSize& size_) override;
 
 private:
     /** The name, with the role after it. */
@@ -419,6 +447,12 @@ public:
      */
     bool setCircle(bool circle, const QString& path);
     bool quotesCircle() const;
+    /**
+     * KHANDAQ (task 16, design/DESIGN.md "Typography"): the name and the words are uses of the message size
+     * (quote-name, quote-text): drawn at the message size and Heavier of settings, and again when they change
+     * (fontChanged). settings outlives it, as it outlives the entry.
+     */
+    void followMessageSize(const Settings& settings);
 
     void setWidth(float width) override;
     Measure measureWithin(qreal most) override;
@@ -427,6 +461,8 @@ public:
     QString getSpokenText() const override;
     qreal getAscent() const override;
     void setBubbleInks(const AirBubble::Inks& inks) override;
+    /** KHANDAQ (task 16): a new message size or Heavier, read again from the settings it follows. */
+    void fontChanged(const QFont& font) override;
     /** The colour the name is painted in now. */
     QColor nameColor() const;
 
@@ -464,6 +500,9 @@ private:
     QImage circlePicture;
     bool circleReadPending = false;
     QFutureWatcher<QImage>* circleRead = nullptr;
+    /** KHANDAQ (task 16): the settings whose message size it follows, and that size; null and M for none. */
+    const Settings* sizeSource = nullptr;
+    AirStyle::MessageSize size;
 };
 
 /**

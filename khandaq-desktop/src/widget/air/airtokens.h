@@ -2280,6 +2280,62 @@ constexpr Heavier heavier[] = {
 };
 } // namespace TypeScale
 
+// What the desktop asks for (tokens.json "use-role", design/DESIGN.md "Type uses"): a role at a weight, and the
+// size setting that scales it, the message size or the interface size (the rules are AirStyle::font of a use).
+// The large emoji take the emoji size, not a role.
+enum class TypeUse : int
+{
+    MessageText,
+    Composer,
+    AuthorName,
+    QuoteName,
+    QuoteText,
+    ForwardLine,
+    MessageMeta,
+    ServiceLine,
+    ChatTitle,
+    ConversationHeader,
+    ListSecondary,
+    Presence,
+    ScreenTitle,
+    SectionHead,
+    Button,
+    MenuItem,
+    SettingsTitle,
+    SettingsExplanation,
+    InAppBand,
+};
+
+struct UseStyle
+{
+    TextRole role;
+    int weight;
+    /** True for the message size, false for the interface size. */
+    bool scalesWithMessage;
+};
+
+constexpr UseStyle typeUses[] = {
+    {TextRole::Body, QFont::Normal, true}, // message-text
+    {TextRole::Body, QFont::Normal, true}, // composer
+    {TextRole::Label, QFont::DemiBold, true}, // author-name
+    {TextRole::Label, QFont::DemiBold, true}, // quote-name
+    {TextRole::Caption, QFont::Normal, true}, // quote-text
+    {TextRole::Label, QFont::Medium, true}, // forward-line
+    {TextRole::Caption, QFont::Normal, true}, // message-meta
+    {TextRole::Caption, QFont::Medium, false}, // service-line
+    {TextRole::Body, QFont::DemiBold, false}, // chat-title
+    {TextRole::Heading, QFont::DemiBold, false}, // conversation-header
+    {TextRole::Label, QFont::Normal, false}, // list-secondary
+    {TextRole::Caption, QFont::Normal, false}, // presence
+    {TextRole::Display, QFont::DemiBold, false}, // screen-title
+    {TextRole::Heading, QFont::DemiBold, false}, // section-head
+    {TextRole::Label, QFont::Medium, false}, // button
+    {TextRole::Label, QFont::Medium, false}, // menu-item
+    {TextRole::Body, QFont::Normal, false}, // settings-title
+    {TextRole::Label, QFont::Normal, false}, // settings-explanation
+    {TextRole::Label, QFont::Medium, false}, // in-app-band
+};
+
 constexpr const char textFamily[] = "IBM Plex Sans";
 constexpr const char arabicFamily[] = "IBM Plex Sans Arabic";
 constexpr const char monoFamily[] = "IBM Plex Mono";

@@ -769,6 +769,31 @@ def header_text(tokens, icons, faces, optional):
         lines.append(f"    {{{QT_WEIGHTS[int(source)]}, {QT_WEIGHTS[target]}}},")
     lines += ["};", "} // namespace TypeScale", ""]
 
+    # What a client asks for (use-role): the desktop's role and weight of each use with a role, and its size setting.
+    uses = [(use, spec) for use, spec in tokens["use-role"].items() if not use.startswith("$") and "role" in spec]
+    lines += [
+        "// What the desktop asks for (tokens.json \"use-role\", design/DESIGN.md \"Type uses\"): a role at a weight, and the",
+        "// size setting that scales it, the message size or the interface size (the rules are AirStyle::font of a use).",
+        "// The large emoji take the emoji size, not a role.",
+        "enum class TypeUse : int",
+        "{",
+    ]
+    lines += [f"    {pascal(use)}," for use, _ in uses]
+    lines += ["};", "", "struct UseStyle", "{", "    TextRole role;", "    int weight;",
+              "    /** True for the message size, false for the interface size. */", "    bool scalesWithMessage;",
+              "};", "", "constexpr UseStyle typeUses[] = {"]
+    for use, spec in uses:
+        if spec["role"] not in roles:
+            raise TokenError(f"use {use} names an unknown role {spec['role']}")
+        weight = QT_WEIGHTS.get(spec["weight"])
+        if weight is None:
+            raise TokenError(f"use {use} has an unsupported weight {spec['weight']}")
+        if spec.get("scales") not in ("message", "interface"):
+            raise TokenError(f"use {use}: scales is message or interface")
+        message = "true" if spec["scales"] == "message" else "false"
+        lines.append(f"    {{TextRole::{pascal(spec['role'])}, {weight}, {message}}}, // {use}")
+    lines += ["};", ""]
+
     lines += [
         f'constexpr const char textFamily[] = "{family_name(tokens, "text")}";',
         f'constexpr const char arabicFamily[] = "{family_name(tokens, "arabic")}";',

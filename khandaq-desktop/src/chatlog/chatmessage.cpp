@@ -82,17 +82,41 @@ AirLabel::Ink authorInk(const ChatMessage::AirLook& look)
     return look.tone < 0 ? AirLabel::Ink::Ink2 : AirLabel::Ink::Tone;
 }
 
-/** The author and the time of an entry: contents 0 and 2. */
-AirLabel* authorLabel(const ChatMessage::AirLook& look)
+/**
+ * The author and the time of an entry: contents 0 and 2. KHANDAQ (task 16, design/DESIGN.md "Typography"): both are
+ * uses of the message size (author-name, message-meta), as message text is.
+ */
+AirLabel* authorLabel(const ChatMessage::AirLook& look, const Settings& settings)
 {
     auto* const author = new AirAuthorName(look.who, authorInk(look), look.tone);
     author->setRole(look.role);
+    author->setUse(AirTokens::TypeUse::AuthorName, settings);
     return author;
 }
 
 AirLabel* timeLabel(const QDateTime& date)
 {
     return new AirLabel(entryTime(date), AirTokens::TextRole::Caption, AirLabel::Ink::Ink3, -1, true);
+}
+
+/** The time of an entry in a bubble, at the message size. A service line keeps the interface's (timeLabel). */
+AirLabel* metaLabel(const QDateTime& date, const Settings& settings)
+{
+    AirLabel* const time = timeLabel(date);
+    time->setUse(AirTokens::TypeUse::MessageMeta, settings);
+    return time;
+}
+
+/** The quote of a reply, its name and words at the message size (quote-name, quote-text). */
+AirQuote* quoteOf(const ChatMessage::AirLook& look, const QString& preview,
+                  const Settings& settings)
+{
+    auto* const quoted = new AirQuote(look.quoted, preview);
+    quoted->setDeleted(look.quoteDeleted);
+    quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
+    quoted->setNamed(look.quoteNamed);
+    quoted->followMessageSize(settings);
+    return quoted;
 }
 
 /**
@@ -293,11 +317,11 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
 
     const Air::MessageText read = Air::readMessageText(rawMessage);
     msg->setLayout(Layout::AirEntry);
-    msg->addColumn(authorLabel(look), ColumnFormat());
+    msg->addColumn(authorLabel(look, settings), ColumnFormat());
     msg->addColumn(createBody(rawMessage, sender, type, false, msg->bodyStart, msg->startEnd,
                               msg->mentions, documentCache, smileyPack, settings, style),
                    ColumnFormat());
-    AirLabel* const time = timeLabel(date);
+    AirLabel* const time = metaLabel(date, settings);
     time->setLead(editedLead(marks));
     msg->addColumn(time, ColumnFormat());
     if (look.hasMark) {
@@ -305,16 +329,14 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     }
     // Every message keeps a place for a quote and notes: an edit or a reaction may come later.
     const int quote = msg->getColumnCount();
-    auto* const quoted =
-        new AirQuote(look.quoted, read.reply ? read.replyPreview : QString());
-    quoted->setDeleted(look.quoteDeleted);
-    quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
-    quoted->setNamed(look.quoteNamed);
-    msg->addColumn(quoted, ColumnFormat());
+    msg->addColumn(quoteOf(look, read.reply ? read.replyPreview : QString(), settings),
+                   ColumnFormat());
     msg->addColumn(new AirEntryNotes(marks, reactionPictures(smileyPack, settings)), ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
     // KHANDAQ (#102): and for the line of a forward, which an edit may make of it.
-    msg->addColumn(new AirForwardLine(QString()), ColumnFormat());
+    auto* const forward = new AirForwardLine(QString());
+    forward->setUse(AirTokens::TypeUse::ForwardLine, settings);
+    msg->addColumn(forward, ColumnFormat());
     msg->setForwardPart(msg->getColumnCount() - 1);
     msg->showForward();
     // KHANDAQ (parity 28.11.2026): Read more, while the words show their start; an edit may make
@@ -363,7 +385,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     msg->spokenWho = look.spokenWho;
 
     msg->setLayout(Layout::AirEntry);
-    msg->addColumn(authorLabel(look), ColumnFormat());
+    msg->addColumn(authorLabel(look, settings), ColumnFormat());
     // KHANDAQ (#102): as wide as the bubble gives it (ChatLine::layoutEntry).
     auto* const entry =
         new FileTransferWidget(nullptr, coreFile, file, settings, style, messageBoxManager);
@@ -375,7 +397,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
         msg->setCircle(true);
         entry->setCircleAuthor(look.own ? QString() : look.spokenWho);
     }
-    msg->addColumn(timeLabel(date), ColumnFormat());
+    msg->addColumn(metaLabel(date, settings), ColumnFormat());
     // A file of ours to a person takes the mark a message takes, at the far end of the text.
     if (look.hasMark) {
         msg->addColumn(new AirMark(look.status), ColumnFormat());
@@ -386,12 +408,8 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     const Air::MessageText reply = Air::readMessageText(file.replyHeader);
     msg->quoted = look.quoted;
     msg->quoteRaw = file.replyHeader;
-    auto* const quoted =
-        new AirQuote(look.quoted, reply.reply ? reply.replyPreview : QString());
-    quoted->setDeleted(look.quoteDeleted);
-    quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
-    quoted->setNamed(look.quoteNamed);
-    msg->addColumn(quoted, ColumnFormat());
+    msg->addColumn(quoteOf(look, reply.reply ? reply.replyPreview : QString(), settings),
+                   ColumnFormat());
     // A file is not edited, but people react to it.
     Air::EntryMarks reactions = marks;
     reactions.edited = false;
@@ -416,11 +434,11 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     // The columns of a file entry (createFileTransferMessage), so that everything that reads a
     // file's line reads an album's the same way.
     msg->setLayout(Layout::AirEntry);
-    msg->addColumn(authorLabel(look), ColumnFormat());
+    msg->addColumn(authorLabel(look, settings), ColumnFormat());
     msg->addColumn(new ChatLineContentProxy(grid, 0, 1.0f),
                    ColumnFormat(1.0, ColumnFormat::VariableSize));
     // KHANDAQ (task 24): its caption may be edited, and its time says so then (updateMarks).
-    AirLabel* const time = timeLabel(date);
+    AirLabel* const time = metaLabel(date, settings);
     time->setLead(editedLead(marks));
     msg->addColumn(time, ColumnFormat());
     msg->editable = true;
@@ -432,12 +450,8 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     // KHANDAQ (names, 01.12.2026): the quote names whom it answers as a file's quote does.
     msg->quoted = look.quoted;
     msg->quoteRaw = replyHeader;
-    auto* const quoted =
-        new AirQuote(look.quoted, reply.reply ? reply.replyPreview : QString());
-    quoted->setDeleted(look.quoteDeleted);
-    quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
-    quoted->setNamed(look.quoteNamed);
-    msg->addColumn(quoted, ColumnFormat());
+    msg->addColumn(quoteOf(look, reply.reply ? reply.replyPreview : QString(), settings),
+                   ColumnFormat());
     Air::EntryMarks reactions = marks;
     reactions.edited = false;
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
@@ -456,7 +470,7 @@ ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool own, co
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Label, AirLabel::Ink::Ink2, -1, false),
                    ColumnFormat());
     msg->addColumn(new AirCallLine(words), ColumnFormat());
-    msg->addColumn(timeLabel(date), ColumnFormat());
+    msg->addColumn(metaLabel(date, settings), ColumnFormat());
     msg->setAuthorShown(false);
     msg->updateBubble(own);
     return msg;

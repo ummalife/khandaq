@@ -705,7 +705,8 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         return nil;
     }
 
-    NSData *fileData = [NSData dataWithContentsOfFile:filePath];
+    // KHANDAQ (task 18, I8): a file of the second space is read in memory.
+    NSData *fileData = [OCTSpaceFiles dataOfFileAtPath:filePath];
 
     if (! fileData || fileData.length == 0 || fileData.length > kOCTNgcHistMaxFilePayload) {
         return nil;

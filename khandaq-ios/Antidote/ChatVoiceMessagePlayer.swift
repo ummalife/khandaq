@@ -219,7 +219,8 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
             try? session.setActive(true)
         }
 
-        guard let audioPlayer = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: filePath)) else {
+        // KHANDAQ (task 18, I8): a voice note of the open second space plays from its bytes in memory.
+        guard let audioPlayer = SpaceMedia.audioPlayer(filePath) else {
             return false
         }
 
@@ -322,7 +323,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
 
         var duration = knownDurations[messageId]
         if duration == nil, FileManager.default.fileExists(atPath: filePath),
-           let probe = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: filePath)) {
+           let probe = SpaceMedia.audioPlayer(filePath) {
             duration = probe.duration
             knownDurations[messageId] = probe.duration
         }

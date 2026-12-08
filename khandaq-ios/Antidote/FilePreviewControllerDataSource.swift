@@ -200,6 +200,9 @@ extension FilePreviewControllerDataSource: QLPreviewControllerDataSource {
             return FilePreviewItem(url: nil, title: nil)
         }
         let entry = entries[index]
-        return FilePreviewItem(url: entry.url, title: entry.title)
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): a file of the open second space opens from a copy made now and
+        // removed with this viewer.
+        let url = SpaceMedia.openCopy(entry.url.path, holder: controller).map { URL(fileURLWithPath: $0) }
+        return FilePreviewItem(url: url, title: entry.title)
     }
 }

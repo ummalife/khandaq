@@ -685,7 +685,8 @@ final class VideoCirclePlayer {
             return
         }
         stopAll()
-        let item = AVPlayerItem(url: URL(fileURLWithPath: path))
+        // KHANDAQ (task 18, I8): a circle of the open second space plays through its resource loader.
+        let item = AVPlayerItem(asset: SpaceMedia.asset(path))
         let player = AVQueuePlayer()
         player.isMuted = true
         player.actionAtItemEnd = .advance
@@ -714,7 +715,8 @@ final class VideoCirclePlayer {
             try? session.setCategory(AVAudioSessionCategoryPlayback)
         }
         try? session.setActive(true)
-        let item = AVPlayerItem(url: URL(fileURLWithPath: path))
+        // KHANDAQ (task 18, I8): a circle of the open second space plays through its resource loader.
+        let item = AVPlayerItem(asset: SpaceMedia.asset(path))
         let player = AVQueuePlayer(items: [item])
         player.isMuted = false
         player.volume = VideoCirclePlayer.soundVolume

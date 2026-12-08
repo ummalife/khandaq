@@ -1633,7 +1633,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
             }
             return;
         }
-        filePath = [OCTSpaceFiles readablePathForPath:keptPath];
+        filePath = [OCTSpaceFiles transferPathForPath:keptPath] ?: keptPath;
     }
 
     // KHANDAQ (task 14, part 2): 200 MiB while v2 sending is off, the one cap of 2 GiB while it is on.
@@ -2303,7 +2303,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTMessageFile *messageFile = message.messageFile;
     NSString *msgIdHex = messageFile.groupMsgIdHashHex;
-    NSString *filePath = [messageFile filePath];
+    // KHANDAQ (task 18, I8): a file of the second space goes again from the transfer's plain copy.
+    NSString *filePath = [OCTSpaceFiles transferPathForPath:[messageFile filePath]];
     OCTChat *chat = message.chatUniqueIdentifier.length > 0
                     ? (OCTChat *)[realmManager objectWithUniqueIdentifier:message.chatUniqueIdentifier class:[OCTChat class]]
                     : nil;
@@ -7365,7 +7366,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                         sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
     OCTMessageAbstract *row = rows.firstObject;
     OCTMessageFile *file = row.messageFile;
-    NSString *filePath = [file filePath];
+    // KHANDAQ (task 18, I8): a file of the second space is served from the transfer's plain copy.
+    NSString *filePath = file.fileType == OCTMessageFileTypeCanceled ? [file filePath]
+                                                                      : [OCTSpaceFiles transferPathForPath:[file filePath]];
 
     if (filePath.length == 0 || file.fileType == OCTMessageFileTypeCanceled
         || ! [OCTNgcGroupFileTransfer sentFileAtPath:filePath
@@ -8216,7 +8219,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             item.authorName = file.groupPeerName.length > 0
                 ? file.groupPeerName
                 : (message.groupSenderPeerId == 0 && file.groupSenderPubkey.length == 0 ? selfName : @"peer");
-            item.filePath = [file filePath];
+            // KHANDAQ (task 18, I8): read from the transfer's plain copy in the second space.
+            item.filePath = [OCTSpaceFiles transferPathForPath:[file filePath]];
             item.fileName = file.fileName;
             item.fileSize = file.fileSize;
             item.msgIdHex = file.groupMsgIdHashHex.uppercaseString;
@@ -9984,7 +9988,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
 
-    NSString *filePath = [messageFile filePath];
+    // KHANDAQ (task 18, I8): a file of the second space goes from the transfer's plain copy.
+    NSString *filePath = [OCTSpaceFiles transferPathForPath:[messageFile filePath]];
     NSString *msgIdHex = messageFile.groupMsgIdHashHex;
 
     if (filePath.length == 0 || msgIdHex.length == 0) {

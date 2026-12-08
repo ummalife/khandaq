@@ -257,9 +257,14 @@ extension ChatAttachmentsController: UITableViewDataSource, UITableViewDelegate 
             return
         }
 
-        let dataSource = AttachmentPreviewDataSource(url: URL(fileURLWithPath: path),
-                                                    title: displayName(for: message))
         let controller = QuickLookPreviewController()
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): a file of the open second space opens from a copy made now and
+        // removed with this viewer.
+        guard let opened = SpaceMedia.openCopy(path, holder: controller) else {
+            return
+        }
+        let dataSource = AttachmentPreviewDataSource(url: URL(fileURLWithPath: opened),
+                                                    title: displayName(for: message))
         controller.dataSourceStorage = dataSource
         controller.dataSource = dataSource
 

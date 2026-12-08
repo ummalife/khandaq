@@ -61,8 +61,9 @@ enum VoiceMessageHelper {
     }
 
     static func audioDuration(at path: String) -> TimeInterval {
+        // KHANDAQ (task 18, I8): read in memory in the open second space.
         guard FileManager.default.fileExists(atPath: path),
-              let player = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path)) else {
+              let player = SpaceMedia.audioPlayer(path) else {
             return 0
         }
 

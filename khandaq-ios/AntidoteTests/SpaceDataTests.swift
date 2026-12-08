@@ -84,14 +84,14 @@ final class SpaceDataTests: XCTestCase {
 
     // MARK: - Files under the space's key (F12)
 
-    func testAFileOfTheSpaceIsSealedAndReadThroughAPlainCopyThatGoesWithTheSpace() throws {
+    func testAFileOfTheSpaceIsSealedAndReadInMemoryWithACopyOnlyForAViewer() throws {
         let root = base.appendingPathComponent("space", isDirectory: true)
         let plain = base.appendingPathComponent("tmp/open", isDirectory: true)
         let key = primitives.random(32)
         OCTSpaceFiles.openSpace(withKey: key, root: root.path, plainDirectory: plain.path)
         let stored = root.appendingPathComponent("files/photo.jpg")
         try FileManager.default.createDirectory(at: stored.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let words = Data(("The station at 5:45, " + String(repeating: "x", count: 70_000)).utf8)
+        let words = Data(("The station at 5:45, " + String(repeating: "x", count: 140_000)).utf8)
         try words.write(to: stored)
         XCTAssertTrue(OCTSpaceFiles.isInSpace(stored.path))
 
@@ -101,26 +101,42 @@ final class SpaceDataTests: XCTestCase {
         XCTAssertNil(onDisk.range(of: Data("station".utf8)), "nothing of it in the clear")
         XCTAssertTrue(OCTSpaceFiles.isSealedFile(atPath: stored.path))
 
-        let readable = try XCTUnwrap(OCTSpaceFiles.readablePath(forPath: stored.path))
-        XCTAssertNotEqual(readable, stored.path)
-        XCTAssertTrue(readable.hasPrefix(plain.path))
-        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: readable)), words)
-        XCTAssertEqual((readable as NSString).lastPathComponent, "photo.jpg", "the plain copy keeps its name")
+        // Read in memory, whole or by ranges across the chunks: nothing plain on the disk.
+        XCTAssertEqual(OCTSpaceFiles.data(ofFileAtPath: stored.path), words)
+        XCTAssertEqual(OCTSpaceFiles.plainSizeOfFile(atPath: stored.path), Int64(words.count))
+        for (offset, length) in [(0, 10), (65_530, 20), (65_536, 65_536), (131_000, 50_000), (words.count - 3, 99)] {
+            let expected = words.subdata(in: offset..<min(words.count, offset + length))
+            XCTAssertEqual(OCTSpaceFiles.readRangeOfFile(atPath: stored.path, offset: UInt64(offset), length: UInt(length)),
+                           expected, "\(offset)+\(length)")
+        }
+        XCTAssertEqual(plainFiles(in: plain), [], "a read left a plain file")
 
-        // An OCTMessageFile reads the plain copy and keeps the sealed one.
+        // An OCTMessageFile gives the file as it is kept.
         let file = OCTMessageFile()
         file.internalSetFilePath(stored.path)
         XCTAssertEqual(file.storedFilePath(), stored.path)
-        XCTAssertEqual(file.filePath(), readable)
-
-        OCTSpaceFiles.closeSpace()
-        XCTAssertFalse(FileManager.default.fileExists(atPath: plain.path), "the plain copies go with the space")
-        XCTAssertEqual(OCTSpaceFiles.readablePath(forPath: stored.path), stored.path, "closed, nothing opens it")
         XCTAssertEqual(file.filePath(), stored.path)
+
+        // A viewer's copy: made on demand, protected Complete, removed with the viewer.
+        let copy = try XCTUnwrap(OCTSpaceFiles.copyPath(forPath: stored.path))
+        XCTAssertTrue(copy.hasPrefix(plain.path))
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: copy)), words)
+        XCTAssertEqual((copy as NSString).lastPathComponent, "photo.jpg", "the copy keeps its name")
+        if let protection = try FileManager.default.attributesOfItem(atPath: copy)[.protectionKey] as? FileProtectionType {
+            XCTAssertEqual(protection, .complete)
+        }
+        OCTSpaceFiles.removeCopy(ofPath: stored.path)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy), "the viewer went and its copy stayed")
+
+        _ = OCTSpaceFiles.copyPath(forPath: stored.path)
+        OCTSpaceFiles.closeSpace()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: plain.path), "the copies go with the space")
+        XCTAssertNil(OCTSpaceFiles.data(ofFileAtPath: stored.path).flatMap { $0 == words ? $0 : nil },
+                     "closed, nothing opens it")
         XCTAssertTrue(OCTSpaceFiles.isSealedFile(atPath: stored.path))
     }
 
-    func testADownloadLandsSealedAndItsPartialStaysInTheTemporaryFolder() throws {
+    func testADownloadLandsSealedWithNothingPlainAndAnUploadKeepsItsTransferCopy() throws {
         let root = base.appendingPathComponent("space", isDirectory: true)
         let plain = base.appendingPathComponent("tmp/open", isDirectory: true)
         OCTSpaceFiles.openSpace(withKey: primitives.random(32), root: root.path, plainDirectory: plain.path)
@@ -131,11 +147,20 @@ final class SpaceDataTests: XCTestCase {
         let words = Data("a voice note of the second space".utf8)
         try words.write(to: partial)
 
-        XCTAssertTrue(OCTSpaceFiles.sealFile(atPath: partial.path, toPath: result.path, keepPlainCopy: true))
+        XCTAssertTrue(OCTSpaceFiles.sealFile(atPath: partial.path, toPath: result.path, keepPlainCopy: false))
         XCTAssertFalse(FileManager.default.fileExists(atPath: partial.path))
         XCTAssertTrue(OCTSpaceFiles.isSealedFile(atPath: result.path))
-        let readable = try XCTUnwrap(OCTSpaceFiles.readablePath(forPath: result.path))
-        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: readable)), words)
+        XCTAssertEqual(OCTSpaceFiles.data(ofFileAtPath: result.path), words)
+        XCTAssertEqual(plainFiles(in: plain), [], "a download left a plain copy")
+
+        // An upload: sealed where it is, its plain bytes kept as the transfer's copy, which reads as the file did.
+        let upload = root.appendingPathComponent("files/sent.txt")
+        try words.write(to: upload)
+        XCTAssertTrue(OCTSpaceFiles.sealFile(atPath: upload.path, toPath: upload.path, keepPlainCopy: true))
+        XCTAssertTrue(OCTSpaceFiles.isSealedFile(atPath: upload.path))
+        let transfer = try XCTUnwrap(OCTSpaceFiles.transferPath(forPath: upload.path))
+        XCTAssertTrue(transfer.hasPrefix(plain.appendingPathComponent("transfer").path))
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: transfer)), words)
 
         // Outside the space (the main space) nothing is sealed: the file is only moved, as before.
         let outside = base.appendingPathComponent("main/files/a.txt")
@@ -145,7 +170,29 @@ final class SpaceDataTests: XCTestCase {
         XCTAssertNil(OCTSpaceFiles.partialFolder(forPath: outside.path))
         XCTAssertTrue(OCTSpaceFiles.sealFile(atPath: source.path, toPath: outside.path, keepPlainCopy: true))
         XCTAssertEqual(try Data(contentsOf: outside), words)
-        XCTAssertEqual(OCTSpaceFiles.readablePath(forPath: outside.path), outside.path)
+        XCTAssertEqual(OCTSpaceFiles.copyPath(forPath: outside.path), outside.path)
+        XCTAssertEqual(OCTSpaceFiles.data(ofFileAtPath: outside.path), words)
+    }
+
+    /// A download as objcTox writes it (OCTFilePathOutput): its bytes in the space's temporary folder while they come,
+    /// then the file sealed in the space's folder, and nothing plain left anywhere.
+    func testADownloadOfObjcToxEndsSealedWithNothingPlain() throws {
+        let root = base.appendingPathComponent("space", isDirectory: true)
+        let temporary = base.appendingPathComponent("tmp", isDirectory: true)
+        let plain = temporary.appendingPathComponent("open", isDirectory: true)
+        OCTSpaceFiles.openSpace(withKey: primitives.random(32), root: root.path, plainDirectory: plain.path)
+        let result = root.appendingPathComponent("files/clip.mp4")
+        try FileManager.default.createDirectory(at: result.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let output = try XCTUnwrap(OCTFilePathOutput(resultFilePath: result.path, ownerIdentifier: "message-1"))
+        let bytes = primitives.random(150_000)
+        XCTAssertTrue(output.prepareToWrite())
+        XCTAssertTrue(output.write(bytes.prefix(70_000)))
+        XCTAssertTrue(output.write(bytes.suffix(80_000)))
+        XCTAssertTrue(output.finishWriting())
+        XCTAssertTrue(OCTSpaceFiles.isSealedFile(atPath: result.path))
+        XCTAssertEqual(OCTSpaceFiles.data(ofFileAtPath: result.path), bytes)
+        XCTAssertEqual(plainFiles(in: temporary), [], "plain bytes of the download left behind")
+        XCTAssertEqual(plainFiles(in: root.appendingPathComponent("files")), ["clip.mp4"])
     }
 
     func testTheFormatRefusesAnotherKeyAChangedByteACutAndChunksInAnotherOrder() throws {
@@ -333,6 +380,17 @@ final class SpaceDataTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func plainFiles(in folder: URL) -> [String] {
+        var out: [String] = []
+        let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
+        while let url = walk?.nextObject() as? URL {
+            if (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true {
+                out.append(url.lastPathComponent)
+            }
+        }
+        return out
+    }
 
     private func restore(_ key: String, _ value: Any?) {
         if let value = value {

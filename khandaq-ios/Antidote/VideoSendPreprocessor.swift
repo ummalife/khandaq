@@ -954,7 +954,8 @@ enum ChatFileMediaLoader {
     /// with the phone on its side) is as tall as it is shown, not as it is stored. Reads the header only.
     static func imagePixelSize(at path: String) -> CGSize? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, options),
+        // KHANDAQ (task 18, I8): a photo of the open second space is read in memory (SpaceMedia).
+        guard let source = SpaceMedia.imageSource(path, options: options),
               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any],
               let width = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
               let height = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
@@ -972,7 +973,7 @@ enum ChatFileMediaLoader {
     static func downsampledImage(at path: String, maxPixelSide: CGFloat) -> UIImage? {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard maxPixelSide >= 1,
-              let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, sourceOptions) else {
+              let source = SpaceMedia.imageSource(path, options: sourceOptions) else {
             return nil
         }
         let options: [CFString: Any] = [
@@ -1005,13 +1006,13 @@ enum ChatFileMediaLoader {
         }
 
         queue.async {
-            let url = URL(fileURLWithPath: path)
             guard FileManager.default.fileExists(atPath: path) else {
                 DispatchQueue.main.async { completion(nil) }
                 return
             }
 
-            let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+            // KHANDAQ (task 18, I8): a video of the open second space is read through its resource loader.
+            let asset = SpaceMedia.asset(path, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
             let generator = AVAssetImageGenerator(asset: asset)
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width: 360, height: 360)

@@ -355,10 +355,9 @@ enum SpaceDefaults {
  they are in its folder, sealed under its key (OCTSpaceFiles); in the main space where they always were.
  */
 enum SpaceFiles {
-    /// Bytes of a file the app keeps; opened when sealed in the open second space.
+    /// Bytes of a file the app keeps; a sealed one of the open second space opened in memory.
     static func read(_ url: URL) -> Data? {
-        let path = OCTSpaceFiles.readablePath(forPath: url.path) ?? url.path
-        return try? Data(contentsOf: URL(fileURLWithPath: path))
+        return OCTSpaceFiles.data(ofFileAtPath: url.path)
     }
 
     /// Bytes written: in the open second space's folder sealed (written beside, sealed, moved over); elsewhere as
@@ -373,11 +372,6 @@ enum SpaceFiles {
             try? FileManager.default.removeItem(at: url)
             throw CocoaError(.fileWriteUnknown)
         }
-    }
-
-    /// A path a reader can open: the plain copy of a sealed file of the open second space, else the path itself.
-    static func readable(_ path: String) -> String {
-        return OCTSpaceFiles.readablePath(forPath: path) ?? path
     }
 
     /// A file the app put in the open second space's folder, sealed where it is. Nothing happens elsewhere.

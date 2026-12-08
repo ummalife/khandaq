@@ -368,7 +368,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
             }
             return;
         }
-        filePath = [OCTSpaceFiles readablePathForPath:keptPath];
+        filePath = [OCTSpaceFiles transferPathForPath:keptPath] ?: keptPath;
     }
     OCTFriend *friend = [chat.friends firstObject];
     // KHANDAQ (media albums): an item of an album goes with its tag as its Tox file id; any other file lets toxcore
@@ -721,7 +721,8 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     }
 
     NSString *fileName = message.messageFile.fileName;
-    NSString *filePath = [message.messageFile filePath];
+    // KHANDAQ (task 18, I8): a file of the second space goes from the transfer's plain copy.
+    NSString *filePath = [OCTSpaceFiles transferPathForPath:[message.messageFile filePath]] ?: @"";
 
     // KHANDAQ (inbox #106, task 14): sent again here, it is ours to offer again when the person asks for it.
     OCTFriend *stoppedFriend = [self friendForMessage:message];
@@ -2300,7 +2301,8 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
     OCTMessageFile *file = message.messageFile;
 
     BOOL offered = (file != nil);
-    NSString *path = offered ? [file filePath] : nil;
+    // KHANDAQ (task 18, I8): a file of the second space is offered again from the transfer's plain copy.
+    NSString *path = offered ? [OCTSpaceFiles transferPathForPath:[file filePath]] : nil;
     NSDictionary *attributes = path.length > 0 ? [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil] : nil;
     BOOL here = attributes != nil && [attributes[NSFileType] isEqualToString:NSFileTypeRegular];
     // Ours goes from the copy the app keeps of it, which nothing else writes: it is the file that went while its

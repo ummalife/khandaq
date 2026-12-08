@@ -392,9 +392,9 @@ enum ChatWallpaperPhotos {
         guard let folder = folder else {
             return nil
         }
-        // KHANDAQ (task 18, I8): a photo of the open second space is read from its plain copy.
-        let url = URL(fileURLWithPath: SpaceFiles.readable(file(of: id, in: folder).path))
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else {
+        // KHANDAQ (task 18, I8): a photo of the open second space is read in memory.
+        guard let source = SpaceMedia.imageSource(file(of: id, in: folder).path,
+                                                  options: [kCGImageSourceShouldCache: false] as CFDictionary) else {
             return nil
         }
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,

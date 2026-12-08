@@ -1812,10 +1812,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         OCTLogInfo(@"NGC group file: %@ is another file now, this one goes to %@", taken, assembly.outPath);
     }
 
-    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space it is kept sealed, and what came stays
-    // as the plain copy readers get until the space closes.
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space it is kept sealed; nothing of it stays
+    // plain.
     if ([OCTSpaceFiles isInSpace:assembly.outPath]) {
-        if (! [OCTSpaceFiles sealFileAtPath:assembly.partialPath toPath:assembly.outPath keepPlainCopy:YES]) {
+        if (! [OCTSpaceFiles sealFileAtPath:assembly.partialPath toPath:assembly.outPath keepPlainCopy:NO]) {
             OCTLogWarn(@"NGC group file: cannot seal the file in the space");
             return NO;
         }

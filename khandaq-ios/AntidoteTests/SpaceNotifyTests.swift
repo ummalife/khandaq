@@ -9,7 +9,8 @@ import XCTest
 
 /**
  KHANDAQ (task 18, I10; docs/DESIGN-spaces.md 9.2, 9.4, 9.6, 10): the notifications, calls, push previews and shares of
- the second space. Every folder and key is one of the test's own; nothing is posted to the phone.
+ the second space. Every folder and key is one of the test's own; nothing is posted to the phone, and the app's
+ notification categories a test registers are put back as they were.
  */
 final class SpaceNotifyTests: XCTestCase {
     private final class MemoryKeychain: ShareInboxKeychain {
@@ -33,6 +34,32 @@ final class SpaceNotifyTests: XCTestCase {
         LockSession.spacesOn = true
     }
 
+    private func categories(_ center: UNUserNotificationCenter) -> Set<UNNotificationCategory> {
+        var out: Set<UNNotificationCategory> = []
+        let done = expectation(description: "categories")
+        center.getNotificationCategories { categories in
+            out = categories
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 10)
+        return out
+    }
+
+    private func hiddenPreview(_ center: UNUserNotificationCenter) -> String? {
+        return categories(center).first { $0.identifier == SpaceNotifications.categoryIdentifier }?
+            .hiddenPreviewsBodyPlaceholder
+    }
+
+    private func waitUntil(_ condition: () -> Bool) -> Bool {
+        for _ in 0..<10 {
+            if condition() {
+                return true
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        }
+        return condition()
+    }
+
     override func tearDown() {
         OpenSpace.current?.close()
         LockSession.spacesOn = spacesBefore
@@ -42,6 +69,24 @@ final class SpaceNotifyTests: XCTestCase {
     }
 
     // MARK: - Notifications
+
+    /// A session's start keeps the second space's category, the hidden preview of its notifications ("New message" on
+    /// the lock screen): the registration of the builds before iOS 10 replaced every category with none (the pass by
+    /// hand found the category gone once the second space's session had started).
+    func testASessionStartKeepsTheSecondSpacesCategory() throws {
+        let center = UNUserNotificationCenter.current()
+        let before = categories(center)
+        defer {
+            center.setNotificationCategories(before)
+        }
+        let placeholder = String(localized: "push_preview_new_message")
+        SpaceNotifications.registerCategory(center: center)
+        XCTAssertTrue(waitUntil { self.hiddenPreview(center) == placeholder }, "the category was not registered")
+
+        NotificationCoordinator.askForNotifications(UIApplication.shared)
+        RunLoop.main.run(until: Date().addingTimeInterval(3))
+        XCTAssertEqual(hiddenPreview(center), placeholder, "the session's start took the category away")
+    }
 
     /// A notification of the second space carries the tag of its opening and its category, and no title; it opens only
     /// in that space, as the main space's open only in the main space; its close finds every tagged one.

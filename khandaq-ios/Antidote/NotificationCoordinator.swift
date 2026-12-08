@@ -341,13 +341,28 @@ class NotificationCoordinator: NSObject {
 
 extension NotificationCoordinator: CoordinatorProtocol {
     func startWithOptions(_ options: CoordinatorOptions?) {
-        let settings = UIUserNotificationSettings(types: [.alert, .badge, .sound], categories: nil)
-
         let application = UIApplication.shared
-        application.registerUserNotificationSettings(settings)
+        NotificationCoordinator.askForNotifications(application)
         application.cancelAllLocalNotifications()
 
         updateBadges()
+    }
+}
+
+extension NotificationCoordinator {
+    /**
+     The permission for notifications, asked as a session starts. KHANDAQ (task 18, I10; DESIGN-spaces.md 9.6): the
+     registration of the builds before iOS 10 replaces the app's notification categories with none, the second space's
+     with them (its hidden preview "New message" on the lock screen); with spaces the same permission is asked without
+     it, and the category stays.
+     */
+    static func askForNotifications(_ application: UIApplication) {
+        guard LockSession.spacesOn else {
+            application.registerUserNotificationSettings(UIUserNotificationSettings(types: [.alert, .badge, .sound],
+                                                                                    categories: nil))
+            return
+        }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
     }
 }
 

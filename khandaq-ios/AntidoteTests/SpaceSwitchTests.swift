@@ -320,6 +320,32 @@ final class SpaceSwitchTests: XCTestCase {
         XCTAssertEqual(spy.closed, 0)
     }
 
+    /// The cover of a switch goes with the space that asked for it: that space torn down, its lock leaves no window on
+    /// screen (the pass by hand found every screen after a switch covered by "Loading", one more window per switch).
+    func testTheCoverOfASwitchGoesWithItsSpace() throws {
+        let lock = session()
+        _ = try XCTUnwrap(lock.make(mainPin, format: LockVault.formatSix))
+        _ = try XCTUnwrap(SpaceCreation.make(secondPin, session: lock, folders: folders))
+        let coordinator = try makeCoordinator()
+        let spy = Spy()
+        coordinator.delegate = spy
+        defer {
+            coordinator.window.isHidden = true
+            coordinator.window.rootViewController = nil
+        }
+        coordinator.lockNow()
+        let controller = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController)
+        let switched = expectation(description: "the switch")
+        spy.onOpen = { switched.fulfill() }
+        coordinator.enterPinController(controller, entered: secondPin)
+        wait(for: [switched], timeout: 10)
+        XCTAssertFalse(coordinator.window.isHidden, "no cover during the switch")
+
+        coordinator.leave()
+        XCTAssertTrue(coordinator.window.isHidden, "the cover stayed over the next space")
+        XCTAssertNil(coordinator.window.rootViewController)
+    }
+
     /// In the second space a lock closes it: Lock by hand asks for it at once, and nothing of the PIN screen shows.
     func testTheSecondSpacesLockClosesIt() throws {
         let lock = session()

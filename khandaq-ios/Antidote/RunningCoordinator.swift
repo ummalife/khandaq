@@ -133,6 +133,11 @@ extension RunningCoordinator: PinAuthorizationCoordinatorDelegate {
 }
 
 extension RunningCoordinator {
+    /// KHANDAQ (task 18, I9): the lock of this session goes, before a switch of spaces tears the session down.
+    func leaveLock() {
+        pinAuthorizationCoordinator.leave()
+    }
+
     func shutdownForToxRestart() {
         KhandaqPushManager.shared.unbind()
         let session = activeSessionCoordinator

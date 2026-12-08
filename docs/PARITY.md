@@ -1680,6 +1680,17 @@ release. Nothing is listed as tested without a run.
   an upload's transfer copy) and SpaceMediaTests (a photo, a sound and a video of the space read in memory, the
   video through its resource loader, nothing plain left; a viewer's copy gone with the viewer). Not tested: a phone,
   the file protection itself (the simulator does not keep it), every viewer of the app by hand beyond the pass.
+- Task 18, the pass by hand of S2 on iOS (the simulator of the pass, 8 December 2026, the switch turned on for the
+  run, with a main test profile of its own, removed after it with the lock and the space): a second space made from
+  the main space's Lock page, with a new Khandaq ID; each PIN at the same lock opened its own space; the second space
+  showed none of the main space's chats or messages, its search found none, it had no badge and joined no group, and
+  its notification, tagged and of its category with the hidden preview "New message", went as it closed; the main
+  space showed none of the second space's; biometrics turned on in the main space opened the main space (the system's
+  item stood in by memory: the simulator has no face); a share sealed for the app was taken in the main space. The
+  app gives nothing to Spotlight or Siri in either space. The pass found two faults, fixed and tested
+  (SpaceSwitchTests, SpaceNotifyTests): the cover of a switch stayed over every space opened after it, and a session's
+  start took the second space's category away. Not tested: a phone; the lock screen with the system's previews
+  hidden; Face ID itself; CallKit's Recents by hand; a share from another app's sheet.
 - Task 18, the UI tests on iOS (ScreenshotsUITests after the PIN rows moved to Settings > Privacy > Lock):
   testStageFiveSecurityWalkScreens on the simulator of the pass, 1 test, no failure: Password and PIN with the password
   row only, the Lock page off, a PIN of 6 digits typed twice and its recovery key kept, Lock timeout chosen, the PIN off

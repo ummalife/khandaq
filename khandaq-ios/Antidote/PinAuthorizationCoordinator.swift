@@ -792,6 +792,21 @@ extension PinAuthorizationCoordinator {
         return String(localized: "air_lock_wait", time)
     }
 
+    /**
+     KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): the space this lock belongs to is torn down for a switch, the app's
+     window holding the placeholder: the lock's own window goes with it. A window that is shown stays on screen until it
+     is hidden, so the cover of the switch stayed over every space opened after it.
+     */
+    func leave() {
+        stopWaitTimer()
+        clockTimer?.invalidate()
+        clockTimer = nil
+        spaceTimer?.invalidate()
+        spaceTimer = nil
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
     /// Whether the profile's auto-lock interval passed since lockTime, by the clocks of `clock` (the tests ask it too).
     func isPinDateExpired(_ lockTime: PinLockMoment) -> Bool {
         return PinLockMoment.hasIntervalPassed(submanagerObjects.getProfileSettings().lockTimeout, since: lockTime,

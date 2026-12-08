@@ -423,6 +423,8 @@ extension AppCoordinator {
             return
         }
         showRestartPlaceholder()
+        // The cover of the lock that asked for the switch goes: the placeholder hides the app from here on.
+        (activeCoordinator as? RunningCoordinator)?.leaveLock()
         teardownActiveRunningCoordinator()
         LockLevelTwo.drop()
         SpaceSingletons.reset()
@@ -466,6 +468,7 @@ extension AppCoordinator {
      */
     func closeSecondSpace(deleted: Bool) {
         showRestartPlaceholder()
+        (activeCoordinator as? RunningCoordinator)?.leaveLock()
         teardownActiveRunningCoordinator()
         SpaceSingletons.reset()
         // KHANDAQ (task 18, I10; DESIGN-spaces.md 5.7, 9.2): its delivered notifications go with it.

@@ -371,6 +371,16 @@ void ChatTextEdit::resizeEvent(QResizeEvent* event)
     updateHeightForContent();
 }
 
+void ChatTextEdit::changeEvent(QEvent* event)
+{
+    QTextEdit::changeEvent(event);
+    if (event->type() == QEvent::FontChange) {
+        // The placeholder is drawn in the font of the viewport, which a new font of the field did not reach.
+        viewport()->setFont(font());
+        updateHeightForContent();
+    }
+}
+
 void ChatTextEdit::updateHeightForContent()
 {
     QTextDocument* const doc = document();

@@ -153,11 +153,27 @@ qreal AirLines::width() const
 
 QFont AirLines::font() const
 {
+    if (used) {
+        return air().font(use, size);
+    }
     QFont result = air().font(role);
     if (weight > 0) {
         result.setWeight(weight);
     }
     return result;
+}
+
+int AirLines::lineHeight() const
+{
+    return used ? air().lineHeight(use, size) : air().lineHeight(role);
+}
+
+void AirLines::setUse(AirTokens::TypeUse use_, const AirStyle::MessageSize& size_)
+{
+    // The type changes: fit() breaks the words again, as it does for any new font.
+    used = true;
+    use = use_;
+    size = size_;
 }
 
 AirLabel::AirLabel(const QString& text_, AirTokens::TextRole role_, Ink ink_, int weight_,
@@ -205,6 +221,9 @@ int AirLabel::getTone() const
 
 QFont AirLabel::font() const
 {
+    if (sizeSource) {
+        return air().font(use, size);
+    }
     QFont result = air().font(role);
     if (weight > 0) {
         result.setWeight(weight);
@@ -269,6 +288,32 @@ bool AirLabel::opensMenu() const
     return opens;
 }
 
+void AirLabel::setUse(AirTokens::TypeUse use_, const Settings& settings)
+{
+    prepareGeometryChange();
+    use = use_;
+    sizeSource = &settings;
+    size = AirStyle::messageSizeOf(settings);
+    wordsChanged();
+    useChanged(use, size);
+    update();
+}
+
+void AirLabel::fontChanged(const QFont& font)
+{
+    // The font of message text tells only that the settings changed: the use reads them as message text does.
+    std::ignore = font;
+    if (sizeSource && AirStyle::messageSizeOf(*sizeSource) != size) {
+        setUse(use, *sizeSource);
+    }
+}
+
+void AirLabel::useChanged(AirTokens::TypeUse use_, const AirStyle::MessageSize& size_)
+{
+    std::ignore = use_;
+    std::ignore = size_;
+}
+
 void AirLabel::hoverMoveEvent(QGraphicsSceneHoverEvent* event)
 {
     // A hand over the words only: the rest of the line is the text's to select.
@@ -308,7 +353,8 @@ qreal AirLabel::lineHeight() const
         measuredDirection = direction;
         measuredHeight = tallerFacesHeight(drawnWords(), font());
     }
-    return std::max<qreal>(air().lineHeight(role), measuredHeight);
+    const int line = sizeSource ? air().lineHeight(use, size) : air().lineHeight(role);
+    return std::max<qreal>(line, measuredHeight);
 }
 
 QString AirLabel::drawnWords() const
@@ -462,6 +508,13 @@ QString AirAuthorName::getRole() const
 QString AirAuthorName::drawnWords() const
 {
     return words();
+}
+
+void AirAuthorName::useChanged(AirTokens::TypeUse use_, const AirStyle::MessageSize& size_)
+{
+    // Its lines are broken in the type it is drawn in.
+    lines.setUse(use_, size_);
+    lines.fit(words(), width);
 }
 
 QString AirAuthorName::words() const
@@ -1096,6 +1149,25 @@ bool AirQuote::quotesCircle() const
     return circle;
 }
 
+void AirQuote::followMessageSize(const Settings& settings)
+{
+    prepareGeometryChange();
+    sizeSource = &settings;
+    size = AirStyle::messageSizeOf(settings);
+    nameLine.setUse(AirTokens::TypeUse::QuoteName, size);
+    lines.setUse(AirTokens::TypeUse::QuoteText, size);
+    fit(width);
+    update();
+}
+
+void AirQuote::fontChanged(const QFont& font)
+{
+    std::ignore = font;
+    if (sizeSource && AirStyle::messageSizeOf(*sizeSource) != size) {
+        followMessageSize(*sizeSource);
+    }
+}
+
 qreal AirQuote::circleRoom() const
 {
     return circle && !deleted ? Air::VideoMessage::quoteSide + AirTokens::Space::s8 : 0.0;
@@ -1162,8 +1234,8 @@ QRectF AirQuote::boundingRect() const
     if (plateWidth <= 0) {
         return QRectF();
     }
-    const qreal words = Space::s4 + air().lineHeight(TextRole::Label) + Space::s2
-                        + lines.lines().size() * air().lineHeight(TextRole::Caption) + Space::s4;
+    const qreal words = Space::s4 + nameLine.lineHeight() + Space::s2
+                        + lines.lines().size() * lines.lineHeight() + Space::s4;
     // KHANDAQ (task 26): the small circle of a video message fits in it.
     const qreal round = circleRoom() > 0 ? Space::s4 + Air::VideoMessage::quoteSide + Space::s4 : 0.0;
     return QRectF(0, 0, plateWidth, std::max(words, round));
@@ -1213,14 +1285,14 @@ void AirQuote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
     int y = Space::s4;
     painter->setFont(nameLine.font());
     painter->setPen(nameColor());
-    const int label = air().lineHeight(TextRole::Label);
+    const int label = nameLine.lineHeight();
     for (const QString& line : nameLine.lines()) {
         AirPaint::ownText(*painter, QRect(start, y, room, label), flags, line);
     }
     y += label + Space::s2;
     painter->setFont(lines.font());
     painter->setPen(air().color(colors.ink));
-    const int caption = air().lineHeight(TextRole::Caption);
+    const int caption = lines.lineHeight();
     for (const QString& line : lines.lines()) {
         AirPaint::ownText(*painter, QRect(start, y, room, caption), flags, line);
         y += caption;

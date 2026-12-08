@@ -142,6 +142,34 @@ public:
                       const QString& latin = QStringLiteral("plex"),
                       const QString& arabic = QStringLiteral("plex")) const;
     /**
+     * KHANDAQ (task 16): what the uses of the message size are drawn at: the person's message size and Heavier, and
+     * the scale of the interface the clamp of message text is counted in (1.0 is 100 %).
+     */
+    struct MessageSize
+    {
+        double factor = 1.0;
+        bool heavier = false;
+        double interfaceScale = 1.0;
+
+        bool operator==(const MessageSize& other) const;
+        bool operator!=(const MessageSize& other) const;
+    };
+    /** The message size and Heavier of the profile of settings, in the scale of the interface in force. */
+    static MessageSize messageSizeOf(const Settings& settings);
+    /**
+     * KHANDAQ (task 16): a use of the type (tokens.json "use-role", design/DESIGN.md "Type uses"), in Plex at the
+     * weight it names. A use of the message size is drawn as message text is (messageFont): its role times the
+     * message size, never above the clamp of message text unless the scale alone draws the role larger, one step
+     * heavier with Heavier; at M it is its role. A use of the interface size is its role, which the scale of the
+     * interface draws.
+     */
+    QFont font(AirTokens::TypeUse use, const MessageSize& size) const;
+    /**
+     * The line of a use drawn at size: its role's line grown with its size, Normal whatever the line spacing, which
+     * is message text's alone. A minimum, as a role's line is.
+     */
+    int lineHeight(AirTokens::TypeUse use, const MessageSize& size) const;
+    /**
      * The families of people's words for a choice for Arabic in a direction, in the order of tokens.json
      * cascade.chains (right to left is the Arabic-first order); the system's fallback comes after them.
      */

@@ -21,6 +21,7 @@
 
 #include "src/model/air/airtypescale.h"
 #include "src/persistence/settings.h"
+#include "src/platform/interfacescale.h"
 #include "src/platform/systemappearance.h"
 #include "src/widget/style.h"
 #include "src/widget/translator.h"
@@ -292,6 +293,67 @@ QFont AirStyle::messageFont(double messageSize, bool heavier, double interfaceSc
         result.setWeight(Air::TypeScale::heavier(body.weight));
     }
     return result;
+}
+
+bool AirStyle::MessageSize::operator==(const MessageSize& other) const
+{
+    return factor == other.factor && heavier == other.heavier
+           && interfaceScale == other.interfaceScale;
+}
+
+bool AirStyle::MessageSize::operator!=(const MessageSize& other) const
+{
+    return !(*this == other);
+}
+
+AirStyle::MessageSize AirStyle::messageSizeOf(const Settings& settings)
+{
+    const AppearanceDocument::Text text = settings.getMessageText();
+    MessageSize size;
+    size.factor = text.messageSize;
+    size.heavier = text.heavier;
+    size.interfaceScale = InterfaceScale::inForce() / 100.0;
+    return size;
+}
+
+namespace {
+const AirTokens::UseStyle& useStyle(AirTokens::TypeUse use)
+{
+    return AirTokens::typeUses[static_cast<int>(use)];
+}
+
+/**
+ * The logical pixels of a use at size: those of its role, times the message size for a use of the message size,
+ * the clamp counted in the pixels the scale of the interface draws, as messageFont counts it.
+ */
+double usePixels(AirTokens::TypeUse use, const AirStyle::MessageSize& size)
+{
+    const AirTokens::UseStyle& style = useStyle(use);
+    const double base = AirTokens::desktopType[static_cast<int>(style.role)].pixelSize;
+    if (!style.scalesWithMessage) {
+        return base;
+    }
+    const double scale = size.interfaceScale > 0.0 ? size.interfaceScale : 1.0;
+    return Air::TypeScale::messagePx(base, size.factor, scale) / scale;
+}
+} // namespace
+
+QFont AirStyle::font(AirTokens::TypeUse use, const MessageSize& size) const
+{
+    const AirTokens::UseStyle& type = useStyle(use);
+    QFont result = font(type.role);
+    result.setPointSizeF(pointsFromPixels(usePixels(use, size)));
+    // Heavier is of the message size: a use of the interface keeps its weight.
+    result.setWeight(type.scalesWithMessage && size.heavier ? Air::TypeScale::heavier(type.weight)
+                                                            : type.weight);
+    return result;
+}
+
+int AirStyle::lineHeight(AirTokens::TypeUse use, const MessageSize& size) const
+{
+    const AirTokens::TypeStyle& role = AirTokens::desktopType[static_cast<int>(useStyle(use).role)];
+    return qRound(Air::TypeScale::linePx(role.lineHeight, role.pixelSize, usePixels(use, size),
+                                         Air::TypeScale::Spacing::Normal));
 }
 
 namespace {

@@ -3021,7 +3021,13 @@ Chats (03.12.2026).
   log's own entries (`AirTextPreview`); a choice redraws the log at once. "Font per script" sets `type.families`
   (Latin and Cyrillic Plex or System, Arabic Plex, Naskh or System): message text takes the families of the cascade
   (`AirStyle::wordFamilies`), and with the system's Latin the runs of Arabic script take the faces of the choice for
-  Arabic (`AirStyle::arabicRunFamilies`), whatever the interface face of the desktop draws.
+  Arabic (`AirStyle::arabicRunFamilies`), whatever the interface face of the desktop draws. The words around message
+  text take the message size as on the phones (08.12.2026): the author's name, a quote's name and words, the forward
+  line and the time, each the role `use-role` names times the message size, never above the clamp of message text,
+  its line in proportion and Normal whatever the spacing, one step heavier with Heavier, in Plex (`AirStyle::font` of
+  an `AirTokens::TypeUse`, which `gen-design-tokens.py` writes from `use-role`); a new size or Heavier reaches the
+  entries on screen (`AirLabel::fontChanged`, `AirQuote::fontChanged`), and the placeholder of the composer takes the
+  type of what is typed (`ChatTextEdit::changeEvent`). The days and the service lines keep the interface's.
 - **Android** (05.12.2026): "Chat list", Regular or Compact, under Settings > Appearance after the theme, sets
   `density` of the profile's document (`ProfileAppearance.chooseDensity`); a profile made or moved in on the phone
   starts Compact, one without the key reads as Regular. A row is at least `KqTypeScale.rowPx` of its token at the

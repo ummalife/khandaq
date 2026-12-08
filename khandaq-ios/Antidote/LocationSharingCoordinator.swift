@@ -123,6 +123,19 @@ final class LocationSharingCoordinator: NSObject, CLLocationManagerDelegate {
         activeChatController = nil
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: no send of the closed one waits, and the fix being picked for it
+    /// ends without being delivered.
+    func reset() {
+        stop()
+        oneShotChat = nil
+        fixRunning = false
+        fixStartedAt = nil
+        fixTimers.forEach { $0.invalidate() }
+        fixTimers = []
+        locationManager.stopUpdatingLocation()
+        picker = LocationFixPicker()
+    }
+
     func detach(controller: ChatPrivateController) {
         if activeChatController === controller {
             activeChatController = nil

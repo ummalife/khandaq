@@ -339,6 +339,12 @@ class ActiveSessionCoordinator: NSObject {
         guard !(toxManager is OCTManagerMock), !ProcessInfo.processInfo.arguments.contains("UI_TESTING_REAL") else {
             return
         }
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 8): the second space joins no public group by itself: its ID beside the
+        // main space's in Khandaq Community, from the same address, would tie the two together. The person may join by
+        // hand.
+        guard OpenSpace.current == nil else {
+            return
+        }
         KhandaqCommunity.restoreSoundIfDue(manager: toxManager)
         KhandaqCommunity.autoJoinIfDue(manager: toxManager)
     }

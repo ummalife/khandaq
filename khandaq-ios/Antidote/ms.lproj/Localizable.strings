@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Tiada apa-apa ditulis. Cuba lagi.";
 
+"air_space_create" = "Cipta ruang kedua";
+
+"air_space_create_detail" = "Sembang, kenalan dan ID Khandaq sendiri, dibuka dengan PIN sendiri pada skrin kunci yang sama.";
+
+"air_space_replace_warning" = "Ini memadam mana-mana ruang lain pada peranti ini, bersama sembang, kenalan, fail dan tetapannya. Ruang semasa anda tidak disentuh.";
+
+"air_space_create_verb" = "Teruskan";
+
+"air_space_new_pin" = "PIN ruang kedua";
+
+"air_space_new_pin_note" = "Apabila ditaip pada skrin kunci, ia membuka ruang kedua. Ia mesti berbeza daripada PIN ruang ini.";
+
+"air_space_created" = "Ruang kedua sudah sedia. Kunci Khandaq dan masukkan PINnya untuk membukanya.";
+
+"air_space_delete" = "Padam ruang ini";
+
+"air_space_delete_detail" = "Sembang, kenalan, fail dan tetapannya dipadamkan, dan Khandaq kembali ke ruang anda yang lain dalam keadaan berkunci.";
+
+"air_space_delete_warning" = "Ini memadamkan ruang ini, bersama sembang, kenalan, fail dan tetapannya. Ruang anda yang lain tidak disentuh.";
+
+"air_space_delete_verb" = "Padam";
+
+"air_space_lock_off_question" = "Matikan kunci?";
+
+"air_space_lock_off_verb" = "Matikan";
+
+"air_space_biometric" = "Buka kunci ruang ini dengan biometrik";
+
+"air_space_biometric_warning" = "Sesiapa yang boleh membuka kunci telefon ini dengan wajah atau cap jari anda akan membuka ruang ini, dan akan nampak bahawa ia wujud.";
+
+"air_space_biometric_verb" = "Hidupkan";
+
 "air_lock_change_pin" = "Tukar PIN";
 
 "air_lock_current_pin" = "Masukkan PIN semasa";

@@ -143,6 +143,9 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
     private let onOpened: (URL?) -> Void
     /// KHANDAQ (task 18, I11): Erase everything was held here; the lock is gone already (LockErase.begin).
     var onErased: () -> Void = {}
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): the second space's PIN opened its slot here: the second space opens
+    /// with the secret of its key.bin, and the main space stays closed.
+    var onSecond: (LockVault.Slot, Data) -> Void = { _, _ in }
     private var pendingURL: URL?
     private var waitTimer: Timer?
     /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11): Forgot PIN at the start, as at the lock of the open profile.
@@ -222,6 +225,10 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
             }
         }
         flow.recovered = { slot in
+            // KHANDAQ (task 18, I9): a recovery key of the second space opens its own key.bin.
+            if slot.index == 1 {
+                return session.secondSecret(slot) != nil
+            }
             return session.profileSecret(slot) != nil
         }
         flow.passwordAccepted = { typed in
@@ -251,9 +258,13 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
         }
         let session = self.session
         PinAuthorizationCoordinator.work.async { [weak self] in
-            let secret = session.profileSecret(opened)
+            let secret = opened.index == 1 ? session.secondSecret(opened) : session.profileSecret(opened)
             DispatchQueue.main.async {
                 guard let self = self else {
+                    return
+                }
+                if let secret = secret, opened.index == 1, LockSession.spacesOn {
+                    self.onSecond(opened, secret)
                     return
                 }
                 guard let secret = secret else {
@@ -301,7 +312,8 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
         let session = self.session
         PinAuthorizationCoordinator.work.async { [weak self] in
             let result = session.attempt(entered)
-            let secret = result.opened.flatMap { session.profileSecret($0) }
+            // KHANDAQ (task 18, I9): the second space's PIN gives its own key.bin's secret.
+            let secret = result.opened.flatMap { $0.index == 1 ? session.secondSecret($0) : session.profileSecret($0) }
             let early = lastKey + 0.6 - ProcessInfo.processInfo.systemUptime
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
                 self?.answered(result, secret: secret, controller: controller)
@@ -314,6 +326,10 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
             return
         }
         controller.inputEnabled = true
+        if result.right, let opened = result.opened, opened.index == 1, LockSession.spacesOn, let secret = secret {
+            onSecond(opened, secret)
+            return
+        }
         if result.right {
             guard let secret = secret else {
                 // The PIN was right and key.bin did not open: nothing opens the profile now; the words say so.

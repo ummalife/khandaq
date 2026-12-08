@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "কিছুই লেখা হয়নি। আবার চেষ্টা করুন।";
 
+"air_space_create" = "দ্বিতীয় স্পেস তৈরি করুন";
+
+"air_space_create_detail" = "এর নিজস্ব চ্যাট, পরিচিতি ও Khandaq ID, একই লক স্ক্রিনে এর নিজস্ব PIN দিয়ে খোলে।";
+
+"air_space_replace_warning" = "এতে এই ডিভাইসের অন্য যেকোনো স্পেস তার চ্যাট, কন্টাক্ট, ফাইল ও সেটিংসসহ মুছে যাবে। আপনার বর্তমান স্পেসে কিছু হবে না।";
+
+"air_space_create_verb" = "চালিয়ে যান";
+
+"air_space_new_pin" = "দ্বিতীয় স্পেসের PIN";
+
+"air_space_new_pin_note" = "লক স্ক্রিনে লিখলে এটি দ্বিতীয় স্পেস খোলে। এটি এই স্পেসের PIN থেকে আলাদা হতে হবে।";
+
+"air_space_created" = "দ্বিতীয় স্পেস তৈরি। Khandaq লক করুন এবং খুলতে এর PIN দিন।";
+
+"air_space_delete" = "এই স্পেস মুছুন";
+
+"air_space_delete_detail" = "এর চ্যাট, পরিচিতি, ফাইল ও সেটিংস মুছে যায়, আর Khandaq লক অবস্থায় আপনার অন্য স্পেসে ফিরে যায়।";
+
+"air_space_delete_warning" = "এতে এই স্পেস তার চ্যাট, পরিচিতি, ফাইল ও সেটিংসসহ মুছে যায়। আপনার অন্য স্পেসে হাত দেওয়া হয় না।";
+
+"air_space_delete_verb" = "মুছুন";
+
+"air_space_lock_off_question" = "লক বন্ধ করবেন?";
+
+"air_space_lock_off_verb" = "বন্ধ করুন";
+
+"air_space_biometric" = "বায়োমেট্রিক দিয়ে এই স্পেস আনলক করুন";
+
+"air_space_biometric_warning" = "যে কেউ আপনার মুখ বা আঙুলের ছাপ দিয়ে এই ফোন আনলক করতে পারে, সে এই স্পেস খুলবে এবং দেখবে যে এটি আছে।";
+
+"air_space_biometric_verb" = "চালু করুন";
+
 "air_lock_change_pin" = "PIN বদলান";
 
 "air_lock_current_pin" = "বর্তমান PIN দিন";

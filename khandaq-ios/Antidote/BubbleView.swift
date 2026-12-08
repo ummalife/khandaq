@@ -32,6 +32,11 @@ enum AirTextDirection {
         return cache
     }()
 
+    /// KHANDAQ (task 18, I9): another space opens: the texts of its messages, the keys of the cache, go.
+    static func forget() {
+        cache.removeAllObjects()
+    }
+
     /// Whether the last paragraph of `text` runs right to left (paragraphRunsRightToLeft); an empty one, after a
     /// text that ends a paragraph, runs as the interface does.
     static func lastParagraphRunsRightToLeft(_ text: NSAttributedString, interfaceRightToLeft: Bool) -> Bool {

@@ -27,6 +27,13 @@ enum NameDisplay {
         return AppLanguage.current
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: the names and texts of the closed one, as they came and cleaned,
+    /// leave memory.
+    static func forget() {
+        cleaned.removeAllObjects()
+        shownText.removeAllObjects()
+    }
+
     /// sanitize_incoming_name of `raw`, cached by the raw value (NSString keys compare code unit by code unit): the
     /// lists redraw often.
     static func clean(_ raw: String?) -> String {

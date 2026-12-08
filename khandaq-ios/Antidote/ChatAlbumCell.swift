@@ -67,6 +67,11 @@ struct MediaAlbumTileModel {
 enum MediaAlbumShapes {
     private static let known = NSCache<NSString, NSNumber>()
 
+    /// KHANDAQ (task 18, I9): another space opens: the shapes of its files go.
+    static func forget() {
+        known.removeAllObjects()
+    }
+
     /// The shape of the picture of the file at `path`; nil when the file gives no size.
     static func shape(ofFileAt path: String, isVideo: Bool) -> Int? {
         if let q = known.object(forKey: path as NSString) {
@@ -163,6 +168,12 @@ final class MediaAlbumTileView: UIControl {
     private static let durations = NSCache<NSString, NSString>()
     /// The longer side of a thumbnail, in pixels: a cell is at most 160 pt.
     private static let thumbnailSide: CGFloat = 160 * UIScreen.main.scale
+
+    /// KHANDAQ (task 18, I9): another space opens: the thumbnails and lengths of its files go.
+    static func forgetPictures() {
+        thumbnails.removeAllObjects()
+        durations.removeAllObjects()
+    }
 
     private let imageView = UIImageView()
     private let glyphView = UIImageView()

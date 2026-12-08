@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Non è stato salvato nulla. Riprova.";
 
+"air_space_create" = "Crea un secondo spazio";
+
+"air_space_create_detail" = "Chat, contatti e ID Khandaq propri, aperti dal suo PIN sulla stessa schermata di blocco.";
+
+"air_space_replace_warning" = "Questo cancella qualsiasi altro spazio su questo dispositivo, con le sue chat, i contatti, i file e le impostazioni. Il tuo spazio attuale non viene toccato.";
+
+"air_space_create_verb" = "Continua";
+
+"air_space_new_pin" = "PIN del secondo spazio";
+
+"air_space_new_pin_note" = "Digitato sulla schermata di blocco, apre il secondo spazio. Deve essere diverso dal PIN di questo spazio.";
+
+"air_space_created" = "Il secondo spazio è pronto. Blocca Khandaq e inserisci il suo PIN per aprirlo.";
+
+"air_space_delete" = "Elimina questo spazio";
+
+"air_space_delete_detail" = "Chat, contatti, file e impostazioni vengono cancellati e Khandaq torna al tuo altro spazio, bloccato.";
+
+"air_space_delete_warning" = "Questo cancella questo spazio, con chat, contatti, file e impostazioni. L'altro spazio non viene toccato.";
+
+"air_space_delete_verb" = "Elimina";
+
+"air_space_lock_off_question" = "Disattivare il blocco?";
+
+"air_space_lock_off_verb" = "Disattiva";
+
+"air_space_biometric" = "Sblocca questo spazio con la biometria";
+
+"air_space_biometric_warning" = "Chiunque possa sbloccare questo telefono con il tuo volto o la tua impronta aprirà questo spazio e vedrà che esiste.";
+
+"air_space_biometric_verb" = "Attiva";
+
 "air_lock_change_pin" = "Cambia il PIN";
 
 "air_lock_current_pin" = "Inserisci il PIN attuale";

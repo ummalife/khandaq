@@ -10,6 +10,11 @@ protocol RunningCoordinatorDelegate: class {
     func runningCoordinatorRecreateCoordinatorsStack(_ coordinator: RunningCoordinator, options: CoordinatorOptions)
     /// KHANDAQ (task 18, I11): Erase everything was held at the lock; the lock is gone, the rest goes now.
     func runningCoordinatorEraseEverything(_ coordinator: RunningCoordinator)
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): the second space's PIN opened its slot: the switch.
+    func runningCoordinator(_ coordinator: RunningCoordinator, openSecond slot: LockVault.Slot, secret: Data)
+    /// KHANDAQ (task 18, I9): the open second space locked, or was deleted (`deleted`): it closes, the main space
+    /// starts again, locked.
+    func runningCoordinatorCloseSecond(_ coordinator: RunningCoordinator, deleted: Bool)
 }
 
 class RunningCoordinator {
@@ -41,6 +46,15 @@ class RunningCoordinator {
                 return
             }
             self.delegate?.runningCoordinatorEraseEverything(self)
+        }
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): Delete this space, from the second space's Lock screen; its
+        // slots are gone already.
+        NotificationCenter.default.addObserver(forName: .khandaqDeleteSecondSpace, object: nil, queue: .main) {
+            [weak self] _ in
+            guard let self = self, OpenSpace.current != nil else {
+                return
+            }
+            self.delegate?.runningCoordinatorCloseSecond(self, deleted: true)
         }
     }
 }
@@ -106,6 +120,15 @@ extension RunningCoordinator: PinAuthorizationCoordinatorDelegate {
 
     func pinAuthorizationCoordinatorEraseEverything(_ coordinator: PinAuthorizationCoordinator) {
         delegate?.runningCoordinatorEraseEverything(self)
+    }
+
+    func pinAuthorizationCoordinator(_ coordinator: PinAuthorizationCoordinator, openSecond slot: LockVault.Slot,
+                                     secret: Data) {
+        delegate?.runningCoordinator(self, openSecond: slot, secret: secret)
+    }
+
+    func pinAuthorizationCoordinatorCloseSecond(_ coordinator: PinAuthorizationCoordinator) {
+        delegate?.runningCoordinatorCloseSecond(self, deleted: false)
     }
 }
 

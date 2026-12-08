@@ -185,6 +185,18 @@ final class VideoSendPreprocessor {
         }
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: the preparation under way, whatever chat asked for it, ends as
+    /// `VideoSendError.cancelled` and hands no file over.
+    func cancelAll() {
+        processingQueue.async { [weak self] in
+            guard let self = self, self.isProcessing else {
+                return
+            }
+            self.isCancelled = true
+            self.activeExportSession?.cancelExport()
+        }
+    }
+
     /// KHANDAQ (task 14): a picked video over `maxInputBytes`, known before the preview and so before Send
     /// and its sound; nil when it is not over. Its length is weighed when it is prepared, as Saved Messages
     /// keeps a video of any length.
@@ -643,6 +655,13 @@ final class VideoSendProgressOverlay {
         }
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: the banner goes now, with its Cancel, and so does one put up before
+    /// this and still on its way to the main queue. Main queue only.
+    func reset() {
+        removeBanner()
+        hide()
+    }
+
     /// Main queue only.
     private func removeBanner() {
         passthroughHost?.removeFromSuperview()
@@ -972,6 +991,11 @@ enum ChatFileMediaLoader {
         return previewCache.object(forKey: path as NSString)?.preview
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: the previews of its videos, kept by file, go.
+    static func forgetPreviews() {
+        previewCache.removeAllObjects()
+    }
+
     static func loadPreview(at path: String, completion: @escaping (Preview?) -> Void) {
         if let cached = cachedPreview(for: path) {
             DispatchQueue.main.async {
@@ -1054,6 +1078,21 @@ final class FileTransferStallWatcher {
             self.timers.removeValue(forKey: messageId)
             self.handlers.removeValue(forKey: messageId)
         }
+    }
+
+    /// KHANDAQ (task 18, I9): another space opens: no transfer of the closed one is watched and none of its handlers
+    /// runs, also one handed to the main queue before this. Main queue only.
+    func stopAll() {
+        forgetAll()
+        DispatchQueue.main.async {
+            self.forgetAll()
+        }
+    }
+
+    private func forgetAll() {
+        timers.values.forEach { $0.invalidate() }
+        timers.removeAll()
+        handlers.removeAll()
     }
 
     private func resetTimer(for messageId: String) {

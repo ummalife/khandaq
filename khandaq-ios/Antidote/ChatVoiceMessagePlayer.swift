@@ -281,6 +281,14 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: what plays stops, and no spot or length of a note of the closed one
+    /// is kept.
+    func reset() {
+        stop()
+        savedPositions.removeAll()
+        knownDurations.removeAll()
+    }
+
     /// KHANDAQ: pause whatever is playing, remembering its spot (recording starts, etc).
     func pauseActive() {
         guard let messageId = activeMessageId, let player = player, player.isPlaying else {

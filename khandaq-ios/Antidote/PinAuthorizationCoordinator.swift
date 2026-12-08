@@ -17,6 +17,13 @@ protocol PinAuthorizationCoordinatorDelegate: class {
     func pinAuthorizationCoordinatorDidLogout(_ coordinator: PinAuthorizationCoordinator)
     /// KHANDAQ (task 18, I11): Erase everything was held at the lock; the lock is gone already (LockErase.begin).
     func pinAuthorizationCoordinatorEraseEverything(_ coordinator: PinAuthorizationCoordinator)
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): a right PIN of the second space at the main space's lock: the main
+    /// space stops and the second space opens with its secret. The lock still covers the app.
+    func pinAuthorizationCoordinator(_ coordinator: PinAuthorizationCoordinator, openSecond slot: LockVault.Slot,
+                                     secret: Data)
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3, D3): the open second space's lock came: it closes, and the main
+    /// space starts again, locked.
+    func pinAuthorizationCoordinatorCloseSecond(_ coordinator: PinAuthorizationCoordinator)
 }
 
 extension Notification.Name {
@@ -56,6 +63,9 @@ class PinAuthorizationCoordinator: NSObject {
     /// KHANDAQ (task 18, I5): whether the phone can use Face ID or Touch ID now; a test says it.
     var biometricsUsable: () -> Bool = { LockBiometric.canUseBiometrics }
 
+    /// KHANDAQ (task 18, I9): where the second space's folder (its key.bin) is; a test gives folders of its own.
+    var spaceFolders = SpaceFolders.app
+
     /// KHANDAQ (task 18, I4): Lock was pressed during a call; the lock comes when the call ends.
     fileprivate var lockAfterCall = false
 
@@ -81,6 +91,8 @@ class PinAuthorizationCoordinator: NSObject {
     fileprivate var waitEnds: TimeInterval?
     /// Writes the running clock about once a minute while the lock is up.
     fileprivate var clockTimer: Timer?
+    /// KHANDAQ (task 18, I9): the second space's interval counted while the app runs in the background.
+    fileprivate var spaceTimer: Timer?
 
     /// True during a call: the call stays in front, so the PIN is not asked; with a lock on, the cover still hides the
     /// app in the app switcher (DESIGN-spaces.md 9.7).
@@ -135,12 +147,20 @@ class PinAuthorizationCoordinator: NSObject {
             name: .khandaqLockNow,
             object: nil
         )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(PinAuthorizationCoordinator.appDidEnterBackgroundNotification),
+            name: NSNotification.Name.UIApplicationDidEnterBackground,
+            object: nil
+        )
     }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
         waitTimer?.invalidate()
         clockTimer?.invalidate()
+        spaceTimer?.invalidate()
     }
 
     /// The lock of this phone with the PIN record of this profile, read here on the main thread: the background work
@@ -182,6 +202,37 @@ class PinAuthorizationCoordinator: NSObject {
     }
 
     /**
+     KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3, 13.1, D3): the second space is offline when locked. Leaving the screen
+     starts its interval: with Immediately it closes now; else when the interval passes while the app still runs, or as
+     the app comes back after it. iOS suspends an app in the background, and a suspended space neither sends nor receives;
+     it closes at the first moment the app runs again. During a call the lock waits for the call's end.
+     */
+    @objc func appDidEnterBackgroundNotification() {
+        spaceTimer?.invalidate()
+        spaceTimer = nil
+        guard OpenSpace.current != nil, lockSession().hasLock, let objects = submanagerObjects else {
+            return
+        }
+        guard !preventFromLocking else {
+            lockAfterCall = true
+            return
+        }
+        let timeout = objects.getProfileSettings().lockTimeout
+        guard let seconds = PinLockMoment.seconds(of: timeout), seconds > 0 else {
+            closeSecond()
+            return
+        }
+        let left = clock()
+        spaceTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+            guard let self = self, UIApplication.shared.applicationState != .active,
+                  PinLockMoment.hasIntervalPassed(timeout, since: left, now: self.clock()) else {
+                return
+            }
+            self.closeSecond()
+        }
+    }
+
+    /**
      KHANDAQ (task 18, I4; DESIGN-spaces.md 13.1): Lock, by hand: whatever the interval, the lock comes now, with the PIN
      screen at once when the app is in front. Face ID is not asked by itself here: it would open the lock that was just
      closed. Nothing happens without a lock. During a call the call stays in front, and the lock comes when it ends.
@@ -192,6 +243,12 @@ class PinAuthorizationCoordinator: NSObject {
         }
         guard !preventFromLocking else {
             lockAfterCall = true
+            return
+        }
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): Lock by hand in the second space closes it.
+        if OpenSpace.current != nil {
+            showCover()
+            closeSecond()
             return
         }
         if case .locked = state {
@@ -235,6 +292,7 @@ extension PinAuthorizationCoordinator: EnterPinControllerDelegate {
         controller.inputEnabled = false
         let lastKey = ProcessInfo.processInfo.systemUptime
         let session = lockSession()
+        let folders = spaceFolders
         PinAuthorizationCoordinator.work.async { [weak self] in
             // KHANDAQ (task 18, I11): whether this right PIN is the one that moves the PIN of the builds before into a
             // vault (14): the vault is new, and its recovery key is offered once.
@@ -244,9 +302,11 @@ extension PinAuthorizationCoordinator: EnterPinControllerDelegate {
             if !hadVault, result.right, let made = result.opened {
                 recoveryKey = session.newRecoveryKey(made)
             }
+            // KHANDAQ (task 18, I9): the second space's secret, from key.bin in its folder, for the switch.
+            let secret = result.opened.flatMap { $0.index == 1 ? session.secondSecret($0, folders: folders) : nil }
             let early = lastKey + Constants.answerFloor - ProcessInfo.processInfo.systemUptime
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
-                self?.answered(result, controller: controller)
+                self?.answered(result, secret: secret, controller: controller)
                 if let key = recoveryKey {
                     PinAuthorizationCoordinator.offerRecoveryKey(key)
                 }
@@ -350,6 +410,13 @@ private extension PinAuthorizationCoordinator {
             return
         }
 
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3, D3): the second space is offline when locked: its lock closes it,
+        // under the cover, and the main space starts again with its own lock screen.
+        if OpenSpace.current != nil {
+            closeSecond()
+            return
+        }
+
         if LockSession.vaultOn {
             // KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): Face ID or Touch ID through the Keychain item of the vault,
             // offered on the lock screen and asked once by itself when there is no wait. No boolean opens anything.
@@ -441,11 +508,16 @@ private extension PinAuthorizationCoordinator {
     }
 
     /// The answer of a try: the lock opens, or the same refusal for every wrong PIN, with the wait of section 6.
-    func answered(_ result: LockSession.Result, controller: EnterPinController) {
+    func answered(_ result: LockSession.Result, secret: Data? = nil, controller: EnterPinController) {
         guard window.rootViewController === controller else {
             return
         }
         controller.inputEnabled = waitEnds == nil
+        if result.right, let opened = result.opened, opened.index == 1 {
+            // KHANDAQ (task 18, I9): the second space's PIN: the switch, under the cover.
+            openSecond(opened, secret: secret, controller: controller)
+            return
+        }
         if result.right {
             bindOldBiometrics(result.opened)
             unlock()
@@ -464,6 +536,39 @@ private extension PinAuthorizationCoordinator {
         if result.wait > 0 {
             startWait(result.wait, controller: controller)
         }
+    }
+
+    // MARK: The second space (task 18, I9)
+
+    /**
+     A right PIN (or biometrics, or a recovery key) of the second space: the lock keeps covering the app while the main
+     space stops and the second one starts (3.3), so nothing of the main space shows on the way. Its key.bin not opening
+     leaves the lock up, saying the space did not open.
+     */
+    func openSecond(_ slot: LockVault.Slot, secret: Data?, controller: EnterPinController?) {
+        guard LockSession.spacesOn, let secret = secret else {
+            if let controller = controller ?? window.rootViewController as? EnterPinController {
+                controller.refuse(String(localized: "air_lock_open_failed"))
+            } else {
+                showValidatePinController()
+            }
+            return
+        }
+        stopWaitTimer()
+        clockTimer?.invalidate()
+        clockTimer = nil
+        showCover()
+        state = .unlocked
+        delegate?.pinAuthorizationCoordinator(self, openSecond: slot, secret: secret)
+    }
+
+    /// The open second space's lock: under the cover it closes, and the main space starts again, locked.
+    func closeSecond() {
+        guard OpenSpace.current != nil else {
+            return
+        }
+        showCover()
+        delegate?.pinAuthorizationCoordinatorCloseSecond(self)
     }
 
     // MARK: Forgot PIN (task 18, I11)
@@ -493,7 +598,19 @@ private extension PinAuthorizationCoordinator {
         flow.willSetNewPin = { [weak self] in
             self?.stopWaitTimer()
         }
-        flow.finished = { [weak self] _ in
+        flow.finished = { [weak self] opened in
+            // KHANDAQ (task 18, I9): a recovery key of the second space opens it, once its new PIN is set.
+            if let opened = opened, opened.index == 1, let self = self {
+                let session = self.lockSession()
+                let folders = self.spaceFolders
+                PinAuthorizationCoordinator.work.async {
+                    let secret = session.secondSecret(opened, folders: folders)
+                    DispatchQueue.main.async {
+                        self.openSecond(opened, secret: secret, controller: nil)
+                    }
+                }
+                return
+            }
             self?.unlock()
         }
         flow.erased = { [weak self] in
@@ -543,6 +660,7 @@ private extension PinAuthorizationCoordinator {
         state = .validatingPin
         let session = lockSession()
         let reason = String(localized: "air_lock_biometric_title")
+        let folders = spaceFolders
         PinAuthorizationCoordinator.work.async { [weak self] in
             let read = session.biometric?.read(reason: reason) ?? .failed
             var result: LockSession.Result?
@@ -551,17 +669,24 @@ private extension PinAuthorizationCoordinator {
             } else if read == .gone {
                 session.dropBiometrics()
             }
+            // KHANDAQ (task 18, I9; DESIGN-spaces.md 9.1): biometrics may open the second space, when it took them.
+            let secret = result?.opened.flatMap { $0.index == 1 ? session.secondSecret($0, folders: folders) : nil }
             DispatchQueue.main.async {
-                self?.biometricAnswered(read, result: result, lockTime: lockTime)
+                self?.biometricAnswered(read, result: result, secret: secret, lockTime: lockTime)
             }
         }
     }
 
-    func biometricAnswered(_ read: LockBiometric.Read, result: LockSession.Result?, lockTime: PinLockMoment) {
+    func biometricAnswered(_ read: LockBiometric.Read, result: LockSession.Result?, secret: Data? = nil,
+                           lockTime: PinLockMoment) {
         guard case .validatingPin = state else {
             return
         }
         state = .locked(lockTime: lockTime)
+        if result?.right == true, let opened = result?.opened, opened.index == 1 {
+            openSecond(opened, secret: secret, controller: nil)
+            return
+        }
         if result?.right == true {
             unlock()
             return
@@ -706,22 +831,28 @@ struct PinLockMoment: Equatable {
     /// Whether the auto-lock interval `timeout` passed between `lockTime` and `now`, by either clock.
     static func hasIntervalPassed(_ timeout: ProfileSettings.LockTimeout, since lockTime: PinLockMoment,
                                   now: PinLockMoment) -> Bool {
-        let interval: TimeInterval
-        switch timeout {
-            case .Immediately:
-                return true
-            case .Minute1:
-                interval = 60
-            case .Minute5:
-                interval = 60 * 5
-            case .Minute15:
-                interval = 60 * 15
-            case .Minute30:
-                interval = 60 * 30
-            case .Hour1:
-                interval = 60 * 60
+        guard let interval = seconds(of: timeout) else {
+            return true
         }
         return now.continuous - lockTime.continuous > interval || now.wall - lockTime.wall > interval
+    }
+
+    /// The interval in seconds; nil for Immediately.
+    static func seconds(of timeout: ProfileSettings.LockTimeout) -> TimeInterval? {
+        switch timeout {
+            case .Immediately:
+                return nil
+            case .Minute1:
+                return 60
+            case .Minute5:
+                return 60 * 5
+            case .Minute15:
+                return 60 * 15
+            case .Minute30:
+                return 60 * 30
+            case .Hour1:
+                return 60 * 60
+        }
     }
 }
 

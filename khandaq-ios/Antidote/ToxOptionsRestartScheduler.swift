@@ -46,6 +46,12 @@ enum ToxOptionsRestartScheduler {
         unregisterObservers()
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: a restart the closed one asked for is not carried over, and its
+    /// screen and delegate are let go. The handler of the app (AppCoordinator) stays.
+    static func reset() {
+        restartFailed()
+    }
+
     static func deferRecreate() {
         recreateDeferred = true
         restartTriggered = false

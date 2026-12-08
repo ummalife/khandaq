@@ -7,8 +7,15 @@ import UIKit
 /// KHANDAQ (media albums, DESIGN-media-albums.md 1.2, 4.2 and 5): the albums of a group's feed, each drawn as one entry at
 /// its earliest item; the rows of its other items and of its caption have none of their own.
 extension ChatGroupController {
-    /// A file entry filled once for the cells of a grid (prepareGroupFileCell).
-    private static let albumScratchCell = ChatIncomingFileCell()
+    /// A file entry filled once for the cells of a grid (prepareGroupFileCell). KHANDAQ (task 18, I9): made anew when
+    /// another space opens (forgetAlbumScratchCell).
+    private static var albumScratchCell = ChatIncomingFileCell()
+
+    /// KHANDAQ (task 18, I9): another space opens: the entry last filled for a grid, with the names and the handles of
+    /// a file of the closed one, goes. Main thread.
+    static func forgetAlbumScratchCell() {
+        albumScratchCell = ChatIncomingFileCell()
+    }
 
     /// Reads the albums of the feed again, noting in the same reading which of their rows moved; the feed is loaded
     /// again after it. A row of an album moved when it came since the feed was last read, or while its file moves; the

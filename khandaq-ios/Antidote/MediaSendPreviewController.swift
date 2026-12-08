@@ -53,6 +53,16 @@ final class SharedMediaHandoff {
         return waiting.removeValue(forKey: chatId)
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: nothing waits for a chat of the closed one, and the copies of its
+    /// videos (previewItems), which no preview will take now, go.
+    func forgetAll() {
+        let gone = waiting.values.flatMap { $0.items }
+        waiting = [:]
+        for case .video(let url, _) in gone {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     /// Hands what waits for `chatId` to `open` once `host` is on screen with nothing over it; a question still going
     /// away (the share's own) lets it come after.
     func deliver(toChat chatId: String, over host: UIViewController?, open: @escaping (Handed) -> Void) {

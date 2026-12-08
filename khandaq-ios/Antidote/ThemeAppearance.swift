@@ -392,6 +392,11 @@ enum ThemeAppearance {
     /// they or black changed.
     private static var customInForce: (colours: AppearanceColours, black: Bool, palette: KQPalette)?
 
+    /// KHANDAQ (task 18, I9): another space opens: the palette derived from the closed one's colours is not kept.
+    static func forgetCustomPalette() {
+        customInForce = nil
+    }
+
     /// Whether the open profile draws its dark side black.
     static var black: Bool {
         return profile?.document.black ?? false

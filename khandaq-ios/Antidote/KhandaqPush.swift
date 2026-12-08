@@ -200,6 +200,15 @@ enum KhandaqPush {
     private static var lastAttempt: [String: Date] = [:]
     private static let retryCooldown: TimeInterval = 15 * 60
 
+    /// KHANDAQ (task 18, I9): another space opens: the keys of the closed one's contacts whose registration was tried
+    /// leave memory. A challenge still waiting for its nonce is left to end by itself (at most 30 s): dropping a revoke
+    /// under way would leave the relay honouring a capability the person took back.
+    static func forgetAttempts() {
+        capQueue.sync {
+            lastAttempt.removeAll()
+        }
+    }
+
     static func capabilityKey(forFriend publicKey: String) -> String {
         capPrefix + publicKey.uppercased()
     }

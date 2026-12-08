@@ -21,6 +21,8 @@
     <!-- KHANDAQ (inbox #108): onboarding_form_bg of one theme each, whatever the phone's is (SplashTheme.Light, .Dark) -->
     <color name="launch_bg_light">#FFFFFF</color>
     <color name="launch_bg_dark">#171B24</color>
+    <!-- KHANDAQ (task 18): the launch screen with the lock on, the lock's own ground (kq_lock_top) -->
+    <color name="launch_bg_lock">#0F1218</color>
     <color name="onboarding_field_bg">#F2F4F6</color>
     <!-- KHANDAQ PIN keypad (Figma and_pin_*): light-grey round keys, faint teal press tint -->
     <color name="pin_key_bg">#F2F3F5</color>

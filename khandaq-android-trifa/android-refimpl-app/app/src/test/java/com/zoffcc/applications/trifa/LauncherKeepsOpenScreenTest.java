@@ -86,8 +86,10 @@ public class LauncherKeepsOpenScreenTest
                              + "{Log.i(TAG,\"onCreate:theappiconwhiletheappruns,backtothescreentheuserleft\");"
                              + "finish();return;}";
         // KHANDAQ (task 16, stage 2): only the system's mode is pinned before it, which does nothing by itself.
-        assertTrue(create.startsWith("ProfileAppearance.beforeProfile(this);super.onCreate(savedInstanceState);"
-                                     + "Log.i(TAG,\"onCreate\");" + check));
+        // KHANDAQ (task 18): and the window's theme while the lock is on, which only changes how it looks.
+        assertTrue(create.startsWith("ProfileAppearance.beforeProfile(this);"
+                                     + "LaunchTheme.startWindow(this,AppLockHelper.isEnabled(this)&&AppLockHelper.hasPin(this));"
+                                     + "super.onCreate(savedInstanceState);Log.i(TAG,\"onCreate\");" + check));
     }
 
     private static String source(final String name) throws java.io.IOException

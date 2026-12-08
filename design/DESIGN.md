@@ -2157,7 +2157,11 @@ backed up, so the clients cannot drift apart.
   desktop, the shared lock screen of task 18) the app follows the system, light or dark, in the default palette
   (Air), whatever a profile chose: these screens never tell which space was opened last, so no appearance of a
   profile is kept outside it, not even its mode. Once the profile opens, its appearance takes over before the
-  first frame of the main screen where the platform allows it (iOS, Android), with no flash.
+  first frame of the main screen where the platform allows it (iOS, Android), with no flash. While the app lock is
+  on, the launch screen of Android 12 and later is the lock's own ground instead, dark in both modes as the lock is
+  (task 18, docs/DESIGN-spaces.md 3.3): the lock is a setting of the device, the same for both spaces, so this tells
+  nothing of a profile, and a start or the restart of a switch of space goes from the lock to the lock without a
+  light frame.
 
 ### Themes on tokens
 

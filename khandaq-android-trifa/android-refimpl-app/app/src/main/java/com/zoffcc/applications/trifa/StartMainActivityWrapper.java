@@ -53,6 +53,8 @@ public class StartMainActivityWrapper extends KqActivity
     {
         // KHANDAQ (task 16, stage 2): before a profile is open, as the sign-in, whatever the last profile chose.
         ProfileAppearance.beforeProfile(this);
+        // KHANDAQ (task 18): with the lock on, this window is the lock's ground, as the launch screen before it.
+        LaunchTheme.startWindow(this, AppLockHelper.isEnabled(this) && AppLockHelper.hasPin(this));
         super.onCreate(savedInstanceState);
 
         Log.i(TAG, "onCreate");

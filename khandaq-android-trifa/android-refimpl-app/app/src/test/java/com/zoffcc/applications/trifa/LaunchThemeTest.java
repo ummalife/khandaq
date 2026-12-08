@@ -200,8 +200,42 @@ public class LaunchThemeTest
         assertFalse(code("ThemeTransitionHelper.java").contains("LaunchTheme."));
         // The system looks the activity up, which an activity that is not created yet may not survive: once resumed.
         final String main = bare(body(code("MainActivity.java"), "protected void onResume()"));
-        assertBefore(main, "super.onResume();", "LaunchTheme.followSystem(this);");
+        // KHANDAQ (task 18): the lock's ground while the lock is on, the system's otherwise (forLock).
+        assertBefore(main, "super.onResume();",
+                     "LaunchTheme.forLock(this,AppLockHelper.isEnabled(this)&&AppLockHelper.hasPin(this));");
         assertFalse(main.contains("LaunchTheme.tell("));
+    }
+
+    /**
+     * KHANDAQ (task 18; docs/DESIGN-spaces.md 3.3, 7.1): with the lock on, the launch screen is the lock's ground, so
+     * the first frame of a start, and of the restart of a switch of space, is the lock's; without it, the system's.
+     */
+    @Test
+    public void with_the_lock_on_the_launch_screen_is_the_lock_s_ground() throws Exception
+    {
+        assertEquals(R.style.SplashTheme_Lock, LaunchTheme.styleOf(LaunchTheme.LOCK));
+        LaunchTheme.forLock(activity, true);
+        LaunchTheme.forLock(activity, true);
+        LaunchTheme.forLock(activity, false);
+        assertEquals(Arrays.asList(R.style.SplashTheme_Lock, Resources.ID_NULL), Screen.told);
+        assertEquals(named("values", "kq_colors.xml", "color", "kq_lock_top").getTextContent().trim(),
+                     colour("values", "launch_bg_lock"));
+        assertEquals("@color/launch_bg_lock", item(style("values", "SplashTheme.Lock"), "android:windowSplashScreenBackground"));
+        assertEquals("@color/launch_bg_lock", item(style("values", "SplashTheme.Lock"), "android:windowBackground"));
+    }
+
+    /** KHANDAQ (task 18): the start screen's window, between the launch screen and the lock, is the lock's ground too. */
+    @Test
+    public void with_the_lock_on_the_start_screen_s_window_is_the_lock_s_ground() throws Exception
+    {
+        final Themed window = new Themed();
+        LaunchTheme.startWindow(window, false);
+        assertEquals("without the lock, the manifest's", 0, window.theme);
+        LaunchTheme.startWindow(window, true);
+        assertEquals(R.style.SplashTheme_Lock, window.theme);
+        final String start = bare(body(code("StartMainActivityWrapper.java"), "protected void onCreate("));
+        assertBefore(start, "LaunchTheme.startWindow(this,AppLockHelper.isEnabled(this)&&AppLockHelper.hasPin(this));",
+                     "super.onCreate(savedInstanceState);");
     }
 
     /** The screen of a first launch, and of an Android that keeps no theme. */
@@ -277,6 +311,18 @@ public class LaunchThemeTest
             }
         }
         return null;
+    }
+
+    /** An activity that keeps the theme it is given (the tests have no resources of the app to apply it with). */
+    private static final class Themed extends Activity
+    {
+        int theme;
+
+        @Override
+        public void setTheme(final int resid)
+        {
+            theme = resid;
+        }
     }
 
     private static String colour(final String folder, final String name) throws Exception

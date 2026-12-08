@@ -33,6 +33,8 @@ final class LaunchTheme
 
     /** The choice the system was told last: it is told of a change, not at each start. */
     static final String PREF_TOLD = "launch_theme_told";
+    /** The choice of a launch screen in the lock's ground (task 18). */
+    static final String LOCK = "lock";
 
     private LaunchTheme()
     {
@@ -42,6 +44,35 @@ final class LaunchTheme
     static void followSystem(@NonNull final Activity activity)
     {
         tell(activity, "0");
+    }
+
+    /**
+     * KHANDAQ (task 18; docs/DESIGN-spaces.md 3.3, 7.1): with the lock on, the next launch screen is the lock's ground,
+     * whatever the system's theme, as the lock itself is: the first frame of a start is then the lock's, and the restart
+     * that opens or closes the second space shows no light frame between two locks. Without the lock it follows the
+     * system, as before.
+     */
+    static void forLock(@NonNull final Activity activity, final boolean lockOn)
+    {
+        if (lockOn)
+        {
+            tell(activity, LOCK);
+            return;
+        }
+        followSystem(activity);
+    }
+
+    /**
+     * KHANDAQ (task 18): the start screen's own window comes after the launch screen and before the lock: while the lock
+     * is on it is the lock's ground too (it was the light splash_bg), so no light frame comes between them. Before
+     * super.onCreate, on any Android.
+     */
+    static void startWindow(@NonNull final Activity activity, final boolean lockOn)
+    {
+        if (lockOn)
+        {
+            activity.setTheme(R.style.SplashTheme_Lock);
+        }
     }
 
     /** {@code choice} (dark_mode_pref) is the theme of the app: the next launch screen comes in it. */
@@ -78,6 +109,8 @@ final class LaunchTheme
                 return Resources.ID_NULL;
             case "1":
                 return R.style.SplashTheme_Dark;
+            case LOCK:
+                return R.style.SplashTheme_Lock;
             default:
                 return R.style.SplashTheme_Light;
         }

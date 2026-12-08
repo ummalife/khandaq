@@ -6752,7 +6752,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Second space</source>
         <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>第二空间</translation>
+        <translation>第二个空间</translation>
     </message>
     <message>
         <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
@@ -6772,7 +6772,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Import a profile as the second space</source>
         <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
-        <translation>将档案导入为第二空间</translation>
+        <translation>将档案导入为第二个空间</translation>
     </message>
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
@@ -6782,12 +6782,12 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
         <comment>Lock: once the second space is made and its recovery key shown</comment>
-        <translation>第二空间已就绪。锁定 Khandaq 并输入它的 PIN 码即可打开。在你于其中开启通知之前，它的通知保持关闭。</translation>
+        <translation>第二个空间已就绪。锁定 Khandaq 并输入它的 PIN 码即可打开。在你于其中开启通知之前，它的通知保持关闭。</translation>
     </message>
     <message>
         <source>This is the profile open now. The second space needs an account of its own.</source>
         <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
-        <translation>这是当前打开的档案。第二空间需要一个自己的账号。</translation>
+        <translation>这是当前打开的档案。第二个空间需要一个自己的账号。</translation>
     </message>
     <message>
         <source>Delete this space</source>

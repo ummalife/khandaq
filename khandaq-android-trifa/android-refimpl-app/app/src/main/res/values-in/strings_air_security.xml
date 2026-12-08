@@ -110,9 +110,9 @@
     <string name="air_space_create_row">Buat ruang kedua</string>
     <string name="air_space_create_detail">PIN, ID, chat, dan pengaturan sendiri</string>
     <string name="air_space_create_question">Buat ruang kedua?</string>
-    <string name="air_space_create_warning">Ini menghapus ruang lain mana pun di perangkat ini, beserta chat, kontak, file, dan pengaturannya. Ruang Anda saat ini tidak tersentuh.</string>
+    <string name="air_space_create_warning">Ini akan menghapus ruang lain mana pun di perangkat ini, beserta chat, kontak, file, dan pengaturannya. Ruang Anda saat ini tidak tersentuh.</string>
     <string name="air_space_create_verb">Buat</string>
-    <string name="air_space_pin_note">Jika diketik di layar kunci, PIN ini membuka ruang kedua, dengan Khandaq ID sendiri.</string>
+    <string name="air_space_pin_note">Jika diketik di layar kunci, PIN ini membuka ruang kedua, dengan ID Khandaq sendiri.</string>
     <string name="air_space_created">Ruang kedua sudah siap. Untuk membukanya, kunci Khandaq lalu ketik PIN-nya.</string>
     <string name="air_space_biometric_row">Buka kunci ruang ini dengan biometrik</string>
     <string name="air_space_biometric_warning">Siapa pun yang dapat membuka kunci ponsel ini dengan wajah atau sidik jari Anda akan membuka ruang ini, dan akan melihat bahwa ruang ini ada.</string>
@@ -120,10 +120,10 @@
     <string name="air_space_delete_row">Hapus ruang ini</string>
     <string name="air_space_delete_detail">Chat, kontak, file, dan pengaturannya di ponsel ini</string>
     <string name="air_space_delete_question">Hapus ruang ini?</string>
-    <string name="air_space_delete_warning">Ini menghapus chat, kontak, file, dan pengaturan ruang ini dari ponsel ini. Lalu Khandaq terkunci, dan ruang utama Anda terbuka dengan PIN-nya.</string>
+    <string name="air_space_delete_warning">Ini akan menghapus chat, kontak, file, dan pengaturan ruang ini dari ponsel ini. Lalu Khandaq terkunci, dan ruang utama Anda terbuka dengan PIN-nya.</string>
     <string name="air_space_delete_verb">Hapus</string>
     <string name="air_space_switch_question">Panggilan atau transfer file sedang berlangsung</string>
-    <string name="air_space_switch_message">Itu akan berakhir jika Anda lanjutkan.</string>
+    <string name="air_space_switch_message">Itu akan berakhir jika Anda melanjutkan.</string>
     <string name="air_space_open_verb">Lanjutkan</string>
     <string name="air_channel_unbadged">Notifikasi tanpa lencana</string>
     <string name="air_channel_unbadged_silent">Notifikasi senyap tanpa lencana</string>

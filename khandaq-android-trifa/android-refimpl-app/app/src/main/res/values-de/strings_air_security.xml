@@ -115,12 +115,12 @@
     <string name="air_space_pin_note">Auf dem Sperrbildschirm eingegeben, öffnet diese PIN den zweiten Bereich, mit einer eigenen Khandaq-ID.</string>
     <string name="air_space_created">Der zweite Bereich ist bereit. Um ihn zu öffnen, sperren Sie Khandaq und geben Sie seine PIN ein.</string>
     <string name="air_space_biometric_row">Diesen Bereich biometrisch entsperren</string>
-    <string name="air_space_biometric_warning">Wer dieses Telefon mit Ihrem Gesicht oder Fingerabdruck entsperren kann, öffnet diesen Bereich und sieht, dass es ihn gibt.</string>
+    <string name="air_space_biometric_warning">Wer dieses Smartphone mit Ihrem Gesicht oder Fingerabdruck entsperren kann, öffnet diesen Bereich und sieht, dass es ihn gibt.</string>
     <string name="air_space_biometric_verb">Einschalten</string>
     <string name="air_space_delete_row">Diesen Bereich löschen</string>
-    <string name="air_space_delete_detail">Seine Chats, Kontakte, Dateien und Einstellungen auf diesem Telefon</string>
+    <string name="air_space_delete_detail">Seine Chats, Kontakte, Dateien und Einstellungen auf diesem Smartphone</string>
     <string name="air_space_delete_question">Diesen Bereich löschen?</string>
-    <string name="air_space_delete_warning">Dadurch werden die Chats, Kontakte, Dateien und Einstellungen dieses Bereichs von diesem Telefon gelöscht. Danach sperrt sich Khandaq, und Ihr Hauptbereich öffnet sich mit seiner PIN.</string>
+    <string name="air_space_delete_warning">Dadurch werden die Chats, Kontakte, Dateien und Einstellungen dieses Bereichs von diesem Smartphone gelöscht. Danach sperrt sich Khandaq, und Ihr Hauptbereich öffnet sich mit seiner PIN.</string>
     <string name="air_space_delete_verb">Löschen</string>
     <string name="air_space_switch_question">Ein Anruf oder eine Dateiübertragung läuft</string>
     <string name="air_space_switch_message">Das endet, wenn Sie fortfahren.</string>

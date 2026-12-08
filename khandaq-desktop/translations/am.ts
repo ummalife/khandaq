@@ -6786,7 +6786,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
         <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>በራሱ PIN የተጠበቀ ሌላ መለያ፣ ከራሱ ውይይቶች፣ እውቂያዎች እና ቅንብሮች ጋር። የመቆለፊያ ገጹ PIN የሚያስገቡበትን ቦታ ይከፍታል።</translation>
+        <translation>በራሱ PIN የተጠበቀ ሌላ መለያ፣ ከራሱ ውይይቶች፣ እውቂያዎች እና ቅንብሮች ጋር። የመቆለፊያ ማያ ገጹ PIN የሚያስገቡበትን ቦታ ይከፍታል።</translation>
     </message>
     <message>
         <source>Create</source>
@@ -6806,7 +6806,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>ይህ በዚህ መሣሪያ ላይ ያለ ማንኛውንም ሌላ ቦታ ከውይይቶቹ፣ ከእውቂያዎቹ፣ ከፋይሎቹ እና ከቅንብሮቹ ጋር ያጠፋል። የአሁኑ ቦታዎ አይነካም።</translation>
+        <translation>ይህ በዚህ መሣሪያ ላይ ያለ ማንኛውንም ሌላ ቦታ ከውይይቶቹ፣ ከእውቂያዎቹ፣ ከፋይሎቹ እና ከቅንብሮቹ ጋር ይደመስሳል። የአሁኑ ቦታዎ አይነካም።</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
@@ -6826,7 +6826,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>የእሱ መለያ፣ ውይይቶች፣ እውቂያዎች፣ ፋይሎች እና ቅንብሮች፣ የእሱ PIN እና የመልሶ ማግኛ ቁልፉ ከዚህ መሣሪያ ይጠፋሉ። ይህ ሊቀለበስ አይችልም።</translation>
+        <translation>የእሱ መለያ፣ ውይይቶች፣ እውቂያዎች፣ ፋይሎች እና ቅንብሮች፣ የእሱ PIN እና የመልሶ ማግኛ ቁልፉ ከዚህ መሣሪያ ይደመሰሳሉ። ይህ ሊቀለበስ አይችልም።</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

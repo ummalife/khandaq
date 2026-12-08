@@ -6786,7 +6786,7 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
     <message>
         <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
         <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Një llogari tjetër pas PIN-it të vet, me bisedat, kontaktet dhe cilësimet e veta. Ekrani i kyçjes hap hapësirën, PIN-in e së cilës futni.</translation>
+        <translation>Një llogari tjetër pas PIN-it të vet, me bisedat, kontaktet dhe cilësimet e veta. Ekrani i kyçjes hap hapësirën, PIN-in e së cilës shkruani.</translation>
     </message>
     <message>
         <source>Create</source>
@@ -6811,7 +6811,7 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
         <comment>Lock: once the second space is made and its recovery key shown</comment>
-        <translation>Hapësira e dytë është gati. Kyçni Khandaq dhe futni PIN-in e saj për ta hapur. Njoftimet e saj janë të çaktivizuara derisa t’i aktivizoni atje.</translation>
+        <translation>Hapësira e dytë është gati. Kyçni Khandaq dhe shkruani PIN-in e saj për ta hapur. Njoftimet e saj janë të çaktivizuara derisa t’i aktivizoni atje.</translation>
     </message>
     <message>
         <source>This is the profile open now. The second space needs an account of its own.</source>
@@ -6826,7 +6826,7 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Llogaria, bisedat, kontaktet, skedarët dhe cilësimet e saj, PIN-i dhe çelësi i rikuperimit fshihen nga kjo pajisje. Ky veprim nuk mund të zhbëhet.</translation>
+        <translation>Llogaria, bisedat, kontaktet, skedarët dhe cilësimet e saj, PIN-i dhe çelësi i rikuperimit fshihen nga kjo pajisje. Kjo nuk mund të zhbëhet.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

@@ -3075,7 +3075,7 @@
 
 "air_space_create_detail" = "Sus propios chats, contactos e ID de Khandaq, que se abren con su propio PIN en la misma pantalla de bloqueo.";
 
-"air_space_replace_warning" = "Esto borra cualquier otro espacio de este dispositivo, con sus chats, contactos, archivos y ajustes. Tu espacio actual no se toca.";
+"air_space_replace_warning" = "Esto borra cualquier otro espacio de este dispositivo, con sus chats, contactos, archivos y ajustes. Tu espacio actual no se ve afectado.";
 
 "air_space_create_verb" = "Continuar";
 
@@ -3083,13 +3083,13 @@
 
 "air_space_new_pin_note" = "Al escribirlo en la pantalla de bloqueo, abre el segundo espacio. Debe ser distinto del PIN de este espacio.";
 
-"air_space_created" = "El segundo espacio está listo. Bloquea Khandaq e introduce su PIN para abrirlo.";
+"air_space_created" = "El segundo espacio está listo. Bloquea Khandaq y escribe su PIN para abrirlo.";
 
 "air_space_delete" = "Eliminar este espacio";
 
 "air_space_delete_detail" = "Se borran sus chats, contactos, archivos y ajustes, y Khandaq vuelve a tu otro espacio, bloqueado.";
 
-"air_space_delete_warning" = "Esto borra este espacio, con sus chats, contactos, archivos y ajustes. Tu otro espacio no se toca.";
+"air_space_delete_warning" = "Esto borra este espacio, con sus chats, contactos, archivos y ajustes. Tu otro espacio no se ve afectado.";
 
 "air_space_delete_verb" = "Eliminar";
 

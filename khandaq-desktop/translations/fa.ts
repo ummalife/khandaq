@@ -6777,7 +6777,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>این کار هر فضای دیگری را در این دستگاه، همراه با گفتگوها، مخاطبان، فایل‌ها و تنظیماتش پاک می‌کند. فضای فعلی شما دست نمی‌خورد.</translation>
+        <translation>این کار هر فضای دیگری را روی این دستگاه، همراه با گفت‌وگوها، مخاطبان، فایل‌ها و تنظیماتش پاک می‌کند. فضای فعلی شما دست نمی‌خورد.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>

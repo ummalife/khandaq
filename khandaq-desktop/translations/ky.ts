@@ -6806,7 +6806,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Бул ушул түзмөктөгү башка ар кандай мейкиндикти анын чаттары, байланыштары, файлдары жана жөндөөлөрү менен кошо өчүрөт. Учурдагы мейкиндигиңизге тийбейт.</translation>
+        <translation>Бул ушул түзмөктөгү башка ар кандай мейкиндикти анын маектери, контакттары, файлдары жана жөндөөлөрү менен кошо жок кылат. Учурдагы мейкиндигиңизге тийбейт.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
@@ -6826,7 +6826,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Анын аккаунту, маектери, контакттары, файлдары жана жөндөөлөрү, PIN-коду жана калыбына келтирүү ачкычы ушул түзмөктөн өчүрүлөт. Муну артка кайтаруу мүмкүн эмес.</translation>
+        <translation>Анын аккаунту, маектери, контакттары, файлдары жана жөндөөлөрү, PIN-коду жана калыбына келтирүү ачкычы ушул түзмөктөн жок кылынат. Муну артка кайтаруу мүмкүн эмес.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

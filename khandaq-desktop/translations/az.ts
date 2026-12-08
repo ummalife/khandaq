@@ -6806,12 +6806,12 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Bu, cihazdakı hər hansı digər məkanı çatları, kontaktları, faylları və ayarları ilə birlikdə silir. Cari məkanınıza toxunulmur.</translation>
+        <translation>Bu cihazdakı hər hansı digər məkan çatları, kontaktları, faylları və ayarları ilə birlikdə silinir. Cari məkanınıza toxunulmur.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
         <comment>Lock: once the second space is made and its recovery key shown</comment>
-        <translation>İkinci məkan hazırdır. Onu açmaq üçün Khandaq-ı kilidləyin və onun PIN-ini daxil edin. Siz orada aktiv edənə qədər onun bildirişləri söndürülüdür.</translation>
+        <translation>İkinci məkan hazırdır. Onu açmaq üçün Khandaq-ı kilidləyin və onun PIN-ini daxil edin. Siz onları orada yandırana qədər onun bildirişləri söndürülmüş qalır.</translation>
     </message>
     <message>
         <source>This is the profile open now. The second space needs an account of its own.</source>

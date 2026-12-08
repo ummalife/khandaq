@@ -6942,7 +6942,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>يُمحى من هذا الجهاز حسابها ومحادثاتها وجهات اتصالها وملفاتها وإعداداتها ورمز PIN الخاص بها ومفتاح استردادها. لا يمكن التراجع عن ذلك.</translation>
+        <translation>يُمسح من هذا الجهاز حسابها ومحادثاتها وجهات اتصالها وملفاتها وإعداداتها ورمز PIN الخاص بها ومفتاح استردادها. لا يمكن التراجع عن ذلك.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

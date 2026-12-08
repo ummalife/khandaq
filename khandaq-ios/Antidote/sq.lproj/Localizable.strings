@@ -3083,7 +3083,7 @@
 
 "air_space_new_pin_note" = "I shkruar në ekranin e kyçjes, hap hapësirën e dytë. Duhet të ndryshojë nga PIN-i i kësaj hapësire.";
 
-"air_space_created" = "Hapësira e dytë është gati. Kyçni Khandaq dhe futni PIN-in e saj për ta hapur.";
+"air_space_created" = "Hapësira e dytë është gati. Kyçni Khandaq dhe shkruani PIN-in e saj për ta hapur.";
 
 "air_space_delete" = "Fshi këtë hapësirë";
 
@@ -3097,7 +3097,7 @@
 
 "air_space_lock_off_verb" = "Çaktivizo";
 
-"air_space_biometric" = "Shkyç këtë hapësirë me biometrikë";
+"air_space_biometric" = "Shkyç këtë hapësirë me biometri";
 
 "air_space_biometric_warning" = "Kushdo që mund ta shkyçë këtë telefon me fytyrën ose gjurmën tuaj të gishtit do ta hapë këtë hapësirë dhe do të shohë që ajo ekziston.";
 

@@ -3075,21 +3075,21 @@
 
 "air_space_create_detail" = "Vlastiti razgovori, kontakti i Khandaq ID, koje otvara vlastiti PIN na istom ekranu zaključavanja.";
 
-"air_space_replace_warning" = "Ovo briše svaki drugi prostor na ovom uređaju, s njegovim chatovima, kontaktima, fajlovima i postavkama. Vaš trenutni prostor ostaje netaknut.";
+"air_space_replace_warning" = "Ovim se briše svaki drugi prostor na ovom uređaju, s njegovim razgovorima, kontaktima, datotekama i postavkama. Vaš trenutni prostor ostaje netaknut.";
 
 "air_space_create_verb" = "Nastavi";
 
 "air_space_new_pin" = "PIN drugog prostora";
 
-"air_space_new_pin_note" = "Upisan na ekranu zaključavanja, otvara drugi prostor. Mora se razlikovati od PIN-a ovog prostora.";
+"air_space_new_pin_note" = "Unesen na ekranu zaključavanja, otvara drugi prostor. Mora se razlikovati od PIN-a ovog prostora.";
 
 "air_space_created" = "Drugi prostor je spreman. Zaključajte Khandaq i unesite njegov PIN da ga otvorite.";
 
 "air_space_delete" = "Izbriši ovaj prostor";
 
-"air_space_delete_detail" = "Njegovi razgovori, kontakti, fajlovi i postavke se brišu, a Khandaq se vraća u vaš drugi prostor, zaključan.";
+"air_space_delete_detail" = "Njegovi razgovori, kontakti, datoteke i postavke se brišu, a Khandaq se vraća u vaš drugi prostor, zaključan.";
 
-"air_space_delete_warning" = "Ovim se briše ovaj prostor, s njegovim razgovorima, kontaktima, fajlovima i postavkama. Vaš drugi prostor ostaje netaknut.";
+"air_space_delete_warning" = "Ovim se briše ovaj prostor, s njegovim razgovorima, kontaktima, datotekama i postavkama. Vaš drugi prostor ostaje netaknut.";
 
 "air_space_delete_verb" = "Izbriši";
 

@@ -3083,17 +3083,17 @@
 
 "air_space_new_pin_note" = "Apabila ditaip pada skrin kunci, ia membuka ruang kedua. Ia mesti berbeza daripada PIN ruang ini.";
 
-"air_space_created" = "Ruang kedua sudah sedia. Kunci Khandaq dan masukkan PINnya untuk membukanya.";
+"air_space_created" = "Ruang kedua sudah sedia. Kunci Khandaq dan masukkan PIN-nya untuk membukanya.";
 
 "air_space_delete" = "Padam ruang ini";
 
-"air_space_delete_detail" = "Sembang, kenalan, fail dan tetapannya dipadamkan, dan Khandaq kembali ke ruang anda yang lain dalam keadaan berkunci.";
+"air_space_delete_detail" = "Sembang, kenalan, fail dan tetapannya dipadam, dan Khandaq kembali ke ruang anda yang lain dalam keadaan berkunci.";
 
-"air_space_delete_warning" = "Ini memadamkan ruang ini, bersama sembang, kenalan, fail dan tetapannya. Ruang anda yang lain tidak disentuh.";
+"air_space_delete_warning" = "Ini memadam ruang ini, bersama sembang, kenalan, fail dan tetapannya. Ruang anda yang lain tidak disentuh.";
 
 "air_space_delete_verb" = "Padam";
 
-"air_space_lock_off_question" = "Matikan kunci?";
+"air_space_lock_off_question" = "Matikan kunci aplikasi?";
 
 "air_space_lock_off_verb" = "Matikan";
 

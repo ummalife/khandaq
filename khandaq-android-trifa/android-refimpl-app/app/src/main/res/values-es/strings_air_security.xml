@@ -110,7 +110,7 @@
     <string name="air_space_create_row">Crear un segundo espacio</string>
     <string name="air_space_create_detail">Su propio PIN, ID, chats y ajustes</string>
     <string name="air_space_create_question">¿Crear un segundo espacio?</string>
-    <string name="air_space_create_warning">Esto borra cualquier otro espacio de este dispositivo, con sus chats, contactos, archivos y ajustes. Tu espacio actual no se toca.</string>
+    <string name="air_space_create_warning">Esto borra cualquier otro espacio de este dispositivo, con sus chats, contactos, archivos y ajustes. Tu espacio actual no se ve afectado.</string>
     <string name="air_space_create_verb">Crear</string>
     <string name="air_space_pin_note">Escrito en la pantalla de bloqueo, este PIN abre el segundo espacio, con su propio ID de Khandaq.</string>
     <string name="air_space_created">El segundo espacio está listo. Para abrirlo, bloquea Khandaq y escribe su PIN.</string>

@@ -109,17 +109,17 @@
     <string name="air_lock_format_message">你会获得新的恢复密钥，现在的密钥将失效。</string>
     <string name="air_lock_change">更改</string>
     <string name="air_space_create_row">创建第二个空间</string>
-    <string name="air_space_create_detail">拥有自己的 PIN、ID、聊天和设置</string>
+    <string name="air_space_create_detail">拥有自己的 PIN 码、ID、聊天和设置</string>
     <string name="air_space_create_question">创建第二个空间？</string>
     <string name="air_space_create_warning">这会清除此设备上的任何其他空间，连同其聊天、联系人、文件和设置。你当前的空间不受影响。</string>
-    <string name="air_space_pin_note">在锁屏上输入此 PIN，将打开第二个空间，它拥有自己的 Khandaq ID。</string>
-    <string name="air_space_created">第二个空间已就绪。要打开它，请锁定 Khandaq 并输入它的 PIN。</string>
+    <string name="air_space_pin_note">在锁屏上输入此 PIN 码，将打开第二个空间，它拥有自己的 Khandaq ID。</string>
+    <string name="air_space_created">第二个空间已就绪。要打开它，请锁定 Khandaq 并输入它的 PIN 码。</string>
     <string name="air_space_biometric_row">用生物识别解锁此空间</string>
-    <string name="air_space_biometric_warning">任何能用你的面孔或指纹解锁这部手机的人都会打开此空间，并会看到它存在。</string>
+    <string name="air_space_biometric_warning">任何能用你的面孔或指纹解锁这部手机的人，都会打开此空间，并看到它的存在。</string>
     <string name="air_space_delete_row">删除此空间</string>
     <string name="air_space_delete_detail">它在这部手机上的聊天、联系人、文件和设置</string>
     <string name="air_space_delete_question">删除此空间？</string>
-    <string name="air_space_delete_warning">这会从这部手机清除此空间的聊天、联系人、文件和设置。随后 Khandaq 会锁定，你的主空间用它的 PIN 打开。</string>
+    <string name="air_space_delete_warning">这会从这部手机清除此空间的聊天、联系人、文件和设置。随后 Khandaq 会锁定，你的主空间用它的 PIN 码打开。</string>
     <string name="air_space_switch_question">通话或文件传输正在进行</string>
     <string name="air_space_switch_message">继续将会中断它。</string>
     <string name="air_space_open_verb">继续</string>
@@ -128,6 +128,6 @@
     <string name="air_space_biometric_verb">开启</string>
     <string name="air_channel_unbadged">不显示角标的通知</string>
     <string name="air_channel_unbadged_silent">不显示角标的静音通知</string>
-    <string name="air_space_import_verb">导入配置文件</string>
-    <string name="air_space_import_same">这是你主空间的配置文件。第二个空间需要自己的配置文件。</string>
+    <string name="air_space_import_verb">导入档案文件</string>
+    <string name="air_space_import_same">这是你主空间的档案。第二个空间需要自己的档案。</string>
 </resources>

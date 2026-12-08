@@ -3099,7 +3099,7 @@
 
 "air_space_biometric" = "Diesen Bereich biometrisch entsperren";
 
-"air_space_biometric_warning" = "Wer dieses Telefon mit Ihrem Gesicht oder Fingerabdruck entsperren kann, öffnet diesen Bereich und sieht, dass es ihn gibt.";
+"air_space_biometric_warning" = "Wer dieses Smartphone mit Ihrem Gesicht oder Fingerabdruck entsperren kann, öffnet diesen Bereich und sieht, dass es ihn gibt.";
 
 "air_space_biometric_verb" = "Einschalten";
 

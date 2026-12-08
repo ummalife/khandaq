@@ -3073,9 +3073,9 @@
 
 "air_space_create" = "İkinci məkan yarat";
 
-"air_space_create_detail" = "Öz söhbətləri, kontaktları və Khandaq ID-si; eyni kilid ekranında öz PIN-i ilə açılır.";
+"air_space_create_detail" = "Öz çatları, kontaktları və Khandaq ID-si; eyni kilid ekranında öz PIN-i ilə açılır.";
 
-"air_space_replace_warning" = "Bu, cihazdakı hər hansı digər məkanı çatları, kontaktları, faylları və ayarları ilə birlikdə silir. Cari məkanınıza toxunulmur.";
+"air_space_replace_warning" = "Bu cihazdakı hər hansı digər məkan çatları, kontaktları, faylları və ayarları ilə birlikdə silinir. Cari məkanınıza toxunulmur.";
 
 "air_space_create_verb" = "Davam et";
 
@@ -3087,9 +3087,9 @@
 
 "air_space_delete" = "Bu məkanı sil";
 
-"air_space_delete_detail" = "Onun söhbətləri, kontaktları, faylları və ayarları silinir, Khandaq isə kilidli halda o biri məkanınıza qayıdır.";
+"air_space_delete_detail" = "Onun çatları, kontaktları, faylları və ayarları silinir, Khandaq isə kilidli halda o biri məkanınıza qayıdır.";
 
-"air_space_delete_warning" = "Bu, bu məkanı söhbətləri, kontaktları, faylları və ayarları ilə birlikdə silir. O biri məkanınıza toxunulmur.";
+"air_space_delete_warning" = "Bu məkan çatları, kontaktları, faylları və ayarları ilə birlikdə silinir. O biri məkanınıza toxunulmur.";
 
 "air_space_delete_verb" = "Sil";
 

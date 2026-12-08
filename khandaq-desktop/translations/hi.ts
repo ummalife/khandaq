@@ -6806,7 +6806,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>इससे इस डिवाइस पर मौजूद कोई भी दूसरा स्पेस अपनी चैट, संपर्कों, फ़ाइलों और सेटिंग्स के साथ मिट जाएगा। आपका मौजूदा स्पेस नहीं बदलेगा।</translation>
+        <translation>इससे इस डिवाइस पर मौजूद कोई भी दूसरा स्पेस अपनी चैट, संपर्कों, फ़ाइलों और सेटिंग्स के साथ मिट जाएगा। आपके मौजूदा स्पेस पर कोई असर नहीं पड़ेगा।</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
@@ -6826,7 +6826,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>उसका अकाउंट, चैट, संपर्क, फ़ाइलें और सेटिंग्स, उसका PIN और उसकी रिकवरी कुंजी इस डिवाइस से मिटा दी जाती हैं। इसे पहले जैसा नहीं किया जा सकता।</translation>
+        <translation>उसका अकाउंट, चैट, संपर्क, फ़ाइलें और सेटिंग्स, उसका PIN और उसकी रिकवरी कुंजी इस डिवाइस से मिटा दी जाती हैं। इसे वापस नहीं लिया जा सकता।</translation>
     </message>
     <message>
         <source>This space could not be opened</source>
@@ -6836,7 +6836,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Its files on this device are damaged or missing.</source>
         <comment>Lock: under This space could not be opened</comment>
-        <translation>इस डिवाइस पर उसकी फ़ाइलें खराब हैं या मौजूद नहीं हैं।</translation>
+        <translation>इस डिवाइस पर उसकी फ़ाइलें ख़राब हैं या मौजूद नहीं हैं।</translation>
     </message>
     <message>
         <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>

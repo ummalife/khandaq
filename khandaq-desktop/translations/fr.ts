@@ -6806,7 +6806,7 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Cela efface tout autre espace de cet appareil, avec ses discussions, contacts, fichiers et réglages. Votre espace actuel n’est pas touché.</translation>
+        <translation>Cela efface tout autre espace de cet appareil, avec ses conversations, contacts, fichiers et paramètres. Votre espace actuel n’est pas touché.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>

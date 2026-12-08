@@ -6806,7 +6806,7 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Wannan yana goge duk wani wuri a wannan na&apos;urar, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba za a taɓa wurinka na yanzu ba.</translation>
+        <translation>Wannan zai share duk wani wuri na daban a wannan naʼura, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba za a taɓa wurinku na yanzu ba.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
@@ -6826,7 +6826,7 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Za a goge asusunsa, hirarrakinsa, abokan hulɗa, fayiloli da saitunansa, PIN ɗinsa da maɓallin dawowarsa daga wannan naʼura. Ba za a iya mayar da wannan ba.</translation>
+        <translation>Za a share asusunsa, hirarrakinsa, abokan hulɗa, fayiloli da saitunansa, PIN ɗinsa da maɓallin dawowarsa daga wannan naʼura. Ba za a iya mayar da wannan ba.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>

@@ -3073,9 +3073,9 @@
 
 "air_space_create" = "Criar um segundo espaço";
 
-"air_space_create_detail" = "Conversas, contatos e ID Khandaq próprios, abertos pelo seu próprio PIN na mesma tela de bloqueio.";
+"air_space_create_detail" = "Conversas, contatos e ID do Khandaq próprios, abertos pelo seu próprio PIN na mesma tela de bloqueio.";
 
-"air_space_replace_warning" = "Isso apaga qualquer outro espaço deste dispositivo, com suas conversas, contatos, arquivos e configurações. Seu espaço atual não é alterado.";
+"air_space_replace_warning" = "Isto apaga qualquer outro espaço deste dispositivo, com suas conversas, contatos, arquivos e configurações. Seu espaço atual não é alterado.";
 
 "air_space_create_verb" = "Continuar";
 
@@ -3099,7 +3099,7 @@
 
 "air_space_biometric" = "Desbloquear este espaço com biometria";
 
-"air_space_biometric_warning" = "Qualquer pessoa que consiga desbloquear este telefone com seu rosto ou sua digital abrirá este espaço e verá que ele existe.";
+"air_space_biometric_warning" = "Qualquer pessoa que consiga desbloquear este celular com seu rosto ou sua impressão digital abrirá este espaço e verá que ele existe.";
 
 "air_space_biometric_verb" = "Ativar";
 

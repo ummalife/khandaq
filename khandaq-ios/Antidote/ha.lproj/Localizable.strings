@@ -3073,9 +3073,9 @@
 
 "air_space_create" = "Ƙirƙiri wuri na biyu";
 
-"air_space_create_detail" = "Hirarrakinsa, abokan hulɗarsa da Khandaq ID nasa, waɗanda PIN nasa ke buɗewa a allon kulle ɗaya.";
+"air_space_create_detail" = "Hirarrakinsa, abokan hulɗarsa da ID ɗinsa na Khandaq, waɗanda PIN ɗinsa ke buɗewa a allon kulle ɗaya.";
 
-"air_space_replace_warning" = "Wannan yana goge duk wani wuri a wannan na'urar, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba za a taɓa wurinka na yanzu ba.";
+"air_space_replace_warning" = "Wannan zai share duk wani wuri na daban a wannan naʼura, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba za a taɓa wurinku na yanzu ba.";
 
 "air_space_create_verb" = "Ci gaba";
 
@@ -3083,13 +3083,13 @@
 
 "air_space_new_pin_note" = "Idan aka rubuta shi a allon kulle, yana buɗe wuri na biyu. Dole ne ya bambanta da PIN na wannan wuri.";
 
-"air_space_created" = "Wuri na biyu ya shirya. Kulle Khandaq kuma shigar da PIN nasa don buɗe shi.";
+"air_space_created" = "Wuri na biyu ya shirya. Kulle Khandaq kuma shigar da PIN ɗinsa don buɗe shi.";
 
 "air_space_delete" = "Goge wannan wuri";
 
-"air_space_delete_detail" = "Ana goge hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa, kuma Khandaq yana komawa wurinka na daban a kulle.";
+"air_space_delete_detail" = "Ana share hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa, kuma Khandaq yana komawa wurinku na daban a kulle.";
 
-"air_space_delete_warning" = "Wannan yana goge wannan wuri, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba a taɓa wurinka na daban ba.";
+"air_space_delete_warning" = "Wannan zai share wannan wuri, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba za a taɓa wurinku na daban ba.";
 
 "air_space_delete_verb" = "Goge";
 
@@ -3097,9 +3097,9 @@
 
 "air_space_lock_off_verb" = "Kashe";
 
-"air_space_biometric" = "Buɗe wannan wuri da biometrics";
+"air_space_biometric" = "Buɗe wannan wuri da halittar jiki";
 
-"air_space_biometric_warning" = "Duk wanda zai iya buɗe wannan waya da fuskarka ko zanen yatsanka zai buɗe wannan wuri, kuma zai ga cewa yana nan.";
+"air_space_biometric_warning" = "Duk wanda zai iya buɗe wannan waya da fuskarku ko sawun yatsanku zai buɗe wannan wuri, kuma zai ga cewa yana nan.";
 
 "air_space_biometric_verb" = "Kunna";
 

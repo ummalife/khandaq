@@ -635,6 +635,15 @@ release. Nothing is listed as tested without a run.
   used by hand on macOS, Windows or Linux, nor with a circle a phone recorded (none records yet); Low Power Mode and
   Battery Saver read but not switched on a computer. By hand first: circles from an Android and an iPhone of this
   build to a person and a group, autoplayed, played with sound, paused, scrolled away, the window behind another.
+- MED-19 on the desktop, the sound of a circle (task 26, the hand pass of 08.12.2026): played with sound, a circle
+  of 3 s gave 2.2 s of its tone and then silence under the picture (the app's output written to a file by OpenAL
+  Soft's wave writer, a circle of an iPhone and one of the desktop): it handed its sound a piece at each tick of
+  15 ms, OpenAL keeps 16 buffers a source and dropped what came while they were queued, about 0.8 s of the first
+  second, and the rest ran ahead of the picture. It hands whole pieces of half a second now, as the voice notes'
+  player does. Unit test with an output that queues as OpenAL does (test_videomessage,
+  itsSoundGoesWholeAndInStepWithThePictureThroughOpenALsQueue): 37 776 samples dropped before the change, none
+  after, the whole tone heard and ending with the picture. Not heard from a speaker (the pass writes the output to a
+  file); Windows and Linux not run.
 - MED-19 on the desktop, recording (task 26, 07.12.2026): unit tests offscreen on macOS, from test cards and a 440 Hz
   tone in place of the camera and the microphone (never the computer's), and the system's access given by the test
   (`MediaAccess::setSystemForTests`): x264's settings as x264 reports them (Main, 3.1, 480, 30, 1000 under 1200, no B

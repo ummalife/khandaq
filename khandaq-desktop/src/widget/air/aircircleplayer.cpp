@@ -442,12 +442,21 @@ void AirCirclePlayer::feed()
     if (!sink || !sound || !clock.isValid() || sound->sampleRate <= 0) {
         return;
     }
-    // A little ahead of what is heard, in pieces of half a second.
+    // A little ahead of what is heard, in whole pieces of half a second, as the voice notes' player
+    // hands them (AirVoicePlayer::feed). KHANDAQ (task 26, 08.12.2026): OpenAL keeps 16 buffers a
+    // source and drops what comes while they are all queued and none has ended; a piece at each tick
+    // of 15 ms filled them in a fifth of a second, so about 0.8 s of the first second of the sound
+    // was dropped, and the rest ran ahead of the picture.
     const qint64 rate = sound->sampleRate;
     const qint64 total = static_cast<qint64>(sound->samples.size());
+    const qint64 piece = rate / 2;
     const qint64 until = qMin(total, firstSample + (clock.elapsed() + leadMs) * rate / 1000);
     while (nextSample < until) {
-        const qint64 count = qMin(until - nextSample, rate / 2);
+        const qint64 count = qMin(total - nextSample, piece);
+        if (nextSample + count > until) {
+            // The next piece goes whole once it is due.
+            break;
+        }
         sink->playAudioBuffer(sound->samples.data() + nextSample, static_cast<int>(count), 1u,
                               static_cast<int>(rate));
         nextSample += count;

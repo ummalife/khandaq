@@ -22,6 +22,7 @@
 #include "src/persistence/locksetup.h"
 #include "src/persistence/lockstore.h"
 #include "src/persistence/lockvault.h"
+#include "src/persistence/spaces.h"
 #include "src/widget/air/airlockflow.h"
 #include "src/widget/air/airlockscreen.h"
 #include "src/widget/air/airoverlay.h"
@@ -37,6 +38,8 @@
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#include <tox/tox.h>
+
 #include <memory>
 
 /**
@@ -51,6 +54,37 @@ using AirStrings::Text;
 
 const QString firstPin = QStringLiteral("482915");
 const QString secondPin = QStringLiteral("730264");
+/** KHANDAQ (task 18, D8): the second space's PIN. */
+const QString spacePin = QStringLiteral("915372");
+
+/** KHANDAQ (task 18, D8): a plain profile file made by toxcore without network, and its ID. */
+QByteArray makeSave(QString* id)
+{
+    Tox_Options* const options = tox_options_new(nullptr);
+    tox_options_set_udp_enabled(options, false);
+    tox_options_set_local_discovery_enabled(options, false);
+    tox_options_set_ipv6_enabled(options, false);
+    Tox* const tox = tox_new(options, nullptr);
+    tox_options_free(options);
+    if (tox == nullptr) {
+        return QByteArray();
+    }
+    QByteArray address(TOX_ADDRESS_SIZE, '\0');
+    tox_self_get_address(tox, reinterpret_cast<uint8_t*>(address.data()));
+    *id = QString::fromLatin1(address.toHex()).toUpper();
+    QByteArray data(static_cast<int>(tox_get_savedata_size(tox)), '\0');
+    tox_get_savedata(tox, reinterpret_cast<uint8_t*>(data.data()));
+    tox_kill(tox);
+    return data;
+}
+
+/** KHANDAQ (task 18, D8): the slot typed opens, -1 for none. */
+int slotOf(const QString& folder, const QString& typed)
+{
+    QFile file(QDir(folder).filePath(LockSession::vaultFile));
+    Opened opened;
+    return file.open(QIODevice::ReadOnly) && unlock(file.readAll(), typed, opened) ? opened.slot : -1;
+}
 
 QByteArray vaultIn(const QString& folder)
 {
@@ -202,6 +236,14 @@ private slots:
     void turningTheLockOffAtLevelTwoAsksForLevelOneFirst();
     void aNewPinAfterARecoveryKeyKeepsTheSkAndEveryFile();
     void aNewPinAfterTheProfilePasswordSealsThisProfileAgain();
+    void aSecondSpaceIsMadeAfterThePinInForceAndShowsItsKeyOnce();
+    void aSecondPinThatIsTheMainOneMakesNoSpace();
+    void theSecondSpaceIsOnlyOfferedWithTheSwitch();
+    void thePinOfTheOtherSpaceIsSaidAsAWrongOne();
+    void deletingTheSpaceAsksItsPinOnceMore();
+    void aChangeThatErasesTheSecondSpaceSaysSo();
+    void aNewPinAfterTheSecondSpacesRecoveryKeyKeepsBoth();
+    void anImportedProfileIsRefusedWhenItIsTheOpenOne();
 
 private:
     AirLockFlow::Place place();
@@ -654,6 +696,295 @@ void TestAirLockFlow::aNewPinAfterTheProfilePasswordSealsThisProfileAgain()
     QCOMPARE(sealed, profilePassword);
     QVERIFY(!LockLevel::isOn(path, QStringLiteral("Bilal")));
     QVERIFY(kept.password->isEmpty());
+}
+
+/**
+ * KHANDAQ (task 18, D8; DESIGN-spaces.md 13.3, F11): Create a second space says what it erases with the PIN in force,
+ * then takes a new PIN twice, makes the space and shows its recovery key once.
+ */
+void TestAirLockFlow::aSecondSpaceIsMadeAfterThePinInForceAndShowsItsKeyOnce()
+{
+    Spaces::setEnabledForTest(true);
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    AirLockFlow::createSpace(window.get(), place(), false, QString(), {}, done);
+    AirDialog* const current = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(current);
+    QCOMPARE(current->accessibleName(), AirStrings::text(Text::LockSpaceCreateTitle));
+    QVERIFY(current->accessibleDescription().contains(AirStrings::text(Text::LockSpaceErases)));
+    type(current, QStringLiteral("lockCurrentField"), firstPin);
+    current->accept();
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    type(next, QStringLiteral("lockNewField"), spacePin);
+    type(next, QStringLiteral("lockAgainField"), spacePin);
+    next->accept();
+    AirDialog* const shown = waitForDialogWith(window.get(), QStringLiteral("lockRecoveryKeyText"));
+    QVERIFY(shown);
+    const QByteArray key = shownKey(shown);
+    shown->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    QCOMPARE(slotOf(path, spacePin), 1);
+    QCOMPARE(slotOf(path, firstPin), 0);
+    Opened recovered;
+    QVERIFY(unlockWithRecovery(vaultIn(path), key, recovered));
+    QCOMPARE(recovered.slot, 1);
+    QCOMPARE(Spaces::ids(path), QStringList{Spaces::idText(recovered.contents.spaceId)});
+    Spaces::setEnabledForTest(false);
+}
+
+void TestAirLockFlow::aSecondPinThatIsTheMainOneMakesNoSpace()
+{
+    Spaces::setEnabledForTest(true);
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const QByteArray before = vaultIn(path);
+    AirLockFlow::createSpace(window.get(), place(), false, QString(), {}, done);
+    AirDialog* const current = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(current);
+    type(current, QStringLiteral("lockCurrentField"), firstPin);
+    current->accept();
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    type(next, QStringLiteral("lockNewField"), firstPin);
+    type(next, QStringLiteral("lockAgainField"), firstPin);
+    next->accept();
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    // The same words as a weak PIN (7.2).
+    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockSpaceCreateTitle)),
+             AirStrings::text(Text::LockCannotUse));
+    QCOMPARE(vaultIn(path), before);
+    QVERIFY(!Spaces::present(path));
+    Spaces::setEnabledForTest(false);
+}
+
+void TestAirLockFlow::theSecondSpaceIsOnlyOfferedWithTheSwitch()
+{
+    QVERIFY(!Spaces::enabled());
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    AirLockFlow::createSpace(window.get(), place(), false, QString(), {}, done);
+    QVERIFY(finished(500));
+    QVERIFY(!changed);
+    QVERIFY(!topDialog(window.get()));
+    QVERIFY(AirLockFlow::spaceEraseWords().isEmpty());
+}
+
+/**
+ * KHANDAQ (task 18, D8): what changes the lock of one space asks for its own PIN; the other space's PIN is said as a
+ * wrong one there, in the main space as in the second, and changes nothing.
+ */
+void TestAirLockFlow::thePinOfTheOtherSpaceIsSaidAsAWrongOne()
+{
+    Spaces::setEnabledForTest(true);
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QCOMPARE(LockSetup::makeSecond(path, spacePin).change, LockSetup::Change::Written);
+    const QByteArray before = vaultIn(path);
+    for (const int slot : {0, 1}) {
+        ends = 0;
+        AirLockFlow::Place where = place();
+        where.slot = slot;
+        AirLockFlow::changePin(window.get(), where, done);
+        AirDialog* const current = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+        QVERIFY(current);
+        type(current, QStringLiteral("lockCurrentField"), slot == 0 ? spacePin : firstPin);
+        current->accept();
+        QVERIFY(finished());
+        QVERIFY(!changed);
+        QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockFailedTitle)),
+                 AirLockScreen::wrongWords(false, -1));
+        topDialog(window.get())->accept();
+        QCOMPARE(vaultIn(path), before);
+    }
+    // In the second space, its own PIN changes its own slot only; a new one that is the main one is refused.
+    ends = 0;
+    AirLockFlow::Place space = place();
+    space.slot = 1;
+    AirLockFlow::changePin(window.get(), space, done);
+    AirDialog* const current = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(current);
+    type(current, QStringLiteral("lockCurrentField"), spacePin);
+    current->accept();
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    type(next, QStringLiteral("lockNewField"), firstPin);
+    type(next, QStringLiteral("lockAgainField"), firstPin);
+    next->accept();
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockChangePin)), AirStrings::text(Text::LockCannotUse));
+    QCOMPARE(vaultIn(path), before);
+    Spaces::setEnabledForTest(false);
+}
+
+void TestAirLockFlow::deletingTheSpaceAsksItsPinOnceMore()
+{
+    Spaces::setEnabledForTest(true);
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QCOMPARE(LockSetup::makeSecond(path, spacePin).change, LockSetup::Change::Written);
+    AirLockFlow::Place space = place();
+    space.slot = 1;
+    int confirmed = 0;
+    // The main space's PIN does not delete it.
+    AirLockFlow::deleteSpace(window.get(), space, [&confirmed] { ++confirmed; }, done);
+    AirDialog* const asked = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(asked);
+    QCOMPARE(asked->accessibleName(), AirStrings::text(Text::LockSpaceDelete));
+    type(asked, QStringLiteral("lockCurrentField"), firstPin);
+    asked->accept();
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    QCOMPARE(confirmed, 0);
+    topDialog(window.get())->accept();
+    // Its own does; the deletion itself is the switch's, once the space is closed.
+    ends = 0;
+    AirLockFlow::deleteSpace(window.get(), space, [&confirmed] { ++confirmed; }, done);
+    AirDialog* const again = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(again);
+    type(again, QStringLiteral("lockCurrentField"), spacePin);
+    again->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    QCOMPARE(confirmed, 1);
+    QCOMPARE(slotOf(path, spacePin), 1);
+    // Not from the main space.
+    ends = 0;
+    AirLockFlow::deleteSpace(window.get(), place(), [&confirmed] { ++confirmed; }, done);
+    QVERIFY(finished(500));
+    QVERIFY(!changed);
+    QCOMPARE(confirmed, 1);
+    Spaces::setEnabledForTest(false);
+}
+
+void TestAirLockFlow::aChangeThatErasesTheSecondSpaceSaysSo()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    // Without the switch, the words of before.
+    AirLockFlow::turnOff(window.get(), place(), done);
+    AirDialog* const plain = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(plain);
+    QCOMPARE(plain->accessibleDescription(), AirStrings::text(Text::LockTurnOffMessage));
+    plain->cancel();
+    QVERIFY(finished());
+    // With it, every time, whether a second space is there or not.
+    Spaces::setEnabledForTest(true);
+    for (const bool format : {false, true}) {
+        ends = 0;
+        if (format) {
+            AirLockFlow::changeFormat(window.get(), place(), Format::Four, done);
+        } else {
+            AirLockFlow::turnOff(window.get(), place(), done);
+        }
+        AirDialog* const asked = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+        QVERIFY(asked);
+        QVERIFY(asked->accessibleDescription().endsWith(AirStrings::text(Text::LockSpaceErases)));
+        asked->cancel();
+        QVERIFY(finished());
+    }
+    Spaces::setEnabledForTest(false);
+}
+
+void TestAirLockFlow::aNewPinAfterTheSecondSpacesRecoveryKeyKeepsBoth()
+{
+    Spaces::setEnabledForTest(true);
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const LockSetup::Second made = LockSetup::makeSecond(path, spacePin);
+    QCOMPARE(made.change, LockSetup::Change::Written);
+    AirLockFlow::Kept kept;
+    kept.slot = std::make_shared<Opened>();
+    QVERIFY(unlockWithRecovery(vaultIn(path), made.recoveryKey, *kept.slot));
+    QCOMPARE(kept.slot->slot, 1);
+    AirLockFlow::Place space = place();
+    space.slot = 1;
+    AirLockFlow::setAfterForgot(window.get(), space, kept, done);
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    type(next, QStringLiteral("lockNewField"), secondPin);
+    type(next, QStringLiteral("lockAgainField"), secondPin);
+    next->accept();
+    AirDialog* const shown = waitForDialogWith(window.get(), QStringLiteral("lockRecoveryKeyText"));
+    QVERIFY(shown);
+    const QByteArray key = shownKey(shown);
+    shown->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    QCOMPARE(slotOf(path, secondPin), 1);
+    QCOMPARE(slotOf(path, spacePin), -1);
+    QCOMPARE(slotOf(path, firstPin), 0);
+    Opened recovered;
+    QVERIFY(unlockWithRecovery(vaultIn(path), key, recovered));
+    QCOMPARE(recovered.slot, 1);
+    QCOMPARE(recovered.contents.spaceId, made.id);
+    Spaces::setEnabledForTest(false);
+}
+
+/**
+ * KHANDAQ (task 18, D8; DESIGN-spaces.md 3.1): Import, the profile file of the second space: one that holds the ID of
+ * the profile open now is refused and nothing is made; another becomes the second space, its save under the space's
+ * secret in its folder, the file outside left as it was.
+ */
+void TestAirLockFlow::anImportedProfileIsRefusedWhenItIsTheOpenOne()
+{
+    Spaces::setEnabledForTest(true);
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QString id;
+    const QByteArray save = makeSave(&id);
+    QVERIFY(!save.isEmpty());
+    QTemporaryDir outside;
+    const QString file = QDir(outside.path()).filePath(QStringLiteral("profile.tox"));
+    QFile out(file);
+    QVERIFY(out.open(QIODevice::WriteOnly));
+    out.write(save);
+    out.close();
+    const auto pick = [file](QWidget*) { return file; };
+    const QByteArray before = vaultIn(path);
+
+    // Its own ID: refused, in its words, after the PIN in force; nothing written.
+    AirLockFlow::createSpace(window.get(), place(), true, id.toLower(), pick, done);
+    AirDialog* const current = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(current);
+    QCOMPARE(current->accessibleName(), AirStrings::text(Text::LockSpaceImportTitle));
+    type(current, QStringLiteral("lockCurrentField"), firstPin);
+    current->accept();
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::SettingsImportFailedTitle)),
+             AirStrings::text(Text::LockSpaceImportOwn));
+    topDialog(window.get())->accept();
+    QCOMPARE(vaultIn(path), before);
+    QVERIFY(!Spaces::present(path));
+
+    // Another profile is open: the file becomes the second space.
+    ends = 0;
+    AirLockFlow::createSpace(window.get(), place(), true, QString(76, QLatin1Char('0')), pick, done);
+    AirDialog* const again = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(again);
+    type(again, QStringLiteral("lockCurrentField"), firstPin);
+    again->accept();
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    type(next, QStringLiteral("lockNewField"), spacePin);
+    type(next, QStringLiteral("lockAgainField"), spacePin);
+    next->accept();
+    AirDialog* const shown = waitForDialogWith(window.get(), QStringLiteral("lockRecoveryKeyText"));
+    QVERIFY(shown);
+    shown->accept();
+    QVERIFY(finished());
+    QVERIFY(changed);
+    QCOMPARE(slotOf(path, spacePin), 1);
+    const QStringList ids = Spaces::ids(path);
+    QCOMPARE(ids.size(), 1);
+    QByteArray spaceId;
+    QVERIFY(Spaces::idOf(ids.first(), spaceId));
+    QFile kept(Spaces::folderOf(path, spaceId) + QStringLiteral("space.tox"));
+    QVERIFY(kept.open(QIODevice::ReadOnly));
+    const QByteArray sealed = kept.readAll();
+    // Encrypted under the space's secret, not the plain file it came from.
+    QVERIFY(sealed.startsWith("toxEsave"));
+    QVERIFY(sealed != save);
+    QFile still(file);
+    QVERIFY(still.open(QIODevice::ReadOnly));
+    QCOMPARE(still.readAll(), save);
+    Spaces::setEnabledForTest(false);
 }
 
 QTEST_MAIN(TestAirLockFlow)

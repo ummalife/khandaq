@@ -6778,6 +6778,71 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>Mesazhi video nuk mund të regjistrohej.</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Hapësira e dytë</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>Një llogari tjetër pas PIN-it të vet, me bisedat, kontaktet dhe cilësimet e veta. Ekrani i kyçjes hap hapësirën, PIN-in e së cilës futni.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>Krijo</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>Krijo një hapësirë të dytë</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>Importo një profil si hapësirë të dytë</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>Kjo fshin çdo hapësirë tjetër në këtë pajisje, me bisedat, kontaktet, skedarët dhe cilësimet e saj. Hapësira juaj aktuale nuk preket.</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>Hapësira e dytë është gati. Kyçni Khandaq dhe futni PIN-in e saj për ta hapur. Njoftimet e saj janë të çaktivizuara derisa t’i aktivizoni atje.</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>Ky është profili i hapur tani. Hapësira e dytë ka nevojë për një llogari të vetën.</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>Fshi këtë hapësirë</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>Llogaria, bisedat, kontaktet, skedarët dhe cilësimet e saj, PIN-i dhe çelësi i rikuperimit fshihen nga kjo pajisje. Ky veprim nuk mund të zhbëhet.</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>Kjo hapësirë nuk u hap dot</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>Skedarët e saj në këtë pajisje janë të dëmtuar ose mungojnë.</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>Cilësimet e këtij kompjuteri (gjuha, tingujt, dritarja, pajisjet, rrjeti) të ndryshuara këtu vlejnë vetëm derisa ta kyçni këtë hapësirë.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -37,6 +37,7 @@
 #include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/settingsserializer.h"
+#include "src/persistence/spaces.h"
 #include "src/video/camerasource.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
@@ -222,6 +223,7 @@ private slots:
     void privacyListsReadReceiptsFirst();
     void showThatImTypingIsKeptAtOnce();
     void theLockLeadsPrivacyAndShowsItsRowsOnceSet();
+    void theSecondSpaceShowsOnlyItsOwnLockRows();
     void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
     void theLanguageIsARowOfTheListAfterAppearance();
     void theLanguageIsMatchSystemThenTheFourLanguages();
@@ -554,6 +556,76 @@ void TestAirSettingsPage::showThatImTypingIsKeptAtOnce()
  * KHANDAQ (task 18, D3; docs/DESIGN-spaces.md 13.2): Settings > Privacy > Lock comes first in Privacy. Without a lock
  * only its switch shows; with one, its interval, its format, Change the PIN and New recovery key.
  */
+/**
+ * KHANDAQ (task 18, D8; docs/DESIGN-spaces.md 13.1, 13.3): the main space offers Create a second space with a lock set
+ * and the switch on, the same row whether a space is there or not; the second space shows only its own rows (its PIN,
+ * its interval, its recovery key, Delete this space) and no Profile transfer.
+ */
+void TestAirSettingsPage::theSecondSpaceShowsOnlyItsOwnLockRows()
+{
+    const QString folder = Paths().getSettingsDirPath();
+    QVERIFY(LockSetup::make(folder, QStringLiteral("482915"), LockVault::Format::Six).written);
+    const auto shownRow = [](AirSettingsPage* where, const char* name) {
+        QWidget* const control = where->findChild<QWidget*>(QLatin1String(name));
+        if (!control) {
+            return -1;
+        }
+        // A button sits in its row; a row of a menu or a group of buttons is the row itself.
+        QWidget* row = control;
+        while (row->parentWidget() && !row->parentWidget()->objectName().startsWith(QStringLiteral("settingsGroup_"))) {
+            row = row->parentWidget();
+        }
+        return row->isHidden() ? 0 : 1;
+    };
+    // The main space, without the switch: no second space.
+    page->refresh();
+    QCOMPARE(shownRow(page.get(), "settingsLockSpaceCreate"), 0);
+    QCOMPARE(shownRow(page.get(), "settingsLockSpaceDelete"), 0);
+    Spaces::setEnabledForTest(true);
+    page->refresh();
+    QCOMPARE(shownRow(page.get(), "settingsLockSpaceCreate"), 1);
+    QCOMPARE(shownRow(page.get(), "settingsLockSpaceImport"), 1);
+    QCOMPARE(shownRow(page.get(), "settingsLockSpaceDelete"), 0);
+    QCOMPARE(shownRow(page.get(), "settingsLock"), 1);
+    QCOMPARE(shownRow(page.get(), "settingsLockFormat"), 1);
+    QCOMPARE(shownRow(page.get(), "settingsLockEraseEverything"), 1);
+
+    // The second space's own page.
+    const QByteArray id = Spaces::newId();
+    QVERIFY(QDir().mkpath(Spaces::folderOf(folder, id)));
+    CameraSource camera(*settings);
+    Air::OpenFailure failure;
+    std::unique_ptr<Profile> space(Profile::createProfile(Spaces::profileName(id), Spaces::newSecret(), *settings,
+                                                          nullptr, camera, messages, &failure));
+    QVERIFY(space);
+    std::unique_ptr<AirSettingsPage> spacePage(
+        new AirSettingsPage(*settings, space.get(), info, *local, nullptr, nullptr));
+    spacePage->resize(960, 720);
+    spacePage->show();
+    spacePage->refresh();
+    for (const char* const own : {"settingsLockAfter", "settingsLockChangePin", "settingsLockNewRecovery",
+                                  "settingsLockSpaceDelete"}) {
+        QVERIFY2(shownRow(spacePage.get(), own) == 1, own);
+    }
+    for (const char* const main : {"settingsLock", "settingsLockFormat", "settingsLockLevelTwo", "settingsLockErase",
+                                   "settingsLockEraseEverything", "settingsLockSpaceCreate"}) {
+        QVERIFY2(shownRow(spacePage.get(), main) == 0, main);
+    }
+    // A setting of the computer changed there lasts until it is locked: said under each title, there only.
+    QWidget* const spaceNote = spacePage->findChild<QWidget*>(QStringLiteral("settingsSpaceNote_privacy"));
+    QVERIFY(spaceNote);
+    QVERIFY(spacePage->findChild<QWidget*>(QStringLiteral("settingsSpaceNote_window")));
+    QVERIFY(!page->findChild<QWidget*>(QStringLiteral("settingsSpaceNote_privacy")));
+    auto* const transfer = spacePage->findChild<QWidget*>(QStringLiteral("settingsSection_transfer"));
+    QVERIFY(transfer);
+    QVERIFY(transfer->isHidden());
+    QVERIFY(!page->findChild<QWidget*>(QStringLiteral("settingsSection_transfer"))->isHidden());
+    spacePage.reset();
+    space.reset();
+    Spaces::setEnabledForTest(false);
+    QVERIFY(LockSetup::remove(folder));
+}
+
 void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
 {
     const QStringList privacy = wordsIn(QStringLiteral("privacy"));

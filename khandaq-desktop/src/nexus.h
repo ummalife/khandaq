@@ -29,6 +29,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <memory>
 
 class Widget;
@@ -105,6 +106,24 @@ public:
     /** What the start lock left for the main window, taken once. */
     StartLock takeStartLock();
 
+    /**
+     * KHANDAQ (task 18, D8; docs/DESIGN-spaces.md 3.3): the second space's PIN or recovery key (recovery) opened slot:
+     * the main space stops (its window and profile go, which stops its core), and the second space starts and opens,
+     * without the sign-in window and without a restart. Called from a turn of the event loop of its own, never from
+     * inside the window that goes. When the space does not open, the main space starts again, locked.
+     */
+    void openSpace(std::shared_ptr<LockVault::Opened> slot, bool recovery);
+    /** The second space locks (by hand, its interval, the screen, the computer asleep): it stops, and the main space
+     * starts again as at a start, locked. */
+    void closeSpace();
+    /** Delete this space, confirmed with its PIN: it stops, its slots and its folder go, and the main space starts,
+     * locked. */
+    void deleteSpace();
+    /** Whether the second space is the live one. */
+    bool inSpace() const;
+    /** How the main space starts again after the second space closed: as at a start of the app (AppManager). */
+    void setMainStart(std::function<void()> start);
+
 #ifdef Q_OS_MAC
 public:
     QMenuBar* globalMenuBar;
@@ -155,6 +174,10 @@ private:
     /** created: the profile was made just now, at first launch. */
     void setProfile(Profile* p, const Air::OpenFailure& failure, bool created);
     void clearLoggedOut();
+    /** KHANDAQ (task 18, D8): the window and the profile go, the profile's core with it. */
+    void leaveProfile();
+    /** KHANDAQ (task 18, D8): the main space starts again (setMainStart), or the sign-in window comes. */
+    void startMain();
 
 private:
     Profile* profile;
@@ -181,4 +204,7 @@ private:
     Links::PendingLinkStore pendingLinks;
     Links::Router linkRouter;
     StartLock startLock;
+    /** KHANDAQ (task 18, D8): the second space is the live one. */
+    bool space = false;
+    std::function<void()> mainStart;
 };

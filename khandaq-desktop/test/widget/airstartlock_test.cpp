@@ -20,7 +20,9 @@
 #include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/lockstore.h"
+#include "src/persistence/locksetup.h"
 #include "src/persistence/lockvault.h"
+#include "src/persistence/spaces.h"
 #include "src/widget/air/airlockscreen.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartlock.h"
@@ -47,6 +49,7 @@ namespace {
 using namespace LockVault;
 
 const QString mainPin = QStringLiteral("482915");
+const QString spacePin = QStringLiteral("915372");
 const QString profileName = QStringLiteral("Amina");
 const QString profilePassword = QStringLiteral("the password 1");
 
@@ -85,6 +88,7 @@ private slots:
     void aRecoveryKeyGivesThePasswordAndKeepsItsSlot();
     void theProfilePasswordOpensTheProfileAsItIs();
     void eraseEverythingEndsTheLockOnlyOnceBegun();
+    void theSecondSpacesPinOpensItInsteadOfTheProfile();
 
 private:
     /** The start lock of the profile, on a vault with mainPin; its .lockkey sealed under the vault's SK. */
@@ -112,6 +116,10 @@ void TestAirStartLock::cleanup()
 AirStartLock* TestAirStartLock::makeLock(bool fileUnderTheVaultsSk)
 {
     recovery = LockVaultKit::makeVault(folder->path(), mainPin, Format::Six);
+    // KHANDAQ (task 18, D8): and a second space behind spacePin.
+    if (LockSetup::makeSecond(folder->path(), spacePin).change != LockSetup::Change::Written) {
+        return nullptr;
+    }
     Opened opened;
     if (!unlockWithRecovery(vaultIn(folder->path()), recovery, opened)) {
         return nullptr;
@@ -233,6 +241,33 @@ void TestAirStartLock::eraseEverythingEndsTheLockOnlyOnceBegun()
     QVERIFY(waitFor(finished));
     QCOMPARE(lock->outcome().kind, AirStartLock::Outcome::Kind::Erase);
     QVERIFY(lock->outcome().password.isEmpty());
+}
+
+/**
+ * KHANDAQ (task 18, D8; DESIGN-spaces.md 3.3): at the start lock the second space's PIN opens the second space, not the
+ * profile of the start, whose .lockkey is not read; without the build switch it is a wrong PIN.
+ */
+void TestAirStartLock::theSecondSpacesPinOpensItInsteadOfTheProfile()
+{
+    QVERIFY(makeLock());
+    typePin(spacePin);
+    QTest::qWait(1500);
+    QVERIFY(lock->isVisible());
+    QCOMPARE(lock->outcome().kind, AirStartLock::Outcome::Kind::Closed);
+    lock.reset();
+
+    Spaces::setEnabledForTest(true);
+    QVERIFY(makeLock());
+    typePin(spacePin);
+    QTRY_VERIFY_WITH_TIMEOUT(!lock->isVisible(), 5000);
+    const AirStartLock::Outcome& outcome = lock->outcome();
+    QCOMPARE(outcome.kind, AirStartLock::Outcome::Kind::Space);
+    QVERIFY(outcome.password.isEmpty());
+    QVERIFY(!outcome.withoutPin);
+    QVERIFY(outcome.slot);
+    QCOMPARE(outcome.slot->slot, 1);
+    QCOMPARE(int(outcome.slot->contents.kind), 2);
+    Spaces::setEnabledForTest(false);
 }
 
 QTEST_MAIN(TestAirStartLock)

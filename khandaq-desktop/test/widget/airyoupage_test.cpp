@@ -28,6 +28,7 @@
 #include "src/persistence/locklevel.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/spaces.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -42,9 +43,12 @@
 #include <QClipboard>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QLabel>
 #include <QMenu>
 #include <QPainter>
+#include <QPointer>
 #include <QScrollArea>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -274,7 +278,8 @@ bool share(QWidget* page, const char* item)
         return false;
     }
     button->click();
-    QMenu* const menu = page->findChild<QMenu*>(QStringLiteral("youShareMenu"));
+    // An item that opens a dialog runs its loop, in which the menu can go.
+    const QPointer<QMenu> menu = page->findChild<QMenu*>(QStringLiteral("youShareMenu"));
     if (!menu) {
         return false;
     }
@@ -283,10 +288,33 @@ bool share(QWidget* page, const char* item)
         return false;
     }
     action->trigger();
-    menu->close();
+    if (menu) {
+        menu->close();
+    }
     // The menu goes with its close: the next one is found, not this one.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     return true;
+}
+
+/**
+ * The name of the file the save dialog that item of Share profile opens suggests; the dialog is closed unanswered.
+ */
+QString suggestedFileName(QWidget* page, const char* item)
+{
+    QString name;
+    QTimer poll;
+    poll.setInterval(10);
+    QObject::connect(&poll, &QTimer::timeout, [&name, &poll]() {
+        auto* const dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+        if (dialog) {
+            name = QFileInfo(dialog->selectedFiles().value(0)).fileName();
+            poll.stop();
+            dialog->reject();
+        }
+    });
+    poll.start();
+    share(page, item);
+    return name;
 }
 
 /**
@@ -400,6 +428,7 @@ private slots:
     void theCardStandsBesideWhoYouAreWhenThereIsRoom();
     void theCodeOnThePageScans();
     void everyElementHasItsPlace();
+    void theSecondSpaceKeepsNoPasswordFileOrLogOut();
     void copiesTheIdAndTheQrCode();
     void copiesTheLinkAndTheInvitation();
     void resetLinkAsksFirstInTheDangerColours();
@@ -609,6 +638,38 @@ void TestAirYouPage::theCodeOnThePageScans()
  * KHANDAQ (task 20, DESIGN-my-profile.md 3, test 2): every element of the page before keeps a place,
  * Change antispam is gone into Reset link, and Share profile keeps the ways of the code itself.
  */
+/**
+ * KHANDAQ (task 18, D8; docs/DESIGN-spaces.md 3.1, 13.3): in the second space You keeps no password, file, Log out or
+ * Delete: its password is random under its PIN, it has no file to name, it locks instead of logging out, and it is
+ * deleted from Settings, Privacy, Lock. Its QR code is not offered under the path of its folder.
+ */
+void TestAirYouPage::theSecondSpaceKeepsNoPasswordFileOrLogOut()
+{
+    const char* const rows[] = {"youPassword", "youFileName", "youRename", "youExport", "youShowFolder", "youLogout",
+                                "youDelete"};
+    FakeProfileInfo info;
+    {
+        AirYouPage page(info);
+        page.resize(1100, 900);
+        page.show();
+        for (const char* const name : rows) {
+            QVERIFY2(!named<QWidget>(&page, name)->isHidden(), name);
+        }
+        QCOMPARE(suggestedFileName(&page, "youSaveQr"), QStringLiteral("amina.png"));
+    }
+    info.profileName = Spaces::profileName(Spaces::newId());
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    for (const char* const name : rows) {
+        QVERIFY2(named<QWidget>(&page, name)->isHidden(), name);
+    }
+    QVERIFY(named<QWidget>(&page, "youPasswordRemove")->isHidden());
+    QVERIFY(!more(&page, "youMoreLogout"));
+    QVERIFY(info.logouts == 0);
+    QCOMPARE(suggestedFileName(&page, "youSaveQr"), QStringLiteral("Khandaq.png"));
+}
+
 void TestAirYouPage::everyElementHasItsPlace()
 {
     FakeProfileInfo info;

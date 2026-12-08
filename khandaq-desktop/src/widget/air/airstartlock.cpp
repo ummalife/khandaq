@@ -126,6 +126,13 @@ void AirStartLock::opened(int slot, bool withoutPin)
         return;
     }
     const std::shared_ptr<LockVault::Opened> taken = std::make_shared<LockVault::Opened>();
+    if (slot == 1 && session->takeOpened(*taken)) {
+        // KHANDAQ (task 18, D8; DESIGN-spaces.md 3.3): the second space opens, the profile of this start does not.
+        result.kind = Outcome::Kind::Space;
+        result.slot = taken;
+        accept();
+        return;
+    }
     const bool slotTaken = slot == 0 && session->takeOpened(*taken);
     if (slotTaken && withoutPin) {
         // A recovery key: the new PIN keeps this SK, and with it every .lockkey of the computer.

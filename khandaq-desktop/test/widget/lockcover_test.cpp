@@ -18,7 +18,9 @@
 */
 
 #include "src/persistence/locksession.h"
+#include "src/persistence/locksetup.h"
 #include "src/persistence/lockstore.h"
+#include "src/persistence/spaces.h"
 #include "src/widget/air/airlockscreen.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
@@ -53,6 +55,7 @@
  */
 namespace {
 const QString mainPin = QStringLiteral("482915");
+const QString spacePin = QStringLiteral("915372");
 
 bool waitFor(QSignalSpy& spy, int ms = 5000)
 {
@@ -93,6 +96,8 @@ private slots:
     void theEraseQuestionAskedOnceMoreTakesInputUnderTheCover();
     void whatWaitsForTheLockGoesOnceItOpens();
     void aCallOfTheChatIsAnsweredOverTheCover();
+    void theSecondSpacesPinKeepsTheMainSpaceCovered();
+    void withoutTheSwitchTheSecondPinIsAWrongOne();
 
 private:
     std::unique_ptr<LockSession> makeSession(bool withVault = true);
@@ -536,6 +541,54 @@ void TestLockCover::aCallOfTheChatIsAnsweredOverTheCover()
     QVERIFY(cover.locked());
     chatBand->setPhase(AirCallBand::Phase::None);
     open(cover);
+}
+
+/**
+ * KHANDAQ (task 18, D8; DESIGN-spaces.md 3.3, 16 case 1): the second space's PIN at the lock: nothing of the main space
+ * shows again, what waited for it (a notification's chat) is dropped, and the slot goes to the switch.
+ */
+void TestLockCover::theSecondSpacesPinKeepsTheMainSpaceCovered()
+{
+    Spaces::setEnabledForTest(true);
+    LockVaultKit::makeVault(folder->path(), mainPin, LockVault::Format::Six);
+    QCOMPARE(LockSetup::makeSecond(folder->path(), spacePin).change, LockSetup::Change::Written);
+    QStringList ran;
+    LockCover cover(*window);
+    QVERIFY(cover.lock(makeSession(false), AirLockScreen::PasswordCheck()));
+    cover.whenOpen(QStringLiteral("notification"), [&ran] { ran.append(QStringLiteral("the main space's chat")); });
+    QSignalSpy unlocked(&cover, &LockCover::unlocked);
+    QTest::keyClicks(cover.screen(), spacePin);
+    QVERIFY(waitFor(unlocked));
+    QCOMPARE(unlocked.first().at(0).toInt(), 1);
+    QCOMPARE(unlocked.first().at(1).toBool(), false);
+    QVERIFY(!chat->isVisible());
+    QVERIFY(!edit->isVisible());
+    QVERIFY(ran.isEmpty());
+    const std::shared_ptr<LockVault::Opened> slot = cover.takeOpened();
+    QVERIFY(slot);
+    QCOMPARE(slot->slot, 1);
+    QCOMPARE(int(slot->contents.kind), 2);
+    QVERIFY(!cover.takeOpened());
+    Spaces::setEnabledForTest(false);
+}
+
+/** KHANDAQ (task 18, D8): without the build switch the second slot opens nothing: its PIN is a wrong one. */
+void TestLockCover::withoutTheSwitchTheSecondPinIsAWrongOne()
+{
+    QVERIFY(!Spaces::enabled());
+    LockVaultKit::makeVault(folder->path(), mainPin, LockVault::Format::Six);
+    QCOMPARE(LockSetup::makeSecond(folder->path(), spacePin).change, LockSetup::Change::Written);
+    LockCover cover(*window);
+    QVERIFY(cover.lock(makeSession(false), AirLockScreen::PasswordCheck()));
+    QSignalSpy unlocked(&cover, &LockCover::unlocked);
+    QTest::keyClicks(cover.screen(), spacePin);
+    QVERIFY(!unlocked.wait(2000));
+    QVERIFY(cover.locked());
+    QVERIFY(!chat->isVisible());
+    LockStore store(folder->path(), LockStore::Place(), false);
+    QCOMPARE(store.load().tries.n, 1);
+    open(cover);
+    QVERIFY(chat->isVisible());
 }
 
 QTEST_MAIN(TestLockCover)

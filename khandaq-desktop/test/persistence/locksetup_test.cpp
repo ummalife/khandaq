@@ -21,6 +21,7 @@
 #include "src/persistence/locksession.h"
 #include "src/persistence/locksetup.h"
 #include "src/persistence/lockvault.h"
+#include "src/persistence/spaces.h"
 
 #include <QDir>
 #include <QFile>
@@ -38,6 +39,9 @@ using namespace LockVault;
 
 const QString firstPin = QStringLiteral("482915");
 const QString secondPin = QStringLiteral("730264");
+/** KHANDAQ (task 18, D8): the PIN of the second space, and another. */
+const QString spacePin = QStringLiteral("915372");
+const QString otherSpacePin = QStringLiteral("640813");
 
 QByteArray vaultIn(const QString& folder)
 {
@@ -82,6 +86,18 @@ QByteArray slotBytes(const QString& folder, int place)
 {
     return vaultIn(folder).mid(headerSize + place * slotSize, slotSize);
 }
+
+/** KHANDAQ (task 18, D8): the slot typed opens, and the space it holds. */
+int slotOf(const QString& folder, const QString& typed, Opened& opened)
+{
+    return opens(folder, typed, opened) ? opened.slot : -1;
+}
+
+int slotOf(const QString& folder, const QString& typed)
+{
+    Opened opened;
+    return slotOf(folder, typed, opened);
+}
 } // namespace
 
 class TestLockSetup : public QObject
@@ -101,6 +117,16 @@ private slots:
     void takingTheLockOffTakesTheVaultAndItsBinding();
     void takingTheLockOffTakesThePasswordsSealedUnderIt();
     void aLockMadeAnewKeepsTheSkItIsGiven();
+    void aSecondSpaceOpensWithItsPinAndItsRecoveryKey();
+    void aSecondPinThatIsWeakOrTheMainOneMakesNothing();
+    void aNewSecondSpaceErasesTheOneBefore();
+    void eachPinChangeKeepsTheOtherSpace();
+    void aPinOfTheOtherSpaceIsRefused();
+    void eachNewRecoveryKeyKeepsTheOtherSpace();
+    void deletingTheSecondSpaceKeepsTheMainOne();
+    void aNewFormatOrNoLockErasesTheSecondSpace();
+    void aLockOpenedWithoutThePinKeepsTheOtherSpace();
+    void aSlotOfTheWrongKindChangesNothing();
 
 private:
     std::unique_ptr<QTemporaryDir> folder;
@@ -295,6 +321,262 @@ void TestLockSetup::aLockMadeAnewKeepsTheSkItIsGiven()
     Opened third;
     QVERIFY(opens(path, firstPin, third));
     QVERIFY(third.contents.sk.toByteArray() != first.contents.sk.toByteArray());
+}
+
+void TestLockSetup::aSecondSpaceOpensWithItsPinAndItsRecoveryKey()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const QByteArray mainSlot = slotBytes(path, 0);
+    const QByteArray mainRecovery = slotBytes(path, 2);
+    const LockSetup::Second made = LockSetup::makeSecond(path, spacePin);
+    QCOMPARE(made.change, LockSetup::Change::Written);
+    QCOMPARE(made.id.size(), Spaces::idSize);
+    QCOMPARE(made.recoveryKey.size(), recoveryKeySize);
+    QCOMPARE(vaultIn(path).size(), vaultSize);
+
+    // Its PIN opens its slot: the second space, always at level 2, by its id.
+    Opened opened;
+    QCOMPARE(slotOf(path, spacePin, opened), 1);
+    QCOMPARE(int(opened.contents.kind), 2);
+    QCOMPARE(int(opened.contents.level), 2);
+    QCOMPARE(opened.contents.spaceId, made.id);
+    // Its key.bin opens with that SK, and holds its profile's secret.
+    QString secret;
+    QVERIFY(Spaces::readSecret(path, made.id, opened.contents.sk, secret));
+    QVERIFY(!secret.isEmpty());
+    QCOMPARE(Spaces::ids(path), QStringList{Spaces::idText(made.id)});
+    // Its recovery key opens its recovery slot, the same space.
+    Opened recovered;
+    QVERIFY(recoveryOpens(path, made.recoveryKey, recovered));
+    QCOMPARE(recovered.slot, 1);
+    QCOMPARE(recovered.contents.spaceId, made.id);
+    QCOMPARE(recovered.contents.sk.toByteArray(), opened.contents.sk.toByteArray());
+    // The main space's slots are as they were.
+    QCOMPARE(slotOf(path, firstPin), 0);
+    QCOMPARE(slotBytes(path, 0), mainSlot);
+    QCOMPARE(slotBytes(path, 2), mainRecovery);
+}
+
+void TestLockSetup::aSecondPinThatIsWeakOrTheMainOneMakesNothing()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const QByteArray before = vaultIn(path);
+    QCOMPARE(LockSetup::makeSecond(path, QStringLiteral("123456")).change, LockSetup::Change::Refused);
+    QCOMPARE(LockSetup::makeSecond(path, QStringLiteral("12345")).change, LockSetup::Change::Refused);
+    QCOMPARE(LockSetup::makeSecond(path, firstPin).change, LockSetup::Change::Refused);
+    QCOMPARE(vaultIn(path), before);
+    QVERIFY(!Spaces::present(path));
+    // Without a lock there is nothing to make it in.
+    QTemporaryDir empty;
+    QCOMPARE(LockSetup::makeSecond(empty.path(), spacePin).change, LockSetup::Change::Failed);
+    QVERIFY(!Spaces::present(empty.path()));
+}
+
+void TestLockSetup::aNewSecondSpaceErasesTheOneBefore()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    const LockSetup::Second first = LockSetup::makeSecond(path, spacePin);
+    QCOMPARE(first.change, LockSetup::Change::Written);
+    QFile file(Spaces::folderOf(path, first.id) + QStringLiteral("space.tox"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("its chats");
+    file.close();
+
+    const LockSetup::Second second = LockSetup::makeSecond(path, otherSpacePin);
+    QCOMPARE(second.change, LockSetup::Change::Written);
+    QVERIFY(second.id != first.id);
+    // The earlier space: its PIN and recovery key open nothing, and its folder is gone.
+    QCOMPARE(slotOf(path, spacePin), -1);
+    QVERIFY(!recoveryOpens(path, first.recoveryKey));
+    QCOMPARE(Spaces::ids(path), QStringList{Spaces::idText(second.id)});
+    Opened opened;
+    QCOMPARE(slotOf(path, otherSpacePin, opened), 1);
+    QCOMPARE(opened.contents.spaceId, second.id);
+    QCOMPARE(slotOf(path, firstPin), 0);
+}
+
+void TestLockSetup::eachPinChangeKeepsTheOtherSpace()
+{
+    const LockSetup::Result lock = LockSetup::make(path, firstPin, Format::Six);
+    QVERIFY(lock.written);
+    const LockSetup::Second made = LockSetup::makeSecond(path, spacePin);
+    QCOMPARE(made.change, LockSetup::Change::Written);
+    const QByteArray spaceSlot = slotBytes(path, 1);
+    const QByteArray spaceRecovery = slotBytes(path, 3);
+
+    // The main space's PIN changes: the second space's slots stay as they were.
+    Opened main;
+    QCOMPARE(slotOf(path, firstPin, main), 0);
+    QCOMPARE(LockSetup::changePinOf(path, main, secondPin), LockSetup::Change::Written);
+    QCOMPARE(slotOf(path, secondPin), 0);
+    QCOMPARE(slotOf(path, firstPin), -1);
+    QCOMPARE(slotOf(path, spacePin), 1);
+    QCOMPARE(slotBytes(path, 1), spaceSlot);
+    QCOMPARE(slotBytes(path, 3), spaceRecovery);
+    QVERIFY(recoveryOpens(path, lock.recoveryKey));
+
+    // The second space's PIN changes: the main space's slots stay, and its key.bin still opens with its SK.
+    const QByteArray mainSlot = slotBytes(path, 0);
+    const QByteArray mainRecovery = slotBytes(path, 2);
+    Opened space;
+    QCOMPARE(slotOf(path, spacePin, space), 1);
+    QCOMPARE(LockSetup::changePinOf(path, space, otherSpacePin), LockSetup::Change::Written);
+    Opened again;
+    QCOMPARE(slotOf(path, otherSpacePin, again), 1);
+    QCOMPARE(again.contents.spaceId, made.id);
+    QCOMPARE(again.contents.sk.toByteArray(), space.contents.sk.toByteArray());
+    QCOMPARE(slotOf(path, spacePin), -1);
+    QCOMPARE(slotBytes(path, 0), mainSlot);
+    QCOMPARE(slotBytes(path, 2), mainRecovery);
+    QVERIFY(recoveryOpens(path, made.recoveryKey));
+}
+
+void TestLockSetup::aPinOfTheOtherSpaceIsRefused()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QCOMPARE(LockSetup::makeSecond(path, spacePin).change, LockSetup::Change::Written);
+    const QByteArray before = vaultIn(path);
+    Opened main;
+    QCOMPARE(slotOf(path, firstPin, main), 0);
+    QCOMPARE(LockSetup::changePinOf(path, main, spacePin), LockSetup::Change::Refused);
+    Opened space;
+    QCOMPARE(slotOf(path, spacePin, space), 1);
+    QCOMPARE(LockSetup::changePinOf(path, space, firstPin), LockSetup::Change::Refused);
+    QCOMPARE(LockSetup::changePinOf(path, space, QStringLiteral("111111")), LockSetup::Change::Refused);
+    QVERIFY(!LockSetup::changePin(path, main, spacePin));
+    QCOMPARE(vaultIn(path), before);
+}
+
+void TestLockSetup::eachNewRecoveryKeyKeepsTheOtherSpace()
+{
+    const LockSetup::Result lock = LockSetup::make(path, firstPin, Format::Six);
+    QVERIFY(lock.written);
+    const LockSetup::Second made = LockSetup::makeSecond(path, spacePin);
+    QCOMPARE(made.change, LockSetup::Change::Written);
+
+    Opened space;
+    QCOMPARE(slotOf(path, spacePin, space), 1);
+    const LockSetup::Result renewed = LockSetup::newRecoveryKey(path, space);
+    QVERIFY(renewed.written);
+    QVERIFY(!recoveryOpens(path, made.recoveryKey));
+    Opened recovered;
+    QVERIFY(recoveryOpens(path, renewed.recoveryKey, recovered));
+    QCOMPARE(recovered.slot, 1);
+    QVERIFY(recoveryOpens(path, lock.recoveryKey));
+
+    Opened main;
+    QCOMPARE(slotOf(path, firstPin, main), 0);
+    const LockSetup::Result mainRenewed = LockSetup::newRecoveryKey(path, main);
+    QVERIFY(mainRenewed.written);
+    QVERIFY(!recoveryOpens(path, lock.recoveryKey));
+    QVERIFY(recoveryOpens(path, renewed.recoveryKey));
+    QCOMPARE(slotOf(path, spacePin), 1);
+}
+
+void TestLockSetup::deletingTheSecondSpaceKeepsTheMainOne()
+{
+    const LockSetup::Result lock = LockSetup::make(path, firstPin, Format::Six);
+    QVERIFY(lock.written);
+    const LockSetup::Second made = LockSetup::makeSecond(path, spacePin);
+    QCOMPARE(made.change, LockSetup::Change::Written);
+    const QByteArray mainSlot = slotBytes(path, 0);
+    const QByteArray spaceSlot = slotBytes(path, 1);
+    QVERIFY(LockSetup::removeSecond(path));
+    QCOMPARE(vaultIn(path).size(), vaultSize);
+    QCOMPARE(slotOf(path, spacePin), -1);
+    QVERIFY(!recoveryOpens(path, made.recoveryKey));
+    QVERIFY(slotBytes(path, 1) != spaceSlot);
+    QVERIFY(!Spaces::present(path));
+    QCOMPARE(slotOf(path, firstPin), 0);
+    QCOMPARE(slotBytes(path, 0), mainSlot);
+    QVERIFY(recoveryOpens(path, lock.recoveryKey));
+    // And once gone, a change of the main PIN draws the second slots anew again.
+    Opened main;
+    QCOMPARE(slotOf(path, firstPin, main), 0);
+    const QByteArray empty = slotBytes(path, 1);
+    QVERIFY(LockSetup::changePin(path, main, secondPin));
+    QVERIFY(slotBytes(path, 1) != empty);
+}
+
+void TestLockSetup::aNewFormatOrNoLockErasesTheSecondSpace()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QCOMPARE(LockSetup::makeSecond(path, spacePin).change, LockSetup::Change::Written);
+    Opened main;
+    QCOMPARE(slotOf(path, firstPin, main), 0);
+    QVERIFY(LockSetup::changeFormat(path, main, QStringLiteral("7302"), Format::Four).written);
+    QVERIFY(!Spaces::present(path));
+    QCOMPARE(slotOf(path, QStringLiteral("7302")), 0);
+
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QCOMPARE(LockSetup::makeSecond(path, spacePin).change, LockSetup::Change::Written);
+    QVERIFY(Spaces::present(path));
+    QVERIFY(LockSetup::remove(path));
+    QVERIFY(!Spaces::present(path));
+
+    // A lock made anew finds none either.
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QCOMPARE(LockSetup::makeSecond(path, spacePin).change, LockSetup::Change::Written);
+    QVERIFY(LockSetup::make(path, secondPin, Format::Six).written);
+    QVERIFY(!Spaces::present(path));
+    QCOMPARE(slotOf(path, spacePin), -1);
+}
+
+void TestLockSetup::aLockOpenedWithoutThePinKeepsTheOtherSpace()
+{
+    const LockSetup::Result lock = LockSetup::make(path, firstPin, Format::Six);
+    QVERIFY(lock.written);
+    const LockSetup::Second made = LockSetup::makeSecond(path, spacePin);
+    QCOMPARE(made.change, LockSetup::Change::Written);
+
+    // The main space's recovery key: a new main PIN and key, the second space kept.
+    Opened main;
+    QVERIFY(recoveryOpens(path, lock.recoveryKey, main));
+    LockSetup::Change change = LockSetup::Change::Failed;
+    const LockSetup::Result mainAgain = LockSetup::renew(path, secondPin, 0, main.contents, &change);
+    QCOMPARE(change, LockSetup::Change::Written);
+    QVERIFY(mainAgain.written);
+    Opened mainNow;
+    QCOMPARE(slotOf(path, secondPin, mainNow), 0);
+    QCOMPARE(mainNow.contents.sk.toByteArray(), main.contents.sk.toByteArray());
+    QVERIFY(!recoveryOpens(path, lock.recoveryKey));
+    QVERIFY(recoveryOpens(path, mainAgain.recoveryKey));
+    QCOMPARE(slotOf(path, spacePin), 1);
+    QVERIFY(recoveryOpens(path, made.recoveryKey));
+
+    // The second space's recovery key: a new PIN and key for it, the main space kept.
+    Opened space;
+    QVERIFY(recoveryOpens(path, made.recoveryKey, space));
+    QCOMPARE(space.slot, 1);
+    const LockSetup::Result spaceAgain = LockSetup::renew(path, otherSpacePin, 1, space.contents, &change);
+    QCOMPARE(change, LockSetup::Change::Written);
+    Opened spaceNow;
+    QCOMPARE(slotOf(path, otherSpacePin, spaceNow), 1);
+    QCOMPARE(spaceNow.contents.sk.toByteArray(), space.contents.sk.toByteArray());
+    QVERIFY(!recoveryOpens(path, made.recoveryKey));
+    QVERIFY(recoveryOpens(path, spaceAgain.recoveryKey));
+    QCOMPARE(slotOf(path, secondPin), 0);
+    QVERIFY(recoveryOpens(path, mainAgain.recoveryKey));
+    // A new PIN that opens the other slot is refused, and nothing is written.
+    const QByteArray before = vaultIn(path);
+    QVERIFY(!LockSetup::renew(path, secondPin, 1, space.contents, &change).written);
+    QCOMPARE(change, LockSetup::Change::Refused);
+    QCOMPARE(vaultIn(path), before);
+}
+
+void TestLockSetup::aSlotOfTheWrongKindChangesNothing()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QCOMPARE(LockSetup::makeSecond(path, spacePin).change, LockSetup::Change::Written);
+    const QByteArray before = vaultIn(path);
+    // The second space's slot cannot change the format or stand for the main one.
+    Opened space;
+    QCOMPARE(slotOf(path, spacePin, space), 1);
+    QVERIFY(!LockSetup::changeFormat(path, space, QStringLiteral("7302"), Format::Four).written);
+    space.slot = 0;
+    QCOMPARE(LockSetup::changePinOf(path, space, secondPin), LockSetup::Change::Failed);
+    QVERIFY(!LockSetup::newRecoveryKey(path, space).written);
+    QCOMPARE(vaultIn(path), before);
 }
 
 QTEST_GUILESS_MAIN(TestLockSetup)

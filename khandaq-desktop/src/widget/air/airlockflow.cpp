@@ -28,7 +28,12 @@
 #include "src/persistence/locksession.h"
 #include "src/persistence/locksetup.h"
 #include "src/persistence/profile.h"
+#include "src/persistence/profilefile.h"
+#include "src/persistence/spaceprofile.h"
+#include "src/persistence/spaces.h"
+#include "src/model/names/namerules.h"
 
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QFutureWatcher>
 #include <QLabel>
@@ -114,6 +119,15 @@ void failed(const QPointer<QWidget>& over, const QString& message)
     }
 }
 
+/** A new PIN or password refused, in the same words whatever the reason (7.2). */
+void refuse(const QPointer<QWidget>& over, const QString& title, Format format)
+{
+    if (over) {
+        AirDialog::notice(over, title,
+                          words(format == Format::Password ? Text::LockCannotUsePassword : Text::LockCannotUse));
+    }
+}
+
 /**
  * A new PIN or password in format, typed twice: typed takes it once both agree and it is not weak (7.2); else the
  * same words whatever the reason, and done(false).
@@ -175,7 +189,8 @@ void askNew(QWidget* anchor, const QString& title, const QString& message, const
 void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString& title, const QString& message,
                 const QString& verb, std::function<void(std::shared_ptr<LockVault::Opened>)> opened,
                 AirLockFlow::Done done, AirSecretField* extra = nullptr,
-                std::shared_ptr<QString> extraText = std::shared_ptr<QString>())
+                std::shared_ptr<QString> extraText = std::shared_ptr<QString>(),
+                AirDialog::Verb kind = AirDialog::Verb::Ink)
 {
     Format format = Format::Six;
     if (!LockSession::exists(place.folder, &format)) {
@@ -188,7 +203,7 @@ void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString&
     const QPointer<AirSecretField> typed(field);
     const QPointer<AirSecretField> second(extra);
     const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
-    AirDialog* const dialog = AirDialog::confirm(anchor, title, message, verb, AirDialog::Verb::Ink, [typed, second,
+    AirDialog* const dialog = AirDialog::confirm(anchor, title, message, verb, kind, [typed, second,
                                                                                                      extraText, over,
                                                                                                      place, password,
                                                                                                      opened, done] {
@@ -205,17 +220,26 @@ void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString&
         }
         LockSession* const session = place.makeSession ? place.makeSession(over.data())
                                                        : new LockSession(place.folder, place.eraseOn, over.data());
-        QObject::connect(session, &LockSession::opened, session, [session, over, opened, done](int, bool) {
-            const std::shared_ptr<LockVault::Opened> slot = std::make_shared<LockVault::Opened>();
-            const bool kept = session->takeOpened(*slot);
-            session->deleteLater();
-            if (!kept) {
-                failed(over, words(Text::LockFailedMessage));
-                done(false);
-                return;
-            }
-            opened(slot);
-        });
+        const int expected = place.slot;
+        QObject::connect(session, &LockSession::opened, session,
+                         [session, over, password, expected, opened, done](int, bool) {
+                             const std::shared_ptr<LockVault::Opened> slot = std::make_shared<LockVault::Opened>();
+                             const bool kept = session->takeOpened(*slot);
+                             session->deleteLater();
+                             if (!kept) {
+                                 failed(over, words(Text::LockFailedMessage));
+                                 done(false);
+                                 return;
+                             }
+                             // KHANDAQ (task 18, D8): the PIN of the other space is not the PIN in force here; it
+                             // is said as a wrong one, as the lock screen says nothing of spaces.
+                             if (slot->slot != expected) {
+                                 failed(over, AirLockScreen::wrongWords(password, -1));
+                                 done(false);
+                                 return;
+                             }
+                             opened(slot);
+                         });
         QObject::connect(session, &LockSession::wrong, session,
                          [session, over, password, done](int remaining, qint64 wait) {
                              session->deleteLater();
@@ -371,7 +395,8 @@ void turnOff(QWidget* anchor, const Place& place, Done done)
                    done);
         return;
     }
-    askCurrent(anchor, place, words(Text::LockTurnOffTitle), words(Text::LockTurnOffMessage), words(Text::LockTurnOff),
+    askCurrent(anchor, place, words(Text::LockTurnOffTitle), words(Text::LockTurnOffMessage) + spaceEraseWords(),
+               words(Text::LockTurnOff),
                [over, place, done](std::shared_ptr<LockVault::Opened>) {
                    if (!LockSetup::remove(place.folder)) {
                        failed(over, words(Text::LockFailedMessage));
@@ -402,18 +427,25 @@ void changePin(QWidget* anchor, const Place& place, Done done)
                        return;
                    }
                    askNew(over, title, QString(), words(Text::LockSave), format,
-                          [over, place, slot, done](std::shared_ptr<QString> typed) {
+                          [over, place, slot, title, format, done](std::shared_ptr<QString> typed) {
                               const QString folder = place.folder;
-                              offThread<bool>(
+                              offThread<int>(
                                   over.data(),
-                                  [folder, slot, typed]() -> bool {
-                                      const bool written = LockSetup::changePin(folder, *slot, *typed);
+                                  [folder, slot, typed]() -> int {
+                                      const LockSetup::Change change = LockSetup::changePinOf(folder, *slot, *typed);
                                       wipe(*typed);
-                                      return written;
+                                      return static_cast<int>(change);
                                   },
-                                  [over, done](bool written) {
+                                  [over, title, format, done](int change) {
+                                      // KHANDAQ (task 18, D8): a PIN that opens the other space's slot, refused in
+                                      // the words of a weak one (7.2).
+                                      if (change == static_cast<int>(LockSetup::Change::Refused)) {
+                                          refuse(over, title, format);
+                                          done(false);
+                                          return;
+                                      }
                                       LockSetup::Result result;
-                                      result.written = written;
+                                      result.written = change == static_cast<int>(LockSetup::Change::Written);
                                       finishWith(over, result, Text::LockChanged, done);
                                   });
                           },
@@ -426,7 +458,7 @@ void changeFormat(QWidget* anchor, const Place& place, LockVault::Format format,
 {
     const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
     const QString title = words(Text::LockFormatTitle).arg(formatName(format));
-    askCurrent(anchor, place, title, words(Text::LockFormatMessage), words(Text::LockChange),
+    askCurrent(anchor, place, title, words(Text::LockFormatMessage) + spaceEraseWords(), words(Text::LockChange),
                [over, place, title, format, done](std::shared_ptr<LockVault::Opened> slot) {
                    if (!over) {
                        done(false);
@@ -489,15 +521,27 @@ void setAfterForgot(QWidget* anchor, const Place& place, const Kept& kept, Done 
                offThread<LockSetup::Result>(
                    over.data(),
                    [folder, profile, typed, format, kept]() -> LockSetup::Result {
+                       LockSetup::Result result;
+                       if (kept.slot && kept.slot->slot == 1) {
+                           // KHANDAQ (task 18, D8): the second space's recovery key opened it: its slot again, with
+                           // its SK, so its key.bin still opens; the main space's slot stays.
+                           result = LockSetup::renew(folder, *typed, 1, kept.slot->contents);
+                           wipe(*typed);
+                           return result;
+                       }
                        // KHANDAQ (task 18, D6): the SK a recovery key opened, kept; else a new one.
                        QByteArray fresh = kept.slot ? kept.slot->contents.sk.toByteArray()
                                                     : LockVault::randomBytes(LockVault::keySize);
-                       const LockVault::SecretKey sk = LockVault::SecretKey::fromBytes(fresh);
+                       LockVault::SlotContents contents;
+                       contents.spaceId = QByteArray(LockVault::spaceIdSize, '\0');
+                       contents.sk = LockVault::SecretKey::fromBytes(fresh);
                        wipeBytes(fresh);
-                       const LockSetup::Result result = LockSetup::make(folder, *typed, format, &sk);
+                       // KHANDAQ (task 18, D8): the main space's slot again in the vault in force, so a second space
+                       // stays; without one, the lock made anew, as before (LockSetup::renew).
+                       result = LockSetup::renew(folder, *typed, 0, contents);
                        wipe(*typed);
                        if (result.written && !kept.slot) {
-                           sealAgain(folder, profile, sk, kept.password);
+                           sealAgain(folder, profile, contents.sk, kept.password);
                        }
                        if (kept.password) {
                            wipe(*kept.password);
@@ -623,6 +667,151 @@ void showRecoveryKey(QWidget* anchor, const QByteArray& key, std::function<void(
         }
         done();
     });
+}
+
+QString spaceEraseWords()
+{
+    return Spaces::enabled() ? QLatin1Char(' ') + words(Text::LockSpaceErases) : QString();
+}
+
+void createSpace(QWidget* anchor, const Place& place, bool fromFile, const QString& ownId,
+                 std::function<QString(QWidget*)> pickFile, Done done)
+{
+    Format format = Format::Six;
+    if (!Spaces::enabled() || place.slot != 0 || !LockSession::exists(place.folder, &format)) {
+        done(false);
+        return;
+    }
+    const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
+    const QString title = words(fromFile ? Text::LockSpaceImportTitle : Text::LockSpaceCreateTitle);
+    // The new PIN, twice, then the space made off the GUI thread; file and password are those of an imported profile.
+    const auto makeIt = [over, place, title, format, done](const QString& file, std::shared_ptr<QString> filePassword) {
+        if (!over) {
+            done(false);
+            return;
+        }
+        askNew(over, title, QString(), words(Text::LockSpaceCreate), format,
+               [over, place, title, format, file, filePassword, done](std::shared_ptr<QString> typed) {
+                   if (!over) {
+                       wipe(*typed);
+                       done(false);
+                       return;
+                   }
+                   const QString folder = place.folder;
+                   offThread<std::shared_ptr<LockSetup::Second>>(
+                       over.data(),
+                       [folder, typed, file, filePassword]() -> std::shared_ptr<LockSetup::Second> {
+                           std::function<bool(const QByteArray&, const QString&)> prepare;
+                           if (!file.isEmpty()) {
+                               prepare = [folder, file, filePassword](const QByteArray& id, const QString& secret) {
+                                   return SpaceProfile::importSave(file, filePassword ? *filePassword : QString(),
+                                                                   folder, id, secret);
+                               };
+                           }
+                           const std::shared_ptr<LockSetup::Second> made =
+                               std::make_shared<LockSetup::Second>(LockSetup::makeSecond(folder, *typed, prepare));
+                           wipe(*typed);
+                           if (filePassword) {
+                               wipe(*filePassword);
+                           }
+                           return made;
+                       },
+                       [over, title, format, done](std::shared_ptr<LockSetup::Second> made) {
+                           if (made->change == LockSetup::Change::Refused) {
+                               refuse(over, title, format);
+                               done(false);
+                               return;
+                           }
+                           LockSetup::Result result;
+                           result.written = made->change == LockSetup::Change::Written;
+                           result.recoveryKey = made->recoveryKey;
+                           made->recoveryKey.fill('\0');
+                           finishWith(over, result, Text::LockSpaceCreated, done);
+                       });
+               },
+               done);
+    };
+    // Said every time, whether a second space is there or not (13.3).
+    askCurrent(anchor, place, title, words(Text::LockSpaceErases), words(Text::LockSpaceCreate),
+               [over, fromFile, ownId, pickFile, makeIt, done](std::shared_ptr<LockVault::Opened>) {
+                   if (!fromFile) {
+                       makeIt(QString(), std::shared_ptr<QString>());
+                       return;
+                   }
+                   const QString file = over && pickFile ? pickFile(over.data()) : QString();
+                   if (file.isEmpty() || !over) {
+                       done(false);
+                       return;
+                   }
+                   const auto check = [over, ownId, file, makeIt, done](std::shared_ptr<QString> password) {
+                       const ProfileFile::Contents contents =
+                           ProfileFile::readFile(file, password ? *password : QString());
+                       using Problem = ProfileFile::Contents::Problem;
+                       if (contents.problem != Problem::None) {
+                           if (over) {
+                               AirDialog::notice(over, words(Text::SettingsImportFailedTitle),
+                                                 AirStrings::importProblemText(contents.problem));
+                           }
+                           done(false);
+                           return;
+                       }
+                       // An account of its own (3.1): the open profile's file is refused.
+                       if (contents.id.left(64).compare(ownId.left(64), Qt::CaseInsensitive) == 0) {
+                           if (over) {
+                               AirDialog::notice(over, words(Text::SettingsImportFailedTitle),
+                                                 words(Text::LockSpaceImportOwn));
+                           }
+                           done(false);
+                           return;
+                       }
+                       makeIt(file, password);
+                   };
+                   if (ProfileFile::readFile(file, QString()).problem
+                       != ProfileFile::Contents::Problem::NeedsPassword) {
+                       check(std::shared_ptr<QString>());
+                       return;
+                   }
+                   // Its password, as the sign-in window asks for it.
+                   AirSecretField* const field = secretField(QStringLiteral("lockSpaceFilePassword"),
+                                                             words(Text::StartPasswordPlaceholder), Format::Password);
+                   const QPointer<AirSecretField> typed(field);
+                   AirDialog* const dialog = AirDialog::confirm(
+                       over, words(Text::LockSpaceImportTitle),
+                       words(Text::ImportPasswordBody).arg(Names::isolate(QFileInfo(file).fileName())),
+                       words(Text::LockOpen), AirDialog::Verb::Ink, [typed, check] {
+                           const std::shared_ptr<QString> password =
+                               std::make_shared<QString>(typed ? typed->text() : QString());
+                           if (typed) {
+                               typed->clear();
+                           }
+                           check(password);
+                       });
+                   if (!dialog) {
+                       delete field;
+                       done(false);
+                       return;
+                   }
+                   dialog->setContent(field);
+                   QObject::connect(field, &AirSecretField::submitted, dialog, [dialog] { dialog->accept(); });
+                   cancelEnds(dialog, done);
+                   field->edit()->setFocus(Qt::OtherFocusReason);
+               },
+               done);
+}
+
+void deleteSpace(QWidget* anchor, const Place& place, std::function<void()> confirmed, Done done)
+{
+    if (place.slot != 1 || !LockSession::exists(place.folder)) {
+        done(false);
+        return;
+    }
+    // Its PIN once more (13.3), under the question that says what goes.
+    askCurrent(anchor, place, words(Text::LockSpaceDelete), words(Text::LockSpaceDeleteMessage), words(Text::Delete),
+               [confirmed, done](std::shared_ptr<LockVault::Opened>) {
+                   done(true);
+                   confirmed();
+               },
+               done, nullptr, std::shared_ptr<QString>(), AirDialog::Verb::Danger);
 }
 
 AirDialog* askErase(QWidget* anchor, const QStringList& profiles, std::function<void()> confirmed)

@@ -27,6 +27,7 @@
 #include "src/model/names/namerules.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/persistence/locklevel.h"
+#include "src/persistence/spaces.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airownname.h"
@@ -79,6 +80,15 @@ namespace Space = AirTokens::Space;
 namespace Stroke = AirTokens::Stroke;
 
 namespace {
+/**
+ * KHANDAQ (task 18, D8): the name the QR code is saved under at first: the profile's, or in the second space, whose
+ * profile is named by the path of its folder, the app's.
+ */
+QString fileBaseOf(const IProfileInfo& info)
+{
+    return Spaces::isSpaceName(info.getProfileName()) ? QStringLiteral("Khandaq") : info.getProfileName();
+}
+
 const AirStyle& air()
 {
     return AirStyle::instance();
@@ -1481,6 +1491,16 @@ void AirYouPage::refreshProfile()
     logoutNote->setText(logoutMessage());
     fileName->setText(profileInfo.getProfileName() + Core::TOX_EXT);
     folderButton->setToolTip(QDir::toNativeSeparators(profileInfo.getProfileFolder()));
+    // KHANDAQ (task 18, D8; DESIGN-spaces.md 3.1, 13.3): the second space's password is random and kept only under its
+    // PIN, its file has no name to show or change, it is deleted from Settings, Privacy, Lock, and it locks instead of
+    // logging out: none of those rows is in it.
+    const bool space = Spaces::isSpaceName(profileInfo.getProfileName());
+    for (QWidget* const part : std::initializer_list<QWidget*>{passwordTitle, passwordText, passwordButton, fileTitle,
+                                                               fileName, fileNote, renameButton, exportButton,
+                                                               folderButton, logoutButton, logoutNote, deleteButton}) {
+        part->setVisible(!space);
+    }
+    passwordRemoveButton->setVisible(encrypted && !space);
     arrange(scroller->viewport()->width());
 }
 
@@ -1648,7 +1668,7 @@ void AirYouPage::saveQr()
     const QPointer<AirYouPage> self(this);
     const QString path =
         askSavePath(window(), AirStrings::text(Text::YouSaveQr),
-                    QDir::home().filePath(profileInfo.getProfileName() + QStringLiteral(".png")),
+                    QDir::home().filePath(fileBaseOf(profileInfo) + QStringLiteral(".png")),
                     AirStrings::text(Text::YouQrFilter), QStringLiteral("png"));
     if (self && !path.isEmpty()) {
         applySaveQr(path);
@@ -1949,9 +1969,10 @@ void AirYouPage::showMoreMenu()
     QAction* const showQr = add("youMoreShowQr", Text::YouShowQr);
     showQr->setEnabled(qrButton->isEnabled());
     connect(showQr, &QAction::triggered, this, &AirYouPage::showQrFullScreen);
-    menu->addSeparator();
-    connect(add("youMoreLogout", Text::YouLogout), &QAction::triggered, this,
-            &AirYouPage::askLogout);
+    if (!Spaces::isSpaceName(profileInfo.getProfileName())) {
+        menu->addSeparator();
+        connect(add("youMoreLogout", Text::YouLogout), &QAction::triggered, this, &AirYouPage::askLogout);
+    }
     // Under the button, its end edge on the end edge of the button. A menu right to left stands
     // to the left of the point it is given, so the point is the far edge of the menu either way.
     const QRect button = moreButton->rect();

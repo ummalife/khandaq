@@ -449,42 +449,19 @@ int AppManager::run()
     // Autologin
     // TODO (kriby): Shift responsibility of linking views to model objects from nexus
     // Further: generate view instances separately (loginScreen, mainGUI, audio)
-    Profile* profile = nullptr;
-    if (autoLogin && Profile::exists(profileName, settings->getPaths())) {
-        QString loginPassword;
-        const bool encrypted = Profile::isEncrypted(profileName, settings->getPaths());
-        // KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): at level 2 the lock opens the profile; no copy of its password
-        // is read, and one that is there anyway goes.
-        const QString settingsFolder = settings->getPaths().getSettingsDirPath();
-        const bool levelTwo =
-            encrypted && LockLevel::isOn(settingsFolder, profileName) && LockSession::exists(settingsFolder);
-        if (levelTwo && CredentialStore::isSupported()) {
-            CredentialStore::remove(profileName);
-        }
-        bool canAutoLogin = !encrypted
-                            || (!levelTwo && CredentialStore::isSupported()
-                                && CredentialStore::load(profileName, loginPassword));
-        if (levelTwo) {
-            const StartLockAnswer answer = askStartLock(profileName, loginPassword);
-            if (answer == StartLockAnswer::Erase) {
-                // The erase has begun; it finishes at the next start, before any profile is read.
-                return EXIT_SUCCESS;
-            }
-            canAutoLogin = answer == StartLockAnswer::Opened;
-        }
-
-        if (canAutoLogin) {
-            Air::OpenFailure failure;
-            profile = Profile::loadProfile(profileName, loginPassword, *settings, &parser,
-                                           *cameraSource, *messageBoxManager, &failure);
-            if (!profile) {
-                // Said under the password field of the start window that comes next (E21).
-                nexus->setLoginFailure(profileName, failure);
-            }
-        }
+    // KHANDAQ (task 18, D8): when the second space closes, the main space starts again as it does here.
+    nexus->setMainStart([this] { startMainAgain(); });
+    StartLockAnswer answer = StartLockAnswer::SignIn;
+    Profile* profile = openByItself(profileName, autoLogin, &parser, answer);
+    if (answer == StartLockAnswer::Erase) {
+        // The erase has begun; it finishes at the next start, before any profile is read.
+        return EXIT_SUCCESS;
     }
     if (profile) {
         nexus->bootstrapWithProfile(profile);
+    } else if (answer == StartLockAnswer::Space) {
+        // The second space opened from the start lock; its window is up.
+        profile = nexus->getProfile();
     } else {
         // A profile file opened with the app is moved in from the start window (E20).
         if (eventType == ToxSave::eventHandlerKey) {
@@ -500,7 +477,8 @@ int AppManager::run()
     }
 
     // Event was not handled by already running instance therefore we handle it ourselves
-    if (eventType == ToxSave::eventHandlerKey) {
+    // KHANDAQ (task 18, D8): to the window there is, whichever space it is; none when the app is quitting.
+    if (eventType == ToxSave::eventHandlerKey && nexus->getProfile()) {
         nexus->handleToxSave(firstParam);
     }
 
@@ -510,6 +488,68 @@ int AppManager::run()
 }
 
 AppManager::~AppManager() = default;
+
+Profile* AppManager::openByItself(const QString& profileName, bool autoLogin, const QCommandLineParser* parser,
+                                  StartLockAnswer& answer)
+{
+    answer = StartLockAnswer::SignIn;
+    if (!autoLogin || !Profile::exists(profileName, settings->getPaths())) {
+        return nullptr;
+    }
+    QString loginPassword;
+    const bool encrypted = Profile::isEncrypted(profileName, settings->getPaths());
+    // KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): at level 2 the lock opens the profile; no copy of its password
+    // is read, and one that is there anyway goes.
+    const QString settingsFolder = settings->getPaths().getSettingsDirPath();
+    const bool levelTwo =
+        encrypted && LockLevel::isOn(settingsFolder, profileName) && LockSession::exists(settingsFolder);
+    if (levelTwo && CredentialStore::isSupported()) {
+        CredentialStore::remove(profileName);
+    }
+    bool canAutoLogin = !encrypted
+                        || (!levelTwo && CredentialStore::isSupported()
+                            && CredentialStore::load(profileName, loginPassword));
+    if (levelTwo) {
+        answer = askStartLock(profileName, loginPassword);
+        if (answer == StartLockAnswer::Erase || answer == StartLockAnswer::Space) {
+            return nullptr;
+        }
+        canAutoLogin = answer == StartLockAnswer::Opened;
+    }
+    if (!canAutoLogin) {
+        return nullptr;
+    }
+    Air::OpenFailure failure;
+    Profile* const profile = Profile::loadProfile(profileName, loginPassword, *settings, parser, *cameraSource,
+                                                  *messageBoxManager, &failure);
+    loginPassword.fill(QChar(0));
+    if (!profile) {
+        // Said under the password field of the start window that comes next (E21).
+        nexus->setLoginFailure(profileName, failure);
+    }
+    return profile;
+}
+
+void AppManager::startMainAgain()
+{
+    // As at a start without arguments (DESIGN-spaces.md 3.3: main, locked if the lock is on): the profile of the last
+    // start opens by itself where it may, and its window opens at the lock screen; else the sign-in window comes.
+    const QString profileName = settings->getCurrentProfile();
+    StartLockAnswer answer = StartLockAnswer::SignIn;
+    Profile* const profile =
+        openByItself(profileName, settings->getAutoLogin() && !settings->getLoggedOut(), nullptr, answer);
+    if (answer == StartLockAnswer::Erase) {
+        qApp->quit();
+        return;
+    }
+    if (profile) {
+        nexus->bootstrapWithProfile(profile);
+        return;
+    }
+    if (answer != StartLockAnswer::Space) {
+        nexus->showLogin(profileName);
+    }
+}
 
 AppManager::StartLockAnswer AppManager::askStartLock(const QString& profileName, QString& password)
 {
@@ -534,6 +574,10 @@ AppManager::StartLockAnswer AppManager::askStartLock(const QString& profileName,
     switch (outcome.kind) {
     case AirStartLock::Outcome::Kind::Erase:
         return StartLockAnswer::Erase;
+    case AirStartLock::Outcome::Kind::Space:
+        // KHANDAQ (task 18, D8): the second space opens; the profile of this start stays closed.
+        nexus->openSpace(outcome.slot, outcome.withoutPin);
+        return StartLockAnswer::Space;
     case AirStartLock::Outcome::Kind::Closed:
         return StartLockAnswer::SignIn;
     case AirStartLock::Outcome::Kind::KeyFailed:

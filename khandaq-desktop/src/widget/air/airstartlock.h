@@ -58,13 +58,15 @@ public:
             KeyFailed,
             /** Erase everything was asked for (6, 11): it has begun, and the app starts again. */
             Erase,
+            /** KHANDAQ (task 18, D8): the second space's PIN or recovery key opened its slot (slot holds it). */
+            Space,
         };
         Kind kind = Kind::Closed;
         /** Opened: the profile's password. */
         QString password;
         /** Opened by a recovery key or the profile's password: a new PIN is set once the window shows (11). */
         bool withoutPin = false;
-        /** What a recovery key opened (its SK), for the new PIN to keep it; null otherwise. */
+        /** What a recovery key opened (its SK), for the new PIN to keep it; null otherwise. Space: its slot. */
         std::shared_ptr<LockVault::Opened> slot;
     };
 

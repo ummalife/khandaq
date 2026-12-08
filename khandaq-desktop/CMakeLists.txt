@@ -614,6 +614,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/personalsettingsupgrader.h
   src/persistence/smileypack.cpp
   src/persistence/smileypack.h
+  src/persistence/spaceprofile.cpp
+  src/persistence/spaceprofile.h
   src/persistence/spaces.cpp
   src/persistence/spaces.h
   src/persistence/emojirules.cpp

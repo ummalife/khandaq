@@ -6778,6 +6778,71 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>Ba a iya naɗa saƙon bidiyo ba.</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Wuri na biyu</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>Wani asusu a bayan PIN ɗinsa, tare da hirarrakinsa, abokan hulɗa da saitunansa. Allon kulle yana buɗe wurin da kuka shigar da PIN ɗinsa.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>Ƙirƙira</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>Ƙirƙiri wuri na biyu</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>Shigar da bayanan martaba a matsayin wuri na biyu</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>Wannan yana goge duk wani wuri a wannan na&apos;urar, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba za a taɓa wurinka na yanzu ba.</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>Wuri na biyu ya shirya. Ku kulle Khandaq ku shigar da PIN ɗinsa don buɗe shi. Sanarwarsa a kashe suke har sai kun kunna su a can.</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>Wannan shi ne bayanan martaba da ke buɗe yanzu. Wuri na biyu yana buƙatar asusu nasa.</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>Goge wannan wuri</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>Za a goge asusunsa, hirarrakinsa, abokan hulɗa, fayiloli da saitunansa, PIN ɗinsa da maɓallin dawowarsa daga wannan naʼura. Ba za a iya mayar da wannan ba.</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>Ba a iya buɗe wannan wurin ba</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>Fayilolinsa a wannan naʼura sun lalace ko babu su.</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>Saitunan wannan kwamfuta (harshe, sautuka, taga, naʼurori, hanyar sadarwa) da aka canza a nan suna aiki ne kawai har sai kun kulle wannan wurin.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

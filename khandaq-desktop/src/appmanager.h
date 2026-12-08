@@ -32,6 +32,8 @@ class QApplication;
 class Nexus;
 class CameraSource;
 class FileOpenRouter;
+class Profile;
+class QCommandLineParser;
 
 class AppManager : public QObject
 {
@@ -56,9 +58,20 @@ private:
         SignIn,
         /** Erase everything has begun: the app starts again. */
         Erase,
+        /** KHANDAQ (task 18, D8): the second space's PIN opened its slot: the second space opened instead. */
+        Space,
     };
     /** The start lock of profileName (AirStartLock), before anything of the profile is read. */
     StartLockAnswer askStartLock(const QString& profileName, QString& password);
+    /**
+     * KHANDAQ (task 18, D8): the profile that opens by itself at a start (autoLogin and a stored password, or the start
+     * lock of level 2), or null, with answer saying why: the sign-in window, an erase, or the second space opened. The
+     * start of the app and the main space's start after the second space closed (DESIGN-spaces.md 3.3) both take it.
+     */
+    Profile* openByItself(const QString& profileName, bool autoLogin, const QCommandLineParser* parser,
+                          StartLockAnswer& answer);
+    /** KHANDAQ (task 18, D8): the main space starts again as at a start, after the second space closed. */
+    void startMainAgain();
     void preConstructionInitialization(const char* argv0);
     std::unique_ptr<QApplication> qapp;
     std::unique_ptr<MessageBoxManager> messageBoxManager;

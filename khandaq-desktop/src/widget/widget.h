@@ -1172,6 +1172,9 @@ private:
     Nexus& nexus;
     /** The start window is in front: nothing shows this window until it gives way (holdForStart). */
     bool heldByStart = false;
+    /** KHANDAQ (task 18, D8): this window is the second space's (DESIGN-spaces.md 3.1), and it is on its way out. */
+    bool space = false;
+    bool leavingSpace = false;
     /** The start window gave way to this window: the tray does not hide it again at start. */
     bool openedFromStart = false;
     /**

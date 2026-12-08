@@ -24,10 +24,13 @@
 #include "src/model/air/airstart.h"
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/lockerase.h"
+#include "src/persistence/locksession.h"
+#include "src/persistence/locksetup.h"
 #include "src/persistence/lockvault.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/spaceprofile.h"
 #include "src/persistence/spaces.h"
 #include "src/video/camerasource.h"
 #include "src/widget/tool/imessageboxmanager.h"
@@ -78,6 +81,9 @@ public:
     }
     void confirmExecutableOpen(const QFileInfo&) override {}
 };
+
+const QString mainPin = QStringLiteral("482915");
+const QString spacePin = QStringLiteral("915372");
 
 LockVault::SecretKey keyOf(char fill)
 {
@@ -163,9 +169,15 @@ private slots:
     void aSpaceIsNeverInTheCredentialStore();
     void theGlobalSettingsStayWhileASpaceIsLive();
     void theLogTakesNoLineWhileASpaceIsLive();
+    void aSpaceOpensWithItsSlotAndANewIdOfItsOwn();
+    void aSpaceThatDoesNotOpenIsNotLive();
+    void closingASpaceGivesBackTheGlobalSettingsOfTheMainOne();
+    void anImportedProfileBecomesTheSpacesAccount();
 
 private:
     Profile* makeSpace(const QByteArray& id, const QString& secret);
+    /** A lock in the settings folder with mainPin, and a second space with spacePin; the slot it opens. */
+    bool makeSecondSpace(LockVault::Opened& opened);
     QString settingsFolder() const;
 
     const QString home;
@@ -559,6 +571,157 @@ void TestSpaces::theLogTakesNoLineWhileASpaceIsLive()
     QVERIFY2(open.contains("khandaq-test-line-main"), open.constData());
     QVERIFY2(quiet.isEmpty(), quiet.constData());
     QVERIFY2(after.contains("khandaq-test-line-after"), after.constData());
+}
+
+bool TestSpaces::makeSecondSpace(LockVault::Opened& opened)
+{
+    if (!LockSetup::make(settingsFolder(), mainPin, LockVault::Format::Six).written
+        || LockSetup::makeSecond(settingsFolder(), spacePin).change != LockSetup::Change::Written) {
+        return false;
+    }
+    QFile file(QDir(settingsFolder()).filePath(LockSession::vaultFile));
+    return file.open(QIODevice::ReadOnly) && LockVault::unlock(file.readAll(), spacePin, opened) && opened.slot == 1;
+}
+
+void TestSpaces::aSpaceOpensWithItsSlotAndANewIdOfItsOwn()
+{
+    Spaces::setEnabledForTest(true);
+    // The main profile, as at any start, then gone: one live space at a time.
+    Air::OpenFailure failure;
+    profile =
+        Profile::createProfile(QStringLiteral("Amina"), QString(), *settings, nullptr, *camera, messages, &failure);
+    QVERIFY(profile);
+    const ToxPk mainKey = profile->getCore().getSelfPublicKey();
+    delete profile;
+    profile = nullptr;
+    LockVault::Opened opened;
+    QVERIFY(makeSecondSpace(opened));
+
+    SpaceProfile::Failure why = SpaceProfile::Failure::Key;
+    profile = SpaceProfile::open(*settings, opened.contents, *camera, messages, &why);
+    QVERIFY(profile);
+    QCOMPARE(why, SpaceProfile::Failure::None);
+    QVERIFY(Spaces::live());
+    QCOMPARE(profile->getName(), Spaces::profileName(opened.contents.spaceId));
+    QVERIFY(profile->isEncrypted());
+    // A Tox ID of its own, made at its first opening, and no name: none taken from the path of its folder.
+    const ToxPk spaceKey = profile->getCore().getSelfPublicKey();
+    QVERIFY(spaceKey != mainKey);
+    QVERIFY2(profile->getCore().getUsername().isEmpty(), qPrintable(profile->getCore().getUsername()));
+    QCOMPARE(settings->getCurrentProfile(), QStringLiteral("Amina"));
+    delete profile;
+    profile = nullptr;
+    SpaceProfile::closed(*settings);
+    QVERIFY(!Spaces::live());
+
+    // Opened again, it is the same account.
+    profile = SpaceProfile::open(*settings, opened.contents, *camera, messages, &why);
+    QVERIFY(profile);
+    QCOMPARE(profile->getCore().getSelfPublicKey(), spaceKey);
+    delete profile;
+    profile = nullptr;
+    SpaceProfile::closed(*settings);
+    QCOMPARE(Profile::getAllProfileNames(*settings), QStringList{QStringLiteral("Amina")});
+}
+
+void TestSpaces::aSpaceThatDoesNotOpenIsNotLive()
+{
+    Spaces::setEnabledForTest(true);
+    LockVault::Opened opened;
+    QVERIFY(makeSecondSpace(opened));
+    // Another SK opens no key.bin.
+    LockVault::SlotContents wrong;
+    wrong.kind = 2;
+    wrong.level = 2;
+    wrong.spaceId = opened.contents.spaceId;
+    wrong.sk = keyOf('w');
+    SpaceProfile::Failure why = SpaceProfile::Failure::None;
+    QVERIFY(!SpaceProfile::open(*settings, wrong, *camera, messages, &why));
+    QCOMPARE(why, SpaceProfile::Failure::Key);
+    QVERIFY(!Spaces::live());
+    // Nor does the main space's kind of slot.
+    LockVault::SlotContents mainKind;
+    mainKind.kind = 1;
+    mainKind.spaceId = opened.contents.spaceId;
+    mainKind.sk = LockVault::SecretKey::fromBytes(opened.contents.sk.toByteArray());
+    QVERIFY(!SpaceProfile::open(*settings, mainKind, *camera, messages, &why));
+    QCOMPARE(why, SpaceProfile::Failure::Key);
+    QVERIFY(!Spaces::live());
+    // A save that does not open with its secret: the profile fails, and nothing is live.
+    QFile save(Spaces::folderOf(settingsFolder(), opened.contents.spaceId) + QStringLiteral("space.tox"));
+    QVERIFY(save.open(QIODevice::WriteOnly));
+    save.write(QByteArray(200, 'x'));
+    save.close();
+    QVERIFY(!SpaceProfile::open(*settings, opened.contents, *camera, messages, &why));
+    QCOMPARE(why, SpaceProfile::Failure::Profile);
+    QVERIFY(!Spaces::live());
+}
+
+void TestSpaces::closingASpaceGivesBackTheGlobalSettingsOfTheMainOne()
+{
+    Spaces::setEnabledForTest(true);
+    settings->setLockErase(false);
+    settings->saveGlobal();
+    settings->sync();
+    LockVault::Opened opened;
+    QVERIFY(makeSecondSpace(opened));
+    profile = SpaceProfile::open(*settings, opened.contents, *camera, messages);
+    QVERIFY(profile);
+    // A setting of the computer changed in the second space lasts only while it is open.
+    settings->setLockErase(true);
+    settings->saveGlobal();
+    delete profile;
+    profile = nullptr;
+    SpaceProfile::closed(*settings);
+    QVERIFY(!settings->getLockErase());
+}
+
+void TestSpaces::anImportedProfileBecomesTheSpacesAccount()
+{
+    Spaces::setEnabledForTest(true);
+    // A profile file with a password, made here.
+    Air::OpenFailure failure;
+    const QString donorPassword = QStringLiteral("donor password 1");
+    profile = Profile::createProfile(QStringLiteral("Donor"), donorPassword, *settings, nullptr, *camera, messages,
+                                     &failure);
+    QVERIFY(profile);
+    const ToxPk donorKey = profile->getCore().getSelfPublicKey();
+    delete profile;
+    profile = nullptr;
+    QTemporaryDir outside;
+    const QString file = QDir(outside.path()).filePath(QStringLiteral("Donor.tox"));
+    QVERIFY(QFile::copy(QDir(settingsFolder()).filePath(QStringLiteral("Donor.tox")), file));
+    const QByteArray fileBefore = fileBytes(file);
+
+    QVERIFY(LockSetup::make(settingsFolder(), mainPin, LockVault::Format::Six).written);
+    // A wrong password writes nothing.
+    QCOMPARE(LockSetup::makeSecond(settingsFolder(), spacePin,
+                                   [this, file](const QByteArray& id, const QString& secret) {
+                                       return SpaceProfile::importSave(file, QStringLiteral("wrong"), settingsFolder(),
+                                                                       id, secret);
+                                   })
+                 .change,
+             LockSetup::Change::Failed);
+    QVERIFY(!Spaces::present(settingsFolder()));
+    const LockSetup::Second made =
+        LockSetup::makeSecond(settingsFolder(), spacePin, [this, file, donorPassword](const QByteArray& id,
+                                                                                      const QString& secret) {
+            return SpaceProfile::importSave(file, donorPassword, settingsFolder(), id, secret);
+        });
+    QCOMPARE(made.change, LockSetup::Change::Written);
+    // The file outside is as it was; the copy in the space opens only with the space's secret.
+    QCOMPARE(fileBytes(file), fileBefore);
+    QFile vault(QDir(settingsFolder()).filePath(LockSession::vaultFile));
+    QVERIFY(vault.open(QIODevice::ReadOnly));
+    LockVault::Opened opened;
+    QVERIFY(LockVault::unlock(vault.readAll(), spacePin, opened));
+    QVERIFY(!Profile::passwordOpens(Spaces::profileName(made.id), donorPassword, settings->getPaths()));
+    profile = SpaceProfile::open(*settings, opened.contents, *camera, messages);
+    QVERIFY(profile);
+    QCOMPARE(profile->getCore().getSelfPublicKey(), donorKey);
+    delete profile;
+    profile = nullptr;
+    SpaceProfile::closed(*settings);
 }
 
 int main(int argc, char* argv[])

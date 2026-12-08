@@ -6778,6 +6778,71 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
         <translation>Impossible d’enregistrer le message vidéo.</translation>
     </message>
+    <message>
+        <source>Second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Second espace</translation>
+    </message>
+    <message>
+        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
+        <comment>Settings, Privacy, Lock: under Second space</comment>
+        <translation>Un autre compte derrière son propre code PIN, avec ses propres conversations, contacts et paramètres. L’écran de verrouillage ouvre l’espace dont vous saisissez le code PIN.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Lock: title of the questions before the second space is made with a new ID</comment>
+        <translation>Créer un second espace</translation>
+    </message>
+    <message>
+        <source>Import a profile as the second space</source>
+        <comment>Lock: title of the questions and of the file dialog when the second space takes a profile file</comment>
+        <translation>Importer un profil comme second espace</translation>
+    </message>
+    <message>
+        <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
+        <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
+        <translation>Cela efface tout autre espace de cet appareil, avec ses discussions, contacts, fichiers et réglages. Votre espace actuel n’est pas touché.</translation>
+    </message>
+    <message>
+        <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
+        <comment>Lock: once the second space is made and its recovery key shown</comment>
+        <translation>Le second espace est prêt. Verrouillez Khandaq et saisissez son code PIN pour l’ouvrir. Ses notifications sont désactivées jusqu’à ce que vous les activiez dans cet espace.</translation>
+    </message>
+    <message>
+        <source>This is the profile open now. The second space needs an account of its own.</source>
+        <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
+        <translation>C’est le profil ouvert en ce moment. Le second espace a besoin de son propre compte.</translation>
+    </message>
+    <message>
+        <source>Delete this space</source>
+        <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
+        <translation>Supprimer cet espace</translation>
+    </message>
+    <message>
+        <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
+        <comment>Lock, in the second space: under Delete this space, and in its question</comment>
+        <translation>Son compte, ses conversations, contacts, fichiers et paramètres, son code PIN et sa clé de récupération sont effacés de cet appareil. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>This space could not be opened</source>
+        <comment>Lock: its PIN was right, and its files did not open</comment>
+        <translation>Impossible d’ouvrir cet espace</translation>
+    </message>
+    <message>
+        <source>Its files on this device are damaged or missing.</source>
+        <comment>Lock: under This space could not be opened</comment>
+        <translation>Ses fichiers sur cet appareil sont endommagés ou manquants.</translation>
+    </message>
+    <message>
+        <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
+        <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
+        <translation>Les paramètres de cet ordinateur (langue, sons, fenêtre, appareils, réseau) modifiés ici ne valent que jusqu’au verrouillage de cet espace.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

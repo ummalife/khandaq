@@ -19,6 +19,8 @@
 
 #include "locksession.h"
 
+#include "spaces.h"
+
 #include "src/platform/bootclock.h"
 
 #include <QDateTime>
@@ -195,8 +197,14 @@ void LockSession::run(std::function<int(LockVault::Opened&)> check, bool recover
     const std::shared_ptr<LockVault::Opened> found = std::make_shared<LockVault::Opened>();
     auto* const watcher = new QFutureWatcher<int>(this);
     connect(watcher, &QFutureWatcher<int>::finished, this, [this, watcher, recovery, found] {
-        const int slot = watcher->result();
+        int slot = watcher->result();
         watcher->deleteLater();
+        // KHANDAQ (task 18, D8): without the second space (the build switch off), its slot opens nothing, as before it
+        // could hold one: its PIN is a wrong one.
+        if (slot == 1 && !Spaces::enabled()) {
+            *found = LockVault::Opened();
+            slot = -1;
+        }
         answer(slot, recovery, found);
     });
     watcher->setFuture(QtConcurrent::run([check, found]() -> int { return check(*found); }));

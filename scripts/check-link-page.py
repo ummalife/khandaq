@@ -41,6 +41,8 @@ WEB = ROOT / "web"
 PAGE = WEB / "link.html"
 SCRIPT = WEB / "assets" / "link.js"
 VECTORS = ROOT / "tools" / "links" / "link_vectors.json"
+# The language a browser's tags name (docs/APP-LANGUAGES.md, 2.1): the cases the apps read too.
+LANGUAGE_VECTORS = ROOT / "tools" / "app-languages" / "system_language_vectors.json"
 
 THEME_BOOTSTRAP = ("try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement"
                    ".setAttribute('data-theme',t);}catch(e){}")
@@ -69,6 +71,7 @@ const util = require('util');
 
 const api = require(process.argv[2]);
 const vectors = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const languageVectors = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
 const failures = [];
 const counts = { parse: 0, find: 0, build: 0, build_hint_from_link: 0, route: 0, pending: 0,
                  page: 0, display_name_skipped: 0 };
@@ -236,6 +239,18 @@ async function main() {
     }
     counts.page += 1;
   }
+  // 09.12.2026: the tags that name a language (tools/app-languages/system_language_vectors.json), the cases of
+  // the whole set the site answers as the apps do (not those of an offered subset, nor "site": false).
+  for (const c of languageVectors.cases) {
+    if (c.offered || c.site === false) {
+      continue;
+    }
+    const got = api.pickLanguage({ languages: c.tags }, null);
+    if (got !== c.expect) {
+      failures.push(`pickLanguage(${show(c.tags)}) = ${got}, the language vectors say ${c.expect} (${c.why})`);
+    }
+    counts.page += 1;
+  }
 
   // Section 11.6: which visitors get the link handed to an installed app at once, and how.
   const chromeWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -349,7 +364,7 @@ main().catch((err) => {
 def run_probe(node: str, script: Path, work: Path) -> tuple[dict, list[str]]:
     probe = work / "probe.cjs"
     probe.write_text(PROBE, encoding="utf-8")
-    done = subprocess.run([node, str(probe), str(script.resolve()), str(VECTORS)],
+    done = subprocess.run([node, str(probe), str(script.resolve()), str(VECTORS), str(LANGUAGE_VECTORS)],
                           capture_output=True, text=True, timeout=120)
     try:
         report = json.loads(done.stdout)

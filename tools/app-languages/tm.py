@@ -52,10 +52,11 @@ GENERATOR = "tools/app-languages/tm.py"
 # Written by design/system/build.py from tokens.json, not from the TM.
 ANDROID_GENERATED = {"kq_theme_names.xml", "kq_pattern_names.xml"}
 # Site strings whose English is an app string with another meaning: initials of a made-up name ("OK"), severities of
-# the changelog ("Low", "Medium"), a page of the site ("Downloads") and platforms ("Desktop", the app's camera input;
-# "Windows", the desktop's settings of its own windows: glossary.json keep_notes).
+# the changelog ("Low", "Medium"), a page of the site ("Downloads"), platforms ("Desktop", the app's camera input;
+# "Windows", the desktop's settings of its own windows: glossary.json keep_notes) and the privacy policy's heading
+# "Contact" (contact us; in the apps a person of the contact list: the invitation page's word is @link.contact).
 SITE_AMBIGUOUS = {"OK", "Low", "low", "Medium", "medium", "Critical", "critical", "Important", "important", "Desktop",
-                  "Downloads", "Windows"}
+                  "Downloads", "Windows", "Contact"}
 # The languages whose client files are the truth: their TM is seeded from the files and never written back.
 CLIENT_TRUTH = ("en", "ru", "ar", "zh")
 # The CLDR category of each Qt numerus form, in Qt's order, where Qt has more than two forms.

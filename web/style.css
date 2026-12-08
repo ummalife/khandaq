@@ -87,7 +87,7 @@
   --site-foot-col: 200px;
   --site-press: 0.97;
   /* The language picker (task 25): the panel, its cells and the flags. */
-  --site-lang-panel: 760px;
+  --site-lang-panel: 980px;
   --site-lang-panel-height: 640px;
   --site-lang-cell: 216px;
   --site-lang-flag: 24px;
@@ -525,6 +525,14 @@ pre code {
   box-shadow: 0 0 0 var(--kq-stroke-hairline) var(--kq-line);
 }
 
+/* A language with no flag (Kurdish, Uyghur): a globe in a flag's box, in the ink of the text. */
+.lang-flag-none {
+  height: calc(var(--site-lang-flag) * 2 / 3);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--kq-stroke-icon);
+}
+
 /* "English name (native name)" reads left to right on a right-to-left page too. */
 .lang-name {
   direction: ltr;
@@ -633,16 +641,27 @@ pre code {
 }
 
 /* KHANDAQ (task 25): the scripts IBM Plex Sans has no letters for are drawn by the system's own faces,
-   named here per language so that each gets a good one: Arabic script (Arabic, Persian, Urdu, Pashto),
+   named here per language so that each gets a good one: Arabic script (Arabic, Persian, Urdu, Pashto,
+   Punjabi in Shahmukhi, Uyghur, and Sindhi below),
    Devanagari, Bengali, Ethiopic, and Chinese and Japanese, whose shared characters need the face of
    their own language. Plex stays first for the Latin letters and digits inside the text. No font is
    loaded from elsewhere. */
 :root:lang(ar),
 :root:lang(fa),
 :root:lang(ur),
-:root:lang(ps) {
+:root:lang(ps),
+:root:lang(pa-Arab),
+:root:lang(ug) {
   --kq-font-text: "IBM Plex Sans", "IBM Plex Sans Arabic", "Segoe UI", "Geeza Pro", "Noto Naskh Arabic",
     "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+}
+
+/* KHANDAQ (09.12.2026): IBM Plex Sans Arabic has the Sindhi kaf (U+06AA) without its joined forms and
+   the Sindhi noon (U+06BB) without its initial and medial ones, so Sindhi skips it; Noto Naskh Arabic
+   and the system faces named here join every Sindhi letter (docs/APP-LANGUAGES.md, 2.3). */
+:root:lang(sd) {
+  --kq-font-text: "IBM Plex Sans", "Noto Naskh Arabic", "Segoe UI", "Geeza Pro", "Noto Sans Arabic", Tahoma,
+    system-ui, sans-serif;
 }
 
 :root:lang(hi) {

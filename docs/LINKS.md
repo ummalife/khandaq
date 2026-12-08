@@ -438,9 +438,10 @@ A name change needs nothing: the name in a link is only a hint.
 - nginx serves every `^/[a-z]$` (exactly one letter) with one page, `web/link.html`, so a kind added
   later already has a page. `/U` and `/u/x` stay 404; `/ru` keeps its 301 to `/ru/` (the Russian
   site's folder) and never reaches the invitation page; `/link.html` itself answers 404.
-- The page is in the site's 32 languages (task 25, `tools/site-i18n/languages.json`): the one the
-  visitor chose on khandaq.org (`localStorage` `kq-lang`), else the first of the browser's languages the
-  site has, else English; Russian and English are in the page and the script, every other language's
+- The page is in the site's 37 languages (task 25, `tools/site-i18n/languages.json`): the one the
+  visitor chose on khandaq.org (`localStorage` `kq-lang`), else the first of the site's languages one of the
+  browser's names (the rule of docs/APP-LANGUAGES.md, 2.1: Gurmukhi Punjabi is not the Shahmukhi of the site),
+  else English; Russian and English are in the page and the script, every other language's
   words are fetched from `/<code>/link.json` (`scripts/build-site-languages.py` writes them; `connect-src
   'self'`). The picker in the header changes it without leaving the page, so the fragment stays put.
 - The page parses `location.href` with a JavaScript port of `parse_link` (`web/assets/link.js`,

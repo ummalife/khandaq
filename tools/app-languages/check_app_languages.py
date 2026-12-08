@@ -78,7 +78,8 @@ CMAKE_TRANSLATIONS = "KHANDAQ_TRANSLATION_FILES"
 
 # The plural categories whole numbers reach in each language, with "other", which every platform requires: CLDR as the
 # ICU of macOS 27 gives them, measured with uplrules_select over 0 to 1099 and 10^6. A language added to the set needs
-# its row here and in QT_NUMERUS_FORMS; both tables hold the same 80 languages.
+# its row here and in QT_NUMERUS_FORMS; both tables hold the same 81 languages. pnb, Punjabi in Shahmukhi, which ICU
+# does not know by that code, has the rule of its CLDR locale pa_Arab (one is 0 and 1).
 PLURAL_CATEGORIES = {
     "am": ("one", "other"), "ar": ("zero", "one", "two", "few", "many", "other"), "az": ("one", "other"),
     "ba": ("other",), "be": ("one", "few", "many", "other"), "bg": ("one", "other"), "bn": ("one", "other"),
@@ -93,7 +94,7 @@ PLURAL_CATEGORIES = {
     "lt": ("one", "few", "other"), "lv": ("zero", "one", "other"), "mk": ("one", "other"),
     "ml": ("one", "other"), "mn": ("one", "other"), "mr": ("one", "other"), "ms": ("other",),
     "my": ("other",), "nb": ("one", "other"), "ne": ("one", "other"), "nl": ("one", "other"),
-    "pa": ("one", "other"), "pl": ("one", "few", "many", "other"), "ps": ("one", "other"),
+    "pa": ("one", "other"), "pl": ("one", "few", "many", "other"), "pnb": ("one", "other"), "ps": ("one", "other"),
     "pt": ("one", "many", "other"), "ro": ("one", "few", "other"), "ru": ("one", "few", "many", "other"),
     "sd": ("one", "other"), "si": ("one", "other"), "sk": ("one", "few", "other"), "sl": ("one", "two", "few", "other"),
     "so": ("one", "other"), "sq": ("one", "other"), "sr": ("one", "few", "other"), "sv": ("one", "other"),
@@ -103,13 +104,14 @@ PLURAL_CATEGORIES = {
     "wo": ("other",), "yo": ("other",), "zh": ("other",), "zu": ("one", "other"),
 }
 # The numerus forms Qt's lupdate and lrelease 5.15.19 write for a language (its own table, not CLDR; one form for a
-# language Qt does not know): measured by running lupdate on a %n message with -target-language for each.
+# language Qt does not know): measured by running lupdate on a %n message with -target-language for each; pnb as the
+# desktop names it, pa_PK.
 QT_NUMERUS_FORMS = {
     "am": 2, "ar": 6, "az": 2, "ba": 2, "be": 3, "bg": 2, "bn": 2, "bs": 3, "ca": 2, "ce": 1, "ckb": 1, "cs": 3,
     "da": 2, "de": 2, "el": 2, "en": 2, "es": 2, "et": 2, "fa": 1, "ff": 1, "fi": 2, "fr": 2, "ha": 2, "he": 2,
     "hi": 2, "hr": 3, "hu": 1, "hy": 2, "id": 1, "it": 2, "ja": 1, "ka": 2, "kk": 2, "km": 2, "kn": 2, "ko": 1,
     "ku": 2, "ky": 2, "lt": 3, "lv": 3, "mk": 3, "ml": 2, "mn": 2, "mr": 2, "ms": 1, "my": 1, "nb": 2, "ne": 2,
-    "nl": 2, "pa": 2, "pl": 3, "ps": 2, "pt": 2, "ro": 3, "ru": 3, "sd": 2, "si": 2, "sk": 3, "sl": 4, "so": 2,
+    "nl": 2, "pa": 2, "pl": 3, "pnb": 2, "ps": 2, "pt": 2, "ro": 3, "ru": 3, "sd": 2, "si": 2, "sk": 3, "sl": 4, "so": 2,
     "sq": 2, "sr": 3, "sv": 2, "sw": 2, "ta": 2, "te": 2, "tg": 2, "th": 1, "tk": 2, "tr": 1, "tt": 1, "ug": 2,
     "uk": 3, "ur": 2, "uz": 2, "vi": 1, "wo": 2, "yo": 1, "zh": 1, "zu": 2,
 }
@@ -129,22 +131,28 @@ def load_languages(root: Path) -> list[dict]:
     return json.loads((root / LANGUAGES_JSON).read_text("utf-8"))["languages"]
 
 
+# Punjabi in Shahmukhi (pnb) has no locale of that code in ICU, Foundation (which reads it as Lahnda, lah, without
+# data) or Qt (the C locale): each client names it by its CLDR locale, pa_Arab, as the client's locales hold it
+# (docs/APP-LANGUAGES.md, 1). Android keeps it by its region, pa-PK: Lingver stores a locale's language, country
+# and variant, not its script, so pa-Arab would come back as pa (Gurmukhi) after a restart.
+
 def ios_code(code: str) -> str:
-    return code
+    """The name of a language's .lproj and of the language in the app's lists."""
+    return {"pnb": "pa-Arab"}.get(code, code)
 
 
 def android_qualifier(code: str) -> str:
     """The language of a resource folder: values-<this>. Android keeps "in" for Indonesian (java.util.Locale)."""
-    return {"zh": "zh-rCN", "id": "in"}.get(code, code)
+    return {"zh": "zh-rCN", "id": "in", "pnb": "pa-rPK"}.get(code, code)
 
 
 def android_tag(code: str) -> str:
     """The BCP 47 tag of locales_config.xml."""
-    return {"zh": "zh-CN"}.get(code, code)
+    return {"zh": "zh-CN", "pnb": "pa-PK"}.get(code, code)
 
 
 def desktop_code(code: str) -> str:
-    return {"zh": "zh_CN"}.get(code, code)
+    return {"zh": "zh_CN", "pnb": "pa_PK"}.get(code, code)
 
 
 # ---- placeholders --------------------------------------------------------------------------------------------------
@@ -408,7 +416,7 @@ def stringsdict_entry(value: dict) -> Entry:
 
 
 def load_ios(root: Path, code: str) -> dict | None:
-    folder = root / IOS_DIR / (code + ".lproj")
+    folder = root / IOS_DIR / (ios_code(code) + ".lproj")
     if not folder.is_dir():
         return None
     entries: dict = {}
@@ -710,7 +718,7 @@ def check_keyed(client: str, language: str, source: dict, translated: dict | Non
 
 
 def check_ios(root: Path, language: str, rules: Rules, source: dict, count_keys: set) -> Result:
-    return check_keyed("ios", language, source, load_ios(root, ios_code(language)), rules, "printf", count_keys)
+    return check_keyed("ios", language, source, load_ios(root, language), rules, "printf", count_keys)
 
 
 def check_android(root: Path, language: str, rules: Rules, source: dict, count_keys: set) -> Result:
@@ -884,9 +892,12 @@ def wiring_points(root: Path) -> list[tuple[str, str, list[str] | None, object]]
     locales = {language["code"]: language.get("locale", "") for language in load_languages(root)}
 
     def mac_name(code: str):
-        """macOS takes a localization of the language in any region; Chinese only as the app's, Simplified."""
+        """macOS takes a localization of the language in any region; Chinese only as the app's, Simplified; Punjabi
+        in Shahmukhi by its locale, as the desktop names it."""
         if code == "zh":
             return ("zh_CN", "zh-Hans", "zh_Hans", "zh-CN")
+        if code == "pnb":
+            return ("pa_PK", "pa-PK", "pa-Arab", "pa_Arab")
         return lambda item: re.split(r"[_-]", item)[0] == code
 
     def locales_config():

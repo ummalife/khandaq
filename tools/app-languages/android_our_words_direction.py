@@ -59,7 +59,8 @@ HEADER = ("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
 
 
 def qualifier(code: str) -> str:
-    return {"zh": "zh-rCN", "id": "in"}.get(code, code)
+    """The resource folder of a language, as the checker names it: zh-rCN, in, pa-rPK (pnb)."""
+    return tm.apps.android_qualifier(code)
 
 
 def starts_left_to_right(text: str) -> bool:

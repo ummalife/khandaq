@@ -1,6 +1,7 @@
 # App languages: every language of the site in every client (task 25, v1)
 
-Version 1, 07.12.2026, written against master `dfa2cd082`. The owner, 06.12.2026: translate khandaq.org into every
+Version 2, 09.12.2026: the owner's 37, five languages added to the 32 (section 9). Version 1, 07.12.2026, written
+against master `dfa2cd082`. The owner, 06.12.2026: translate khandaq.org into every
 language, "and make sure every language in the app itself is translated too". The site speaks 32 languages since
 task 25 ([`tools/site-i18n/languages.json`](../tools/site-i18n/languages.json)); this contract makes the same 32 the
 languages of the iOS, Android and desktop apps, says what "translated" means, and names the check that tells.
@@ -17,6 +18,7 @@ languages of the iOS, Android and desktop apps, says what "translated" means, an
 | `tools/app-languages/open_faults.json` | the faults of en, ru, ar and zh that may wait for their fix; it only shrinks (section 5) |
 | `tools/app-languages/digits.json` | the digits of every language of the set (section 2.5) |
 | `tools/app-languages/gen_language_lists.py` | writes from those two and the set the lists every client reads (batch 0); `--check` in design/check.sh |
+| `tools/app-languages/system_language_vectors.json` | the cases of the system's language every client and the site test (section 2.1) |
 
 The coordinator's decisions of 07.12.2026 are written in where they apply and listed in section 7. The words MUST and
 SHOULD are used as usual. Where this document and the checker disagree, the checker wins and the
@@ -26,9 +28,10 @@ document gets fixed.
 
 The languages of the apps are the languages of the site: **`tools/site-i18n/languages.json`, one list for both**, in
 the owner's order (it is the order of every picker). Its `code`, `native` name and `dir` are what the apps use. The
-owner wrote 37 languages; which five more is asked and not answered. Adding one later is one entry in that list plus
-its translations: the checker reads the list, and its plural tables already hold some 80 languages. Each client names
-a language its own way; the checker knows the differences:
+owner wrote 37 languages; the coordinator named the five more on 09.12.2026 (section 9). Adding one later is one entry
+in that list plus its translations: the checker reads the list, and its plural tables already hold some 80 languages.
+Each client names a language its own way; the checker knows the differences (`ios_code`, `android_qualifier`,
+`android_tag`, `desktop_code`):
 
 | Code | iOS | Android folder | Android locale config | Desktop |
 |---|---|---|---|---|
@@ -36,6 +39,7 @@ a language its own way; the checker knows the differences:
 | `zh` (Simplified) | `zh.lproj` | `values-zh-rCN` | `zh-CN` | `zh_CN.ts` |
 | `id` | `id.lproj` | `values-in` (see 8.1) | `id` | `id.ts` |
 | `pt` (Brazilian, as the site; decided) | `pt.lproj` | `values-pt` | `pt` | `pt.ts` |
+| `pnb` (Punjabi in Shahmukhi; site `/pnb/`, hreflang `pa-Arab`) | `pa-Arab.lproj` | `values-pa-rPK` | `pa-PK` | `pa_PK.ts` |
 
 **Languages a client carries outside the set** (decided, coordinator 07.12). No client offers one, as today: each
 builds and offers exactly English, Russian, Arabic and Chinese (section 2.1). Their inherited, unbuilt files stay in
@@ -58,6 +62,19 @@ its English as `inherited`).
 
 The checker reads these 15 lists, and `tokens.json` `cascade.arabic-first`, and names the languages of the set each
 leaves out (section 5).
+
+**The language of the system** (decided, coordinator 09.12.2026). Until then each client took the first of the
+system's languages whose first subtag is the code of an offered language. Two of the five break that: `pa`, `pa-IN`
+and `pa-Guru` are Punjabi in Gurmukhi (an interface language of Android and Windows), which readers of Shahmukhi do
+not read, and Windows names Central Kurdish (Sorani, in Arabic script) `ku-Arab-IQ`, which is not the Kurmanji of
+the set. The rule now, the same in the three clients and on the site: a tag of the system names a language of the set
+when it is the language's code or one of its `tags` (`languages.json`), whole or followed by more subtags, and none of
+its `not_tags`; case and `_` or `-` do not matter. The app shows the first offered language a tag names, the tags in
+the system's order, else English. `pnb` has the tags `pa-Arab`, `pa-Aran` (Apple's Nastaliq) and `pa-PK`; `ku` the
+not_tag `ku-Arab`; `sd` the not_tag `sd-Deva`. The other 32 have neither and answer as before: any Chinese is the
+set's (the site keeps Traditional Chinese out), `pt-PT` is `pt`, `uz-Cyrl` is `uz`. The reference is
+`gen_language_lists.system_language`, which writes the tags into every client's list; the cases are
+`tools/app-languages/system_language_vectors.json`, which every client's test and the site's read.
 
 ### 2.2 Strings per client
 
@@ -155,6 +172,10 @@ desktop also DejaVu Sans. Measured with `fc-query` against the bundled files:
 | Cyrillic | ru, uk, kk, ky, tg | Plex Sans (`ә ғ қ ң ө ұ ү һ ӯ ҷ`) | |
 | Arabic script, right to left | ar, fa, ur, ps | Plex Sans Arabic and Noto Naskh (Pashto `ښ ۍ`, Urdu `ے ٹ`) | Urdu is drawn in a Naskh face, not Nastaliq |
 | Ethiopic, Bengali, Devanagari, Han, Kana | am, bn, hi, zh, ja | none | the system's fallback, the last face of every cascade (`tools/appearance/script_runs.json`) |
+| Latin (09.12) | ku (`ç ê î ş û`) | Plex Sans, every letter | |
+| Latin with dots below and tones (09.12) | yo (`ẹ ọ ṣ`, acute, grave) | Plex Sans but `ṣ Ṣ ǹ ḿ` | as ha: the system's face on the phones, DejaVu on the desktop, for those letters; tones on `ẹ ọ` as combining marks, which Plex Sans has |
+| Arabic script, right to left (09.12) | pnb, ug | Plex Sans Arabic and Noto Naskh join every letter (HarfBuzz; `ں` U+06BA unjoined before a letter in Plex, but it ends a word) | Punjabi in Naskh, as Urdu |
+| Arabic script, right to left (09.12) | sd | Noto Naskh joins every letter; Plex Sans Arabic has `ڪ` U+06AA without joined forms and `ڻ` U+06BB without initial and medial | our words in Sindhi take Naskh (`cascade.naskh-first`, design/DESIGN.md); people's words keep the person's choice |
 
 iOS and Android ship system fonts for all of them (to see in the shots of section 6). The desktop takes them from the
 computer: by their documentation, not checked here, macOS and Windows 10 and 11 have them (Kefa or Ebrima, Bangla and
@@ -174,13 +195,15 @@ holds ar, fa and ur and MUST also hold ps (the checker says so); it does since b
 | Desktop | Qt `%n` messages (`numerus="yes"`), the forms of Qt's own table, not CLDR's | 32 |
 
 The categories each language needs are CLDR's (the checker's `PLURAL_CATEGORIES`, measured with the ICU of macOS 27):
-one form for id, ms, tg, zh, ja; `one`/`other` for most; `one`/`few`/`other` for bs; `one`/`few`/`many`/`other` for
+one form for id, ms, tg, zh, ja, yo; `one`/`other` for most (ku, sd, ug among them; pnb by the rule of CLDR's
+`pa_Arab`, whose `one` is 0 and 1, as fa's: its one form keeps the count); `one`/`few`/`other` for bs; `one`/`few`/`many`/`other` for
 ru and uk; `one`/`many`/`other` for fr, es, pt, it (`many` is a million); six for ar. Qt counts forms its own way
-(`QT_NUMERUS_FORMS`, measured with lupdate 5.15.19): one for tr and fa, three for bs, ru and uk, two for fr.
+(`QT_NUMERUS_FORMS`, measured with lupdate 5.15.19): one for tr and fa, three for bs, ru and uk, two for fr; for the
+five, two for ku, sd, ug and pnb (as `pa_PK`, the name of its file), one for yo.
 
 ### 2.5 Right to left and digits
 
-The right-to-left languages of the set are ar, ur, fa and ps.
+The right-to-left languages of the set are ar, ur, fa, ps and, since 09.12.2026, pnb, sd and ug.
 
 - **iOS** mirrors Arabic only: `AppLanguage.isRightToLeft` and `apply` test `code == "ar"`. Digits are Arabic-Indic
   in Arabic only (`AppDigits.zero(forLanguage:)`). Both MUST follow `dir` of the set and the language's digits.
@@ -199,9 +222,12 @@ takes its CLDR default into the table.
 
 | Digits | Zero | Languages of the set |
 |---|---|---|
-| `arab`, Arabic-Indic | `٠` U+0660 | ar |
-| `arabext`, Extended Arabic-Indic | `۰` U+06F0 | fa, ps |
-| `latn`, 0 to 9 | `0` U+0030 | ru, en, tr, id, ms, ur, hi, bn, uz, kk, ky, tg, az, tk, uk, bs, sq, fr, de, es, pt, it, nl, sw, am, so, ha, zh, ja |
+| `arab`, Arabic-Indic | `٠` U+0660 | ar, sd |
+| `arabext`, Extended Arabic-Indic | `۰` U+06F0 | fa, ps, pnb |
+| `latn`, 0 to 9 | `0` U+0030 | ru, en, tr, id, ms, ur, hi, bn, uz, kk, ky, tg, az, tk, uk, bs, sq, fr, de, es, pt, it, nl, sw, am, so, ha, zh, ja, ku, ug, yo |
+
+The five of 09.12.2026 take CLDR's default as ICU 78 gives it: sd `arab`, ug `latn`, ku and yo `latn`; pnb, which
+ICU does not know by that code, that of its locale `pa_Arab`, `arabext`.
 
 ### 2.6 Faults found in the shipped languages
 
@@ -493,3 +519,65 @@ again, and 87 faults and missing keys of Russian, Arabic, Chinese and English ar
 5. The names of the design tokens are in the TM (client `tokens`); `tm.py import` does not write
    `design/system/tokens.json`, which keeps the four: `build.py` takes the names of the other languages from the TM
    (batch 0), rerun after each language commit (coordinator 07.12).
+
+## 9. The five languages of 09.12.2026
+
+The owner wrote 37 languages on 06.12.2026 and, asked which five more, left the choice to the coordinator on
+09.12.2026 ("да давай делай все"). They are Kurdish in Kurmanji, Punjabi in Shahmukhi, Sindhi, Uyghur and Yoruba,
+after Japanese in the set, in that order. Everything above holds for them; this section names what is their own.
+
+| Code | Language | Native | Dir | Digits | Plural (CLDR) | Qt forms | Flag | iOS | Android | Desktop | Site |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ku` | Kurmanji Kurdish, Latin | Kurmancî | ltr | latn | one, other | 2 | none | `ku.lproj` | `values-ku` | `ku.ts` | `/ku/` |
+| `pnb` | Shahmukhi Punjabi, Arabic | پنجابی | rtl | arabext | one (0, 1), other | 2 | pk | `pa-Arab.lproj` | `values-pa-rPK` | `pa_PK.ts` | `/pnb/`, hreflang `pa-Arab` |
+| `sd` | Sindhi, Arabic | سنڌي | rtl | arab | one, other | 2 | pk | `sd.lproj` | `values-sd` | `sd.ts` | `/sd/` |
+| `ug` | Uyghur, Arabic | ئۇيغۇرچە | rtl | latn | one, other | 2 | none | `ug.lproj` | `values-ug` | `ug.ts` | `/ug/` |
+| `yo` | Yoruba, Latin | Yorùbá | ltr | latn | other | 1 | ng | `yo.lproj` | `values-yo` | `yo.ts` | `/yo/` |
+
+**Punjabi's codes** (decided, coordinator 09.12.2026). No locale of the platforms is named `pnb`, as measured: the ICU
+of macOS 27 (ICU 78) falls back to the default locale, Foundation reads it as Lahnda (`lah`) without data, so dates
+came in the language of the process, and Qt 5.15 makes `QLocale("pnb")` the C locale. CLDR's locale of the language is
+`pa_Arab` (`pa_Arab_PK`): months in Shahmukhi, Extended Arabic-Indic digits, `one` for 0 and 1. iOS names it
+`pa-Arab` (the identifier `pa-Arab_<region>` formats as it should). Android names it by its region, `pa-PK`: Lingver
+1.3.0 stores a locale's language, country and variant, not its script, so `pa-Arab` would come back after a restart as
+`pa`, which is Gurmukhi and has no resources here. The desktop names it `pa_PK`, which Qt reads as Punjabi in Arabic
+script, right to left. The set, the translation memory, `offered.json` and the site's path keep `pnb`; the site's
+hreflang and `lang` are `pa-Arab`, the tag search engines and browsers know. Those clients' lists are generated with
+their names (`gen_language_lists.py`, `build.py`, `gen-design-tokens.py`).
+
+**The system's language.** The rule of section 2.1: `pnb` answers `pa-Arab`, `pa-Aran` and `pa-PK` and never
+Gurmukhi; `ku` never answers `ku-Arab`, Windows' Central Kurdish; `sd` never `sd-Deva`.
+
+**Fonts** (section 2.3). Kurmanji and Uyghur are drawn whole by the brand faces, Punjabi too, in Naskh like Urdu.
+Yoruba's `ṣ Ṣ ǹ ḿ` come from another face, as Hausa's hooked letters do. Sindhi is the one that needs a change: IBM
+Plex Sans Arabic does not join its kaf and its noon, so our own words in a Sindhi interface take Noto Naskh Arabic,
+which every client carries (`cascade.naskh-first`, design/DESIGN.md, decided by the coordinator 09.12.2026: A1);
+people's words keep the person's choice in every language.
+
+**Flags** (decided, coordinator 09.12.2026). Only the site's picker shows flags (the apps' pickers show the names).
+A language with one home has its country's: `pk` for Punjabi in Shahmukhi and for Sindhi, which are written in
+Arabic script in Pakistan, as Urdu; `ng` for Yoruba, as Hausa. Kurdish has none: it is spoken in Turkey, Iraq, Iran
+and Syria, and any one of their flags would be a state's claim on it. Uyghur has none: the flag of the one state it
+lives in would speak for its speakers, many of whom would not choose it. A language without a flag (`"flag": null`)
+shows a neutral mark in its place, a globe in a flag's box (`scripts/build-site-languages.py` `NO_FLAG`).
+
+**The system's own words.** No Apple system and no Android has an interface in these five; Windows has interface
+packs for Punjabi (Arabic), Sindhi, Uyghur and Yoruba. A text naming a system screen keeps the English path in one
+pair of quotes, as for the languages before (the translators' brief).
+
+**The plan**, as for the 28 (section 6), the five at once:
+
+1. this contract and its tools: the set, the digits, the codes, the rule of the system's language and its vectors,
+   `naskh-first`;
+2. the clients: the rule of the system's language, Punjabi's names in their tables, Sindhi's own words in Naskh, each
+   with a red run and a green one;
+3. one translator a language: the site's catalog first (390 strings), then the translation memory (2,660 texts a
+   language), which the site's words seed; then a second reader a language, who has not translated it;
+4. the site in the five languages, one commit;
+5. the apps, one commit a language (section 6, "A batch of languages"), with the right-to-left overlay of Android for
+   pnb, sd and ug;
+6. the suites of the three clients, and shots of each client in each of the five.
+
+None of the five is a language the agents read with the confidence of a native speaker: each needs a native reader
+before the owner relies on it, as Kurmanji, Shahmukhi, Sindhi, Uyghur and Yoruba readers know their words for the
+app's terms best.

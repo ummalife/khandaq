@@ -560,15 +560,31 @@ class Writer:
 
 # ---- the regions every page shares --------------------------------------------------------------------
 
+# The language of a browser tag: the first of the site's languages whose code or one of whose "tags" begins
+# it, and none of whose "not_tags" (docs/APP-LANGUAGES.md, 2.1; web/assets/link.js pickLanguage, the same).
 REDIRECT = (
-    "(function(){try{var c=%s,p={'/':'','/index.html':'','/changelog':'changelog.html','/changelog.html':"
-    "'changelog.html','/privacy.html':'privacy.html'},l=location,k=l.pathname,n=navigator;"
+    "(function(){try{var c=%s,x=%s,y=%s,p={'/':'','/index.html':'','/changelog':'changelog.html','/changelog.html':"
+    "'changelog.html','/privacy.html':'privacy.html'},l=location,k=l.pathname,n=navigator,"
+    "g=function(t,q){return t===q||t.indexOf(q+'-')===0},"
+    "f=function(t,o){var z=y[o]||[],m=[o].concat(x[o]||[]),u;for(u=0;u<z.length;u++)if(g(t,z[u]))return false;"
+    "for(u=0;u<m.length;u++)if(g(t,m[u]))return true;return false};"
     "if(!Object.prototype.hasOwnProperty.call(p,k)||/bot|crawl|spider|slurp|lighthouse|inspectiontool/i"
     ".test(n.userAgent))return;var w=localStorage.getItem('kq-lang');if(!w){var a=n.languages&&n.languages"
-    ".length?n.languages:[n.language||''];for(var i=0;i<a.length;i++){var t=String(a[i]).toLowerCase(),"
-    "b=t.split('-')[0];if(b==='zh'&&/-(tw|hk|mo|hant)\\b/.test(t))continue;if(b==='en'||c.indexOf(b)>=0)"
-    "{w=b;break;}}}if(w&&w!=='en'&&c.indexOf(w)>=0)l.replace('/'+w+'/'+p[k]+l.hash);}catch(e){}})();"
+    ".length?n.languages:[n.language||''];for(var i=0;i<a.length&&!w;i++){var t=String(a[i]).toLowerCase()"
+    ".replace(/_/g,'-');if(g(t,'zh')&&/-(tw|hk|mo|hant)\\b/.test(t))continue;if(g(t,'en')){w='en';break;}"
+    "for(var j=0;j<c.length;j++)if(f(t,c[j])){w=c[j];break;}}}"
+    "if(w&&w!=='en'&&c.indexOf(w)>=0)l.replace('/'+w+'/'+p[k]+l.hash);}catch(e){}})();"
 )
+
+
+def tags_of(field: str) -> dict:
+    """languages.json "tags" or "not_tags" of the languages that have them, lowercase with "-"."""
+    return {lang["code"]: [tag.lower().replace("_", "-") for tag in lang[field]] for lang in LANGS if lang.get(field)}
+
+
+def js_literal(value) -> str:
+    """A JSON value as the inline script writes it: single quotes, no spaces (the codes and tags hold neither)."""
+    return json.dumps(value, separators=(",", ":")).replace('"', "'")
 
 
 def head_region(group: str, code: str, indent: str, extra: str = "") -> str:
@@ -582,7 +598,8 @@ def head_region(group: str, code: str, indent: str, extra: str = "") -> str:
         # here, so the saved choice decides, then the browser's languages (section "Languages" of
         # docs, tools/site-i18n/languages.json). Never for crawlers and audits.
         others = [lang["code"] for lang in LANGS if lang["code"] != "en"]
-        lines.append("<script>" + REDIRECT % json.dumps(others).replace('"', "'").replace(" ", "") + "</script>")
+        lines.append("<script>" + REDIRECT % (js_literal(others), js_literal(tags_of("tags")),
+                                              js_literal(tags_of("not_tags"))) + "</script>")
     if extra:
         lines.append(extra)
     lines.append(HEAD_END)
@@ -599,9 +616,19 @@ FLAG_WIDTH = 24
 EMOJI_FLAG = re.compile("[\U0001F1E6-\U0001F1FF]")
 
 
-def flag_image(country: str) -> str:
+# The mark of a language without a flag (languages.json "flag": null): a globe in the box of a flag, drawn
+# in the ink of the text, so the list keeps its column and names no country (docs/APP-LANGUAGES.md, 1).
+NO_FLAG = ('<svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true">'
+           '<circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5'
+           'c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg>')
+
+
+def flag_image(country: str | None) -> str:
     """A flag of the picker as an image (web/assets/flags, MIT): Windows has no flag emoji. Its width and
-    height are set from the file, so nothing moves when it arrives; alt is empty, the name is the label."""
+    height are set from the file, so nothing moves when it arrives; alt is empty, the name is the label.
+    A language with no flag gets the neutral mark."""
+    if country is None:
+        return NO_FLAG
     path = FLAGS / f"{country}.png"
     data = path.read_bytes() if path.is_file() else b""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
@@ -697,10 +724,13 @@ def script_english() -> dict:
     """The English the scripts carry: link.js's page words, site.js's changelog words that are plain
     strings, visit-stats.js's notice."""
     link = node_json(f"require({json.dumps(str(WEB / 'assets' / 'link.js'))}).text.en")
-    known = node_json(f"(m => [m.languages, m.rightToLeft])(require({json.dumps(str(WEB / 'assets' / 'link.js'))}))")
-    if known != [[lang["code"] for lang in LANGS], [lang["code"] for lang in LANGS if lang["dir"] == "rtl"]]:
+    known = node_json(f"(m => [m.languages, m.rightToLeft, m.languageTags, m.systemTags, m.notSystemTags])"
+                      f"(require({json.dumps(str(WEB / 'assets' / 'link.js'))}))")
+    if known != [[lang["code"] for lang in LANGS], [lang["code"] for lang in LANGS if lang["dir"] == "rtl"],
+                 {lang["code"]: lang["hreflang"] for lang in LANGS if lang["hreflang"] != lang["code"]},
+                 tags_of("tags"), tags_of("not_tags")]:
         raise SystemExit("ERROR: web/assets/link.js lists other languages than tools/site-i18n/languages.json "
-                         "(LANGUAGES, RIGHT_TO_LEFT): change both together")
+                         "(LANGUAGES, RIGHT_TO_LEFT, LANGUAGE_TAGS, SYSTEM_TAGS, NOT_SYSTEM_TAGS): change both together")
     site = node_json("(" + object_literal(WEB / "assets" / "site.js", "var TEXT = {") + ").en")
     stats = node_json("(" + object_literal(WEB / "assets" / "visit-stats.js", "var TEXT = {") + ").en")
     return {"link": link, "site": site, "stats": stats}

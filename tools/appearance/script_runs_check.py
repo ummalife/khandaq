@@ -4,7 +4,8 @@
 A character of text is drawn by the first face of its chain that has it (its cmap), so the script of the text
 picks the face, not the language of the interface. The chain comes from tokens.json "cascade": the person's
 choice for Arabic (plex, naskh, system) and whether the interface language is written in Arabic script, which
-puts the Arabic face first. A combining mark stays in the face of the letter before it when that face has the
+puts the Arabic face first. Our own words take plex, or naskh in an interface language of cascade.naskh-first
+(script_runs.json "own"). A combining mark stays in the face of the letter before it when that face has the
 mark. "system" is whatever the operating system falls back to. When the person chooses the system's face for Latin
 and Cyrillic (type.families.latin "system"), the chain is cascade.latin-system's for their choice for Arabic in every
 interface language, and starts with "ui", the system's interface face: its cmap here is UI_BLOCKS, Latin, Greek and
@@ -99,6 +100,12 @@ def chain(cascade, arabic, ui, latin="plex"):
     return cascade["chains"][arabic][order]
 
 
+def own_arabic(cascade, ui):
+    """The choice for Arabic our own words take in an interface language: naskh in one of cascade.naskh-first,
+    whose script IBM Plex Sans Arabic does not join whole (Sindhi), else plex; people's words take the person's."""
+    return "naskh" if ui in cascade.get("naskh-first", []) else "plex"
+
+
 def faces_of(text, faces, coverage):
     """The face of every character of text: the first of faces that has it; a mark keeps its letter's face."""
     out = []
@@ -115,6 +122,19 @@ def problems(vectors, cascade, coverage):
     found = []
     for latin, part in (("plex", vectors), ("system", vectors["latin-system"])):
         found += part_problems(part, latin, cascade, coverage)
+    found += own_problems(vectors["own"], cascade, coverage)
+    return found
+
+
+def own_problems(own, cascade, coverage):
+    """Our own words: the choice of each interface language, and the faces of their cases."""
+    found = [f"naskh-first: {code} is not an arabic-first interface" for code in cascade.get("naskh-first", [])
+             if code not in cascade["arabic-first"]]
+    for ui, choice in own["choices"].items():
+        if own_arabic(cascade, ui) != choice:
+            found.append(f"own/{ui}: tokens.json gives {own_arabic(cascade, ui)}, the vectors {choice}")
+    cases = [dict(case, arabic=own_arabic(cascade, case["ui"])) for case in own["cases"]]
+    found += part_problems({"chains": {}, "cases": cases}, "plex", cascade, coverage)
     return found
 
 
@@ -154,7 +174,8 @@ def main():
         return 1
     latin_system = vectors["latin-system"]
     print(f"script_runs.json: {len(vectors['cases'])} cases and {len(vectors['chains'])} chains hold for Plex Latin, "
-          f"{len(latin_system['cases'])} cases and {len(latin_system['chains'])} chains for the system's")
+          f"{len(latin_system['cases'])} cases and {len(latin_system['chains'])} chains for the system's, "
+          f"{len(vectors['own']['cases'])} cases of our own words")
     return 0
 
 

@@ -2,7 +2,8 @@
 // tools/app-languages/offered.json and tools/app-languages/digits.json (docs/APP-LANGUAGES.md).
 // Do not edit: change those files and run the script.
 
-/// The languages of the app set and the ones iOS offers. No import: the extensions can take the file too.
+/// The languages of the app set and the ones iOS offers. No import: the extensions can take the file too. Each is
+/// named as its .lproj is: Punjabi in Shahmukhi (pnb in the set) is pa-Arab, the locale iOS has for it.
 enum AppLanguageList {
     /// The languages iOS offers, in the order of the picker (offered.json "ios").
     static let offered: [String] = ["ru", "en", "ar", "tr", "id", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh", "ja"]
@@ -10,7 +11,8 @@ enum AppLanguageList {
     /// Every language of the set, in the owner's order (languages.json).
     static let codes: [String] = [
         "ru", "en", "ar", "tr", "id", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs",
-        "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh", "ja",
+        "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh", "ja", "ku", "pa-Arab", "sd",
+        "ug", "yo",
     ]
 
     /// The name of each language in itself (languages.json "native").
@@ -47,10 +49,15 @@ enum AppLanguageList {
         "ps": "پښتو",
         "zh": "简体中文",
         "ja": "日本語",
+        "ku": "Kurmancî",
+        "pa-Arab": "پنجابی",
+        "sd": "سنڌي",
+        "ug": "ئۇيغۇرچە",
+        "yo": "Yorùbá",
     ]
 
     /// The languages of the set written right to left (languages.json "dir").
-    static let rightToLeft: Set<String> = ["ar", "ur", "fa", "ps"]
+    static let rightToLeft: Set<String> = ["ar", "ur", "fa", "ps", "pa-Arab", "sd", "ug"]
 
     /// The CLDR numbering system of each language's digits (digits.json): latn is 0 to 9.
     static let numberingSystems: [String: String] = [
@@ -58,7 +65,8 @@ enum AppLanguageList {
         "fa": "arabext", "hi": "latn", "bn": "latn", "uz": "latn", "kk": "latn", "ky": "latn", "tg": "latn",
         "az": "latn", "tk": "latn", "uk": "latn", "bs": "latn", "sq": "latn", "fr": "latn", "de": "latn",
         "es": "latn", "pt": "latn", "it": "latn", "nl": "latn", "sw": "latn", "am": "latn", "so": "latn",
-        "ha": "latn", "ps": "arabext", "zh": "latn", "ja": "latn",
+        "ha": "latn", "ps": "arabext", "zh": "latn", "ja": "latn", "ku": "latn", "pa-Arab": "arabext", "sd": "arab",
+        "ug": "latn", "yo": "latn",
     ]
 
     /// The zero of each language's digits (digits.json); the other nine follow it.
@@ -66,6 +74,23 @@ enum AppLanguageList {
         "ru": "0", "en": "0", "ar": "\u{0660}", "tr": "0", "id": "0", "ms": "0", "ur": "0", "fa": "\u{06F0}",
         "hi": "0", "bn": "0", "uz": "0", "kk": "0", "ky": "0", "tg": "0", "az": "0", "tk": "0", "uk": "0",
         "bs": "0", "sq": "0", "fr": "0", "de": "0", "es": "0", "pt": "0", "it": "0", "nl": "0", "sw": "0",
-        "am": "0", "so": "0", "ha": "0", "ps": "\u{06F0}", "zh": "0", "ja": "0",
+        "am": "0", "so": "0", "ha": "0", "ps": "\u{06F0}", "zh": "0", "ja": "0", "ku": "0", "pa-Arab": "\u{06F0}",
+        "sd": "\u{0660}", "ug": "0", "yo": "0",
+    ]
+
+    /// The tags of the phone's languages that name each language, lowercase with "-": a tag names it when it
+    /// is one of these or begins with one and a "-" (its code in the set, then languages.json "tags").
+    static let systemTags: [String: [String]] = [
+        "ru": ["ru"], "en": ["en"], "ar": ["ar"], "tr": ["tr"], "id": ["id"], "ms": ["ms"], "ur": ["ur"],
+        "fa": ["fa"], "hi": ["hi"], "bn": ["bn"], "uz": ["uz"], "kk": ["kk"], "ky": ["ky"], "tg": ["tg"],
+        "az": ["az"], "tk": ["tk"], "uk": ["uk"], "bs": ["bs"], "sq": ["sq"], "fr": ["fr"], "de": ["de"],
+        "es": ["es"], "pt": ["pt"], "it": ["it"], "nl": ["nl"], "sw": ["sw"], "am": ["am"], "so": ["so"],
+        "ha": ["ha"], "ps": ["ps"], "zh": ["zh"], "ja": ["ja"], "ku": ["ku"],
+        "pa-Arab": ["pnb", "pa-arab", "pa-aran", "pa-pk"], "sd": ["sd"], "ug": ["ug"], "yo": ["yo"],
+    ]
+
+    /// The tags that never name it, though they begin with one of systemTags (languages.json "not_tags").
+    static let notSystemTags: [String: [String]] = [
+        "ku": ["ku-arab"], "sd": ["sd-deva"],
     ]
 }

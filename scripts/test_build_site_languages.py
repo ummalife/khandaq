@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/build-site-languages.py: khandaq.org in 32 languages (task 25).
+"""Unit tests for scripts/build-site-languages.py: khandaq.org in 37 languages (task 25; 09.12.2026).
 
 The English pages are the templates of every generated language, so the tests hold the round trip (a
 catalog that maps every piece to itself gives back the English page, but for what a language changes:
@@ -160,15 +160,70 @@ class Flags(unittest.TestCase):
         region = bs.pick_region("home", "en", "", lambda key: bs.words_in(None, key))
         images = re.findall(r'<img class="lang-flag" src="/assets/flags/([a-z]{2})\.png" width="24" '
                             r'height="(\d+)" alt="" decoding="async" loading="lazy">', region)
-        self.assertEqual([country for country, _ in images], [lang["flag"] for lang in bs.LANGS])
+        self.assertEqual([country for country, _ in images], [lang["flag"] for lang in bs.LANGS if lang["flag"]])
         self.assertEqual(dict(images)["gb"], "12")  # 100 x 50
         self.assertEqual(dict(images)["al"], "17")  # 100 x 71
         self.assertIsNone(bs.EMOJI_FLAG.search(region))
 
+    def test_a_language_without_a_flag_has_the_neutral_mark_in_its_place(self):
+        region = bs.pick_region("home", "en", "", lambda key: bs.words_in(None, key))
+        items = re.findall(r'<li><a [^>]*data-lang="([a-z]+)"[^>]*>(<img class="lang-flag" |<svg class="lang-flag '
+                           r'lang-flag-none" )', region)
+        self.assertEqual([(code, start.startswith("<svg")) for code, start in items],
+                         [(lang["code"], lang["flag"] is None) for lang in bs.LANGS])
+        # Kurdish and Uyghur have no flag (tools/site-i18n/languages.json, its comment).
+        self.assertEqual([lang["code"] for lang in bs.LANGS if lang["flag"] is None], ["ku", "ug"])
+
     def test_every_flag_is_a_png_beside_its_licence(self):
         for lang in bs.LANGS:
+            if lang["flag"] is None:
+                continue
             self.assertEqual((bs.FLAGS / f"{lang['flag']}.png").read_bytes()[:4], b"\x89PNG", lang["code"])
         self.assertIn("MIT License", (bs.FLAGS / "LICENSE.txt").read_text(encoding="utf-8"))
+
+
+class Redirect(unittest.TestCase):
+    """The inline script of the English pages sends a visitor to the language their browser names, by the
+    rule the apps follow (docs/APP-LANGUAGES.md, 2.1; tools/app-languages/system_language_vectors.json)."""
+
+    PROBE = r"""
+const script = require('fs').readFileSync(process.argv[2], 'utf8');
+const cases = JSON.parse(require('fs').readFileSync(process.argv[3], 'utf8'));
+const out = [];
+for (const tags of cases) {
+  let went = null;
+  global.location = { pathname: '/', hash: '', replace: (url) => { went = url; } };
+  // Node has a navigator of its own (the computer's language): replace it, not assign over it.
+  Object.defineProperty(globalThis, 'navigator', { value: { languages: tags, userAgent: 'Mozilla/5.0' },
+                                                   configurable: true, writable: true });
+  global.localStorage = { getItem: () => null };
+  eval(script);
+  out.push(went);
+}
+process.stdout.write(JSON.stringify(out));
+"""
+
+    def test_a_browser_language_sends_the_visitor_as_the_vectors_say(self):
+        import json
+        import shutil
+        import subprocess
+        import tempfile
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "node is needed")
+        region = bs.head_region("home", "en", "")
+        script = re.search(r"<script>(.*?)</script>", region, re.S).group(1)
+        vectors = json.loads((bs.ROOT / "tools" / "app-languages" / "system_language_vectors.json").read_text("utf-8"))
+        cases = [case for case in vectors["cases"] if not case.get("offered") and case.get("site", True)]
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / name for name in ("probe.js", "script.js", "cases.json")]
+            for path, text in zip(paths, (self.PROBE, script, json.dumps([case["tags"] for case in cases]))):
+                path.write_text(text, encoding="utf-8")
+            done = subprocess.run([node, str(paths[0]), str(paths[1]), str(paths[2])], capture_output=True, text=True,
+                                  timeout=60)
+        went = json.loads(done.stdout)
+        for case, url in zip(cases, went):
+            with self.subTest(case=case["why"]):
+                self.assertEqual(url, None if case["expect"] == "en" else "/%s/" % case["expect"])
 
 
 class Repository(unittest.TestCase):
@@ -177,7 +232,7 @@ class Repository(unittest.TestCase):
         self.assertEqual(problems, [])
         stale = [str(p) for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
         self.assertEqual(stale, [])
-        self.assertEqual(len(bs.LANGS), 32)
+        self.assertEqual(len(bs.LANGS), 37)
 
 
 if __name__ == "__main__":

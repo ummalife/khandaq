@@ -671,11 +671,40 @@
   }
 
   /* The site's languages (tools/site-i18n/languages.json; scripts/build-site-languages.py checks the
-     copy), those written right to left, and the language tags that are not the bare code. */
+     copy), those written right to left, the language tags that are not the bare code, and the tags of
+     a browser's languages that name a language besides its code ("tags") or never name it ("not_tags"),
+     lowercase (docs/APP-LANGUAGES.md, 2.1). */
   var LANGUAGES = ['ru', 'en', 'ar', 'tr', 'id', 'ms', 'ur', 'fa', 'hi', 'bn', 'uz', 'kk', 'ky', 'tg', 'az',
-    'tk', 'uk', 'bs', 'sq', 'fr', 'de', 'es', 'pt', 'it', 'nl', 'sw', 'am', 'so', 'ha', 'ps', 'zh', 'ja'];
-  var RIGHT_TO_LEFT = ['ar', 'ur', 'fa', 'ps'];
-  var LANGUAGE_TAGS = { zh: 'zh-Hans' };
+    'tk', 'uk', 'bs', 'sq', 'fr', 'de', 'es', 'pt', 'it', 'nl', 'sw', 'am', 'so', 'ha', 'ps', 'zh', 'ja', 'ku',
+    'pnb', 'sd', 'ug', 'yo'];
+  var RIGHT_TO_LEFT = ['ar', 'ur', 'fa', 'ps', 'pnb', 'sd', 'ug'];
+  var LANGUAGE_TAGS = { zh: 'zh-Hans', pnb: 'pa-Arab' };
+  var SYSTEM_TAGS = { pnb: ['pa-arab', 'pa-aran', 'pa-pk'] };
+  var NOT_SYSTEM_TAGS = { ku: ['ku-arab'], sd: ['sd-deva'] };
+
+  /* Whether tag is prefix, or prefix and more subtags: pa-arab-pk begins with pa-arab. */
+  function begins(tag, prefix) {
+    return tag === prefix || tag.indexOf(prefix + '-') === 0;
+  }
+
+  /* Whether a browser's language tag (lowercase, with "-") names a language of the site: its code or
+     one of its tags begins the tag, and none of its not_tags (Gurmukhi Punjabi is not the Shahmukhi of
+     the site, Central Kurdish not its Kurmanji). */
+  function namesLanguage(tag, code) {
+    var never = has(NOT_SYSTEM_TAGS, code) ? NOT_SYSTEM_TAGS[code] : [];
+    for (var i = 0; i < never.length; i++) {
+      if (begins(tag, never[i])) {
+        return false;
+      }
+    }
+    var tags = [code].concat(has(SYSTEM_TAGS, code) ? SYSTEM_TAGS[code] : []);
+    for (var j = 0; j < tags.length; j++) {
+      if (begins(tag, tags[j])) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   /* The language of the page: the one the visitor chose on this site (saved), else the first of the
      browser's languages the site has, else English. Traditional Chinese is not the site's Chinese. */
@@ -685,13 +714,14 @@
     }
     var list = nav && nav.languages && nav.languages.length ? nav.languages : [(nav && nav.language) || ''];
     for (var i = 0; i < list.length; i++) {
-      var tag = String(list[i]).toLowerCase();
-      var primary = tag.split('-')[0];
-      if (primary === 'zh' && /-(tw|hk|mo|hant)\b/.test(tag)) {
+      var tag = String(list[i]).toLowerCase().replace(/_/g, '-');
+      if (begins(tag, 'zh') && /-(tw|hk|mo|hant)\b/.test(tag)) {
         continue;
       }
-      if (LANGUAGES.indexOf(primary) !== -1) {
-        return primary;
+      for (var j = 0; j < LANGUAGES.length; j++) {
+        if (namesLanguage(tag, LANGUAGES[j])) {
+          return LANGUAGES[j];
+        }
       }
     }
     return 'en';
@@ -1468,6 +1498,9 @@
     pickLanguage: pickLanguage,
     languages: LANGUAGES,
     rightToLeft: RIGHT_TO_LEFT,
+    languageTags: LANGUAGE_TAGS,
+    systemTags: SYSTEM_TAGS,
+    notSystemTags: NOT_SYSTEM_TAGS,
     start: start
   };
 });

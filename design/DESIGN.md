@@ -647,8 +647,9 @@ what differs from iOS, or is particular to Android, is listed here.
 - **Digits** follow the app's language, as the counts of the list do: the time of an entry and the tray
   are written in the language's digits, whatever digits the strings keep (`AirConversationModel.localDigits`). The
   digits of a language are its current CLDR default numbering system, held as a fixed table, the same in the three
-  clients (docs/APP-LANGUAGES.md, 2.5; coordinator 07.12.2026): Extended Arabic-Indic in Persian and Pashto, 0 to 9
-  in Bengali, Urdu, Hindi and every other language; Arabic alone keeps Arabic-Indic, which the apps show already.
+  clients (docs/APP-LANGUAGES.md, 2.5; coordinator 07.12.2026): Extended Arabic-Indic in Persian, Pashto and Punjabi
+  in Shahmukhi, Arabic-Indic in Sindhi, 0 to 9 in Bengali, Urdu, Uyghur, Hindi and every other language; Arabic,
+  against CLDR, keeps Arabic-Indic, which the apps show already.
 - **Mute switch** is `kq-switch`: a white knob in both states and both themes on a `line-strong`
   track, `switch-on` when on. A knob in the surface colour vanished on the dark theme.
 - **Verification date** is kept by `AirContactMarks` in the encrypted globals table of the profile,
@@ -2924,9 +2925,10 @@ system's: their fonts weigh 5 to 20 MB.
 
 **The face of a character is chosen by its script, not by the interface language.** It is the first face of the
 chain that has the character (`cascade` in `tokens.json`, the table "Font cascade" under Tokens); the interface
-language only orders the first two faces, which decides the height of an empty line and the caret. An Arabic,
-Persian or Urdu interface puts Plex Sans Arabic first, then Plex Sans, so Cyrillic and Turkish letters come from
-Plex Sans instead of the system. A combining mark stays in the face of its letter. A person who chooses the
+language only orders the first two faces, which decides the height of an empty line and the caret. An interface
+in a language of the Arabic script (`cascade.arabic-first`: Arabic, Persian, Urdu, Pashto, Punjabi in Shahmukhi,
+Sindhi, Uyghur) puts Plex Sans Arabic first, then Plex Sans, so Cyrillic and Turkish letters come from Plex Sans
+instead of the system. A combining mark stays in the face of its letter. A person who chooses the
 system's face for Latin and Cyrillic (`type.families.latin` "system") gets the chains of `cascade.latin-system`:
 `ui`, the system's interface face (SF Pro, Roboto, the desktop's), first in every interface language, then the faces
 of their choice for Arabic, so that no Latin comes from Plex Sans Arabic (04.12.2026). The reference counts Latin,
@@ -2935,6 +2937,17 @@ Greek and Cyrillic for `ui` and no Arabic, true of SF Pro and Roboto; the interf
 (`AirStyle::arabicRuns`, `Text::setArabicFamilies`), and the vectors hold there too, whatever that face draws. The
 choice of a face is for people's words, as Naskh is; our own words stay Plex. The vectors are `latin-system` in
 `script_runs.json`.
+
+**Our own words in Sindhi take Naskh** (09.12.2026, `cascade.naskh-first`). IBM Plex Sans Arabic has the Sindhi kaf
+(U+06AA, the k of nearly every Sindhi word) without any joined form and the Sindhi noon (U+06BB) without its initial
+and medial forms, so a Sindhi interface drawn in it breaks its words apart; Noto Naskh Arabic, which every client
+carries, joins every Sindhi letter (measured with HarfBuzz on the files of `design/system/fonts`). An interface in a
+language of `naskh-first` draws our own words with the choice naskh, its `arabic-first` chain: Noto Naskh Arabic,
+then Plex Sans Arabic for Latin and digits. People's words keep the person's choice in every language: Sindhi in a
+message drawn with Plex breaks as it did before, and the choices Naskh and System join it. The vectors are `own` in
+`script_runs.json` (`script_runs_check.own_arabic`). Urdu, Punjabi in Shahmukhi and Uyghur stay in Plex Sans
+Arabic, which joins every letter they write in the middle of a word (the noon ghunna U+06BA, which it does not join
+before a letter, ends a word in both).
 
 | Client | How |
 | --- | --- |
@@ -3548,7 +3561,7 @@ Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages
 
 ### Font cascade
 
-The first face of the chain that has a character draws it. Arabic-first interfaces: `ar`, `fa`, `ur`, `ps`.
+The first face of the chain that has a character draws it. Arabic-first interfaces: `ar`, `fa`, `ur`, `ps`, `pnb`, `sd`, `ug`. Our own words take the choice naskh in the naskh-first interfaces: `sd`; plex in the others.
 
 | Latin | Arabic | Interface | Chain |
 | --- | --- | --- | --- |

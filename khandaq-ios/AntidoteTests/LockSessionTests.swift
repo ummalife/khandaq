@@ -321,6 +321,24 @@ final class LockSessionTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("state").path))
     }
 
+    /// The lock's folder goes with the lock once nothing is left in it, so that a lock turned off leaves no folder
+    /// behind; a file there that is not the lock's keeps it, and a lock made again makes the folder again.
+    func testRemoveTakesTheEmptyFolderToo() throws {
+        let main = try XCTUnwrap(session.make("582039", format: LockVault.formatSix))
+        XCTAssertTrue(session.writeProfileSecret(main, secret: Data("pw".utf8)))
+        _ = session.attempt("000000")
+        session.remove()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path), "the empty lock folder stayed")
+
+        _ = try XCTUnwrap(session.make("582039", format: LockVault.formatSix), "no lock made after the folder went")
+        XCTAssertTrue(vaultExists)
+        let other = folder.appendingPathComponent("not-the-lock")
+        try Data([1]).write(to: other)
+        session.remove()
+        XCTAssertFalse(vaultExists)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path), "a file that is not the lock's went")
+    }
+
     /// 14: the counters of the builds before go into the first record once, the rest of their wait included.
     func testTheCountersOfTheBuildsBeforeAreCarriedOnce() {
         var taken = 0

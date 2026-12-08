@@ -22,12 +22,14 @@
 #include <QPointer>
 #include <QString>
 #include <QTimer>
+#include <QMargins>
 #include <QVector>
 #include <QWidget>
 
 #include <functional>
 
 class AirButton;
+class QAbstractButton;
 class AirCallBand;
 class AirSecretField;
 class LockSession;
@@ -97,6 +99,7 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void changeEvent(QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     void build();
@@ -112,6 +115,17 @@ private:
     void tick();
     void shake();
     void say(const QString& words, bool problem);
+    /**
+     * KHANDAQ (task 18): the wordmark, the prompt and the status in the lock's colours, whatever the window under the
+     * lock gives its labels; again at each change of theme, which clears the sheets under the window.
+     */
+    void paintWords();
+    /**
+     * KHANDAQ (task 18): the column in the height of the window, the least one of the app (420 px) included: smaller
+     * keys and gaps as far as it takes; again when the window, the status or a call changes it.
+     */
+    void fitColumn();
+    void takeColumnStep(int step);
     void askForgot();
     void askRecovery();
     void askProfilePassword();
@@ -132,12 +146,18 @@ private:
     AirSecretField* field = nullptr;
     QLabel* status = nullptr;
     QWidget* keypad = nullptr;
+    QVector<QAbstractButton*> keys;
+    /** The margins the style gives the column and the keypad, which the roomiest step keeps. */
+    QMargins columnMargins;
+    QMargins keypadMargins;
     AirButton* forgot = nullptr;
     QWidget* shaken = nullptr;
     QPointer<QVariantAnimation> shaking;
     QVector<QPointer<QWidget>> dialogs;
     /** The attempt under way is the profile's password. */
     bool byProfilePassword = false;
+    /** What the status says is a refusal or a wait, in the lock's danger colour. */
+    bool saysProblem = false;
     class CallStrip;
     CallStrip* call = nullptr;
 };

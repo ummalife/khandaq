@@ -47,6 +47,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <memory>
 
 using AirStrings::Text;
@@ -76,6 +77,29 @@ QColor onLock(Color role)
 {
     return QColor::fromRgba(AirTokens::darkColors[static_cast<int>(role)]);
 }
+
+/**
+ * KHANDAQ (task 18): the column from the roomiest to the tightest, the first that fits the window taken: the side of a
+ * key, the gap between the parts of the column and between the keys, and the margins the style gives the column and
+ * the keypad (the roomiest is the lock as it always was). The least window of the app is 420 px high (widget.cpp
+ * leastSingleHeight); the tightest fits the wordmark, a PIN, a call, the longest wait of every language and Forgot PIN
+ * in it, its keys still 32 px across.
+ */
+struct ColumnStep
+{
+    int key;
+    int gap;
+    int keyGap;
+    bool margins;
+};
+constexpr ColumnStep columnSteps[] = {
+    {64, 16, 8, true},
+    {56, 10, 6, false},
+    {52, 8, 6, false},
+    {44, 6, 4, false},
+    {40, 4, 4, false},
+};
+constexpr int columnStepCount = static_cast<int>(sizeof columnSteps / sizeof columnSteps[0]);
 
 /** The cells of a PIN: one ring per digit, filled for each one typed. */
 class Cells final : public QWidget
@@ -157,6 +181,32 @@ protected:
 };
 
 /** KHANDAQ (task 18, D4b): a button of the lock's call band, a pill in the lock's colours; danger in red. */
+/**
+ * KHANDAQ (task 18): Forgot PIN, the underlined words of a toast (AirButton::Kind::OnInk), which stand on ink. The lock
+ * ground is ink on both sides, so they take the light side's words on ink: a dark side's are dark, and on the lock
+ * ground they were not seen.
+ */
+class LockLink final : public AirButton
+{
+public:
+    explicit LockLink(QWidget* parent)
+        : AirButton(AirButton::Kind::OnInk, parent)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        static const Air::Derive::Palette lightSide = [] {
+            Air::Derive::Palette palette{};
+            std::copy(std::begin(AirTokens::lightColors), std::end(AirTokens::lightColors), palette.begin());
+            return palette;
+        }();
+        const AirStyle::Drawing drawing(&lightSide);
+        AirButton::paintEvent(event);
+    }
+};
+
 class LockPill final : public QAbstractButton
 {
 public:
@@ -221,11 +271,12 @@ public:
         state->setFont(air().font(TextRole::Body));
         for (QLabel* const label : {caller, state}) {
             label->setAlignment(Qt::AlignCenter);
-            QPalette palette = label->palette();
-            palette.setColor(QPalette::WindowText, onLock(Color::Ink));
-            label->setPalette(palette);
             column->addWidget(label, 0, Qt::AlignHCenter);
         }
+        paintWords();
+        // KHANDAQ (task 18): the window's new theme clears every sheet under it (Widget::reloadTheme); its words
+        // take the lock's colours again.
+        connect(&AirStyle::instance(), &AirStyle::changed, this, [this] { paintWords(); });
         auto* const row = new QHBoxLayout();
         row->setSpacing(8);
         decline = new LockPill(QStringLiteral("lockCallDecline"), true, this);
@@ -266,6 +317,14 @@ public:
         hide();
     }
 
+    /** Its words in the lock's colours, over the window's labels' ink (AirLockScreen::paintWords). */
+    void paintWords()
+    {
+        for (QLabel* const label : {caller, state}) {
+            AirPaint::textColor(label, onLock(Color::Ink));
+        }
+    }
+
     void follow(AirCallBand* next, bool showName_)
     {
         if (lead) {
@@ -290,7 +349,13 @@ public:
         const Phase phase = lead ? lead->phase() : Phase::None;
         // Waiting for the person to come online is no call yet: the lock does not carry it.
         const bool shown = phase == Phase::Incoming || phase == Phase::Outgoing || phase == Phase::Active;
-        setVisible(shown);
+        if (shown != isVisibleTo(parentWidget())) {
+            setVisible(shown);
+            // The column makes room for the call, or takes it back.
+            if (auto* const screen = qobject_cast<AirLockScreen*>(parentWidget())) {
+                screen->fitColumn();
+            }
+        }
         if (!shown) {
             return;
         }
@@ -389,31 +454,37 @@ void AirLockScreen::build()
     auto* const column = new QVBoxLayout(this);
     column->setAlignment(Qt::AlignCenter);
     column->setSpacing(16);
+    columnMargins = column->contentsMargins();
 
     // KHANDAQ (task 18, D4b): a call of the chat, above the lock, while there is one.
     call = new CallStrip(this);
     column->addWidget(call, 0, Qt::AlignHCenter);
 
     wordmark = new QLabel(QStringLiteral("Khandaq"), this);
+    wordmark->setObjectName(QStringLiteral("lockWordmark"));
     wordmark->setFont(air().font(TextRole::Display));
     prompt = new QLabel(this);
+    prompt->setObjectName(QStringLiteral("lockPrompt"));
     prompt->setFont(air().font(TextRole::Body));
     status = new QLabel(this);
+    status->setObjectName(QStringLiteral("lockStatus"));
     status->setFont(air().font(TextRole::Caption));
     status->setWordWrap(true);
     status->setAlignment(Qt::AlignCenter);
     status->setMinimumWidth(280);
     for (QLabel* const label : {wordmark, prompt, status}) {
         label->setAlignment(Qt::AlignCenter);
-        QPalette palette = label->palette();
-        palette.setColor(QPalette::WindowText, onLock(Color::Ink));
-        label->setPalette(palette);
     }
+    paintWords();
+    // KHANDAQ (task 18): the window's new theme clears every sheet under it (Widget::reloadTheme); the words take the
+    // lock's colours again.
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &AirLockScreen::paintWords);
     column->addWidget(wordmark, 0, Qt::AlignHCenter);
     column->addWidget(prompt, 0, Qt::AlignHCenter);
 
     if (length > 0) {
         cells = new Cells(length, this);
+        cells->setObjectName(QStringLiteral("lockCells"));
         cells->setAccessibleName(QString());
         column->addWidget(cells, 0, Qt::AlignHCenter);
         shaken = cells;
@@ -434,10 +505,12 @@ void AirLockScreen::build()
         keypad->setLayoutDirection(Qt::LeftToRight);
         auto* const grid = new QGridLayout(keypad);
         grid->setSpacing(8);
+        keypadMargins = grid->contentsMargins();
         for (int digit = 1; digit <= 10; ++digit) {
             const int value = digit % 10;
             const QString label = AirStrings::appDigits(QString::number(value));
             auto* const key = new PadKey(label, QString::number(value), keypad);
+            keys.append(key);
             key->setObjectName(QStringLiteral("lockKey%1").arg(value));
             const char ascii = static_cast<char>('0' + value);
             connect(key, &QAbstractButton::clicked, this, [this, ascii] { typeDigit(ascii); });
@@ -448,16 +521,81 @@ void AirLockScreen::build()
             }
         }
         auto* const erase = new PadKey(QString(QChar(0x232B)), words(Text::LockErase), keypad);
+        keys.append(erase);
         erase->setObjectName(QStringLiteral("lockKeyErase"));
         connect(erase, &QAbstractButton::clicked, this, &AirLockScreen::eraseDigit);
         grid->addWidget(erase, 3, 2);
         column->addWidget(keypad, 0, Qt::AlignHCenter);
     }
 
-    forgot = new AirButton(AirButton::Kind::OnInk, this);
+    forgot = new LockLink(this);
     forgot->setObjectName(QStringLiteral("lockForgot"));
     connect(forgot, &AirButton::clicked, this, &AirLockScreen::askForgot);
     column->addWidget(forgot, 0, Qt::AlignHCenter);
+}
+
+void AirLockScreen::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    fitColumn();
+}
+
+void AirLockScreen::fitColumn()
+{
+    auto* const column = qobject_cast<QBoxLayout*>(layout());
+    if (!column) {
+        return;
+    }
+    // Each step is laid out in place, the keypad first, and taken when the column squeezed none of its parts: what
+    // a part needs is only known from it as it stands (the status wraps at its own width).
+    const auto layOut = [this, column] {
+        if (keypad && keypad->layout()) {
+            keypad->layout()->activate();
+        }
+        column->activate();
+    };
+    const auto squeezed = [column] {
+        for (int index = 0; index < column->count(); ++index) {
+            const QWidget* const part = column->itemAt(index)->widget();
+            if (!part || part->isHidden()) {
+                continue;
+            }
+            const int wanted =
+                part->hasHeightForWidth() ? part->heightForWidth(part->width()) : part->sizeHint().height();
+            if (part->height() < wanted) {
+                return true;
+            }
+        }
+        return false;
+    };
+    int step = 0;
+    for (; step < columnStepCount - 1; ++step) {
+        takeColumnStep(step);
+        layOut();
+        if (!squeezed()) {
+            return;
+        }
+    }
+    takeColumnStep(step);
+    layOut();
+}
+
+void AirLockScreen::takeColumnStep(int step)
+{
+    const ColumnStep& taken = columnSteps[std::max(0, std::min(step, columnStepCount - 1))];
+    if (auto* const column = qobject_cast<QBoxLayout*>(layout())) {
+        column->setSpacing(taken.gap);
+        column->setContentsMargins(taken.margins ? columnMargins : QMargins());
+    }
+    if (keypad) {
+        if (auto* const grid = qobject_cast<QGridLayout*>(keypad->layout())) {
+            grid->setSpacing(taken.keyGap);
+            grid->setContentsMargins(taken.margins ? keypadMargins : QMargins());
+        }
+    }
+    for (QAbstractButton* const key : keys) {
+        key->setFixedSize(taken.key, taken.key);
+    }
 }
 
 void AirLockScreen::retranslate()
@@ -704,6 +842,7 @@ void AirLockScreen::showWrong(int remaining, qint64 wait)
     if (wait > 0) {
         startWait(wait);
         status->setText(said + QLatin1Char(' ') + status->text());
+        fitColumn();
     } else {
         setTakesInput(true);
         say(said, true);
@@ -766,14 +905,23 @@ void AirLockScreen::shake()
 void AirLockScreen::say(const QString& said, bool problem)
 {
     status->setText(said);
-    QPalette palette = status->palette();
-    palette.setColor(QPalette::WindowText, problem ? onLock(Color::Danger) : onLock(Color::Ink));
-    status->setPalette(palette);
+    saysProblem = problem;
+    paintWords();
+    fitColumn();
     status->setAccessibleName(said);
     if (!said.isEmpty()) {
         QAccessibleEvent event(status, QAccessible::NameChanged);
         QAccessible::updateAccessibility(&event);
     }
+}
+
+void AirLockScreen::paintWords()
+{
+    // A style sheet of their own, over the window's (window/general.css gives every QLabel the theme's ink, which on a
+    // light side is the lock ground's own colour, and a style sheet wins over a palette).
+    AirPaint::textColor(wordmark, onLock(Color::Ink));
+    AirPaint::textColor(prompt, onLock(Color::Ink));
+    AirPaint::textColor(status, onLock(saysProblem ? Color::Danger : Color::Ink));
 }
 
 void AirLockScreen::askForgot()

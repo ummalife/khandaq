@@ -395,7 +395,11 @@ auto_test(widget signinname "" "")
 # KHANDAQ (task 18, D11): Block screenshots on every window of the app while the profile is open.
 auto_test(widget captureguard "" "")
 # KHANDAQ (task 18, D2): the lock screen over a window, and the lock over the app.
-auto_test(widget airlockscreen "" "")
+auto_test(widget airlockscreen "${${PROJECT_NAME}_RESOURCES}" "") # the theme's window/general.css
+# KHANDAQ (task 18): the lock in the least window again at the largest size of the interface (InterfaceScale, 200 %).
+add_test(NAME test_airlockscreen_largest
+  COMMAND ${TEST_CROSSCOMPILING_EMULATOR} test_airlockscreen theLockFitsTheLeastWindow theLongestWaitFitsTheLeastWindow)
+set_tests_properties(test_airlockscreen_largest PROPERTIES ENVIRONMENT "QT_SCALE_FACTOR=2")
 auto_test(widget lockcover "" "")
 # KHANDAQ (task 18, D3): the questions that set, change and take off the lock.
 auto_test(widget airlockflow "" "")

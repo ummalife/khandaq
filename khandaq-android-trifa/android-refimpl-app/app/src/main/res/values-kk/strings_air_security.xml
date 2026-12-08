@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Жалғастыру</string>
     <string name="air_channel_unbadged">Белгішесіз хабарландырулар</string>
     <string name="air_channel_unbadged_silent">Белгішесіз дыбыссыз хабарландырулар</string>
+    <string name="air_space_import_verb">Профиль файлын импорттау</string>
+    <string name="air_space_import_same">Бұл негізгі кеңістігіңіздің профилі. Екінші кеңістікке өз профилі керек.</string>
 </resources>

@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">جاری رکھیں</string>
     <string name="air_channel_unbadged">بیج کے بغیر اطلاعات</string>
     <string name="air_channel_unbadged_silent">بیج کے بغیر خاموش اطلاعات</string>
+    <string name="air_space_import_verb">پروفائل فائل امپورٹ کریں</string>
+    <string name="air_space_import_same">یہ آپ کی مرکزی اسپیس کی پروفائل ہے۔ دوسری اسپیس کو اپنی پروفائل چاہیے۔</string>
 </resources>

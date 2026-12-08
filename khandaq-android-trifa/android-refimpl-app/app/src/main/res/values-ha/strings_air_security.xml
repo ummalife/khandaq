@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Ci gaba</string>
     <string name="air_channel_unbadged">Sanarwa ba tare da alama ba</string>
     <string name="air_channel_unbadged_silent">Sanarwa marasa sauti ba tare da alama ba</string>
+    <string name="air_space_import_verb">Shigo da fayil na bayanin martaba</string>
+    <string name="air_space_import_same">Wannan bayanin martabar babban wurinka ne. Wuri na biyu yana bukatar nasa bayanin martaba.</string>
 </resources>

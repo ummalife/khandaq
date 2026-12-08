@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Doorgaan</string>
     <string name="air_channel_unbadged">Meldingen zonder badge</string>
     <string name="air_channel_unbadged_silent">Stille meldingen zonder badge</string>
+    <string name="air_space_import_verb">Een profielbestand importeren</string>
+    <string name="air_space_import_same">Dit is het profiel van je hoofdruimte. Een tweede ruimte heeft een eigen profiel nodig.</string>
 </resources>

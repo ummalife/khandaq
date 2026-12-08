@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Dowam et</string>
     <string name="air_channel_unbadged">Nyşansyz bildirişler</string>
     <string name="air_channel_unbadged_silent">Nyşansyz sessiz bildirişler</string>
+    <string name="air_space_import_verb">Profil faýlyny import et</string>
+    <string name="air_space_import_same">Bu esasy giňişligiňiziň profili. Ikinji giňişlige öz profili gerek.</string>
 </resources>

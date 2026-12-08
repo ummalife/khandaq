@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Nastavi</string>
     <string name="air_channel_unbadged">Obavještenja bez značke</string>
     <string name="air_channel_unbadged_silent">Tiha obavještenja bez značke</string>
+    <string name="air_space_import_verb">Uvezi fajl profila</string>
+    <string name="air_space_import_same">Ovo je profil vašeg glavnog prostora. Drugom prostoru treba vlastiti profil.</string>
 </resources>

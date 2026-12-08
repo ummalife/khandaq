@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Улантуу</string>
     <string name="air_channel_unbadged">Белгисиз билдирмелер</string>
     <string name="air_channel_unbadged_silent">Белгисиз үнсүз билдирмелер</string>
+    <string name="air_space_import_verb">Профиль файлын импорттоо</string>
+    <string name="air_space_import_same">Бул негизги мейкиндигиңиздин профили. Экинчи мейкиндикке өз профили керек.</string>
 </resources>

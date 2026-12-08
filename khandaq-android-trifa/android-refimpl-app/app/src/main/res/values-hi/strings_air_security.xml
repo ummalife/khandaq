@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">आगे बढ़ें</string>
     <string name="air_channel_unbadged">बैज के बिना सूचनाएँ</string>
     <string name="air_channel_unbadged_silent">बैज के बिना मौन सूचनाएँ</string>
+    <string name="air_space_import_verb">प्रोफ़ाइल फ़ाइल इंपोर्ट करें</string>
+    <string name="air_space_import_same">यह आपके मुख्य स्पेस की प्रोफ़ाइल है। दूसरे स्पेस को अपनी प्रोफ़ाइल चाहिए।</string>
 </resources>

@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Devam et</string>
     <string name="air_channel_unbadged">Rozetsiz bildirimler</string>
     <string name="air_channel_unbadged_silent">Rozetsiz sessiz bildirimler</string>
+    <string name="air_space_import_verb">Profil dosyası içe aktar</string>
+    <string name="air_space_import_same">Bu, ana alanınızın profili. İkinci bir alanın kendi profili olmalı.</string>
 </resources>

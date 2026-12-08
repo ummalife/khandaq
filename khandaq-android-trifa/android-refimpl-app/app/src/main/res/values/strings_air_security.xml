@@ -157,4 +157,7 @@
     <!-- KHANDAQ (task 18, A10): the names of two notification channels in the system's settings; neutral, never a chat's -->
     <string name="air_channel_unbadged">Notifications without a badge</string>
     <string name="air_channel_unbadged_silent">Silent notifications without a badge</string>
+    <!-- KHANDAQ (task 18): the second way in the question before a second space: a profile file of another account -->
+    <string name="air_space_import_verb">Import a profile file</string>
+    <string name="air_space_import_same">This is your main space\'s profile. A second space needs a profile of its own.</string>
 </resources>

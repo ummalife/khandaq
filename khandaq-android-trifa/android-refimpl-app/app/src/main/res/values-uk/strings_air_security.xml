@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Продовжити</string>
     <string name="air_channel_unbadged">Сповіщення без значка</string>
     <string name="air_channel_unbadged_silent">Беззвучні сповіщення без значка</string>
+    <string name="air_space_import_verb">Імпортувати файл профілю</string>
+    <string name="air_space_import_same">Це профіль вашого основного простору. Другому простору потрібен власний профіль.</string>
 </resources>

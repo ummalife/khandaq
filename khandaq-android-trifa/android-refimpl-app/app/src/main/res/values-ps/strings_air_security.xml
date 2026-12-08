@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">دوام ورکړئ</string>
     <string name="air_channel_unbadged">پرته له نښې خبرتیاوې</string>
     <string name="air_channel_unbadged_silent">پرته له نښې غلي خبرتیاوې</string>
+    <string name="air_space_import_verb">د پروفایل فایل راوړئ</string>
+    <string name="air_space_import_same">دا ستاسو د اصلي ځای پروفایل دی. دوهم ځای خپل پروفایل ته اړتیا لري.</string>
 </resources>

@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Идома додан</string>
     <string name="air_channel_unbadged">Огоҳиҳои бе нишона</string>
     <string name="air_channel_unbadged_silent">Огоҳиҳои бесадо бе нишона</string>
+    <string name="air_space_import_verb">Ворид кардани файли профил</string>
+    <string name="air_space_import_same">Ин профили фазои асосии шумост. Фазои дуюм профили худро лозим дорад.</string>
 </resources>

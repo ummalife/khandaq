@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">ወደ %1$s ይቀየር?</string>
     <string name="air_lock_format_message">አዲስ የመልሶ ማግኛ ቁልፍ ያገኛሉ፤ አሁን ያለዎት ምንም አይከፍትም።</string>
     <string name="air_lock_change">ቀይር</string>
+    <string name="air_space_create_row">ሁለተኛ ቦታ ፍጠር</string>
+    <string name="air_space_create_detail">የራሱ PIN፣ ID፣ ውይይቶች እና ቅንብሮች</string>
+    <string name="air_space_create_question">ሁለተኛ ቦታ ይፈጠር?</string>
+    <string name="air_space_create_warning">ይህ በዚህ መሣሪያ ላይ ያለ ማንኛውንም ሌላ ቦታ ከውይይቶቹ፣ ከእውቂያዎቹ፣ ከፋይሎቹ እና ከቅንብሮቹ ጋር ያጠፋል። የአሁኑ ቦታዎ አይነካም።</string>
+    <string name="air_space_create_verb">ፍጠር</string>
+    <string name="air_space_pin_note">በመቆለፊያ ማያ ገጽ ላይ ሲተየብ ይህ PIN የራሱ Khandaq ID ያለውን ሁለተኛውን ቦታ ይከፍታል።</string>
+    <string name="air_space_created">ሁለተኛው ቦታ ዝግጁ ነው። ለመክፈት Khandaqን ቆልፈው PINኑን ይተይቡ።</string>
+    <string name="air_space_biometric_row">ይህን ቦታ በባዮሜትሪክ ክፈት</string>
+    <string name="air_space_biometric_warning">ይህን ስልክ በፊትዎ ወይም በጣት አሻራዎ መክፈት የሚችል ማንኛውም ሰው ይህን ቦታ ይከፍታል፣ መኖሩንም ያያል።</string>
+    <string name="air_space_biometric_verb">አብራ</string>
+    <string name="air_space_delete_row">ይህን ቦታ ሰርዝ</string>
+    <string name="air_space_delete_detail">በዚህ ስልክ ላይ ያሉት ውይይቶቹ፣ እውቂያዎቹ፣ ፋይሎቹ እና ቅንብሮቹ</string>
+    <string name="air_space_delete_question">ይህ ቦታ ይሰረዝ?</string>
+    <string name="air_space_delete_warning">ይህ የዚህን ቦታ ውይይቶች፣ እውቂያዎች፣ ፋይሎች እና ቅንብሮች ከዚህ ስልክ ያጠፋል። ከዚያ Khandaq ይቆለፋል፣ ዋናው ቦታዎም በራሱ PIN ይከፈታል።</string>
+    <string name="air_space_delete_verb">ሰርዝ</string>
+    <string name="air_space_switch_question">ጥሪ ወይም የፋይል ማስተላለፍ በሂደት ላይ ነው</string>
+    <string name="air_space_switch_message">ከቀጠሉ ይቋረጣል።</string>
+    <string name="air_space_open_verb">ቀጥል</string>
 </resources>

@@ -108,4 +108,22 @@
     <string name="air_lock_format_title">Сменить на: %1$s</string>
     <string name="air_lock_format_message">Вы получите новый ключ восстановления, а нынешний перестанет что-либо открывать.</string>
     <string name="air_lock_change">Сменить</string>
+    <string name="air_space_create_row">Создать второе пространство</string>
+    <string name="air_space_create_detail">Свои PIN, ID, чаты и настройки</string>
+    <string name="air_space_create_question">Создать второе пространство?</string>
+    <string name="air_space_create_warning">Будет удалено любое другое пространство на этом устройстве вместе с его чатами, контактами, файлами и настройками. Текущее пространство не затрагивается.</string>
+    <string name="air_space_pin_note">Этот PIN, введённый на экране блокировки, открывает второе пространство со своим ID Khandaq.</string>
+    <string name="air_space_created">Второе пространство готово. Чтобы открыть его, заблокируйте Khandaq и введите его PIN.</string>
+    <string name="air_space_biometric_row">Открывать это пространство биометрией</string>
+    <string name="air_space_biometric_warning">Любой, кто может разблокировать этот телефон вашим лицом или отпечатком пальца, откроет это пространство и увидит, что оно существует.</string>
+    <string name="air_space_delete_row">Удалить это пространство</string>
+    <string name="air_space_delete_detail">Его чаты, контакты, файлы и настройки на этом телефоне</string>
+    <string name="air_space_delete_question">Удалить это пространство?</string>
+    <string name="air_space_delete_warning">Чаты, контакты, файлы и настройки этого пространства будут удалены с этого телефона. Затем Khandaq заблокируется, и основное пространство откроется своим PIN.</string>
+    <string name="air_space_switch_question">Идёт звонок или передача файла</string>
+    <string name="air_space_switch_message">Если продолжить, они прервутся.</string>
+    <string name="air_space_open_verb">Продолжить</string>
+    <string name="air_space_create_verb">Создать</string>
+    <string name="air_space_delete_verb">Удалить</string>
+    <string name="air_space_biometric_verb">Включить</string>
 </resources>

@@ -339,7 +339,8 @@ public final class ToxProfileImportHelper
                                 @Nullable final Runnable onFirstLaunchSuccess,
                                 @Nullable final android.view.View anchor)
     {
-        if (uri == null)
+        // KHANDAQ (task 18, A9): replacing the profile is the main space's only.
+        if (uri == null || Spaces.secondLive())
         {
             return;
         }

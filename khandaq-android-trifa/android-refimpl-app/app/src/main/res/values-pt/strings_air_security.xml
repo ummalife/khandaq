@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Mudar para: %1$s</string>
     <string name="air_lock_format_message">Você recebe uma nova chave de recuperação; a que você tem agora não vai abrir mais nada.</string>
     <string name="air_lock_change">Alterar</string>
+    <string name="air_space_create_row">Criar um segundo espaço</string>
+    <string name="air_space_create_detail">PIN, ID, conversas e configurações próprios</string>
+    <string name="air_space_create_question">Criar um segundo espaço?</string>
+    <string name="air_space_create_warning">Isso apaga qualquer outro espaço deste dispositivo, com suas conversas, contatos, arquivos e configurações. Seu espaço atual não é alterado.</string>
+    <string name="air_space_create_verb">Criar</string>
+    <string name="air_space_pin_note">Digitado na tela de bloqueio, este PIN abre o segundo espaço, com um ID do Khandaq próprio.</string>
+    <string name="air_space_created">O segundo espaço está pronto. Para abri-lo, bloqueie o Khandaq e digite o PIN dele.</string>
+    <string name="air_space_biometric_row">Desbloquear este espaço com biometria</string>
+    <string name="air_space_biometric_warning">Qualquer pessoa que consiga desbloquear este telefone com seu rosto ou sua digital abrirá este espaço e verá que ele existe.</string>
+    <string name="air_space_biometric_verb">Ativar</string>
+    <string name="air_space_delete_row">Excluir este espaço</string>
+    <string name="air_space_delete_detail">Conversas, contatos, arquivos e configurações dele neste telefone</string>
+    <string name="air_space_delete_question">Excluir este espaço?</string>
+    <string name="air_space_delete_warning">Isso apaga deste telefone as conversas, contatos, arquivos e configurações deste espaço. Depois o Khandaq é bloqueado, e seu espaço principal abre com o PIN dele.</string>
+    <string name="air_space_delete_verb">Excluir</string>
+    <string name="air_space_switch_question">Há uma chamada ou uma transferência de arquivo em andamento</string>
+    <string name="air_space_switch_message">Ela terminará se você continuar.</string>
+    <string name="air_space_open_verb">Continuar</string>
 </resources>

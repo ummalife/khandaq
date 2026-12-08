@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Oʻzgartirish: %1$s</string>
     <string name="air_lock_format_message">Siz yangi tiklash kaliti olasiz; hozirgi kalitingiz hech narsani ochmay qoʻyadi.</string>
     <string name="air_lock_change">Oʻzgartirish</string>
+    <string name="air_space_create_row">Ikkinchi makon yaratish</string>
+    <string name="air_space_create_detail">Oʻz PIN, ID, chatlari va sozlamalari</string>
+    <string name="air_space_create_question">Ikkinchi makon yaratilsinmi?</string>
+    <string name="air_space_create_warning">Bu qurilmadagi boshqa har qanday makonni uning chatlari, kontaktlari, fayllari va sozlamalari bilan birga oʻchiradi. Joriy makoningizga tegilmaydi.</string>
+    <string name="air_space_create_verb">Yaratish</string>
+    <string name="air_space_pin_note">Qulf ekranida terilganda bu PIN oʻz Khandaq ID siga ega ikkinchi makonni ochadi.</string>
+    <string name="air_space_created">Ikkinchi makon tayyor. Uni ochish uchun Khandaq ni qulflang va uning PIN ini tering.</string>
+    <string name="air_space_biometric_row">Bu makonni biometrika bilan ochish</string>
+    <string name="air_space_biometric_warning">Bu telefonni yuzingiz yoki barmoq izingiz bilan ocha oladigan har kim bu makonni ochadi va uning mavjudligini koʻradi.</string>
+    <string name="air_space_biometric_verb">Yoqish</string>
+    <string name="air_space_delete_row">Bu makonni oʻchirish</string>
+    <string name="air_space_delete_detail">Uning bu telefondagi chatlari, kontaktlari, fayllari va sozlamalari</string>
+    <string name="air_space_delete_question">Bu makon oʻchirilsinmi?</string>
+    <string name="air_space_delete_warning">Bu makonning chatlari, kontaktlari, fayllari va sozlamalari bu telefondan oʻchiriladi. Soʻng Khandaq qulflanadi va asosiy makoningiz oʻz PIN i bilan ochiladi.</string>
+    <string name="air_space_delete_verb">Oʻchirish</string>
+    <string name="air_space_switch_question">Qoʻngʻiroq yoki fayl uzatish davom etmoqda</string>
+    <string name="air_space_switch_message">Davom etsangiz, u tugaydi.</string>
+    <string name="air_space_open_verb">Davom etish</string>
 </resources>

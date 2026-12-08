@@ -122,6 +122,12 @@ public class StartMainActivityWrapper extends KqActivity
     /** The pending wipe, then the staged rekey, then the way to the profile (continueStartup). */
     private void openProfile()
     {
+        if (Spaces.secondLive())
+        {
+            // KHANDAQ (task 18, A9): the second space has nothing of the main space's to finish first.
+            continueStartup();
+            return;
+        }
         // KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 11, 13.3): Erase everything begun (the preferences and the lock
         // went at once) is finished here, in a fresh process, before anything of the profile is read; the marker goes
         // last, so a start cut short finishes it again.
@@ -250,6 +256,11 @@ public class StartMainActivityWrapper extends KqActivity
      */
     static Class<?> route(final Context context)
     {
+        // KHANDAQ (task 18, A9; 3.3): the second space opens straight into the app; its secret came with its PIN.
+        if (Spaces.secondLive())
+        {
+            return MainActivity.class;
+        }
         boolean already_mounted = false;
 
         Log.i(TAG, "0001");

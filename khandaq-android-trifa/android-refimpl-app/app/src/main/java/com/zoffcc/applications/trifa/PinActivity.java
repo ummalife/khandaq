@@ -116,6 +116,13 @@ public class PinActivity extends AirScreenActivity
     /** Settings > Privacy > Lock: the current PIN, then a new recovery key, shown once (task 18, A11; 11). */
     static final String MODE_RECOVERY = "recovery";
     /**
+     * Settings > Privacy > Lock of the main space: the current PIN, then the second space's PIN, entered and repeated,
+     * then its recovery key (task 18, A9; docs/DESIGN-spaces.md 13.3).
+     */
+    static final String MODE_SPACE = "space";
+    /** Settings > Privacy > Lock of the second space: its PIN once more, then the space is deleted (A9; 13.3). */
+    static final String MODE_DELETE = "delete";
+    /**
      * The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD; in
      * MODE_FORMAT the format the lock moves to.
      */
@@ -157,6 +164,11 @@ public class PinActivity extends AirScreenActivity
     private boolean forgot = false;
     @Nullable
     private byte[] forgotSk;
+    /** Forgot PIN, when the recovery key opened the second space's slot (A9): its new PIN seals that slot only. */
+    @Nullable
+    private LockVault.Slot forgotSecond;
+    /** The slot of the space this process runs (A9): 0, or 1 in the second space; the settings open only it. */
+    private int spaceIndex = 0;
     @Nullable
     private String forgotDbKey;
     /** The recovery key on its page, until it is closed; then overwritten. */
@@ -259,9 +271,26 @@ public class PinActivity extends AirScreenActivity
         final String asked = getIntent().getStringExtra(EXTRA_MODE);
         mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) || MODE_BIOMETRIC.equals(asked)
                || MODE_OPEN.equals(asked) || MODE_LEVEL.equals(asked) || MODE_FORMAT.equals(asked)
-               || MODE_RECOVERY.equals(asked) ? asked : MODE_SET;
+               || MODE_RECOVERY.equals(asked) || MODE_SPACE.equals(asked) || MODE_DELETE.equals(asked) ? asked
+                                                                                                   : MODE_SET;
         vault = AppLockHelper.vaultOn;
         session = AppLockHelper.lockSession(this);
+        // KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 3.3, 13.1): the second space has no lock screen of its own (its
+        // lock ends it, and the main space's opens), and changes only its own PIN, biometrics and recovery key; making
+        // a second space and deleting one belong to the main space and to the second.
+        spaceIndex = Spaces.secondLive() ? 1 : 0;
+        if (Spaces.secondLive() && unlockMode())
+        {
+            SpaceKeeper.close(this, true);
+            return;
+        }
+        if ((Spaces.secondLive() && (MODE_SET.equals(mode) || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode)
+                                     || MODE_SPACE.equals(mode)))
+            || (!Spaces.secondLive() && MODE_DELETE.equals(mode)) || (MODE_SPACE.equals(mode) && !Spaces.spacesOn))
+        {
+            finish();
+            return;
+        }
         if (MODE_SET.equals(mode))
         {
             final int wanted = getIntent().getIntExtra(EXTRA_FORMAT, LockVault.FORMAT_SIX);
@@ -280,7 +309,8 @@ public class PinActivity extends AirScreenActivity
         else
         {
             if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)
-                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)))
+                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)
+                           || MODE_SPACE.equals(mode) || MODE_DELETE.equals(mode)))
             {
                 // Changing the PIN and biometrics come with the vault: biometrics unwrap its slot (9.1).
                 finish();
@@ -1027,8 +1057,10 @@ public class PinActivity extends AirScreenActivity
         setBusy(true);
         final long lastKey = SystemClock.uptimeMillis();
         final LockSession lock = session;
+        // The lock opens either space; a setting only the space this process runs (A9: the other's PIN counts wrong).
+        final int only = unlockMode() ? -1 : spaceIndex;
         WORK.execute(() -> {
-            final LockSession.Result result = lock.attempt(typed);
+            final LockSession.Result result = lock.attemptAt(typed, only);
             final long early = lastKey + ANSWER_FLOOR_MS - SystemClock.uptimeMillis();
             main.postDelayed(() -> answered(result), Math.max(0L, early));
         });
@@ -1049,6 +1081,12 @@ public class PinActivity extends AirScreenActivity
         {
             if (unlockMode())
             {
+                if (result.opened != null && result.opened.index == 1)
+                {
+                    // The second space's PIN (A9; 3.3): this process ends and the next one opens that space.
+                    openSecond(result.opened);
+                    return;
+                }
                 if (MODE_OPEN.equals(mode) && result.opened != null)
                 {
                     openProfile(result.opened);
@@ -1071,6 +1109,11 @@ public class PinActivity extends AirScreenActivity
                 return;
             }
             openedMain = result.opened;
+            if (MODE_DELETE.equals(mode))
+            {
+                deleteSpace();
+                return;
+            }
             if (MODE_BIOMETRIC.equals(mode))
             {
                 promptTurnOn();
@@ -1153,7 +1196,8 @@ public class PinActivity extends AirScreenActivity
         setBusy(true);
         final LockSession lock = session;
         WORK.execute(() -> {
-            final boolean refusedNew = lock.changeRefusal(typed) != null;
+            // A new second space's PIN may not be the main space's, nor a space's the other's (7.2).
+            final boolean refusedNew = lock.changeRefusal(typed, MODE_SPACE.equals(mode) ? 1 : spaceIndex) != null;
             main.post(() -> {
                 if (!isDestroyed())
                 {
@@ -1219,7 +1263,9 @@ public class PinActivity extends AirScreenActivity
         final LockVault.Slot opened = openedMain;
         final boolean change = MODE_CHANGE.equals(mode);
         final boolean reformat = MODE_FORMAT.equals(mode);
+        final boolean create = MODE_SPACE.equals(mode);
         final int into = format;
+        final android.content.Context app = getApplicationContext();
         WORK.execute(() -> {
             boolean written;
             // A new lock and another format end on a new recovery key (11); Change the PIN keeps the one there is.
@@ -1231,6 +1277,18 @@ public class PinActivity extends AirScreenActivity
             else if (reformat)
             {
                 written = opened != null && lock.changeFormat(opened, first, into, key);
+            }
+            else if (create)
+            {
+                // A9 (13.3): any older second space erased, then the new one's folder, key.bin, settings and slots.
+                final LockVault.Slot made = opened != null ? SpaceKeeper.create(app, lock, LockVault.NATIVE,
+                                                                                SpaceKeeper.DATABASES, first, key)
+                                                           : null;
+                written = made != null;
+                if (made != null)
+                {
+                    made.wipe();
+                }
             }
             else
             {
@@ -1286,6 +1344,10 @@ public class PinActivity extends AirScreenActivity
         if (forgot && (next == Step.NEW || next == Step.REPEAT))
         {
             showNote(getString(R.string.air_lock_set_new_message));
+        }
+        else if (MODE_SPACE.equals(mode) && (next == Step.NEW || next == Step.REPEAT))
+        {
+            showNote(getString(R.string.air_space_pin_note));
         }
         if (forgotButton != null)
         {
@@ -1575,10 +1637,19 @@ public class PinActivity extends AirScreenActivity
         }
         // Opened without the PIN: a new PIN in the lock's format, and the lock made anew with a new recovery key.
         forgot = true;
-        forgotSk = result.opened != null ? Arrays.copyOf(result.opened.sk, result.opened.sk.length) : null;
-        if (result.opened != null)
+        if (result.opened != null && result.opened.index == 1)
         {
-            result.opened.wipe();
+            // The second space's recovery key (A9; 11): only its slot is sealed again, under its new PIN.
+            forgotSecond = result.opened;
+            forgotSk = null;
+        }
+        else
+        {
+            forgotSk = result.opened != null ? Arrays.copyOf(result.opened.sk, result.opened.sk.length) : null;
+            if (result.opened != null)
+            {
+                result.opened.wipe();
+            }
         }
         forgotDbKey = dbKey;
         useFormat(format);
@@ -1593,6 +1664,11 @@ public class PinActivity extends AirScreenActivity
      */
     private void remakeAfterForgot(final String first)
     {
+        if (forgotSecond != null)
+        {
+            remakeSecondAfterForgot(first);
+            return;
+        }
         setBusy(true);
         final LockSession lock = session;
         final android.content.Context app = getApplicationContext();
@@ -1663,7 +1739,134 @@ public class PinActivity extends AirScreenActivity
             Arrays.fill(forgotSk, (byte) 0);
             forgotSk = null;
         }
+        if (forgotSecond != null)
+        {
+            forgotSecond.wipe();
+            forgotSecond = null;
+        }
         forgotDbKey = null;
+    }
+
+    /**
+     * KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 11): the new PIN after the second space's recovery key: its slot sealed
+     * under it, its recovery slot under a new key, the main space's slots kept; the new key shown once, then that
+     * space opens. A PIN the rules refuse, or one the key store does not seal, is asked again.
+     */
+    private void remakeSecondAfterForgot(final String first)
+    {
+        setBusy(true);
+        final LockSession lock = session;
+        final LockVault.Slot opened = forgotSecond;
+        WORK.execute(() -> {
+            final byte[] key = lock.newRecoveryKeyBytes();
+            final LockVault.Slot made = lock.remakeSecond(opened, first, key);
+            main.post(() -> {
+                if (isDestroyed())
+                {
+                    Arrays.fill(key, (byte) 0);
+                    if (made != null)
+                    {
+                        made.wipe();
+                    }
+                    return;
+                }
+                setBusy(false);
+                firstEntry = null;
+                if (made == null)
+                {
+                    Arrays.fill(key, (byte) 0);
+                    moveTo(Step.NEW);
+                    refuse(R.string.air_lock_not_written);
+                    return;
+                }
+                wipeForgot();
+                showKey(key, () -> openSecond(made));
+            });
+        });
+    }
+
+    // ---- the second space (task 18, A9; docs/DESIGN-spaces.md 3.3, 13.3, F14) ----
+
+    /**
+     * The second space's slot opened at the lock (its PIN, its recovery key, or biometrics that open it): a running
+     * call or file transfer, which the restart would end, is asked about first; then the slot is handed over and this
+     * process ends, the next one opening into that space. The lock's ground stays until it does.
+     */
+    private void openSecond(final LockVault.Slot slot)
+    {
+        setBusy(true);
+        final java.io.File files = Spaces.unwrapped(this).getFilesDir();
+        WORK.execute(() -> {
+            // Biometrics hold the slot index and SK only (5.1): the space whose key.bin opens under that SK.
+            final boolean named = !Arrays.equals(slot.spaceId, new byte[LockVault.SPACE_ID_SIZE]);
+            final byte[] id = named ? slot.spaceId : SpaceKeeper.idOf(files, LockVault.NATIVE, slot.sk);
+            final LockVault.Slot handed = id == null ? null
+                                                     : new LockVault.Slot(1, LockVault.KIND_SECOND, 2, id, slot.sk);
+            main.post(() -> {
+                if (isDestroyed() || handed == null)
+                {
+                    slot.wipe();
+                    if (!isDestroyed())
+                    {
+                        setBusy(false);
+                        refuse(R.string.air_lock_open_failed);
+                    }
+                    return;
+                }
+                if (Callstate.state != 0 || TransferWakeLock.movingNow())
+                {
+                    final boolean[] going = {false};
+                    final com.google.android.material.bottomsheet.BottomSheetDialog sheet = AirQuestion.ask(
+                            this, getString(R.string.air_space_switch_question),
+                            getString(R.string.air_space_switch_message), getString(R.string.air_space_open_verb), true,
+                            () -> {
+                                going[0] = true;
+                                handOver(handed);
+                            });
+                    if (sheet == null)
+                    {
+                        slot.wipe();
+                        setBusy(false);
+                        return;
+                    }
+                    // Dismissed without the verb: the keypad again, and the key overwritten.
+                    sheet.setOnDismissListener(d -> main.post(() -> {
+                        if (!going[0] && !isDestroyed())
+                        {
+                            slot.wipe();
+                            setBusy(false);
+                            clearInput();
+                        }
+                    }));
+                    return;
+                }
+                handOver(handed);
+            });
+        });
+    }
+
+    private void handOver(final LockVault.Slot slot)
+    {
+        if (!SpaceKeeper.switchTo(this, slot))
+        {
+            setBusy(false);
+            refuse(R.string.air_lock_not_written);
+        }
+    }
+
+    /** MODE_DELETE, the second space's PIN right: its slots drawn anew, its folders gone, the main space locked. */
+    private void deleteSpace()
+    {
+        final LockVault.Slot slot = openedMain;
+        openedMain = null;
+        if (slot != null)
+        {
+            slot.wipe();
+        }
+        if (!SpaceKeeper.delete(this, session))
+        {
+            refuse(R.string.air_lock_not_written);
+        }
     }
 
     /** MODE_RECOVERY, the current PIN right: a new recovery key for the main space, then its page. */

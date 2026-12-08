@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">تغییر به: %1$s</string>
     <string name="air_lock_format_message">یک کلید بازیابی جدید می‌گیرید؛ کلیدی که اکنون دارید دیگر چیزی را باز نمی‌کند.</string>
     <string name="air_lock_change">تغییر</string>
+    <string name="air_space_create_row">ساخت فضای دوم</string>
+    <string name="air_space_create_detail">PIN، ID، گفتگوها و تنظیمات خودش</string>
+    <string name="air_space_create_question">فضای دوم ساخته شود؟</string>
+    <string name="air_space_create_warning">این کار هر فضای دیگری را در این دستگاه، همراه با گفتگوها، مخاطبان، فایل‌ها و تنظیماتش پاک می‌کند. فضای فعلی شما دست نمی‌خورد.</string>
+    <string name="air_space_create_verb">ساخت</string>
+    <string name="air_space_pin_note">اگر این PIN در صفحهٔ قفل وارد شود، فضای دوم را با Khandaq ID خاص خودش باز می‌کند.</string>
+    <string name="air_space_created">فضای دوم آماده است. برای باز کردنش، Khandaq را قفل کنید و PIN آن را وارد کنید.</string>
+    <string name="air_space_biometric_row">باز کردن قفل این فضا با بیومتریک</string>
+    <string name="air_space_biometric_warning">هر کسی که بتواند قفل این تلفن را با چهره یا اثر انگشت شما باز کند، این فضا را باز می‌کند و می‌بیند که وجود دارد.</string>
+    <string name="air_space_biometric_verb">فعال کردن</string>
+    <string name="air_space_delete_row">حذف این فضا</string>
+    <string name="air_space_delete_detail">گفتگوها، مخاطبان، فایل‌ها و تنظیماتش در این تلفن</string>
+    <string name="air_space_delete_question">این فضا حذف شود؟</string>
+    <string name="air_space_delete_warning">این کار گفتگوها، مخاطبان، فایل‌ها و تنظیمات این فضا را از این تلفن پاک می‌کند. سپس Khandaq قفل می‌شود و فضای اصلی شما با PIN خودش باز می‌شود.</string>
+    <string name="air_space_delete_verb">حذف</string>
+    <string name="air_space_switch_question">یک تماس یا انتقال فایل در جریان است</string>
+    <string name="air_space_switch_message">اگر ادامه دهید، پایان می‌یابد.</string>
+    <string name="air_space_open_verb">ادامه</string>
 </resources>

@@ -95,6 +95,11 @@ public final class DbSecretKeyStorage
      */
     static boolean deviceCopiesForbidden(final Context context)
     {
+        // KHANDAQ (task 18, A9; 5.1): the second space's secret is only in its key.bin, always.
+        if (Spaces.secondLive())
+        {
+            return true;
+        }
         return context != null && AppLockHelper.vaultOn && AppLockHelper.lockSession(context).levelTwo();
     }
 
@@ -520,7 +525,8 @@ public final class DbSecretKeyStorage
 
     static void onApplicationStart(final Context context)
     {
-        if (context == null)
+        // KHANDAQ (task 18, A9): the second space keeps no key here; its secret came from its key.bin.
+        if (context == null || Spaces.secondLive())
         {
             return;
         }
@@ -669,7 +675,8 @@ public final class DbSecretKeyStorage
     static void wipeUserProfile(final Context context)
     {
         awaitUpgradeRepair();
-        if (context == null)
+        // KHANDAQ (task 18, A9): never from inside the second space, whose way out is Delete this space (13.3).
+        if (context == null || Spaces.secondLive())
         {
             return;
         }
@@ -1266,6 +1273,12 @@ public final class DbSecretKeyStorage
     static String resolveDbSecretKey(final Context context)
     {
         awaitUpgradeRepair();
+        final Spaces.Live second = Spaces.live();
+        if (second != null)
+        {
+            // KHANDAQ (task 18, A9; 5.1): the second space's profile secret, from its key.bin at the start.
+            return second.secret;
+        }
         if (context == null)
         {
             return "";
@@ -1307,6 +1320,12 @@ public final class DbSecretKeyStorage
     static List<String> candidateDbSecretKeys(final Context context)
     {
         awaitUpgradeRepair();
+        final Spaces.Live second = Spaces.live();
+        if (second != null)
+        {
+            // KHANDAQ (task 18, A9): one key opens the second space's Tox save, its own.
+            return new ArrayList<>(java.util.Collections.singletonList(second.secret));
+        }
         return buildDbSecretKeyCandidates(context);
     }
 

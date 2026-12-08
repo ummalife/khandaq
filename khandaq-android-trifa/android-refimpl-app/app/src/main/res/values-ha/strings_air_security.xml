@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Canza zuwa: %1$s</string>
     <string name="air_lock_format_message">Za ku samu sabon maɓallin dawowa; wanda kuke da shi yanzu ba zai buɗe komai ba.</string>
     <string name="air_lock_change">Canza</string>
+    <string name="air_space_create_row">Ƙirƙiri wuri na biyu</string>
+    <string name="air_space_create_detail">PIN, ID, hirarraki da saitunansa na kansa</string>
+    <string name="air_space_create_question">A ƙirƙiri wuri na biyu?</string>
+    <string name="air_space_create_warning">Wannan yana goge duk wani wuri a wannan na\'urar, tare da hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa. Ba za a taɓa wurinka na yanzu ba.</string>
+    <string name="air_space_create_verb">Ƙirƙira</string>
+    <string name="air_space_pin_note">Idan aka rubuta shi a allon kulle, wannan PIN yana buɗe wuri na biyu, mai Khandaq ID nasa.</string>
+    <string name="air_space_created">Wuri na biyu ya shirya. Don buɗe shi, kulle Khandaq ka rubuta PIN ɗinsa.</string>
+    <string name="air_space_biometric_row">Buɗe wannan wuri da biometrics</string>
+    <string name="air_space_biometric_warning">Duk wanda zai iya buɗe wannan waya da fuskarka ko zanen yatsanka zai buɗe wannan wuri, kuma zai ga cewa yana nan.</string>
+    <string name="air_space_biometric_verb">Kunna</string>
+    <string name="air_space_delete_row">Goge wannan wuri</string>
+    <string name="air_space_delete_detail">Hirarrakinsa, abokan hulɗarsa, fayilolinsa da saitunansa a wannan waya</string>
+    <string name="air_space_delete_question">A goge wannan wuri?</string>
+    <string name="air_space_delete_warning">Wannan yana goge hirarraki, abokan hulɗa, fayiloli da saitunan wannan wuri daga wannan waya. Sannan Khandaq zai kulle, kuma babban wurinka zai buɗe da PIN ɗinsa.</string>
+    <string name="air_space_delete_verb">Goge</string>
+    <string name="air_space_switch_question">Ana kira ko canja wurin fayil</string>
+    <string name="air_space_switch_message">Zai tsaya idan ka ci gaba.</string>
+    <string name="air_space_open_verb">Ci gaba</string>
 </resources>

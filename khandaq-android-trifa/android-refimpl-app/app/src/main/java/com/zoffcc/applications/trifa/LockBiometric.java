@@ -151,10 +151,83 @@ final class LockBiometric
         }
     }
 
-    /** Whether biometrics are on: a record kept (its key is asked when it is used). */
+    /**
+     * Whether biometrics are on: a record kept (its key is asked when it is used). The lock screen offers them by this,
+     * whichever space they open (9.1: it does not tell).
+     */
     static boolean on(final Context context)
     {
         return record(context) != null;
+    }
+
+    // ---- the target (task 18, A9; docs/DESIGN-spaces.md 9.1) ----
+
+    /**
+     * The tag of the record a space wrote, kept in that space's own settings: what tells a space whether biometrics open
+     * it, so its own row says so (8), without a flag of the target anywhere (5.1): the record itself, sealed under the
+     * biometric key, is what opens a space. A record written again by the other space has another tag.
+     */
+    static final String PREF_TAG = "PREF__lock_bio_tag";
+
+    static String tag(final byte[] record)
+    {
+        try
+        {
+            final byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(record);
+            return SpaceKeeper.hex(digest);
+        }
+        catch (GeneralSecurityException e)
+        {
+            return "";
+        }
+    }
+
+    /**
+     * Whether biometrics open the space this process runs: a record kept, written by it. Without the switch, as before
+     * it, any record. A record of the builds before the tags is the main space's while no second space exists.
+     */
+    static boolean opensThisSpace(final Context context)
+    {
+        final byte[] record = record(context);
+        if (record == null)
+        {
+            return false;
+        }
+        if (!Spaces.spacesOn)
+        {
+            return true;
+        }
+        final String mine = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                                                                 .getString(PREF_TAG, null);
+        if (mine != null)
+        {
+            return mine.equals(tag(record));
+        }
+        return !Spaces.secondLive() && !SpaceKeeper.folders(context).exists();
+    }
+
+    /**
+     * The main space, before a second space is made or erased (13.3): a record it wrote before the tags is marked its
+     * own; a record the other space wrote goes with that space (not moved to the main space).
+     */
+    static void forgetOtherTarget(final Context context)
+    {
+        final byte[] record = record(context);
+        if (record == null || !Spaces.spacesOn || Spaces.secondLive())
+        {
+            return;
+        }
+        final android.content.SharedPreferences mine =
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
+        final String tag = mine.getString(PREF_TAG, null);
+        if (tag == null && !SpaceKeeper.folders(context).exists())
+        {
+            mine.edit().putString(PREF_TAG, tag(record)).commit();
+        }
+        else if (tag == null || !tag.equals(tag(record)))
+        {
+            turnOff(context);
+        }
     }
 
     /**
@@ -252,7 +325,17 @@ final class LockBiometric
         {
             return false;
         }
-        return next.renameTo(file);
+        if (!next.renameTo(file))
+        {
+            return false;
+        }
+        if (Spaces.spacesOn)
+        {
+            // The space that wrote it is the target from now on (A9): its tag in its own settings.
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+                                                 .putString(PREF_TAG, tag(record)).commit();
+        }
+        return true;
     }
 
     /** Biometrics off: the record and its key taken away (turning them off, the lock off, a new enrolment). */
@@ -261,6 +344,11 @@ final class LockBiometric
         // noinspection ResultOfMethodCallIgnored
         file(context).delete();
         delete();
+        if (Spaces.spacesOn)
+        {
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit().remove(PREF_TAG)
+                                                 .commit();
+        }
     }
 
     private static Key storedKey() throws GeneralSecurityException, IOException

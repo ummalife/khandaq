@@ -124,7 +124,8 @@ final class PasswordBackupHelper
     static void performBackup(final Activity activity, final android.net.Uri uri, final char[] passphrase,
                               @Nullable final View anchor)
     {
-        if (uri == null)
+        // KHANDAQ (task 18, A9): the main space's only (MaintenanceActivity shows no row for it in the second).
+        if (uri == null || Spaces.secondLive())
         {
             scrub(passphrase);
             return;
@@ -274,7 +275,8 @@ final class PasswordBackupHelper
      */
     static void performRestore(final Activity activity, final android.net.Uri uri, final char[] passphrase)
     {
-        if (uri == null)
+        // KHANDAQ (task 18, A9): the main space's only.
+        if (uri == null || Spaces.secondLive())
         {
             scrub(passphrase);
             return;

@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Змінити на: %1$s</string>
     <string name="air_lock_format_message">Ви отримаєте новий ключ відновлення; той, що у вас зараз, більше нічого не відкриватиме.</string>
     <string name="air_lock_change">Змінити</string>
+    <string name="air_space_create_row">Створити другий простір</string>
+    <string name="air_space_create_detail">Власні PIN, ID, чати й налаштування</string>
+    <string name="air_space_create_question">Створити другий простір?</string>
+    <string name="air_space_create_warning">Буде стерто будь-який інший простір на цьому пристрої разом із його чатами, контактами, файлами й налаштуваннями. Поточний простір не зачіпається.</string>
+    <string name="air_space_create_verb">Створити</string>
+    <string name="air_space_pin_note">Цей PIN, введений на екрані блокування, відкриває другий простір із власним ID Khandaq.</string>
+    <string name="air_space_created">Другий простір готовий. Щоб відкрити його, заблокуйте Khandaq і введіть його PIN.</string>
+    <string name="air_space_biometric_row">Відкривати цей простір біометрією</string>
+    <string name="air_space_biometric_warning">Будь-хто, хто може розблокувати цей телефон вашим обличчям або відбитком пальця, відкриє цей простір і побачить, що він існує.</string>
+    <string name="air_space_biometric_verb">Увімкнути</string>
+    <string name="air_space_delete_row">Видалити цей простір</string>
+    <string name="air_space_delete_detail">Його чати, контакти, файли й налаштування на цьому телефоні</string>
+    <string name="air_space_delete_question">Видалити цей простір?</string>
+    <string name="air_space_delete_warning">Чати, контакти, файли й налаштування цього простору буде стерто з цього телефона. Потім Khandaq заблокується, а основний простір відкриється своїм PIN.</string>
+    <string name="air_space_delete_verb">Видалити</string>
+    <string name="air_space_switch_question">Триває дзвінок або передавання файлу</string>
+    <string name="air_space_switch_message">Якщо продовжити, їх буде перервано.</string>
+    <string name="air_space_open_verb">Продовжити</string>
 </resources>

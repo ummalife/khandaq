@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Passer à : %1$s</string>
     <string name="air_lock_format_message">Vous recevez une nouvelle clé de récupération ; celle que vous avez actuellement n’ouvrira plus rien.</string>
     <string name="air_lock_change">Changer</string>
+    <string name="air_space_create_row">Créer un second espace</string>
+    <string name="air_space_create_detail">Son propre PIN, son ID, ses discussions et ses réglages</string>
+    <string name="air_space_create_question">Créer un second espace ?</string>
+    <string name="air_space_create_warning">Cela efface tout autre espace de cet appareil, avec ses discussions, contacts, fichiers et réglages. Votre espace actuel n’est pas touché.</string>
+    <string name="air_space_create_verb">Créer</string>
+    <string name="air_space_pin_note">Tapé sur l’écran de verrouillage, ce PIN ouvre le second espace, avec son propre ID Khandaq.</string>
+    <string name="air_space_created">Le second espace est prêt. Pour l’ouvrir, verrouillez Khandaq et tapez son PIN.</string>
+    <string name="air_space_biometric_row">Déverrouiller cet espace par biométrie</string>
+    <string name="air_space_biometric_warning">Toute personne pouvant déverrouiller ce téléphone avec votre visage ou votre empreinte ouvrira cet espace et verra qu’il existe.</string>
+    <string name="air_space_biometric_verb">Activer</string>
+    <string name="air_space_delete_row">Supprimer cet espace</string>
+    <string name="air_space_delete_detail">Ses discussions, contacts, fichiers et réglages sur ce téléphone</string>
+    <string name="air_space_delete_question">Supprimer cet espace ?</string>
+    <string name="air_space_delete_warning">Cela efface de ce téléphone les discussions, contacts, fichiers et réglages de cet espace. Khandaq se verrouille ensuite, et votre espace principal s’ouvre avec son PIN.</string>
+    <string name="air_space_delete_verb">Supprimer</string>
+    <string name="air_space_switch_question">Un appel ou un transfert de fichier est en cours</string>
+    <string name="air_space_switch_message">Il prendra fin si vous continuez.</string>
+    <string name="air_space_open_verb">Continuer</string>
 </resources>

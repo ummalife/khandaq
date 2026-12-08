@@ -272,7 +272,7 @@ public class AppLockHelper
             {
                 clearOldPin(app);
             }
-        }, LockVault.DEFAULT_PASSES, LockVault.DEFAULT_MEMORY_KIB, vaultOn);
+        }, LockVault.DEFAULT_PASSES, LockVault.DEFAULT_MEMORY_KIB, vaultOn, Spaces.spacesOn, SpaceKeeper.folders(app));
     }
 
     /**
@@ -560,6 +560,12 @@ public class AppLockHelper
      */
     static void lockNow(final Activity a)
     {
+        if (Spaces.secondLive())
+        {
+            // KHANDAQ (task 18, A9; 3.3): the second space's lock ends its process; the main space starts locked.
+            SpaceKeeper.close(a, true);
+            return;
+        }
         if (!isEnabled(a) || !hasPin(a))
         {
             return;
@@ -652,6 +658,8 @@ public class AppLockHelper
             public void onActivityStarted(final Activity a)
             {
                 started_count++;
+                // KHANDAQ (task 18, A9): back before the second space's interval passed: it stays open.
+                SpaceAutoLock.back();
                 // KHANDAQ (audit #8): nothing has been unlocked in this process yet — gate this screen,
                 // and keep gating every further one until the user actually authenticates. No timeout
                 // check: the process died, which is a stronger "left the app" than any background timer,
@@ -738,6 +746,12 @@ public class AppLockHelper
                         if (awayPastTimeout(SystemClock.elapsedRealtime(), backgrounded_at_elapsed_ms,
                                             System.currentTimeMillis(), backgrounded_at_ms, (long) timeoutSec(a) * 1000L))
                         {
+                            if (Spaces.secondLive())
+                            {
+                                // KHANDAQ (task 18, A9; 3.3): the second space locks by ending; main starts locked.
+                                SpaceKeeper.close(a, true);
+                                return;
+                            }
                             final Intent i;
                             if (pin)
                             {
@@ -784,6 +798,13 @@ public class AppLockHelper
                     was_backgrounded = true;
                     backgrounded_at_ms = System.currentTimeMillis();
                     backgrounded_at_elapsed_ms = SystemClock.elapsedRealtime();
+                    // KHANDAQ (task 18, A9; 3.3, 13.1): the second space closes once its interval passed away from
+                    // the screen, whether or not the person comes back; at once with "immediately". The return from
+                    // our own picker waits as long as it may.
+                    final boolean picker = suppress_next_lock
+                                           && withinPickerWindow(SystemClock.elapsedRealtime(), suppress_next_lock_ts);
+                    SpaceAutoLock.left(a.getApplicationContext(), (long) timeoutSec(a) * 1000L
+                                                                  + (picker ? SUPPRESS_LOCK_WINDOW_MS : 0L));
                 }
             }
 

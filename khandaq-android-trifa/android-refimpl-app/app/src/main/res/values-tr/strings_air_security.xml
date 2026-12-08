@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Şuna değiştir: %1$s</string>
     <string name="air_lock_format_message">Yeni bir kurtarma anahtarı alırsınız; şu anki anahtarınız hiçbir şeyi açmaz.</string>
     <string name="air_lock_change">Değiştir</string>
+    <string name="air_space_create_row">İkinci bir alan oluştur</string>
+    <string name="air_space_create_detail">Kendi PIN\'i, ID\'si, sohbetleri ve ayarları</string>
+    <string name="air_space_create_question">İkinci bir alan oluşturulsun mu?</string>
+    <string name="air_space_create_warning">Bu, bu cihazdaki diğer tüm alanları sohbetleri, kişileri, dosyaları ve ayarlarıyla birlikte siler. Mevcut alanınıza dokunulmaz.</string>
+    <string name="air_space_create_verb">Oluştur</string>
+    <string name="air_space_pin_note">Kilit ekranında yazıldığında bu PIN, kendi Khandaq ID\'si olan ikinci alanı açar.</string>
+    <string name="air_space_created">İkinci alan hazır. Açmak için Khandaq\'ı kilitleyin ve onun PIN\'ini yazın.</string>
+    <string name="air_space_biometric_row">Bu alanın kilidini biyometriyle aç</string>
+    <string name="air_space_biometric_warning">Bu telefonun kilidini yüzünüzle veya parmak izinizle açabilen herkes bu alanı açar ve var olduğunu görür.</string>
+    <string name="air_space_biometric_verb">Etkinleştir</string>
+    <string name="air_space_delete_row">Bu alanı sil</string>
+    <string name="air_space_delete_detail">Bu telefondaki sohbetleri, kişileri, dosyaları ve ayarları</string>
+    <string name="air_space_delete_question">Bu alan silinsin mi?</string>
+    <string name="air_space_delete_warning">Bu, bu alanın sohbetlerini, kişilerini, dosyalarını ve ayarlarını bu telefondan siler. Ardından Khandaq kilitlenir ve ana alanınız kendi PIN\'iyle açılır.</string>
+    <string name="air_space_delete_verb">Sil</string>
+    <string name="air_space_switch_question">Bir arama veya dosya aktarımı sürüyor</string>
+    <string name="air_space_switch_message">Devam ederseniz sona erer.</string>
+    <string name="air_space_open_verb">Devam et</string>
 </resources>

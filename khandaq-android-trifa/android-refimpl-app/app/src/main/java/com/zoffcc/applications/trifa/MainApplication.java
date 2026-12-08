@@ -81,6 +81,16 @@ public class MainApplication extends Application
     @Override
     public void onCreate()
     {
+        // KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 3.3, F14): the space this process runs, before anything of a
+        // profile is read: the second space when a switch left its slot a moment ago, else the main space.
+        try
+        {
+            SpaceKeeper.atStart(this);
+        }
+        catch (Throwable e)
+        {
+            Spaces.runMain();
+        }
         // KHANDAQ (crash-on-launch guard, 10389): theme + locale init are guarded. A throw here — e.g.
         // Lingver/AppCompat locale init or PreferenceManager on some OEM / Android-16 firmwares — used to
         // kill the launch before the UI (or even the crash handler) could show. Now the app survives it.

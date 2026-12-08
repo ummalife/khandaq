@@ -70,6 +70,11 @@ public class ProfileDetailsActivity extends AirScreenActivity
      */
     static void wipeProfile(final Activity activity)
     {
+        if (Spaces.secondLive())
+        {
+            // KHANDAQ (task 18, A9): the second space goes by Delete this space (13.3), never by the main's wipe.
+            return;
+        }
         try
         {
             MainActivity.manually_log_out();

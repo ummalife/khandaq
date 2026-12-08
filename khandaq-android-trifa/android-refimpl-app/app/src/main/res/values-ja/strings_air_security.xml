@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">変更先：%1$s</string>
     <string name="air_lock_format_message">新しい復旧キーが発行されます。今の復旧キーでは何も開けなくなります。</string>
     <string name="air_lock_change">変更</string>
+    <string name="air_space_create_row">2つ目のスペースを作成</string>
+    <string name="air_space_create_detail">専用の PIN、ID、チャット、設定</string>
+    <string name="air_space_create_question">2つ目のスペースを作成しますか？</string>
+    <string name="air_space_create_warning">この端末上のほかのスペースは、そのチャット、連絡先、ファイル、設定とともに消去されます。現在のスペースはそのままです。</string>
+    <string name="air_space_create_verb">作成</string>
+    <string name="air_space_pin_note">ロック画面でこの PIN を入力すると、専用の Khandaq ID を持つ2つ目のスペースが開きます。</string>
+    <string name="air_space_created">2つ目のスペースの準備ができました。開くには Khandaq をロックし、その PIN を入力してください。</string>
+    <string name="air_space_biometric_row">生体認証でこのスペースのロックを解除</string>
+    <string name="air_space_biometric_warning">あなたの顔や指紋でこのスマートフォンのロックを解除できる人は誰でもこのスペースを開くことができ、その存在を知ることになります。</string>
+    <string name="air_space_biometric_verb">オンにする</string>
+    <string name="air_space_delete_row">このスペースを削除</string>
+    <string name="air_space_delete_detail">このスマートフォン上のチャット、連絡先、ファイル、設定</string>
+    <string name="air_space_delete_question">このスペースを削除しますか？</string>
+    <string name="air_space_delete_warning">このスペースのチャット、連絡先、ファイル、設定がこのスマートフォンから消去されます。その後 Khandaq はロックされ、メインのスペースはその PIN で開きます。</string>
+    <string name="air_space_delete_verb">削除</string>
+    <string name="air_space_switch_question">通話またはファイル転送が進行中です</string>
+    <string name="air_space_switch_message">続けると終了します。</string>
+    <string name="air_space_open_verb">続ける</string>
 </resources>

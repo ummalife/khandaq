@@ -28,6 +28,7 @@
 #include "src/persistence/lockerase.h"
 #include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
+#include "src/persistence/spaces.h"
 #include "src/model/links/linkrouter.h"
 #include "src/widget/air/airstartlock.h"
 #include "src/widget/air/airstyle.h"
@@ -67,6 +68,11 @@ QMutex* logBufferMutex = new QMutex();
 
 void logMessageHandler(QtMsgType type, const QMessageLogContext& ctxt, const QString& msg)
 {
+    // KHANDAQ (task 18, D7; docs/DESIGN-spaces.md 9.11): while a second space is live the log takes no line at all,
+    // so that nothing of it (its folder, its contacts, what it did) is written where the main space reads.
+    if (Spaces::live()) {
+        return;
+    }
     // Silence qWarning spam due to bug in QTextBrowser (trying to open a file for base64 images)
     if (QString::fromUtf8(ctxt.function) == QString("virtual bool QFSFileEngine::open(QIODevice::OpenMode)")
         && msg == QString("QFSFileEngine::open: No file name specified")) {
@@ -160,6 +166,11 @@ void logMessageHandler(QtMsgType type, const QMessageLogContext& ctxt, const QSt
 }
 
 } // namespace
+
+QtMessageHandler AppManager::messageHandler()
+{
+    return logMessageHandler;
+}
 
 AppManager::AppManager(int& argc, char** argv)
     : qapp((preConstructionInitialization(argc > 0 ? argv[0] : nullptr),

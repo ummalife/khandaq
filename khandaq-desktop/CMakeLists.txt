@@ -39,6 +39,9 @@ option(TSAN "Compile with ThreadSanitizer" OFF)
 option(DESKTOP_NOTIFICATIONS "Use snorenotify for desktop notifications" OFF)
 option(STRICT_OPTIONS "Error on compile warning, used by CI" OFF)
 option(KHANDAQ_SCREENSHOT_HOOK "Test builds only: KHANDAQ_SHOT_SCRIPT plays window states and saves PNGs" OFF)
+# KHANDAQ (task 18, S2): the second space (docs/DESIGN-spaces.md), off until every desktop step of it is merged and used
+# by hand. Its code is always built and tested; the switch says whether the app offers it.
+option(SPACES "Task 18 S2: offer a second space behind its own PIN" OFF)
 option(KHANDAQ_HOMEBREW_PATHS "macOS: look for openal-soft, opus and libvpx in Homebrew" ON)
 
 # process generated files if cmake >= 3.10
@@ -611,6 +614,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/personalsettingsupgrader.h
   src/persistence/smileypack.cpp
   src/persistence/smileypack.h
+  src/persistence/spaces.cpp
+  src/persistence/spaces.h
   src/persistence/emojirules.cpp
   src/persistence/emojirules.h
   src/persistence/emojirulestables.h
@@ -1032,6 +1037,13 @@ if(AVFOUNDATION_FOUND)
   set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
     src/platform/camera/avfoundation.mm
     src/platform/camera/avfoundation.h)
+endif()
+
+if(SPACES)
+  add_definitions(-DKHANDAQ_SPACES=1)
+  message(STATUS "the second space is offered (task 18, S2)")
+else()
+  add_definitions(-DKHANDAQ_SPACES=0)
 endif()
 
 # The update sources are always built, and tested; UPDATE_CHECK says whether the app uses them.

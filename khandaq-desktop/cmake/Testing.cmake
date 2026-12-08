@@ -153,6 +153,8 @@ auto_test(persistence locksetup "" "")
 auto_test(persistence lockerase "" "")
 # KHANDAQ (task 18, D6): level 2, a profile's password under the lock, and the order of its moves.
 auto_test(persistence locklevel "" "")
+# KHANDAQ (task 18, D7): the second space's profile in a folder of its own, never listed, current, stored or logged.
+auto_test(persistence spaces "" "")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.
 auto_test(persistence settings "" "")
 # KHANDAQ (task 16, stage 2b, part 3): a person's colours in force against the vectors "custom".

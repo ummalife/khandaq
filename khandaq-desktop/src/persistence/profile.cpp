@@ -33,6 +33,7 @@
 #include "locklevel.h"
 #include "profilelocker.h"
 #include "settings.h"
+#include "spaces.h"
 #include "src/core/core.h"
 #include "src/core/coreav.h"
 #include "src/core/corefile.h"
@@ -392,9 +393,13 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
     avatarBroadcaster = std::unique_ptr<AvatarBroadcaster>(new AvatarBroadcaster(*core));
     // KHANDAQ (task 16, stage 3, part 3): the folder of the profile's photos, named by its public key, and the sweep
     // that runs at each opening.
-    s.openWallpaperPhotos(
-        WallpaperPhotos::folderOf(WallpaperPhotos::root(), core->getSelfPublicKey().toString()),
-        name + Core::TOX_EXT);
+    // KHANDAQ (task 18, D7): a space keeps them in its own folder, as everything of it.
+    const QString photosRoot =
+        Spaces::isSpaceName(name)
+            ? Spaces::folderOfProfile(paths.getSettingsDirPath(), name) + QStringLiteral("wallpapers")
+            : WallpaperPhotos::root();
+    s.openWallpaperPhotos(WallpaperPhotos::folderOf(photosRoot, core->getSelfPublicKey().toString()),
+                          name + Core::TOX_EXT);
     return true;
 }
 
@@ -704,7 +709,7 @@ QString Profile::avatarPath(const ToxPk& owner, bool forceUnencrypted)
 {
     const QString ownerStr = owner.toString();
     if (!encrypted || forceUnencrypted) {
-        return paths.getSettingsDirPath() + "avatars/" + ownerStr + ".png";
+        return avatarsFolder() + ownerStr + ".png";
     }
 
     QByteArray idData = ownerStr.toUtf8();
@@ -718,7 +723,16 @@ QString Profile::avatarPath(const ToxPk& owner, bool forceUnencrypted)
     QByteArray hash(hashSize, 0);
     crypto_generichash(reinterpret_cast<uint8_t*>(hash.data()), hashSize, reinterpret_cast<uint8_t*>(idData.data()), idData.size(),
                        reinterpret_cast<uint8_t*>(pubkeyData.data()), pubkeyData.size());
-    return paths.getSettingsDirPath() + "avatars/" + QString::fromUtf8(hash.toHex()).toUpper() + ".png";
+    return avatarsFolder() + QString::fromUtf8(hash.toHex()).toUpper() + ".png";
+}
+
+/**
+ * KHANDAQ (task 18, D7; docs/DESIGN-spaces.md 3.1): the folder of the avatars this profile keeps, ending with "/": the
+ * avatars folder of the settings folder, which every profile of the computer shares, or the one in a space's folder.
+ */
+QString Profile::avatarsFolder() const
+{
+    return Spaces::folderOfProfile(paths.getSettingsDirPath(), name) + QStringLiteral("avatars/");
 }
 
 /**
@@ -901,7 +915,7 @@ void Profile::saveAvatar(const ToxPk& owner, const QByteArray& avatar)
     const QByteArray& pic = needEncrypt ? passkey->encrypt(avatar) : avatar;
 
     QString path = avatarPath(owner);
-    QDir(paths.getSettingsDirPath()).mkdir("avatars");
+    QDir().mkpath(avatarsFolder());
     if (pic.isEmpty()) {
         QFile::remove(path);
     } else {
@@ -1019,6 +1033,11 @@ QStringList Profile::removeFiles(const QString& name, Paths& paths, const QStrin
 
 bool Profile::exists(QString name, Paths& paths)
 {
+    // KHANDAQ (task 18, D7; DESIGN-spaces.md 3.3): a space is never a profile to open by its name (-p, the current
+    // profile): it opens only through its PIN.
+    if (Spaces::isSpaceName(name)) {
+        return false;
+    }
     QString path = paths.getSettingsDirPath() + name;
     return QFile::exists(path + ".tox");
 }
@@ -1150,6 +1169,10 @@ QStringList Profile::remove()
  */
 bool Profile::rename(QString newName)
 {
+    // KHANDAQ (task 18, D7): a space keeps the name of its folder; none takes the name of a space.
+    if (Spaces::isSpaceName(name) || Spaces::isSpaceName(newName)) {
+        return false;
+    }
     QString path = paths.getSettingsDirPath() + name,
             newPath = paths.getSettingsDirPath() + newName;
 

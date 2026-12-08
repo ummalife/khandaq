@@ -5,6 +5,7 @@
 */
 
 #include "credentialstore.h"
+#include "spaces.h"
 
 #include <QByteArray>
 #ifdef KHANDAQ_SCREENSHOT_HOOK
@@ -66,6 +67,10 @@ bool CredentialStore::isSupported()
 
 bool CredentialStore::save(const QString& profile, const QString& password)
 {
+    // KHANDAQ (task 18, D7; DESIGN-spaces.md 3.1, 5.1): a space's secret lives only under its SK, never here.
+    if (Spaces::isSpaceName(profile)) {
+        return false;
+    }
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     if (!walkStore().isEmpty()) {
         QSettings store(walkStore(), QSettings::IniFormat);
@@ -145,6 +150,9 @@ bool CredentialStore::save(const QString& profile, const QString& password)
 
 bool CredentialStore::load(const QString& profile, QString& password)
 {
+    if (Spaces::isSpaceName(profile)) {
+        return false;
+    }
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     if (!walkStore().isEmpty()) {
         const QSettings store(walkStore(), QSettings::IniFormat);
@@ -204,6 +212,10 @@ bool CredentialStore::load(const QString& profile, QString& password)
 
 bool CredentialStore::remove(const QString& profile)
 {
+    // Nothing of a space is there to remove, and its name is not handed to the system.
+    if (Spaces::isSpaceName(profile)) {
+        return true;
+    }
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     if (!walkStore().isEmpty()) {
         QSettings store(walkStore(), QSettings::IniFormat);

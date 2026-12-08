@@ -154,15 +154,22 @@ final class SpaceAssetLoader: NSObject, AVAssetResourceLoaderDelegate {
         return true
     }
 
-    func serve(_ request: AVAssetResourceLoadingRequest) {
+    /// What the player is told of the file before its bytes: its type and its plain length (the sealed file on disk is
+    /// longer); nil when the file cannot be read.
+    func contentInformation() -> (type: String?, length: Int64)? {
         let size = OCTSpaceFiles.plainSizeOfFile(atPath: path)
-        guard size >= 0 else {
+        return size >= 0 ? (contentType, size) : nil
+    }
+
+    func serve(_ request: AVAssetResourceLoadingRequest) {
+        guard let content = contentInformation() else {
             request.finishLoading(with: NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError))
             return
         }
+        let size = content.length
         if let information = request.contentInformationRequest {
-            information.contentType = contentType
-            information.contentLength = size
+            information.contentType = content.type
+            information.contentLength = content.length
             information.isByteRangeAccessSupported = true
         }
         if let data = request.dataRequest {

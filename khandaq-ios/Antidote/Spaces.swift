@@ -416,6 +416,17 @@ final class OpenSpace {
 
     private(set) static var current: OpenSpace?
 
+    /**
+     KHANDAQ (task 18, decision 12 of S2; DESIGN-spaces.md 3.1, 13.3): what of a profile only the main space offers:
+     Profile transfer (the export of its file, the import of another), its password, Log out and Delete profile. The
+     second space's secret is random and kept only under its key, a file of it would carry its contacts out of the
+     space, and it is left by its lock and erased by Delete this space; a Log out or an import there would also change
+     what the main space keeps on this device (its stored password, "logged out by user").
+     */
+    static var offersProfileActions: Bool {
+        return current == nil
+    }
+
     /// What objcTox holds for the open space, read in the app's own copy of objcTox (a test bundle links one of its
     /// own): its files' key, its store, the push of its own.
     static var objcToxState: (files: Bool, store: Bool, ownPush: Bool) {

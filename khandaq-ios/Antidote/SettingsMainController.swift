@@ -55,7 +55,7 @@ class SettingsMainController: AirScrollController {
         languageRow.onTap { [weak self] in
             self?.chooseLanguage()
         }
-        let tasks = [
+        var tasks = [
             appearanceRow,
             languageRow,
             row("air_settings_notifications", "settings.notifications") { $0.settingsMainControllerShowNotifications($1) },
@@ -67,6 +67,10 @@ class SettingsMainController: AirScrollController {
             row("air_settings_transfer", "settings.transfer") { $0.settingsMainControllerShowTransfer($1) },
             row("air_settings_network", "settings.network") { $0.settingsMainControllerShowAdvancedSettings($1) },
         ]
+        // KHANDAQ (task 18, S2): no Profile transfer in the second space (OpenSpace.offersProfileActions).
+        if !OpenSpace.offersProfileActions {
+            tasks.removeAll { $0.accessibilityIdentifier == "settings.transfer" }
+        }
         addSection(nil, rows: tasks)
         addSection(nil, rows: [
             row("air_settings_help", "settings.help") { $0.settingsMainControllerShowHelp($1) },

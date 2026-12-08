@@ -186,7 +186,8 @@ private extension RunningCoordinator {
         // same profile after a PIN lockout; Log out on "You" sets SessionAutoLogin.isLoggedOutByUser
         // first, so that one opens the login form instead (E17). Import-on-logout still wipes so it can
         // go through the login flow.
-        if url != nil {
+        // KHANDAQ (task 18, S2): the stored password is the main space's: an import never starts in the second space.
+        if url != nil && OpenSpace.offersProfileActions {
             KeychainManager().deleteActiveAccountData()
         }
 

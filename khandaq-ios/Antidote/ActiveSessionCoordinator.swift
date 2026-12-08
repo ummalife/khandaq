@@ -710,7 +710,9 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
 
         let alert = UIAlertController(title: nil, message: fileName, preferredStyle: style)
 
-        if isToxFile {
+        // KHANDAQ (task 18, S2): the second space imports no profile (OpenSpace.offersProfileActions); the file can
+        // still be sent.
+        if ActiveSessionCoordinator.offersImport(isToxFile: isToxFile) {
             alert.addAction(UIAlertAction(title: String(localized: "air_share_import_action"), style: .default) { [unowned self] _ -> Void in
                 self.confirmImport(url)
             })
@@ -732,6 +734,11 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             case .iPad:
                 iPad.splitController.present(alert, animated: true, completion: nil)
         }
+    }
+
+    /// Whether a file opened in the app is offered as a profile to import: a Tox save, in the main space.
+    static func offersImport(isToxFile: Bool) -> Bool {
+        return isToxFile && OpenSpace.offersProfileActions
     }
 
     /// Moving a profile in from a file logs out of this one first: said before it happens (E21), in the
@@ -1192,6 +1199,11 @@ extension ActiveSessionCoordinator: SettingsTabCoordinatorDelegate {
 
 extension ActiveSessionCoordinator: ProfileTabCoordinatorDelegate {
     func profileTabCoordinatorDelegateLogout(_ coordinator: ProfileTabCoordinator) {
+        // KHANDAQ (task 18, S2): never from the second space, whose You has no Log out: the mark below is the device's,
+        // and the main space would then open only with its password.
+        guard OpenSpace.offersProfileActions else {
+            return
+        }
         // Log out on "You" asks for the profile password next time (E17); see SessionAutoLogin.
         SessionAutoLogin.isLoggedOutByUser = true
         logout()

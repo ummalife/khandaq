@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Эмодзи жасырылған";
 
-"air_settings_preview" = "Хабар мәтінін көрсету";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Жаңа хабарлар туралы хабарлау";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq хабарландыруларын iOS қосады және өшіреді: түрту олардың «Реттеулер» ішіндегі бетін ашады.";
 
-"air_settings_preview_note" = "Хабар мәтіні мен файл атаулары құлып экранында көрсетіледі. Өшірулі болса, хабарландыруда тек «Жаңа хабар» деп жазылады.";
+"air_settings_notify_level" = "Хабарландыру мазмұны";
+
+"air_notify_level_off" = "Өшірулі";
+
+"air_notify_level_no_text" = "Мәтінсіз";
+
+"air_notify_level_no_sender" = "Жіберуші атынсыз";
+
+"air_notify_level_normal" = "Қалыпты";
+
+"air_settings_notify_level_note" = "«Мәтінсіз» кім жазғанын көрсетеді, бірақ сөздерді көрсетпейді. «Жіберуші атынсыз» сөздерді атсыз, топсыз және фотосыз көрсетеді, бірақ сөздердің өзі кім жазғанын аңғартуы мүмкін. «Өшірулі» бұл профиль үшін ештеңе көрсетпейді.";
+
+"air_settings_notify_level_off_note" = "«Өшірулі» болса да, контакттан келген push әлі де «Жаңа хабар» деп көрсетуі мүмкін: iOS келген әр push-ты көрсетеді.";
 
 "air_settings_chat_sounds" = "Чаттағы дыбыстар";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Жаңа хабар";
 
 "push_preview_new_reaction" = "Жаңа реакция";
+
+"push_preview_new_file" = "Жаңа файл";
 
 "push_preview_voice" = "Дауыстық хабар";
 

@@ -1254,7 +1254,6 @@
 "air_settings_hide_living_emoji" = "隐藏含生物的表情符号";
 "air_settings_hide_living_emoji_detail" = "在表情面板、回应和消息中隐藏人脸、人物、动物和人形物品。手势、爱心和植物保留。酒类、偶像、巫术、恶魔、LGBT 符号和其他宗教的符号始终隐藏。系统表情键盘无法由应用过滤。";
 "air_emoji_hidden" = "表情已隐藏";
-"air_settings_preview" = "显示消息内容";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "新消息提醒";
 "air_settings_notification_sound" = "声音";
@@ -1263,7 +1262,13 @@
 "air_settings_system_on" = "开启";
 "air_settings_system_off" = "关闭";
 "air_settings_notify_system_note" = "Khandaq 的通知由 iOS 开启和关闭：轻点即可打开其设置中的通知页面。";
-"air_settings_preview_note" = "消息内容和文件名会显示在锁屏上。关闭后，通知只显示“新消息”。";
+"air_settings_notify_level" = "通知内容";
+"air_notify_level_off" = "关闭";
+"air_notify_level_no_text" = "不显示内容";
+"air_notify_level_no_sender" = "不显示发送者";
+"air_notify_level_normal" = "正常";
+"air_settings_notify_level_note" = "“不显示内容”只显示是谁发来的，不显示内容。“不显示发送者”显示内容，但不显示名字、群组和头像，不过内容本身仍可能透露是谁写的。“关闭”时此个人资料不显示任何通知。";
+"air_settings_notify_level_off_note" = "选择“关闭”时，联系人发来的推送仍可能显示“新消息”，因为 iOS 会显示收到的每条推送。";
 "air_settings_chat_sounds" = "聊天提示音";
 "air_settings_chat_sounds_note" = "在已打开的聊天中发送或收到消息时的提示音";
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
@@ -1652,6 +1657,7 @@
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "新消息";
 "push_preview_new_reaction" = "新的表情回应";
+"push_preview_new_file" = "新文件";
 "push_preview_voice" = "语音消息";
 "push_preview_video" = "视频";
 "push_preview_photo" = "照片";

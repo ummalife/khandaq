@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "An ɓoye emoji";
 
-"air_settings_preview" = "Nuna rubutun saƙo";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Sanar game da sababbin saƙonni";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS ne ke kunna da kashe sanarwar Khandaq: taɓawa tana buɗe shafinsu a cikin saitunansa.";
 
-"air_settings_preview_note" = "Rubutun saƙo da sunayen fayiloli suna bayyana a allon kulle. Idan an kashe, sanarwa tana cewa “Sabon saƙo” kawai.";
+"air_settings_notify_level" = "Abin da ke cikin sanarwa";
+
+"air_notify_level_off" = "A kashe";
+
+"air_notify_level_no_text" = "Babu rubutu";
+
+"air_notify_level_no_sender" = "Babu sunan mai aikawa";
+
+"air_notify_level_normal" = "Na alʼada";
+
+"air_settings_notify_level_note" = "“Babu rubutu” yana faɗin wanda ya rubuta kuma yana ɓoye kalmomin. “Babu sunan mai aikawa” yana nuna kalmomin ba tare da suna, rukuni ko hoto ba, ko da yake kalmomin kansu za su iya nuna wanda ya rubuta su. “A kashe” ba ya nuna komai ga waɗannan bayanan martaba.";
+
+"air_settings_notify_level_off_note" = "Idan an zaɓi “A kashe”, push daga lamba na iya nuna “Sabon saƙo” har yanzu: iOS yana nuna duk push da ya iso.";
 
 "air_settings_chat_sounds" = "Sautuka a hira";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Sabon saƙo";
 
 "push_preview_new_reaction" = "Sabon martani";
+
+"push_preview_new_file" = "Sabon fayil";
 
 "push_preview_voice" = "Saƙon murya";
 

@@ -1254,7 +1254,6 @@
 "air_settings_hide_living_emoji" = "إخفاء الرموز التعبيرية لذوات الأرواح";
 "air_settings_hide_living_emoji_detail" = "تخفي الوجوه والأشخاص والحيوانات والمجسّمات في لوحة الرموز التعبيرية والتفاعلات والرسائل. تبقى الأيدي والقلوب والنباتات. أمّا الخمور والأصنام والسحر والشياطين ورموز المثلية ورموز الأديان الأخرى فهي مخفية دائمًا. لا يستطيع التطبيق تصفية لوحة الرموز التعبيرية للنظام.";
 "air_emoji_hidden" = "رمز تعبيري مخفي";
-"air_settings_preview" = "إظهار نص الرسائل";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "التنبيه بالرسائل الجديدة";
 "air_settings_notification_sound" = "الصوت";
@@ -1263,7 +1262,13 @@
 "air_settings_system_on" = "مُفعّل";
 "air_settings_system_off" = "متوقف";
 "air_settings_notify_system_note" = "يشغّل iOS إشعارات Khandaq ويوقفها: النقر يفتح صفحتها في إعداداته.";
-"air_settings_preview_note" = "يظهر نص الرسائل وأسماء الملفات على شاشة القفل. عند الإيقاف يقول الإشعار «رسالة جديدة» فقط.";
+"air_settings_notify_level" = "محتوى الإشعارات";
+"air_notify_level_off" = "متوقفة";
+"air_notify_level_no_text" = "بلا نص";
+"air_notify_level_no_sender" = "بلا اسم المرسل";
+"air_notify_level_normal" = "عادية";
+"air_settings_notify_level_note" = "«بلا نص» يذكر من كتب دون الكلمات. «بلا اسم المرسل» يُظهر الكلمات دون الاسم أو المجموعة أو الصورة، مع أن الكلمات نفسها قد تدل على كاتبها. «متوقفة» لا تُظهر شيئًا لهذا الملف الشخصي.";
+"air_settings_notify_level_off_note" = "عند «متوقفة» قد يُظهر إشعار من جهة اتصال «رسالة جديدة» رغم ذلك، لأن iOS يعرض كل إشعار يصل.";
 "air_settings_chat_sounds" = "أصوات المحادثة";
 "air_settings_chat_sounds_note" = "صوت عند إرسال رسالة أو استلامها في محادثة مفتوحة";
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
@@ -1652,6 +1657,7 @@
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "رسالة جديدة";
 "push_preview_new_reaction" = "تفاعل جديد";
+"push_preview_new_file" = "ملف جديد";
 "push_preview_voice" = "رسالة صوتية";
 "push_preview_video" = "فيديو";
 "push_preview_photo" = "صورة";

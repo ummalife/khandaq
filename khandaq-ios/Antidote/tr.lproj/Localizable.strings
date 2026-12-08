@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji gizlendi";
 
-"air_settings_preview" = "Mesaj metnini göster";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Yeni mesajları bildir";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq’ın bildirimlerini iOS açıp kapatır: dokunduğunuzda ayarlarda ilgili sayfa açılır.";
 
-"air_settings_preview_note" = "Mesaj metni ve dosya adları kilit ekranında görünür. Kapalıyken bildirimde yalnızca “Yeni mesaj” yazar.";
+"air_settings_notify_level" = "Bildirim içeriği";
+
+"air_notify_level_off" = "Kapalı";
+
+"air_notify_level_no_text" = "Metin yok";
+
+"air_notify_level_no_sender" = "Gönderen adı yok";
+
+"air_notify_level_normal" = "Normal";
+
+"air_settings_notify_level_note" = "“Metin yok”: kimin yazdığını gösterir, metni göstermez. “Gönderen adı yok”: metni ad, grup ya da fotoğraf olmadan gösterir; yine de metnin kendisi kimin yazdığını belli edebilir. “Kapalı”: bu profil için hiçbir şey göstermez.";
+
+"air_settings_notify_level_off_note" = "“Kapalı” seçiliyken bile bir kişiden gelen push yine “Yeni mesaj” gösterebilir: iOS gelen her push’u gösterir.";
 
 "air_settings_chat_sounds" = "Sohbet sesleri";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Yeni mesaj";
 
 "push_preview_new_reaction" = "Yeni tepki";
+
+"push_preview_new_file" = "Yeni dosya";
 
 "push_preview_voice" = "Sesli mesaj";
 

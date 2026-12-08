@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "ইমোজি লুকানো";
 
-"air_settings_preview" = "মেসেজের লেখা দেখান";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "নতুন মেসেজের নোটিফিকেশন দিন";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq-এর নোটিফিকেশন চালু ও বন্ধ করে iOS: ট্যাপ করলে iOS-এর সেটিংসে সেগুলোর পেজ খুলবে।";
 
-"air_settings_preview_note" = "লক স্ক্রিনে মেসেজের লেখা ও ফাইলের নাম দেখা যায়। বন্ধ থাকলে নোটিফিকেশনে শুধু “নতুন মেসেজ” লেখা থাকে।";
+"air_settings_notify_level" = "নোটিফিকেশনের বিষয়বস্তু";
+
+"air_notify_level_off" = "বন্ধ";
+
+"air_notify_level_no_text" = "লেখা ছাড়া";
+
+"air_notify_level_no_sender" = "প্রেরকের নাম ছাড়া";
+
+"air_notify_level_normal" = "সাধারণ";
+
+"air_settings_notify_level_note" = "“লেখা ছাড়া” কে লিখেছেন তা দেখায়, কিন্তু লেখা দেখায় না। “প্রেরকের নাম ছাড়া” নাম, গ্রুপ বা ছবি ছাড়া লেখা দেখায়, যদিও লেখা থেকেই বোঝা যেতে পারে কে লিখেছেন। “বন্ধ” থাকলে এই প্রোফাইলের কিছুই দেখায় না।";
+
+"air_settings_notify_level_off_note" = "“বন্ধ” থাকলেও কোনো কন্টাক্টের পুশ “নতুন মেসেজ” দেখাতে পারে: iOS আসা প্রতিটি পুশ দেখায়।";
 
 "air_settings_chat_sounds" = "চ্যাটের সাউন্ড";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "নতুন মেসেজ";
 
 "push_preview_new_reaction" = "নতুন প্রতিক্রিয়া";
+
+"push_preview_new_file" = "নতুন ফাইল";
 
 "push_preview_voice" = "ভয়েস মেসেজ";
 

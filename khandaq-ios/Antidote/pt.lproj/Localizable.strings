@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji oculto";
 
-"air_settings_preview" = "Mostrar o texto das mensagens";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Notificar novas mensagens";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "O iOS ativa e desativa as notificações do Khandaq: um toque abre a página delas nos Ajustes.";
 
-"air_settings_preview_note" = "O texto das mensagens e os nomes dos arquivos aparecem na tela bloqueada. Desativado, uma notificação diz apenas “Nova mensagem”.";
+"air_settings_notify_level" = "Conteúdo das notificações";
+
+"air_notify_level_off" = "Desativado";
+
+"air_notify_level_no_text" = "Sem texto";
+
+"air_notify_level_no_sender" = "Sem o nome do remetente";
+
+"air_notify_level_normal" = "Normal";
+
+"air_settings_notify_level_note" = "“Sem texto” mostra quem escreveu e deixa as palavras de fora. “Sem o nome do remetente” mostra as palavras sem o nome, o grupo ou a foto, embora as próprias palavras possam revelar quem escreveu. “Desativado” não mostra nada deste perfil.";
+
+"air_settings_notify_level_off_note" = "Em “Desativado”, um push de um contato ainda pode dizer “Nova mensagem”: o iOS mostra todo push que chega.";
 
 "air_settings_chat_sounds" = "Sons na conversa";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Nova mensagem";
 
 "push_preview_new_reaction" = "Nova reação";
+
+"push_preview_new_file" = "Novo arquivo";
 
 "push_preview_voice" = "Mensagem de voz";
 

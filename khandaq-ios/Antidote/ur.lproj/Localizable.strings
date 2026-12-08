@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "ایموجی چھپا دیا گیا";
 
-"air_settings_preview" = "پیغامات کا متن دکھائیں";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "نئے پیغامات کی اطلاع دیں";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq کے نوٹیفکیشنز iOS آن اور آف کرتا ہے: ٹیپ کرنے سے اس کی ترتیبات میں ان کا صفحہ کھلتا ہے۔";
 
-"air_settings_preview_note" = "پیغام کا متن اور فائلوں کے نام لاک اسکرین پر نظر آتے ہیں۔ بند ہونے پر نوٹیفکیشن میں صرف “نیا پیغام” لکھا ہوتا ہے۔";
+"air_settings_notify_level" = "نوٹیفکیشن کا مواد";
+
+"air_notify_level_off" = "آف";
+
+"air_notify_level_no_text" = "متن کے بغیر";
+
+"air_notify_level_no_sender" = "بھیجنے والے کے نام کے بغیر";
+
+"air_notify_level_normal" = "عام";
+
+"air_settings_notify_level_note" = "“متن کے بغیر” بتاتا ہے کہ کس نے لکھا اور الفاظ نہیں دکھاتا۔ “بھیجنے والے کے نام کے بغیر” الفاظ دکھاتا ہے لیکن نام، گروپ یا تصویر نہیں، اگرچہ الفاظ خود بتا سکتے ہیں کہ کس نے لکھا۔ “آف” اس پروفائل کے لیے کچھ نہیں دکھاتا۔";
+
+"air_settings_notify_level_off_note" = "“آف” ہونے پر بھی کسی رابطے کا پُش “نیا پیغام” دکھا سکتا ہے: iOS ہر آنے والا پُش دکھاتا ہے۔";
 
 "air_settings_chat_sounds" = "چیٹ میں آوازیں";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "نیا پیغام";
 
 "push_preview_new_reaction" = "نیا ردعمل";
+
+"push_preview_new_file" = "نئی فائل";
 
 "push_preview_voice" = "صوتی پیغام";
 

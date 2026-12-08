@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji waa la qariyay";
 
-"air_settings_preview" = "Muuji qoraalka fariimaha";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Ku ogeysii fariimaha cusub";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS ayaa shida oo damiya ogeysiisyada Khandaq: taabasho ayaa ku furaysa boggooda ee dejinta iOS.";
 
-"air_settings_preview_note" = "Qoraalka fariimaha iyo magacyada faylasha waxay ka muuqdaan shaashadda qufulka. Marka uu dansan yahay, ogeysiisku wuxuu sheegaa oo keliya “Fariin cusub”.";
+"air_settings_notify_level" = "Nuxurka ogeysiiska";
+
+"air_notify_level_off" = "Dansan";
+
+"air_notify_level_no_text" = "Qoraal la'aan";
+
+"air_notify_level_no_sender" = "Magaca soo diraha la'aan";
+
+"air_notify_level_normal" = "Caadi";
+
+"air_settings_notify_level_note" = "“Qoraal la'aan” wuxuu sheegaa cidda wax qortay, erayadana wuu ka reebaa. “Magaca soo diraha la'aan” wuxuu muujiyaa erayada iyadoo aan la muujin magaca, kooxda iyo sawirka, inkastoo erayadu laftoodu sheegi karaan cidda qortay. “Dansan” waxba uma muujiyo profile-kan.";
+
+"air_settings_notify_level_off_note" = "Marka “Dansan” la doorto, push ka yimaada xiriir wali wuxuu muujin karaa “Fariin cusub”: iOS wuxuu muujiyaa push kasta oo yimaada.";
 
 "air_settings_chat_sounds" = "Codadka wada-sheekaysiga";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Fariin cusub";
 
 "push_preview_new_reaction" = "Falcelin cusub";
+
+"push_preview_new_file" = "Fayl cusub";
 
 "push_preview_voice" = "Fariin cod ah";
 

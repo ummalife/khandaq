@@ -1267,7 +1267,6 @@
 "air_settings_hide_living_emoji" = "Hide emoji of living beings";
 "air_settings_hide_living_emoji_detail" = "Hides faces, people, animals and figures in the emoji panel, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden. The system emoji keyboard cannot be filtered by an app.";
 "air_emoji_hidden" = "Emoji hidden";
-"air_settings_preview" = "Show message text";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Notify about new messages";
 "air_settings_notification_sound" = "Sound";
@@ -1276,7 +1275,13 @@
 "air_settings_system_on" = "On";
 "air_settings_system_off" = "Off";
 "air_settings_notify_system_note" = "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.";
-"air_settings_preview_note" = "Message text and file names show on the lock screen. Turned off, a notification says only “New message”.";
+"air_settings_notify_level" = "Notification content";
+"air_notify_level_off" = "Off";
+"air_notify_level_no_text" = "No text";
+"air_notify_level_no_sender" = "No sender name";
+"air_notify_level_normal" = "Normal";
+"air_settings_notify_level_note" = "No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.";
+"air_settings_notify_level_off_note" = "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.";
 "air_settings_chat_sounds" = "Sounds in chat";
 "air_settings_chat_sounds_note" = "A sound when you send or receive a message in an open chat";
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
@@ -1665,6 +1670,7 @@
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "New message";
 "push_preview_new_reaction" = "New reaction";
+"push_preview_new_file" = "New file";
 "push_preview_voice" = "Voice message";
 "push_preview_video" = "Video";
 "push_preview_photo" = "Photo";

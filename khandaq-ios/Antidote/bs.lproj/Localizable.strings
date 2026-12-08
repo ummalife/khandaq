@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji je sakriven";
 
-"air_settings_preview" = "Prikazuj tekst poruka";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Obavještavaj o novim porukama";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS uključuje i isključuje obavijesti Khandaqa: dodir otvara njihovu stranicu u Postavkama.";
 
-"air_settings_preview_note" = "Tekst poruka i nazivi datoteka prikazuju se na zaključanom ekranu. Kad je isključeno, obavijest kaže samo „Nova poruka“.";
+"air_settings_notify_level" = "Sadržaj obavještenja";
+
+"air_notify_level_off" = "Isključeno";
+
+"air_notify_level_no_text" = "Bez teksta";
+
+"air_notify_level_no_sender" = "Bez imena pošiljaoca";
+
+"air_notify_level_normal" = "Normalno";
+
+"air_settings_notify_level_note" = "„Bez teksta“ navodi ko je pisao i ne prikazuje tekst. „Bez imena pošiljaoca“ prikazuje tekst bez imena, grupe i fotografije, iako sam tekst može otkriti ko je pisao. „Isključeno“ za ovaj profil ne prikazuje ništa.";
+
+"air_settings_notify_level_off_note" = "Uz „Isključeno” push od kontakta i dalje može prikazati „Nova poruka”: iOS prikazuje svaki push koji stigne.";
 
 "air_settings_chat_sounds" = "Zvukovi u razgovoru";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Nova poruka";
 
 "push_preview_new_reaction" = "Nova reakcija";
+
+"push_preview_new_file" = "Nova datoteka";
 
 "push_preview_voice" = "Glasovna poruka";
 

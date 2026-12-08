@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "ایموجی پنهان شد";
 
-"air_settings_preview" = "نمایش متن پیام";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "اعلان پیام‌های جدید";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS اعلان‌های Khandaq را روشن و خاموش می‌کند: با یک لمس، صفحهٔ آن‌ها در تنظیمات iOS باز می‌شود.";
 
-"air_settings_preview_note" = "متن پیام و نام فایل‌ها روی صفحهٔ قفل نشان داده می‌شوند. وقتی خاموش باشد، اعلان فقط می‌گوید «پیام جدید».";
+"air_settings_notify_level" = "محتوای اعلان";
+
+"air_notify_level_off" = "خاموش";
+
+"air_notify_level_no_text" = "بدون متن";
+
+"air_notify_level_no_sender" = "بدون نام فرستنده";
+
+"air_notify_level_normal" = "عادی";
+
+"air_settings_notify_level_note" = "«بدون متن» نام فرستنده را نشان می‌دهد و متن را نه. «بدون نام فرستنده» متن را بدون نام، گروه یا عکس نشان می‌دهد، هرچند خود متن ممکن است نشان دهد چه کسی آن را نوشته است. «خاموش» برای این پروفایل چیزی نشان نمی‌دهد.";
+
+"air_settings_notify_level_off_note" = "در حالت «خاموش» هم ممکن است پوشی از یک مخاطب «پیام جدید» نشان دهد، چون iOS هر پوشی را که برسد نشان می‌دهد.";
 
 "air_settings_chat_sounds" = "صداهای گفت‌وگو";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "پیام جدید";
 
 "push_preview_new_reaction" = "واکنش جدید";
+
+"push_preview_new_file" = "فایل جدید";
 
 "push_preview_voice" = "پیام صوتی";
 

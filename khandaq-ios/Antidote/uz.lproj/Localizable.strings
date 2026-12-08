@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji yashirilgan";
 
-"air_settings_preview" = "Xabar matnini koʻrsatish";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Yangi xabarlar haqida bildirish";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq bildirishnomalarini iOS yoqadi va oʻchiradi: bosilganda ularning sahifasi iOS sozlamalarida ochiladi.";
 
-"air_settings_preview_note" = "Xabar matni va fayl nomlari qulflangan ekranda koʻrinadi. Oʻchirilganda bildirishnomada faqat «Yangi xabar» yoziladi.";
+"air_settings_notify_level" = "Bildirishnoma mazmuni";
+
+"air_notify_level_off" = "Oʻchiq";
+
+"air_notify_level_no_text" = "Matnsiz";
+
+"air_notify_level_no_sender" = "Yuboruvchi ismisiz";
+
+"air_notify_level_normal" = "Oddiy";
+
+"air_settings_notify_level_note" = "«Matnsiz» kim yozganini koʻrsatadi, soʻzlarni esa yashiradi. «Yuboruvchi ismisiz» soʻzlarni ism, guruh va rasmsiz koʻrsatadi, ammo soʻzlarning oʻzi kim yozganini bildirishi mumkin. «Oʻchiq» bu profil uchun hech narsa koʻrsatmaydi.";
+
+"air_settings_notify_level_off_note" = "“Oʻchiq” tanlanganda ham kontaktdan kelgan push baribir “Yangi xabar” deb koʻrsatishi mumkin: iOS kelgan har bir push’ni koʻrsatadi.";
 
 "air_settings_chat_sounds" = "Chatdagi tovushlar";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Yangi xabar";
 
 "push_preview_new_reaction" = "Yangi reaksiya";
+
+"push_preview_new_file" = "Yangi fayl";
 
 "push_preview_voice" = "Ovozli xabar";
 

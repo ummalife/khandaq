@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Эмодзи жашырылды";
 
-"air_settings_preview" = "Билдирүүнүн текстин көрсөтүү";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Жаңы билдирүүлөр тууралуу эскертмелер";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq’тын эскертмелерин iOS күйгүзүп-өчүрөт: басканда алардын жөндөөлөрдөгү барагы ачылат.";
 
-"air_settings_preview_note" = "Билдирүүнүн тексти жана файлдардын аттары кулпуланган экранда көрүнөт. Өчүк болсо, эскертмеде «Жаңы билдирүү» деген гана жазылат.";
+"air_settings_notify_level" = "Эскертменин мазмуну";
+
+"air_notify_level_off" = "Өчүк";
+
+"air_notify_level_no_text" = "Тексти жок";
+
+"air_notify_level_no_sender" = "Жөнөтүүчүнүн аты жок";
+
+"air_notify_level_normal" = "Кадимки";
+
+"air_settings_notify_level_note" = "«Тексти жок» ким жазганын көрсөтөт, бирок текстти көрсөтпөйт. «Жөнөтүүчүнүн аты жок» текстти ат, топ же сүрөтсүз көрсөтөт, бирок тексттин өзүнөн ким жазганы билиниши мүмкүн. «Өчүк» бул профиль үчүн эч нерсе көрсөтпөйт.";
+
+"air_settings_notify_level_off_note" = "«Өчүк» болсо да, байланыштан келген push дагы эле «Жаңы билдирүү» деп көрсөтүшү мүмкүн: iOS келген ар бир push'ту көрсөтөт.";
 
 "air_settings_chat_sounds" = "Маектеги үндөр";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Жаңы билдирүү";
 
 "push_preview_new_reaction" = "Жаңы реакция";
+
+"push_preview_new_file" = "Жаңы файл";
 
 "push_preview_voice" = "Үн билдирүү";
 

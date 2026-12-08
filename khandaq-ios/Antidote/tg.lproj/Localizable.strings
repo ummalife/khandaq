@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Эмодзи пинҳон шуд";
 
-"air_settings_preview" = "Нишон додани матни паёмҳо";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Огоҳ кардан дар бораи паёмҳои нав";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS огоҳиномаҳои Khandaq-ро фаъол ва хомӯш мекунад: пахш кардан саҳифаи онҳоро дар танзимоти он мекушояд.";
 
-"air_settings_preview_note" = "Матни паём ва номи файлҳо дар экрани қулф нишон дода мешаванд. Вақте ки хомӯш аст, огоҳинома танҳо «Паёми нав» мегӯяд.";
+"air_settings_notify_level" = "Мундариҷаи огоҳинома";
+
+"air_notify_level_off" = "Хомӯш";
+
+"air_notify_level_no_text" = "Бе матн";
+
+"air_notify_level_no_sender" = "Бе номи фиристанда";
+
+"air_notify_level_normal" = "Муқаррарӣ";
+
+"air_settings_notify_level_note" = "«Бе матн» мегӯяд, ки кӣ навишт, вале калимаҳоро нишон намедиҳад. «Бе номи фиристанда» калимаҳоро бе ном, гурӯҳ ё акс нишон медиҳад, гарчанде ки худи калимаҳо метавонанд нишон диҳанд, ки онҳоро кӣ навиштааст. «Хомӯш» барои ин профил ҳеҷ чизро нишон намедиҳад.";
+
+"air_settings_notify_level_off_note" = "Ҳангоми «Хомӯш» ҳам push аз тамос метавонад «Паёми нав» нишон диҳад: iOS ҳар push-и расидаро нишон медиҳад.";
 
 "air_settings_chat_sounds" = "Садоҳо дар чат";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Паёми нав";
 
 "push_preview_new_reaction" = "Вокуниши нав";
+
+"push_preview_new_file" = "Файли нав";
 
 "push_preview_voice" = "Паёми овозӣ";
 

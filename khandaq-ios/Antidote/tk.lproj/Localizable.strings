@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji gizlenen";
 
-"air_settings_preview" = "Habaryň tekstini görkezmek";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Täze habarlar barada bildirmek";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq-yň bildirişlerini iOS açýar we öçürýär: basanyňyzda iOS sazlamalarynda olaryň sahypasy açylýar.";
 
-"air_settings_preview_note" = "Habaryň teksti we faýllaryň atlary gulplanan ekranda görünýär. Öçürilen bolsa, bildirişde diňe “Täze habar” ýazylýar.";
+"air_settings_notify_level" = "Bildirişiň mazmuny";
+
+"air_notify_level_off" = "Öçük";
+
+"air_notify_level_no_text" = "Tekstsiz";
+
+"air_notify_level_no_sender" = "Iberijiniň adysyz";
+
+"air_notify_level_normal" = "Adaty";
+
+"air_settings_notify_level_note" = "“Tekstsiz” kimiň ýazandygyny görkezýär, teksti görkezmeýär. “Iberijiniň adysyz” teksti adsyz, toparsyz we suratsyz görkezýär, ýöne tekstiň özi kimiň ýazandygyny aňladyp biler. “Öçük” bu profil üçin hiç zat görkezmeýär.";
+
+"air_settings_notify_level_off_note" = "«Öçük» bolanda-da, kontaktdan gelen push «Täze habar» diýip görkezip biler: iOS gelen her push-y görkezýär.";
 
 "air_settings_chat_sounds" = "Çatdaky sesler";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Täze habar";
 
 "push_preview_new_reaction" = "Täze reaksiýa";
+
+"push_preview_new_file" = "Täze faýl";
 
 "push_preview_voice" = "Sesli habar";
 

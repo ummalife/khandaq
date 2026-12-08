@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "इमोजी छिपाया गया";
 
-"air_settings_preview" = "मैसेज का टेक्स्ट दिखाएँ";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "नए मैसेज की सूचना दें";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "Khandaq के नोटिफ़िकेशन iOS चालू और बंद करता है: टैप करने पर iOS की “सेटिंग्ज़” में उनका पेज खुलता है।";
 
-"air_settings_preview_note" = "मैसेज का टेक्स्ट और फ़ाइलों के नाम लॉक स्क्रीन पर दिखते हैं। बंद होने पर नोटिफ़िकेशन में सिर्फ़ “नया मैसेज” लिखा होता है।";
+"air_settings_notify_level" = "नोटिफ़िकेशन में क्या दिखे";
+
+"air_notify_level_off" = "बंद";
+
+"air_notify_level_no_text" = "बिना टेक्स्ट";
+
+"air_notify_level_no_sender" = "भेजने वाले के नाम के बिना";
+
+"air_notify_level_normal" = "सामान्य";
+
+"air_settings_notify_level_note" = "“बिना टेक्स्ट” बताता है कि किसने लिखा, पर शब्द नहीं दिखाता। “भेजने वाले के नाम के बिना” शब्द दिखाता है, पर नाम, ग्रुप या फ़ोटो नहीं, हालाँकि शब्दों से ही पता चल सकता है कि किसने लिखा। “बंद” इस प्रोफ़ाइल के लिए कुछ नहीं दिखाता।";
+
+"air_settings_notify_level_off_note" = "“बंद” होने पर भी किसी संपर्क का पुश “नया मैसेज” दिखा सकता है: iOS हर आने वाला पुश दिखाता है।";
 
 "air_settings_chat_sounds" = "चैट में आवाज़ें";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "नया मैसेज";
 
 "push_preview_new_reaction" = "नया रिएक्शन";
+
+"push_preview_new_file" = "नई फ़ाइल";
 
 "push_preview_voice" = "वॉइस मैसेज";
 

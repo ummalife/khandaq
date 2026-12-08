@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "Emoji imefichwa";
 
-"air_settings_preview" = "Onyesha maandishi ya ujumbe";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Arifu kuhusu jumbe mpya";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "iOS ndiyo huwasha na kuzima arifa za Khandaq: ukigusa, ukurasa wake hufunguka kwenye “Settings”.";
 
-"air_settings_preview_note" = "Maandishi ya ujumbe na majina ya faili huonekana kwenye skrini iliyofungwa. Ikizimwa, arifa husema tu “Ujumbe mpya”.";
+"air_settings_notify_level" = "Maudhui ya arifa";
+
+"air_notify_level_off" = "Imezimwa";
+
+"air_notify_level_no_text" = "Bila maandishi";
+
+"air_notify_level_no_sender" = "Bila jina la mtumaji";
+
+"air_notify_level_normal" = "Kawaida";
+
+"air_settings_notify_level_note" = "“Bila maandishi” hutaja aliyeandika na huficha maneno. “Bila jina la mtumaji” huonyesha maneno bila jina, kikundi wala picha, ingawa maneno yenyewe yanaweza kuonyesha aliyeyaandika. “Imezimwa” haionyeshi chochote kwa wasifu huu.";
+
+"air_settings_notify_level_off_note" = "Ikiwa “Imezimwa”, push kutoka kwa mwasiliani bado inaweza kuonyesha “Ujumbe mpya”: iOS huonyesha kila push inayofika.";
 
 "air_settings_chat_sounds" = "Sauti kwenye gumzo";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "Ujumbe mpya";
 
 "push_preview_new_reaction" = "Mwitikio mpya";
+
+"push_preview_new_file" = "Faili mpya";
 
 "push_preview_voice" = "Ujumbe wa sauti";
 

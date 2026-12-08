@@ -166,6 +166,8 @@ import UIKit
         PushPreviewStore.mirror(showContent: UserDefaultsManager().showNotificationPreview, language: code)
         // KHANDAQ (task 27): and Hide emoji of living beings, for the words of a preview.
         PushPreviewStore.mirror(hidesLivingBeings: UserDefaultsManager().hideLivingEmoji)
+        // KHANDAQ (task 18, I6): and the notification level, by which it words a preview and uses names.
+        PushPreviewStore.mirror(level: UserDefaultsManager().notificationLevel)
 
         // The search bar's Cancel is UIKit's own string, which follows the language the app was
         // launched in. The appearance proxy reaches the bar button item of every search bar built from

@@ -2261,8 +2261,6 @@
 
 "air_emoji_hidden" = "ኢሞጂ ተደብቋል";
 
-"air_settings_preview" = "የመልእክት ጽሑፍ አሳይ";
-
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "ስለ አዲስ መልእክቶች አሳውቅ";
 
@@ -2278,7 +2276,19 @@
 
 "air_settings_notify_system_note" = "የKhandaq ማሳወቂያዎችን የሚያበራውና የሚያጠፋው iOS ነው፦ መንካት በ«Settings» ውስጥ ያለውን ገጻቸውን ይከፍታል።";
 
-"air_settings_preview_note" = "የመልእክት ጽሑፍ እና የፋይል ስሞች በመቆለፊያ ማያ ገጹ ላይ ይታያሉ። ሲጠፋ ማሳወቂያው «አዲስ መልእክት» ብቻ ይላል።";
+"air_settings_notify_level" = "የማሳወቂያ ይዘት";
+
+"air_notify_level_off" = "ጠፍቷል";
+
+"air_notify_level_no_text" = "ያለ ጽሑፍ";
+
+"air_notify_level_no_sender" = "ያለ ላኪ ስም";
+
+"air_notify_level_normal" = "መደበኛ";
+
+"air_settings_notify_level_note" = "«ያለ ጽሑፍ» ማን እንደጻፈ ያሳያል፣ ቃላቱን ግን አያሳይም። «ያለ ላኪ ስም» ቃላቱን ያለ ስሙ፣ ያለ ቡድኑ ወይም ያለ ፎቶው ያሳያል፣ ምንም እንኳ ቃላቱ ራሳቸው ማን እንደጻፋቸው ሊያሳዩ ቢችሉም። «ጠፍቷል» ለዚህ መገለጫ ምንም አያሳይም።";
+
+"air_settings_notify_level_off_note" = "«ጠፍቷል» ሲሆን ከእውቂያ የሚመጣ ፑሽ አሁንም «አዲስ መልእክት» ሊል ይችላል፤ iOS የሚደርሰውን እያንዳንዱን ፑሽ ያሳያል።";
 
 "air_settings_chat_sounds" = "በውይይት ውስጥ ድምፆች";
 
@@ -3009,6 +3019,8 @@
 "push_preview_new_message" = "አዲስ መልእክት";
 
 "push_preview_new_reaction" = "አዲስ የስሜት ምላሽ";
+
+"push_preview_new_file" = "አዲስ ፋይል";
 
 "push_preview_voice" = "የድምፅ መልእክት";
 

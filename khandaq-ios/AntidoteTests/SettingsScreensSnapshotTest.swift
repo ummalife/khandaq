@@ -16,6 +16,10 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     private var stored: (groupEvents: Bool, preview: Bool, attachments: UserDefaultsManager.AutodownloadImages,
                          udp: Bool, longerBackground: Bool, callAudioOff: Bool, chatSounds: Bool, soundSet: SoundSet)?
     private static let callAudioOffKey = "KhandaqCallAudioVPIODisabled"
+    /// KHANDAQ (task 18, I6): the level of notifications, pinned by its raw key, since its setter also writes what the
+    /// push extension reads; without it the level follows the preview switch pinned below (Normal).
+    private static let levelKey = "user-info/notification-level"
+    private var levelBefore: Any?
     private var languageBefore: String?
     private var directionBefore: [UISemanticContentAttribute] = []
 
@@ -31,6 +35,8 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         ThemeAppearance.closeProfile()
         defaults.groupShowSystemMessages = false
         defaults.showNotificationPreview = true
+        levelBefore = UserDefaults.standard.object(forKey: SettingsScreensSnapshotTest.levelKey)
+        UserDefaults.standard.removeObject(forKey: SettingsScreensSnapshotTest.levelKey)
         defaults.chatSoundsEnabled = true
         defaults.soundSet = .drops
         defaults.autodownloadImages = .UsingWiFi
@@ -63,6 +69,12 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             defaults.LongerbgMode = stored.longerBackground
             UserDefaults.standard.set(stored.callAudioOff, forKey: SettingsScreensSnapshotTest.callAudioOffKey)
         }
+        if let level = levelBefore {
+            UserDefaults.standard.set(level, forKey: SettingsScreensSnapshotTest.levelKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: SettingsScreensSnapshotTest.levelKey)
+        }
+        levelBefore = nil
         UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
         if directionBefore.count == 3 {
             UIView.appearance().semanticContentAttribute = directionBefore[0]

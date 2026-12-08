@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Триває дзвінок або передавання файлу</string>
     <string name="air_space_switch_message">Якщо продовжити, їх буде перервано.</string>
     <string name="air_space_open_verb">Продовжити</string>
+    <string name="air_channel_unbadged">Сповіщення без значка</string>
+    <string name="air_channel_unbadged_silent">Беззвучні сповіщення без значка</string>
 </resources>

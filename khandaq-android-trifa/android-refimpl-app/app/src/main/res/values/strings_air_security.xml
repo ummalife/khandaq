@@ -154,4 +154,7 @@
     <string name="air_space_switch_question">A call or a file transfer is under way</string>
     <string name="air_space_switch_message">It ends if you go on.</string>
     <string name="air_space_open_verb">Go on</string>
+    <!-- KHANDAQ (task 18, A10): the names of two notification channels in the system's settings; neutral, never a chat's -->
+    <string name="air_channel_unbadged">Notifications without a badge</string>
+    <string name="air_channel_unbadged_silent">Silent notifications without a badge</string>
 </resources>

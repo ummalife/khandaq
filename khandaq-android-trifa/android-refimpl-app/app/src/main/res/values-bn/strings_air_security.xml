@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">একটি কল বা ফাইল ট্রান্সফার চলছে</string>
     <string name="air_space_switch_message">চালিয়ে গেলে এটি শেষ হবে।</string>
     <string name="air_space_open_verb">চালিয়ে যান</string>
+    <string name="air_channel_unbadged">ব্যাজ ছাড়া বিজ্ঞপ্তি</string>
+    <string name="air_channel_unbadged_silent">ব্যাজ ছাড়া নীরব বিজ্ঞপ্তি</string>
 </resources>

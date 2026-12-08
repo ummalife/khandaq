@@ -27,6 +27,15 @@ public class KhandaqFirebaseMessagingService extends FirebaseMessagingService {
         // A device that lit up "New message" because it registered a capability would have turned a
         // security fix into a support ticket.
         final java.util.Map<String, String> data = message.getData();
+        if (com.zoffcc.applications.trifa.SpaceNotifications.secondSpaceRuns()) {
+            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10, F2): the second space registers no push, so whatever
+            // comes now is the main space's: a wake shown by the main space's own level, the running toxcore (the
+            // second space's) not woken; a registration challenge waits for the main space's next registration.
+            if (data == null || !data.containsKey("khandaq_reg_nonce")) {
+                com.zoffcc.applications.trifa.SpaceNotifications.mainWake(this);
+            }
+            return;
+        }
         if (data != null && data.containsKey("khandaq_reg_nonce")) {
             Log.i(TAG, "push capability challenge received");
             com.zoffcc.applications.trifa.KhandaqPushCapability.onRegistrationNonce(

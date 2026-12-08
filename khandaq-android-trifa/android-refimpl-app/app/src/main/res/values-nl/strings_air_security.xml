@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Er loopt een gesprek of een bestandsoverdracht</string>
     <string name="air_space_switch_message">Die stopt als je doorgaat.</string>
     <string name="air_space_open_verb">Doorgaan</string>
+    <string name="air_channel_unbadged">Meldingen zonder badge</string>
+    <string name="air_channel_unbadged_silent">Stille meldingen zonder badge</string>
 </resources>

@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Zəng və ya fayl ötürülməsi gedir</string>
     <string name="air_space_switch_message">Davam etsəniz, o dayanacaq.</string>
     <string name="air_space_open_verb">Davam et</string>
+    <string name="air_channel_unbadged">Nişansız bildirişlər</string>
+    <string name="air_channel_unbadged_silent">Nişansız səssiz bildirişlər</string>
 </resources>

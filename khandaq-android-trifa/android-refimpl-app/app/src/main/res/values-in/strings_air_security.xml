@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Panggilan atau transfer file sedang berlangsung</string>
     <string name="air_space_switch_message">Itu akan berakhir jika Anda lanjutkan.</string>
     <string name="air_space_open_verb">Lanjutkan</string>
+    <string name="air_channel_unbadged">Notifikasi tanpa lencana</string>
+    <string name="air_channel_unbadged_silent">Notifikasi senyap tanpa lencana</string>
 </resources>

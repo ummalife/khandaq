@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Ein Anruf oder eine Dateiübertragung läuft</string>
     <string name="air_space_switch_message">Das endet, wenn Sie fortfahren.</string>
     <string name="air_space_open_verb">Fortfahren</string>
+    <string name="air_channel_unbadged">Benachrichtigungen ohne Badge</string>
+    <string name="air_channel_unbadged_silent">Lautlose Benachrichtigungen ohne Badge</string>
 </resources>

@@ -126,4 +126,6 @@
     <string name="air_space_create_verb">创建</string>
     <string name="air_space_delete_verb">删除</string>
     <string name="air_space_biometric_verb">开启</string>
+    <string name="air_channel_unbadged">不显示角标的通知</string>
+    <string name="air_channel_unbadged_silent">不显示角标的静音通知</string>
 </resources>

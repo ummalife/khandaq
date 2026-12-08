@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Wac ama wareejin fayl ayaa socota</string>
     <string name="air_space_switch_message">Way joogsan doontaa haddii aad sii wadato.</string>
     <string name="air_space_open_verb">Sii wad</string>
+    <string name="air_channel_unbadged">Ogeysiisyo aan calaamad lahayn</string>
+    <string name="air_channel_unbadged_silent">Ogeysiisyo aamusan oo aan calaamad lahayn</string>
 </resources>

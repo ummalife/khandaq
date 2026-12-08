@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Занг ё интиқоли файл идома дорад</string>
     <string name="air_space_switch_message">Агар идома диҳед, он қатъ мешавад.</string>
     <string name="air_space_open_verb">Идома додан</string>
+    <string name="air_channel_unbadged">Огоҳиҳои бе нишона</string>
+    <string name="air_channel_unbadged_silent">Огоҳиҳои бесадо бе нишона</string>
 </resources>

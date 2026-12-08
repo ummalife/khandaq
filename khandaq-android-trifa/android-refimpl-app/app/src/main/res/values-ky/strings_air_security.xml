@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Чалуу же файл өткөрүү жүрүп жатат</string>
     <string name="air_space_switch_message">Улантсаңыз, ал токтойт.</string>
     <string name="air_space_open_verb">Улантуу</string>
+    <string name="air_channel_unbadged">Белгисиз билдирмелер</string>
+    <string name="air_channel_unbadged_silent">Белгисиз үнсүз билдирмелер</string>
 </resources>

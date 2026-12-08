@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Panggilan atau pemindahan fail sedang berjalan</string>
     <string name="air_space_switch_message">Ia akan tamat jika anda teruskan.</string>
     <string name="air_space_open_verb">Teruskan</string>
+    <string name="air_channel_unbadged">Pemberitahuan tanpa lencana</string>
+    <string name="air_channel_unbadged_silent">Pemberitahuan senyap tanpa lencana</string>
 </resources>

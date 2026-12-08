@@ -177,7 +177,7 @@ public class HelperMsgNotification
             {
                 final String tag = posted.getTag();
                 if ((posted.getId() == MSG_NOTIFICATION_ID) && (tag != null)
-                    && tag.startsWith(MSG_NOTIFICATION_TAG_PREFIX))
+                    && tag.startsWith(SpaceNotifications.tag(MSG_NOTIFICATION_TAG_PREFIX)))
                 {
                     NotificationGroup.cancel(nm, tag, MSG_NOTIFICATION_ID);
                 }
@@ -208,6 +208,11 @@ public class HelperMsgNotification
                                       final boolean vibrate, @Nullable final String chat_key,
                                       @Nullable final String chat_name, @Nullable final String chat_sound)
     {
+        if (Spaces.secondLive())
+        {
+            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 9.2): never a channel named after a chat of the second space.
+            return SpaceNotifications.channel(context, sound && !ChatSound.NONE.equals(ChatSound.of(chat_sound)));
+        }
         final String own = ChatSound.of(chat_sound);
         if ((MainActivity.channelId_newmessage_silent == null) || sound)
         {

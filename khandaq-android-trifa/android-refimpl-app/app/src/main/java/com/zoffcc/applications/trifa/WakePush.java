@@ -117,7 +117,7 @@ public final class WakePush
         }
     }
 
-    private static void notifyWaiting(final Context context)
+    static void notifyWaiting(final Context context)
     {
         try
         {

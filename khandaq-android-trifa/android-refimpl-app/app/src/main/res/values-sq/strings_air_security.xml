@@ -125,4 +125,6 @@
     <string name="air_space_switch_question">Një thirrje ose transferim skedari është në vazhdim</string>
     <string name="air_space_switch_message">Do të ndalet nëse vazhdoni.</string>
     <string name="air_space_open_verb">Vazhdo</string>
+    <string name="air_channel_unbadged">Njoftime pa distinktiv</string>
+    <string name="air_channel_unbadged_silent">Njoftime të heshtura pa distinktiv</string>
 </resources>

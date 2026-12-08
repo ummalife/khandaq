@@ -1,0 +1,62 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
+import static com.zoffcc.applications.trifa.ChatPinsTest.body;
+import static com.zoffcc.applications.trifa.ChatPinsTest.read;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 9.2, 10): every notification the app posts goes through the space's
+ * rules (NotificationGroup, the call's), no chat's channel is made in the second space, and the second space takes up
+ * no push token, publishes no push address and wakes nothing of its own for a wake of the main space.
+ */
+public class SpaceNotificationsWiringTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String KQ = "src/main/java/org/khandaq/messenger/";
+
+    private static String code(final String path)
+    {
+        return bare(read(path));
+    }
+
+    @Test
+    public void every_notification_goes_through_the_space_s_rules()
+    {
+        final String group = code(JAVA + "NotificationGroup.java");
+        assertTrue(group.contains("nm.notify(SpaceNotifications.tag(tag),id,SpaceNotifications.forSpace(context,n,false));"));
+        assertTrue(group.contains("nm.cancel(SpaceNotifications.tag(tag),id);"));
+        final String call = code(KQ + "HelperCallNotification.java");
+        assertTrue(call.contains("SpaceNotifications.tag(null),INCOMING_CALL_NOTIFICATION_ID,"));
+        assertTrue(call.contains("SpaceNotifications.forSpace(context,notification(context,callerName,videoCall,asCall),true)"));
+        assertTrue(body(code(JAVA + "HelperMsgNotification.java"),
+                                "staticStringmessage_channel_id(finalContextcontext,finalNotificationManagernm,"
+                                + "finalbooleansound,finalbooleanvibrate,@NullablefinalStringchat_key")
+                           .startsWith("{if(Spaces.secondLive()){returnSpaceNotifications.channel("));
+    }
+
+    @Test
+    public void the_second_space_registers_no_push()
+    {
+        final String relay = code(JAVA + "HelperRelay.java");
+        assertTrue(body(relay, "staticvoidown_push_token_load()").startsWith(
+                "{if(Spaces.secondLive()){TRIFAGlobals.global_notification_token=null;return;}"));
+        assertTrue(body(relay, "publicstaticvoidapply_notification_token_auto(").startsWith(
+                "{if(Spaces.secondLive()){return;}"));
+        assertTrue(body(code(JAVA + "MainApplication.java"), "publicvoidonCreate()").contains(
+                "if(!Spaces.secondLive()){org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);}"));
+        assertTrue(code(KQ + "KhandaqFirebaseMessagingService.java").contains(
+                "if(com.zoffcc.applications.trifa.SpaceNotifications.secondSpaceRuns()){if(data==null||!data.containsKey(\"khandaq_reg_nonce\")){com.zoffcc.applications.trifa.SpaceNotifications.mainWake(this);}return;}"));
+    }
+
+    @Test
+    public void the_second_space_s_notifications_go_when_it_closes()
+    {
+        final String keeper = code(JAVA + "SpaceKeeper.java");
+        assertTrue(body(keeper, "staticvoidclose(").contains("SpaceNotifications.removeAll(context);"));
+        assertTrue(body(keeper, "staticvoideraseAll(").contains("SpaceNotifications.removeAll(device);"));
+        assertTrue(body(keeper, "staticvoidatStart(").contains("SpaceNotifications.removeAll(app);"));
+    }
+}

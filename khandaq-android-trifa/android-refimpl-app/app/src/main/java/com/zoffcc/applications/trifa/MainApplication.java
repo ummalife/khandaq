@@ -183,12 +183,18 @@ public class MainApplication extends Application
         // KHANDAQ (task 18, A12): Block screenshots on every screen, the first one after a start included.
         ScreenshotGuard.register(this);
         ensureFcmNotificationChannel(this);
+        // KHANDAQ (task 18, A10): the second space's two channels of neutral names, in every process with the switch.
+        SpaceNotifications.ensureChannels(this);
         HelperToxNotification.ensureChannel(this);
         // KHANDAQ (sounds, 29.11): the chat sounds and the call tones load now, ready before the first one plays.
         KhandaqSounds.init(this);
         org.khandaq.messenger.HelperCallNotification.ensureChannel(this);
         NotificationGroup.start(this);
-        org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);
+        if (!Spaces.secondLive())
+        {
+            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10): the second space registers no push until R2.
+            org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);
+        }
 
         HelperGeneric.sync_have_internet_connectivity(this);
         NetworkConnectivityMonitor.register(this);

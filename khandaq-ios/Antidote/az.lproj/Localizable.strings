@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "Qrupa göndərilsin?";
 
-"air_long_send_about_format" = "Qrupa göndərmək təxminən %@ çəkəcək.";
+"air_long_send_about_format" = "Hər kəsə çatması təxminən %@ çəkəcək.";
 
-"air_long_send_more_than_day" = "Qrupa göndərmək bir gündən çox çəkəcək.";
+"air_long_send_more_than_day" = "Hər kəsə çatması bir gündən çox çəkəcək.";
 
 "air_long_send_personal" = "Şəxsi çatda göndər";
 

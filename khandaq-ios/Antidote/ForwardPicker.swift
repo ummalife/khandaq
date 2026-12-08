@@ -841,7 +841,44 @@ extension MessageForwarder {
     /// no friend of ours now, or whom this device blocked, nothing goes, and it says so. False when it did not open.
     @discardableResult
     static func presentPersonalSend(paths: [String], from controller: UIViewController) -> Bool {
-        guard let manager = toxManager, !paths.isEmpty else {
+        guard !paths.isEmpty else {
+            return false
+        }
+        return presentPersonalPicker(from: controller) { target, manager, host in
+            sendPersonal(paths, to: target, manager: manager, in: host)
+        }
+    }
+
+    /// KHANDAQ (task 24, D2): Send in a personal chat for the photos and videos of a group's send preview: the picker
+    /// of people only, and the items and the caption go to the send preview of the one chosen (SharedMediaHandoff),
+    /// whose chat opens; nothing goes to one who is no friend of ours now or whom this device blocked, and it says so.
+    @discardableResult
+    static func presentPersonalMedia(_ items: [MediaSendPreviewItem], caption: String,
+                                     from controller: UIViewController) -> Bool {
+        guard !items.isEmpty else {
+            return false
+        }
+        return presentPersonalPicker(from: controller) { target, manager, host in
+            if let refusal = AirLongSend.personalRefusal(friend: target.friend, name: target.chat.title,
+                                                         isBlocked: { AirLocalStore.shared.isBlocked(publicKey: $0) }) {
+                if let host = host {
+                    AirToast.show(refusal, actionTitle: String(localized: "alert_ok"), seconds: 24 * 3600, in: host,
+                                  action: {})
+                }
+                return
+            }
+            guard let chat = resolve(target, manager: manager), let chatId = chat.uniqueIdentifier else {
+                return
+            }
+            SharedMediaHandoff.shared.hand(items, caption: caption, toChat: chatId)
+            openChat(chat)
+        }
+    }
+
+    /// The picker of Send in a personal chat: people only, one of them; `chosen` gets the one chosen.
+    private static func presentPersonalPicker(from controller: UIViewController,
+                                              chosen: @escaping (Target, OCTManager, UIView?) -> Void) -> Bool {
+        guard let manager = toxManager else {
             return false
         }
         let people = targets(manager: manager).filter { $0.chat.kind == .person }
@@ -858,10 +895,10 @@ extension MessageForwarder {
                                    privateOf: nil,
                                    oneChat: true,
                                    chosen: { chats, _ in
-                                       guard let chosen = chats.first, let target = byId[chosen.id] else {
+                                       guard let one = chats.first, let target = byId[one.id] else {
                                            return
                                        }
-                                       sendPersonal(paths, to: target, manager: manager, in: host)
+                                       chosen(target, manager, host)
                                    })
         controller.present(picker, animated: true, completion: nil)
         return true

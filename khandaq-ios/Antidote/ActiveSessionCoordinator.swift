@@ -1777,6 +1777,8 @@ private extension ActiveSessionCoordinator {
         // KHANDAQ (sounds, 29.11.2026): one message_out for what was shared, however many items it holds.
         var handed = false
         var refusals: [String] = []
+        // KHANDAQ (task 24, D2): the files of a share to one group wait for the question of a long send.
+        var groupFiles: [String] = []
         for item in payload.items {
             switch item.type {
                 case .text:
@@ -1826,12 +1828,7 @@ private extension ActiveSessionCoordinator {
                         keepSharedFileInSaved(filePath, fileName: item.fileName ?? (filePath as NSString).lastPathComponent, chat: chat)
                     }
                     else if chat.isGroup {
-                        toxManager.groups.sendFile(atPath: filePath, to: chat, moveToUploads: true, successBlock: { _ in
-                        }, failureBlock: { error in
-                            DispatchQueue.main.async {
-                                handleErrorWithType(.sendFileToFriend, error: error as NSError?)
-                            }
-                        })
+                        groupFiles.append(filePath)
                     }
                     else {
                         // objcTox may answer from its own queue; the alert belongs on the main one.
@@ -1845,12 +1842,46 @@ private extension ActiveSessionCoordinator {
         }
 
         pendingOpenInFilePath = nil
+        if !groupFiles.isEmpty {
+            // KHANDAQ (task 24, D2, docs/LARGE-FILES.md section 3): to one group they ask first when they would take
+            // more than 15 minutes to reach everyone, and the sound of the send comes when they go; a share to several
+            // chats sends them at once, as Forward does.
+            let send: ([String]) -> Void = { [weak self] paths in
+                guard let self = self, !chat.isInvalidated else {
+                    return
+                }
+                self.sendGroupFiles(paths, to: chat)
+                if playsSound {
+                    AlertAudioPlayer.shared.playMessageSent()
+                }
+            }
+            if playsSound {
+                AirLongSend.sendShared(groupFiles, to: chat, groups: toxManager.groups,
+                                       root: { [weak self] in self?.rootViewController() }, send: send)
+            }
+            else {
+                send(groupFiles)
+            }
+            handed = false
+        }
         if handed && playsSound {
             AlertAudioPlayer.shared.playMessageSent()
         }
         if !refusals.isEmpty {
             UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusals.joined(separator: "\n"),
                                             retryBlock: nil)
+        }
+    }
+
+    /// The files of a share to a group, handed to the core as its composer hands a file.
+    private func sendGroupFiles(_ paths: [String], to chat: OCTChat) {
+        for path in paths {
+            toxManager.groups.sendFile(atPath: path, to: chat, moveToUploads: true, successBlock: { _ in
+            }, failureBlock: { error in
+                DispatchQueue.main.async {
+                    handleErrorWithType(.sendFileToFriend, error: error as NSError?)
+                }
+            })
         }
     }
 

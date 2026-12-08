@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "グループに送信しますか？";
 
-"air_long_send_about_format" = "グループへの送信には約%@かかります。";
+"air_long_send_about_format" = "全員に届くまで約%@かかります。";
 
-"air_long_send_more_than_day" = "グループへの送信には1日以上かかります。";
+"air_long_send_more_than_day" = "全員に届くまで1日以上かかります。";
 
 "air_long_send_personal" = "個別チャットで送信";
 

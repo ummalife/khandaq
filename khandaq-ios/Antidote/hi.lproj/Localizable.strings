@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "ग्रुप में भेजें?";
 
-"air_long_send_about_format" = "ग्रुप में भेजने का अनुमानित समय: %@।";
+"air_long_send_about_format" = "सभी तक पहुँचने में लगभग %@ लगेगा।";
 
-"air_long_send_more_than_day" = "ग्रुप में भेजने में एक दिन से ज़्यादा लगेगा।";
+"air_long_send_more_than_day" = "सभी तक पहुँचने में एक दिन से ज़्यादा लगेगा।";
 
 "air_long_send_personal" = "निजी चैट में भेजें";
 

@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "Ба гурӯҳ фиристода шавад?";
 
-"air_long_send_about_format" = "Фиристодан ба гурӯҳ тақрибан %@ тӯл мекашад.";
+"air_long_send_about_format" = "Расидан ба ҳама тақрибан %@ тӯл мекашад.";
 
-"air_long_send_more_than_day" = "Фиристодан ба гурӯҳ зиёда аз як рӯз тӯл мекашад.";
+"air_long_send_more_than_day" = "Расидан ба ҳама зиёда аз як рӯз тӯл мекашад.";
 
 "air_long_send_personal" = "Фиристодан дар чати шахсӣ";
 

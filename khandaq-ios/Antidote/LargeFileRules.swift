@@ -23,7 +23,8 @@ enum LargeFileRules {
     static let rateAlpha = 0.3
     static let etaAfterSeconds: Int64 = 3
     static let spaceMarginMinBytes: Int64 = 100_000_000
-    static let longSendAskBytes: Int64 = 500_000_000
+    /// KHANDAQ (task 24, D2, section 3): a send to a group that takes longer than this asks first, with its time.
+    static let longSendAskSeconds: Int64 = 15 * 60
     /// The pace of the group's files of a sender: all of them at 512 KiB/s, a packet once a member, and 64 KiB/s for what
     /// goes over relays, a packet once (objcTox kOCTNgcUploadBytesPerSecond, kOCTNgcRelayedUploadBytesPerSecond).
     static let paceBytesPerSecond: Int64 = 524_288
@@ -301,9 +302,15 @@ enum LargeFileRules {
         var largestBytes: Int64 = 0
         var fitsPersonal = true
 
-        /// Whether the send asks first: a file of more than 500 MB goes.
-        var asks: Bool {
-            return files > 0 && LargeFileRules.longSendAsks(largestBytes: largestBytes)
+        /// KHANDAQ (task 24, D2): whether the send asks first, to `members` (at least one), over a relay to one of them
+        /// or not: when it takes more than 15 minutes, whatever the size of its files; a send of nothing never asks.
+        func asks(members: Int, relayed: Bool) -> Bool {
+            return files > 0 && LargeFileRules.longSendAsks(seconds: seconds(members: members, relayed: relayed))
+        }
+
+        /// The seconds it takes at the pace of the sender (longSendSeconds).
+        func seconds(members: Int, relayed: Bool) -> Int64 {
+            return LargeFileRules.longSendSeconds(size: bytes, members: members, relayed: relayed)
         }
     }
 
@@ -320,9 +327,10 @@ enum LargeFileRules {
         return plan
     }
 
-    /// Whether a send to a group whose largest file is `largestBytes` asks first (section 3).
-    static func longSendAsks(largestBytes: Int64) -> Bool {
-        return largestBytes > longSendAskBytes
+    /// KHANDAQ (task 24, D2, section 3): whether a send to a group that takes `seconds` at the pace of the sender asks
+    /// first: when it takes more than 15 minutes.
+    static func longSendAsks(seconds: Int64) -> Bool {
+        return seconds > longSendAskSeconds
     }
 
     /// The seconds a send to a group of `sizeBytes` in all takes at the pace of the sender: its packets once a member,

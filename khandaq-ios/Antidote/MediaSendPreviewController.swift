@@ -33,18 +33,24 @@ final class SharedMediaHandoff {
     struct Handed {
         var items: [MediaSendPreviewItem]
         var problem: Error?
+        /// KHANDAQ (task 24, D2): the caption the preview starts with (Send in a personal chat of a group's send).
+        var caption = ""
     }
 
     private var waiting: [String: Handed] = [:]
 
-    /// `problem`: the first refusal of what was shared; one that waits already stays.
-    func hand(_ items: [MediaSendPreviewItem], problem: Error? = nil, toChat chatId: String) {
+    /// `problem`: the first refusal of what was shared; one that waits already stays. `caption`: the caption of the
+    /// preview, kept when one waits already.
+    func hand(_ items: [MediaSendPreviewItem], problem: Error? = nil, caption: String = "", toChat chatId: String) {
         guard !items.isEmpty || problem != nil else {
             return
         }
         var handed = waiting[chatId] ?? Handed(items: [], problem: nil)
         handed.items += items
         handed.problem = handed.problem ?? problem
+        if handed.caption.isEmpty {
+            handed.caption = caption
+        }
         waiting[chatId] = handed
         NotificationCenter.default.post(name: Self.didChange, object: self)
     }
@@ -204,6 +210,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     var imageByteCount: (UIImage) -> Int64? = { image in
         return UIImageJPEGRepresentation(image, 0.9).map { Int64($0.count) }
     }
+    /// KHANDAQ (task 24, D2): the caption the screen opens with (Send in a personal chat of a group's send).
+    var initialCaption = ""
 
     init(items: [MediaSendPreviewItem], maxItemCount: Int = 1, offersAlbum: Bool = false) {
         self.items = Array(items.prefix(maxItemCount))
@@ -230,7 +238,17 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         installConstraints()
         wireActions()
         installAlbumControls()
+        if !initialCaption.isEmpty {
+            captionField.text = initialCaption
+            updateCaptionHeight()
+        }
         showItem(at: currentIndex)
+    }
+
+    /// KHANDAQ (task 24, D2): the bytes `item` goes with as this screen counted them for its summary, nil when it did
+    /// not count it (a send not as an album, or one still being counted).
+    func countedBytes(of item: MediaSendPreviewItem) -> Int64? {
+        return itemBytes[Self.itemKey(item)]
     }
 
     override func viewDidAppear(_ animated: Bool) {

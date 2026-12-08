@@ -1106,8 +1106,8 @@
 "air_file_left_format" = "Осталось %@";
 "air_large_file_notice_format" = "%1$@ (%2$@): обновите Khandaq, чтобы получить этот файл.";
 "air_long_send_title" = "Отправить в группу?";
-"air_long_send_about_format" = "Отправка в группу займёт около %@.";
-"air_long_send_more_than_day" = "Отправка в группу займёт больше суток.";
+"air_long_send_about_format" = "Доставка всем займёт около %@.";
+"air_long_send_more_than_day" = "Доставка всем займёт больше суток.";
 "air_long_send_personal" = "Отправить в личный чат";
 "air_long_send_personal_cap_format" = "В личный чат можно отправить файл до %@.";
 "air_long_send_blocked_format" = "Контакт %@ заблокирован на этом устройстве: файлы не отправлены.";

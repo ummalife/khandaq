@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "Топқа жіберілсін бе?";
 
-"air_long_send_about_format" = "Топқа жіберуге шамамен %@ кетеді.";
+"air_long_send_about_format" = "Барлығына жетуіне шамамен %@ кетеді.";
 
-"air_long_send_more_than_day" = "Топқа жіберуге бір тәуліктен астам уақыт кетеді.";
+"air_long_send_more_than_day" = "Барлығына жетуіне бір тәуліктен астам уақыт кетеді.";
 
 "air_long_send_personal" = "Жеке чатта жіберу";
 

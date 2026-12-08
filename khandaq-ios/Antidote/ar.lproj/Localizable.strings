@@ -1090,8 +1090,8 @@
 "air_file_left_format" = "المتبقي %@";
 "air_large_file_notice_format" = "%1$@ (%2$@): حدّث Khandaq لتحصل على هذا الملف.";
 "air_long_send_title" = "إرسال إلى المجموعة؟";
-"air_long_send_about_format" = "سيستغرق الإرسال إلى المجموعة نحو %@.";
-"air_long_send_more_than_day" = "سيستغرق الإرسال إلى المجموعة أكثر من يوم.";
+"air_long_send_about_format" = "سيستغرق الوصول إلى الجميع نحو %@.";
+"air_long_send_more_than_day" = "سيستغرق الوصول إلى الجميع أكثر من يوم.";
 "air_long_send_personal" = "أرسِل في محادثة خاصة";
 "air_long_send_personal_cap_format" = "تقبل المحادثة الخاصة ملفات حتى %@.";
 "air_long_send_blocked_format" = "%@ محظور على هذا الجهاز: لم تُرسَل الملفات.";

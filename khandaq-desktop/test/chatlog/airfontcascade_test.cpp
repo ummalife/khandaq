@@ -24,9 +24,11 @@
 // come out of a text layout in the face the vectors name, read from the QRawFont of each glyph run.
 
 #include "src/chatlog/content/airlabel.h"
+#include "src/model/air/airlanguagelist.h"
 #include "src/model/air/airtypescale.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
+#include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QFile>
@@ -104,6 +106,38 @@ Qt::LayoutDirection directionOf(const QString& language)
     const QJsonObject cascade = readJson(KHANDAQ_DESIGN_TOKENS).value(QStringLiteral("cascade")).toObject();
     return stringsOf(cascade.value(QStringLiteral("arabic-first"))).contains(language) ? Qt::RightToLeft
                                                                                          : Qt::LeftToRight;
+}
+
+/**
+ * KHANDAQ (09.12.2026): a language of the set as the desktop names it, from its code in the set (the
+ * first of its system tags): zh is zh_CN, pnb is pa_PK; a code outside the set stays itself.
+ */
+QString desktopCode(const QString& code)
+{
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        if (QString::fromLatin1(language.systemTags).section(QLatin1Char(' '), 0, 0) == code) {
+            return QString::fromLatin1(language.code);
+        }
+    }
+    return code;
+}
+
+/** The faces of a font's families, in their order (its one family and the substitution table before Qt 5.13). */
+QStringList facesOf(const QFont& font)
+{
+    QStringList out;
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    for (const QString& family : font.families()) {
+        out << faceOf(family);
+    }
+#else
+    out << faceOf(font.family());
+    for (const QString& family : QFont::substitutes(font.family())) {
+        out << faceOf(family);
+    }
+#endif
+    out << QStringLiteral("system");
+    return out;
 }
 
 /** The faces of the chain AirStyle gives in a direction for a choice for Arabic, the system's last. */
@@ -204,10 +238,17 @@ private slots:
     void everyPieceOfTheSystemsLatinIsDrawnByItsFace();
     void anArabicRunTakesItsChoiceWhenTheInterfaceFaceHasArabic();
     void withoutAListOfFamiliesTheChoiceForArabicTakesItsRuns();
+    void theNaskhFirstLanguagesAreThoseOfTheTokens();
+    void ourOwnWordsTakeTheChoiceOfTheirInterfaceLanguage();
+    void everyPieceOfOurOwnWordsIsDrawnByItsFace();
+    void aLabelOfOurOwnWordsInSindhiTakesTheLineOfItsFaces();
+    void withoutAListOfFamiliesOurOwnWordsInSindhiTakeNaskh();
 };
 
 void TestAirFontCascade::cleanup()
 {
+    // The interface in English again (left to right, our own words in Plex), as the tests began.
+    Translator::translate(QStringLiteral("en"));
     QGuiApplication::setLayoutDirection(Qt::LeftToRight);
     AirStyle::setInterfaceFamily(QString());
 }
@@ -556,6 +597,175 @@ void TestAirFontCascade::withoutAListOfFamiliesTheChoiceForArabicTakesItsRuns()
     }
     QFont::removeSubstitutions(QString::fromLatin1(AirTokens::textFamily));
     QFont::removeSubstitutions(QString::fromLatin1(AirTokens::arabicFamily));
+    QFont::removeSubstitutions(QString::fromLatin1(AirTokens::naskhFamily));
+}
+
+/**
+ * KHANDAQ (09.12.2026, design/DESIGN.md "Our own words in Sindhi take Naskh"): the languages whose
+ * own words take the choice naskh are tokens.json cascade.naskh-first, by the language of the
+ * desktop's locale for each (gen-design-tokens.py), each an interface written right to left.
+ */
+void TestAirFontCascade::theNaskhFirstLanguagesAreThoseOfTheTokens()
+{
+    const QJsonObject cascade = readJson(KHANDAQ_DESIGN_TOKENS).value(QStringLiteral("cascade")).toObject();
+    QStringList wanted;
+    for (const QString& code : stringsOf(cascade.value(QStringLiteral("naskh-first")))) {
+        wanted << desktopCode(code).section(QLatin1Char('_'), 0, 0);
+        QVERIFY2(stringsOf(cascade.value(QStringLiteral("arabic-first"))).contains(code), qPrintable(code));
+    }
+    QVERIFY(!wanted.isEmpty());
+    QStringList generated;
+    for (const char* const code : AirTokens::naskhFirstLanguages) {
+        generated << QLatin1String(code);
+    }
+    QCOMPARE(generated, wanted);
+}
+
+/**
+ * KHANDAQ (09.12.2026): our own words take the choice of their interface language, as
+ * script_runs.json "own" says (choices): Naskh, its arabic-first chain, in Sindhi; Plex in the
+ * others, whatever the person chose for people's words. Every language of the set by tokens.json
+ * cascade.naskh-first; a locale outside the set (Sindhi in Devanagari, Gurmukhi) takes Plex.
+ */
+void TestAirFontCascade::ourOwnWordsTakeTheChoiceOfTheirInterfaceLanguage()
+{
+    const QJsonObject tokens = readJson(KHANDAQ_DESIGN_TOKENS).value(QStringLiteral("cascade")).toObject();
+    const QJsonObject chains = tokens.value(QStringLiteral("chains")).toObject();
+    const QJsonObject choices = readJson(KHANDAQ_SCRIPT_RUNS)
+                                    .value(QStringLiteral("own"))
+                                    .toObject()
+                                    .value(QStringLiteral("choices"))
+                                    .toObject();
+    QVERIFY(choices.size() >= 5);
+    for (const QString& ui : choices.keys()) {
+        const QString choice = choices.value(ui).toString();
+        const QString code = desktopCode(ui);
+        QCOMPARE(AirStyle::ownArabic(code), choice);
+        QCOMPARE(AirStyle::ownArabic(QLocale(code).name()), choice);
+        // The interface in that language: the chain of its choice in its direction.
+        Translator::translate(code);
+        const QString order =
+            QGuiApplication::layoutDirection() == Qt::RightToLeft ? QStringLiteral("arabic-first") : QStringLiteral("default");
+        QCOMPARE(QGuiApplication::layoutDirection(), directionOf(ui));
+        QCOMPARE(facesOf(AirStyle::instance().font(TextRole::Body)),
+                 stringsOf(chains.value(choice).toObject().value(order)));
+        QCOMPARE(facesOf(QApplication::font()), stringsOf(chains.value(choice).toObject().value(order)));
+        // People's words keep the person's choice.
+        QCOMPARE(facesOf(AirStyle::instance().messageFont(1.0, false, 1.0, QStringLiteral("plex"), QStringLiteral("plex"))),
+                 stringsOf(chains.value(QStringLiteral("plex")).toObject().value(order)));
+    }
+    const QStringList naskhFirst = stringsOf(tokens.value(QStringLiteral("naskh-first")));
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        const QString code = QString::fromLatin1(language.systemTags).section(QLatin1Char(' '), 0, 0);
+        QCOMPARE(AirStyle::ownArabic(QLatin1String(language.code)),
+                 naskhFirst.contains(code) ? QStringLiteral("naskh") : QStringLiteral("plex"));
+    }
+    for (const char* const other : {"sd-Deva-IN", "pa_IN", "he", "", "C"}) {
+        QCOMPARE(AirStyle::ownArabic(QLatin1String(other)), QStringLiteral("plex"));
+    }
+}
+
+/**
+ * KHANDAQ (09.12.2026): the cases of our own words of script_runs.json "own", laid out in the font
+ * of a role in their interface language, come out in the faces they name: Sindhi in Naskh, its
+ * Latin in Plex Sans Arabic; Urdu in Plex Sans Arabic; English in Plex Sans with Arabic in Plex
+ * Sans Arabic.
+ */
+void TestAirFontCascade::everyPieceOfOurOwnWordsIsDrawnByItsFace()
+{
+    const QJsonArray cases = readJson(KHANDAQ_SCRIPT_RUNS)
+                                 .value(QStringLiteral("own"))
+                                 .toObject()
+                                 .value(QStringLiteral("cases"))
+                                 .toArray();
+    QVERIFY(!cases.isEmpty());
+    int checked = 0;
+    QStringList wrong;
+    for (const QJsonValue& value : cases) {
+        const QJsonObject spec = value.toObject();
+        const QString name = spec.value(QStringLiteral("name")).toString();
+        const QString text = spec.value(QStringLiteral("text")).toString();
+        Translator::translate(desktopCode(spec.value(QStringLiteral("ui")).toString()));
+        for (const TextRole role : {TextRole::Body, TextRole::Label, TextRole::Heading}) {
+            QTextLayout layout(text);
+            layOutWithRuns(layout, AirStyle::instance().font(role), {});
+            for (const QJsonValue& pair : spec.value(QStringLiteral("expect")).toArray()) {
+                const QString piece = pair.toArray().at(0).toString();
+                const QString face = pair.toArray().at(1).toString();
+                const int start = text.indexOf(piece);
+                QVERIFY2(start >= 0, qPrintable(name + QStringLiteral(": ") + piece));
+                for (int index = start; index < start + piece.size(); ++index) {
+                    if (!asserted(text.at(index))) {
+                        continue;
+                    }
+                    const QString got = faceAt(layout, index);
+                    if (got != face) {
+                        wrong << QStringLiteral("%1: U+%2 is drawn by %3, the vector says %4")
+                                     .arg(name)
+                                     .arg(text.at(index).unicode(), 4, 16, QLatin1Char('0'))
+                                     .arg(got, face);
+                    }
+                    ++checked;
+                }
+            }
+        }
+    }
+    QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("%1 of %2 characters: ").arg(wrong.size()).arg(checked)
+                                         + wrong.mid(0, 6).join(QStringLiteral("; "))));
+    QVERIFY2(checked > 60, qPrintable(QStringLiteral("the vectors assert %1 characters").arg(checked)));
+}
+
+/**
+ * KHANDAQ (09.12.2026): a label of our own words in a Sindhi interface is as tall as the faces
+ * that draw it: Naskh for Sindhi, Plex Sans Arabic for Latin, both measured against Plex Sans, the
+ * face the roles were set for, so neither is cut.
+ */
+void TestAirFontCascade::aLabelOfOurOwnWordsInSindhiTakesTheLineOfItsFaces()
+{
+    Translator::translate(QStringLiteral("sd"));
+    QCOMPARE(QGuiApplication::layoutDirection(), Qt::RightToLeft);
+    for (const TextRole role : {TextRole::Caption, TextRole::Label, TextRole::Heading}) {
+        const qreal naskh = std::ceil(naturalLine(QString::fromLatin1(AirTokens::naskhFamily), role));
+        const qreal arabic = std::ceil(naturalLine(QString::fromLatin1(AirTokens::arabicFamily), role));
+        QVERIFY2(naskh > AirStyle::instance().lineHeight(role), "Naskh is taller than the line of the role");
+        Label sindhi(QStringLiteral("پيغام ڪريو"), role);
+        QCOMPARE(sindhi.boundingRect().height(), std::max(naskh, qreal(AirStyle::instance().lineHeight(role))));
+        Label latin(QStringLiteral("Khandaq"), role);
+        QCOMPARE(latin.boundingRect().height(), std::max(arabic, qreal(AirStyle::instance().lineHeight(role))));
+    }
+}
+
+/**
+ * KHANDAQ (09.12.2026): where a font carries no list of families (Qt before 5.13, the Windows
+ * builds), the font of our own words in Sindhi is Naskh, its one family, and the substitution
+ * table installFonts gives there carries on with Plex Sans Arabic: Sindhi in Naskh, Latin in Plex
+ * Sans Arabic, never the system's fallback.
+ */
+void TestAirFontCascade::withoutAListOfFamiliesOurOwnWordsInSindhiTakeNaskh()
+{
+    AirStyle::substituteTextFamilies();
+    Translator::translate(QStringLiteral("sd"));
+    const QString text = QStringLiteral("پيغام ڪريو ۽ ڳالهايو: Khandaq");
+    QFont font = AirStyle::instance().font(TextRole::Body);
+    QCOMPARE(faceOf(font.family()), QStringLiteral("naskh"));
+    font.setFamily(font.family());
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    font.setFamilies({});
+#endif
+    QTextLayout layout(text);
+    layOutWithRuns(layout, font, {});
+    const int latin = text.indexOf(QStringLiteral("Khandaq"));
+    for (int index = 0; index < text.size(); ++index) {
+        if (!asserted(text.at(index)) || text.at(index) == QLatin1Char(':')) {
+            continue;
+        }
+        const QString wanted = index >= latin ? QStringLiteral("arabic") : QStringLiteral("naskh");
+        QVERIFY2(faceAt(layout, index) == wanted,
+                 qPrintable(QStringLiteral("U+%1: %2").arg(text.at(index).unicode(), 4, 16, QLatin1Char('0')).arg(faceAt(layout, index))));
+    }
+    QFont::removeSubstitutions(QString::fromLatin1(AirTokens::textFamily));
+    QFont::removeSubstitutions(QString::fromLatin1(AirTokens::arabicFamily));
+    QFont::removeSubstitutions(QString::fromLatin1(AirTokens::naskhFamily));
 }
 
 int main(int argc, char* argv[])

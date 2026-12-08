@@ -19,6 +19,7 @@
 
 #include "airstyle.h"
 
+#include "src/model/air/airpreferences.h"
 #include "src/model/air/airtypescale.h"
 #include "src/persistence/settings.h"
 #include "src/platform/interfacescale.h"
@@ -91,10 +92,13 @@ AirStyle& AirStyle::instance()
 AirStyle::AirStyle()
     : QObject(nullptr)
     , reduced{SystemAppearance::prefersReducedMotion()}
+    , ownWords{ownArabic(Translator::locale().name())}
 {
-    // The application font follows the language: Arabic text leads with Plex Sans Arabic.
+    // The application font follows the language: Arabic text leads with Plex Sans Arabic, and our
+    // own words in Sindhi with Noto Naskh Arabic.
     Translator::registerHandler(
         [this] {
+            ownWords = ownArabic(Translator::locale().name());
             QApplication::setFont(font(AirTokens::TextRole::Body));
             emit changed();
         },
@@ -124,6 +128,12 @@ void AirStyle::substituteTextFamilies()
     }
     if (!QFont::substitutes(arabic).contains(text, Qt::CaseInsensitive)) {
         QFont::insertSubstitution(arabic, text);
+    }
+    // Naskh has no Latin: a font of our own words in Sindhi, its one family Naskh, takes the rest of
+    // the chain of the choice naskh from the table, Plex Sans Arabic and then Plex Sans.
+    const QString naskh = QString::fromLatin1(AirTokens::naskhFamily);
+    if (QFont::substitutes(naskh).isEmpty()) {
+        QFont::insertSubstitutions(naskh, {arabic, text});
     }
 }
 
@@ -271,7 +281,18 @@ QColor AirStyle::tone(int index) const
 
 QFont AirStyle::font(AirTokens::TextRole role) const
 {
-    return font(role, QStringLiteral("plex"));
+    return font(role, ownWords);
+}
+
+QString AirStyle::ownArabic(const QString& language)
+{
+    const QString wanted = Air::tokenLanguage(language);
+    for (const char* const code : AirTokens::naskhFirstLanguages) {
+        if (!wanted.isEmpty() && wanted == QLatin1String(code)) {
+            return QStringLiteral("naskh");
+        }
+    }
+    return QStringLiteral("plex");
 }
 
 QFont AirStyle::messageFont(double messageSize, bool heavier, double interfaceScale,

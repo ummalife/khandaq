@@ -69,15 +69,15 @@ QString digitsOf(char16_t zero, const QString& latin = QStringLiteral("012345678
 
 /**
  * The zero of the digits of our words, decided for the three clients (docs/APP-LANGUAGES.md,
- * section 2.5): Arabic-Indic in Arabic, Extended Arabic-Indic in Persian and Pashto, 0 to 9 in
- * every other language.
+ * section 2.5): Arabic-Indic in Arabic and Sindhi, Extended Arabic-Indic in Persian, Pashto and
+ * Punjabi in Shahmukhi (pa_PK), 0 to 9 in every other language.
  */
 char16_t decidedZero(const QString& code)
 {
-    if (code == QLatin1String("ar")) {
+    if (code == QLatin1String("ar") || code == QLatin1String("sd")) {
         return u'٠';
     }
-    if (code == QLatin1String("fa") || code == QLatin1String("ps")) {
+    if (code == QLatin1String("fa") || code == QLatin1String("ps") || code == QLatin1String("pa_PK")) {
         return u'۰';
     }
     return u'0';
@@ -189,6 +189,7 @@ private slots:
     void theDigitsOfOurWordsAreTheDecidedOnesNotQtsOwn();
     void eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords();
     void aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot();
+    void punjabiIsWrittenInShahmukhiRightToLeftAndGurmukhiIsNot();
     void aValueStandsAloneInWordsWrittenRightToLeft();
     void ourWordsThatStartInLatinReadRightToLeftInALabel();
 };
@@ -319,7 +320,7 @@ void TestAirDigits::theNoteOfHistoryForNewMembersWritesItsNumbersInTheLanguage()
  */
 void TestAirDigits::theDigitsOfOurWordsAreTheDecidedOnesNotQtsOwn()
 {
-    const char* const codes[] = {"ar", "fa", "ps", "bn", "ur", "hi", "en"};
+    const char* const codes[] = {"ar", "fa", "ps", "bn", "ur", "hi", "en", "pa_PK", "sd", "ug", "ku", "yo"};
     const char16_t others[] = {u'0', u'٠', u'۰', u'০', u'०'};
     for (const char* const code : codes) {
         const QLocale locale(QLatin1String{code});
@@ -412,7 +413,8 @@ void TestAirDigits::aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot()
                  language.code);
         rightToLeft += language.rightToLeft ? 1 : 0;
     }
-    QCOMPARE(rightToLeft, 4);
+    // ar, ur, fa, ps, and since 09.12.2026 pnb (pa_PK), sd and ug.
+    QCOMPARE(rightToLeft, 7);
     Translator::translate(QStringLiteral("he"));
     QCOMPARE(QGuiApplication::layoutDirection(), Qt::LeftToRight);
     QVERIFY(Air::rightToLeft(QStringLiteral("he"), QStringLiteral("RTL")));
@@ -421,6 +423,40 @@ void TestAirDigits::aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot()
     QVERIFY(!Air::rightToLeft(QStringLiteral("de"), QStringLiteral("RTL")));
     Translator::translate(QStringLiteral("en"));
     QCOMPARE(QGuiApplication::layoutDirection(), Qt::LeftToRight);
+}
+
+/**
+ * KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md section 9): Punjabi in Shahmukhi is pa_PK on the
+ * desktop, the locale Qt knows it by (Qt 5.15 makes "pnb" the C locale, with English months): its
+ * day marks name the month in Shahmukhi, its numbers are in Extended Arabic-Indic digits, from
+ * ۰ to ۹, and the interface reads right to left. A Gurmukhi locale (pa, pa_IN) is no language of
+ * the set: 0 to 9, left to right, its own months.
+ */
+void TestAirDigits::punjabiIsWrittenInShahmukhiRightToLeftAndGurmukhiIsNot()
+{
+    Translator::translate(QStringLiteral("pa_PK"));
+    QCOMPARE(QGuiApplication::layoutDirection(), Qt::RightToLeft);
+    const QLocale punjabi = Translator::locale();
+    QCOMPARE(punjabi.name(), QStringLiteral("pa_PK"));
+    QCOMPARE(punjabi.script(), QLocale::ArabicScript);
+    QCOMPARE(AirStrings::zeroDigit(punjabi), QChar(0x06F0));
+    QCOMPARE(AirStrings::localDigits(QStringLiteral("0123456789"), punjabi), QStringLiteral("۰۱۲۳۴۵۶۷۸۹"));
+    QCOMPARE(AirStrings::appNumber(1234), QStringLiteral("۱۲۳۴"));
+    const QString day = AirStrings::dayMarkText(QDate(2025, 12, 8), QDate(2026, 11, 20), punjabi);
+    // "۸ دسمبر ۲۰۲۵": December in Shahmukhi, neither English ("December") nor Russian nor Gurmukhi.
+    QVERIFY2(day.contains(QStringLiteral("دسمبر")) && day.contains(QStringLiteral("۲۰۲۵"))
+                 && day.contains(QStringLiteral("۸")) && onlyDigitsOf(day, u'۰') && !hasLatinLetter(day)
+                 && !day.contains(QStringLiteral("дек")),
+             qPrintable(day));
+
+    for (const char* const gurmukhi : {"pa", "pa_IN"}) {
+        const QLocale locale{QLatin1String(gurmukhi)};
+        QCOMPARE(locale.script(), QLocale::GurmukhiScript);
+        QCOMPARE(AirStrings::zeroDigit(locale), QLatin1Char('0'));
+        QCOMPARE(AirStrings::localDigits(QStringLiteral("۱۲"), locale), QStringLiteral("12"));
+        Translator::translate(QLatin1String(gurmukhi));
+        QVERIFY2(QGuiApplication::layoutDirection() == Qt::LeftToRight, gurmukhi);
+    }
 }
 
 /**
@@ -443,7 +479,8 @@ void TestAirDigits::aValueStandsAloneInWordsWrittenRightToLeft()
         }
         rightToLeft += language.rightToLeft ? 1 : 0;
     }
-    QCOMPARE(rightToLeft, 4);
+    // ar, ur, fa, ps, and since 09.12.2026 pnb (pa_PK), sd and ug.
+    QCOMPARE(rightToLeft, 7);
     Translator::translate(QStringLiteral("ar"));
     QCOMPARE(AirStrings::decibelText(-30), fsi + QStringLiteral("-٣٠dB") + pdi);
     QCOMPARE(AirStrings::decibelText(12), fsi + QStringLiteral("+١٢dB") + pdi);

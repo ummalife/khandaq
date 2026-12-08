@@ -63,6 +63,9 @@ public:
      * Sans, Latin and Cyrillic in Plex Sans Arabic) through the font substitution table. Qt 5.13
      * and later get the same fallback from the family list font() gives each font; installFonts()
      * calls this on Qt 5.12, which has no such list. Calling it again changes nothing.
+     * KHANDAQ (09.12.2026): and Noto Naskh Arabic on Plex Sans Arabic, then Plex Sans, as the
+     * chain of the choice naskh goes on (tokens.json cascade.chains): it leads our own words in a
+     * Sindhi interface (ownArabic), and has no Latin.
      */
     static void substituteTextFamilies();
 
@@ -124,8 +127,20 @@ public:
     static QColor darkColor(AirTokens::Color role);
     /** One of the six initials tones; the index wraps. */
     QColor tone(int index) const;
-    /** A role of the type scale, in Plex Sans (Plex Sans Arabic first in right-to-left languages). */
+    /**
+     * A role of the type scale for our own words, in Plex Sans (Plex Sans Arabic first in
+     * right-to-left languages): the choice for Arabic of the interface language (ownArabic), so
+     * Noto Naskh Arabic first in Sindhi.
+     */
     QFont font(AirTokens::TextRole role) const;
+    /**
+     * KHANDAQ (09.12.2026, design/DESIGN.md "Our own words in Sindhi take Naskh"): the choice for
+     * Arabic our own words take in an interface language, a locale name or a desktop code: "naskh"
+     * in a language of tokens.json cascade.naskh-first (AirTokens::naskhFirstLanguages, by
+     * Air::tokenLanguage), as IBM Plex Sans Arabic does not join the Sindhi kaf and noon; "plex" in
+     * every other. People's words keep the person's choice (script_runs_check.own_arabic).
+     */
+    static QString ownArabic(const QString& language);
     /**
      * KHANDAQ (task 16, stage 4): a role for people's words in the person's choice for Arabic, "plex", "naskh" or
      * "system" (tokens.json cascade.chains); font(role) is its Plex. Before Qt 5.13 a font has no family list: the
@@ -286,6 +301,8 @@ private:
     AirTokens::Theme previewed = AirTokens::Theme::Air;
     bool reduced = false;
     bool applied = false;
+    /** The choice for Arabic of our own words in the interface language in force (ownArabic). */
+    QString ownWords = QStringLiteral("plex");
     /** The settings followed: the window of a session, or a test's own, which may go first. */
     QPointer<Settings> settings;
     QPointer<Style> style;

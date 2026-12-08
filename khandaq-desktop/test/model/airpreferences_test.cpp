@@ -24,10 +24,18 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLocale>
 #include <QSet>
 #include <QtTest/QtTest>
 
 #include <initializer_list>
+
+#ifndef KHANDAQ_SYSTEM_LANGUAGE_VECTORS
+#error "KHANDAQ_SYSTEM_LANGUAGE_VECTORS names tools/app-languages/system_language_vectors.json (cmake/Testing.cmake)"
+#endif
 
 namespace {
 const QString contactFolder = QStringLiteral("/files/from-maryam");
@@ -120,6 +128,8 @@ private slots:
     void theAppCarriesOnlyTheTranslationsItOffers();
     void offersTheLanguagesOfEveryClient();
     void theLanguageInEffectFollowsTheSystemUntilOneIsChosen();
+    void theSystemsLanguageIsReadByTheRuleOfTheVectors();
+    void aLocaleIsALanguageOfTheSetByTheSameRule();
     void languagesAreNamedInThemselves();
     void noTwoLanguagesReadTheSame();
     void aNotificationNeedsBothSwitchesAndAnIcon();
@@ -405,7 +415,9 @@ void TestAirPreferences::theLanguageInEffectFollowsTheSystemUntilOneIsChosen()
     const QStringList offered = Air::interfaceLanguages();
     for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
         const QString code = QLatin1String(language.code);
-        const QString base = code.section(QLatin1Char('_'), 0, 0);
+        // Its code in the set, the first of its system tags: zh for zh_CN, pnb for pa_PK (whose
+        // "pa" alone is Punjabi in Gurmukhi, docs/APP-LANGUAGES.md 2.1).
+        const QString base = QString::fromLatin1(language.systemTags).section(QLatin1Char(' '), 0, 0);
         const QString expected = offered.contains(code) ? code : QStringLiteral("en");
         for (const QString& tag : {base, base + QStringLiteral("-ZZ"), base + QStringLiteral("_ZZ"),
                                    base.toUpper() + QStringLiteral("-Latn-ZZ")}) {
@@ -418,6 +430,110 @@ void TestAirPreferences::theLanguageInEffectFollowsTheSystemUntilOneIsChosen()
              Air::languageInEffect(QString(), system({"pt"})));
     QCOMPARE(Air::languageInEffect(QString(), system({"zh-Hant-TW"})), QStringLiteral("zh_CN"));
     QCOMPARE(Air::languageInEffect(QString(), system({"he-IL", "ko-KR"})), QStringLiteral("en"));
+}
+
+/**
+ * KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): the language Match system shows is the first
+ * offered language one of the system's tags names, by the rule of tags and not-tags: every case
+ * of tools/app-languages/system_language_vectors.json, which every client and the site read, with
+ * its offered languages (every language of the set when it names none), each named as the
+ * desktop names it ("codes": zh_CN, pa_PK).
+ */
+void TestAirPreferences::theSystemsLanguageIsReadByTheRuleOfTheVectors()
+{
+    QFile file(QString::fromUtf8(KHANDAQ_SYSTEM_LANGUAGE_VECTORS));
+    QVERIFY2(file.open(QIODevice::ReadOnly), KHANDAQ_SYSTEM_LANGUAGE_VECTORS);
+    const QJsonObject vectors = QJsonDocument::fromJson(file.readAll()).object();
+    const QJsonObject codes =
+        vectors.value(QStringLiteral("codes")).toObject().value(QStringLiteral("desktop")).toObject();
+    QVERIFY(!codes.isEmpty());
+    const auto desktop = [&codes](const QString& code) { return codes.value(code).toString(code); };
+    QStringList everything;
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        everything.append(QLatin1String(language.code));
+    }
+    const QJsonArray cases = vectors.value(QStringLiteral("cases")).toArray();
+    QVERIFY(cases.size() >= 30);
+    int failed = 0;
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        QStringList tags;
+        for (const QJsonValue& tag : one.value(QStringLiteral("tags")).toArray()) {
+            tags.append(tag.toString());
+        }
+        QStringList offered = everything;
+        if (one.contains(QStringLiteral("offered"))) {
+            offered.clear();
+            for (const QJsonValue& code : one.value(QStringLiteral("offered")).toArray()) {
+                offered.append(desktop(code.toString()));
+            }
+        }
+        const QString expected = desktop(one.value(QStringLiteral("expect")).toString());
+        const QString got = Air::languageInEffect(QString(), tags, offered);
+        if (got != expected) {
+            ++failed;
+            qWarning().noquote() << one.value(QStringLiteral("why")).toString() << tags << "gives" << got
+                                 << "for" << expected;
+        }
+    }
+    QVERIFY2(failed == 0, qPrintable(QStringLiteral("%1 of %2 cases").arg(failed).arg(cases.size())));
+    // Each name of "codes" is a language of the table, whose first system tag is its code in the set.
+    for (const QString& code : codes.keys()) {
+        const AirLanguageList::Language* const language = Air::listedLanguage(code);
+        QVERIFY2(language, qPrintable(code));
+        QCOMPARE(QLatin1String(language->code), desktop(code));
+        QCOMPARE(QString::fromLatin1(language->systemTags).section(QLatin1Char(' '), 0, 0), code);
+    }
+    // A choice of the list stays whatever the system says, as before.
+    QCOMPARE(Air::languageInEffect(QStringLiteral("pa_PK"), {QStringLiteral("pa-IN")},
+                                   {QStringLiteral("en"), QStringLiteral("pa_PK")}),
+             QStringLiteral("pa_PK"));
+}
+
+/**
+ * KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md section 9): the desktop's codes and Qt's names of
+ * locales read as their language by the same rule: pa_PK (Qt's pa-Arab-PK) is Punjabi in
+ * Shahmukhi, written right to left; pa and pa_IN, Qt's Gurmukhi, are no language of the set, so
+ * neither the direction, the name nor the column of the design tokens' names of pnb is theirs.
+ * Central Kurdish and Sindhi in Devanagari are not the ku and sd of the set; Qt's own name of the
+ * locale of each of the five is.
+ */
+void TestAirPreferences::aLocaleIsALanguageOfTheSetByTheSameRule()
+{
+    const AirLanguageList::Language* const punjabi = Air::listedLanguage(QStringLiteral("pa_PK"));
+    QVERIFY(punjabi);
+    QCOMPARE(QLatin1String(punjabi->code), QLatin1String("pa_PK"));
+    for (const QString& name : {QStringLiteral("pnb"), QStringLiteral("pa-Arab"), QStringLiteral("PA_pk"),
+                                QLocale(QStringLiteral("pa_PK")).name(), QLocale(QStringLiteral("pa_PK")).bcp47Name(),
+                                QLocale(QStringLiteral("pa_Arab_PK")).name()}) {
+        QVERIFY2(Air::listedLanguage(name) == punjabi, qPrintable(name));
+    }
+    QVERIFY(Air::rightToLeft(QStringLiteral("pa_PK"), QStringLiteral("LTR")));
+    QCOMPARE(Air::tokenLanguage(QStringLiteral("pa_PK")), QStringLiteral("pa"));
+    QCOMPARE(Air::languageName(QStringLiteral("pa_PK")), QString::fromUtf16(punjabi->native));
+    for (const QString& gurmukhi : {QStringLiteral("pa"), QStringLiteral("pa_IN"), QStringLiteral("pa-Guru-IN"),
+                                    QLocale(QStringLiteral("pa")).name()}) {
+        QVERIFY2(!Air::listedLanguage(gurmukhi), qPrintable(gurmukhi));
+        QVERIFY2(!Air::rightToLeft(gurmukhi, QStringLiteral("LTR")), qPrintable(gurmukhi));
+        QVERIFY2(Air::tokenLanguage(gurmukhi).isEmpty(), qPrintable(gurmukhi));
+        QVERIFY2(Air::languageName(gurmukhi) != QString::fromUtf16(punjabi->native), qPrintable(gurmukhi));
+    }
+    for (const char* other : {"ku-Arab-IQ", "ku_Arab", "ckb", "sd-Deva-IN", "kur", "yor"}) {
+        QVERIFY2(!Air::listedLanguage(QLatin1String(other)), other);
+    }
+    for (const char* code : {"ku", "sd", "ug", "yo"}) {
+        // ku_TR, sd_PK, ug_CN, yo_NG.
+        const AirLanguageList::Language* const language = Air::listedLanguage(QLocale(QLatin1String(code)).name());
+        QVERIFY2(language && QLatin1String(language->code) == QLatin1String(code), code);
+        QCOMPARE(Air::tokenLanguage(QLatin1String(code)), QLatin1String(code));
+    }
+    // The 32 read as they did: a locale, a region, any Chinese.
+    QCOMPARE(Air::tokenLanguage(QStringLiteral("zh_TW")), QStringLiteral("zh"));
+    QCOMPARE(Air::tokenLanguage(QStringLiteral("zh_CN")), QStringLiteral("zh"));
+    QCOMPARE(Air::tokenLanguage(QStringLiteral("ru_RU")), QStringLiteral("ru"));
+    QCOMPARE(Air::tokenLanguage(QStringLiteral("pt_PT")), QStringLiteral("pt"));
+    QVERIFY(Air::tokenLanguage(QStringLiteral("he_IL")).isEmpty());
+    QVERIFY(Air::rightToLeft(QStringLiteral("fa_IR"), QStringLiteral("LTR")));
 }
 
 void TestAirPreferences::languagesAreNamedInThemselves()

@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Inta qufulku shidan yahay, beddelaha app-yada wuxuu Khandaq u muujiyaa mid daboolan, xitaa inta wicitaan socdo.";
 
+"air_lock_level2_row" = "Ku fur profile-ka PIN-ka oo keliya";
+
+"air_lock_level2_note" = "Dib u kicinta kadib, Khandaq wuxuu ahaanayaa khadka ka maqan ilaa aad geliso PIN-ka. Nuqul xogta taleefankan ah ma furi karo profile-ka PIN-ka la'aantiis.";
+
+"air_lock_level2_question" = "Profile-ka ma lagu furaa PIN-ka oo keliya?";
+
+"air_lock_level2_warning" = "Haddii aad illowdo PIN-ka, profile-ka waxaa lagu furaa furaha soo celinta oo keliya, ama erayga sirta ah haddii uu leeyahay. La'aantood, profile-ka waa lumayaa.";
+
+"air_lock_level2_verb" = "Shid";
+
+"air_lock_open_failed" = "Profile-ka lama furi karin. Isku day mar kale.";
+
+"air_level2_no_password_change" = "Inta profile-ka lagu furayo PIN-ka oo keliya, erayga sirta ah lama beddeli karo. Marka hore dami tan “Dejinta, Asturnaanta, Qufulka app-ka”.";
+
+"air_lock_level2_first_question" = "Marka hore profile-ka ma lagu furaa PIN-ka la'aantiis?";
+
+"air_lock_level2_first_note" = "Profile-ka waxaa lagu furaa PIN-ka oo keliya, sidaa darteed qufulku wuu shidnaanayaa ilaa tan la damiyo. Kadib waad dami kartaa qufulka.";
+
+"air_lock_level2_off_verb" = "Dami";
+
 "air_security_lock_note" = "Waxaa la tiriyaa laga bilaabo marka aad ka baxdo Khandaq.";
 
 "air_security_face_id" = "Ku fur Face ID";

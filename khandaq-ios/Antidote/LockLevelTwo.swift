@@ -1,0 +1,244 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import Foundation
+import UIKit
+
+/**
+ KHANDAQ (task 18, I7; docs/DESIGN-spaces.md 5.1, 5.6, 14): level 2 of the main space on iOS, as Android's A7. The
+ profile secret (the password of the profile, or the key a profile without a password keeps in this device's Keychain)
+ lives only in key.bin beside the vault, under the main space's SK; every copy the app kept so that the profile opens
+ without the PIN (the stored password of automatic sign-in, the device key) is removed and never written again. After a
+ restart the PIN opens key.bin before the profile, which stays offline until then; while the profile is open the secret
+ stays in memory, so that it keeps receiving while the lock is up and a restart of Tox finds it.
+
+ The profile at level 2 carries a marker in its own folder, so that another profile of this device opens as before, and
+ no name of a profile is written beside the vault.
+ */
+enum LockLevelTwo {
+    /// The file in the profile's folder that says it is at level 2.
+    static let markerFileName = "lock-level2"
+
+    /// The secret of the open profile at level 2, held while it is open; nil otherwise.
+    private static var held: Data?
+
+    static func markerURL(profilePath: String) -> URL {
+        return URL(fileURLWithPath: profilePath, isDirectory: true).appendingPathComponent(markerFileName)
+    }
+
+    /// Whether the profile in this folder is at level 2.
+    static func isOn(profilePath: String) -> Bool {
+        return FileManager.default.fileExists(atPath: markerURL(profilePath: profilePath).path)
+    }
+
+    /// The folder of the last active profile.
+    static var lastProfilePath: String? {
+        return UserDefaultsManager().lastActiveProfile.map { ProfileManager().pathForProfileWithName($0) }
+    }
+
+    /// The secret the start opened with the PIN, as the password Tox opens the profile with.
+    static var heldPassword: String? {
+        return held.flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    static func hold(_ secret: Data) {
+        held = secret
+    }
+
+    /// The profile closed (log out, erase, another profile): the secret goes from memory.
+    static func drop() {
+        if var bytes = held.map({ [UInt8]($0) }) {
+            LockVault.wipe(&bytes)
+        }
+        held = nil
+    }
+
+    /**
+     The start waits for the PIN before the profile: the last profile at level 2 and no secret in memory. A profile with
+     a password that was logged out is asked for its password, as before; one without a password has no other way in.
+     */
+    static func startWaitsForPin(session: LockSession, profilePath: String? = lastProfilePath,
+                                 launch: SessionAutoLogin.Launch = .current) -> Bool {
+        guard !launch.isTestHost, held == nil, session.levelTwo, let path = profilePath, isOn(profilePath: path) else {
+            return false
+        }
+        return !launch.loggedOutByUser || ProfileDeviceKey.hasKey(profilePath: path)
+    }
+
+    /// The secret of the profile open now, as the app keeps it for automatic sign-in: its password, or its device key.
+    static func currentSecret(profilePath: String, keychain: KeychainManager = KeychainManager()) -> Data? {
+        if let held = held {
+            return held
+        }
+        let secret = keychain.toxPasswordForActiveAccount ?? ProfileDeviceKey.key(profilePath: profilePath,
+                                                                                  keychain: keychain)
+        return secret.flatMap { $0.isEmpty ? nil : Data($0.utf8) }
+    }
+
+    /// Every device copy of the secret removed: the stored password and the device key (its marker file stays, so
+    /// the profile is still known as one without a password). The marker of level 2 is written first.
+    static func removeDeviceCopies(profilePath: String, keychain: KeychainManager = KeychainManager()) -> Bool {
+        do {
+            try Data().write(to: markerURL(profilePath: profilePath), options: [.atomic, .completeFileProtection])
+        } catch {
+            return false
+        }
+        keychain.toxPasswordForActiveAccount = nil
+        if let identifier = ProfileDeviceKey.identifier(profilePath: profilePath) {
+            keychain.setDeviceKey(nil, forIdentifier: identifier)
+        }
+        return keychain.toxPasswordForActiveAccount == nil
+    }
+
+    /**
+     The way back to level 1: the device copies written again and read back, then the marker goes. False when one does
+     not read back: then key.bin must stay, as the only way in.
+     */
+    static func restoreDeviceCopies(_ secret: Data, profilePath: String,
+                                    keychain: KeychainManager = KeychainManager()) -> Bool {
+        guard let text = String(data: secret, encoding: .utf8), !text.isEmpty else {
+            return false
+        }
+        keychain.toxPasswordForActiveAccount = text
+        guard keychain.toxPasswordForActiveAccount == text else {
+            return false
+        }
+        if let identifier = ProfileDeviceKey.identifier(profilePath: profilePath) {
+            guard keychain.setDeviceKey(text, forIdentifier: identifier),
+                  keychain.deviceKey(forIdentifier: identifier) == text else {
+                return false
+            }
+        }
+        try? FileManager.default.removeItem(at: markerURL(profilePath: profilePath))
+        return true
+    }
+}
+
+/**
+ KHANDAQ (task 18, I7; DESIGN-spaces.md 5.6, 7): the start of a profile at level 2. The lock screen comes before
+ anything opens the profile: its PIN opens the main slot, whose SK opens key.bin, and the secret it holds opens the
+ profile, which only then goes online. The waits of section 6 hold as at any lock, and the answer never comes before
+ 600 ms after the last key. Biometrics are offered only after this first PIN, as on Android. A link or a file handed
+ over meanwhile waits for the profile.
+ */
+final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
+    private let window: UIWindow
+    private let session: LockSession
+    /// The profile opened: the start goes on with the secret held, and the link that waited.
+    private let onOpened: (URL?) -> Void
+    private var pendingURL: URL?
+    private var waitTimer: Timer?
+
+    init(window: UIWindow, session: LockSession, onOpened: @escaping (URL?) -> Void) {
+        self.window = window
+        self.session = session
+        self.onOpened = onOpened
+        super.init()
+    }
+
+    deinit {
+        waitTimer?.invalidate()
+    }
+
+    func startWithOptions(_ options: CoordinatorOptions?) {
+        let format = session.format ?? LockVault.formatSix
+        let controller = EnterPinController(theme: ThemeAppearance.systemTheme(), state: .unlock, lock: true,
+                                            format: format)
+        controller.showLogo = true
+        controller.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+                                                                                  : "pin_enter_to_unlock")
+        controller.delegate = self
+        PinAuthorizationCoordinator.followSystem(window)
+        window.rootViewController = controller
+        let session = self.session
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let left = session.waitLeft()
+            DispatchQueue.main.async {
+                if left > 0 {
+                    self?.wait(left, controller: controller)
+                }
+            }
+        }
+    }
+
+    func handleLocalNotification(_ notification: UILocalNotification) {
+    }
+
+    func handleNotificationUserInfo(_ userInfo: [AnyHashable: Any]) {
+    }
+
+    func handleInboxURL(_ url: URL) {
+        pendingURL = url
+    }
+
+    /// A wait of section 6: said, counted down with the keys off, then the keys back.
+    private func wait(_ seconds: Int64, controller: EnterPinController) {
+        var left = seconds
+        controller.showWait(PinAuthorizationCoordinator.waitWords(left))
+        waitTimer?.invalidate()
+        waitTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self, weak controller] timer in
+            left -= 1
+            guard let controller = controller, left > 0 else {
+                timer.invalidate()
+                self?.waitTimer = nil
+                controller?.showWait(nil)
+                controller?.descriptionText = nil
+                return
+            }
+            controller.descriptionText = PinAuthorizationCoordinator.waitWords(left)
+        }
+    }
+}
+
+extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
+    func enterPinController(_ controller: EnterPinController, successWithPin pin: String) {
+    }
+
+    func enterPinControllerFailure(_ controller: EnterPinController) {
+    }
+
+    func enterPinController(_ controller: EnterPinController, entered: String) {
+        controller.inputEnabled = false
+        let lastKey = ProcessInfo.processInfo.systemUptime
+        let session = self.session
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let result = session.attempt(entered)
+            let secret = result.opened.flatMap { session.profileSecret($0) }
+            let early = lastKey + 0.6 - ProcessInfo.processInfo.systemUptime
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
+                self?.answered(result, secret: secret, controller: controller)
+            }
+        }
+    }
+
+    private func answered(_ result: LockSession.Result, secret: Data?, controller: EnterPinController) {
+        guard window.rootViewController === controller else {
+            return
+        }
+        controller.inputEnabled = true
+        if result.right {
+            guard let secret = secret else {
+                // The PIN was right and key.bin did not open: nothing opens the profile now; the words say so.
+                controller.refuse(String(localized: "air_lock_open_failed"))
+                return
+            }
+            LockLevelTwo.hold(secret)
+            let url = pendingURL
+            pendingURL = nil
+            onOpened(url)
+            return
+        }
+        if result.noAnswer {
+            controller.refuse(String(localized: "air_lock_no_answer"))
+            return
+        }
+        if !result.refusedByWait {
+            controller.refuse(String(localized: controller.format == LockVault.formatPassword
+                                         ? "air_lock_wrong_password" : "pin_incorrect"))
+        }
+        if result.wait > 0 {
+            wait(result.wait, controller: controller)
+        }
+    }
+}

@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Kur kyçja është aktive, ndërruesi i aplikacioneve e shfaq Khandaq të mbuluar, edhe gjatë thirrjeve.";
 
+"air_lock_level2_row" = "Hape profilin vetëm me PIN";
+
+"air_lock_level2_note" = "Pas rinisjes, Khandaq mbetet jashtë linje derisa të shkruani PIN-in. Një kopje e të dhënave të këtij telefoni nuk mund ta hapë profilin pa PIN-in.";
+
+"air_lock_level2_question" = "Të hapet profili vetëm me PIN?";
+
+"air_lock_level2_warning" = "Nëse e harroni PIN-in, profili hapet vetëm me çelësin e rikuperimit ose me fjalëkalimin e tij, nëse ka. Pa to, profili humbet.";
+
+"air_lock_level2_verb" = "Aktivizo";
+
+"air_lock_open_failed" = "Profili nuk mund të hapej. Provoni sërish.";
+
+"air_level2_no_password_change" = "Ndërsa profili hapet vetëm me PIN, fjalëkalimi i tij nuk mund të ndryshohet. Fillimisht çaktivizojeni këtë te „Cilësimet“, „Privatësia“, „Kyçja e aplikacionit“.";
+
+"air_lock_level2_first_question" = "Të hapet fillimisht profili pa PIN?";
+
+"air_lock_level2_first_note" = "Profili hapet vetëm me PIN, prandaj kyçja mbetet aktive derisa kjo të çaktivizohet. Pastaj mund ta çaktivizoni kyçjen.";
+
+"air_lock_level2_off_verb" = "Çaktivizo";
+
 "air_security_lock_note" = "Llogaritet nga çasti kur dilni nga Khandaq.";
 
 "air_security_face_id" = "Shkyç me Face ID";

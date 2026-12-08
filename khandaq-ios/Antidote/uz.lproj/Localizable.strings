@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Qulf yoqilgan paytda ilovalar almashtirgichida Khandaq yopiq koʻrinadi, qoʻngʻiroq vaqtida ham.";
 
+"air_lock_level2_row" = "Profilni faqat PIN-kod bilan ochish";
+
+"air_lock_level2_note" = "Qayta ishga tushgandan keyin PIN-kodni kiritmaguningizcha Khandaq oflayn qoladi. Bu telefon ma’lumotlarining nusxasi profilni PIN-kodsiz ocha olmaydi.";
+
+"air_lock_level2_question" = "Profil faqat PIN-kod bilan ochilsinmi?";
+
+"air_lock_level2_warning" = "PIN-kodni unutsangiz, profil faqat tiklash kaliti bilan yoki, agar paroli boʻlsa, paroli bilan ochiladi. Ularsiz profil yoʻqoladi.";
+
+"air_lock_level2_verb" = "Yoqish";
+
+"air_lock_open_failed" = "Profilni ochib boʻlmadi. Qayta urinib koʻring.";
+
+"air_level2_no_password_change" = "Profil faqat PIN-kod bilan ochiladigan paytda uning parolini oʻzgartirib boʻlmaydi. Avval buni «Sozlamalar», «Maxfiylik», «Ilova qulfi» boʻlimida oʻchiring.";
+
+"air_lock_level2_first_question" = "Avval profil PIN-kodsiz ochilsinmi?";
+
+"air_lock_level2_first_note" = "Profil faqat PIN-kod bilan ochiladi, shuning uchun bu oʻchirilmaguncha qulf yoqilgan qoladi. Shundan soʻng qulfni oʻchirishingiz mumkin.";
+
+"air_lock_level2_off_verb" = "Oʻchirish";
+
 "air_security_lock_note" = "Khandaq’dan chiqqan paytingizdan boshlab hisoblanadi.";
 
 "air_security_face_id" = "Face ID bilan ochish";

@@ -73,7 +73,7 @@ enum SessionAutoLogin {
         }
 
         if isProfileEncrypted(at: savePath) {
-            if KeychainManager().toxPasswordForActiveAccount != nil {
+            if KeychainManager().toxPasswordForActiveAccount != nil || LockLevelTwo.heldPassword != nil {
                 return true
             }
             // A profile made without a password opens by itself only while its key is in the keychain.
@@ -91,6 +91,10 @@ enum SessionAutoLogin {
     /// The stored password; for a profile made without a password whose stored copy is gone (the
     /// crash-loop guard and an import clear it), the key the profile keeps in the keychain (stage 4).
     static func passwordForAutoLogin() -> String? {
+        // KHANDAQ (task 18, I7): at level 2 the secret the PIN opened, held while the profile is open.
+        if let held = LockLevelTwo.heldPassword {
+            return held
+        }
         if let password = KeychainManager().toxPasswordForActiveAccount {
             return password
         }

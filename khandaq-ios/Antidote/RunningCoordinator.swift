@@ -136,6 +136,8 @@ extension RunningCoordinator {
 
 private extension RunningCoordinator {
     func logoutUser(importToxProfileFromURL url: URL? = nil) {
+        // KHANDAQ (task 18, I7): the secret of a profile at level 2 leaves memory with the profile.
+        LockLevelTwo.drop()
         // KHANDAQ (#11 Fix B): a plain logout must NOT wipe the keychain password: wiping it broke
         // auto-login for the encrypted profile and dropped the user into the create/import onboarding
         // even though the profile still exists. Keeping it lets AppCoordinator auto-login back into the

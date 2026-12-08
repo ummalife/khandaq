@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Dok je zaključavanje uključeno, Khandaq je prekriven u prikazu otvorenih aplikacija, i tokom poziva.";
 
+"air_lock_level2_row" = "Otvaraj profil samo PIN-om";
+
+"air_lock_level2_note" = "Nakon ponovnog pokretanja Khandaq ostaje van mreže dok ne unesete PIN. Kopija podataka ovog telefona ne može otvoriti profil bez PIN-a.";
+
+"air_lock_level2_question" = "Otvarati profil samo PIN-om?";
+
+"air_lock_level2_warning" = "Ako zaboravite PIN, profil se otvara samo ključem za oporavak ili njegovom lozinkom, ako je ima. Bez njih profil je izgubljen.";
+
+"air_lock_level2_verb" = "Uključi";
+
+"air_lock_open_failed" = "Profil nije bilo moguće otvoriti. Pokušajte ponovo.";
+
+"air_level2_no_password_change" = "Dok se profil otvara samo PIN-om, njegova lozinka se ne može promijeniti. Prvo to isključite u „Postavke, Privatnost, Zaključavanje aplikacije“.";
+
+"air_lock_level2_first_question" = "Prvo otvarati profil bez PIN-a?";
+
+"air_lock_level2_first_note" = "Profil se otvara samo PIN-om, pa zaključavanje ostaje uključeno dok se to ne isključi. Nakon toga možete isključiti zaključavanje.";
+
+"air_lock_level2_off_verb" = "Isključi";
+
 "air_security_lock_note" = "Računa se od trenutka kad napustite Khandaq.";
 
 "air_security_face_id" = "Otključavanje pomoću Face ID-a";

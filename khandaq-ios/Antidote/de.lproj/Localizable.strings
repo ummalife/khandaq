@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "Solange die Sperre aktiv ist, zeigt der App-Umschalter Khandaq verdeckt an, auch während eines Anrufs.";
 
+"air_lock_level2_row" = "Profil nur mit der PIN öffnen";
+
+"air_lock_level2_note" = "Nach einem Neustart bleibt Khandaq offline, bis Sie die PIN eingeben. Eine Kopie der Daten dieses Smartphones kann das Profil ohne die PIN nicht öffnen.";
+
+"air_lock_level2_question" = "Profil nur mit der PIN öffnen?";
+
+"air_lock_level2_warning" = "Wenn Sie die PIN vergessen, öffnet sich das Profil nur mit seinem Wiederherstellungsschlüssel oder mit seinem Passwort, sofern es eines hat. Ohne beides ist es verloren.";
+
+"air_lock_level2_verb" = "Einschalten";
+
+"air_lock_open_failed" = "Das Profil konnte nicht geöffnet werden. Versuchen Sie es erneut.";
+
+"air_level2_no_password_change" = "Solange sich das Profil nur mit der PIN öffnet, kann sein Passwort nicht geändert werden. Schalten Sie das zuerst unter „Einstellungen › Datenschutz › App-Sperre“ aus.";
+
+"air_lock_level2_first_question" = "Profil zuerst ohne PIN öffnen?";
+
+"air_lock_level2_first_note" = "Das Profil öffnet sich nur mit der PIN, daher bleibt die Sperre aktiv, bis das ausgeschaltet ist. Danach können Sie die Sperre ausschalten.";
+
+"air_lock_level2_off_verb" = "Ausschalten";
+
 "air_security_lock_note" = "Gezählt ab dem Moment, in dem Sie Khandaq verlassen.";
 
 "air_security_face_id" = "Mit Face ID entsperren";

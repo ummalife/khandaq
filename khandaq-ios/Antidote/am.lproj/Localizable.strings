@@ -2878,6 +2878,26 @@
 
 "air_lock_switcher_note" = "መቆለፊያው ሲበራ በመተግበሪያ መቀያየሪያው ውስጥ Khandaq ተሸፍኖ ይታያል፣ በጥሪ ጊዜም እንዲሁ።";
 
+"air_lock_level2_row" = "መገለጫውን በPIN ብቻ ክፈት";
+
+"air_lock_level2_note" = "እንደገና ከተጀመረ በኋላ PIN እስኪያስገቡ ድረስ Khandaq ከመስመር ውጭ ይቆያል። የዚህ ስልክ ውሂብ ቅጂ ያለ PIN መገለጫውን መክፈት አይችልም።";
+
+"air_lock_level2_question" = "መገለጫው በPIN ብቻ ይከፈት?";
+
+"air_lock_level2_warning" = "PINን ከረሱ መገለጫው የሚከፈተው በመልሶ ማግኛ ቁልፉ ወይም፣ ካለው፣ በይለፍ ቃሉ ብቻ ነው። ያለ እነሱ ይጠፋል።";
+
+"air_lock_level2_verb" = "አብራ";
+
+"air_lock_open_failed" = "መገለጫውን መክፈት አልተቻለም። እንደገና ይሞክሩ።";
+
+"air_level2_no_password_change" = "መገለጫው በPIN ብቻ በሚከፈትበት ጊዜ የይለፍ ቃሉን መቀየር አይቻልም። መጀመሪያ ይህን በ«ቅንብሮች»፣ «ግላዊነት»፣ «የመተግበሪያ መቆለፊያ» ውስጥ ያጥፉ።";
+
+"air_lock_level2_first_question" = "መጀመሪያ መገለጫው ያለ PIN ይከፈት?";
+
+"air_lock_level2_first_note" = "መገለጫው በPIN ብቻ ስለሚከፈት ይህ እስኪጠፋ ድረስ መቆለፊያው እንደበራ ይቆያል። ከዚያ መቆለፊያውን ማጥፋት ይችላሉ።";
+
+"air_lock_level2_off_verb" = "አጥፋ";
+
 "air_security_lock_note" = "የሚቆጠረው ከKhandaq ከወጡበት ቅጽበት ጀምሮ ነው።";
 
 "air_security_face_id" = "በFace ID ክፈት";

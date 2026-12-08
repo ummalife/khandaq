@@ -117,9 +117,9 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Khandaq needs access to the camera for video calls.</string>
+	<string>Khandaq needs access to the camera for video calls and video messages.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Khandaq needs access to the microphone for audio calls and voice messages.</string>
+	<string>Khandaq needs access to the microphone for audio calls, voice messages and video messages.</string>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>

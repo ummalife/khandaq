@@ -93,6 +93,12 @@ final class CircleTileView extends FrameLayout
     private Binding binding;
     @Nullable
     private SideListener sideListener;
+    /**
+     * KHANDAQ (task 26, 08.12.2026): says the circle's entry anew to the screen reader once its played mark changed
+     * (CircleEntry sets it, CirclePlayback runs it): heard to its end, it is no longer "not played yet".
+     */
+    @Nullable
+    Runnable spokenChanged;
     private int sidePx;
     @Nullable
     private ValueAnimator grow;

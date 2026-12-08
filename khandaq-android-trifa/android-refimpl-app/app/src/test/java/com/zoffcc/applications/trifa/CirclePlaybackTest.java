@@ -4,12 +4,14 @@ import android.app.Activity;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
@@ -26,7 +28,7 @@ import static org.robolectric.Shadows.shadowOf;
  * KHANDAQ (task 26): circles playing in a conversation on screen (docs/VIDEO-MESSAGES.md section 5), with the app's
  * player: one circle autoplays at a time, the one nearest the end of the log; another one taking its place stops it
  * first (one player alive); reduced motion and Battery Saver stop it; a tap plays one with sound and no other
- * autoplays meanwhile. The files are made-up bytes: the player is only made and released here, nothing is decoded.
+ * autoplays meanwhile; one heard to its end is no longer said "not played yet". The files are made-up bytes: the player is only made and released here, nothing is decoded.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -146,5 +148,43 @@ public class CirclePlaybackTest
         assertEquals(1, CirclePlayback.livePlayers);
         // Played with sound, it grows to 280 (at once here: the test's motion is the framework's).
         assertTrue(upper.sidePx() >= 200);
+    }
+
+    /**
+     * KHANDAQ (task 26, 08.12.2026, the hand pass across the clients): a circle of theirs heard to its end with its
+     * conversation open lost its dot at once, but TalkBack still said "not played yet" until the conversation was
+     * opened again: its entry is said anew as its dot goes.
+     */
+    @Test
+    public void a_circle_heard_to_its_end_is_no_longer_said_not_played_yet()
+    {
+        final FrameLayout container = new FrameLayout(activity);
+        activity.setContentView(container, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                      ViewGroup.LayoutParams.MATCH_PARENT));
+        final CircleTileView tile = new CircleTileView(activity);
+        container.addView(tile, new FrameLayout.LayoutParams(200, 200));
+        final CircleTileView.Binding b = new CircleTileView.Binding();
+        b.group = false;
+        b.rowId = 7L;
+        b.here = true;
+        b.durationMs = 3_000;
+        b.unread = true;
+        tile.bind(b);
+        final VideoMessages.Shown circle = new VideoMessages.Shown(VideoMessages.Kind.CIRCLE, 3_000);
+        // What its entry says (CircleEntry.draw ends with it; the tile's drawings need resources the tests lack), with
+        // the app's words read from its sources.
+        final android.content.Context words = new GroupRelayedHistoryTest.AppStrings(activity);
+        CircleEntry.describe(words, container, container, tile, circle, b, AirConversationModel.EntryStatus.NONE, null,
+                             false, null);
+        shadowOf(Looper.getMainLooper()).idle();
+        final String notPlayed = words.getString(R.string.circle_not_played);
+        assertTrue(String.valueOf(container.getContentDescription()), String.valueOf(container.getContentDescription())
+                .contains(notPlayed));
+
+        CirclePlayback.ended(tile, true);
+
+        assertFalse("the dot is gone", b.unread);
+        assertFalse("heard to its end, it is said: " + container.getContentDescription(),
+                    String.valueOf(container.getContentDescription()).contains(notPlayed));
     }
 }

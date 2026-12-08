@@ -382,7 +382,8 @@ final class CirclePlayback
         }
     }
 
-    private static void ended(final CircleTileView tile, final boolean withSound)
+    /** The player of {@code tile} came to the end; package-private for CirclePlaybackTest. */
+    static void ended(final CircleTileView tile, final boolean withSound)
     {
         final CircleTileView.Binding b = tile.binding();
         if (b != null && !b.ours && clearsDot(withSound, true))
@@ -390,6 +391,12 @@ final class CirclePlayback
             CircleRows.markPlayed(tile.getContext(), b.group, b.rowId);
             b.unread = false;
             tile.setDotShown(false);
+            // KHANDAQ (task 26, 08.12.2026): and the screen reader no longer hears "not played yet".
+            final Runnable spokenChanged = tile.spokenChanged;
+            if (spokenChanged != null)
+            {
+                spokenChanged.run();
+            }
         }
         stop();
         soon();

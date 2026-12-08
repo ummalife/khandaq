@@ -203,6 +203,7 @@ private slots:
     void theChainsOfTheSystemsLatinAreThoseOfTheTokens();
     void everyPieceOfTheSystemsLatinIsDrawnByItsFace();
     void anArabicRunTakesItsChoiceWhenTheInterfaceFaceHasArabic();
+    void withoutAListOfFamiliesTheChoiceForArabicTakesItsRuns();
 };
 
 void TestAirFontCascade::cleanup()
@@ -483,6 +484,78 @@ void TestAirFontCascade::anArabicRunTakesItsChoiceWhenTheInterfaceFaceHasArabic(
     QCOMPARE(faceAt(withRuns, 0), QStringLiteral("ui"));
     QCOMPARE(faceAt(withRuns, text.indexOf(QStringLiteral("ok"))), QStringLiteral("ui"));
     AirStyle::setInterfaceFamily(QString());
+}
+
+/**
+ * @brief KHANDAQ (task 16, hand pass 08.12.2026): where a font carries no list of families (Qt before
+ * 5.13, which the Windows builds use), the choice for Arabic reaches message text by its runs. The
+ * font is its one family (AirStyle::soleFamily) with the substitution table of Plex Sans and Plex
+ * Sans Arabic, as installFonts gives it there, and a run takes the first of its families, as Text
+ * gives it there: an Arabic letter comes out in Naskh with Naskh chosen, in neither Plex Sans Arabic
+ * nor Naskh with the system's Arabic, in Plex Sans Arabic with Plex; a Latin letter in the face of the
+ * chain's order (Plex Sans left to right, Plex Sans Arabic first right to left, never Naskh, which has
+ * no Latin, nor the system's). By hand on Windows, Naskh drew Plex Sans Arabic.
+ */
+void TestAirFontCascade::withoutAListOfFamiliesTheChoiceForArabicTakesItsRuns()
+{
+    AirStyle::substituteTextFamilies();
+    const QString text = QStringLiteral("Salam, السلام عليكم, ok");
+    const int letter = text.indexOf(QStringLiteral("السلام"));
+    const QString latin = QStringLiteral("plex");
+    struct Case
+    {
+        const char* arabic;
+        const char* face;
+        /** The face of a Latin letter left to right, and right to left. */
+        const char* latinFace[2];
+    };
+    for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        for (const Case& one : {Case{"plex", "arabic", {"text", "arabic"}}, Case{"naskh", "naskh", {"text", "arabic"}},
+                                Case{"system", "", {"text", "text"}}}) {
+            const QString arabic = QString::fromLatin1(one.arabic);
+            QFont font = AirStyle::instance().messageFont(1.0, false, 1.0, latin, arabic);
+            font.setFamily(AirStyle::soleFamily(AirStyle::wordFamilies(latin, arabic, direction)));
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+            font.setFamilies({});
+#endif
+            const QStringList runs = AirStyle::arabicRunFamilies(latin, arabic, false);
+            QTextLayout layout(text);
+            layout.setFont(font);
+            QVector<QTextLayout::FormatRange> formats;
+            for (const QPair<int, int>& run : runs.isEmpty() ? QVector<QPair<int, int>>()
+                                                             : AirStyle::arabicRuns(text)) {
+                QTextLayout::FormatRange range;
+                range.start = run.first;
+                range.length = run.second;
+                range.format.setFontFamily(runs.first());
+                formats.append(range);
+            }
+            layout.setFormats(formats);
+            layout.beginLayout();
+            for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+                line.setLineWidth(1 << 20);
+            }
+            layout.endLayout();
+            const QString said = QStringLiteral("%1, %2").arg(arabic).arg(direction == Qt::RightToLeft ? "rtl" : "ltr");
+            const QLatin1String latinFace(one.latinFace[direction == Qt::RightToLeft ? 1 : 0]);
+            QVERIFY2(faceAt(layout, 0) == latinFace, qPrintable(said + QStringLiteral(": ") + faceAt(layout, 0)));
+            for (int index = letter; index < letter + 6; ++index) {
+                const QString face = faceAt(layout, index);
+                if (*one.face) {
+                    QVERIFY2(face == QLatin1String(one.face), qPrintable(said + QStringLiteral(": ") + face));
+                } else {
+                    QVERIFY2(face != QStringLiteral("arabic") && face != QStringLiteral("naskh"),
+                             qPrintable(said + QStringLiteral(": ") + face));
+                }
+            }
+        }
+    }
+    // Where fonts list their families, a chain of Plex for Latin needs no runs.
+    for (const char* arabic : {"plex", "naskh", "system"}) {
+        QVERIFY(AirStyle::arabicRunFamilies(latin, QString::fromLatin1(arabic), true).isEmpty());
+    }
+    QFont::removeSubstitutions(QString::fromLatin1(AirTokens::textFamily));
+    QFont::removeSubstitutions(QString::fromLatin1(AirTokens::arabicFamily));
 }
 
 int main(int argc, char* argv[])

@@ -235,6 +235,13 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
             }
         });
     });
+    // KHANDAQ (task 16, hand pass 08.12.2026): an open dossier says the wallpaper the group draws now, also after a
+    // change made while it stays open (Wallpaper from the group's menu, Settings, Restore default appearance).
+    connect(&settings, &Settings::chatWallpaperChanged, this, [this] {
+        if (dossier->isOpen()) {
+            dossier->setInfo(dossierInfo());
+        }
+    });
     connect(dossier, &AirGroupDossier::muteChanged, this, [this](bool muted) {
         if (airLocal) {
             airLocal->setMuted(ToxPk(group->getPersistentId().getByteArray()), muted);

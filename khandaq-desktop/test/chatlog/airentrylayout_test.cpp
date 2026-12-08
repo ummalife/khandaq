@@ -341,6 +341,7 @@ private slots:
     void aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn();
     void theWidestBubbleFollowsTheColumnAndTheMessageSize();
     void theWordsTakeTheLineSpacingOfTheProfile();
+    void aNewChoiceOfTheLinesAndTheArabicFacesReachesTheEntriesInTheLog();
     void aTextIsMeasuredOnceForAWidth();
     void theMetaStandsOnTheLastLineWhenItFits();
     void theMetaTakesALineOfItsOwnWhenTheLastLineIsFull();
@@ -626,6 +627,61 @@ void TestAirEntryLayout::theWordsTakeTheLineSpacingOfTheProfile()
                                 .arg(heights[index] / heights[1])
                                 .arg(expected)));
     }
+}
+
+/**
+ * @brief KHANDAQ (task 16, hand pass 08.12.2026): a new choice of the line spacing, and of the face
+ * of Arabic with the system's Latin, reaches the entries already in the log with the font the log
+ * gives them (GenericChatForm::onMessageTextChanged, ChatWidget::fontChanged), as the message size
+ * and Heavier do: each is then as tall as an entry made after the choice. By hand on macOS a
+ * message of four lines kept its Normal lines after Relaxed until the log was made again.
+ */
+void TestAirEntryLayout::aNewChoiceOfTheLinesAndTheArabicFacesReachesTheEntriesInTheLog()
+{
+    const QString words =
+        QStringLiteral("We are taking the tent, the stove and two lamps, and the rest stays at "
+                       "home until the weekend, when we come back for it with the second car");
+    const auto heightOf = [this](const ChatMessage::Ptr& entry) {
+        layOut(*entry, 600);
+        return placed(*entry).body.height();
+    };
+    settings->setMessageText(AppearanceDocument::Text());
+    const ChatMessage::Ptr before = message(member(QStringLiteral("Amina"), 2), words);
+    const qreal normal = heightOf(before);
+    for (const Air::TypeScale::Spacing spacing :
+         {Air::TypeScale::Spacing::Relaxed, Air::TypeScale::Spacing::Compact}) {
+        AppearanceDocument::Text text;
+        text.spacing = spacing;
+        settings->setMessageText(text);
+        before->fontChanged(ChatMessage::bodyFont(*settings));
+        const qreal changed = heightOf(before);
+        const qreal made = heightOf(message(member(QStringLiteral("Amina"), 2), words));
+        QVERIFY2(qAbs(changed - normal) > 1.0,
+                 qPrintable(QStringLiteral("%1 px at Normal and after the choice").arg(normal)));
+        QCOMPARE(changed, made);
+    }
+
+    // The runs of Arabic script with the system's Latin: Plex Sans Arabic, then Naskh, whose line
+    // is taller (27.2 against 24.0 at 16 px).
+    const QString arabic =
+        QStringLiteral("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ، السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ، "
+                       "نلتقي يوم الجمعة بعد الصلاة إن شاء الله ونحمل الكتب معنا");
+    AppearanceDocument::Text plex;
+    plex.latin = QStringLiteral("system");
+    plex.arabic = QStringLiteral("plex");
+    settings->setMessageText(plex);
+    const ChatMessage::Ptr inPlex = message(member(QStringLiteral("Amina"), 2), arabic);
+    const qreal plexHeight = heightOf(inPlex);
+    AppearanceDocument::Text naskh = plex;
+    naskh.arabic = QStringLiteral("naskh");
+    settings->setMessageText(naskh);
+    inPlex->fontChanged(ChatMessage::bodyFont(*settings));
+    const qreal changed = heightOf(inPlex);
+    const qreal made = heightOf(message(member(QStringLiteral("Amina"), 2), arabic));
+    settings->setMessageText(AppearanceDocument::Text());
+    QVERIFY2(made > plexHeight + 1.0,
+             qPrintable(QStringLiteral("%1 px in Plex, %2 in Naskh").arg(plexHeight).arg(made)));
+    QCOMPARE(changed, made);
 }
 
 /**

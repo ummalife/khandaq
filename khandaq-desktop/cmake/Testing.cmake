@@ -472,6 +472,8 @@ target_compile_definitions(test_messagesizeuses PRIVATE
 auto_test(widget grouplongsend "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 28): typing between two people, from the field into the title and the list.
 auto_test(widget chattyping "${${PROJECT_NAME}_RESOURCES}" "")
+# KHANDAQ (task 16, hand pass 08.12.2026): an open dossier says the wallpaper its chat draws now.
+auto_test(widget chatdossierwallpaper "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (28.11.2026): a click on the quote over a reply goes to the message it quotes.
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction, and what is seen.

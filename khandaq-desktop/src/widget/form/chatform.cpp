@@ -258,6 +258,13 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     // returns to the dossier.
     connect(dossier, &AirDossier::wallpaperRequested, this,
             [this] { openWallpaper([this] { showDossier(); }); });
+    // KHANDAQ (task 16, hand pass 08.12.2026): an open dossier says the wallpaper the chat draws now, also after a
+    // change made while it stays open (Wallpaper from the chat's menu, Settings, Restore default appearance).
+    connect(&settings, &Settings::chatWallpaperChanged, this, [this] {
+        if (dossier->isOpen()) {
+            dossier->setInfo(dossierInfo());
+        }
+    });
     // KHANDAQ (task 19C, CNT-14): Mute notifications in the dossier opens the menu of the bell.
     connect(dossier, &AirDossier::notificationsMenuRequested, this, [this](const QPoint& globalPos) {
         if (!airLocal) {

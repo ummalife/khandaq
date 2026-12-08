@@ -281,9 +281,13 @@ QFont AirStyle::messageFont(double messageSize, bool heavier, double interfaceSc
         AirTokens::desktopType[static_cast<int>(AirTokens::TextRole::Body)];
     QFont result = font(AirTokens::TextRole::Body);
     const QStringList families = wordFamilies(latin, arabic, QGuiApplication::layoutDirection());
-    result.setFamily(families.first());
 #if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    result.setFamily(families.first());
     result.setFamilies(families);
+#else
+    // The family alone decides, with the substitution table; the runs of Arabic script take the
+    // choice for Arabic (arabicRunFamilies).
+    result.setFamily(soleFamily(families));
 #endif
     // The clamp is of the pixels drawn: the scale of the interface multiplies the logical ones.
     const double scale = interfaceScale > 0.0 ? interfaceScale : 1.0;
@@ -394,9 +398,18 @@ QStringList AirStyle::wordFamilies(const QString& latin, const QString& arabic,
     return families;
 }
 
-QStringList AirStyle::arabicRunFamilies(const QString& latin, const QString& arabic)
+QStringList AirStyle::arabicRunFamilies(const QString& latin, const QString& arabic, bool listed)
 {
-    if (latin != QLatin1String("system") || arabic == QLatin1String("system")) {
+    if (latin != QLatin1String("system")) {
+        // Plex for Latin: its chain gives the choice for Arabic where a font lists its families;
+        // where it is one family, the table gives Plex Sans Arabic only.
+        if (listed || arabic == QLatin1String("plex")) {
+            return {};
+        }
+        if (arabic == QLatin1String("system")) {
+            return {interfaceFamily()};
+        }
+    } else if (arabic == QLatin1String("system")) {
         return {};
     }
     QStringList families;
@@ -405,6 +418,17 @@ QStringList AirStyle::arabicRunFamilies(const QString& latin, const QString& ara
     }
     families << QString::fromLatin1(AirTokens::arabicFamily);
     return families;
+}
+
+QString AirStyle::soleFamily(const QStringList& families)
+{
+    const QString naskh = QString::fromLatin1(AirTokens::naskhFamily);
+    for (const QString& family : families) {
+        if (family != naskh) {
+            return family;
+        }
+    }
+    return families.isEmpty() ? QString::fromLatin1(AirTokens::textFamily) : families.first();
 }
 
 QVector<QPair<int, int>> AirStyle::arabicRuns(const QString& text)

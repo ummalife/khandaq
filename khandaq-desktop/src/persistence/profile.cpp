@@ -536,6 +536,8 @@ Profile::~Profile()
         if (core) {
             disconnect(core.get(), nullptr, this, nullptr);
             core->leavePendingGroupsNow();
+            // KHANDAQ (task 18 S2): its loop ends before the members it reads and calls go, as below.
+            core->stop();
         }
         settings.unloadPersonal(*this);
         return;
@@ -559,6 +561,11 @@ Profile::~Profile()
     const QString unsyncedGroupPasswords = core->getUnsyncedGroupPasswords();
     onSaveToxSave();
     settings.setPendingGroupLeaves(core->getPendingGroupLeaves());
+    // KHANDAQ (task 18 S2, 09.12.2026): the loop of the core ends here, once nothing more is read of it. The members go
+    // in the reverse of their order, and the node list (bootstrapNodes) and the CoreAV go before the core, whose
+    // destructor stopped the loop only then: offline, the loop read the node list every five seconds, and one read
+    // that came after the list went called a pure virtual method on what was left of it, and the app aborted.
+    core->stop();
     settings.setUnsyncedGroupJoins(unsyncedGroupJoins);
     settings.setUnsyncedGroupPasswords(unsyncedGroupPasswords);
     settings.savePersonal();

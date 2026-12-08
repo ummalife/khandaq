@@ -134,6 +134,12 @@ public:
      */
     void setRoutes(NetworkLook::SourceToward sourceToward);
     /**
+     * KHANDAQ (task 18 S2, 09.12.2026): the loop of the core ends and its thread is waited for, so that what the loop
+     * reads and calls may go: the node list, read offline every five seconds and at each pass, and the CoreAV, whose
+     * callbacks tox_iterate makes. Not on the thread of the core; a core stopped does not start again.
+     */
+    void stop();
+    /**
      * KHANDAQ (30.11.2026, C2, docs/NETWORK.md rules 16 and 19): toxcore's two calls on the relays
      * that stall, as the passes make them on the thread of the core with the loop held (rule 20):
      * tox_khandaq_drop_stalled_tcp_relays and tox_khandaq_forget_tcp_relay_stalls.

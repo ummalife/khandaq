@@ -180,7 +180,10 @@ What a switch costs on each client:
   In the second space there is no Log out (it locks instead), no profile password or file (its password is random,
   under its `SK`), no Delete profile (Delete this space is in Settings > Privacy > Lock) and no Profile transfer; the
   tray, the dock and the taskbar tell of the main space only (9.3). A new PIN or recovery key of one space keeps the
-  other's slots, and so does a lock opened without the PIN.
+  other's slots, and so does a lock opened without the PIN. A profile that closes (9 December 2026) ends its core's
+  loop before the node list the loop reads offline and the CoreAV it calls go: the members of a `Profile` go in the
+  reverse of their order, the core last, and a read of the list after it went aborted one close of the second space
+  in about 60 on Linux (pure virtual method called).
 
 ### 3.4 What does not change
 

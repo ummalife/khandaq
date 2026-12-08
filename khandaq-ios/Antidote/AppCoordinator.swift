@@ -369,6 +369,15 @@ extension AppCoordinator: RunningCoordinatorDelegate {
         }
     }
 
+    /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11, 13.3): the session closed first, so that nothing writes the profile
+    /// again, then everything goes, and the app starts as on a new device.
+    func runningCoordinatorEraseEverything(_ coordinator: RunningCoordinator) {
+        coordinator.shutdownForToxRestart()
+        activeCoordinator = nil
+        LockErase.app.finish()
+        recreateActiveCoordinator()
+    }
+
     func runningCoordinatorRecreateCoordinatorsStack(_ coordinator: RunningCoordinator, options: CoordinatorOptions) {
         pendingToxRestartOptions = options
         beginToxOptionsRestart()
@@ -504,6 +513,11 @@ private extension AppCoordinator {
             return
         }
 
+        // KHANDAQ (task 18, I11): an erase begun and not finished is finished before anything reads a profile.
+        if manager == nil, LockErase.app.pending {
+            LockErase.app.finish()
+        }
+
         // KHANDAQ (task 18, I7; DESIGN-spaces.md 5.6): at level 2 the PIN opens the profile's secret before anything
         // opens the profile; then the start goes on with the secret held in memory.
         if LockLevelTwo.startWaitsForPin(session: LockSession.app(oldPin: LockNoOldPin())) {
@@ -519,6 +533,15 @@ private extension AppCoordinator {
                 }
                 self.recreateActiveCoordinator(options: options, skipAuthorizationChallenge: true,
                                                onToxOptionsRestartComplete: onToxOptionsRestartComplete)
+            }
+            // KHANDAQ (task 18, I11): Erase everything at the start: the rest goes, and the app starts with no profile.
+            start.onErased = { [weak self] in
+                guard let self = self else {
+                    return
+                }
+                self.activeCoordinator = nil
+                LockErase.app.finish()
+                self.recreateActiveCoordinator(options: options, onToxOptionsRestartComplete: onToxOptionsRestartComplete)
             }
             start.startWithOptions(options)
             activeCoordinator = start

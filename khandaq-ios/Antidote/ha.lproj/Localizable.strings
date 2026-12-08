@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Kashe";
 
+"air_lock_forgot" = "Kun manta PIN?";
+
+"air_lock_forgot_message" = "Ku buɗe da maɓallin dawowa, ko da kalmar sirrin bayanan martabarku idan suna da ita. Sannan ku zaɓi sabon PIN.";
+
+"air_lock_use_recovery" = "Yi amfani da maɓallin dawowa";
+
+"air_lock_use_password" = "Yi amfani da kalmar sirrin bayanan martaba";
+
+"air_lock_recovery_field" = "Haruffa 28 na maɓallin dawowa";
+
+"air_lock_not_recovery" = "Wannan ba maɓallin dawowa ba ne. Ku duba haruffansa 28.";
+
+"air_lock_set_new_title" = "Saka sabon PIN";
+
+"air_lock_set_new_message" = "Kun buɗe Khandaq ba tare da PIN ba. Ku zaɓi sabo; za ku kuma samu sabon maɓallin dawowa.";
+
+"air_lock_recovery_title" = "Maɓallin dawowarku";
+
+"air_lock_recovery_message" = "Ku rubuta shi kuma ku ajiye shi nesa da wannan naʼura. Idan kun manta PIN, shi ne zai buɗe Khandaq. Ana nuna shi yanzu kawai.";
+
+"air_lock_recovery_kept" = "Na rubuta shi";
+
+"air_lock_recovery_declined_title" = "Babu maɓallin dawowa";
+
+"air_lock_recovery_declined" = "Ba tare da maɓallin ba, ana wuce PIN da aka manta ne kawai da kalmar sirrin bayanan martaba, idan suna da ita, ko ta share komai.";
+
+"air_lock_new_recovery" = "Sabon maɓallin dawowa";
+
+"air_lock_new_recovery_detail" = "Maɓallin da kuke da shi yanzu ba zai buɗe komai ba.";
+
+"air_lock_erase" = "Share komai";
+
+"air_lock_erase_detail" = "Dukkan bayanan martaba a wannan naʼura za su tafi, tare da hirarrakinsu, abokan hulɗa, fayiloli da saituna, da kulle.";
+
+"air_lock_erase_title" = "A share komai a wannan naʼura?";
+
+"air_lock_erase_message" = "Dukkan bayanan martaba a wannan naʼura za su tafi, tare da hirarrakinsu, abokan hulɗa, fayiloli da saituna, da kulle. Ba za a iya mayar da wannan ba.";
+
+"air_lock_erase_hold" = "Don sharewa, ku riƙe “Share komai” tsawon daƙiƙa %@.";
+
+"air_lock_erase_failed_title" = "Ba a share komai ba";
+
+"air_lock_erase_failed" = "Khandaq bai iya fara sharewa ba. Ku sake gwadawa.";
+
 "air_security_lock_note" = "Ana ƙirga daga lokacin da kuka bar Khandaq.";
 
 "air_security_face_id" = "Buɗe da Face ID";

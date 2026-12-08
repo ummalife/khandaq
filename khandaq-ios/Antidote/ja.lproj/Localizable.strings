@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "オフにする";
 
+"air_lock_forgot" = "PINをお忘れですか？";
+
+"air_lock_forgot_message" = "復旧キーで開くか、プロファイルにパスワードがある場合はそのパスワードで開いてください。そのあと、新しいPINを選んでください。";
+
+"air_lock_use_recovery" = "復旧キーを使う";
+
+"air_lock_use_password" = "プロファイルのパスワードを使う";
+
+"air_lock_recovery_field" = "復旧キーの28文字";
+
+"air_lock_not_recovery" = "これは復旧キーではありません。28文字を確認してください。";
+
+"air_lock_set_new_title" = "新しいPINを設定";
+
+"air_lock_set_new_message" = "PINを使わずにKhandaqを開きました。新しいPINを選んでください。新しい復旧キーも発行されます。";
+
+"air_lock_recovery_title" = "あなたの復旧キー";
+
+"air_lock_recovery_message" = "書き留めて、この端末から離れた場所に保管してください。PINを忘れたときに、これでKhandaqを開けます。表示されるのは今だけです。";
+
+"air_lock_recovery_kept" = "書き留めました";
+
+"air_lock_recovery_declined_title" = "復旧キーなし";
+
+"air_lock_recovery_declined" = "復旧キーがない場合、PINを忘れたときに開く方法は、プロファイルのパスワード（ある場合）か、すべてを消去することだけです。";
+
+"air_lock_new_recovery" = "新しい復旧キー";
+
+"air_lock_new_recovery_detail" = "今の復旧キーでは何も開けなくなります。";
+
+"air_lock_erase" = "すべて消去";
+
+"air_lock_erase_detail" = "この端末のすべてのプロファイルが、チャット、連絡先、ファイル、設定、ロックとともに消去されます。";
+
+"air_lock_erase_title" = "この端末のすべてを消去しますか？";
+
+"air_lock_erase_message" = "この端末のすべてのプロファイルが、チャット、連絡先、ファイル、設定、ロックとともに消去されます。この操作は取り消せません。";
+
+"air_lock_erase_hold" = "消去するには、「すべて消去」を%@秒間押し続けてください。";
+
+"air_lock_erase_failed_title" = "何も消去されませんでした";
+
+"air_lock_erase_failed" = "Khandaqは消去を開始できませんでした。もう一度お試しください。";
+
 "air_security_lock_note" = "Khandaqを離れた時点から数えます。";
 
 "air_security_face_id" = "Face IDでロックを解除";

@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "አጥፋ";
 
+"air_lock_forgot" = "PINዎን ረሱት?";
+
+"air_lock_forgot_message" = "በመልሶ ማግኛ ቁልፍዎ፣ ወይም መገለጫዎ የይለፍ ቃል ካለው በእሱ ይክፈቱ። ከዚያም አዲስ PIN ይምረጡ።";
+
+"air_lock_use_recovery" = "የመልሶ ማግኛ ቁልፍ ተጠቀም";
+
+"air_lock_use_password" = "የመገለጫውን የይለፍ ቃል ተጠቀም";
+
+"air_lock_recovery_field" = "የመልሶ ማግኛ ቁልፉ 28 ቁምፊዎች";
+
+"air_lock_not_recovery" = "ይህ የመልሶ ማግኛ ቁልፍ አይደለም። 28ቱን ቁምፊዎች ያረጋግጡ።";
+
+"air_lock_set_new_title" = "አዲስ PIN ያዘጋጁ";
+
+"air_lock_set_new_message" = "Khandaqን ያለ PIN ከፍተዋል። አዲስ PIN ይምረጡ፤ አዲስ የመልሶ ማግኛ ቁልፍም ያገኛሉ።";
+
+"air_lock_recovery_title" = "የእርስዎ የመልሶ ማግኛ ቁልፍ";
+
+"air_lock_recovery_message" = "ይጻፉት እና ከዚህ መሣሪያ ርቆ ያስቀምጡት። PINዎን ከረሱ Khandaqን ይከፍታል። የሚታየው አሁን ብቻ ነው።";
+
+"air_lock_recovery_kept" = "ጽፌዋለሁ";
+
+"air_lock_recovery_declined_title" = "የመልሶ ማግኛ ቁልፍ የለም";
+
+"air_lock_recovery_declined" = "ያለ ቁልፉ የተረሳ PIN የሚታለፈው በመገለጫው የይለፍ ቃል (ካለው)፣ ወይም ሁሉንም በመደምሰስ ብቻ ነው።";
+
+"air_lock_new_recovery" = "አዲስ የመልሶ ማግኛ ቁልፍ";
+
+"air_lock_new_recovery_detail" = "አሁን ያለዎት ቁልፍ ምንም አይከፍትም።";
+
+"air_lock_erase" = "ሁሉንም ደምስስ";
+
+"air_lock_erase_detail" = "በዚህ መሣሪያ ላይ ያለ እያንዳንዱ መገለጫ ከውይይቶቹ፣ ከእውቂያዎቹ፣ ከፋይሎቹ እና ከቅንብሮቹ ጋር፣ እንዲሁም መቆለፊያው ይጠፋሉ።";
+
+"air_lock_erase_title" = "በዚህ መሣሪያ ላይ ያለው ሁሉ ይደምሰስ?";
+
+"air_lock_erase_message" = "በዚህ መሣሪያ ላይ ያለ እያንዳንዱ መገለጫ ከውይይቶቹ፣ ከእውቂያዎቹ፣ ከፋይሎቹ እና ከቅንብሮቹ ጋር፣ እንዲሁም መቆለፊያው ይጠፋሉ። ይህ ሊቀለበስ አይችልም።";
+
+"air_lock_erase_hold" = "ለመደምሰስ «ሁሉንም ደምስስ»ን ለ%@ ሰከንድ ተጭነው ይያዙ።";
+
+"air_lock_erase_failed_title" = "ምንም አልተደመሰሰም";
+
+"air_lock_erase_failed" = "Khandaq መደምሰሱን መጀመር አልቻለም። እንደገና ይሞክሩ።";
+
 "air_security_lock_note" = "የሚቆጠረው ከKhandaq ከወጡበት ቅጽበት ጀምሮ ነው።";
 
 "air_security_face_id" = "በFace ID ክፈት";

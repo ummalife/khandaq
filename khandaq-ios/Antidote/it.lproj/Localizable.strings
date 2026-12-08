@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Disattiva";
 
+"air_lock_forgot" = "PIN dimenticato?";
+
+"air_lock_forgot_message" = "Apri con la tua chiave di recupero, oppure con la password del profilo, se ne ha una. Poi scegli un nuovo PIN.";
+
+"air_lock_use_recovery" = "Usa una chiave di recupero";
+
+"air_lock_use_password" = "Usa la password del profilo";
+
+"air_lock_recovery_field" = "I 28 caratteri della chiave di recupero";
+
+"air_lock_not_recovery" = "Questa non è una chiave di recupero. Controlla i suoi 28 caratteri.";
+
+"air_lock_set_new_title" = "Imposta un nuovo PIN";
+
+"air_lock_set_new_message" = "Hai aperto Khandaq senza il PIN. Scegline uno nuovo; riceverai anche una nuova chiave di recupero.";
+
+"air_lock_recovery_title" = "La tua chiave di recupero";
+
+"air_lock_recovery_message" = "Annotala e conservala lontano da questo dispositivo. Se dimentichi il PIN, apre Khandaq. Viene mostrata solo ora.";
+
+"air_lock_recovery_kept" = "L’ho annotata";
+
+"air_lock_recovery_declined_title" = "Nessuna chiave di recupero";
+
+"air_lock_recovery_declined" = "Senza la chiave, un PIN dimenticato si supera solo con la password del profilo, se ne ha una, o cancellando tutto.";
+
+"air_lock_new_recovery" = "Nuova chiave di recupero";
+
+"air_lock_new_recovery_detail" = "La chiave che hai ora non aprirà più nulla.";
+
+"air_lock_erase" = "Cancella tutto";
+
+"air_lock_erase_detail" = "Ogni profilo su questo dispositivo viene eliminato, con chat, contatti, file e impostazioni, e anche il blocco.";
+
+"air_lock_erase_title" = "Cancellare tutto su questo dispositivo?";
+
+"air_lock_erase_message" = "Ogni profilo su questo dispositivo viene eliminato, con chat, contatti, file e impostazioni, e anche il blocco. Questa operazione non può essere annullata.";
+
+"air_lock_erase_hold" = "Per cancellare, tieni premuto “Cancella tutto” per %@ secondi.";
+
+"air_lock_erase_failed_title" = "Non è stato cancellato nulla";
+
+"air_lock_erase_failed" = "Khandaq non è riuscito ad avviare la cancellazione. Riprova.";
+
 "air_security_lock_note" = "Si conta dal momento in cui esci da Khandaq.";
 
 "air_security_face_id" = "Sblocca con Face ID";

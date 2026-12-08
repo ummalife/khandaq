@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Aýyr";
 
+"air_lock_forgot" = "PIN kody unutdyňyzmy?";
+
+"air_lock_forgot_message" = "Dikeldiş açaryňyz bilen ýa-da profiliňiziň paroly bar bolsa, şol parol bilen açyň. Soňra täze PIN kod saýlaň.";
+
+"air_lock_use_recovery" = "Dikeldiş açaryny ulan";
+
+"air_lock_use_password" = "Profiliň parolyny ulan";
+
+"air_lock_recovery_field" = "Dikeldiş açarynyň 28 nyşany";
+
+"air_lock_not_recovery" = "Bu dikeldiş açary däl. Onuň 28 nyşanyny barlaň.";
+
+"air_lock_set_new_title" = "Täze PIN kod goýuň";
+
+"air_lock_set_new_message" = "Siz Khandaq-y PIN kodsyz açdyňyz. Täzesini saýlaň; täze dikeldiş açaryny hem alarsyňyz.";
+
+"air_lock_recovery_title" = "Siziň dikeldiş açaryňyz";
+
+"air_lock_recovery_message" = "Bu açary ýazyp alyň we bu enjamdan uzakda saklaň. PIN kody unutsaňyz, Khandaq şu açar bilen açylýar. Açar diňe şu gezek görkezilýär.";
+
+"air_lock_recovery_kept" = "Ýazyp aldym";
+
+"air_lock_recovery_declined_title" = "Dikeldiş açarsyz";
+
+"air_lock_recovery_declined" = "Açarsyz unudylan PIN koddan diňe profiliň paroly bar bolsa, şol parol bilen ýa-da ähli zady pozmak arkaly geçip bolýar.";
+
+"air_lock_new_recovery" = "Täze dikeldiş açary";
+
+"air_lock_new_recovery_detail" = "Häzirki açaryňyz indi hiç zady açmaz.";
+
+"air_lock_erase" = "Ähli zady poz";
+
+"air_lock_erase_detail" = "Bu enjamdaky ähli profiller çatlary, kontaktlary, faýllary we sazlamalary bilen bilelikde, gulp hem pozulýar.";
+
+"air_lock_erase_title" = "Bu enjamdaky ähli zat pozulsynmy?";
+
+"air_lock_erase_message" = "Bu enjamdaky ähli profiller çatlary, kontaktlary, faýllary we sazlamalary bilen bilelikde, gulp hem pozulýar. Muny yzyna gaýtaryp bolmaýar.";
+
+"air_lock_erase_hold" = "Pozmak üçin “Ähli zady poz” düwmesini %@ sekunt basyp saklaň.";
+
+"air_lock_erase_failed_title" = "Hiç zat pozulmady";
+
+"air_lock_erase_failed" = "Khandaq pozmagy başladyp bilmedi. Täzeden synanyşyň.";
+
 "air_security_lock_note" = "Khandaq-dan çykan pursatyňyzdan hasaplanýar.";
 
 "air_security_face_id" = "Face ID bilen açmak";

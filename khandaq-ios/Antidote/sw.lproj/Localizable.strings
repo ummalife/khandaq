@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Zima";
 
+"air_lock_forgot" = "Umesahau PIN?";
+
+"air_lock_forgot_message" = "Fungua kwa ufunguo wako wa kurejesha, au kwa nenosiri la wasifu wako ikiwa unalo. Kisha chagua PIN mpya.";
+
+"air_lock_use_recovery" = "Tumia ufunguo wa kurejesha";
+
+"air_lock_use_password" = "Tumia nenosiri la wasifu";
+
+"air_lock_recovery_field" = "Herufi 28 za ufunguo wa kurejesha";
+
+"air_lock_not_recovery" = "Huu si ufunguo wa kurejesha. Kagua herufi zake 28.";
+
+"air_lock_set_new_title" = "Weka PIN mpya";
+
+"air_lock_set_new_message" = "Umefungua Khandaq bila PIN. Chagua mpya; pia utapata ufunguo mpya wa kurejesha.";
+
+"air_lock_recovery_title" = "Ufunguo wako wa kurejesha";
+
+"air_lock_recovery_message" = "Uandike na uuweke mbali na kifaa hiki. Ukisahau PIN, ufunguo huu hufungua Khandaq. Unaonyeshwa sasa tu.";
+
+"air_lock_recovery_kept" = "Nimeuandika";
+
+"air_lock_recovery_declined_title" = "Bila ufunguo wa kurejesha";
+
+"air_lock_recovery_declined" = "Bila ufunguo, PIN iliyosahaulika inaweza kupitwa kwa nenosiri la wasifu tu, ikiwa unalo, au kwa kufuta kila kitu.";
+
+"air_lock_new_recovery" = "Ufunguo mpya wa kurejesha";
+
+"air_lock_new_recovery_detail" = "Ufunguo ulio nao sasa hautafungua chochote.";
+
+"air_lock_erase" = "Futa kila kitu";
+
+"air_lock_erase_detail" = "Kila wasifu kwenye kifaa hiki utafutwa, pamoja na gumzo, waasiliani, faili na mipangilio yake, na kufuli.";
+
+"air_lock_erase_title" = "Ungependa kufuta kila kitu kwenye kifaa hiki?";
+
+"air_lock_erase_message" = "Kila wasifu kwenye kifaa hiki utafutwa, pamoja na gumzo, waasiliani, faili na mipangilio yake, na kufuli. Hili haliwezi kutenduliwa.";
+
+"air_lock_erase_hold" = "Ili kufuta, shikilia “Futa kila kitu” kwa sekunde %@.";
+
+"air_lock_erase_failed_title" = "Hakuna kilichofutwa";
+
+"air_lock_erase_failed" = "Khandaq imeshindwa kuanza kufuta. Jaribu tena.";
+
 "air_security_lock_note" = "Huhesabiwa kuanzia unapotoka kwenye Khandaq.";
 
 "air_security_face_id" = "Fungua kwa Face ID";

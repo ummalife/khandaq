@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Oʻchirish";
 
+"air_lock_forgot" = "PIN-kodni unutdingizmi?";
+
+"air_lock_forgot_message" = "Tiklash kaliti yoki, agar profilda parol boʻlsa, profil paroli bilan oching. Soʻng yangi PIN-kod tanlang.";
+
+"air_lock_use_recovery" = "Tiklash kalitidan foydalanish";
+
+"air_lock_use_password" = "Profil parolidan foydalanish";
+
+"air_lock_recovery_field" = "Tiklash kalitining 28 ta belgisi";
+
+"air_lock_not_recovery" = "Bu tiklash kaliti emas. Uning 28 ta belgisini tekshiring.";
+
+"air_lock_set_new_title" = "Yangi PIN-kod oʻrnating";
+
+"air_lock_set_new_message" = "Siz Khandaq’ni PIN-kodsiz ochdingiz. Yangisini tanlang; siz yangi tiklash kalitini ham olasiz.";
+
+"air_lock_recovery_title" = "Tiklash kalitingiz";
+
+"air_lock_recovery_message" = "Bu kalitni yozib qoʻying va bu qurilmadan uzoqda saqlang. PIN-kodni unutsangiz, Khandaq shu kalit bilan ochiladi. Kalit faqat hozir koʻrsatiladi.";
+
+"air_lock_recovery_kept" = "Yozib oldim";
+
+"air_lock_recovery_declined_title" = "Tiklash kalitisiz";
+
+"air_lock_recovery_declined" = "Kalitsiz unutilgan PIN-kodni faqat profil paroli bilan (agar u boʻlsa) yoki hamma narsani oʻchirib chetlab oʻtish mumkin.";
+
+"air_lock_new_recovery" = "Yangi tiklash kaliti";
+
+"air_lock_new_recovery_detail" = "Hozirgi kalitingiz hech narsani ochmay qoʻyadi.";
+
+"air_lock_erase" = "Hammasini oʻchirish";
+
+"air_lock_erase_detail" = "Bu qurilmadagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham oʻchiriladi.";
+
+"air_lock_erase_title" = "Bu qurilmadagi hamma narsa oʻchirilsinmi?";
+
+"air_lock_erase_message" = "Bu qurilmadagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham oʻchiriladi. Buni ortga qaytarib boʻlmaydi.";
+
+"air_lock_erase_hold" = "Oʻchirish uchun «Hammasini oʻchirish» tugmasini %@ soniya bosib turing.";
+
+"air_lock_erase_failed_title" = "Hech narsa oʻchirilmadi";
+
+"air_lock_erase_failed" = "Khandaq oʻchirishni boshlay olmadi. Qayta urinib koʻring.";
+
 "air_security_lock_note" = "Khandaq’dan chiqqan paytingizdan boshlab hisoblanadi.";
 
 "air_security_face_id" = "Face ID bilan ochish";

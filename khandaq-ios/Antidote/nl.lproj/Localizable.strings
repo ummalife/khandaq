@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Uitzetten";
 
+"air_lock_forgot" = "Pincode vergeten?";
+
+"air_lock_forgot_message" = "Open met je herstelsleutel, of met het wachtwoord van je profiel als het er een heeft. Kies daarna een nieuwe pincode.";
+
+"air_lock_use_recovery" = "Herstelsleutel gebruiken";
+
+"air_lock_use_password" = "Profielwachtwoord gebruiken";
+
+"air_lock_recovery_field" = "De 28 tekens van de herstelsleutel";
+
+"air_lock_not_recovery" = "Dit is geen herstelsleutel. Controleer de 28 tekens.";
+
+"air_lock_set_new_title" = "Stel een nieuwe pincode in";
+
+"air_lock_set_new_message" = "Je hebt Khandaq zonder pincode geopend. Kies een nieuwe; je krijgt ook een nieuwe herstelsleutel.";
+
+"air_lock_recovery_title" = "Je herstelsleutel";
+
+"air_lock_recovery_message" = "Schrijf hem op en bewaar hem weg van dit apparaat. Vergeet je de pincode, dan opent hij Khandaq. Hij wordt alleen nu getoond.";
+
+"air_lock_recovery_kept" = "Ik heb hem opgeschreven";
+
+"air_lock_recovery_declined_title" = "Geen herstelsleutel";
+
+"air_lock_recovery_declined" = "Zonder de sleutel kom je langs een vergeten pincode alleen met het wachtwoord van het profiel, als het er een heeft, of door alles te wissen.";
+
+"air_lock_new_recovery" = "Nieuwe herstelsleutel";
+
+"air_lock_new_recovery_detail" = "De sleutel die je nu hebt, opent dan niets meer.";
+
+"air_lock_erase" = "Alles wissen";
+
+"air_lock_erase_detail" = "Elk profiel op dit apparaat verdwijnt, met de chats, contacten, bestanden en instellingen, en de vergrendeling.";
+
+"air_lock_erase_title" = "Alles op dit apparaat wissen?";
+
+"air_lock_erase_message" = "Elk profiel op dit apparaat verdwijnt, met de chats, contacten, bestanden en instellingen, en de vergrendeling. Dit kan niet ongedaan worden gemaakt.";
+
+"air_lock_erase_hold" = "Houd “Alles wissen” %@ seconden ingedrukt om te wissen.";
+
+"air_lock_erase_failed_title" = "Er is niets gewist";
+
+"air_lock_erase_failed" = "Khandaq kon het wissen niet starten. Probeer het opnieuw.";
+
 "air_security_lock_note" = "Gerekend vanaf het moment dat je Khandaq verlaat.";
 
 "air_security_face_id" = "Ontgrendelen met Face ID";

@@ -66,6 +66,20 @@ enum LockLevelTwo {
         return !launch.loggedOutByUser || ProfileDeviceKey.hasKey(profilePath: path)
     }
 
+    /**
+     Whether `password` opens the profile's save: the way by password at the start of a profile at level 2 (Forgot PIN,
+     DESIGN-spaces.md 11), where nothing of the profile is open yet to compare it with.
+     */
+    static func passwordOpensSave(_ password: String, profilePath: String) -> Bool {
+        guard !password.isEmpty,
+              let configuration = OCTManagerConfiguration.configurationWithBaseDirectory(profilePath),
+              let data = ProfileOpening.saveData(configuration), OCTToxEncryptSave.isDataEncrypted(data),
+              data.count > ProfileOpenFailure.encryptionExtraLength else {
+            return false
+        }
+        return (try? OCTToxEncryptSave.decryptData(data, withPassphrase: password)) != nil
+    }
+
     /// The secret of the profile open now, as the app keeps it for automatic sign-in: its password, or its device key.
     static func currentSecret(profilePath: String, keychain: KeychainManager = KeychainManager()) -> Data? {
         if let held = held {
@@ -127,8 +141,12 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
     private let session: LockSession
     /// The profile opened: the start goes on with the secret held, and the link that waited.
     private let onOpened: (URL?) -> Void
+    /// KHANDAQ (task 18, I11): Erase everything was held here; the lock is gone already (LockErase.begin).
+    var onErased: () -> Void = {}
     private var pendingURL: URL?
     private var waitTimer: Timer?
+    /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11): Forgot PIN at the start, as at the lock of the open profile.
+    private(set) lazy var forgotFlow: LockForgotFlow = makeForgotFlow()
 
     init(window: UIWindow, session: LockSession, onOpened: @escaping (URL?) -> Void) {
         self.window = window
@@ -149,6 +167,12 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
         controller.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                   : "pin_enter_to_unlock")
         controller.delegate = self
+        controller.onForgot = { [weak self, weak controller] in
+            guard let controller = controller else {
+                return
+            }
+            self?.forgotFlow.offer(over: controller)
+        }
         PinAuthorizationCoordinator.followSystem(window)
         window.rootViewController = controller
         let session = self.session
@@ -170,6 +194,79 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
 
     func handleInboxURL(_ url: URL) {
         pendingURL = url
+    }
+
+    /// The secret held: the start goes on, with the link that waited.
+    private func open() {
+        let url = pendingURL
+        pendingURL = nil
+        onOpened(url)
+    }
+
+    /**
+     The way back here: the password is checked against the profile's save, as nothing of the profile is open, and once
+     right it is the secret held; a recovery key goes on only when its slot opens key.bin, whose secret is held after
+     the new PIN. A profile without a password has no way by password.
+     */
+    private func makeForgotFlow() -> LockForgotFlow {
+        let session = self.session
+        let flow = LockForgotFlow(window: window) {
+            return session
+        }
+        flow.passwordCheck = {
+            guard let path = LockLevelTwo.lastProfilePath, !ProfileDeviceKey.hasKey(profilePath: path) else {
+                return nil
+            }
+            return { typed in
+                return LockLevelTwo.passwordOpensSave(typed, profilePath: path)
+            }
+        }
+        flow.recovered = { slot in
+            return session.profileSecret(slot) != nil
+        }
+        flow.passwordAccepted = { typed in
+            LockLevelTwo.hold(Data(typed.utf8))
+        }
+        flow.willSetNewPin = { [weak self] in
+            self?.waitTimer?.invalidate()
+            self?.waitTimer = nil
+        }
+        flow.finished = { [weak self] opened in
+            self?.forgotFinished(opened)
+        }
+        flow.erased = { [weak self] in
+            self?.waitTimer?.invalidate()
+            self?.waitTimer = nil
+            LockLevelTwo.drop()
+            self?.onErased()
+        }
+        return flow
+    }
+
+    /// The new PIN set after Forgot PIN: a recovery key's slot opens key.bin now; the password is held already.
+    private func forgotFinished(_ opened: LockVault.Slot?) {
+        guard let opened = opened else {
+            open()
+            return
+        }
+        let session = self.session
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let secret = session.profileSecret(opened)
+            DispatchQueue.main.async {
+                guard let self = self else {
+                    return
+                }
+                guard let secret = secret else {
+                    // Checked when the key was typed; should key.bin fail now, the lock asks for the new PIN again.
+                    self.startWithOptions(nil)
+                    (self.window.rootViewController as? EnterPinController)?
+                        .refuse(String(localized: "air_lock_open_failed"))
+                    return
+                }
+                LockLevelTwo.hold(secret)
+                self.open()
+            }
+        }
     }
 
     /// A wait of section 6: said, counted down with the keys off, then the keys back.
@@ -224,9 +321,7 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
                 return
             }
             LockLevelTwo.hold(secret)
-            let url = pendingURL
-            pendingURL = nil
-            onOpened(url)
+            open()
             return
         }
         if result.noAnswer {

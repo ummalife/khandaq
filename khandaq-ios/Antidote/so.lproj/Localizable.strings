@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "Dami";
 
+"air_lock_forgot" = "Ma illaawday PIN-ka?";
+
+"air_lock_forgot_message" = "Ku fur furaha soo celinta, ama erayga sirta ah ee profile-kaaga haddii uu leeyahay. Kadibna dooro PIN cusub.";
+
+"air_lock_use_recovery" = "Isticmaal furaha soo celinta";
+
+"air_lock_use_password" = "Isticmaal erayga sirta ah ee profile-ka";
+
+"air_lock_recovery_field" = "28-ka xaraf ee furaha soo celinta";
+
+"air_lock_not_recovery" = "Kani ma aha furaha soo celinta. Hubi 28-kiisa xaraf.";
+
+"air_lock_set_new_title" = "Deji PIN cusub";
+
+"air_lock_set_new_message" = "Waxaad furtay Khandaq PIN la'aan. Dooro mid cusub; sidoo kale waxaad helaysaa furaha soo celinta ee cusub.";
+
+"air_lock_recovery_title" = "Furahaaga soo celinta";
+
+"air_lock_recovery_message" = "Qoro oo ka fogee qalabkan. Haddii aad illowdo PIN-ka, wuxuu furaa Khandaq. Hadda oo keliya ayaa la muujinayaa.";
+
+"air_lock_recovery_kept" = "Waan qoray";
+
+"air_lock_recovery_declined_title" = "Furaha soo celinta ma jiro";
+
+"air_lock_recovery_declined" = "Furaha la'aantii, PIN la illaaway waxaa lagu gudbi karaa oo keliya erayga sirta ah ee profile-ka, haddii uu leeyahay, ama adigoo wax walba tirtiraya.";
+
+"air_lock_new_recovery" = "Furaha soo celinta ee cusub";
+
+"air_lock_new_recovery_detail" = "Furaha aad hadda haysato waxba ma furi doono.";
+
+"air_lock_erase" = "Tirtir wax walba";
+
+"air_lock_erase_detail" = "Profile kasta oo qalabkan ku jira waa la tirtirayaa, iyo wada-sheekaysiyadiisa, xiriirradiisa, faylashiisa, dejintiisa iyo qufulka.";
+
+"air_lock_erase_title" = "Ma tirtirtaa wax walba oo qalabkan ku jira?";
+
+"air_lock_erase_message" = "Profile kasta oo qalabkan ku jira waa la tirtirayaa, iyo wada-sheekaysiyadiisa, xiriirradiisa, faylashiisa, dejintiisa iyo qufulka. Tan dib looma celin karo.";
+
+"air_lock_erase_hold" = "Si aad u tirtirto, hay “Tirtir wax walba” %@ ilbiriqsi.";
+
+"air_lock_erase_failed_title" = "Waxba lama tirtirin";
+
+"air_lock_erase_failed" = "Khandaq ma bilaabi karin tirtirka. Isku day mar kale.";
+
 "air_security_lock_note" = "Waxaa la tiriyaa laga bilaabo marka aad ka baxdo Khandaq.";
 
 "air_security_face_id" = "Ku fur Face ID";

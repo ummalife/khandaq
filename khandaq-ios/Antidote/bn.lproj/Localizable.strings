@@ -2898,6 +2898,50 @@
 
 "air_lock_level2_off_verb" = "বন্ধ করুন";
 
+"air_lock_forgot" = "PIN ভুলে গেছেন?";
+
+"air_lock_forgot_message" = "আপনার পুনরুদ্ধার-কি দিয়ে খুলুন, অথবা প্রোফাইলের পাসওয়ার্ড থাকলে সেটি দিয়ে। তারপর নতুন PIN বেছে নিন।";
+
+"air_lock_use_recovery" = "পুনরুদ্ধার-কি ব্যবহার করুন";
+
+"air_lock_use_password" = "প্রোফাইলের পাসওয়ার্ড ব্যবহার করুন";
+
+"air_lock_recovery_field" = "পুনরুদ্ধার-কি-র 28টি অক্ষর";
+
+"air_lock_not_recovery" = "এটি পুনরুদ্ধার-কি নয়। এর 28টি অক্ষর দেখে নিন।";
+
+"air_lock_set_new_title" = "নতুন PIN সেট করুন";
+
+"air_lock_set_new_message" = "আপনি PIN ছাড়া Khandaq খুলেছেন। নতুন একটি বেছে নিন; সঙ্গে নতুন পুনরুদ্ধার-কি-ও পাবেন।";
+
+"air_lock_recovery_title" = "আপনার পুনরুদ্ধার-কি";
+
+"air_lock_recovery_message" = "এটি লিখে রাখুন এবং এই ডিভাইস থেকে দূরে রাখুন। PIN ভুলে গেলে এটি দিয়ে Khandaq খোলা যাবে। এটি শুধু এখনই দেখানো হচ্ছে।";
+
+"air_lock_recovery_kept" = "আমি লিখে রেখেছি";
+
+"air_lock_recovery_declined_title" = "পুনরুদ্ধার-কি রাখা হয়নি";
+
+"air_lock_recovery_declined" = "পুনরুদ্ধার-কি ছাড়া ভুলে যাওয়া PIN পার হওয়া যায় শুধু প্রোফাইলের পাসওয়ার্ড দিয়ে, যদি থাকে, অথবা সবকিছু মুছে ফেলে।";
+
+"air_lock_new_recovery" = "নতুন পুনরুদ্ধার-কি";
+
+"air_lock_new_recovery_detail" = "আপনার এখনকার পুনরুদ্ধার-কি দিয়ে আর কিছুই খুলবে না।";
+
+"air_lock_erase" = "সবকিছু মুছে ফেলুন";
+
+"air_lock_erase_detail" = "এই ডিভাইসের প্রতিটি প্রোফাইল তার চ্যাট, কন্টাক্ট, ফাইল ও সেটিংসসহ মুছে যাবে, সঙ্গে লকও।";
+
+"air_lock_erase_title" = "এই ডিভাইসের সবকিছু মুছে ফেলবেন?";
+
+"air_lock_erase_message" = "এই ডিভাইসের প্রতিটি প্রোফাইল তার চ্যাট, কন্টাক্ট, ফাইল ও সেটিংসসহ মুছে যাবে, সঙ্গে লকও। এটি আর ফেরানো যাবে না।";
+
+"air_lock_erase_hold" = "মুছতে “সবকিছু মুছে ফেলুন” %@ সেকেন্ড চেপে ধরে রাখুন।";
+
+"air_lock_erase_failed_title" = "কিছুই মোছা হয়নি";
+
+"air_lock_erase_failed" = "Khandaq মোছা শুরু করতে পারেনি। আবার চেষ্টা করুন।";
+
 "air_security_lock_note" = "Khandaq থেকে বের হওয়ার মুহূর্ত থেকে গোনা হয়।";
 
 "air_security_face_id" = "Face ID দিয়ে আনলক করুন";

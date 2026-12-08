@@ -5428,6 +5428,13 @@ public class MainActivity extends KqActivity
         catch (Exception ignored)
         {
         }
+        if (!SpaceCalls.rings(context_s))
+        {
+            // KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): the second space at Off: no ring, no screen, no
+            // notification; the call is written to the space's log as missed when the caller gives up.
+            HelperGeneric.logI(TAG, "CALL:incoming:not rung (level Off)");
+            return;
+        }
 
         Intent intent = new Intent(context_s, CallingActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -5465,7 +5472,11 @@ public class MainActivity extends KqActivity
 
         if (!inForeground || !activityLaunched)
         {
-            org.khandaq.messenger.HelperCallNotification.show(context_s, Callstate.friend_alias_name, videoCall);
+            // KHANDAQ (task 18; 9.4): the second space at No sender name tells nobody's name.
+            final String caller = SpaceCalls.hidesCaller(context_s)
+                                  ? context_s.getString(R.string.notification_incoming_call_title)
+                                  : Callstate.friend_alias_name;
+            org.khandaq.messenger.HelperCallNotification.show(context_s, caller, videoCall);
         }
     }
 

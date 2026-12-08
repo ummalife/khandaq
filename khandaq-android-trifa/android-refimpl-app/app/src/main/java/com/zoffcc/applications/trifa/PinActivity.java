@@ -122,6 +122,8 @@ public class PinActivity extends AirScreenActivity
     static final String MODE_SPACE = "space";
     /** Settings > Privacy > Lock of the second space: its PIN once more, then the space is deleted (A9; 13.3). */
     static final String MODE_DELETE = "delete";
+    /** MODE_SPACE: the new space takes the profile file picked before (SpaceKeeper.importStaging) (3.1). */
+    static final String EXTRA_IMPORT = "import";
     /**
      * The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD; in
      * MODE_FORMAT the format the lock moves to.
@@ -1264,6 +1266,8 @@ public class PinActivity extends AirScreenActivity
         final boolean change = MODE_CHANGE.equals(mode);
         final boolean reformat = MODE_FORMAT.equals(mode);
         final boolean create = MODE_SPACE.equals(mode);
+        final java.io.File imported = create && getIntent().getBooleanExtra(EXTRA_IMPORT, false)
+                                      ? SpaceKeeper.importStaging(this) : null;
         final int into = format;
         final android.content.Context app = getApplicationContext();
         WORK.execute(() -> {
@@ -1282,7 +1286,8 @@ public class PinActivity extends AirScreenActivity
             {
                 // A9 (13.3): any older second space erased, then the new one's folder, key.bin, settings and slots.
                 final LockVault.Slot made = opened != null ? SpaceKeeper.create(app, lock, LockVault.NATIVE,
-                                                                                SpaceKeeper.DATABASES, first, key)
+                                                                                SpaceKeeper.DATABASES, first, key,
+                                                                                imported)
                                                            : null;
                 written = made != null;
                 if (made != null)

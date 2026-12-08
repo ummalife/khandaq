@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">চালিয়ে যান</string>
     <string name="air_channel_unbadged">ব্যাজ ছাড়া বিজ্ঞপ্তি</string>
     <string name="air_channel_unbadged_silent">ব্যাজ ছাড়া নীরব বিজ্ঞপ্তি</string>
+    <string name="air_space_import_verb">প্রোফাইল ফাইল ইমপোর্ট করুন</string>
+    <string name="air_space_import_same">এটি আপনার মূল স্পেসের প্রোফাইল। দ্বিতীয় স্পেসের নিজস্ব প্রোফাইল দরকার।</string>
 </resources>

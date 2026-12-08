@@ -36,6 +36,13 @@ final class SpaceKeeper
     static final String ERASE_MARKER = "erase";
     /** The secret of a space, as bytes before they are written as hex. */
     static final int SECRET_SIZE = 32;
+    /** An imported profile file, sealed under the space's SK until the space first opens (3.1). */
+    static final String IMPORT_FILE = "import.bin";
+    static final byte[] IMPORT_MAGIC = "KHQSIMP1".getBytes(StandardCharsets.US_ASCII);
+    /** The largest profile file taken (as the first start's import). */
+    static final long MAX_IMPORT_BYTES = 16L * 1024 * 1024;
+    /** Where a picked profile file waits, in the main space's cache, until the space is made or the making ends. */
+    static final String IMPORT_STAGING = "space_import.tox";
 
     /** Where a space's settings are kept, given its database file and its secret (SpaceSettingsDb on the phone). */
     interface Stores
@@ -152,6 +159,40 @@ final class SpaceKeeper
                                  @NonNull final LockVault.Primitives primitives, @NonNull final Stores stores,
                                  @NonNull final String typed, @NonNull final byte[] recoveryKey)
     {
+        return create(context, session, primitives, stores, typed, recoveryKey, null);
+    }
+
+    /**
+     * create, with the plain Tox save of an imported profile file (3.1, PRF-01) when imported is given: it goes into
+     * the space sealed under its SK (import.bin), never as a plain file, and becomes its savedata.tox at its first
+     * opening (openImport); the staged copy goes either way.
+     */
+    @Nullable
+    static LockVault.Slot create(@NonNull final Context context, @NonNull final LockSession session,
+                                 @NonNull final LockVault.Primitives primitives, @NonNull final Stores stores,
+                                 @NonNull final String typed, @NonNull final byte[] recoveryKey,
+                                 @Nullable final File imported)
+    {
+        try
+        {
+            return made(context, session, primitives, stores, typed, recoveryKey, imported);
+        }
+        finally
+        {
+            if (imported != null)
+            {
+                // noinspection ResultOfMethodCallIgnored
+                imported.delete();
+            }
+        }
+    }
+
+    @Nullable
+    private static LockVault.Slot made(@NonNull final Context context, @NonNull final LockSession session,
+                                       @NonNull final LockVault.Primitives primitives, @NonNull final Stores stores,
+                                       @NonNull final String typed, @NonNull final byte[] recoveryKey,
+                                       @Nullable final File imported)
+    {
         final Context device = Spaces.unwrapped(context);
         if (session.changeRefusal(typed, 1) != null)
         {
@@ -171,6 +212,11 @@ final class SpaceKeeper
                                                               primitives.random(LockVault.NONCE_SIZE), secretUtf8);
             Arrays.fill(secretUtf8, (byte) 0);
             if (keyBin == null || !dir.mkdirs() || !writeFile(SpaceRoots.keyFile(dir), keyBin))
+            {
+                AppLockHelper.deleteTree(dir);
+                return null;
+            }
+            if (imported != null && !sealImport(primitives, dir, id, sk, imported))
             {
                 AppLockHelper.deleteTree(dir);
                 return null;
@@ -197,6 +243,123 @@ final class SpaceKeeper
         finally
         {
             Arrays.fill(sk, (byte) 0);
+        }
+    }
+
+    // ---- a profile file imported (3.1, PRF-01) ----
+
+    /** Where a picked profile file waits, in the main space's cache. */
+    @NonNull
+    static File importStaging(@NonNull final Context context)
+    {
+        return new File(Spaces.unwrapped(context).getCacheDir(), IMPORT_STAGING);
+    }
+
+    /**
+     * Whether a profile file's Tox ID is the main space's (3.1: refused, a second space is another account). The main
+     * space's key as its start keeps it (the identity anchor), else the one it runs with.
+     */
+    static boolean sameAsMain(@NonNull final Context context, @Nullable final String toxId)
+    {
+        if (toxId == null || toxId.length() < 64)
+        {
+            return false;
+        }
+        String own = Spaces.devicePreferences(context).getString("kq_own_tox_pubkey", "");
+        if (own == null || own.length() < 64)
+        {
+            own = TRIFAGlobals.global_my_toxid;
+        }
+        return own != null && own.length() >= 64 && own.substring(0, 64).equalsIgnoreCase(toxId.substring(0, 64));
+    }
+
+    private static byte[] importAssociated(@NonNull final byte[] id)
+    {
+        final byte[] out = Arrays.copyOf(IMPORT_MAGIC, IMPORT_MAGIC.length + id.length);
+        System.arraycopy(id, 0, out, IMPORT_MAGIC.length, id.length);
+        return out;
+    }
+
+    /** The plain save sealed under SK into the space's import.bin: the magic, a nonce, the sealed bytes. */
+    private static boolean sealImport(@NonNull final LockVault.Primitives primitives, @NonNull final File dir,
+                                      @NonNull final byte[] id, @NonNull final byte[] sk, @NonNull final File imported)
+    {
+        byte[] plain = null;
+        try
+        {
+            if (!imported.isFile() || imported.length() > MAX_IMPORT_BYTES)
+            {
+                return false;
+            }
+            plain = Files.readAllBytes(imported.toPath());
+            final byte[] nonce = primitives.random(LockVault.NONCE_SIZE);
+            final byte[] sealed = primitives.seal(sk, nonce, plain, importAssociated(id));
+            if (sealed == null)
+            {
+                return false;
+            }
+            final byte[] out = new byte[IMPORT_MAGIC.length + nonce.length + sealed.length];
+            System.arraycopy(IMPORT_MAGIC, 0, out, 0, IMPORT_MAGIC.length);
+            System.arraycopy(nonce, 0, out, IMPORT_MAGIC.length, nonce.length);
+            System.arraycopy(sealed, 0, out, IMPORT_MAGIC.length + nonce.length, sealed.length);
+            return writeFile(new File(dir, IMPORT_FILE), out);
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+        finally
+        {
+            if (plain != null)
+            {
+                Arrays.fill(plain, (byte) 0);
+            }
+        }
+    }
+
+    /**
+     * At the second space's first opening, before its Tox save is read: an imported profile file sealed in import.bin
+     * becomes its savedata.tox, which the profile then writes again under its own secret, and import.bin goes. True
+     * when there was none or it was opened; false when one does not open (it stays, for another try).
+     */
+    static boolean openImport(@NonNull final File filesDir, @NonNull final LockVault.Primitives primitives,
+                              @NonNull final LockVault.Slot slot)
+    {
+        final File dir = SpaceRoots.spaceDir(filesDir, Spaces.idText(slot.spaceId));
+        final File sealedFile = new File(dir, IMPORT_FILE);
+        if (!sealedFile.isFile())
+        {
+            return true;
+        }
+        byte[] plain = null;
+        try
+        {
+            final byte[] data = Files.readAllBytes(sealedFile.toPath());
+            final int head = IMPORT_MAGIC.length + LockVault.NONCE_SIZE;
+            if (data.length <= head || !Arrays.equals(Arrays.copyOf(data, IMPORT_MAGIC.length), IMPORT_MAGIC))
+            {
+                return false;
+            }
+            plain = primitives.open(slot.sk, Arrays.copyOfRange(data, IMPORT_MAGIC.length, head),
+                                    Arrays.copyOfRange(data, head, data.length), importAssociated(slot.spaceId));
+            if (plain == null || !writeFile(new File(dir, "savedata.tox"), plain))
+            {
+                return false;
+            }
+            // noinspection ResultOfMethodCallIgnored
+            sealedFile.delete();
+            return true;
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+        finally
+        {
+            if (plain != null)
+            {
+                Arrays.fill(plain, (byte) 0);
+            }
         }
     }
 
@@ -282,6 +445,10 @@ final class SpaceKeeper
         {
             final String secret = secretOf(app.getFilesDir(), LockVault.NATIVE, slot);
             final String id = Spaces.idText(slot.spaceId);
+            if (secret != null && !openImport(app.getFilesDir(), LockVault.NATIVE, slot))
+            {
+                HelperGeneric.logI(TAG, "start: the imported profile did not open");
+            }
             slot.wipe();
             if (secret != null)
             {

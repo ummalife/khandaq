@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">ቀጥል</string>
     <string name="air_channel_unbadged">ባጅ የሌላቸው ማሳወቂያዎች</string>
     <string name="air_channel_unbadged_silent">ባጅ የሌላቸው ጸጥ ያሉ ማሳወቂያዎች</string>
+    <string name="air_space_import_verb">የመገለጫ ፋይል አስገባ</string>
+    <string name="air_space_import_same">ይህ የዋናው ቦታዎ መገለጫ ነው። ሁለተኛ ቦታ የራሱ መገለጫ ያስፈልገዋል።</string>
 </resources>

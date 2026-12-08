@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Fortfahren</string>
     <string name="air_channel_unbadged">Benachrichtigungen ohne Badge</string>
     <string name="air_channel_unbadged_silent">Lautlose Benachrichtigungen ohne Badge</string>
+    <string name="air_space_import_verb">Profildatei importieren</string>
+    <string name="air_space_import_same">Das ist das Profil Ihres Hauptbereichs. Ein zweiter Bereich braucht ein eigenes Profil.</string>
 </resources>

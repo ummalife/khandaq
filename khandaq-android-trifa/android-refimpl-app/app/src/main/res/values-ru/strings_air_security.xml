@@ -128,4 +128,6 @@
     <string name="air_space_biometric_verb">Включить</string>
     <string name="air_channel_unbadged">Уведомления без значка</string>
     <string name="air_channel_unbadged_silent">Беззвучные уведомления без значка</string>
+    <string name="air_space_import_verb">Импортировать файл профиля</string>
+    <string name="air_space_import_same">Это профиль вашего основного пространства. Второму пространству нужен свой профиль.</string>
 </resources>

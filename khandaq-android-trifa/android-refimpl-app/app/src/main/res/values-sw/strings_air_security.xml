@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Endelea</string>
     <string name="air_channel_unbadged">Arifa bila beji</string>
     <string name="air_channel_unbadged_silent">Arifa za kimya bila beji</string>
+    <string name="air_space_import_verb">Leta faili ya wasifu</string>
+    <string name="air_space_import_same">Huu ni wasifu wa nafasi yako kuu. Nafasi ya pili inahitaji wasifu wake yenyewe.</string>
 </resources>

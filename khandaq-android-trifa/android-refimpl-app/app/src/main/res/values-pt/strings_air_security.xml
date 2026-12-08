@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Continuar</string>
     <string name="air_channel_unbadged">Notificações sem selo</string>
     <string name="air_channel_unbadged_silent">Notificações silenciosas sem selo</string>
+    <string name="air_space_import_verb">Importar um arquivo de perfil</string>
+    <string name="air_space_import_same">Este é o perfil do seu espaço principal. Um segundo espaço precisa de um perfil próprio.</string>
 </resources>

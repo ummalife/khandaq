@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Teruskan</string>
     <string name="air_channel_unbadged">Pemberitahuan tanpa lencana</string>
     <string name="air_channel_unbadged_silent">Pemberitahuan senyap tanpa lencana</string>
+    <string name="air_space_import_verb">Import fail profil</string>
+    <string name="air_space_import_same">Ini profil ruang utama anda. Ruang kedua memerlukan profilnya sendiri.</string>
 </resources>

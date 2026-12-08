@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Vazhdo</string>
     <string name="air_channel_unbadged">Njoftime pa distinktiv</string>
     <string name="air_channel_unbadged_silent">Njoftime të heshtura pa distinktiv</string>
+    <string name="air_space_import_verb">Importo një skedar profili</string>
+    <string name="air_space_import_same">Ky është profili i hapësirës suaj kryesore. Hapësira e dytë ka nevojë për profilin e saj.</string>
 </resources>

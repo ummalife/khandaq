@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Sii wad</string>
     <string name="air_channel_unbadged">Ogeysiisyo aan calaamad lahayn</string>
     <string name="air_channel_unbadged_silent">Ogeysiisyo aamusan oo aan calaamad lahayn</string>
+    <string name="air_space_import_verb">Soo deji fayl astaan</string>
+    <string name="air_space_import_same">Kani waa astaanta meeshaada ugu weyn. Meel labaad waxay u baahan tahay astaan u gaar ah.</string>
 </resources>

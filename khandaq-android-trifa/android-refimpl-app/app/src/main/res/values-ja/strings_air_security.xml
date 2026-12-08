@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">続ける</string>
     <string name="air_channel_unbadged">バッジなしの通知</string>
     <string name="air_channel_unbadged_silent">バッジなしのサイレント通知</string>
+    <string name="air_space_import_verb">プロフィールファイルを読み込む</string>
+    <string name="air_space_import_same">これはメインのスペースのプロフィールです。2つ目のスペースには専用のプロフィールが必要です。</string>
 </resources>

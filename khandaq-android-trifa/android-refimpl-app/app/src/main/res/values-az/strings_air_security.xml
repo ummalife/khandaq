@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Davam et</string>
     <string name="air_channel_unbadged">Nişansız bildirişlər</string>
     <string name="air_channel_unbadged_silent">Nişansız səssiz bildirişlər</string>
+    <string name="air_space_import_verb">Profil faylını idxal et</string>
+    <string name="air_space_import_same">Bu, əsas məkanınızın profilidir. İkinci məkana öz profili lazımdır.</string>
 </resources>

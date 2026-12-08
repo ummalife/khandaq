@@ -128,4 +128,6 @@
     <string name="air_space_biometric_verb">تشغيل</string>
     <string name="air_channel_unbadged">إشعارات بلا شارة</string>
     <string name="air_channel_unbadged_silent">إشعارات صامتة بلا شارة</string>
+    <string name="air_space_import_verb">استيراد ملف ملف شخصي</string>
+    <string name="air_space_import_same">هذا هو الملف الشخصي لمساحتك الرئيسية. تحتاج المساحة الثانية إلى ملف شخصي خاص بها.</string>
 </resources>

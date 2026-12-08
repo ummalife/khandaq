@@ -58,6 +58,13 @@ public class AirLockSettingsActivity extends AirScreenActivity
     static final int[] TIMEOUT_SECONDS = LockTries.AUTOLOCK_INTERVALS;
 
     private SharedPreferences prefs;
+    /** Create a second space, where a refused profile file is said (E21: at its place). */
+    @Nullable
+    private View spaceRowView;
+    /** The profile file for a second space (3.1), picked by the system's document picker. */
+    private final androidx.activity.result.ActivityResultLauncher<String[]> importPicker =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                                      this::readImport);
     private SwitchCompat lockSwitch;
     private AirSettingRow timeoutRow;
     /** PIN or password: the input format, while a lock of the vault is on (7.2). */
@@ -199,13 +206,23 @@ public class AirLockSettingsActivity extends AirScreenActivity
             // Create a second space (13.3): the same entry and the same warning whether one exists or not.
             final AirSettingRow spaceRow = new AirSettingRow(this, getString(R.string.air_space_create_row), true)
                     .detail(getString(R.string.air_space_create_detail));
-            spaceRow.setOnClickListener(v -> AirQuestion.ask(this, getString(R.string.air_space_create_question),
-                                                             getString(R.string.air_space_create_warning),
-                                                             getString(R.string.air_space_create_verb), true, () -> {
-                        final Intent make = new Intent(AirLockSettingsActivity.this, PinActivity.class);
-                        make.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_SPACE);
-                        startActivityForResult(make, REQ_SPACE);
-                    }));
+            // A new ID, or a profile file of another account (3.1).
+            spaceRow.setOnClickListener(v -> {
+                final AirSheet sheet = AirSheet.create(this, getString(R.string.air_space_create_question),
+                                                       getString(R.string.air_space_create_warning));
+                if (sheet == null)
+                {
+                    return;
+                }
+                sheet.verbThen(getString(R.string.air_space_create_verb), true, () -> makeSpace(false));
+                sheet.otherVerb(getString(R.string.air_space_import_verb), () -> {
+                    AppLockHelper.suppressNextLock();
+                    importPicker.launch(ToxProfileImportHelper.TOX_IMPORT_MIME_TYPES);
+                });
+                sheet.cancel(null);
+                sheet.show();
+            });
+            spaceRowView = spaceRow;
             AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, spaceRow));
         }
         showTimeoutRow();
@@ -248,9 +265,15 @@ public class AirLockSettingsActivity extends AirScreenActivity
         {
             setBiometricSwitch(LockBiometric.opensThisSpace(this));
         }
-        else if (requestCode == REQ_SPACE && resultCode == RESULT_OK)
+        else if (requestCode == REQ_SPACE)
         {
-            toast(R.string.air_space_created);
+            // A profile file picked for it waits no longer, whatever came of it.
+            // noinspection ResultOfMethodCallIgnored
+            SpaceKeeper.importStaging(this).delete();
+            if (resultCode == RESULT_OK)
+            {
+                toast(R.string.air_space_created);
+            }
         }
         else if (requestCode == REQ_LEVEL)
         {
@@ -482,6 +505,80 @@ public class AirLockSettingsActivity extends AirScreenActivity
                     startActivityForResult(delete, REQ_DELETE);
                 }));
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, deleteRow));
+    }
+
+    /** The current PIN, then the new space's PIN and its recovery key (PinActivity MODE_SPACE). */
+    private void makeSpace(final boolean imported)
+    {
+        final Intent make = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+        make.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_SPACE);
+        make.putExtra(PinActivity.EXTRA_IMPORT, imported);
+        startActivityForResult(make, REQ_SPACE);
+    }
+
+    /**
+     * KHANDAQ (task 18; docs/DESIGN-spaces.md 3.1, 13.3): a profile file for the second space, read off the main
+     * thread as the first start reads one: a Tox save without a password, of another account than the main space's;
+     * then the PINs. A refusal stands under the row.
+     */
+    private void readImport(@Nullable final android.net.Uri uri)
+    {
+        if (uri == null)
+        {
+            return;
+        }
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            final java.io.File staging = SpaceKeeper.importStaging(app);
+            int refusal = 0;
+            try
+            {
+                if (!ToxProfileImportHelper.copyUriToFile(app, uri, staging)
+                    || staging.length() > SpaceKeeper.MAX_IMPORT_BYTES)
+                {
+                    refusal = R.string.air_import_not_profile;
+                }
+                else if (ToxProfileImportHelper.validateToxSaveFile(staging) == ToxProfileImportHelper.TOXSAVE_ENCRYPTED)
+                {
+                    refusal = R.string.air_import_encrypted;
+                }
+                else
+                {
+                    final ToxSaveSummary summary = ToxSaveSummary.read(
+                            java.nio.file.Files.readAllBytes(staging.toPath()));
+                    if (summary == null)
+                    {
+                        refusal = R.string.air_import_not_profile;
+                    }
+                    else if (SpaceKeeper.sameAsMain(app, summary.toxId))
+                    {
+                        refusal = R.string.air_space_import_same;
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                refusal = R.string.air_import_not_profile;
+            }
+            if (refusal != 0)
+            {
+                // noinspection ResultOfMethodCallIgnored
+                staging.delete();
+            }
+            final int refused = refusal;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed())
+                {
+                    return;
+                }
+                if (refused != 0)
+                {
+                    ToxProfileImportHelper.showImportError(this, getString(refused), spaceRowView);
+                    return;
+                }
+                makeSpace(true);
+            });
+        }, "kq-space-import").start();
     }
 
     /** The format row is shown for a lock of the vault: format is the vault's, or -1 without one. */

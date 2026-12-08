@@ -127,4 +127,6 @@
     <string name="air_space_open_verb">Davom etish</string>
     <string name="air_channel_unbadged">Belgisiz bildirishnomalar</string>
     <string name="air_channel_unbadged_silent">Belgisiz ovozsiz bildirishnomalar</string>
+    <string name="air_space_import_verb">Profil faylini import qilish</string>
+    <string name="air_space_import_same">Bu asosiy makoningiz profili. Ikkinchi makonga oʻz profili kerak.</string>
 </resources>

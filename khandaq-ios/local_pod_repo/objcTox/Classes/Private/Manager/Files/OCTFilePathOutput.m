@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTFilePathOutput.h"
+#import "OCTSpaceFiles.h"
 #import "OCTLogging.h"
 #import "OCTFileTools.h"
 
@@ -32,7 +33,10 @@ static NSString *const kPartialFilePrefix = @".";
 {
     NSString *name = [[kPartialFilePrefix stringByAppendingString:ownerIdentifier]
                       stringByAppendingPathExtension:kPartialFileExtension];
-    return [[resultFilePath stringByDeletingLastPathComponent] stringByAppendingPathComponent:name];
+    // KHANDAQ (task 18, I8): a file of the open second space comes into its temporary folder, never plain into its own.
+    NSString *folder = [OCTSpaceFiles partialFolderForPath:resultFilePath]
+                       ?: [resultFilePath stringByDeletingLastPathComponent];
+    return [folder stringByAppendingPathComponent:name];
 }
 
 + (BOOL)isPlaceholderAtPath:(nonnull NSString *)path
@@ -222,6 +226,16 @@ static NSString *const kPartialFilePrefix = @".";
                                                                     fileName:[taken lastPathComponent]];
             OCTLogInfo(@"OCTFilePathOutput: %@ is another file now, the result goes to %@", taken, self.resultFilePath);
         }
+    }
+
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space the file is kept sealed under the
+    // space's key, and what came stays as the plain copy readers get until the space closes.
+    if ([OCTSpaceFiles isInSpace:self.resultFilePath]) {
+        if (! [OCTSpaceFiles sealFileAtPath:self.tempFilePath toPath:self.resultFilePath keepPlainCopy:YES]) {
+            OCTLogWarn(@"OCTFilePathOutput cannot seal the file in the space");
+            return NO;
+        }
+        return YES;
     }
 
     NSError *moveError = nil;

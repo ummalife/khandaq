@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNgcGroupFileTransfer.h"
+#import "OCTSpaceFiles.h"
 #import "OCTLargeFileRules.h"
 #import "OCTTox+Private.h"
 #import "OCTFileTools.h"
@@ -470,7 +471,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 + (NSString *)partialPathForGroupFilePath:(NSString *)filePath msgIdHex:(NSString *)msgIdHex
 {
     NSString *name = [NSString stringWithFormat:@".%@.part", msgIdHex.lowercaseString];
-    return [[filePath stringByDeletingLastPathComponent] stringByAppendingPathComponent:name];
+    // KHANDAQ (task 18, I8): a file of the open second space comes into its temporary folder, never plain into its own.
+    NSString *folder = [OCTSpaceFiles partialFolderForPath:filePath] ?: [filePath stringByDeletingLastPathComponent];
+    return [folder stringByAppendingPathComponent:name];
 }
 
 /**
@@ -1132,6 +1135,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     if (! [payload writeToFile:localName atomically:YES]) {
         OCTLogWarn(@"NGC group file: cannot write incoming single file %@", localName);
+        return;
+    }
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space it is kept sealed.
+    if ([OCTSpaceFiles isInSpace:localName] && ! [OCTSpaceFiles sealInPlace:localName]) {
+        [[NSFileManager defaultManager] removeItemAtPath:localName error:nil];
         return;
     }
 
@@ -1802,6 +1810,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                                 namesInUse:[self namesTakenWithNamesInUse:nil]];
         assembly.filename = [assembly.outPath lastPathComponent];
         OCTLogInfo(@"NGC group file: %@ is another file now, this one goes to %@", taken, assembly.outPath);
+    }
+
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space it is kept sealed, and what came stays
+    // as the plain copy readers get until the space closes.
+    if ([OCTSpaceFiles isInSpace:assembly.outPath]) {
+        if (! [OCTSpaceFiles sealFileAtPath:assembly.partialPath toPath:assembly.outPath keepPlainCopy:YES]) {
+            OCTLogWarn(@"NGC group file: cannot seal the file in the space");
+            return NO;
+        }
+        return YES;
     }
 
     NSError *error = nil;

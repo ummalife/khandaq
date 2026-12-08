@@ -6,6 +6,7 @@
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTPushUrlValidator.h"
 #import "OCTPushPreview.h"
+#import "OCTProfileDefaults.h"
 #import "OCTSubmanagerFriends.h"
 #import "OCTSubmanagerFiles.h"
 #import "OCTTox.h"
@@ -29,6 +30,15 @@
 #define OCTHasFirebase 1
 #else
 #define OCTHasFirebase 0
+#endif
+
+#if OCTHasFirebase
+/// KHANDAQ (task 18, I9; docs/DESIGN-spaces.md 10): our own FCM token, for the profile that registers push; the second
+/// space registers none until R2, so for it there is no token to give anyone (OCTPushPreview.ownPushRegistered).
+static inline NSString *OCTOwnFCMToken(void)
+{
+    return [OCTPushPreview ownPushRegistered] ? [FIRMessaging messaging].FCMToken : nil;
+}
 #endif
 
 static void triggerPush(NSString *used_pushToken,
@@ -238,32 +248,30 @@ static const NSUInteger kKQMomentsPerChat = 300;
 
 static void KQForgetMoments(NSString *key, NSString *chatId)
 {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *all = [[defaults dictionaryForKey:key] mutableCopy];
+    NSMutableDictionary *all = [[OCTProfileDefaults dictionaryForKey:key] mutableCopy];
     if (all[chatId] == nil) {
         return;
     }
     [all removeObjectForKey:chatId];
-    [defaults setObject:all forKey:key];
+    [OCTProfileDefaults setObject:all forKey:key];
 }
 
 /// The receipt that moved the watermark of the chat from `from` to `to` came at `at`.
 static void KQRecordSeenRange(NSString *chatId, NSTimeInterval from, NSTimeInterval to, NSTimeInterval at)
 {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *all = [[defaults dictionaryForKey:kKQSeenMomentsKey] mutableCopy] ?: [NSMutableDictionary new];
+    NSMutableDictionary *all = [[OCTProfileDefaults dictionaryForKey:kKQSeenMomentsKey] mutableCopy] ?: [NSMutableDictionary new];
     NSMutableArray *ranges = [all[chatId] isKindOfClass:[NSArray class]] ? [all[chatId] mutableCopy] : [NSMutableArray new];
     [ranges addObject:@[@(from), @(to), @(at)]];
     if (ranges.count > kKQMomentsPerChat) {
         [ranges removeObjectsInRange:NSMakeRange(0, ranges.count - kKQMomentsPerChat)];
     }
     all[chatId] = ranges;
-    [defaults setObject:all forKey:kKQSeenMomentsKey];
+    [OCTProfileDefaults setObject:all forKey:kKQSeenMomentsKey];
 }
 
 static NSDate *KQSeenMoment(NSString *chatId, NSTimeInterval sentTime)
 {
-    NSArray *ranges = [[NSUserDefaults standardUserDefaults] dictionaryForKey:kKQSeenMomentsKey][chatId];
+    NSArray *ranges = [OCTProfileDefaults dictionaryForKey:kKQSeenMomentsKey][chatId];
     if (! [ranges isKindOfClass:[NSArray class]]) {
         return nil;
     }
@@ -284,8 +292,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
     if (chatId.length == 0 || messageId.length == 0) {
         return;
     }
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *all = [[defaults dictionaryForKey:kKQDeliveredMomentsKey] mutableCopy] ?: [NSMutableDictionary new];
+    NSMutableDictionary *all = [[OCTProfileDefaults dictionaryForKey:kKQDeliveredMomentsKey] mutableCopy] ?: [NSMutableDictionary new];
     NSMutableDictionary *moments = [all[chatId] isKindOfClass:[NSDictionary class]] ? [all[chatId] mutableCopy] : [NSMutableDictionary new];
     if (moments[messageId] != nil) {
         return;
@@ -296,7 +303,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
         [moments removeObjectsForKeys:[oldestFirst subarrayWithRange:NSMakeRange(0, moments.count - kKQMomentsPerChat)]];
     }
     all[chatId] = moments;
-    [defaults setObject:all forKey:kKQDeliveredMomentsKey];
+    [OCTProfileDefaults setObject:all forKey:kKQDeliveredMomentsKey];
 }
 
 @implementation OCTSubmanagerChatsImpl
@@ -415,7 +422,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
         NSLog(@"PUSH:sendOwnPush:firebase not configured");
         return;
     }
-    NSString *token = [FIRMessaging messaging].FCMToken;
+    NSString *token = OCTOwnFCMToken();
     if (token.length > 0) {
         // No friend public key: this wakes our OWN device, so there is no relationship to scope a
         // capability to. The relay does not require one from a token that has none registered, and
@@ -439,7 +446,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
         NSLog(@"PUSH:broadcastOwnPushURL:firebase not configured");
         return;
     }
-    NSString *token = [FIRMessaging messaging].FCMToken;
+    NSString *token = OCTOwnFCMToken();
     if (token.length == 0) {
         NSLog(@"PUSH:broadcastOwnPushURL:no token");
         return;
@@ -483,7 +490,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
 - (void)broadcastGroupPresenceToConnectedFriends
 {
 #if OCTHasFirebase
-    if ([FIRApp defaultApp] == nil || [FIRMessaging messaging].FCMToken.length == 0) {
+    if ([FIRApp defaultApp] == nil || OCTOwnFCMToken().length == 0) {
         return; // no wake URL of ours is out there, so nobody could wake us for a reaction anyway
     }
 
@@ -504,7 +511,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
 - (void)broadcastGroupWakeToConnectedFriends
 {
 #if OCTHasFirebase
-    if ([FIRApp defaultApp] == nil || [FIRMessaging messaging].FCMToken.length == 0) {
+    if ([FIRApp defaultApp] == nil || OCTOwnFCMToken().length == 0) {
         return; // as for the group presence: no wake URL of ours is out there to wake us with
     }
 
@@ -522,7 +529,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
 - (void)sendGroupWakeToFriendWithPublicKey:(NSString *)publicKey
 {
 #if OCTHasFirebase
-    if ([FIRApp defaultApp] == nil || [FIRMessaging messaging].FCMToken.length == 0) {
+    if ([FIRApp defaultApp] == nil || OCTOwnFCMToken().length == 0) {
         return;
     }
 
@@ -1707,7 +1714,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     if (message.isInvalidated || message.senderUniqueIdentifier != nil || message.uniqueIdentifier.length == 0) {
         return nil;
     }
-    NSDictionary *moments = [[NSUserDefaults standardUserDefaults] dictionaryForKey:kKQDeliveredMomentsKey][message.chatUniqueIdentifier];
+    NSDictionary *moments = [OCTProfileDefaults dictionaryForKey:kKQDeliveredMomentsKey][message.chatUniqueIdentifier];
     NSNumber *at = [moments isKindOfClass:[NSDictionary class]] ? moments[message.uniqueIdentifier] : nil;
     return [at isKindOfClass:[NSNumber class]] ? [NSDate dateWithTimeIntervalSince1970:at.doubleValue] : nil;
 }
@@ -1775,8 +1782,7 @@ static NSString *const kKQPendingDeletesKey = @"KQPendingFriendDeletes";
     if (publicKey.length == 0 || anchorLen != 64) {
         return;
     }
-    NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *all = [[ud dictionaryForKey:kKQPendingDeletesKey] mutableCopy] ?: [NSMutableDictionary new];
+    NSMutableDictionary *all = [[OCTProfileDefaults dictionaryForKey:kKQPendingDeletesKey] mutableCopy] ?: [NSMutableDictionary new];
     NSMutableArray *list = [all[publicKey] mutableCopy] ?: [NSMutableArray new];
     if (! [list containsObject:hashHex]) {
         if (list.count > 100) {
@@ -1785,7 +1791,7 @@ static NSString *const kKQPendingDeletesKey = @"KQPendingFriendDeletes";
         [list addObject:hashHex];
     }
     all[publicKey] = list;
-    [ud setObject:all forKey:kKQPendingDeletesKey];
+    [OCTProfileDefaults setObject:all forKey:kKQPendingDeletesKey];
     OCTLogInfo(@"deleteMessageForBoth: stashed pending delete for %@ (%lu queued)",
                publicKey, (unsigned long)list.count);
 }
@@ -1795,8 +1801,7 @@ static NSString *const kKQPendingDeletesKey = @"KQPendingFriendDeletes";
     if (friend.publicKey.length == 0) {
         return;
     }
-    NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *all = [[ud dictionaryForKey:kKQPendingDeletesKey] mutableCopy];
+    NSMutableDictionary *all = [[OCTProfileDefaults dictionaryForKey:kKQPendingDeletesKey] mutableCopy];
     NSArray *list = all[friend.publicKey];
     if (list.count == 0) {
         return;
@@ -1827,7 +1832,7 @@ static NSString *const kKQPendingDeletesKey = @"KQPendingFriendDeletes";
     else {
         all[friend.publicKey] = remaining;
     }
-    [ud setObject:all forKey:kKQPendingDeletesKey];
+    [OCTProfileDefaults setObject:all forKey:kKQPendingDeletesKey];
 }
 
 // KHANDAQ (#192): Telegram-style message reactions ("KQ" lossless packet id 188, wire-compatible

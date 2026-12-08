@@ -234,6 +234,10 @@ class UserDefaultsManager {
         }
         set {
             setBool(newValue, forKey: Keys.ShowNotificationsPreview)
+            // KHANDAQ (task 18, I8): the extension's items are the main space's.
+            guard !SpaceDefaults.inSecondSpace else {
+                return
+            }
             // KHANDAQ (0.2.64): the push extension words previews by it too, and reads it from the Keychain.
             PushPreviewStore.mirror(showContent: newValue, language: AppLanguage.current)
         }
@@ -247,13 +251,18 @@ class UserDefaultsManager {
      */
     var notificationLevel: NotifyLevel {
         get {
-            guard UserDefaults.standard.object(forKey: Keys.NotificationLevel) != nil else {
-                return NotifyLevel.ofShowText(showNotificationPreview)
+            guard SpaceDefaults.object(forKey: Keys.NotificationLevel) != nil else {
+                // KHANDAQ (task 18, I8; DESIGN-spaces.md 9.2, F9): the second space starts at Off.
+                return SpaceDefaults.inSecondSpace ? .off : NotifyLevel.ofShowText(showNotificationPreview)
             }
             return NotifyLevel.of(intForKey(Keys.NotificationLevel, defaultValue: NotifyLevel.normal.rawValue))
         }
         set {
             setInt(newValue.rawValue, forKey: Keys.NotificationLevel)
+            // KHANDAQ (task 18, I8): the extension's items are the main space's; the second space's level stays in it.
+            guard !SpaceDefaults.inSecondSpace else {
+                return
+            }
             PushPreviewStore.mirror(level: newValue)
             PushNameMirror.levelChanged(newValue)
         }
@@ -268,6 +277,10 @@ class UserDefaultsManager {
         }
         set {
             setBool(newValue, forKey: Keys.HideLivingEmoji)
+            // KHANDAQ (task 18, I8): the extension's items are the main space's.
+            guard !SpaceDefaults.inSecondSpace else {
+                return
+            }
             PushPreviewStore.mirror(hidesLivingBeings: newValue)
         }
     }
@@ -343,7 +356,7 @@ class UserDefaultsManager {
     /// the whole app, changed with a tap on the speed of the note that plays.
     var voicePlaybackSpeed: Float {
         get {
-            return (UserDefaults.standard.object(forKey: Keys.VoicePlaybackSpeed) as? NSNumber)?.floatValue ?? 1
+            return (SpaceDefaults.object(forKey: Keys.VoicePlaybackSpeed) as? NSNumber)?.floatValue ?? 1
         }
         set {
             setObject(NSNumber(value: newValue), forKey: Keys.VoicePlaybackSpeed)
@@ -354,7 +367,7 @@ class UserDefaultsManager {
     /// file of the app, apart from that of the voice notes.
     var audioFilePlaybackSpeed: Float {
         get {
-            return (UserDefaults.standard.object(forKey: Keys.AudioFilePlaybackSpeed) as? NSNumber)?.floatValue ?? 1
+            return (SpaceDefaults.object(forKey: Keys.AudioFilePlaybackSpeed) as? NSNumber)?.floatValue ?? 1
         }
         set {
             setObject(NSNumber(value: newValue), forKey: Keys.AudioFilePlaybackSpeed)
@@ -560,27 +573,22 @@ private extension UserDefaultsManager {
         static let LoggedOutByUser = "user-info/logged-out-by-user"
     }
 
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md 3.1): every key through SpaceDefaults, which keeps those of the open
+    // second space in its own store and the rest in UserDefaults, as before.
     func setObject(_ object: AnyObject?, forKey key: String) {
-        let defaults = UserDefaults.standard
-        defaults.set(object, forKey:key)
-        defaults.synchronize()
+        SpaceDefaults.set(object, forKey: key)
     }
 
     func stringForKey(_ key: String) -> String? {
-        let defaults = UserDefaults.standard
-        return defaults.string(forKey: key)
+        return SpaceDefaults.string(forKey: key)
     }
 
     func setBool(_ value: Bool, forKey key: String) {
-        let defaults = UserDefaults.standard
-        defaults.set(value, forKey: key)
-        defaults.synchronize()
+        SpaceDefaults.set(value, forKey: key)
     }
 
     func boolForKey(_ key: String, defaultValue: Bool) -> Bool {
-        let defaults = UserDefaults.standard
-
-        if let result = defaults.object(forKey: key) {
+        if let result = SpaceDefaults.object(forKey: key) {
             return (result as AnyObject).boolValue
         }
         else {
@@ -589,27 +597,21 @@ private extension UserDefaultsManager {
     }
 
     func removeObjectForKey(_ key: String) {
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: key)
-        defaults.synchronize()
+        SpaceDefaults.removeObject(forKey: key)
     }
 
     func intForKey(_ key: String, defaultValue: Int) -> Int {
-        let defaults = UserDefaults.standard
-        if defaults.object(forKey: key) != nil {
-            return defaults.integer(forKey: key)
+        if let value = SpaceDefaults.object(forKey: key) {
+            return (value as AnyObject).integerValue ?? defaultValue
         }
         return defaultValue
     }
 
     func setInt(_ value: Int, forKey key: String) {
-        let defaults = UserDefaults.standard
-        defaults.set(value, forKey: key)
-        defaults.synchronize()
+        SpaceDefaults.set(value, forKey: key)
     }
 
     func stringArrayForKey(_ key: String) -> [String]? {
-        let defaults = UserDefaults.standard
-        return defaults.stringArray(forKey: key)
+        return SpaceDefaults.stringArray(forKey: key)
     }
 }

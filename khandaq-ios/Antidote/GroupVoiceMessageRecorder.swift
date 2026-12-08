@@ -59,6 +59,10 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
     /// by iOS, so a recording left there (e.g. if the move-to-uploads is skipped/edge-cased) becomes
     /// unplayable "after a while". Application Support survives restarts and isn't user-visible.
     private static func recordingsDirectory() -> URL {
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md 3.1): the second space stages them in its temporary folder.
+        if OpenSpace.current != nil {
+            return SpaceFiles.appFolder("KhandaqVoice", staging: true)
+        }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("KhandaqVoice", isDirectory: true)

@@ -64,6 +64,19 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldPid;
 /// made the next time one is handed out.
 + (void)resetAll;
 
+/**
+ * KHANDAQ (task 18, I8, I9; docs/DESIGN-spaces.md 5.1, 10): whether the profile open now gives its contacts a wake URL
+ * of its own (packet 181) and wakes itself. YES in the main space; the second space registers no push until the route
+ * ids of R2, and its contacts get no address of this device from it.
+ */
+@property (class) BOOL ownPushRegistered;
+
+/**
+ * KHANDAQ (task 18, I9): what this class holds in memory for the profile that was open (its M, the captions of albums
+ * being sent) is let go: another space opens. Nothing stored is touched.
+ */
++ (void)forgetHeld;
+
 #pragma mark - Group presence
 
 /// `SHA-256("khandaq group presence v1" || chat_id || peer_pk)[0:16]` as 32 lowercase hex.

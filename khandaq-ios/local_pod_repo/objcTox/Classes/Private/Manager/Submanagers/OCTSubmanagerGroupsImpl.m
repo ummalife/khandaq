@@ -5,6 +5,7 @@
 #import "OCTChatBadgeRules.h"
 #import "OCTLargeFileRules.h"
 #import "OCTSubmanagerGroupsImpl.h"
+#import "OCTSpaceFiles.h"
 #import "OCTTox.h"
 #import "OCTTox+Private.h"
 #import "OCTLogging.h"
@@ -19,6 +20,7 @@
 #import "OCTSubmanagerDataSource.h"
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTPushPreview.h"
+#import "OCTProfileDefaults.h"
 #import "OCTPushUrlValidator.h"
 #import "OCTFileStorageProtocol.h"
 #import "OCTFileTools.h"
@@ -1621,6 +1623,19 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     uint64_t fileSize = [attributes[NSFileSize] unsignedLongLongValue];
 
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space the file is kept sealed under the
+    // space's key, and the transfer reads its plain copy; the message keeps the sealed one.
+    NSString *keptPath = filePath;
+    if ([OCTSpaceFiles isInSpace:filePath]) {
+        if (! [OCTSpaceFiles sealFileAtPath:filePath toPath:filePath keepPlainCopy:YES]) {
+            if (failureBlock) {
+                failureBlock([NSError errorWithDomain:NSCocoaErrorDomain code:NSFileWriteUnknownError userInfo:nil]);
+            }
+            return;
+        }
+        filePath = [OCTSpaceFiles readablePathForPath:keptPath];
+    }
+
     // KHANDAQ (task 14, part 2): 200 MiB while v2 sending is off, the one cap of 2 GiB while it is on.
     if ([OCTLargeFileRules sendVersionOfSize:fileSize v2SendOn:self.largeFileV2Send] == 0) {
         if (failureBlock) {
@@ -1640,7 +1655,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     OCTMessageAbstract *message = [realmManager addGroupMessageWithFileName:fileName
                                                                    fileSize:fileSize
-                                                                   filePath:filePath
+                                                                   filePath:keptPath
                                                                    fileType:OCTMessageFileTypeLoading
                                                                        chat:chat
                                                                      peerId:0
@@ -9028,9 +9043,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         NSString *fileUTI = [self fileUTIFromFileName:fileName];
 
         if (replacesPreview) {
-            NSString *previewPath = [existing.messageFile filePath];
+            NSString *previewPath = [existing.messageFile storedFilePath];
             if (previewPath.length > 0 && ! [previewPath isEqualToString:filePath]) {
-                [[NSFileManager defaultManager] removeItemAtPath:previewPath error:nil];
+                [OCTSpaceFiles removeFileAtPath:previewPath];
             }
             [self.memberHistoryStore markPreview:NO inChatId:chat.groupChatIdHex msgId:msgIdHex];
             OCTLogInfo(@"NGC group file %@ of group %u: the full picture takes the place of its preview",
@@ -11337,15 +11352,14 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
     [self.groupAnnouncedJoinPubkeys removeObject:[NSString stringWithFormat:@"%@:%@", chat.uniqueIdentifier, pubkeyLower]];
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     NSString *key = [self persistentAnnouncedJoinsKeyForChat:chat];
-    NSArray *existing = [defaults arrayForKey:key];
+    NSArray *existing = [OCTProfileDefaults arrayForKey:key];
     if (! [existing containsObject:pubkeyLower]) {
         return;
     }
     NSMutableArray *updated = [existing mutableCopy];
     [updated removeObject:pubkeyLower];
-    [defaults setObject:updated forKey:key];
+    [OCTProfileDefaults setObject:updated forKey:key];
 }
 
 #pragma mark - Deferred leave (QA live, F11)
@@ -11670,7 +11684,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     if (chat.uniqueIdentifier.length == 0 || pubkeyLower.length == 0) {
         return NO;
     }
-    NSArray *arr = [[NSUserDefaults standardUserDefaults] arrayForKey:[self persistentAnnouncedJoinsKeyForChat:chat]];
+    NSArray *arr = [OCTProfileDefaults arrayForKey:[self persistentAnnouncedJoinsKeyForChat:chat]];
     return arr != nil && [arr containsObject:pubkeyLower];
 }
 
@@ -11679,9 +11693,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     if (chat.uniqueIdentifier.length == 0 || pubkeyLower.length == 0) {
         return;
     }
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     NSString *key = [self persistentAnnouncedJoinsKeyForChat:chat];
-    NSArray *existing = [defaults arrayForKey:key];
+    NSArray *existing = [OCTProfileDefaults arrayForKey:key];
     if ([existing containsObject:pubkeyLower]) {
         return;
     }
@@ -11690,7 +11703,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     if (updated.count > 512) {
         [updated removeObjectsInRange:NSMakeRange(0, updated.count - 512)];
     }
-    [defaults setObject:updated forKey:key];
+    [OCTProfileDefaults setObject:updated forKey:key];
 }
 
 - (BOOL)shouldSuppressGroupPeerEventForChat:(OCTChat *)chat peerId:(uint32_t)peerId

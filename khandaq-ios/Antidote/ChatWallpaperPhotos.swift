@@ -137,6 +137,8 @@ enum ChatWallpaperPhotos {
                 try FileManager.default.removeItem(at: final)
             }
             try FileManager.default.moveItem(at: part, to: final)
+            // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): in the open second space it is kept sealed under its key.
+            SpaceFiles.seal(final)
         }
         catch {
             ChatWallpaperPhotoLog.note("Wallpaper photo: the write failed (\(data.count) bytes)")
@@ -390,7 +392,8 @@ enum ChatWallpaperPhotos {
         guard let folder = folder else {
             return nil
         }
-        let url = file(of: id, in: folder)
+        // KHANDAQ (task 18, I8): a photo of the open second space is read from its plain copy.
+        let url = URL(fileURLWithPath: SpaceFiles.readable(file(of: id, in: folder).path))
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             return nil
         }

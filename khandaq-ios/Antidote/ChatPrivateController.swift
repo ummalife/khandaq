@@ -5350,7 +5350,7 @@ enum ChatPinStore {
     private static func latestKey(_ chatId: String) -> String { "khandaq_pinned_msg_\(chatId)" }
 
     /// The pins of the chat, the earliest first.
-    static func pins(forChat chatId: String, in defaults: UserDefaults = .standard) -> [String] {
+    static func pins(forChat chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current) -> [String] {
         var ids = defaults.stringArray(forKey: listKey(chatId)) ?? []
         if let latest = defaults.string(forKey: latestKey(chatId)), !ids.contains(latest) {
             ids.append(latest)
@@ -5359,7 +5359,7 @@ enum ChatPinStore {
     }
 
     /// Keeps `ids` as the pins of the chat, and the latest of them where an earlier version looks for its one pin.
-    static func save(_ ids: [String], forChat chatId: String, in defaults: UserDefaults = .standard) {
+    static func save(_ ids: [String], forChat chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current) {
         let ids = ChatPins(ids: ids).ids
         guard let latest = ids.last else {
             defaults.removeObject(forKey: listKey(chatId))
@@ -5371,7 +5371,7 @@ enum ChatPinStore {
     }
 
     /// Whether this message is pinned in its chat: its menu then offers "Unpin" instead of "Pin".
-    static func isPinned(messageId: String?, inChat chatId: String, in defaults: UserDefaults = .standard) -> Bool {
+    static func isPinned(messageId: String?, inChat chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current) -> Bool {
         guard let messageId = messageId else {
             return false
         }
@@ -5379,7 +5379,7 @@ enum ChatPinStore {
     }
 
     /// Every pin of the chat goes, as when the chat itself went.
-    static func clearPins(forChat chatId: String, in defaults: UserDefaults = .standard) {
+    static func clearPins(forChat chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current) {
         save([], forChat: chatId, in: defaults)
     }
 
@@ -5400,7 +5400,7 @@ enum ChatPinStore {
 
 extension ChatPins {
     /// Reads the pins of `chatId` from the store again, applies `change` and keeps the result there.
-    mutating func change(inChat chatId: String, in defaults: UserDefaults = .standard, _ body: (inout ChatPins) -> Void) {
+    mutating func change(inChat chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current, _ body: (inout ChatPins) -> Void) {
         reload(ChatPinStore.pins(forChat: chatId, in: defaults))
         body(&self)
         ChatPinStore.save(ids, forChat: chatId, in: defaults)
@@ -5410,7 +5410,7 @@ extension ChatPins {
     /// deleted here or by its author takes its pin with it, in the store as well. Returns the message the plate shows,
     /// nil when there is none.
     mutating func refresh(inChat chatId: String, messages: Results<OCTMessageAbstract>,
-                          in defaults: UserDefaults = .standard) -> OCTMessageAbstract? {
+                          in defaults: ProfileKeyValues = SpaceDefaults.current) -> OCTMessageAbstract? {
         reload(ChatPinStore.pins(forChat: chatId, in: defaults))
         guard !ids.isEmpty else {
             return nil

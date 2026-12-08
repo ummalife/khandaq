@@ -1393,7 +1393,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
 
         // KHANDAQ: never show the pubkey sentinel "-1" as the caller name (it leaks into the name field
         // when the friend isn't resolved yet — the reported "-1" at the top). Fall back to a localized title.
-        top_text_line_str1 = ("-1".equals(Callstate.friend_alias_name)
+        top_text_line_str1 = (SpaceCalls.hidesCaller(this) || "-1".equals(Callstate.friend_alias_name)
                               || Callstate.friend_alias_name == null
                               || Callstate.friend_alias_name.trim().isEmpty())
                              ? getString(R.string.notification_incoming_call_title)
@@ -1409,7 +1409,10 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         ViewCompat.setAccessibilityHeading(call_name, true);
         if (call_stage != null)
         {
-            call_stage.setPerson(call_person_name(), Callstate.friend_pubkey);
+            // KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): no name and no avatar in the second space at No sender
+            // name.
+            final boolean hidden = SpaceCalls.hidesCaller(this);
+            call_stage.setPerson(hidden ? "" : call_person_name(), hidden ? null : Callstate.friend_pubkey);
         }
         show_call_state();
 
@@ -1468,6 +1471,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     /** The person of the call: the name the app shows for them, else the start of their key. */
     private String call_person_name()
     {
+        if (SpaceCalls.hidesCaller(this))
+        {
+            // KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): the second space at No sender name.
+            return getString(R.string.notification_incoming_call_title);
+        }
         final String key = Callstate.friend_pubkey;
         final boolean knownKey = (key != null) && !key.trim().isEmpty() && !"-1".equals(key);
         String name = knownKey ? HelperFriend.resolve_name_for_pubkey(key, "") : "";

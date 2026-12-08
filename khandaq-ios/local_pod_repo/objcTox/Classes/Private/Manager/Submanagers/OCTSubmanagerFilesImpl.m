@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTSubmanagerFilesImpl.h"
+#import "OCTSpaceFiles.h"
 #import "OCTLargeFileRules.h"
 #import "OCTSubmanagerChats.h"
 #import "OCTSubmanagerChatsImpl.h"
@@ -165,7 +166,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         // finalize it to Ready instead of cancelling. Only applies to group files (groupMsgIdHashHex);
         // genuinely interrupted 1:1 transfers (and incomplete group temp files) still cancel.
         if (file.groupMsgIdHashHex.length > 0 && file.fileSize > 0) {
-            NSString *onDiskPath = [file filePath];
+            NSString *onDiskPath = [file storedFilePath];
             if (onDiskPath.length > 0) {
                 NSDictionary *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:onDiskPath error:nil];
                 if (attrs && [attrs fileSize] >= file.fileSize) {
@@ -200,7 +201,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         // KHANDAQ (0.2.57): a group file that stopped coming leaves its bytes in its hidden file, never under its name
         // (OCTNgcGroupFileTransfer partialPathForGroupFilePath:msgIdHex:); nothing goes on with them.
         if (file.groupMsgIdHashHex.length > 0) {
-            NSString *path = [file filePath];
+            NSString *path = [file storedFilePath];
             if (path.length > 0) {
                 NSString *partial = [OCTNgcGroupFileTransfer partialPathForGroupFilePath:path msgIdHex:file.groupMsgIdHashHex];
                 [[NSFileManager defaultManager] removeItemAtPath:partial error:nil];
@@ -356,6 +357,19 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     }
 
     OCTToxFileSize fileSize = [attributes[NSFileSize] longLongValue];
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space the file is kept sealed under the
+    // space's key, and the transfer reads its plain copy; the message keeps the sealed one.
+    NSString *keptPath = filePath;
+    if ([OCTSpaceFiles isInSpace:filePath]) {
+        if (! [OCTSpaceFiles sealFileAtPath:filePath toPath:filePath keepPlainCopy:YES]) {
+            OCTLogWarn(@"cannot seal the file in uploads");
+            if (failureBlock) {
+                failureBlock([NSError sendFileErrorCannotSaveFileToUploads]);
+            }
+            return;
+        }
+        filePath = [OCTSpaceFiles readablePathForPath:keptPath];
+    }
     OCTFriend *friend = [chat.friends firstObject];
     // KHANDAQ (media albums): an item of an album goes with its tag as its Tox file id; any other file lets toxcore
     // choose one.
@@ -377,7 +391,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                                                                        fileType:OCTMessageFileTypeWaitingConfirmation
                                                                        fileSize:fileSize
                                                                        fileName:fileName
-                                                                       filePath:filePath
+                                                                       filePath:keptPath
                                                                         fileUTI:[self fileUTIFromFileName:fileName]
                                                                            chat:chat
                                                                          sender:nil];
@@ -417,7 +431,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                                                                 fileType:OCTMessageFileTypeWaitingConfirmation
                                                                 fileSize:fileSize
                                                                 fileName:fileName
-                                                                filePath:filePath
+                                                                filePath:keptPath
                                                                  fileUTI:[self fileUTIFromFileName:fileName]
                                                                     chat:chat
                                                                   sender:nil];
@@ -584,7 +598,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 
     // KHANDAQ (0.2.57): the bytes go next to the result and outlive an interruption; a file accepted before
     // goes on into the same result from what it kept.
-    NSString *resultFilePath = [message.messageFile filePath];
+    NSString *resultFilePath = [message.messageFile storedFilePath];
     if (resultFilePath.length == 0) {
         resultFilePath = [self newDownloadPathForFileNamed:message.messageFile.fileName];
     }
@@ -1525,7 +1539,7 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
                    }
                }
                [strongSelf updateMessageFile:message withBlock:^(OCTMessageFile *file) {
-            if (finalPath.length > 0 && ! [finalPath isEqualToString:[file filePath]]) {
+            if (finalPath.length > 0 && ! [finalPath isEqualToString:[file storedFilePath]]) {
                 [file internalSetFilePath:finalPath];
             }
 
@@ -2334,7 +2348,7 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 
 - (NSString *)partialFilePathOfMessage:(OCTMessageAbstract *)message
 {
-    NSString *resultFilePath = [message.messageFile filePath];
+    NSString *resultFilePath = [message.messageFile storedFilePath];
     if (resultFilePath.length == 0 || message.uniqueIdentifier.length == 0) {
         return nil;
     }
@@ -2359,7 +2373,7 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 
     // KHANDAQ (0.2.57): and the empty file an earlier version reserved its name with, left under the real name after
     // a cancel. A file of theirs that is not complete has nothing else there.
-    NSString *resultFilePath = [message.messageFile filePath];
+    NSString *resultFilePath = [message.messageFile storedFilePath];
     if (message.senderUniqueIdentifier && resultFilePath.length > 0 && message.messageFile.fileType != OCTMessageFileTypeReady &&
         [OCTFilePathOutput isPlaceholderAtPath:resultFilePath]) {
         [[NSFileManager defaultManager] removeItemAtPath:resultFilePath error:nil];

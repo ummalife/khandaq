@@ -37,6 +37,10 @@ final class VideoMessageRecorder {
 
     /// Where a circle is written before it is sent: the app's private storage.
     static func directory() -> URL {
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md 3.1): the second space stages them in its temporary folder.
+        if OpenSpace.current != nil {
+            return SpaceFiles.appFolder("KhandaqVideoMessages", staging: true)
+        }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let directory = base.appendingPathComponent("KhandaqVideoMessages", isDirectory: true)

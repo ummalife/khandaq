@@ -157,6 +157,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private func finishApplicationLaunch(_ application: UIApplication,
                                          launchOptions: [UIApplicationLaunchOptionsKey: Any]?) {
         LaunchRecovery.prepareForLaunch()
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md 3.1, 3.3): no space is open at a cold start; what the second space
+        // left in the temporary folders when the app ended with it open goes before anything reads them.
+        if LockSession.spacesOn {
+            SpaceFolders.app.cleanAtStart()
+        }
         log("didFinishLaunchingWithOptions")
         os_log("AppDelegate:didFinishLaunchingWithOptions:start")
 
@@ -523,6 +528,10 @@ extension AppDelegate {
     /// would put a row in the relay for a relationship nothing is using. Offline contacts pick one
     /// up the next time both sides are up.
     func ensurePushCapabilities(for session: ActiveSessionCoordinator, toxManager: OCTManager) {
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md 10): the second space registers no push until R2.
+        guard OCTPushPreview.ownPushRegistered else {
+            return
+        }
         guard let ownToken = Messaging.messaging().fcmToken, !ownToken.isEmpty else {
             return
         }

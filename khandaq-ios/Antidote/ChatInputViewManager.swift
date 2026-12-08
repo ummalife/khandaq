@@ -591,6 +591,10 @@ extension ChatInputViewManager: UIDocumentPickerDelegate {
 extension ChatInputViewManager {
     /// Persistent dir for files kept only in Saved Messages (no Tox transfer).
     static func savedFilesDirectory() -> URL? {
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md 3.1): the second space keeps them in its own folder, sealed.
+        if OpenSpace.current != nil {
+            return SpaceFiles.appFolder("KhandaqSaved", staging: false)
+        }
         guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
         }
@@ -607,6 +611,11 @@ extension ChatInputViewManager {
         let uti = (fileName as NSString).pathExtension.isEmpty ? nil :
             UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension,
                                                   (fileName as NSString).pathExtension as CFString, nil)?.takeRetainedValue() as String?
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): in the open second space the file is kept sealed under its key;
+        // what was written stays as the plain copy readers get until the space closes.
+        if OCTSpaceFiles.isInSpace(path) {
+            _ = OCTSpaceFiles.sealFile(atPath: path, toPath: path, keepPlainCopy: true)
+        }
         let message: OCTMessageAbstract? = objects.addSavedFileMessage(withPath: path, fileName: fileName, fileSize: size, fileUTI: uti, to: chat)
         if let replyHeader = replyHeader, let message = message {
             objects.setReplyHeader(replyHeader, onSavedFileMessage: message)

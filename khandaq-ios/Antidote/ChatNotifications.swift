@@ -274,6 +274,10 @@ extension ChatNotifications {
 
         func start(store: AirLocalStore = .shared, userDefaults: UserDefaultsManager = UserDefaultsManager()) {
             stop()
+            // KHANDAQ (task 18, I8): the extension's record is the main space's; the second space writes none.
+            guard !SpaceDefaults.inSecondSpace else {
+                return
+            }
             let write = {
                 PushPreviewStore.mirror(notify: ChatNotifications.pushRecord(store: store, soundSet: userDefaults.soundSet))
             }

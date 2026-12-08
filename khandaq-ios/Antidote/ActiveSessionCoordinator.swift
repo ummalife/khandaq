@@ -182,7 +182,10 @@ class ActiveSessionCoordinator: NSObject {
         // KHANDAQ (redesign stage 2): the marks of the conversation (mute, verification, refused messages, blocked keys)
         // are kept next to the profile, outside Realm, and never leave the device (AirLocalStore). Task 19A: no hours a
         // contact is seen online are recorded any more.
-        if let profile = UserDefaultsManager().lastActiveProfile {
+        // KHANDAQ (task 18, I8): the folder of the profile open, the second space's too, from its own configuration.
+        if let open = OpenSpace.current {
+            AirLocalStore.shared.attach(directory: open.folder, spaceSealing: AirSpaceSealing(key: open.localKey))
+        } else if let profile = UserDefaultsManager().lastActiveProfile {
             AirLocalStore.shared.attach(directory: URL(fileURLWithPath: ProfileManager().pathForProfileWithName(profile), isDirectory: true))
         }
         // KHANDAQ (redesign stage 3): requests from a blocked key are dropped as they land.

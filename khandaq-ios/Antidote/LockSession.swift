@@ -62,6 +62,13 @@ final class LockSession {
     /// `lockVault`, which only the tests change, for their own process.
     static var vaultOn = lockVault
 
+    /// KHANDAQ (task 18, S2; DESIGN-spaces.md 17): whether this build has the second space (I8 to I10): its folder,
+    /// its creation, the switch to it and its notifications. A constant of the build, off until the whole of S2 on iOS
+    /// is merged and checked by hand; with it off nothing of S2 runs and nothing changes for anyone.
+    static let spaces = false
+    /// `spaces`, which only the tests change, for their own process.
+    static var spacesOn = spaces
+
     /// What an attempt gave.
     struct Result {
         /// The space that opened, or nil; nil too for a right PIN of the builds before whose vault was not made.

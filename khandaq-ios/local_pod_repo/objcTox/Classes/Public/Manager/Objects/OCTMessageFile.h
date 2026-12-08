@@ -115,6 +115,13 @@
  */
 - (nullable NSString *)filePath;
 
+/**
+ * KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): the path of the file as it is kept. In the second space the file is
+ * sealed under the space's key there, and `filePath` gives a plain copy readers can open (OCTSpaceFiles); whatever
+ * moves, replaces or removes the file itself uses this one. In the main space both are the same.
+ */
+- (nullable NSString *)storedFilePath;
+
 // Properties and methods below are for internal use.
 // Do not use them or rely on them. They may change in any moment.
 

@@ -23,6 +23,10 @@ final class PushNameMirror {
 
     func start(objects: OCTSubmanagerObjects) {
         stop()
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md 9.6): the extension keeps names of the main space only.
+        guard !SpaceDefaults.inSecondSpace else {
+            return
+        }
         let friends = objects.friends()
         let groups = objects.chats(predicate: NSPredicate(format: "isGroup == YES"))
         self.friends = friends

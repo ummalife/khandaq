@@ -35,6 +35,9 @@
 #import <objcTox/OCTToxConstants.h>
 #import <objcTox/OCTView.h>
 #import <objcTox/OCTPushPreview.h>
+// KHANDAQ (task 18, I8): the second space's files under its key, and its store for what objcTox keeps.
+#import <objcTox/OCTSpaceFiles.h>
+#import <objcTox/OCTProfileDefaults.h>
 
 // The order of a 1:1 chat (QA-Live 14.11): objcTox's realm manager, declared here so the tests can keep
 // a chat in a Realm of their own, store a file message as sending a file does, and read the chat in the

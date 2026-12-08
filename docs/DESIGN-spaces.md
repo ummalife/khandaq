@@ -73,6 +73,16 @@ Phase S1 of this contract builds the lock of sections 5 to 7 on all clients; pha
 The space id is 16 random bytes, written as 32 lowercase hex characters in paths. Nothing derived from a name or a
 Tox ID appears in a path, a preference key, a log line or a notification channel.
 
+iOS (I8, 8 December 2026, behind `LockSession.spaces`, off until the whole of S2 on iOS is used by hand): what the main
+space keeps in `UserDefaults`, and what objcTox keeps of a profile in `UserDefaults` and the Keychain, goes for the
+second space into `settings.bin` in its folder, a property list sealed with XChaCha20-Poly1305 under
+HKDF(`SK`, "khandaq space settings v1"), rather than into the Realm settings object: the settings are read on any
+thread and before the database opens (the Tox options). Its files are sealed under HKDF(`SK`, "khandaq space files
+v1") in chunks of 64 KiB (`KHQFILE1`, objcTox's `OCTSpaceFiles`); a reader gets a plain copy in `tmp/spaces/<id>`,
+made at its first read and gone when the space closes, video included, in place of a resource loader: QuickLook, the
+share sheet and the player all take a file, iOS gives each file a key of its own and erases it with the file, and the
+copies exist only while the space is open, when its database and keys are in memory anyway.
+
 An account per space: making the second space offers a new Tox ID or the import of a profile file (PRF-01). An import
 whose public key is the main space's is refused. The reverse (importing the second space's file into the main one)
 cannot be checked without the second space's PIN and is not refused.

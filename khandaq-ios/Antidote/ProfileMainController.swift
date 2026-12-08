@@ -45,6 +45,10 @@ enum AirOwnStatus {
 
     /// The push extension's copy of `quiet()`.
     static func mirror() {
+        // KHANDAQ (task 18, I8): the extension's items are the main space's.
+        guard !SpaceDefaults.inSecondSpace else {
+            return
+        }
         PushPreviewStore.mirror(busyQuiet: quiet())
     }
 }

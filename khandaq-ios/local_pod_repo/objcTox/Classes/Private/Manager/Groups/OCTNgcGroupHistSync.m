@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNgcGroupHistSync.h"
+#import "OCTSpaceFiles.h"
 #import "OCTNgcSignedHistory.h"
 #import "OCTTox+Private.h"
 #import "OCTToxConstants.h"
@@ -1137,6 +1138,11 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     NSString *filePath = [OCTFileTools createNewGroupFilePathInDirectory:directory fileName:fileName namesInUse:namesInUse];
 
     if (! [fileData writeToFile:filePath atomically:YES]) {
+        return nil;
+    }
+    // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space it is kept sealed.
+    if ([OCTSpaceFiles isInSpace:filePath] && ! [OCTSpaceFiles sealInPlace:filePath]) {
+        [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
         return nil;
     }
 

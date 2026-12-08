@@ -855,16 +855,22 @@ final class VideoCirclePlayer {
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the circles of theirs played with sound to their end on this
 /// device; the rest have the unread dot. Nothing of it is sent.
 final class VideoCirclePlayed {
-    static let shared = VideoCirclePlayed()
+    /// KHANDAQ (task 18, I9): made again for the space that opens (ProfileScoped).
+    private(set) static var shared = VideoCirclePlayed()
     static let storageKey = "khandaq.videoMessages.played"
     /// The newest this many are kept.
     static let kept = 5_000
 
-    private let defaults: UserDefaults
+    private let defaults: ProfileKeyValues
     private var played: [String]
     private var set: Set<String>
 
-    init(defaults: UserDefaults = .standard) {
+    /// The played of the profile open now, read again: another space opened.
+    static func reload() {
+        shared = VideoCirclePlayed()
+    }
+
+    init(defaults: ProfileKeyValues = SpaceDefaults.current) {
         self.defaults = defaults
         played = defaults.stringArray(forKey: VideoCirclePlayed.storageKey) ?? []
         set = Set(played)

@@ -139,6 +139,27 @@ final class AirKeychainSealing: AirSealing {
     }
 }
 
+/// KHANDAQ (task 18, I8; DESIGN-spaces.md 3.1): the second space's sealing: AES-GCM under a key of its SK, held while it
+/// is open; nothing of it in the Keychain.
+final class AirSpaceSealing: AirSealing {
+    private let key: SymmetricKey
+
+    init(key: Data) {
+        self.key = SymmetricKey(data: key)
+    }
+
+    func seal(_ data: Data, keyId: String) -> Data? {
+        return (try? AES.GCM.seal(data, using: key))?.combined
+    }
+
+    func open(_ data: Data, keyId: String) -> AirUnsealed {
+        guard let box = try? AES.GCM.SealedBox(combined: data), let plain = try? AES.GCM.open(box, using: key) else {
+            return .lost
+        }
+        return .opened(plain)
+    }
+}
+
 // MARK: - The store
 
 /// Per-contact marks kept in a small JSON file next to the profile (air-local.json). Contacts are
@@ -334,15 +355,20 @@ final class AirLocalStore {
     private var invitedAt: [String: Date] = [:]
     private var fileURL: URL?
     private var isDemo = false
-    private let sealing: AirSealing
+    /// KHANDAQ (task 18, I8): the Keychain's in the main space; the second space's own key in it (attach).
+    private var sealing: AirSealing
+    private let keychainSealing: AirSealing
     private let writeQueue = DispatchQueue(label: "khandaq.air.local-store", qos: .utility)
 
     init(sealing: AirSealing = AirKeychainSealing()) {
         self.sealing = sealing
+        self.keychainSealing = sealing
     }
 
-    /// Reads the marks of the profile in `directory`; a different profile drops what was in memory.
-    func attach(directory: URL) {
+    /// Reads the marks of the profile in `directory`; a different profile drops what was in memory. KHANDAQ (task 18,
+    /// I8; DESIGN-spaces.md 3.1, F12): `spaceSealing` is the second space's, whose file is sealed under its key and whose
+    /// secrets go under a key of its SK, never into the Keychain; nil in the main space.
+    func attach(directory: URL, spaceSealing: AirSealing? = nil) {
         guard !isDemo else {
             return
         }
@@ -350,6 +376,7 @@ final class AirLocalStore {
         guard url != fileURL else {
             return
         }
+        sealing = spaceSealing ?? keychainSealing
         fileURL = url
         invitedAt = [:]
         contacts = [:]
@@ -361,7 +388,7 @@ final class AirLocalStore {
         secrets = Secrets()
         keyId = nil
         unreadableSealed = nil
-        if let data = try? Data(contentsOf: url) {
+        if let data = SpaceFiles.read(url) {
             read(data)
         }
         dropEmptyContacts()
@@ -1025,7 +1052,7 @@ final class AirLocalStore {
                     // key, and the rest is written, the marks of Khandaq Community among them (a join or a leave
                     // not kept would be made again at the next start). What this run added to the sealed part
                     // goes with the next write that seals.
-                    let onDisk = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(FileContents.self, from: $0) }
+                    let onDisk = SpaceFiles.read(url).flatMap { try? JSONDecoder().decode(FileContents.self, from: $0) }
                     file.keyId = onDisk?.keyId
                     file.sealed = onDisk?.sealed
                     log("AirLocalStore: cannot seal, \(url.lastPathComponent) keeps its sealed part as it was")
@@ -1035,7 +1062,7 @@ final class AirLocalStore {
                 return
             }
             do {
-                try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                try SpaceFiles.write(data, to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             }
             catch {
                 log("AirLocalStore: cannot write \(url.lastPathComponent): \(error)")

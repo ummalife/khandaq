@@ -4,6 +4,7 @@
 
 #import "OCTMessageFile.h"
 #import "OCTFileReplyPacket.h"
+#import "OCTSpaceFiles.h"
 
 @interface OCTMessageFile ()
 
@@ -50,6 +51,13 @@ static NSString *OCTMessageFileContainerRelativeTail(NSString *path)
 }
 
 - (nullable NSString *)filePath
+{
+    // KHANDAQ (task 18, I8): a file of the open second space is read through its plain copy; elsewhere this is the
+    // stored path itself.
+    return [OCTSpaceFiles readablePathForPath:[self storedFilePath]];
+}
+
+- (nullable NSString *)storedFilePath
 {
     NSString *stored = self.internalFilePath;
 

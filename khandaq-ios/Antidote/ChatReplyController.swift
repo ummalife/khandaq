@@ -145,10 +145,10 @@ final class ChatReplyController {
     func savePending(forChatId chatId: String) {
         let key = ChatReplyController.persistKey(forChatId: chatId)
         guard let meta = pendingMeta, let data = try? JSONEncoder().encode(meta) else {
-            UserDefaults.standard.removeObject(forKey: key)
+            SpaceDefaults.removeObject(forKey: key)
             return
         }
-        UserDefaults.standard.set(data, forKey: key)
+        SpaceDefaults.set(data, forKey: key)
     }
 
     func restorePending(forChatId chatId: String, theme: Theme) {
@@ -156,7 +156,7 @@ final class ChatReplyController {
             return
         }
         let key = ChatReplyController.persistKey(forChatId: chatId)
-        guard let data = UserDefaults.standard.data(forKey: key),
+        guard let data = SpaceDefaults.data(forKey: key),
               let meta = ChatReplyController.restoredMeta(from: data) else {
             return
         }

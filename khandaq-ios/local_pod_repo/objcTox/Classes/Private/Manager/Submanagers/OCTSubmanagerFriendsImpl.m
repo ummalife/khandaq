@@ -23,6 +23,15 @@
 #define OCTHasFirebase 0
 #endif
 
+#if OCTHasFirebase
+/// KHANDAQ (task 18, I9; docs/DESIGN-spaces.md 10): our own FCM token, for the profile that registers push; the second
+/// space registers none until R2, so for it there is no token to give anyone (OCTPushPreview.ownPushRegistered).
+static inline NSString *OCTOwnFCMToken(void)
+{
+    return [OCTPushPreview ownPushRegistered] ? [FIRMessaging messaging].FCMToken : nil;
+}
+#endif
+
 @interface OCTSubmanagerFriendsImpl ()
 
 @property (assign, nonatomic) BOOL networkObserverRegistered;
@@ -53,7 +62,7 @@ static void OCTSendPushURLToFriend(OCTTox *tox, OCTToxFriendNumber friendNumber,
         return;
     }
 
-    NSString *token = [FIRMessaging messaging].FCMToken;
+    NSString *token = OCTOwnFCMToken();
 
     if (token.length == 0) {
         return;
@@ -820,7 +829,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
             NSString *token = nil;
 #if OCTHasFirebase
             if ([FIRApp defaultApp] != nil) {
-                token = [FIRMessaging messaging].FCMToken;
+                token = OCTOwnFCMToken();
             }
 #endif
             if (token.length > 0)

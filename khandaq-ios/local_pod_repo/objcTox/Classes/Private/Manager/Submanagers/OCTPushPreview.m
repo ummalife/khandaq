@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTPushPreview.h"
+#import "OCTProfileDefaults.h"
 #import "OCTTox.h"
 
 #import <CommonCrypto/CommonDigest.h>
@@ -32,6 +33,9 @@ static NSString *const kOCTGroupPresenceDefaultsPrefix = @"khandaq.groupPresence
 static NSString *const kOCTGroupWakeDefaultsPrefix = @"khandaq.groupWake.";
 /// M once read or made in this process; resetAll drops it with the stored one.
 static NSData *sOCTPushPreviewMasterKey = nil;
+/// KHANDAQ (task 18, I9): whether the open profile gives contacts a wake URL of its own (ownPushRegistered).
+static BOOL sOCTOwnPushRegistered = YES;
+static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(void);
 
 enum {
     kOCTPushPreviewPacketId = 190,
@@ -116,8 +120,23 @@ static NSString *OCTPushPreviewAccount(NSString *publicKeyHex)
 
 /// kSecAttrAccessible stays out of the query: in a search it is a predicate, not an attribute (the trap
 /// described in OCTPushUrlValidator.m).
+/// KHANDAQ (task 18, I8): while the second space is open, its own items stand where these were: in its store, sealed
+/// in its folder (OCTProfileDefaults), never in the Keychain the main space and the extension read.
+static NSString *OCTPushPreviewSpaceKey(NSString *service, NSString *account)
+{
+    return [NSString stringWithFormat:@"keychain/%@/%@", service, account];
+}
+
 static NSData *OCTPushPreviewKeychainRead(NSString *service, NSString *account, OSStatus *outStatus)
 {
+    if ([OCTProfileDefaults spaceStore] != nil) {
+        id held = [OCTProfileDefaults objectForKey:OCTPushPreviewSpaceKey(service, account)];
+        NSData *value = [held isKindOfClass:[NSData class]] ? held : nil;
+        if (outStatus != NULL) {
+            *outStatus = value != nil ? errSecSuccess : errSecItemNotFound;
+        }
+        return value;
+    }
     NSDictionary *query = @{
         (__bridge id)kSecClass : (__bridge id)kSecClassGenericPassword,
         (__bridge id)kSecAttrService : service,
@@ -157,6 +176,10 @@ static NSString *OCTPushPreviewSharedAccessGroup(void)
 /// The delete before the add takes every copy, in whichever group.
 static BOOL OCTPushPreviewKeychainWrite(NSString *service, NSString *account, NSData *value)
 {
+    if ([OCTProfileDefaults spaceStore] != nil) {
+        [OCTProfileDefaults setObject:value forKey:OCTPushPreviewSpaceKey(service, account)];
+        return YES;
+    }
     NSDictionary *base = @{
         (__bridge id)kSecClass : (__bridge id)kSecClassGenericPassword,
         (__bridge id)kSecAttrService : service,
@@ -175,6 +198,10 @@ static BOOL OCTPushPreviewKeychainWrite(NSString *service, NSString *account, NS
 
 static void OCTPushPreviewKeychainDelete(NSString *service, NSString *account)
 {
+    if ([OCTProfileDefaults spaceStore] != nil) {
+        [OCTProfileDefaults removeObjectForKey:OCTPushPreviewSpaceKey(service, account)];
+        return;
+    }
     NSDictionary *query = @{
         (__bridge id)kSecClass : (__bridge id)kSecClassGenericPassword,
         (__bridge id)kSecAttrService : service,
@@ -318,15 +345,14 @@ static void OCTPushPreviewStoreHashList(NSString *prefix, NSArray<NSString *> *h
         return;
     }
     NSString *defaultsKey = [prefix stringByAppendingString:account];
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     if (hashes.count == 0) {
-        [defaults removeObjectForKey:defaultsKey];
+        [OCTProfileDefaults removeObjectForKey:defaultsKey];
         return;
     }
-    if ([[defaults arrayForKey:defaultsKey] isEqualToArray:hashes]) {
+    if ([[OCTProfileDefaults arrayForKey:defaultsKey] isEqualToArray:hashes]) {
         return;
     }
-    [defaults setObject:hashes forKey:defaultsKey];
+    [OCTProfileDefaults setObject:hashes forKey:defaultsKey];
 }
 
 static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSString *publicKeyHex)
@@ -336,7 +362,7 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
         return @[];
     }
     NSMutableArray<NSString *> *hashes = [NSMutableArray new];
-    for (id hash in [[NSUserDefaults standardUserDefaults] arrayForKey:[prefix stringByAppendingString:account]]) {
+    for (id hash in [OCTProfileDefaults arrayForKey:[prefix stringByAppendingString:account]]) {
         if ([hash isKindOfClass:[NSString class]]) {
             [hashes addObject:hash];
         }
@@ -407,6 +433,31 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
     NSData *publicKey = OCTPushPreviewDataFromHex(publicKeyHex, kOCTPushPreviewPublicKeyLength);
     NSData *held = publicKey ? OCTPushPreviewAllowedRead() : nil;
     return held != nil && OCTPushPreviewAllowedContains(held, publicKey);
+}
+
++ (BOOL)ownPushRegistered
+{
+    @synchronized(self) {
+        return sOCTOwnPushRegistered;
+    }
+}
+
++ (void)setOwnPushRegistered:(BOOL)ownPushRegistered
+{
+    @synchronized(self) {
+        sOCTOwnPushRegistered = ownPushRegistered;
+    }
+}
+
++ (void)forgetHeld
+{
+    @synchronized(self) {
+        sOCTPushPreviewMasterKey = nil;
+    }
+    NSMutableDictionary *captions = OCTPushPreviewAlbumCaptions();
+    @synchronized(captions) {
+        [captions removeAllObjects];
+    }
 }
 
 + (void)resetAll
@@ -722,7 +773,7 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
         return NO;
     }
     NSString *defaultsKey = [kOCTGroupPresenceDefaultsPrefix stringByAppendingString:account];
-    return [[[NSUserDefaults standardUserDefaults] arrayForKey:defaultsKey] containsObject:hash.lowercaseString];
+    return [[OCTProfileDefaults arrayForKey:defaultsKey] containsObject:hash.lowercaseString];
 }
 
 + (void)forgetFriendPublicKey:(NSString *)publicKeyHex
@@ -732,8 +783,8 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
         return;
     }
     OCTPushPreviewKeychainDelete(kOCTPushPreviewPeerService, account);
-    [[NSUserDefaults standardUserDefaults] removeObjectForKey:[kOCTGroupPresenceDefaultsPrefix stringByAppendingString:account]];
-    [[NSUserDefaults standardUserDefaults] removeObjectForKey:[kOCTGroupWakeDefaultsPrefix stringByAppendingString:account]];
+    [OCTProfileDefaults removeObjectForKey:[kOCTGroupPresenceDefaultsPrefix stringByAppendingString:account]];
+    [OCTProfileDefaults removeObjectForKey:[kOCTGroupWakeDefaultsPrefix stringByAppendingString:account]];
 
     // Removed or blocked: whatever they still send is not shown.
     NSData *publicKey = OCTPushPreviewDataFromHex(publicKeyHex, kOCTPushPreviewPublicKeyLength);

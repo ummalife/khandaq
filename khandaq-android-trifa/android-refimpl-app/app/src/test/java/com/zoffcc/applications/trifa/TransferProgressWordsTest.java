@@ -172,18 +172,19 @@ public class TransferProgressWordsTest
     @Test
     public void the_time_of_a_long_group_send_in_four_languages()
     {
-        // KHANDAQ (task 14, docs/LARGE-FILES.md sections 3 and 7): 2 GiB over a relay, then past a day; an estimate.
+        // KHANDAQ (task 14, docs/LARGE-FILES.md sections 3 and 7): 2 GiB over a relay, then past a day; an estimate,
+        // said as the time to reach everyone (task 24, D2).
         final String[][] expected = {
-                {"values", "About 9 h 6 min to send to the group.", "More than a day to send to the group.",
+                {"values", "About 9 h 6 min to reach everyone.", "More than a day to reach everyone.",
                  "Send to the group?", "Send in a personal chat", "A personal chat takes files up to 2 GB.",
                  "\u2068Amina\u2069 is blocked on this device: the files were not sent."},
-                {"values-ru", "Отправка в группу займёт около 9 ч 6 мин.", "Отправка в группу займёт больше суток.",
+                {"values-ru", "Доставка всем займёт около 9 ч 6 мин.", "Доставка всем займёт больше суток.",
                  "Отправить в группу?", "Отправить в личный чат", "В личный чат можно отправить файл до 2 GB.",
                  "Контакт \u2068Amina\u2069 заблокирован на этом устройстве: файлы не отправлены."},
-                {"values-ar", "سيستغرق الإرسال إلى المجموعة نحو 9 ساعات و6 دقائق.",
-                 "سيستغرق الإرسال إلى المجموعة أكثر من يوم.", "إرسال إلى المجموعة؟", "أرسِل في محادثة خاصة",
+                {"values-ar", "سيستغرق الوصول إلى الجميع نحو 9 ساعات و6 دقائق.",
+                 "سيستغرق الوصول إلى الجميع أكثر من يوم.", "إرسال إلى المجموعة؟", "أرسِل في محادثة خاصة",
                  "تقبل المحادثة الخاصة ملفات حتى 2 GB.", "\u2068Amina\u2069 محظور على هذا الجهاز: لم تُرسَل الملفات."},
-                {"values-zh-rCN", "发送到群组大约需要 9 小时 6 分钟。", "发送到群组需要超过一天。", "发送到群组？", "在私聊中发送",
+                {"values-zh-rCN", "送达所有人大约需要 9 小时 6 分钟。", "送达所有人需要超过一天。", "发送到群组？", "在私聊中发送",
                  "私聊可发送的文件最大为 2 GB。", "\u2068Amina\u2069 已在此设备上被屏蔽：文件未发送。"},
         };
         final long relayed = LargeFileRules.longSendSeconds(LargeFileRules.CAP_BYTES, 1, true);
@@ -205,7 +206,7 @@ public class TransferProgressWordsTest
                     Locale.ROOT, string(strings, "air_file_long_send_blocked_format", language[0]),
                     NameRules.isolate("Amina")));
             // Every case of the vectors has its line.
-            for (final JsonElement e : vectors().getAsJsonArray("longSend"))
+            for (final JsonElement e : vectors().getAsJsonArray("longSendAsk"))
             {
                 final long seconds = e.getAsJsonObject().getAsJsonObject("expect").get("seconds").getAsLong();
                 assertTrue(GroupLongSend.timeLine(seconds, about, moreThanDay, words(strings, language[0], seconds))

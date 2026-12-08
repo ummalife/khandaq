@@ -58,8 +58,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">zaidi ya siku moja</string>
     <string name="air_file_long_send_title">Ungependa kutuma kwenye kikundi?</string>
-    <string name="air_file_long_send_time_format">Kutuma kwenye kikundi kutachukua takriban %1$s.</string>
-    <string name="air_file_long_send_more_than_day">Kutuma kwenye kikundi kutachukua zaidi ya siku moja.</string>
+    <string name="air_file_long_send_time_format">Kuwafikia wote kutachukua takriban %1$s.</string>
+    <string name="air_file_long_send_more_than_day">Kuwafikia wote kutachukua zaidi ya siku moja.</string>
     <string name="air_file_long_send_personal">Tuma kwenye gumzo la mtu mmoja</string>
     <string name="air_file_long_send_personal_limit_format">Gumzo la mtu mmoja hupokea faili za hadi %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s amezuiwa kwenye kifaa hiki: faili hazikutumwa.</string>

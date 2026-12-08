@@ -58,8 +58,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">бир күндөн ашык</string>
     <string name="air_file_long_send_title">Топко жөнөтүлсүнбү?</string>
-    <string name="air_file_long_send_time_format">Топко жөнөтүүгө болжол менен %1$s кетет.</string>
-    <string name="air_file_long_send_more_than_day">Топко жөнөтүүгө бир күндөн ашык убакыт кетет.</string>
+    <string name="air_file_long_send_time_format">Баарына жетишине болжол менен %1$s кетет.</string>
+    <string name="air_file_long_send_more_than_day">Баарына жетишине бир күндөн ашык убакыт кетет.</string>
     <string name="air_file_long_send_personal">Жеке маекке жөнөтүү</string>
     <string name="air_file_long_send_personal_limit_format">Жеке маекке жөнөтүлө турган файлдын эң чоң өлчөмү: %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s бул түзмөктө бөгөттөлгөн: файлдар жөнөтүлгөн жок.</string>

@@ -11,10 +11,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group with a file over 500 MB asks first, once, with
- * the time it takes (GroupLongSend); the files over the group's cap are refused by the send and do not count; the
- * personal chat is offered when every file fits one; every way a file goes to a group asks it (the source, comments
- * left out). The time itself is LargeFileRulesTest's, against the vectors; its words, TransferProgressWordsTest's.
+ * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group that takes more than 15 minutes asks first,
+ * once, with that time (GroupLongSend; task 24, D2); the files over the group's cap are refused by the send and do not
+ * count; the personal chat is offered when every file fits one; every way a file goes to a group asks it (the source,
+ * comments left out). The time itself is LargeFileRulesTest's, against the vectors; its words,
+ * TransferProgressWordsTest's.
  */
 public class GroupLongSendTest
 {
@@ -24,23 +25,39 @@ public class GroupLongSendTest
     private static final long PERSON_CAP = 2048L * MIB;
 
     @Test
-    public void a_send_asks_for_a_file_over_500_mb_and_counts_all_that_go()
+    public void a_send_asks_by_the_time_it_takes_and_counts_all_that_go()
     {
-        final GroupLongSend.Plan one = GroupLongSend.plan(new long[]{500_000_001L}, GROUP_CAP, PERSON_CAP);
-        assertTrue(one.asks());
-        assertEquals(500_000_001L, one.bytes);
+        // KHANDAQ (task 24, D2): 15 minutes to one member direct are 471,859,200 bytes; a byte more asks.
+        final GroupLongSend.Plan one = GroupLongSend.plan(new long[]{471_859_201L}, GROUP_CAP, PERSON_CAP);
+        assertTrue(one.asks(1, false));
+        assertEquals(901L, one.seconds(1, false));
+        assertEquals(471_859_201L, one.bytes);
         assertTrue(one.fitsPerson);
+        assertFalse(GroupLongSend.plan(new long[]{471_859_200L}, GROUP_CAP, PERSON_CAP).asks(1, false));
+        // Nobody online counts as one member.
+        assertTrue(one.asks(0, false));
 
-        assertFalse(GroupLongSend.plan(new long[]{500_000_000L}, GROUP_CAP, PERSON_CAP).asks());
-        // Three of 300 MB: long, but no file over 500 MB (section 3).
-        assertFalse(GroupLongSend.plan(new long[]{300_000_000L, 300_000_000L, 300_000_000L}, GROUP_CAP, PERSON_CAP)
-                                 .asks());
+        // The owner's screenshot: a video of 155.1 MB, under the v1 cap, to 186 members, about 15 h 17 min; to 3 it
+        // goes in under 15 minutes without a question, to 4 it asks, and to one over a relay too.
+        final GroupLongSend.Plan video = GroupLongSend.plan(new long[]{155_100_000L}, 200L * MIB, PERSON_CAP);
+        assertTrue(video.asks(186, false));
+        assertEquals(55_025L, video.seconds(186, false));
+        assertFalse(video.asks(3, false));
+        assertTrue(video.asks(4, false));
+        assertTrue(video.asks(1, true));
+
+        // The files of a send count together: three of 60 MB to 3 members ask, one of them alone to 7 does not.
+        assertTrue(GroupLongSend.plan(new long[]{60_000_000L, 60_000_000L, 60_000_000L}, 200L * MIB, PERSON_CAP)
+                                .asks(3, false));
+        assertFalse(GroupLongSend.plan(new long[]{60_000_000L}, 200L * MIB, PERSON_CAP).asks(7, false));
 
         final GroupLongSend.Plan several = GroupLongSend.plan(new long[]{600_000_000L, 700_000_000L, 0L, -1L},
                                                               GROUP_CAP, PERSON_CAP);
-        assertTrue(several.asks());
+        assertTrue(several.asks(1, false));
         assertEquals(1_300_000_000L, several.bytes);
         assertEquals(700_000_000L, several.largest);
+        // A send of nothing never asks.
+        assertFalse(GroupLongSend.plan(new long[]{0L, -1L}, GROUP_CAP, PERSON_CAP).asks(1_000, true));
     }
 
     @Test
@@ -48,11 +65,11 @@ public class GroupLongSendTest
     {
         // With v2 sending off a group takes 200 MiB: a file of 600 MB is refused with the words of MED-14 instead.
         final GroupLongSend.Plan v1 = GroupLongSend.plan(new long[]{600_000_000L, 1_000_000L}, 200L * MIB, PERSON_CAP);
-        assertFalse(v1.asks());
+        assertFalse(v1.asks(10, false));
         assertEquals(1_000_000L, v1.bytes);
         final GroupLongSend.Plan over = GroupLongSend.plan(new long[]{GROUP_CAP + 1L, 600_000_000L}, GROUP_CAP,
                                                            PERSON_CAP);
-        assertTrue(over.asks());
+        assertTrue(over.asks(1, false));
         assertEquals(600_000_000L, over.bytes);
     }
 
@@ -66,6 +83,9 @@ public class GroupLongSendTest
     @Test
     public void the_time_is_an_estimate_and_past_a_day_says_so()
     {
+        assertEquals("About 15 h 17 min to reach everyone.",
+                     GroupLongSend.timeLine(55_025L, "About %1$s to reach everyone.",
+                                            "More than a day to reach everyone.", "15 h 17 min"));
         assertEquals("About 9 h 6 min.",
                      GroupLongSend.timeLine(32_768L, "About %1$s.", "More than a day.", "9 h 6 min"));
         assertEquals("More than a day.", GroupLongSend.timeLine(122_880L, "About %1$s.", "More than a day.",
@@ -76,10 +96,17 @@ public class GroupLongSendTest
     public void the_sheet_offers_send_a_personal_chat_and_cancel() throws Exception
     {
         final String sheet = flat(body(code("GroupLongSend.java"), "static boolean asked("));
-        assertTrue(sheet.contains("if (!plan.asks()) { return false; }"));
-        assertTrue(sheet.contains("HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);"));
-        assertTrue(sheet.contains("NgcGroupFileTransfer.overRelay(groupNum, members);"));
-        assertTrue(sheet.contains("LargeFileRules.longSendSeconds(plan.bytes, members.length, relayed);"));
+        // KHANDAQ (task 24, D2): the members and the relay are read before the send is weighed, and it is weighed by
+        // the time it takes to them.
+        assertTrue(sheet.contains("if (plan.bytes <= 0L) { return false; }"));
+        assertTrue(sheet.contains("final long[] peers = HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);"));
+        assertTrue(sheet.contains("relayed = (peers.length > 0) && NgcGroupFileTransfer.overRelay(groupNum, peers);"));
+        assertTrue(sheet.contains("if (!plan.asks(members, relayed)) { return false; }"));
+        assertTrue(sheet.indexOf("pickChunkedFileUnicastPeerIds(") < sheet.indexOf("plan.asks(members, relayed)"));
+        assertTrue(sheet.contains("final long seconds = plan.seconds(members, relayed);"));
+        // A group of the debug world (AirLiveOverride, never set in a release) by its members online, you aside.
+        assertTrue(sheet.contains("final AirLiveOverride.Source standIn = AirLiveOverride.group(groupId);"));
+        assertTrue(sheet.contains("members = (int) Math.max(0L, standIn.groupCounts(groupId)[0] - 1L);"));
         assertTrue(sheet.contains("if (plan.fitsPerson) { sheet.otherVerb("));
         assertTrue(sheet.contains("if (!plan.fitsPerson) { words.append('\\n').append(activity.getString("
                                   + "R.string.air_file_long_send_personal_limit_format,"));

@@ -303,9 +303,10 @@ public final class MediaSendPreviewHelper
     }
 
     /**
-     * As above. KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group with a file over 500 MB asks
-     * first (GroupLongSend), and may go to a person instead, with its caption, whose chat opens; {@code afterGroup}
-     * runs once it went to the group, {@code done} after any answer, Cancel too. Without a question both run at once.
+     * As above. KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group that takes more than 15 minutes
+     * asks first (GroupLongSend; task 24, D2), and may go to a person instead, with its caption, whose chat opens;
+     * {@code afterGroup} runs once it went to the group, {@code done} after any answer, Cancel too. Without a question
+     * both run at once.
      */
     static void handlePreviewResult(final Activity activity, final Intent data, final String target,
                                     final long friendnum, final String groupId, final boolean activityPeer,

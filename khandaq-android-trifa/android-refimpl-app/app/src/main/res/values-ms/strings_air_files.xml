@@ -56,8 +56,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">lebih daripada sehari</string>
     <string name="air_file_long_send_title">Hantar ke kumpulan?</string>
-    <string name="air_file_long_send_time_format">Kira-kira %1$s untuk dihantar ke kumpulan.</string>
-    <string name="air_file_long_send_more_than_day">Lebih daripada sehari untuk dihantar ke kumpulan.</string>
+    <string name="air_file_long_send_time_format">Kira-kira %1$s untuk sampai kepada semua orang.</string>
+    <string name="air_file_long_send_more_than_day">Lebih daripada sehari untuk sampai kepada semua orang.</string>
     <string name="air_file_long_send_personal">Hantar dalam sembang peribadi</string>
     <string name="air_file_long_send_personal_limit_format">Sembang peribadi menerima fail sehingga %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s disekat pada peranti ini: fail tidak dihantar.</string>

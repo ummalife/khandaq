@@ -33,8 +33,9 @@ final class AirFileSendQuestion
     }
 
     /**
-     * As above, in the group {@code groupId}: KHANDAQ (task 14, docs/LARGE-FILES.md section 3) a document over 500 MB
-     * is asked about with the time it takes to the group, and may go to a person instead (GroupLongSend).
+     * As above, in the group {@code groupId}: KHANDAQ (task 14, docs/LARGE-FILES.md section 3) a document that takes
+     * the group more than 15 minutes (task 24, D2) is asked about with that time, and may go to a person instead
+     * (GroupLongSend).
      */
     static void ask(final Activity activity, final Uri uri, @Nullable final String groupId, final Runnable send)
     {

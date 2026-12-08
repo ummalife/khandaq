@@ -58,8 +58,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">fiye da kwana ɗaya</string>
     <string name="air_file_long_send_title">A aika zuwa rukunin?</string>
-    <string name="air_file_long_send_time_format">Kimanin %1$s kafin a aika zuwa rukunin.</string>
-    <string name="air_file_long_send_more_than_day">Fiye da kwana ɗaya kafin a aika zuwa rukunin.</string>
+    <string name="air_file_long_send_time_format">Kimanin %1$s kafin ya isa ga kowa.</string>
+    <string name="air_file_long_send_more_than_day">Fiye da kwana ɗaya kafin ya isa ga kowa.</string>
     <string name="air_file_long_send_personal">Aika a keɓaɓɓiyar hira</string>
     <string name="air_file_long_send_personal_limit_format">Keɓaɓɓiyar hira tana karɓar fayiloli har zuwa %1$s.</string>
     <string name="air_file_long_send_blocked_format">An toshe %1$s a wannan naʼura: ba a aika fayilolin ba.</string>

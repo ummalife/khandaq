@@ -56,8 +56,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s%2$s</string>
     <string name="air_file_eta_more_than_day">1日以上</string>
     <string name="air_file_long_send_title">グループに送信しますか？</string>
-    <string name="air_file_long_send_time_format">グループへの送信には約%1$sかかります。</string>
-    <string name="air_file_long_send_more_than_day">グループへの送信には1日以上かかります。</string>
+    <string name="air_file_long_send_time_format">全員に届くまで約%1$sかかります。</string>
+    <string name="air_file_long_send_more_than_day">全員に届くまで1日以上かかります。</string>
     <string name="air_file_long_send_personal">個別チャットで送信</string>
     <string name="air_file_long_send_personal_limit_format">個別チャットで送れるファイルは%1$sまでです。</string>
     <string name="air_file_long_send_blocked_format">%1$sはこの端末でブロックされているため、ファイルは送信されませんでした。</string>

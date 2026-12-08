@@ -60,8 +60,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">più di un giorno</string>
     <string name="air_file_long_send_title">Inviare al gruppo?</string>
-    <string name="air_file_long_send_time_format">L’invio al gruppo richiederà circa %1$s.</string>
-    <string name="air_file_long_send_more_than_day">L’invio al gruppo richiederà più di un giorno.</string>
+    <string name="air_file_long_send_time_format">La consegna a tutti richiederà circa %1$s.</string>
+    <string name="air_file_long_send_more_than_day">La consegna a tutti richiederà più di un giorno.</string>
     <string name="air_file_long_send_personal">Invia in una chat personale</string>
     <string name="air_file_long_send_personal_limit_format">Una chat personale accetta file fino a %1$s.</string>
     <string name="air_file_long_send_blocked_format">Hai bloccato %1$s su questo dispositivo: i file non sono stati inviati.</string>

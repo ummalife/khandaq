@@ -58,8 +58,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">in ka badan maalin</string>
     <string name="air_file_long_send_title">Ma u dirtaa kooxda?</string>
-    <string name="air_file_long_send_time_format">Diristu kooxda waxay qaadanaysaa qiyaastii %1$s.</string>
-    <string name="air_file_long_send_more_than_day">Diristu kooxda waxay qaadanaysaa in ka badan maalin.</string>
+    <string name="air_file_long_send_time_format">Gaarsiinta qof walba waxay qaadanaysaa qiyaastii %1$s.</string>
+    <string name="air_file_long_send_more_than_day">Gaarsiinta qof walba waxay qaadanaysaa in ka badan maalin.</string>
     <string name="air_file_long_send_personal">Ku dir wada-sheekaysi gaar ah</string>
     <string name="air_file_long_send_personal_limit_format">Wada-sheekaysi gaar ah wuxuu qaadaa faylal ilaa %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s waa lagu xannibay qalabkan: faylasha lama dirin.</string>

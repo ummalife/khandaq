@@ -58,8 +58,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">এক দিনের বেশি</string>
     <string name="air_file_long_send_title">গ্রুপে পাঠাবেন?</string>
-    <string name="air_file_long_send_time_format">গ্রুপে পাঠাতে প্রায় %1$s লাগবে।</string>
-    <string name="air_file_long_send_more_than_day">গ্রুপে পাঠাতে এক দিনের বেশি লাগবে।</string>
+    <string name="air_file_long_send_time_format">সবার কাছে পৌঁছাতে প্রায় %1$s লাগবে।</string>
+    <string name="air_file_long_send_more_than_day">সবার কাছে পৌঁছাতে এক দিনের বেশি লাগবে।</string>
     <string name="air_file_long_send_personal">ব্যক্তিগত চ্যাটে পাঠান</string>
     <string name="air_file_long_send_personal_limit_format">ব্যক্তিগত চ্যাটে %1$s পর্যন্ত ফাইল পাঠানো যায়।</string>
     <string name="air_file_long_send_blocked_format">%1$s এই ডিভাইসে ব্লক করা আছেন: ফাইলগুলো পাঠানো হয়নি।</string>

@@ -60,8 +60,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">više od jednog dana</string>
     <string name="air_file_long_send_title">Poslati u grupu?</string>
-    <string name="air_file_long_send_time_format">Slanje u grupu trajat će oko %1$s.</string>
-    <string name="air_file_long_send_more_than_day">Slanje u grupu trajat će duže od jednog dana.</string>
+    <string name="air_file_long_send_time_format">Dostava svima trajat će oko %1$s.</string>
+    <string name="air_file_long_send_more_than_day">Dostava svima trajat će duže od jednog dana.</string>
     <string name="air_file_long_send_personal">Pošalji u lični razgovor</string>
     <string name="air_file_long_send_personal_limit_format">U lični razgovor mogu se slati datoteke do %1$s.</string>
     <string name="air_file_long_send_blocked_format">Kontakt %1$s je blokiran na ovom uređaju: datoteke nisu poslane.</string>

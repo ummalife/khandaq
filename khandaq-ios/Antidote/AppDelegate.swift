@@ -161,6 +161,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // left in the temporary folders when the app ended with it open goes before anything reads them.
         if LockSession.spacesOn {
             SpaceFolders.app.cleanAtStart()
+            // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.2, 9.6): the second space's notifications left by an app that
+            // ended with it open go; the share inbox is sealed for this app's key from now on.
+            SpaceNotifications.removeDelivered()
+            SpaceNotifications.registerCategory()
+            if let container = ShareInboxStorage.containerURL() {
+                ShareInboxSeal.publish(in: container)
+            }
+        } else if let container = ShareInboxStorage.containerURL() {
+            // A key a build with spaces left there would have the extension seal shares this build cannot open.
+            ShareInboxSeal.withdraw(in: container)
         }
         log("didFinishLaunchingWithOptions")
         os_log("AppDelegate:didFinishLaunchingWithOptions:start")

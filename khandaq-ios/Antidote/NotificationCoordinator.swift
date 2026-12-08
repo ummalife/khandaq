@@ -889,6 +889,11 @@ private extension NotificationCoordinator {
     }
 
     func presentLocalNotification(_ object: NotificationObject, body: String, owner: String?, sound: ChatSoundDecision) {
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.2): the open second space's, under its category and tag.
+        if OpenSpace.current != nil {
+            SpaceNotifications.post(body: body, userInfo: object.action.archive(), soundName: sound.fileName)
+            return
+        }
         // KHANDAQ (#G6): the push-extension already delivered a GENERIC wake banner ("Khandaq" /
         // "New activity" / empty) for this same message; clear those so the contentful one posted here
         // isn't shadowed by a "New message" duplicate.
@@ -1188,7 +1193,9 @@ private extension NotificationCoordinator {
         delegate?.notificationCoordinator(self, updateFriendsBadge: requestsCount)
 
         let badgeNumber = chatsCount + requestsCount
-        if badgeNumber != appIconBadgeNumber {
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.3): the icon counts the main space only; the second space's counts
+        // exist only inside it.
+        if badgeNumber != appIconBadgeNumber && OpenSpace.current == nil {
             appIconBadgeNumber = badgeNumber
             UIApplication.shared.applicationIconBadgeNumber = badgeNumber
         }

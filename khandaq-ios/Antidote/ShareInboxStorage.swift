@@ -2,7 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import CryptoKit
 import Foundation
+import Security
 import UIKit
 import UniformTypeIdentifiers
 
@@ -71,6 +73,10 @@ enum ShareInboxStorage {
     }
 
     static func loadPendingShare() -> ShareInboxPayload? {
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.6): a share sealed for this app's key is opened with it.
+        if let container = containerURL(), let opened = ShareInboxSeal.openShare(in: container) {
+            return opened.items.isEmpty ? nil : opened
+        }
         guard let manifestURL = manifestURL(),
               FileManager.default.fileExists(atPath: manifestURL.path),
               let data = try? Data(contentsOf: manifestURL) else {
@@ -90,6 +96,10 @@ enum ShareInboxStorage {
     static func savePendingShare(_ payload: ShareInboxPayload) -> Bool {
         guard let manifestURL = manifestURL() else {
             return false
+        }
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.6): with the app's key in the group, the share is sealed for it.
+        if let container = containerURL(), ShareInboxSeal.publicKey(in: container) != nil {
+            return ShareInboxSeal.sealShare(payload, in: container)
         }
 
         do {
@@ -126,6 +136,10 @@ enum ShareInboxStorage {
         }
 
         _ = try? FileManager.default.removeItem(at: manifestURL)
+        // KHANDAQ (task 18, I10): the sealed share and the plain copies the app made of its files go with it.
+        if let container = containerURL() {
+            ShareInboxSeal.clear(in: container)
+        }
 
         guard let inboxURL = inboxDirectoryURL() else {
             return
@@ -260,7 +274,13 @@ enum ShareInboxStorage {
             return nil
         }
 
-        return containerURL.appendingPathComponent(relativePath).path
+        let url = containerURL.appendingPathComponent(relativePath)
+        // KHANDAQ (task 18, I10): a sealed file of the inbox is read through a plain copy in the app's own temporary
+        // folder, which goes with the share.
+        if ShareInboxSeal.isSealedFile(url) {
+            return ShareInboxSeal.plainCopy(of: url, in: containerURL)?.path
+        }
+        return url.path
     }
 
     static func containerURL() -> URL? {
@@ -314,6 +334,379 @@ enum ShareInboxStorage {
             }
             index += 1
         }
+    }
+}
+
+/**
+ KHANDAQ (task 18, I10; docs/DESIGN-spaces.md 9.6): the sealed share inbox. What another app shares waits in the app
+ group until a space is unlocked, then goes to the chat picker of that space; while it waits, nothing of it is readable
+ in the group. The app leaves an X25519 public key in the group (`inbox.pub`) and keeps the private key in its own
+ Keychain group, which the share extension cannot read. The extension seals each share for that key: an ephemeral
+ X25519 key, HKDF-SHA256 over the shared secret, ChaCha20-Poly1305 (CryptoKit): the manifest whole, each file in chunks
+ of 1 MiB under a key of its own. Without a key in the group (spaces off) the extension writes as before. The inbox is
+ emptied when it is read.
+ */
+enum ShareInboxSeal {
+    static let publicKeyFileName = "inbox.pub"
+    static let sealedManifestFileName = "share_manifest.sealed"
+    static let manifestMagic = Data("KHQSHRM1".utf8)
+    static let fileMagic = Data("KHQSHRF1".utf8)
+    static let chunkSize = 1 << 20
+    static let keychainService = "org.khandaq.share.inbox"
+    static let keychainAccount = "x25519"
+    private static let info = Data("khandaq share inbox v1".utf8)
+    private static let fileInfo = Data("khandaq share file v1".utf8)
+
+    // MARK: The app's key
+
+    /// The private key of the app, made once and kept in its own Keychain group (this device only); its public half
+    /// written into the group for the extension. Nil when the Keychain refuses.
+    @discardableResult
+    static func publish(in container: URL, keychain: ShareInboxKeychain = SystemShareInboxKeychain()) -> Curve25519.KeyAgreement.PrivateKey? {
+        let key: Curve25519.KeyAgreement.PrivateKey
+        if let raw = keychain.read(), let held = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: raw) {
+            key = held
+        } else {
+            let made = Curve25519.KeyAgreement.PrivateKey()
+            guard keychain.write(made.rawRepresentation) else {
+                return nil
+            }
+            key = made
+        }
+        let url = container.appendingPathComponent(publicKeyFileName)
+        let raw = key.publicKey.rawRepresentation
+        if (try? Data(contentsOf: url)) != raw {
+            try? raw.write(to: url, options: [.atomic])
+        }
+        return key
+    }
+
+    /// The app's public key taken out of the group (spaces off): the extension writes as before.
+    static func withdraw(in container: URL) {
+        let url = container.appendingPathComponent(publicKeyFileName)
+        if FileManager.default.fileExists(atPath: url.path) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    /// The app's public key the group holds; nil without one (spaces off: the extension writes as before).
+    static func publicKey(in container: URL) -> Curve25519.KeyAgreement.PublicKey? {
+        guard let raw = try? Data(contentsOf: container.appendingPathComponent(publicKeyFileName)) else {
+            return nil
+        }
+        return try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: raw)
+    }
+
+    // MARK: A share (the extension seals it, the app opens it)
+
+    /// The share sealed for the app's key in `container`: each of its files where it is, then its manifest. False when
+    /// there is no key or a part could not be sealed: the share is not kept then.
+    static func sealShare(_ payload: ShareInboxPayload, in container: URL) -> Bool {
+        guard let recipient = publicKey(in: container) else {
+            return false
+        }
+        let ephemeral = Curve25519.KeyAgreement.PrivateKey()
+        guard let key = shareKey(ephemeral: ephemeral, recipient: recipient),
+              let json = try? JSONEncoder().encode(payload) else {
+            return false
+        }
+        for item in payload.items where item.type == .file {
+            guard let relative = item.relativePath,
+                  sealFile(at: container.appendingPathComponent(relative), key: key) else {
+                return false
+            }
+        }
+        guard let sealed = sealManifest(json, key: key, ephemeral: ephemeral.publicKey),
+              (try? sealed.write(to: container.appendingPathComponent(sealedManifestFileName), options: [.atomic])) != nil else {
+            return false
+        }
+        try? FileManager.default.removeItem(at: container.appendingPathComponent(ShareInboxStorage.manifestFileName))
+        return true
+    }
+
+    /// The key of the share waiting in `container`, with the app's private key; nil without either.
+    static func waitingShareKey(in container: URL,
+                                keychain: ShareInboxKeychain = SystemShareInboxKeychain()) -> (key: SymmetricKey, sealed: Data)? {
+        guard let sealed = try? Data(contentsOf: container.appendingPathComponent(sealedManifestFileName)),
+              let read = readManifestHead(sealed), let raw = keychain.read(),
+              let own = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: raw),
+              let key = shareKey(private: own, ephemeral: read.ephemeral) else {
+            return nil
+        }
+        return (key, sealed)
+    }
+
+    /// The share waiting in `container`, opened with the app's key; nil when there is none or it does not open.
+    static func openShare(in container: URL,
+                          keychain: ShareInboxKeychain = SystemShareInboxKeychain()) -> ShareInboxPayload? {
+        guard let waiting = waitingShareKey(in: container, keychain: keychain),
+              let json = openManifest(waiting.sealed, key: waiting.key) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(ShareInboxPayload.self, from: json)
+    }
+
+    /// Where the app's plain copies of the inbox's files go: its own temporary folder, never the group.
+    static func plainFolder() -> URL {
+        return FileManager.default.temporaryDirectory.appendingPathComponent("share-inbox", isDirectory: true)
+    }
+
+    /// A plain copy of a sealed file of the waiting share, for the app to send; nil when it does not open.
+    static func plainCopy(of url: URL, in container: URL,
+                          keychain: ShareInboxKeychain = SystemShareInboxKeychain()) -> URL? {
+        guard let waiting = waitingShareKey(in: container, keychain: keychain) else {
+            return nil
+        }
+        let destination = plainFolder().appendingPathComponent(url.lastPathComponent)
+        if FileManager.default.fileExists(atPath: destination.path) {
+            return destination
+        }
+        return openFile(at: url, into: destination, key: waiting.key) ? destination : nil
+    }
+
+    /// The sealed manifest and the plain copies gone: the share was taken.
+    static func clear(in container: URL) {
+        try? FileManager.default.removeItem(at: container.appendingPathComponent(sealedManifestFileName))
+        try? FileManager.default.removeItem(at: plainFolder())
+    }
+
+    // MARK: Sealing (the extension)
+
+    /// The share's key from an ephemeral key and the app's public key.
+    static func shareKey(ephemeral: Curve25519.KeyAgreement.PrivateKey,
+                         recipient: Curve25519.KeyAgreement.PublicKey) -> SymmetricKey? {
+        guard let shared = try? ephemeral.sharedSecretFromKeyAgreement(with: recipient) else {
+            return nil
+        }
+        return shared.hkdfDerivedSymmetricKey(using: SHA256.self,
+                                              salt: ephemeral.publicKey.rawRepresentation + recipient.rawRepresentation,
+                                              sharedInfo: info, outputByteCount: 32)
+    }
+
+    /// The share's key on the app's side, from its private key and the ephemeral public key of the manifest.
+    static func shareKey(private key: Curve25519.KeyAgreement.PrivateKey,
+                         ephemeral: Curve25519.KeyAgreement.PublicKey) -> SymmetricKey? {
+        guard let shared = try? key.sharedSecretFromKeyAgreement(with: ephemeral) else {
+            return nil
+        }
+        return shared.hkdfDerivedSymmetricKey(using: SHA256.self,
+                                              salt: ephemeral.rawRepresentation + key.publicKey.rawRepresentation,
+                                              sharedInfo: info, outputByteCount: 32)
+    }
+
+    /// The manifest sealed: its magic, the ephemeral public key, then the JSON under the share's key.
+    static func sealManifest(_ json: Data, key: SymmetricKey, ephemeral: Curve25519.KeyAgreement.PublicKey) -> Data? {
+        let associated = manifestMagic + ephemeral.rawRepresentation
+        guard let box = try? ChaChaPoly.seal(json, using: key, authenticating: associated) else {
+            return nil
+        }
+        return associated + box.combined
+    }
+
+    /// The ephemeral public key a sealed manifest names, and its sealed body.
+    static func readManifestHead(_ sealed: Data) -> (ephemeral: Curve25519.KeyAgreement.PublicKey, body: Data)? {
+        let head = manifestMagic.count + 32
+        guard sealed.count > head, sealed.prefix(manifestMagic.count) == manifestMagic,
+              let ephemeral = try? Curve25519.KeyAgreement.PublicKey(
+                  rawRepresentation: sealed.subdata(in: (sealed.startIndex + manifestMagic.count)..<(sealed.startIndex + head))) else {
+            return nil
+        }
+        return (ephemeral, Data(sealed.suffix(from: sealed.startIndex + head)))
+    }
+
+    static func openManifest(_ sealed: Data, key: SymmetricKey) -> Data? {
+        guard let read = readManifestHead(sealed),
+              let box = try? ChaChaPoly.SealedBox(combined: read.body) else {
+            return nil
+        }
+        return try? ChaChaPoly.open(box, using: key,
+                                    authenticating: manifestMagic + read.ephemeral.rawRepresentation)
+    }
+
+    private static func fileKey(_ key: SymmetricKey, fileId: Data) -> SymmetricKey {
+        return HKDF<SHA256>.deriveKey(inputKeyMaterial: key, salt: fileId, info: fileInfo, outputByteCount: 32)
+    }
+
+    private static func nonce(_ index: UInt64) -> ChaChaPoly.Nonce? {
+        var bytes = Data(count: 4)
+        for shift in stride(from: 56, through: 0, by: -8) {
+            bytes.append(UInt8((index >> UInt64(shift)) & 0xFF))
+        }
+        return try? ChaChaPoly.Nonce(data: bytes)
+    }
+
+    private static func associated(_ header: Data, index: UInt64, last: Bool) -> Data {
+        var out = header
+        for shift in stride(from: 56, through: 0, by: -8) {
+            out.append(UInt8((index >> UInt64(shift)) & 0xFF))
+        }
+        out.append(last ? 1 : 0)
+        return out
+    }
+
+    /// A file of the inbox sealed where it is, as a stream: written beside it and moved over. False when it could not.
+    static func sealFile(at url: URL, key: SymmetricKey) -> Bool {
+        let part = url.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).seal")
+        guard let input = InputStream(url: url) else {
+            return false
+        }
+        var fileId = Data(count: 16)
+        let status = fileId.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }
+        guard status == errSecSuccess, FileManager.default.createFile(atPath: part.path, contents: nil),
+              let output = FileHandle(forWritingAtPath: part.path) else {
+            return false
+        }
+        let header = fileMagic + fileId
+        let fileKey = self.fileKey(key, fileId: fileId)
+        input.open()
+        defer {
+            input.close()
+        }
+        var whole = true
+        output.write(header)
+        var current = readChunk(input)
+        var index: UInt64 = 0
+        while whole, let chunk = current {
+            let next = chunk.count == chunkSize ? readChunk(input) : nil
+            let last = next == nil || next?.isEmpty == true
+            guard let nonce = nonce(index),
+                  let box = try? ChaChaPoly.seal(chunk, using: fileKey, nonce: nonce,
+                                                 authenticating: associated(header, index: index, last: last)) else {
+                whole = false
+                break
+            }
+            output.write(box.ciphertext + box.tag)
+            if last {
+                break
+            }
+            current = next
+            index += 1
+        }
+        if input.streamStatus == .error {
+            whole = false
+        }
+        output.closeFile()
+        guard whole, (try? FileManager.default.replaceItemAt(url, withItemAt: part)) != nil else {
+            try? FileManager.default.removeItem(at: part)
+            return false
+        }
+        return true
+    }
+
+    /// Up to a chunk; an empty chunk at the end of an empty file; nil at the end of the stream after a chunk.
+    private static func readChunk(_ input: InputStream) -> Data? {
+        var buffer = [UInt8](repeating: 0, count: chunkSize)
+        var filled = 0
+        while filled < chunkSize {
+            let read = buffer.withUnsafeMutableBufferPointer { input.read($0.baseAddress! + filled, maxLength: chunkSize - filled) }
+            if read <= 0 {
+                break
+            }
+            filled += read
+        }
+        return Data(buffer[0..<filled])
+    }
+
+    /// Whether the file starts as a sealed file of the inbox does.
+    static func isSealedFile(_ url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else {
+            return false
+        }
+        defer {
+            handle.closeFile()
+        }
+        return handle.readData(ofLength: fileMagic.count) == fileMagic
+    }
+
+    /// A sealed file of the inbox opened into `destination`, as a stream; false when any chunk does not open.
+    static func openFile(at url: URL, into destination: URL, key: SymmetricKey) -> Bool {
+        guard let input = FileHandle(forReadingAtPath: url.path) else {
+            return false
+        }
+        defer {
+            input.closeFile()
+        }
+        let header = input.readData(ofLength: fileMagic.count + 16)
+        guard header.count == fileMagic.count + 16, header.prefix(fileMagic.count) == fileMagic else {
+            return false
+        }
+        let fileKey = self.fileKey(key, fileId: Data(header.suffix(16)))
+        let part = destination.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).open")
+        try? FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                                                 withIntermediateDirectories: true)
+        guard FileManager.default.createFile(atPath: part.path, contents: nil),
+              let output = FileHandle(forWritingAtPath: part.path) else {
+            return false
+        }
+        let sealedChunk = chunkSize + 16
+        var whole = true
+        var current = input.readData(ofLength: sealedChunk)
+        var index: UInt64 = 0
+        while true {
+            guard current.count >= 16 else {
+                whole = false
+                break
+            }
+            let next = current.count == sealedChunk ? input.readData(ofLength: sealedChunk) : Data()
+            let last = next.isEmpty
+            guard let nonce = nonce(index),
+                  let box = try? ChaChaPoly.SealedBox(nonce: nonce, ciphertext: current.prefix(current.count - 16),
+                                                     tag: current.suffix(16)),
+                  let plain = try? ChaChaPoly.open(box, using: fileKey,
+                                                   authenticating: associated(header, index: index, last: last)) else {
+                whole = false
+                break
+            }
+            output.write(plain)
+            if last {
+                break
+            }
+            current = next
+            index += 1
+        }
+        output.closeFile()
+        guard whole else {
+            try? FileManager.default.removeItem(at: part)
+            return false
+        }
+        try? FileManager.default.removeItem(at: destination)
+        guard (try? FileManager.default.moveItem(at: part, to: destination)) != nil else {
+            try? FileManager.default.removeItem(at: part)
+            return false
+        }
+        return true
+    }
+}
+
+/// Where the app keeps the private key of the inbox: its own Keychain group, this device only.
+protocol ShareInboxKeychain {
+    func read() -> Data?
+    func write(_ key: Data) -> Bool
+}
+
+struct SystemShareInboxKeychain: ShareInboxKeychain {
+    func read() -> Data? {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrService as String: ShareInboxSeal.keychainService,
+                                    kSecAttrAccount as String: ShareInboxSeal.keychainAccount,
+                                    kSecReturnData as String: true,
+                                    kSecMatchLimit as String: kSecMatchLimitOne]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else {
+            return nil
+        }
+        return result as? Data
+    }
+
+    func write(_ key: Data) -> Bool {
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                   kSecAttrService as String: ShareInboxSeal.keychainService,
+                                   kSecAttrAccount as String: ShareInboxSeal.keychainAccount]
+        SecItemDelete(base as CFDictionary)
+        var add = base
+        add[kSecValueData as String] = key
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
 }
 

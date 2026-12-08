@@ -32,6 +32,12 @@ class ProviderDelegate: NSObject {
     // static var belongs to the type
     // subclasses can't override static
     static var providerConfiguration: CXProviderConfiguration {
+        return providerConfiguration(inRecents: true)
+    }
+
+    /// KHANDAQ (task 18, I10; DESIGN-spaces.md 9.4): `inRecents` false keeps the calls out of the phone's Recents: the
+    /// second space's.
+    static func providerConfiguration(inRecents: Bool) -> CXProviderConfiguration {
         // initialize
         let providerConfiguration = CXProviderConfiguration(localizedName: "Khandaq")
 
@@ -39,8 +45,17 @@ class ProviderDelegate: NSObject {
         providerConfiguration.supportsVideo = true
         providerConfiguration.maximumCallsPerCallGroup = 2 // Signal Messenger seems to think 2 is needed
         providerConfiguration.supportedHandleTypes = [.generic]
+        providerConfiguration.includesCallsInRecents = inRecents
 
         return providerConfiguration
+    }
+
+    /// KHANDAQ (task 18, I10): CallKit set for the space open now (SpaceCalls).
+    func configure(inRecents: Bool) {
+        guard provider.configuration.includesCallsInRecents != inRecents else {
+            return
+        }
+        provider.configuration = ProviderDelegate.providerConfiguration(inRecents: inRecents)
     }
     
     func endIncomingCalls() {

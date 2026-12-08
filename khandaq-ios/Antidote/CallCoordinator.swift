@@ -211,8 +211,17 @@ extension CallCoordinator: OCTSubmanagerCallDelegate {
             return
         }
 
-        let nickname = call.caller?.displayName ?? ""
+        var nickname = call.caller?.displayName ?? ""
         let callerKey = call.caller?.publicKey
+
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.4): a call of the open second space shows what its level allows; at
+        // Off it does not ring and stays a missed call in its log.
+        if OpenSpace.current != nil {
+            guard let shown = SpaceCalls.callerShown(name: nickname, level: UserDefaultsManager().notificationLevel) else {
+                return
+            }
+            nickname = shown
+        }
 
         // CALL: start incoming call
         print("cc:controler:incoming_call:01")

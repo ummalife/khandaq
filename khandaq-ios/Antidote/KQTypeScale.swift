@@ -121,8 +121,8 @@ enum KQTypeScale {
         return body.withSize(messagePoints(base: body.pointSize, factor: text.messageSize, system: system))
     }
 
-    /// A use of the type (tokens.json "use-role"): its role at its weight in our faces (Plex), at the size of its
-    /// setting. A use of the message size is drawn as message text is, its role times the message size times the
+    /// A use of the type (tokens.json "use-role"): its role at its weight in our faces (Plex, and Naskh for the Arabic
+    /// script in an interface of cascade.naskh-first: KQFont.ownArabic), at the size of its setting. A use of the message size is drawn as message text is, its role times the message size times the
     /// system's scale of its text style, never above the clamp (messagePoints), one step heavier with Heavier; a use
     /// of the interface size is a role of the interface (rolePoints). Message text itself is messageFont, in the
     /// person's faces. At M a use is its role as the system scales it, as KQFont.font draws it, and follows the

@@ -23,7 +23,32 @@ enum AppStrings {
         return wireLanguages.contains(language) ? language : english
     }
 
-    /// Whether `language` is written right to left (languages.json "dir", AppLanguageList): ar, ur, fa, ps.
+    /// KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): the language the app speaks when it follows the phone, in the
+    /// app and in both extensions: the first offered language a tag of `tags` names, the tags in the phone's order;
+    /// English when none does. `offered` and the answer are named as iOS names them (AppLanguageList: pa-Arab for pnb).
+    static func systemLanguage(_ tags: [String], offered: [String]) -> String {
+        for tag in tags {
+            if let language = offered.first(where: { names(tag, language: $0) }) {
+                return language
+            }
+        }
+        return english
+    }
+
+    /// Whether a tag of the phone's languages or of a locale ("pa-Arab-PK", "ku_TR") names `language`: one of the
+    /// language's tags (AppLanguageList.systemTags) is the tag whole or followed by more subtags, and none of its
+    /// notSystemTags is; case and "_" or "-" do not matter (tools/app-languages/gen_language_lists.py names, the
+    /// reference). So pa and pa-IN, Punjabi in Gurmukhi, never name the Shahmukhi of the set, nor ku-Arab-IQ, Central
+    /// Kurdish, its Kurmanji; any Chinese is zh, pt-PT is pt. A language outside the set has its own code as its tag.
+    static func names(_ tag: String, language: String) -> Bool {
+        let tag = tag.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "_", with: "-").lowercased()
+        let begins = { (prefix: String) -> Bool in tag == prefix || tag.hasPrefix(prefix + "-") }
+        let tags = AppLanguageList.systemTags[language] ?? [language.lowercased()]
+        return tags.contains(where: begins) && !(AppLanguageList.notSystemTags[language] ?? []).contains(where: begins)
+    }
+
+    /// Whether `language` is written right to left (languages.json "dir", AppLanguageList): ar, ur, fa, ps and, since
+    /// 09.12.2026, pa-Arab, sd and ug.
     static func isRightToLeft(_ language: String) -> Bool {
         return AppLanguageList.rightToLeft.contains(language)
     }

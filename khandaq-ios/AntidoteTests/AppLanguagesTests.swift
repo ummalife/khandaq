@@ -71,6 +71,103 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertNil(UserDefaults.standard.string(forKey: AppLanguage.storageKey), "a language not offered is not kept")
     }
 
+    /// KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): the phone's language is the first of its tags that names an
+    /// offered language by the tags of the set, in every case of tools/app-languages/system_language_vectors.json (read
+    /// from the repository): Punjabi in Gurmukhi is not the Shahmukhi of the set, Central Kurdish is not Kurmanji, Sindhi
+    /// in Devanagari is not the set's Sindhi, and the other 32 answer as before; in the app and in the push and share
+    /// extensions (AppStrings.systemLanguage). The codes are iOS's (pnb is pa-Arab).
+    func testThePhonesLanguageIsTheFirstTagThatNamesAnOfferedLanguage() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/app-languages/system_language_vectors.json")
+        let names = try XCTUnwrap((vectors["codes"] as? [String: [String: String]])?["ios"])
+        let ios = { (code: String) -> String in names[code] ?? code }
+        let set = try XCTUnwrap(try AppearanceCascadeTests.json("tools/site-i18n/languages.json")["languages"] as? [[String: Any]])
+        XCTAssertEqual(set.compactMap { $0["code"] as? String }.map(ios), AppLanguageList.codes)
+        let cases = try XCTUnwrap(vectors["cases"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 33, "the vectors hold their cases")
+        for spec in cases {
+            let why = try XCTUnwrap(spec["why"] as? String)
+            let tags = try XCTUnwrap(spec["tags"] as? [String])
+            let offered = (spec["offered"] as? [String]).map { $0.map(ios) } ?? AppLanguageList.codes
+            let expected = ios(try XCTUnwrap(spec["expect"] as? String))
+            XCTAssertEqual(AppLanguage.systemPreferred(tags, offered: offered), expected, "\(why): \(tags)")
+            // The push and share extensions pick theirs by the same rule.
+            XCTAssertEqual(AppStrings.systemLanguage(tags, offered: offered), expected, "extensions, \(why): \(tags)")
+        }
+    }
+
+    /// KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): the phone's own locale, with its owner's settings, is kept when
+    /// its tag names the app's language by the rule of the set: a phone in Shahmukhi for Punjabi, never one in
+    /// Gurmukhi; a phone in Central Kurdish is not one in Kurmanji. The other languages as before.
+    func testThePhonesLocaleIsKeptWhenItsTagNamesTheLanguage() {
+        for phone in ["pa_Arab_PK", "pa_Aran_PK", "pa_PK"] {
+            let system = Locale(identifier: phone)
+            XCTAssertEqual(AppLanguage.locale(forLanguage: "pa-Arab", system: system), system, phone)
+        }
+        for phone in ["pa_IN", "pa_Guru_IN", "ur_PK", "en_PK"] {
+            let locale = AppLanguage.locale(forLanguage: "pa-Arab", system: Locale(identifier: phone))
+            XCTAssertNotEqual(locale, Locale(identifier: phone), phone)
+            XCTAssertTrue(locale.identifier.hasPrefix("pa-Arab_"), "\(phone): \(locale.identifier)")
+        }
+        let sorani = AppLanguage.locale(forLanguage: "ku", system: Locale(identifier: "ku_Arab_IQ"))
+        XCTAssertEqual(sorani.identifier, "ku_IQ", "Central Kurdish is not the Kurmanji of the set")
+        XCTAssertNotEqual(AppLanguage.locale(forLanguage: "sd", system: Locale(identifier: "sd_Deva_IN")),
+                          Locale(identifier: "sd_Deva_IN"))
+        for (phone, language) in [("ku_TR", "ku"), ("sd_PK", "sd"), ("ug_CN", "ug"), ("yo_NG", "yo"), ("en_GB", "en"),
+                                  ("zh_Hant_TW", "zh"), ("pt_PT", "pt"), ("uz_Cyrl_UZ", "uz"), ("ru_RU", "ru")] {
+            let system = Locale(identifier: phone)
+            XCTAssertEqual(AppLanguage.locale(forLanguage: language, system: system), system, phone)
+        }
+    }
+
+    /// KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 9): Punjabi in Shahmukhi is pa-Arab on iOS, as Foundation reads pnb as
+    /// Lahnda, without data. The locale the app formats it with writes the months of Shahmukhi and Extended Arabic-Indic
+    /// digits on any phone, an English, a Russian or a Gurmukhi one too, and so does the day mark; it is written right to
+    /// left, its digits ۰ to ۹, in the app and in the push extension alike.
+    func testPunjabiInShahmukhiIsWrittenInItsOwnLocale() throws {
+        let gregorian: Calendar = {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: "UTC") ?? calendar.timeZone
+            return calendar
+        }()
+        func months(_ locale: Locale) -> [String] {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = gregorian
+            return formatter.monthSymbols ?? []
+        }
+        let shahmukhi = months(Locale(identifier: "pa_Arab"))
+        XCTAssertEqual(shahmukhi.count, 12)
+        XCTAssertEqual(shahmukhi.last, "دسمبر")
+        for other in ["en_US", "ru_RU", "pnb", "pa_Guru_IN"] {
+            XCTAssertNotEqual(months(Locale(identifier: other)), shahmukhi, other)
+        }
+        let date = Date(timeIntervalSince1970: 1_796_745_600)  // 8 December 2026, 16:00 UTC
+        for phone in ["en_US", "ru_RU", "pa_IN", "pa_Guru_IN", "pa_Arab_PK", "pa_PK", "ur_PK", "ar_SA"] {
+            let locale = AppLanguage.locale(forLanguage: "pa-Arab", system: Locale(identifier: phone))
+            XCTAssertEqual(months(locale), shahmukhi, phone)
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = gregorian
+            formatter.timeZone = gregorian.timeZone
+            formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
+            let written = formatter.string(from: date)
+            XCTAssertTrue(written.contains("دسمبر") && written.contains("۲۰۲۶") && written.contains("۸"), "\(phone): \(written)")
+            XCTAssertNil(written.rangeOfCharacter(from: CharacterSet(charactersIn: "0123456789")), "\(phone): \(written)")
+            let mark = AirDayMark.text(for: date, now: date.addingTimeInterval(400 * 86400), locale: locale, calendar: gregorian)
+            XCTAssertTrue(mark.contains("دسمبر") && mark.contains("۸") && mark.contains("۲۰۲۶"), "\(phone): \(mark)")
+        }
+        XCTAssertEqual(AppDigits.zero(forLanguage: "pa-Arab"), "\u{06F0}")
+        XCTAssertEqual(AppDigits.local("0123456789", language: "pa-Arab"), "۰۱۲۳۴۵۶۷۸۹")
+        XCTAssertEqual(AppDigits.number(1234, language: "pa-Arab"), "۱۲۳۴")
+        XCTAssertEqual(PushPreviewText.number(1234, language: "pa-Arab"), "۱۲۳۴")
+        XCTAssertEqual(AppDigits.zero(of: AppDigits.numbersLocale("pa-Arab")), "\u{06F0}")
+        XCTAssertTrue(AppLanguage.isRightToLeft("pa-Arab"))
+        XCTAssertEqual(AppLanguage.semanticContentAttribute(for: "pa-Arab"), .forceRightToLeft)
+        XCTAssertEqual(Locale.characterDirection(forLanguage: "pa-Arab"), .rightToLeft)
+        XCTAssertFalse(AppLanguage.isRightToLeft("pa"), "Punjabi in Gurmukhi is no language of the set")
+        XCTAssertTrue(KQFont.arabicFirst.contains("pa-Arab"))
+    }
+
     /// The bundle holds the .lproj of exactly the offered languages, each with its words; the extensions hold none of
     /// their own and read the app's, so they speak the same languages.
     func testTheBundleHoldsExactlyTheOfferedLanguages() throws {
@@ -112,14 +209,14 @@ final class AppLanguagesTests: XCTestCase {
 
     // MARK: - Direction
 
-    /// Arabic, Urdu, Persian and Pashto are written right to left, the views laid out so and the window told so; the
-    /// others left to right.
+    /// Arabic, Urdu, Persian, Pashto and, since 09.12.2026, Punjabi in Shahmukhi (pa-Arab), Sindhi and Uyghur are written
+    /// right to left, the views laid out so and the window told so; the others left to right.
     func testTheRightToLeftLanguagesOfTheSetMirror() {
-        for code in ["ar", "ur", "fa", "ps"] {
+        for code in ["ar", "ur", "fa", "ps", "pa-Arab", "sd", "ug"] {
             XCTAssertTrue(AppLanguage.isRightToLeft(code), code)
             XCTAssertEqual(AppLanguage.semanticContentAttribute(for: code), .forceRightToLeft, code)
         }
-        for code in ["en", "ru", "zh", "hi", "tr", "xx"] {
+        for code in ["en", "ru", "zh", "hi", "tr", "ku", "yo", "pa", "pnb", "xx"] {
             XCTAssertFalse(AppLanguage.isRightToLeft(code), code)
             XCTAssertEqual(AppLanguage.semanticContentAttribute(for: code), .forceLeftToRight, code)
         }

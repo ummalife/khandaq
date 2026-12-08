@@ -149,13 +149,8 @@ private enum ShareText {
         if let kept = ShareInboxStorage.appLanguage, supported.contains(kept) {
             return kept
         }
-        for tag in Locale.preferredLanguages {
-            let base = tag.split(separator: "-").first.map(String.init) ?? tag
-            if supported.contains(base) {
-                return base
-            }
-        }
-        return AppStrings.english
+        // KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): by the tags of the set, as the app picks it.
+        return AppStrings.systemLanguage(Locale.preferredLanguages, offered: supported)
     }
 
     /// The words of `key`; `english` only when the app's bundle cannot be read.

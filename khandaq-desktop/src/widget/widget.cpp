@@ -8148,7 +8148,8 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * newcontact [text] | toxlink <tox:...> | fill <object name>|<text> | key <key> | focuslist |
  * card accept|decline <words> | newgroup [contact] | joingroup [text] | private <member> |
  * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path> |
- * access microphone|camera granted|undecided|denied | voicefile <path>|off |
+ * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
+ * voicefile <path>|off |
  * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
  * quote <text> | spoken list|log | grab <file.png> | grabpopup <file.png> |
@@ -8525,17 +8526,30 @@ void Widget::runShotScript(const QString& path)
                 }
             } else if (command == QStringLiteral("sendfile")) {
                 // sendfile <title>|<path>: a file from this computer to a person, through the
-                // checks of the paperclip, so a refusal is said as it is to a person.
+                // checks of the paperclip, so a refusal is said as it is to a person. KHANDAQ (task
+                // 24, D2): to a group as a file pasted there, its question and all.
                 const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());
                 const QString path = rest.section('|', 1).trimmed();
-                ChatForm* const form = entryId.startsWith(QStringLiteral("f:"))
-                                           ? chatForms.value(ToxPk(entryId.mid(2)))
-                                           : nullptr;
+                QObject* form = nullptr;
+                const char* method = "sendLocalFiles";
+                if (entryId.startsWith(QStringLiteral("f:"))) {
+                    form = chatForms.value(ToxPk(entryId.mid(2)));
+                } else if (entryId.startsWith(QStringLiteral("c:"))) {
+                    form = groupChatForms
+                               .value(GroupId(QByteArray::fromHex(entryId.mid(2).toLatin1())))
+                               .data();
+                    method = "onPasteFiles";
+                }
                 if (!form || path.isEmpty()
-                    || !QMetaObject::invokeMethod(form, "sendLocalFiles", Qt::DirectConnection,
+                    || !QMetaObject::invokeMethod(form, method, Qt::DirectConnection,
                                                   Q_ARG(QStringList, QStringList{path}))) {
                     qWarning() << "Nothing to send:" << rest;
                 }
+            } else if (command == QStringLiteral("pace")) {
+                // pace <members> [relayed]: KHANDAQ (task 24, D2) the members and the relay every
+                // group's files are weighed by from now on; 0 gives each group its own again.
+                const bool relayed = rest.section(' ', 1, 1) == QStringLiteral("relayed");
+                core->setGroupSendPaceForShots(rest.section(' ', 0, 0).toInt(), relayed);
             } else if (command == QStringLiteral("access")) {
                 // access microphone|camera granted|undecided|denied
                 const QString what = rest.section(' ', 1, 1);

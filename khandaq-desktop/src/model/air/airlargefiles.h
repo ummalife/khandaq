@@ -77,7 +77,8 @@ constexpr int nackIndices = 256;
 constexpr double rateAlpha = 0.3;
 constexpr qint64 etaAfterSeconds = 3;
 constexpr qint64 spaceMarginMinBytes = 100000000;
-constexpr qint64 longSendAskBytes = 500000000;
+/** Task 24, D2 (section 3): a send to a group asks first when it takes longer than this. */
+constexpr qint64 longSendAskSeconds = 15 * 60;
 
 constexpr quint8 versionV1 = 0x01;
 constexpr quint8 versionV2 = 0x02;
@@ -459,8 +460,12 @@ private:
     QVector<Ask> asks;
 };
 
-/** Whether a send to a group whose largest file is largestBytes asks first (section 3). */
-bool longSendAsks(qint64 largestBytes);
+/**
+ * KHANDAQ (task 24, D2, section 3): whether a send to a group that takes seconds at the pace of the
+ * sender (longSendSeconds) asks first: when it takes more than 15 minutes, whatever the size of its
+ * files.
+ */
+bool longSendAsks(qint64 seconds);
 
 /**
  * The seconds a send to a group of sizeBytes in all takes at the pace of the sender (UploadPace):
@@ -483,8 +488,11 @@ struct LongSendPlan
     /** Whether every one of them fits a personal chat. */
     bool fitsPerson = true;
 
-    /** Whether the send asks first (longSendAsks). */
-    bool asks() const;
+    /**
+     * Task 24, D2: whether the send asks first, to members (at least 1), over a relay to one of
+     * them or not (longSendAsks of longSendSeconds); a send of nothing never asks.
+     */
+    bool asks(int members, bool relayed) const;
 };
 
 LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 personCap);

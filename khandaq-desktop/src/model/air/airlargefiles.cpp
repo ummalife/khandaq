@@ -580,9 +580,9 @@ bool ReofferAsks::isEmpty() const
     return asks.isEmpty();
 }
 
-bool longSendAsks(qint64 largestBytes)
+bool longSendAsks(qint64 seconds)
 {
-    return largestBytes > longSendAskBytes;
+    return seconds > longSendAskSeconds;
 }
 
 qint64 longSendSeconds(qint64 sizeBytes, int members, bool relayed)
@@ -595,9 +595,9 @@ qint64 longSendSeconds(qint64 sizeBytes, int members, bool relayed)
     return seconds;
 }
 
-bool LongSendPlan::asks() const
+bool LongSendPlan::asks(int members, bool relayed) const
 {
-    return longSendAsks(largest);
+    return bytes > 0 && longSendAsks(longSendSeconds(bytes, members, relayed));
 }
 
 LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 personCap)

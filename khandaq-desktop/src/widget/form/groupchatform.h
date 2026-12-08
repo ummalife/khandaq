@@ -116,10 +116,10 @@ public:
     static void tellAlreadyMember(QWidget* toastOn, const QString& name);
     /**
      * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a send of these files that
-     * holds one over 500 MB asks first, once, with the time it takes at the pace of this computer
-     * (Core::groupSendPace): Send runs toGroup, Send in a personal chat asks the window for a
-     * person (personalSendAsked), and Cancel sends nothing. False for a send that does not ask,
-     * which the caller sends itself. groupCap: the largest file the group takes, which neither
+     * takes more than 15 minutes at the pace of this computer (Core::groupSendPace; task 24, D2)
+     * asks first, once, with that time: Send runs toGroup, Send in a personal chat asks the window
+     * for a person (personalSendAsked), and Cancel sends nothing. False for a send that does not
+     * ask, which the caller sends itself. groupCap: the largest file the group takes, which neither
      * asks nor counts above it (Air::LargeFiles::groupSendCapBytes).
      */
     bool askLongSend(const QStringList& paths, const QString& caption, bool asAlbum,

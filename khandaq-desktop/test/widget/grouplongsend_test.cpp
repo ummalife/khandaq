@@ -53,9 +53,10 @@
 #include <memory>
 
 /**
- * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a send to a group that holds a
- * file over 500 MB asks first, with the time it takes; Send in a personal chat asks the window for
- * a person. The files are sparse: they take no room on the disk.
+ * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a send to a group that takes
+ * more than 15 minutes at the pace of this computer asks first, with that time (task 24, D2);
+ * Send in a personal chat asks the window for a person. The core of the test is never started, so
+ * a file goes to one member, direct. The files are sparse: they take no room on the disk.
  */
 namespace {
 /** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
@@ -120,7 +121,7 @@ private slots:
     void cleanup();
     void cleanupTestCase();
 
-    void aSendOfAFileOver500MBAsksFirstWithItsTime();
+    void aSendThatTakesMoreThan15MinutesAsksFirstWithItsTime();
     void aSendThatDoesNotAskGoesAtOnce();
     void aFileAPersonalChatDoesNotTakeLeavesOnlyTheGroup();
 
@@ -228,7 +229,7 @@ void TestGroupLongSend::answer(const char* button)
     QTRY_VERIFY(!questionOver(form.get()));
 }
 
-void TestGroupLongSend::aSendOfAFileOver500MBAsksFirstWithItsTime()
+void TestGroupLongSend::aSendThatTakesMoreThan15MinutesAsksFirstWithItsTime()
 {
     const QString path = sparse(QStringLiteral("course.mp4"), 600000000);
     QVERIFY(!path.isEmpty());
@@ -243,7 +244,7 @@ void TestGroupLongSend::aSendOfAFileOver500MBAsksFirstWithItsTime()
     QVERIFY(dialog);
     QVERIFY(says(dialog, QStringLiteral("Send to the group?")));
     QVERIFY(says(dialog, Names::isolate(QStringLiteral("course.mp4")) + QStringLiteral(", 600 MB")));
-    QVERIFY(says(dialog, QStringLiteral("About 19 min to send to the group.")));
+    QVERIFY(says(dialog, QStringLiteral("About 19 min to reach everyone.")));
     QCOMPARE(buttonOf(dialog, "dialogConfirm")->text(), QStringLiteral("Send"));
     QCOMPARE(buttonOf(dialog, "dialogChoice0")->text(), QStringLiteral("Send in a personal chat"));
     QCOMPARE(toGroup, 0);
@@ -274,17 +275,32 @@ void TestGroupLongSend::aSendOfAFileOver500MBAsksFirstWithItsTime()
     dialog = questionOver(form.get());
     QVERIFY(dialog);
     QVERIFY(!says(dialog, QStringLiteral("course.mp4")));
-    QVERIFY(says(dialog, QStringLiteral("About 38 min to send to the group.")));
+    QVERIFY(says(dialog, QStringLiteral("About 38 min to reach everyone.")));
     answer("dialogCancel");
+
+    // KHANDAQ (task 24, D2): a second over 15 minutes asks, at any size: 471,859,201 bytes to one
+    // member take 901 s, said "About 15 min".
+    const QString quarter = sparse(QStringLiteral("quarter.zip"), 471859201);
+    QVERIFY(form->askLongSend({quarter}, QString(), false, Air::LargeFiles::capBytes, send));
+    dialog = questionOver(form.get());
+    QVERIFY(dialog);
+    QVERIFY(says(dialog, QStringLiteral("About 15 min to reach everyone.")));
+    answer("dialogCancel");
+    QCOMPARE(toGroup, 1);
 }
 
 void TestGroupLongSend::aSendThatDoesNotAskGoesAtOnce()
 {
     int toGroup = 0;
     const auto send = [&toGroup] { ++toGroup; };
-    // 500 MB is no long send.
-    const QString edge = sparse(QStringLiteral("edge.zip"), Air::LargeFiles::longSendAskBytes);
+    // KHANDAQ (task 24, D2): 15 minutes to one member are no long send: 471,859,200 bytes, 900 s.
+    const QString edge = sparse(QStringLiteral("edge.zip"), 471859200);
     QVERIFY(!form->askLongSend({edge}, QString(), false, Air::LargeFiles::capBytes, send));
+    // Nor are a photo and a video of a few MB, together too.
+    const QString photo = sparse(QStringLiteral("photo.jpg"), 3000000);
+    const QString video = sparse(QStringLiteral("clip.mp4"), 40000000);
+    QVERIFY(!form->askLongSend({photo, video}, QStringLiteral("Lesson 2"), true,
+                               Air::LargeFiles::groupSendCapBytes, send));
     // A file over the group's cap is refused by the send itself: it asks nothing.
     const QString big = sparse(QStringLiteral("big.zip"), 600000000);
     QVERIFY(!form->askLongSend({big}, QString(), false, Air::LargeFiles::v1GroupCapBytes, send));

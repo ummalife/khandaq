@@ -187,7 +187,7 @@ void TestAirLargeFiles::constantsAreThoseOfTheVectors()
     QCOMPARE(numberIn(constants, QStringLiteral("etaAfterSeconds")), etaAfterSeconds);
     QCOMPARE(numberIn(constants, QStringLiteral("spaceMarginMinBytes")), spaceMarginMinBytes);
     QCOMPARE(numberIn(constants, QStringLiteral("voiceAutoBytes")), Air::voiceNoteByItselfBytes);
-    QCOMPARE(numberIn(constants, QStringLiteral("longSendAskBytes")), longSendAskBytes);
+    QCOMPARE(numberIn(constants, QStringLiteral("longSendAskSeconds")), longSendAskSeconds);
     QCOMPARE(numberIn(constants, QStringLiteral("paceBytesPerSecond")),
              Air::UploadPace::bytesPerSecond);
     QCOMPARE(numberIn(constants, QStringLiteral("relayPaceBytesPerSecond")),
@@ -401,19 +401,22 @@ void TestAirLargeFiles::beginV2RefusesWhatTheRulesRefuse()
 
 void TestAirLargeFiles::longSend()
 {
-    const QJsonArray all = cases(QStringLiteral("longSend"));
+    // KHANDAQ (task 24, D2): a send asks by the time it takes, vectors longSendAsk.
+    const QJsonArray all = cases(QStringLiteral("longSendAsk"));
     QVERIFY(!all.isEmpty());
     for (const QJsonValue& row : all) {
         const QJsonObject c = row.toObject();
         const QJsonObject expect = c.value(QStringLiteral("expect")).toObject();
-        QCOMPARE(longSendAsks(numberIn(c, QStringLiteral("largest"))),
-                 expect.value(QStringLiteral("ask")).toBool());
-        const qint64 seconds =
-            longSendSeconds(numberIn(c, QStringLiteral("size")),
-                            static_cast<int>(numberIn(c, QStringLiteral("members"))),
-                            c.value(QStringLiteral("relayed")).toBool());
+        const qint64 size = numberIn(c, QStringLiteral("size"));
+        const int members = static_cast<int>(numberIn(c, QStringLiteral("members")));
+        const bool relayed = c.value(QStringLiteral("relayed")).toBool();
+        const qint64 seconds = longSendSeconds(size, members, relayed);
         QCOMPARE(seconds, numberIn(expect, QStringLiteral("seconds")));
+        QCOMPARE(longSendAsks(seconds), expect.value(QStringLiteral("ask")).toBool());
         QCOMPARE(wordsOf(etaWords(seconds)), expect.value(QStringLiteral("words")).toArray());
+        // The plan of a send of that size asks the same.
+        const LongSendPlan plan = longSendPlan({size}, capBytes, capBytes);
+        QCOMPARE(plan.asks(members, relayed), expect.value(QStringLiteral("ask")).toBool());
     }
 }
 
@@ -719,23 +722,33 @@ void TestAirLargeFiles::aLongSendIsPlannedByTheFilesThatGo()
 {
     // KHANDAQ (task 14, desktop part 2, section 3): a file over the group's cap, or of no size, is
     // refused by the send itself: it neither asks nor counts.
-    const qint64 big = longSendAskBytes + 1;
+    const qint64 big = 600000000;
     LongSendPlan plan = longSendPlan({0, 1000, big, capBytes + 1}, capBytes, capBytes);
     QCOMPARE(plan.bytes, 1000 + big);
     QCOMPARE(plan.largest, big);
-    QVERIFY(plan.asks());
+    QVERIFY(plan.asks(1, false));
     QVERIFY(plan.fitsPerson);
-    // While the group takes 200 MiB, a file of 500 MB and more is refused and asks nothing.
+    // A file the group does not take is refused and asks nothing.
     plan = longSendPlan({big}, v1GroupCapBytes, capBytes);
     QCOMPARE(plan.bytes, qint64{0});
-    QVERIFY(!plan.asks());
-    // Many files of up to 500 MB ask nothing, however much they are together.
-    plan = longSendPlan({longSendAskBytes, longSendAskBytes, longSendAskBytes}, capBytes, capBytes);
-    QCOMPARE(plan.bytes, 3 * longSendAskBytes);
-    QVERIFY(!plan.asks());
+    QVERIFY(!plan.asks(1000, true));
+    // KHANDAQ (task 24, D2): the files of a send count together, and so do the members: a video of
+    // 155.1 MB goes to 3 members in under 15 minutes, to 4 it asks, and to one over a relay too;
+    // so does a send of three files that alone would not.
+    plan = longSendPlan({155100000}, v1GroupCapBytes, capBytes);
+    QVERIFY(!plan.asks(3, false));
+    QVERIFY(plan.asks(4, false));
+    QVERIFY(plan.asks(1, true));
+    plan = longSendPlan({60000000, 60000000, 60000000}, v1GroupCapBytes, capBytes);
+    QVERIFY(!longSendPlan({60000000}, v1GroupCapBytes, capBytes).asks(7, false));
+    QVERIFY(plan.asks(3, false));
+    // Nobody online counts as one member, and a send of nothing never asks.
+    QVERIFY(!longSendPlan({471859200}, capBytes, capBytes).asks(0, false));
+    QVERIFY(longSendPlan({471859201}, capBytes, capBytes).asks(0, false));
+    QVERIFY(!LongSendPlan{}.asks(1000, true));
     // One a personal chat does not take: the send offers no personal chat.
     plan = longSendPlan({big, capBytes + 1}, 2 * capBytes, capBytes);
-    QVERIFY(plan.asks());
+    QVERIFY(plan.asks(1, false));
     QVERIFY(!plan.fitsPerson);
 }
 

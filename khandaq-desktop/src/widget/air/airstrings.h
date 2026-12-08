@@ -1569,8 +1569,8 @@ QString speedText(qint64 bytesPerSecond, const QLocale& locale);
 QString etaText(qint64 seconds);
 /**
  * KHANDAQ (task 14, desktop part 2, section 3): the time a send to a group takes, said as an
- * estimate: "About 9 h 6 min to send to the group.", past a day "More than a day to send to the
- * group.".
+ * estimate of the time it takes to reach everyone (task 24, D2): "About 15 h 17 min to reach
+ * everyone.", past a day "More than a day to reach everyone.".
  */
 QString longSendTimeText(qint64 seconds);
 /**

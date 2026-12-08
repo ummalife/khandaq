@@ -655,6 +655,14 @@ public slots:
      * the question before a long send counts with (Air::LargeFiles::longSendSeconds).
      */
     GroupSendPace groupSendPace(int groupnumber) const;
+#ifdef KHANDAQ_SCREENSHOT_HOOK
+    /**
+     * Test builds only (KHANDAQ_SCREENSHOT_HOOK; task 24, D2): the members and the relay
+     * groupSendPace gives every group from now on, so a hand pass shows the question of a group
+     * with many members; members 0 gives each group its own again.
+     */
+    void setGroupSendPaceForShots(int members, bool relayed);
+#endif
     /**
      * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member: what came of it goes
      * with its scratch file, none of it is asked for, and its BEGIN and chunks are dropped in this
@@ -1519,6 +1527,10 @@ private:
      * came back last (monotonicMs).
      */
     mutable QHash<int, Air::NodeReturn> groupFileReturns;
+#ifdef KHANDAQ_SCREENSHOT_HOOK
+    int shotPaceMembers = 0;
+    bool shotPaceRelayed = false;
+#endif
     qint64 selfBackMs = 0;
     /** When the relays were last counted, and how many there were (-1 before the first count). */
     QElapsedTimer relaysCounted;

@@ -6603,10 +6603,26 @@ Core::GroupSendPace Core::groupSendPace(int groupnumber) const
     if (groupnumber < 0) {
         return pace;
     }
+#ifdef KHANDAQ_SCREENSHOT_HOOK
+    if (shotPaceMembers > 0) {
+        pace.members = shotPaceMembers;
+        pace.relayed = shotPaceRelayed;
+        return pace;
+    }
+#endif
     pace.members = std::max(1, groupFileMembers(groupnumber));
     pace.relayed = groupFileRelayed(groupnumber);
     return pace;
 }
+
+#ifdef KHANDAQ_SCREENSHOT_HOOK
+void Core::setGroupSendPaceForShots(int members, bool relayed)
+{
+    QMutexLocker ml{&coreLoopLock};
+    shotPaceMembers = std::max(0, members);
+    shotPaceRelayed = relayed;
+}
+#endif
 
 Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
                                           const QByteArray& fileId, const QString& fileName,

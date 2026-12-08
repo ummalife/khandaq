@@ -1427,12 +1427,16 @@ bool GroupChatForm::askLongSend(const QStringList& paths, const QString& caption
     }
     const Air::LargeFiles::LongSendPlan plan =
         Air::LargeFiles::longSendPlan(sizes, groupCap, Air::LargeFiles::capBytes);
-    if (!plan.asks()) {
+    if (plan.bytes <= 0) {
         return false;
     }
-    // The members it goes to now, and whether one is reached over a relay: the pace of the
-    // group's files (Air::UploadPace).
+    // KHANDAQ (task 24, D2): it asks by the time it takes, so the members it goes to now and
+    // whether one is reached over a relay (the pace of the group's files, Air::UploadPace) are read
+    // for every send.
     const Core::GroupSendPace pace = core.groupSendPace(static_cast<int>(group->getId()));
+    if (!plan.asks(pace.members, pace.relayed)) {
+        return false;
+    }
     const qint64 seconds = Air::LargeFiles::longSendSeconds(plan.bytes, pace.members, pace.relayed);
     const QLocale locale = Translator::locale();
     QStringList words;

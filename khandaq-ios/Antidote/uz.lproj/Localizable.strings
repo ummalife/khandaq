@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "PIN-kod oʻrniga. Khandaq PIN-kod bilan ham ochiladi.";
 
+"air_lock_biometric_note" = "Telefon taniydigan barmoq izingiz yoki yuzingiz Khandaq’ni ochadi. Khandaq ularni hech qachon koʻrmaydi va saqlamaydi.";
+
+"air_lock_biometric_title" = "Khandaq qulfini ochish";
+
+"air_lock_biometric_turn_on" = "Biometrik qulfdan chiqarishni yoqish";
+
+"air_lock_biometric_use_pin" = "PIN-koddan foydalanish";
+
+"air_lock_biometric_invalidated" = "Bu telefonga yangi barmoq izi yoki yuz qoʻshildi, shuning uchun biometrik qulfdan chiqarish oʻchirildi. PIN-kodni kiriting, soʻng uni qayta yoqing.";
+
 "air_security_password_section" = "Profil paroli";
 
 "air_security_password_note" = "Shu qurilmadagi profil u bilan shifrlangan. Parolni tiklab boʻlmaydi: serverlar yoʻq.";

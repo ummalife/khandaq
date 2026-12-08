@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "À la place du code PIN. Le code PIN ouvre aussi Khandaq.";
 
+"air_lock_biometric_note" = "Votre empreinte digitale ou votre visage, tels que le téléphone les connaît, ouvrent Khandaq. Khandaq ne les voit ni ne les conserve jamais.";
+
+"air_lock_biometric_title" = "Déverrouiller Khandaq";
+
+"air_lock_biometric_turn_on" = "Activer le déverrouillage biométrique";
+
+"air_lock_biometric_use_pin" = "Utiliser le code PIN";
+
+"air_lock_biometric_invalidated" = "Une nouvelle empreinte ou un nouveau visage a été ajouté à ce téléphone, le déverrouillage biométrique est donc désactivé. Saisissez le code PIN, puis réactivez-le.";
+
 "air_security_password_section" = "Mot de passe du profil";
 
 "air_security_password_note" = "Le profil sur cet appareil est chiffré avec lui. Un mot de passe ne peut pas être récupéré : il n’y a pas de serveurs.";

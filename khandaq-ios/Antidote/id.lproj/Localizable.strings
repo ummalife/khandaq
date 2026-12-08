@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Sebagai pengganti PIN. PIN juga bisa membuka Khandaq.";
 
+"air_lock_biometric_note" = "Sidik jari atau wajah Anda, sebagaimana dikenali ponsel, membuka Khandaq. Khandaq tidak pernah melihat atau menyimpannya.";
+
+"air_lock_biometric_title" = "Buka kunci Khandaq";
+
+"air_lock_biometric_turn_on" = "Aktifkan buka kunci biometrik";
+
+"air_lock_biometric_use_pin" = "Gunakan PIN";
+
+"air_lock_biometric_invalidated" = "Sidik jari atau wajah baru ditambahkan ke ponsel ini, jadi buka kunci biometrik dinonaktifkan. Masukkan PIN, lalu aktifkan lagi.";
+
 "air_security_password_section" = "Kata sandi profil";
 
 "air_security_password_note" = "Profil di perangkat ini dienkripsi dengan kata sandi tersebut. Kata sandi tidak dapat dipulihkan: tidak ada server.";

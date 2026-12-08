@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Sebagai ganti PIN. PIN juga membuka Khandaq.";
 
+"air_lock_biometric_note" = "Cap jari atau wajah anda, seperti yang dikenali telefon, membuka Khandaq. Khandaq tidak pernah melihat atau menyimpannya.";
+
+"air_lock_biometric_title" = "Buka kunci Khandaq";
+
+"air_lock_biometric_turn_on" = "Hidupkan buka kunci biometrik";
+
+"air_lock_biometric_use_pin" = "Gunakan PIN";
+
+"air_lock_biometric_invalidated" = "Cap jari atau wajah baharu telah ditambah pada telefon ini, jadi buka kunci biometrik dimatikan. Masukkan PIN, kemudian hidupkannya semula.";
+
 "air_security_password_section" = "Kata laluan profil";
 
 "air_security_password_note" = "Profil pada peranti ini disulitkan dengannya. Kata laluan tidak boleh dipulihkan: tiada pelayan.";

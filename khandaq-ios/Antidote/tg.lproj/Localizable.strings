@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Ба ҷои PIN. PIN низ Khandaq-ро мекушояд.";
 
+"air_lock_biometric_note" = "Изи ангушт ё чеҳраи шумо, тавре ки телефон онҳоро мешиносад, Khandaq-ро мекушояд. Khandaq онҳоро ҳеҷ гоҳ намебинад ва нигоҳ намедорад.";
+
+"air_lock_biometric_title" = "Кушодани қулфи Khandaq";
+
+"air_lock_biometric_turn_on" = "Фаъол кардани кушодани қулф бо биометрия";
+
+"air_lock_biometric_use_pin" = "Истифодаи PIN";
+
+"air_lock_biometric_invalidated" = "Ба ин телефон изи ангушт ё чеҳраи нав илова шуд, бинобар ин кушодани қулф бо биометрия хомӯш шуд. PIN-ро ворид кунед ва баъд онро аз нав фаъол кунед.";
+
 "air_security_password_section" = "Пароли профил";
 
 "air_security_password_note" = "Профил дар ин дастгоҳ бо он рамзгузорӣ шудааст. Паролро барқарор кардан ғайриимкон аст: сервер нест.";

@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "PIN kodyň ýerine. PIN kod hem Khandaq-y açýar.";
 
+"air_lock_biometric_note" = "Telefonyň tanaýan barmak yzyňyz ýa-da ýüzüňiz Khandaq-y açýar. Khandaq olary hiç haçan görmeýär we saklamaýar.";
+
+"air_lock_biometric_title" = "Khandaq-yň gulpuny açmak";
+
+"air_lock_biometric_turn_on" = "Biometriýa bilen açmagy işlet";
+
+"air_lock_biometric_use_pin" = "PIN kody ulan";
+
+"air_lock_biometric_invalidated" = "Bu telefona täze barmak yzy ýa-da ýüz goşuldy, şonuň üçin biometriýa bilen açmak öçürildi. PIN kody giriziň, soňra ony täzeden işlediň.";
+
 "air_security_password_section" = "Profiliň paroly";
 
 "air_security_password_note" = "Bu enjamdaky profil onuň bilen şifrlenen. Paroly dikeldip bolmaýar: serwerler ýok.";

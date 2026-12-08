@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "PINの代わりに使います。PINでもKhandaqを開けます。";
 
+"air_lock_biometric_note" = "スマートフォンが認識している指紋や顔でKhandaqを開きます。Khandaqがそれを見たり保存したりすることはありません。";
+
+"air_lock_biometric_title" = "Khandaqのロックを解除";
+
+"air_lock_biometric_turn_on" = "生体認証によるロック解除をオンにする";
+
+"air_lock_biometric_use_pin" = "PINを使用";
+
+"air_lock_biometric_invalidated" = "このスマートフォンに新しい指紋または顔が追加されたため、生体認証によるロック解除はオフになりました。PINを入力してから、もう一度オンにしてください。";
+
 "air_security_password_section" = "プロファイルのパスワード";
 
 "air_security_password_note" = "この端末のプロファイルは、パスワードで暗号化されます。パスワードは復元できません。サーバーがないためです。";

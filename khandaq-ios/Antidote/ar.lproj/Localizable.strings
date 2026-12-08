@@ -1576,6 +1576,11 @@
 "air_security_face_id" = "الفتح عبر Face ID";
 "air_security_touch_id" = "الفتح عبر Touch ID";
 "air_security_biometrics_note" = "بدلًا من رمز PIN. يفتح الرمز Khandaq أيضًا.";
+"air_lock_biometric_note" = "بصمة إصبعك أو وجهك، كما يعرفهما الهاتف، تفتح Khandaq. لا يرى Khandaq هذه البيانات ولا يحتفظ بها.";
+"air_lock_biometric_title" = "فتح Khandaq";
+"air_lock_biometric_turn_on" = "تفعيل فتح القفل بالقياسات الحيوية";
+"air_lock_biometric_use_pin" = "استخدام رمز PIN";
+"air_lock_biometric_invalidated" = "أُضيفت بصمة أو وجه جديد إلى هذا الهاتف، لذا أوقِف فتح القفل بالقياسات الحيوية. أدخل رمز PIN ثم فعّله من جديد.";
 "air_security_password_section" = "كلمة مرور الملف الشخصي";
 "air_security_password_note" = "بها يُشفَّر الملف الشخصي على هذا الجهاز. لا يمكن استعادة كلمة المرور: لا توجد خوادم.";
 "air_security_device_key_note" = "يُفتح الملف الشخصي بمفتاح من سلسلة مفاتيح هذا الجهاز. مع كلمة مرور يمكن نقله إلى جهاز آخر.";

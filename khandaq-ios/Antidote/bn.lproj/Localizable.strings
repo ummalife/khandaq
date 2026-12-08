@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "PIN-এর বদলে। PIN দিয়েও Khandaq খোলে।";
 
+"air_lock_biometric_note" = "ফোন যে আঙুলের ছাপ বা মুখ চেনে, তা দিয়েই Khandaq খোলে। Khandaq কখনো তা দেখে না বা রাখে না।";
+
+"air_lock_biometric_title" = "Khandaq আনলক করুন";
+
+"air_lock_biometric_turn_on" = "বায়োমেট্রিক আনলক চালু করুন";
+
+"air_lock_biometric_use_pin" = "PIN ব্যবহার করুন";
+
+"air_lock_biometric_invalidated" = "এই ফোনে নতুন আঙুলের ছাপ বা মুখ যোগ হয়েছে, তাই বায়োমেট্রিক আনলক বন্ধ হয়ে গেছে। PIN দিন, তারপর আবার চালু করুন।";
+
 "air_security_password_section" = "প্রোফাইলের পাসওয়ার্ড";
 
 "air_security_password_note" = "এই ডিভাইসের প্রোফাইল এটি দিয়ে এনক্রিপ্ট করা। পাসওয়ার্ড পুনরুদ্ধার করা যায় না: কোনো সার্ভার নেই।";

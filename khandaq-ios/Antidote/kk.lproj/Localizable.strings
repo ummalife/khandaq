@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "PIN-кодтың орнына. PIN-код та Khandaq-ты ашады.";
 
+"air_lock_biometric_note" = "Телефон танитын саусақ ізіңіз немесе бетіңіз Khandaq-ты ашады. Khandaq оларды ешқашан көрмейді және сақтамайды.";
+
+"air_lock_biometric_title" = "Khandaq құлпын ашу";
+
+"air_lock_biometric_turn_on" = "Биометриямен құлыпты ашуды қосу";
+
+"air_lock_biometric_use_pin" = "PIN-кодты пайдалану";
+
+"air_lock_biometric_invalidated" = "Бұл телефонға жаңа саусақ ізі немесе бет қосылды, сондықтан биометриямен құлыпты ашу өшірілді. PIN-кодты енгізіп, оны қайта қосыңыз.";
+
 "air_security_password_section" = "Профиль құпиясөзі";
 
 "air_security_password_note" = "Осы құрылғыдағы профиль соның көмегімен шифрланған. Құпиясөзді қалпына келтіру мүмкін емес: серверлер жоқ.";

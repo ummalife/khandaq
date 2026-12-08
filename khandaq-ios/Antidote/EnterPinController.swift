@@ -76,6 +76,17 @@ class EnterPinController: UIViewController {
         }
     }
 
+    /// KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): Face ID or Touch ID offered at the lock; nil when not offered. Its
+    /// press calls `onBiometric`.
+    var biometric: (faceID: Bool, name: String)? {
+        didSet {
+            if isViewLoaded {
+                pinInputView.setBiometric(faceID: biometric?.faceID, name: biometric?.name)
+            }
+        }
+    }
+    var onBiometric: (() -> Void)?
+
     /// The close button of the set-PIN sheet; the lock has none.
     var closeHandler: (() -> Void)? {
         didSet {
@@ -125,6 +136,7 @@ class EnterPinController: UIViewController {
         pinInputView = PinInputView(pinLength: pinLength, ground: isLock ? .lock : .sheet)
         pinInputView.delegate = self
         pinInputView.keysEnabled = inputEnabled
+        pinInputView.setBiometric(faceID: biometric?.faceID, name: biometric?.name)
 
         // The wordmark in its dark form (white letters): the lock ground is dark in both themes. An image
         // view picks the variant by its own traits, so the traits are what is set.
@@ -273,6 +285,10 @@ extension EnterPinController: PinInputViewDelegate {
             case .unlock:
                 delegate?.enterPinController(self, entered: typed)
         }
+    }
+
+    func pinInputViewBiometricPressed(_ view: PinInputView) {
+        onBiometric?()
     }
 
     func pinInputViewDeleteButtonPressed(_ view: PinInputView) {

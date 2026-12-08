@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "PIN yerine. Khandaq PIN ile de açılır.";
 
+"air_lock_biometric_note" = "Telefonun tanıdığı parmak iziniz ya da yüzünüz Khandaq’ı açar. Khandaq bunları hiçbir zaman görmez ve saklamaz.";
+
+"air_lock_biometric_title" = "Khandaq’ın kilidini aç";
+
+"air_lock_biometric_turn_on" = "Biyometrik kilit açmayı etkinleştir";
+
+"air_lock_biometric_use_pin" = "PIN kullan";
+
+"air_lock_biometric_invalidated" = "Bu telefona yeni bir parmak izi ya da yüz eklendi, bu yüzden biyometrik kilit açma kapatıldı. PIN’i girin, ardından yeniden etkinleştirin.";
+
 "air_security_password_section" = "Profil parolası";
 
 "air_security_password_note" = "Bu cihazdaki profil bu parolayla şifrelenir. Parola kurtarılamaz: sunucu yok.";

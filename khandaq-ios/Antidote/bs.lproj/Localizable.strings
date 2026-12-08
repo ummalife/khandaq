@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Umjesto PIN-a. Khandaq se otvara i PIN-om.";
 
+"air_lock_biometric_note" = "Otisak prsta ili lice, kako ih telefon poznaje, otvara Khandaq. Khandaq ih nikada ne vidi niti čuva.";
+
+"air_lock_biometric_title" = "Otključaj Khandaq";
+
+"air_lock_biometric_turn_on" = "Uključi biometrijsko otključavanje";
+
+"air_lock_biometric_use_pin" = "Koristi PIN";
+
+"air_lock_biometric_invalidated" = "Na ovaj telefon dodan je novi otisak prsta ili lice, pa je biometrijsko otključavanje isključeno. Unesite PIN, a zatim ga ponovo uključite.";
+
 "air_security_password_section" = "Lozinka profila";
 
 "air_security_password_note" = "Profil na ovom uređaju šifrovan je njom. Lozinka se ne može vratiti: nema servera.";

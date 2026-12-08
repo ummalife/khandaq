@@ -214,6 +214,7 @@ The binding therefore takes `X` as its input, so each guess costs one operation 
 | iOS, macOS (signed) | `s` = `HKDF(X, info "khandaq lock p256 v1")` read as a P-256 scalar (reduced mod n; zero is replaced by 1); `P = s·G`; `Z = ECDH(SE key, P)` in the Secure Enclave; `Y = HKDF(X ‖ Z, info "khandaq lock bind v1")`. |
 | Windows | `HMAC-SHA256(pepper, X)`, pepper from DPAPI. Not per guess: it stops a vault copied to another computer or account, not code running as the person. A TPM key through NCrypt's Platform Crypto Provider would be per guess with the TPM's own anti-hammering (assumption); D5 had no Windows computer with a TPM to try it on, so the pepper stays (O3). |
 | macOS (not signed), Linux | `Y = X`. The KDF alone protects a copied vault. |
+| iOS Simulator | `Y = X` (binding 0): a simulator has no Secure Enclave, and a build for it binds nothing so that the lock can be used there by hand (I5). A build for a device never does. |
 
 What this buys, stated plainly: with binding, an attacker who copies the files cannot test PINs anywhere but on the
 device. On a rooted or jailbroken device that is unlocked, they can still call the key store in a loop, and the
@@ -452,7 +453,7 @@ counter, the same settings in the main space either way (13). Beyond the lock sc
   |---|---|
   | Android 9+ | The platform `BiometricPrompt` with a `CryptoObject` over a Keystore key that needs the person (`setUserAuthenticationRequired`, `setInvalidatedByBiometricEnrollment`) |
   | Android 8.0, 8.1 | None: the PIN only (F7) |
-  | iOS | Face ID or Touch ID through `LocalAuthentication` and a Keychain item whose `SecAccessControl` has `.biometryCurrentSet` |
+  | iOS | Face ID or Touch ID through `LocalAuthentication` and a Keychain item whose `SecAccessControl` has `.biometryCurrentSet` (I5: `LockBiometric`, the slot index and `SK` in a record of one size, this device only; the item's data comes back only through the system's prompt) |
   | macOS | Touch ID the same way, once the app is Developer ID signed (O2) |
   | Windows | Windows Hello through NCrypt's Passport provider, once `tools/spaces/hello-probe` passes on a PC with Windows Hello; the PIN only until then (O3) |
   | Linux | None: `fprintd` releases no key (below) |

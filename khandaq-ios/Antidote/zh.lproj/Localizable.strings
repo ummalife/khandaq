@@ -1576,6 +1576,11 @@
 "air_security_face_id" = "使用面容 ID 解锁";
 "air_security_touch_id" = "使用触控 ID 解锁";
 "air_security_biometrics_note" = "代替 PIN 码。PIN 码也能打开 Khandaq。";
+"air_lock_biometric_note" = "手机识别的指纹或面孔即可打开 Khandaq。Khandaq 不会看到或保存这些信息。";
+"air_lock_biometric_title" = "解锁 Khandaq";
+"air_lock_biometric_turn_on" = "开启生物识别解锁";
+"air_lock_biometric_use_pin" = "使用 PIN 码";
+"air_lock_biometric_invalidated" = "此手机添加了新的指纹或面孔，因此生物识别解锁已关闭。请输入 PIN 码，然后重新开启。";
 "air_security_password_section" = "档案密码";
 "air_security_password_note" = "这台设备上的档案用它加密。密码无法找回：没有服务器。";
 "air_security_device_key_note" = "档案用这台设备钥匙串中的密钥打开。设置密码后，可以把它迁移到其他设备。";

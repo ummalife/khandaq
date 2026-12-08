@@ -1592,6 +1592,11 @@
 "air_security_face_id" = "Открывать по Face ID";
 "air_security_touch_id" = "Открывать по Touch ID";
 "air_security_biometrics_note" = "Вместо PIN-кода. PIN-код тоже откроет Khandaq.";
+"air_lock_biometric_note" = "Отпечаток пальца или лицо, как их знает телефон, открывают Khandaq. Khandaq их не видит и не хранит.";
+"air_lock_biometric_title" = "Разблокировать Khandaq";
+"air_lock_biometric_turn_on" = "Включить разблокировку биометрией";
+"air_lock_biometric_use_pin" = "Ввести PIN-код";
+"air_lock_biometric_invalidated" = "На телефоне добавлен новый отпечаток или лицо, поэтому разблокировка биометрией выключена. Введите PIN-код и включите её снова.";
 "air_security_password_section" = "Пароль профиля";
 "air_security_password_note" = "Им зашифрован профиль на этом устройстве. Восстановить пароль нельзя: серверов нет.";
 "air_security_device_key_note" = "Профиль открывается ключом из связки ключей этого устройства. С паролем его можно перенести на другое устройство.";

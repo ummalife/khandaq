@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "به‌جای PIN. با PIN هم می‌توان Khandaq را باز کرد.";
 
+"air_lock_biometric_note" = "اثر انگشت یا چهرهٔ شما، همان‌طور که گوشی آن را می‌شناسد، Khandaq را باز می‌کند. Khandaq هرگز آن را نمی‌بیند و نگه نمی‌دارد.";
+
+"air_lock_biometric_title" = "باز کردن قفل Khandaq";
+
+"air_lock_biometric_turn_on" = "فعال کردن باز کردن قفل با زیست‌سنجی";
+
+"air_lock_biometric_use_pin" = "استفاده از PIN";
+
+"air_lock_biometric_invalidated" = "اثر انگشت یا چهرهٔ تازه‌ای به این گوشی اضافه شد، برای همین باز کردن قفل با زیست‌سنجی خاموش شد. PIN را وارد کنید و سپس دوباره آن را فعال کنید.";
+
 "air_security_password_section" = "رمز عبور پروفایل";
 
 "air_security_password_note" = "پروفایل روی این دستگاه با آن رمزگذاری شده است. رمز عبور قابل بازیابی نیست: هیچ سروری وجود ندارد.";

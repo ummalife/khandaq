@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Statt der PIN. Die PIN öffnet Khandaq auch.";
 
+"air_lock_biometric_note" = "Ihr Fingerabdruck oder Ihr Gesicht, wie das Smartphone sie kennt, öffnet Khandaq. Khandaq sieht und speichert sie nie.";
+
+"air_lock_biometric_title" = "Khandaq entsperren";
+
+"air_lock_biometric_turn_on" = "Biometrisches Entsperren einschalten";
+
+"air_lock_biometric_use_pin" = "PIN verwenden";
+
+"air_lock_biometric_invalidated" = "Auf diesem Smartphone wurde ein neuer Fingerabdruck oder ein neues Gesicht hinzugefügt, daher ist das biometrische Entsperren aus. Geben Sie die PIN ein und schalten Sie es dann wieder ein.";
+
 "air_security_password_section" = "Profilpasswort";
 
 "air_security_password_note" = "Das Profil auf diesem Gerät ist damit verschlüsselt. Ein Passwort lässt sich nicht wiederherstellen: Es gibt keine Server.";

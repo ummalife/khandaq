@@ -1617,3 +1617,10 @@ release. Nothing is listed as tested without a run.
   refused, the recovery key shown once, the Lock screen with New recovery key and Erase everything, Erase everything
   asking to be held, Lock in the header, a wrong PIN, Forgot PIN on the lock and at the start of a profile at level 2.
   Not tested: a phone, a recovery typed by hand on the simulator, Erase everything carried out on a device.
+- Task 18, the UI tests on iOS (ScreenshotsUITests after the PIN rows moved to Settings > Privacy > Lock):
+  testStageFiveSecurityWalkScreens on the simulator of the pass, 1 test, no failure: Password and PIN with the password
+  row only, the Lock page off, a PIN of 6 digits typed twice and its recovery key kept, Lock timeout chosen, the PIN off
+  again. The walk runs the app in its own container, so it ran under a guard: Application Support/lock, the lock's
+  Keychain items and the counters of the old PIN were absent before; the empty lock folder the walk left was removed
+  after it, and no Keychain item of the lock was left. Built, not run: the other walks that set their PIN on the Lock
+  page (the walk of You, the share walk, the access walk).

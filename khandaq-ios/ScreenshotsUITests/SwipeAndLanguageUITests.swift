@@ -1237,27 +1237,33 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.returnToAir()
     }
 
-    /// "Password and PIN" in Air (stage 5) on the mock's demo world, to stage5s-<lang>[-dark][-<size>]/:
-    /// the page with the PIN off (no Lock row then), the PIN set on its sheet, the page with the PIN on,
-    /// the lock choice and the value chosen on its row, the password and the copy of the profile, and the
-    /// PIN off again.
+    /// "Password and PIN" and Settings > Privacy > Lock (stage 5; task 18, I4) on the mock's demo world, to
+    /// stage5s-<lang>[-dark][-<size>]/: the password of the profile and no PIN rows on Password and PIN; the Lock page
+    /// with the PIN off (no Lock timeout then), the PIN set on its sheet and its recovery key, the page with the PIN on,
+    /// the lock choice and the value chosen on its row, and the PIN off again.
     func testStageFiveSecurityWalkScreens() {
         let lang = beginStageFourWalk("stage5s")
         openAir()
         openSecurity()
         XCTAssertTrue(app.descendants(matching: .any)["air.security.screen"].exists, "not the Air security page")
+        // The password row: Change password, or Set a password on a profile made without one (a simulator that
+        // already holds such a profile walks it as it is).
+        XCTAssertTrue(securityPasswordRow("air_password_change_action", lang).exists
+                          || securityPasswordRow("air_password_set_title", lang).exists, "no password row")
+        XCTAssertFalse(app.switches["air.security.pin"].exists, "the PIN is still on Password and PIN")
+        XCTAssertFalse(app.buttons["air.security.export"].exists, "Export is still on Password and PIN")
+        auditShot("s-password")
+        openLockSettings()
         let pin = app.switches["air.security.pin"]
         let lock = app.buttons["air.security.lock"]
         XCTAssertTrue(pin.waitForExistence(timeout: 5), "no PIN switch")
         XCTAssertFalse(lock.exists, "Lock means nothing without a PIN")
-        XCTAssertTrue(securityPasswordRow("air_password_change_action", lang).exists, "no Change password")
         auditShot("s-off")
 
         pin.tap()
         XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 5), "no PIN keypad")
         auditShot("s-pin-set")
-        pressPin("1234")
-        pressPin("1234")
+        setNewLockPin()
         XCTAssertTrue(lock.waitForExistence(timeout: 5), "no Lock with the PIN on")
         XCTAssertEqual(pin.value as? String, "1", "the PIN switch is off after the PIN was set")
         auditShot("s-on")
@@ -1267,17 +1273,11 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(minute.waitForExistence(timeout: 5), "the lock choice did not open")
         auditShot("s-lock")
         minute.tap()
-        XCTAssertTrue(lock.waitForExistence(timeout: 5), "not back on the security page")
+        XCTAssertTrue(lock.waitForExistence(timeout: 5), "not back on the Lock page")
         XCTAssertEqual(lock.value as? String, appString("air_security_lock_1m", lang), "the chosen time is not on its row")
         auditShot("s-lock-chosen")
 
-        let scroll = app.scrollViews.element(boundBy: 0)
-        scroll.swipeUp()
-        XCTAssertTrue(app.buttons["air.security.export"].exists, "no copy of the profile")
-        auditShot("s-bottom")
-
         // The PIN off again, so the next walks open without it.
-        scroll.swipeDown()
         pin.tap()
         waitUntilGone(lock, timeout: 5)
         XCTAssertFalse(lock.exists, "Lock stays without a PIN")
@@ -1393,12 +1393,11 @@ final class SwipeAndLanguageUITests: XCTestCase {
         main.tap()
         XCTAssertTrue(app.airCommand.waitForExistence(timeout: 45), "no Air screen after first launch")
         app.leaveCommandLine()
-        openSecurity()
+        openLockSettings()
         let pin = app.switches["air.security.pin"]
         XCTAssertTrue(pin.waitForExistence(timeout: 5), "no PIN switch")
         pin.tap()
-        pressPin("1234")
-        pressPin("1234")
+        setNewLockPin()
         XCTAssertTrue(app.buttons["air.security.lock"].waitForExistence(timeout: 5), "the PIN was not set")
         app.returnToAir()
 
@@ -1526,14 +1525,17 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         app.returnToAir()
 
-        // 2. Password and PIN with the lock choice, back to You; then the network page, which the line
-        // under the name on the Air screen opens, and its log. The ID details are a section of You.
+        // 2. Password and PIN, back to You; Settings > Privacy > Lock with the lock choice (task 18, I4); then the
+        // network page, which the line under the name on the Air screen opens, and its log. The ID details are a
+        // section of You.
         openSecurity()
         auditShot("b-security")
+        back.tap()
+        XCTAssertTrue(app.buttons["air.you.security"].waitForExistence(timeout: 5), "not back on You")
+        openLockSettings()
         let pin = app.switches["air.security.pin"]
         pin.tap()
-        pressPin("1234")
-        pressPin("1234")
+        setNewLockPin()
         let lock = app.buttons["air.security.lock"]
         XCTAssertTrue(lock.waitForExistence(timeout: 5), "no Lock with the PIN on")
         lock.tap()
@@ -1542,7 +1544,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
         back.tap()
         pin.tap()
         waitUntilGone(lock, timeout: 5)
-        back.tap()
+        app.returnToAir()
+        app.buttons["air.you"].tap()
         XCTAssertTrue(app.buttons["air.you.security"].waitForExistence(timeout: 5), "not back on You")
         sleep(1)
         auditShot("b-you")
@@ -2204,12 +2207,11 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(app.returnToAir(), "not on the Air screen")
         auditShot("air")
         if withPin {
-            openSecurity()
+            openLockSettings()
             let pin = app.switches["air.security.pin"]
             XCTAssertTrue(pin.waitForExistence(timeout: 5), "no PIN switch")
             pin.tap()
-            pressPin("1234")
-            pressPin("1234")
+            setNewLockPin()
             XCTAssertTrue(app.buttons["air.security.lock"].waitForExistence(timeout: 5), "the PIN was not set")
             XCTAssertTrue(app.returnToAir(), "not back on the Air screen")
         }
@@ -4596,6 +4598,36 @@ extension SwipeAndLanguageUITests {
         waitUntilGone(sheet)
     }
 
+    /// The PIN of a lock these walks set: six digits, as a new lock has (task 18, I3), none of the weak ones.
+    static let lockPin = "246813"
+
+    /// KHANDAQ (task 18, I4): Settings > Privacy > Lock, where the PIN rows are on every client.
+    private func openLockSettings() {
+        openSettingsSection("settings.privacy")
+        let lock = app.buttons["air.settings.privacy.lock"]
+        XCTAssertTrue(lock.waitForExistence(timeout: 5), "no Lock in Privacy")
+        scrollUntilHittable(lock)
+        lock.tap()
+        XCTAssertTrue(app.switches["air.security.pin"].waitForExistence(timeout: 5), "Lock did not open")
+    }
+
+    /// A new lock set on its open sheet: the PIN twice, then its recovery key kept (task 18, I11).
+    private func setNewLockPin() {
+        pressPin(Self.lockPin)
+        pressPin(Self.lockPin)
+        keepRecoveryKey()
+    }
+
+    /// The recovery key a new lock shows once: "I wrote it down".
+    private func keepRecoveryKey() {
+        let kept = app.buttons["air.lock.recovery.kept"]
+        if kept.waitForExistence(timeout: 8) {
+            auditShot("recovery-key")
+            kept.tap()
+            waitUntilGone(kept, timeout: 5)
+        }
+    }
+
     /// Opens You and its security page ("Password and PIN").
     private func openSecurity() {
         XCTAssertTrue(app.returnToAir(), "not on the Air screen")
@@ -4686,16 +4718,20 @@ extension SwipeAndLanguageUITests {
         XCTAssertFalse(app.secureTextFields["air.password.old"].exists, "a profile without a password has no old one")
         auditShot("a-password-set")
         app.navigationBars.buttons[appString("alert_cancel", lang)].tap()
-        let export = app.buttons["air.security.export"]
-        XCTAssertTrue(export.waitForExistence(timeout: 5), "no Export on the security page")
-        scrollUntilHittable(export)
+        // Export is in Settings > Profile transfer alone (task 18, I4).
+        XCTAssertFalse(app.buttons["air.security.export"].exists, "Export is still on the security page")
+        app.navigationBars.buttons["BackButton"].tap()
+        openSettingsSection("settings.transfer")
+        let export = app.buttons["settings.export"]
+        XCTAssertTrue(export.waitForExistence(timeout: 5), "no Export in Profile transfer")
         export.tap()
         XCTAssertTrue(app.sheets.element(boundBy: 0).waitForExistence(timeout: 5), "Export of a profile without a password does not ask")
         auditShot("a-export-needs-password")
         confirmSheet()
         XCTAssertTrue(app.secureTextFields["air.password.new"].waitForExistence(timeout: 5), "Set password from Export did not open the page")
         app.navigationBars.buttons[appString("alert_cancel", lang)].tap()
-        app.navigationBars.buttons["BackButton"].tap()
+        app.returnToAir()
+        app.buttons["air.you"].tap()
 
         // 5. You says what Log out means for it; its sign-in is the name and one button.
         let logout = app.buttons["air.you.logout"]
@@ -4762,23 +4798,31 @@ extension SwipeAndLanguageUITests {
         auditShot("a-password-change")
         app.navigationBars.buttons[appString("alert_cancel", lang)].tap()
 
-        // 9. PIN: set and confirm it, then the lock screen, a wrong PIN and the right one.
+        // 9. PIN, on Settings > Privacy > Lock (task 18, I4): set and confirm it, its recovery key, then the lock
+        // screen, a wrong PIN and the right one.
+        app.navigationBars.buttons["BackButton"].tap()
+        openLockSettings()
         let pinSwitch = app.switches["air.security.pin"]
         XCTAssertTrue(pinSwitch.waitForExistence(timeout: 5), "no PIN switch")
         pinSwitch.tap()
         XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 5), "no PIN keypad")
         auditShot("a-pin-set")
-        pressPin("1234")
+        pressPin(Self.lockPin)
         auditShot("a-pin-confirm")
-        pressPin("1234")
+        pressPin(Self.lockPin)
+        keepRecoveryKey()
+        // The interval of a first lock is 1 minute; at once, so that the lock comes back with the app.
+        app.buttons["air.security.lock"].tap()
+        app.descendants(matching: .any)["air.security.lock.Immediately"].tap()
         XCUIDevice.shared.press(.home)
         sleep(2)
         app.activate()
         XCTAssertTrue(app.descendants(matching: .any)["air.pin.lock"].waitForExistence(timeout: 10), "no lock screen after coming back")
         auditShot("a-pin-lock")
-        pressPin("0000")
+        pressPin("000001")
         auditShot("a-pin-wrong")
-        pressPin("1234")
+        sleep(1)
+        pressPin(Self.lockPin)
 
         // The PIN goes off again, so the next walks open without it.
         let onSwitch = app.switches["air.security.pin"]

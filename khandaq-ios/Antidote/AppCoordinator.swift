@@ -269,10 +269,18 @@ extension AppCoordinator: TopCoordinatorProtocol {
     }
 
     func handleLocalNotification(_ notification: UILocalNotification) {
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.2): a notification of the main space opens nothing in the second.
+        guard SpaceNotifications.belongsToLive(notification.userInfo ?? [:]) else {
+            return
+        }
         activeCoordinator?.handleLocalNotification(notification)
     }
 
     func handleNotificationUserInfo(_ userInfo: [AnyHashable: Any]) {
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.2): only the space that was unlocked opens its own notification.
+        guard SpaceNotifications.belongsToLive(userInfo) else {
+            return
+        }
         activeCoordinator?.handleNotificationUserInfo(userInfo)
     }
 
@@ -425,6 +433,8 @@ extension AppCoordinator {
             closeSecondSpace(deleted: false)
             return
         }
+        SpaceCalls.configure()
+        SpaceNotifications.registerCategory()
         // The OCTManager of the space that closed lets go of its Tox first, as at a restart of Tox.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard OpenSpace.current === space else {
@@ -458,10 +468,13 @@ extension AppCoordinator {
         showRestartPlaceholder()
         teardownActiveRunningCoordinator()
         SpaceSingletons.reset()
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 5.7, 9.2): its delivered notifications go with it.
+        SpaceNotifications.removeDelivered()
         OpenSpace.current?.close()
         if deleted {
             SpaceFolders.app.removeAll()
         }
+        SpaceCalls.configure()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             self?.recreateActiveCoordinator()
         }

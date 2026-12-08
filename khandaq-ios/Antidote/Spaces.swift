@@ -431,6 +431,8 @@ final class OpenSpace {
     let id: Data
     let folders: SpaceFolders
     let settings: SpaceSettingsStore
+    /// KHANDAQ (task 18, I10): a random tag of this opening, on its notifications: nothing of the space in it.
+    let tag = SpaceFolders.hex(SodiumLockPrimitives().random(8))
     private var fileKey: Data
     /// The key of what the app seals inside its own files of the space (AirLocalStore's secrets).
     private(set) var localKey: Data

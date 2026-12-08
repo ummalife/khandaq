@@ -574,6 +574,12 @@ Items shared into Khandaq wait until unlock and then go to the chat picker of th
   inbox is emptied when read.
 - iOS notification extension: it reads only what it needs for previews; the names it shows are kept for the main
   space only, and only at level normal or no text.
+- iOS (I10, 8 December 2026, behind `LockSession.spaces`): the inbox's public key is `inbox.pub` in the app group; the
+  extension seals the manifest whole and each file in chunks of 1 MiB under a key of its own (HKDF over the share's
+  key and a random file id), and writes as before when the group holds no key. The second space's notifications use a
+  category whose hidden preview is "New message": iOS gives an app no way to mark one notification private, so where
+  the phone always shows previews its lock screen shows them, and the second space's level is what limits them. The
+  extension's items of the second space (`master.2`, `allow.2`, `level.2`) are written once it registers push (R2).
 
 ### 9.7 Recents and screenshots
 

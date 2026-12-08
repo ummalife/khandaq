@@ -533,6 +533,37 @@ extension PushPreviewStore {
     }
 }
 
+/**
+ KHANDAQ (task 18, I10; docs/DESIGN-spaces.md 10, 9.2): the second space's own items for the extension: its M, the
+ senders it allows and its level, under accounts of their own (".2"). The app writes them only when the second space
+ registers push, with the route ids of R2; until then there are none, and no wake of the second space comes. A push of
+ the second space is marked with its tag and its category, whose preview is hidden on the lock screen.
+ */
+struct PushSpaceKeys {
+    static let suffix = ".2"
+    /// The key of the tag in a notification's userInfo (SpaceNotifications); the main space's have none.
+    static let tagKey = "khq_sp"
+    /// The tag of a push the extension found the second space's.
+    static let pushTag = "push"
+    static let categoryIdentifier = "org.khandaq.space"
+
+    let masterKey: Data
+    let allowedSenders: Data?
+    let level: NotifyLevel
+}
+
+extension PushPreviewStore {
+    /// The second space's items, or nil while it registers no push.
+    static func secondSpaceKeys() -> PushSpaceKeys? {
+        guard let key = read("master" + PushSpaceKeys.suffix), key.count == 32 else {
+            return nil
+        }
+        let level = read("level" + PushSpaceKeys.suffix).flatMap { String(data: $0, encoding: .utf8) }
+            .flatMap { Int($0) }.map { NotifyLevel.of($0) } ?? .off
+        return PushSpaceKeys(masterKey: key, allowedSenders: read("allow" + PushSpaceKeys.suffix), level: level)
+    }
+}
+
 /// KHANDAQ (sounds, 29.11.2026): the sound of a push, by the rules the app keeps for its own notifications
 /// (ChatSoundPolicy): none for a reaction, during a call of the phone or of ours that CallKit has, nor within the burst
 /// limit of the last push that rang. What the app rang itself is not known here: it keeps its own notifications quiet
@@ -979,6 +1010,19 @@ enum PushPreviewPresenter {
     /// KHANDAQ (media albums): the key of userInfo that names the album a notification was for.
     static let albumKey = "khq_al"
 
+    /// The preview sealed for this device under `masterKey` by an allowed sender, fresh enough; nil otherwise.
+    static func open(_ sealed: String, sender: String, masterKey: Data?, allowedSenders: Data?, now: Date) -> PushPreview? {
+        guard PushPreviewStore.allows(allowedSenders, senderHex: sender),
+              let masterKey = masterKey,
+              let key = PushPreviewCrypto.contactKey(masterKey: masterKey, publicKeyHex: sender),
+              let plaintext = PushPreviewCrypto.open(sealed, key: key),
+              let preview = PushPreviewCrypto.decode(plaintext),
+              now.timeIntervalSince1970 - preview.sentAt <= maxAge else {
+            return nil
+        }
+        return preview
+    }
+
     /// A preview older than this is old news: the relay's own text stays.
     static let maxAge: TimeInterval = 48 * 3600
 
@@ -995,29 +1039,43 @@ enum PushPreviewPresenter {
                       language: String = PushPreviewStore.language(),
                       names: PushNamesRecord? = PushPreviewStore.namesRecord(),
                       hidesLivingBeings: Bool = PushPreviewStore.hidesLivingBeings(),
+                      second: PushSpaceKeys? = PushPreviewStore.secondSpaceKeys(),
                       now: Date = Date()) -> Bool {
         guard let sealed = userInfo["khq_pv"] as? String,
-              let sender = userInfo["sender_pubkey"] as? String,
-              PushPreviewStore.allows(allowedSenders, senderHex: sender),
-              let masterKey = masterKey,
-              let key = PushPreviewCrypto.contactKey(masterKey: masterKey, publicKeyHex: sender),
-              let plaintext = PushPreviewCrypto.open(sealed, key: key),
-              let preview = PushPreviewCrypto.decode(plaintext),
-              now.timeIntervalSince1970 - preview.sentAt <= maxAge else {
+              let sender = userInfo["sender_pubkey"] as? String else {
+            return false
+        }
+        // KHANDAQ (task 18, I10; DESIGN-spaces.md 10): the space is found by its M: the main space's first, then the
+        // second space's, whose items exist only once it registers push (R2). Its names are never kept (9.6).
+        var inSecond = false
+        var found = open(sealed, sender: sender, masterKey: masterKey, allowedSenders: allowedSenders, now: now)
+        if found == nil, let second = second {
+            found = open(sealed, sender: sender, masterKey: second.masterKey, allowedSenders: second.allowedSenders,
+                         now: now)
+            inSecond = found != nil
+        }
+        guard let preview = found else {
             return false
         }
 
         // KHANDAQ (task 18, I6): the level given, or the switch before the levels, or the level the app mirrored.
-        let resolved = level ?? showsContent.map { NotifyLevel.ofShowText($0) } ?? PushPreviewStore.level()
+        let resolved = inSecond ? (second?.level ?? .off)
+            : level ?? showsContent.map { NotifyLevel.ofShowText($0) } ?? PushPreviewStore.level()
         // At a level without names the extension uses none it keeps (the app keeps none there for it either).
         let shown = PushPreviewText.content(for: preview, showsContent: resolved == .normal, language: language,
-                                            names: resolved.showsNames ? names : nil, senderKey: sender,
+                                            names: resolved.showsNames && !inSecond ? names : nil, senderKey: sender,
                                             hidesLivingBeings: hidesLivingBeings, level: resolved)
         content.title = shown.title
         content.body = shown.body
         content.threadIdentifier = preview.groupId ?? sender.uppercased()
 
         var info = content.userInfo
+        if inSecond {
+            // Private on the device's lock screen where the phone hides previews, and opened only in its space.
+            content.categoryIdentifier = PushSpaceKeys.categoryIdentifier
+            content.threadIdentifier = PushSpaceKeys.pushTag
+            info[PushSpaceKeys.tagKey] = PushSpaceKeys.pushTag
+        }
         if let eventKey = preview.eventKey {
             info["khq_ev"] = eventKey
         }

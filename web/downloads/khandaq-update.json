@@ -25,18 +25,18 @@
     "ios": {
       "channels": {
         "testflight": {
-          "build": 143032,
+          "build": 143035,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- Chats: the app no longer closes when messages leave a chat you have open: deleted here or for everyone, the history cleared, or a message the other side took back.\n- Groups: members who can reach each other only through a relay now connect, after a restart too.\n- Albums: up to 20 photos and videos in one send. The preview says \"Chosen: 7 of 20\"; over the album you see \"Sending: 7 of 20\", \"Received: 7 of 20\" or \"Not sent: 2\".",
-            "ru": "- Чаты: приложение больше не закрывается, когда из открытого чата пропадают сообщения: удалённые у себя или у всех, после очистки истории или отозванные собеседником.\n- Группы: участники, которые могут связаться друг с другом только через ретранслятор, теперь соединяются, и после перезапуска тоже.\n- Альбомы: до 20 фото и видео за одну отправку. В превью видно «Выбрано: 7 из 20», над альбомом «Отправка: 7 из 20», «Получено: 7 из 20» или «Не отправлено: 2»."
+            "en": "- iPad: the app runs at the iPad's own size, in every orientation and in windows of any width.\n- Captions: the caption of your photo, video, file or album is edited from its menu.\n- Their photos and videos show as media before they arrive; one that stopped says why.\n- Files: up to 2 GB to a person, with the speed and the time left. A file over 500 MB picked for a group asks first.",
+            "ru": "- iPad: приложение во весь экран iPad, в любой ориентации и в окнах любой ширины.\n- Подписи: подпись к вашему фото, видео, файлу или альбому меняется из его меню.\n- Чужие фото и видео видны как медиа ещё до загрузки; если загрузка остановилась, написано почему.\n- Файлы: собеседнику до 2 ГБ, со скоростью и оставшимся временем. Файл больше 500 МБ для группы сначала спрашивает."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-03",
+          "released": "2026-12-08",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.34"
+          "version": "1.4.35"
         }
       },
       "enabled": true
@@ -128,5 +128,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1796632841
+  "serial": 1796711168
 }

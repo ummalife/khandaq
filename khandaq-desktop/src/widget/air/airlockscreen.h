@@ -112,6 +112,11 @@ private:
     void tick();
     void shake();
     void say(const QString& words, bool problem);
+    /**
+     * KHANDAQ (task 18): the wordmark, the prompt and the status in the lock's colours, whatever the window under the
+     * lock gives its labels; again at each change of theme, which clears the sheets under the window.
+     */
+    void paintWords();
     void askForgot();
     void askRecovery();
     void askProfilePassword();
@@ -138,6 +143,8 @@ private:
     QVector<QPointer<QWidget>> dialogs;
     /** The attempt under way is the profile's password. */
     bool byProfilePassword = false;
+    /** What the status says is a refusal or a wait, in the lock's danger colour. */
+    bool saysProblem = false;
     class CallStrip;
     CallStrip* call = nullptr;
 };

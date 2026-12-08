@@ -47,6 +47,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <memory>
 
 using AirStrings::Text;
@@ -157,6 +158,32 @@ protected:
 };
 
 /** KHANDAQ (task 18, D4b): a button of the lock's call band, a pill in the lock's colours; danger in red. */
+/**
+ * KHANDAQ (task 18): Forgot PIN, the underlined words of a toast (AirButton::Kind::OnInk), which stand on ink. The lock
+ * ground is ink on both sides, so they take the light side's words on ink: a dark side's are dark, and on the lock
+ * ground they were not seen.
+ */
+class LockLink final : public AirButton
+{
+public:
+    explicit LockLink(QWidget* parent)
+        : AirButton(AirButton::Kind::OnInk, parent)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        static const Air::Derive::Palette lightSide = [] {
+            Air::Derive::Palette palette{};
+            std::copy(std::begin(AirTokens::lightColors), std::end(AirTokens::lightColors), palette.begin());
+            return palette;
+        }();
+        const AirStyle::Drawing drawing(&lightSide);
+        AirButton::paintEvent(event);
+    }
+};
+
 class LockPill final : public QAbstractButton
 {
 public:
@@ -221,11 +248,12 @@ public:
         state->setFont(air().font(TextRole::Body));
         for (QLabel* const label : {caller, state}) {
             label->setAlignment(Qt::AlignCenter);
-            QPalette palette = label->palette();
-            palette.setColor(QPalette::WindowText, onLock(Color::Ink));
-            label->setPalette(palette);
             column->addWidget(label, 0, Qt::AlignHCenter);
         }
+        paintWords();
+        // KHANDAQ (task 18): the window's new theme clears every sheet under it (Widget::reloadTheme); its words
+        // take the lock's colours again.
+        connect(&AirStyle::instance(), &AirStyle::changed, this, [this] { paintWords(); });
         auto* const row = new QHBoxLayout();
         row->setSpacing(8);
         decline = new LockPill(QStringLiteral("lockCallDecline"), true, this);
@@ -264,6 +292,14 @@ public:
             }
         });
         hide();
+    }
+
+    /** Its words in the lock's colours, over the window's labels' ink (AirLockScreen::paintWords). */
+    void paintWords()
+    {
+        for (QLabel* const label : {caller, state}) {
+            AirPaint::textColor(label, onLock(Color::Ink));
+        }
     }
 
     void follow(AirCallBand* next, bool showName_)
@@ -395,20 +431,24 @@ void AirLockScreen::build()
     column->addWidget(call, 0, Qt::AlignHCenter);
 
     wordmark = new QLabel(QStringLiteral("Khandaq"), this);
+    wordmark->setObjectName(QStringLiteral("lockWordmark"));
     wordmark->setFont(air().font(TextRole::Display));
     prompt = new QLabel(this);
+    prompt->setObjectName(QStringLiteral("lockPrompt"));
     prompt->setFont(air().font(TextRole::Body));
     status = new QLabel(this);
+    status->setObjectName(QStringLiteral("lockStatus"));
     status->setFont(air().font(TextRole::Caption));
     status->setWordWrap(true);
     status->setAlignment(Qt::AlignCenter);
     status->setMinimumWidth(280);
     for (QLabel* const label : {wordmark, prompt, status}) {
         label->setAlignment(Qt::AlignCenter);
-        QPalette palette = label->palette();
-        palette.setColor(QPalette::WindowText, onLock(Color::Ink));
-        label->setPalette(palette);
     }
+    paintWords();
+    // KHANDAQ (task 18): the window's new theme clears every sheet under it (Widget::reloadTheme); the words take the
+    // lock's colours again.
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &AirLockScreen::paintWords);
     column->addWidget(wordmark, 0, Qt::AlignHCenter);
     column->addWidget(prompt, 0, Qt::AlignHCenter);
 
@@ -454,7 +494,7 @@ void AirLockScreen::build()
         column->addWidget(keypad, 0, Qt::AlignHCenter);
     }
 
-    forgot = new AirButton(AirButton::Kind::OnInk, this);
+    forgot = new LockLink(this);
     forgot->setObjectName(QStringLiteral("lockForgot"));
     connect(forgot, &AirButton::clicked, this, &AirLockScreen::askForgot);
     column->addWidget(forgot, 0, Qt::AlignHCenter);
@@ -766,14 +806,22 @@ void AirLockScreen::shake()
 void AirLockScreen::say(const QString& said, bool problem)
 {
     status->setText(said);
-    QPalette palette = status->palette();
-    palette.setColor(QPalette::WindowText, problem ? onLock(Color::Danger) : onLock(Color::Ink));
-    status->setPalette(palette);
+    saysProblem = problem;
+    paintWords();
     status->setAccessibleName(said);
     if (!said.isEmpty()) {
         QAccessibleEvent event(status, QAccessible::NameChanged);
         QAccessible::updateAccessibility(&event);
     }
+}
+
+void AirLockScreen::paintWords()
+{
+    // A style sheet of their own, over the window's (window/general.css gives every QLabel the theme's ink, which on a
+    // light side is the lock ground's own colour, and a style sheet wins over a palette).
+    AirPaint::textColor(wordmark, onLock(Color::Ink));
+    AirPaint::textColor(prompt, onLock(Color::Ink));
+    AirPaint::textColor(status, onLock(saysProblem ? Color::Danger : Color::Ink));
 }
 
 void AirLockScreen::askForgot()

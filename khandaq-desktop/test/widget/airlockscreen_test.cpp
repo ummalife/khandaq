@@ -21,13 +21,17 @@
 #include "src/persistence/locksession.h"
 #include "src/persistence/lockstore.h"
 #include "src/persistence/lockvault.h"
+#include "src/persistence/settings.h"
 #include "src/widget/air/airlockscreen.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/style.h"
+#include "src/widget/tool/imessageboxmanager.h"
 #include "test/widget/lockvaultkit.h"
 
 #include <QAbstractButton>
@@ -40,10 +44,13 @@
 #include <QLineEdit>
 #include <QPointer>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <memory>
 
 /**
@@ -73,6 +80,65 @@ AirDialog* topDialog(QWidget* over)
     }
     return nullptr;
 }
+class QuietMessages : public IMessageBoxManager
+{
+public:
+    void showInfo(const QString&, const QString&) override {}
+    void showWarning(const QString&, const QString&) override {}
+    void showError(const QString&, const QString&) override {}
+    bool askQuestion(const QString&, const QString&, bool defaultAns, bool, bool) override
+    {
+        return defaultAns;
+    }
+    bool askQuestion(const QString&, const QString&, const QString&, const QString&, bool defaultAns, bool) override
+    {
+        return defaultAns;
+    }
+    void confirmExecutableOpen(const QFileInfo&) override {}
+};
+
+/** The contrast ratio of two colours, as WCAG 2 counts it: 1 for the same colour, 21 for black on white. */
+double contrastOf(const QColor& one, const QColor& other)
+{
+    const auto luminance = [](const QColor& colour) {
+        const auto channel = [](int value) {
+            const double c = value / 255.0;
+            return c <= 0.03928 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * channel(colour.red()) + 0.7152 * channel(colour.green()) + 0.0722 * channel(colour.blue());
+    };
+    const double a = luminance(one);
+    const double b = luminance(other);
+    return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
+}
+
+/**
+ * The colour a label of the screen is drawn in on the picture of the screen: of its pixels, the one that stands out
+ * most from the lock ground (taken at the corner of the screen), the core of a letter.
+ */
+QColor drawnInk(const QImage& shot, const QWidget* screen, const QWidget* label, const QColor& ground)
+{
+    const QRect area = QRect(label->mapTo(screen, QPoint(0, 0)), label->size()).intersected(shot.rect());
+    QColor drawn = ground;
+    double most = 1.0;
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+            const QColor pixel = shot.pixelColor(x, y);
+            const double contrast = contrastOf(pixel, ground);
+            if (contrast > most) {
+                most = contrast;
+                drawn = pixel;
+            }
+        }
+    }
+    return drawn;
+}
+
+bool nearly(const QColor& one, const QColor& other)
+{
+    return std::abs(one.red() - other.red()) <= 24 && std::abs(one.green() - other.green()) <= 24
+           && std::abs(one.blue() - other.blue()) <= 24;
+}
 } // namespace
 
 class TestAirLockScreen : public QObject
@@ -92,6 +158,7 @@ private slots:
     void aPasswordIsTypedInItsFieldAndSentWithEnter();
     void eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld();
     void aCallRingsOverTheLockAndItsButtonsActOnTheChat();
+    void theWordsKeepTheLocksColoursInEveryTheme();
 
 private:
     LockSession* makeSession(Format format = Format::Six, const QString& pin = mainPin);
@@ -100,6 +167,10 @@ private:
     QByteArray recovery;
     std::unique_ptr<QWidget> window;
     std::unique_ptr<LockSession> session;
+    // The settings and style AirStyle follows once a test made them, kept until the end: it keeps a hold of them.
+    QuietMessages messages;
+    std::unique_ptr<Settings> themeSettings;
+    std::unique_ptr<Style> themeStyle;
 };
 
 void TestAirLockScreen::init()
@@ -478,10 +549,127 @@ void TestAirLockScreen::aCallRingsOverTheLockAndItsButtonsActOnTheChat()
     QVERIFY(!strip->isVisible());
 }
 
+/**
+ * The words of the lock in its own colours, in every theme of the app on each side and in the person's own colours,
+ * under the window's style sheet as the main window keeps it (Widget::reloadTheme: at each theme every sheet under the
+ * window is cleared, the window's is read again, and the Air widgets put theirs back): that sheet gives every label the
+ * theme's ink, which on a light side is the lock ground's own colour, and the wordmark, the prompt and Wrong PIN were
+ * not seen there; Forgot PIN took a dark side's words on ink, dark on the dark ground. The themes are those of
+ * tokens.json (AirTokens::themeIds), so a new one is held to it too.
+ */
+void TestAirLockScreen::theWordsKeepTheLocksColoursInEveryTheme()
+{
+    const QString home = QDir::cleanPath(QDir::homePath());
+    if (!QDir::cleanPath(Paths().getSettingsDirPath()).startsWith(home + QLatin1Char('/'))
+        || !QStandardPaths::isTestModeEnabled()) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    themeSettings.reset(new Settings(messages));
+    themeStyle.reset(new Style);
+    Settings& settings = *themeSettings;
+    Style& style = *themeStyle;
+    QWidget* const over = window.get();
+    int reloads = 0;
+    const auto reload = [over, &style, &settings, &reloads] {
+        ++reloads;
+        over->setStyleSheet(QString());
+        for (QWidget* const widget : over->findChildren<QWidget*>()) {
+            widget->setStyleSheet(QString());
+        }
+        over->setStyleSheet(style.getStylesheet(QStringLiteral("window/general.css"), settings));
+        AirStyle::instance().refresh();
+    };
+    connect(&style, &Style::themeReload, over, reload);
+    AirStyle::instance().follow(settings, style, nullptr);
+
+    LockSession* const lockSession = makeSession();
+    AirLockScreen screen(over, *lockSession, AirLockScreen::PasswordCheck());
+    screen.open();
+    QSignalSpy wrong(lockSession, &LockSession::wrong);
+    QTest::keyClicks(&screen, QStringLiteral("730264"));
+    QVERIFY(waitFor(wrong));
+    QVERIFY(!screen.statusText().isEmpty());
+    reload();
+    QVERIFY(over->styleSheet().contains(QStringLiteral("QLabel")));
+
+    const QColor ink = QColor::fromRgba(AirTokens::darkColors[static_cast<int>(AirTokens::Color::Ink)]);
+    const QColor danger = QColor::fromRgba(AirTokens::darkColors[static_cast<int>(AirTokens::Color::Danger)]);
+    // Forgot PIN: the words on ink of a toast, the lock ground being ink on both sides.
+    const QColor link = QColor::fromRgba(AirTokens::lightColors[static_cast<int>(AirTokens::Color::OnInk)]);
+    const std::pair<const char*, QColor> words[] = {
+        {"lockWordmark", ink}, {"lockPrompt", ink}, {"lockStatus", danger}, {"lockForgot", link}};
+    QStringList unseen;
+    int looks = 0;
+    const auto look = [&](const QString& name) {
+        QCoreApplication::processEvents();
+        ++looks;
+        const QImage shot = screen.grab().toImage();
+        const QColor ground = shot.pixelColor(0, 0);
+        for (const auto& word : words) {
+            const auto* const label = screen.findChild<QWidget*>(QLatin1String(word.first));
+            const auto* const text = qobject_cast<const QLabel*>(label);
+            const auto* const button = qobject_cast<const QAbstractButton*>(label);
+            const QString said = text ? text->text() : button ? button->text() : QString();
+            if (!label || !label->isVisible() || said.isEmpty()) {
+                unseen << QStringLiteral("%1: no %2").arg(name, QLatin1String(word.first));
+                continue;
+            }
+            const QColor drawn = drawnInk(shot, &screen, label, ground);
+            const double contrast = contrastOf(drawn, ground);
+            if (contrast < 4.5 || !nearly(drawn, word.second)) {
+                unseen << QStringLiteral("%1: %2 drawn %3 on %4 (contrast %5), its colour %6")
+                              .arg(name, QLatin1String(word.first), drawn.name(), ground.name())
+                              .arg(contrast, 0, 'f', 2)
+                              .arg(word.second.name());
+            }
+        }
+    };
+    const std::pair<const char*, std::pair<Settings::ThemeMode, bool>> sides[] = {
+        {"light", {Settings::ThemeMode::Light, false}},
+        {"dark", {Settings::ThemeMode::Dark, false}},
+        {"black", {Settings::ThemeMode::Dark, true}}};
+    for (const auto& side : sides) {
+        settings.setThemeMode(side.second.first);
+        settings.setBlackBackground(side.second.second);
+        for (int index = 0; index < AirTokens::themeCount; ++index) {
+            const QString theme = QLatin1String(AirTokens::themeIds[index]);
+            settings.setAppearanceTheme(theme);
+            look(QStringLiteral("%1 %2").arg(theme, QLatin1String(side.first)));
+        }
+        // The person's colours (design/DESIGN.md, "Your colours"): a ground as dark as the lock's on the light side.
+        AppearanceDocument::Colours colours;
+        colours.base = QStringLiteral("sand");
+        colours.light.insert(QStringLiteral("ground"), QStringLiteral("#0f1218"));
+        colours.light.insert(QStringLiteral("accent"), QStringLiteral("#7a3cc2"));
+        colours.dark.insert(QStringLiteral("ground"), QStringLiteral("#20242c"));
+        colours.dark.insert(QStringLiteral("bubble-own"), QStringLiteral("#2c5b4f"));
+        settings.applyAppearanceColours(colours);
+        QVERIFY(AirStyle::instance().paletteCustom());
+        look(QStringLiteral("custom %1").arg(QLatin1String(side.first)));
+    }
+    QCOMPARE(looks, 3 * (AirTokens::themeCount + 1));
+    QVERIFY2(reloads > AirTokens::themeCount, qPrintable(QString::number(reloads)));
+    QVERIFY2(unseen.isEmpty(), qPrintable(QStringLiteral("%1 of %2 words unseen; ").arg(unseen.size()).arg(4 * looks)
+                                          + unseen.join(QStringLiteral("; "))));
+
+    // The palette as the other tests found it: Air, as the system has it.
+    settings.setAppearanceTheme(QStringLiteral("air"));
+    settings.setBlackBackground(false);
+    settings.setThemeMode(Settings::ThemeMode::System);
+    QCoreApplication::processEvents();
+}
+
 int main(int argc, char* argv[])
 {
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    // The settings of the theme test go to a home of the test's own (CFFIXED_USER_HOME for the folders macOS gives).
+    QTemporaryDir home;
+    if (home.isValid()) {
+        qputenv("HOME", QFile::encodeName(home.path()));
+        qputenv("CFFIXED_USER_HOME", QFile::encodeName(home.path()));
+        QStandardPaths::setTestModeEnabled(true);
     }
     QApplication app(argc, argv);
     TestAirLockScreen test;

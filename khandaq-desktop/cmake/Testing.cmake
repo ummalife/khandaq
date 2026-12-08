@@ -395,7 +395,7 @@ auto_test(widget signinname "" "")
 # KHANDAQ (task 18, D11): Block screenshots on every window of the app while the profile is open.
 auto_test(widget captureguard "" "")
 # KHANDAQ (task 18, D2): the lock screen over a window, and the lock over the app.
-auto_test(widget airlockscreen "" "")
+auto_test(widget airlockscreen "${${PROJECT_NAME}_RESOURCES}" "") # the theme's window/general.css
 auto_test(widget lockcover "" "")
 # KHANDAQ (task 18, D3): the questions that set, change and take off the lock.
 auto_test(widget airlockflow "" "")

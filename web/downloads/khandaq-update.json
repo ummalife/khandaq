@@ -4,20 +4,20 @@
     "android": {
       "channels": {
         "play": {
-          "build": 10870,
+          "build": 10880,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "أندرويد 13 وما قبله: لم يعد التطبيق يُغلق عند استلام ملف.",
-            "en": "Android 13 and lower: the app no longer closes when a file is being received.",
-            "ru": "Android 13 и ниже: приложение больше не закрывается, когда приходит файл.",
-            "zh-Hans": "Android 13 及更低版本：接收文件时，应用不再关闭。"
+            "ar": "ست سمات، وخلفية سوداء في السمة الداكنة، وألوانك، وخلفيات لكل المحادثات أو لمحادثة واحدة: نقش أو لون أو صورتك. حجم الرسائل وحجم الواجهة. التطبيق بـ 32 لغة. القفل: رمز PIN من 6 أو 4 أرقام أو كلمة مرور، مع القياسات الحيوية ومفتاح الاسترداد؛ يظهر أولًا عند تشغيل التطبيق، ويبقى رمز PIN الحالي كما هو. رسائل فيديو دائرية: اضغط على الميكروفون للكاميرا، واضغط مطولًا للتسجيل. عدّل تعليق الصورة. إعادة توجيه إلى عدة محادثات دفعة واحدة. تُفتح المحادثة حيث تركتها.",
+            "en": "Six themes, a black background in the dark, your own colours and wallpapers for all chats or one: a pattern, a colour or your photo. Message and interface size. The app in 32 languages. The lock: a PIN of 6 or 4 digits or a password, biometrics and a recovery key; it comes first when the app starts, and your PIN stays. Round video messages: tap the microphone for the camera, hold to record. Edit a photo's caption. Forward to several chats at once. A chat opens where you left it.",
+            "ru": "Шесть тем, чёрный фон в тёмной теме, ваши цвета и обои для всех чатов или для одного: узор, цвет или ваше фото. Размер сообщений и интерфейса. Приложение на 32 языках. Блокировка: PIN-код из 6 или 4 цифр или пароль, биометрия и ключ восстановления; при запуске она появляется первой, ваш PIN-код сохраняется. Круглые видеосообщения: нажатие на микрофон включает камеру, удержание записывает. Подпись к фото можно изменить. Пересылка сразу в несколько чатов. Чат открывается там, где вы остановились.",
+            "zh-Hans": "六种主题、深色主题的纯黑背景、你的颜色，以及适用于所有聊天或单个聊天的壁纸：图案、纯色或你的照片。消息字号和界面大小。应用支持 32 种语言。锁定：6 位或 4 位 PIN 码或密码，支持生物识别和恢复密钥；应用启动时先显示锁定界面，现有 PIN 码保持不变。圆形视频消息：点按麦克风切换到相机，按住即可录制。可编辑照片的说明。可一次转发到多个聊天。聊天会在你上次离开的位置打开。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-07",
+          "released": "2026-12-08",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.101"
+          "version": "0.2.103"
         }
       },
       "enabled": true
@@ -128,5 +128,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1796758134
+  "serial": 1796769653
 }

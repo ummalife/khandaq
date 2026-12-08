@@ -1,0 +1,181 @@
+{
+  "version": "0.2.102",
+  "date": "2026-12-08",
+  "title": "The desktop: themes, your colours and chat wallpapers; the app in 32 languages; a lock with a PIN; round video messages",
+  "summary": "The desktop gets the appearance of the phones: six themes, black in the dark, your own colours, wallpapers for all chats or one, and the message size, weight and line spacing over a preview. The app speaks 32 languages, locks with a PIN, records and plays round video messages, sends a file of up to 2 GB to a person and pins several messages in a chat. The desktop gets 0.2.102; Android stays at 0.2.101 and the iPhone is unchanged.",
+  "ru": {
+    "title": "Компьютер: темы, свои цвета и обои чатов; приложение на 32 языках; блокировка PIN-кодом; круглые видеосообщения",
+    "summary": "Версия для компьютера получает оформление телефонов: шесть тем, чёрный фон в тёмной теме, ваши цвета, обои для всех чатов или для одного, а также размер, насыщенность и межстрочный интервал сообщений с предпросмотром. Приложение говорит на 32 языках, блокируется PIN-кодом, записывает и показывает круглые видеосообщения, отправляет человеку файл до 2 ГБ и закрепляет в чате несколько сообщений. Компьютер получает версию 0.2.102; Android остаётся на 0.2.101, iPhone без изменений."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Appearance: six themes, black in the dark, and your own colours",
+      "description": "Settings > Appearance has the six themes of the phones: Air, Sand, Emerald, Ink, Rose and High contrast, each on a card with its preview. A tap shows the theme on the whole window, Apply keeps it and Cancel puts yours back. Mode follows the system or stays light or dark, the dark side can be black, Your colours makes a theme of the colours you pick and warns when words would be hard to read, and Restore brings back the defaults (#862, #867, #870, #877).",
+      "ru": {
+        "title": "Оформление: шесть тем, чёрный фон в тёмной теме и ваши цвета",
+        "description": "В «Настройки > Оформление» шесть тем телефонов: «Воздух», «Песок», «Изумруд», «Чернила», «Роза» и «Контрастная», каждая на карточке с предпросмотром. Нажатие показывает тему на всём окне, «Применить» оставляет её, а «Отмена» возвращает вашу. Режим следует системе или остаётся светлым или тёмным, у тёмной темы может быть чёрный фон, «Ваши цвета» собирают тему из выбранных вами цветов и предупреждают, если текст будет плохо читаться, а «Сбросить» возвращает всё как было по умолчанию (#862, #867, #870, #877)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Chat wallpapers: a pattern, a colour or your photo, for all chats or one",
+      "description": "A chat can stand on a wallpaper: one of nine patterns, a solid colour for the light and the dark side, or a photo of yours, blurred if you like. Set it for all chats in Appearance, or for one chat from its menu in the chat list; that chat's dossier says which it draws (#889, #900, #905, #1094).",
+      "ru": {
+        "title": "Обои чатов: узор, цвет или ваше фото, для всех чатов или для одного",
+        "description": "Под чатом могут быть обои: один из девяти узоров, сплошной цвет для светлой и тёмной стороны или ваше фото, при желании размытое. Обои ставятся для всех чатов в «Оформлении» или для одного чата из его меню в списке чатов; карточка этого чата показывает, какие обои у него сейчас (#889, #900, #905, #1094)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Message size, heavier text and line spacing, over a preview of messages",
+      "description": "In place of the message font, Appearance has the message size, Heavier text and the line spacing, over a preview of messages; the author's name in a group, a quote, the forward line and the time follow the size. A font chosen before becomes the nearest size. Arabic text is set in Noto Naskh Arabic, which the app now carries (#718, #786, #798, #806, #872, #1093).",
+      "ru": {
+        "title": "Размер сообщений, насыщенный шрифт и межстрочный интервал с предпросмотром",
+        "description": "Вместо шрифта сообщений в «Оформлении» теперь размер сообщений, «Насыщеннее» и межстрочный интервал, а над ними предпросмотр сообщений; имя автора в группе, цитата, строка пересылки и время меняются вместе с размером. Шрифт, выбранный раньше, становится ближайшим размером. Арабский текст набирается шрифтом Noto Naskh Arabic, который теперь есть в самом приложении (#718, #786, #798, #806, #872, #1093)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "The app in 32 languages",
+      "description": "Besides English, Russian, Arabic and Chinese, the desktop is now whole in Turkish, Indonesian, Malay, Urdu, Persian, Hindi, Bengali, Uzbek, Kazakh, Kyrgyz, Tajik, Azerbaijani, Turkmen, Ukrainian, Bosnian, Albanian, French, German, Spanish, Portuguese, Italian, Dutch, Swahili, Amharic, Somali, Hausa, Pashto and Japanese, the languages of the phones. Language in Settings lists these 32; a language chosen before that is not among them gives way to the computer's language, or English (#954, #980, #1020, #1047).",
+      "ru": {
+        "title": "Приложение на 32 языках",
+        "description": "Кроме английского, русского, арабского и китайского, версия для компьютера теперь целиком переведена на турецкий, индонезийский, малайский, урду, персидский, хинди, бенгальский, узбекский, казахский, киргизский, таджикский, азербайджанский, туркменский, украинский, боснийский, албанский, французский, немецкий, испанский, португальский, итальянский, нидерландский, суахили, амхарский, сомалийский, хауса, пушту и японский, то есть на языки телефонов. В «Настройки > Язык» эти 32 языка; если раньше был выбран язык не из них, приложение возьмёт язык компьютера или английский (#954, #980, #1020, #1047)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "A lock with a PIN, and what comes while it is locked",
+      "description": "Settings > Privacy > Lock sets a PIN of 6 digits or a password, with a recovery key. The window then opens at the lock screen and locks by itself after the time you choose, once it is hidden or the screen goes off, or at once from the menu, the tray or Ctrl+L (Command-L on a Mac). Messages and calls that come meanwhile are notified, a call can be answered on the lock screen, and Forgot PIN? opens it with the recovery key or the profile's password. A profile with a password of its own can be set to open only with the PIN. Erase everything, from the lock or after ten wrong tries if you turn that on, removes every profile of the computer (#840, #858, #875, #879, #882, #1057, #1095).",
+      "ru": {
+        "title": "Блокировка PIN-кодом и то, что приходит, пока приложение закрыто",
+        "description": "В «Настройки > Приватность > Блокировка» задаётся PIN-код из 6 цифр или пароль, с ключом восстановления. После этого окно открывается на экране блокировки и закрывается само через выбранное время, когда окно скрыто или гаснет экран, или сразу из меню, из трея или по Ctrl+L (Command-L на Mac). О сообщениях и звонках, пришедших за это время, приходят уведомления, на звонок можно ответить прямо с экрана блокировки, а «Забыли PIN-код?» открывает приложение ключом восстановления или паролем профиля. Профиль со своим паролем можно настроить так, чтобы он открывался только по PIN-коду. «Стереть всё» из блокировки или после десяти неверных попыток, если это включено, удаляет все профили на компьютере (#840, #858, #875, #879, #882, #1057, #1095)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Round video messages, recorded and played",
+      "description": "A click on the button of the message field switches it between voice and video messages, and holding it records a round video message with the camera, sent when you let go; slide up to lock, or towards the edge to cancel. Round video messages from the phones play round in the chat, their sound whole and in step with the picture. A computer whose camera gives no picture says the video message could not be recorded (#999, #1060, #1061, #1077).",
+      "ru": {
+        "title": "Круглые видеосообщения: запись и просмотр",
+        "description": "Щелчок по кнопке поля сообщения переключает её между голосовыми и видеосообщениями, а если её удерживать, камера записывает круглое видеосообщение, которое уходит, когда кнопку отпускаете; движение вверх закрепляет запись, к краю отменяет её. Круглые видеосообщения с телефонов показываются в чате кругом, звук идёт целиком и вместе с картинкой. Если камера компьютера не даёт картинку, приложение говорит, что видеосообщение записать не удалось (#999, #1060, #1061, #1077)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Files up to 2 GB to a person",
+      "description": "A file to a person can be up to 2 GB, sent and received; it was 200 MB. A file under way says its speed and the time left, one that does not fit on the disk waits and says how much room it needs, and a write that fails ends the file on both sides and says why. A file in a group stays at 200 MB; a member's file waits for a tap, and Download again asks for it once more (#672, #704, #725, #787).",
+      "ru": {
+        "title": "Файлы до 2 ГБ человеку",
+        "description": "Файл человеку теперь может весить до 2 ГБ, как при отправке, так и при получении; раньше предел был 200 МБ. Во время передачи видны скорость и оставшееся время, файл, которому не хватает места на диске, ждёт и пишет, сколько места нужно, а если запись не удалась, передача останавливается у обоих с объяснением. Для файла в группе предел по-прежнему 200 МБ; файл участника ждёт нажатия, а «Скачать снова» запрашивает его ещё раз (#672, #704, #725, #787)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Photos and videos show as media before they arrive; captions can be edited",
+      "description": "A photo or a video that is still coming stands as a box of its shape, with its length and poster when the sender's app gives them, and one that stopped says why. The caption of a photo, a video, a file or an album of yours is edited from its menu (#924, #937, #941, #946).",
+      "ru": {
+        "title": "Фото и видео видны как медиа ещё до загрузки; подписи можно править",
+        "description": "Фото или видео, которое ещё загружается, показывается рамкой своей формы, с длительностью и обложкой, если их передало приложение отправителя, а остановившаяся загрузка объясняет причину. Подпись к вашему фото, видео, файлу или альбому правится из его меню (#924, #937, #941, #946)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Several pinned messages in a chat; forward to several chats at once",
+      "description": "A chat can pin up to 100 messages: the bar shows the latest and a tap goes back through the others. Forward sends to up to 20 chats at once, with a comment, and an album goes on as one album. Pins stay on this computer (#681, #702).",
+      "ru": {
+        "title": "Несколько закреплённых сообщений в чате; пересылка сразу в несколько чатов",
+        "description": "В чате можно закрепить до 100 сообщений: плашка показывает последнее, а нажатие переходит к предыдущим. «Переслать» отправляет сразу в 20 чатов, с комментарием, а альбом уходит одним альбомом. Закрепления хранятся на этом компьютере (#681, #702)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Block screenshots on Windows and macOS; what notifications show, in four levels",
+      "description": "A switch in Settings > Privacy keeps every window of the app out of screenshots and screen recordings while the profile is open, on Windows and macOS; Linux gives an app no way to ask for it. Settings > Notifications > Notification content chooses Normal, No sender name, No text or Off for the profile (#729, #884, #1051).",
+      "ru": {
+        "title": "Запрет снимков экрана на Windows и macOS; содержимое уведомлений в четырёх уровнях",
+        "description": "Переключатель в «Настройки > Приватность» прячет все окна приложения от снимков и записи экрана, пока профиль открыт, на Windows и macOS; Linux не даёт приложениям такой возможности. В «Настройки > Уведомления > Содержимое уведомлений» для профиля выбирается «Обычные», «Без имени отправителя», «Без текста» или «Выкл.» (#729, #884, #1051)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Settings in the sections of every client; noise reduction in calls",
+      "description": "Settings has the sections and the order of the phones, with Language and Licenses, and Report a problem and Copy diagnostics in Help. Calls has Noise reduction and Automatic microphone level, which work with echo cancellation off too. My profile shows who you are first, with the QR code in a compact card (#683, #715, #740, #759, #781).",
+      "ru": {
+        "title": "«Настройки» из тех же разделов, что во всех версиях; подавление шума в звонках",
+        "description": "В «Настройках» те же разделы и в том же порядке, что на телефонах, с «Языком» и «Лицензиями», а в «Помощи» есть «Сообщить о проблеме» и «Скопировать диагностику». В «Звонках» появились «Подавление шума» и «Автоуровень микрофона», которые работают и при выключенном «Подавлении эха». «Мой профиль» начинается с того, кто вы, а QR-код стоит в компактной карточке (#683, #715, #740, #759, #781)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "History for new members of a group",
+      "description": "In the dossier of a group they made, the founder chooses whether new members get earlier messages. Visible: up to 500 messages of the last 7 days from a member who is online, which this computer now serves and asks for too. Hidden: about the last 2 hours in a group anyone with its key joins, none in a group by invitation (#724, #814, #815).",
+      "ru": {
+        "title": "История для новых участников группы",
+        "description": "В карточке созданной им группы основатель выбирает, получают ли новые участники прежние сообщения. «Видна»: до 500 сообщений за последние 7 дней от участника, который в сети, и этот компьютер теперь тоже их отдаёт и запрашивает. «Скрыта»: примерно последние 2 часа в группе, куда входит любой с её ключом, и ничего в группе по приглашению (#724, #814, #815)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Saved Messages keep files; a chat opens where you left it; the list marks reactions and mentions",
+      "description": "Saved Messages keeps files, voice notes and albums as copies and takes a forward with files. A chat opens where you left it, after a restart too, and the button down counts what came. A row of the chat list marks a new reaction to your message and an unread mention of you. Typing shows while the person types, without blinking, in the compact list too (#698, #699, #748, #795, #1050).",
+      "ru": {
+        "title": "«Избранное» хранит файлы; чат открывается там, где вы остановились; список отмечает реакции и упоминания",
+        "description": "«Избранное» хранит файлы, голосовые и альбомы копиями и принимает пересылку с файлами. Чат открывается там, где вы его оставили, в том числе после перезапуска, а кнопка вниз считает, что пришло. Строка списка чатов отмечает новую реакцию на ваше сообщение и непрочитанное упоминание вас. «Печатает» видно всё время, пока человек печатает, без мигания, и в компактном списке тоже (#698, #699, #748, #795, #1050)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Smaller changes and fixes",
+      "description": "Ending a call no longer can close the app. On Windows the tray and taskbar icon follows the taskbar's light or dark. A person's state is one line under the name. Hide emoji of living beings is in Settings > Chats. A contact's dossier has Mute notifications and Clear history. A file another member relayed says \"Author not confirmed\". Your messages stay at the right edge and theirs at the left at any width (#676, #679, #691, #761, #762, #763, #785, #789, #929).",
+      "ru": {
+        "title": "Мелкие изменения и исправления",
+        "description": "Завершение звонка больше не может закрыть приложение. На Windows значок в трее и на панели задач следует светлой или тёмной панели задач. Состояние человека показывается одной строкой под именем. «Скрыть эмодзи с изображением живого» есть в «Настройки > Чаты». В карточке контакта есть «Выключить уведомления» и «Очистить историю». Файл, пересланный другим участником, помечен «Автор не подтверждён». Ваши сообщения остаются у правого края, а чужие у левого при любой ширине окна (#676, #679, #691, #761, #762, #763, #785, #789, #929)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    }
+  ]
+}

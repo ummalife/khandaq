@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T08:00:17Z",
+  "generated_at": "2026-12-08T18:53:06Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,127 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.102",
+      "date": "2026-12-08",
+      "title": "The desktop: themes, your colours and chat wallpapers; the app in 32 languages; a lock with a PIN; round video messages",
+      "summary": "The desktop gets the appearance of the phones: six themes, black in the dark, your own colours, wallpapers for all chats or one, and the message size, weight and line spacing over a preview. The app speaks 32 languages, locks with a PIN, records and plays round video messages, sends a file of up to 2 GB to a person and pins several messages in a chat. The desktop gets 0.2.102; Android stays at 0.2.101 and the iPhone is unchanged.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Appearance: six themes, black in the dark, and your own colours",
+          "description": "Settings > Appearance has the six themes of the phones: Air, Sand, Emerald, Ink, Rose and High contrast, each on a card with its preview. A tap shows the theme on the whole window, Apply keeps it and Cancel puts yours back. Mode follows the system or stays light or dark, the dark side can be black, Your colours makes a theme of the colours you pick and warns when words would be hard to read, and Restore brings back the defaults (#862, #867, #870, #877).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Chat wallpapers: a pattern, a colour or your photo, for all chats or one",
+          "description": "A chat can stand on a wallpaper: one of nine patterns, a solid colour for the light and the dark side, or a photo of yours, blurred if you like. Set it for all chats in Appearance, or for one chat from its menu in the chat list; that chat's dossier says which it draws (#889, #900, #905, #1094).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "The app in 32 languages",
+          "description": "Besides English, Russian, Arabic and Chinese, the desktop is now whole in Turkish, Indonesian, Malay, Urdu, Persian, Hindi, Bengali, Uzbek, Kazakh, Kyrgyz, Tajik, Azerbaijani, Turkmen, Ukrainian, Bosnian, Albanian, French, German, Spanish, Portuguese, Italian, Dutch, Swahili, Amharic, Somali, Hausa, Pashto and Japanese, the languages of the phones. Language in Settings lists these 32; a language chosen before that is not among them gives way to the computer's language, or English (#954, #980, #1020, #1047).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "A lock with a PIN, and what comes while it is locked",
+          "description": "Settings > Privacy > Lock sets a PIN of 6 digits or a password, with a recovery key. The window then opens at the lock screen and locks by itself after the time you choose, once it is hidden or the screen goes off, or at once from the menu, the tray or Ctrl+L (Command-L on a Mac). Messages and calls that come meanwhile are notified, a call can be answered on the lock screen, and Forgot PIN? opens it with the recovery key or the profile's password. A profile with a password of its own can be set to open only with the PIN. Erase everything, from the lock or after ten wrong tries if you turn that on, removes every profile of the computer (#840, #858, #875, #879, #882, #1057, #1095).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Round video messages, recorded and played",
+          "description": "A click on the button of the message field switches it between voice and video messages, and holding it records a round video message with the camera, sent when you let go; slide up to lock, or towards the edge to cancel. Round video messages from the phones play round in the chat, their sound whole and in step with the picture. A computer whose camera gives no picture says the video message could not be recorded (#999, #1060, #1061, #1077).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Message size, heavier text and line spacing, over a preview of messages",
+          "description": "In place of the message font, Appearance has the message size, Heavier text and the line spacing, over a preview of messages; the author's name in a group, a quote, the forward line and the time follow the size. A font chosen before becomes the nearest size. Arabic text is set in Noto Naskh Arabic, which the app now carries (#718, #786, #798, #806, #872, #1093).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Files up to 2 GB to a person",
+          "description": "A file to a person can be up to 2 GB, sent and received; it was 200 MB. A file under way says its speed and the time left, one that does not fit on the disk waits and says how much room it needs, and a write that fails ends the file on both sides and says why. A file in a group stays at 200 MB; a member's file waits for a tap, and Download again asks for it once more (#672, #704, #725, #787).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Photos and videos show as media before they arrive; captions can be edited",
+          "description": "A photo or a video that is still coming stands as a box of its shape, with its length and poster when the sender's app gives them, and one that stopped says why. The caption of a photo, a video, a file or an album of yours is edited from its menu (#924, #937, #941, #946).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Several pinned messages in a chat; forward to several chats at once",
+          "description": "A chat can pin up to 100 messages: the bar shows the latest and a tap goes back through the others. Forward sends to up to 20 chats at once, with a comment, and an album goes on as one album. Pins stay on this computer (#681, #702).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Block screenshots on Windows and macOS; what notifications show, in four levels",
+          "description": "A switch in Settings > Privacy keeps every window of the app out of screenshots and screen recordings while the profile is open, on Windows and macOS; Linux gives an app no way to ask for it. Settings > Notifications > Notification content chooses Normal, No sender name, No text or Off for the profile (#729, #884, #1051).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Settings in the sections of every client; noise reduction in calls",
+          "description": "Settings has the sections and the order of the phones, with Language and Licenses, and Report a problem and Copy diagnostics in Help. Calls has Noise reduction and Automatic microphone level, which work with echo cancellation off too. My profile shows who you are first, with the QR code in a compact card (#683, #715, #740, #759, #781).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "History for new members of a group",
+          "description": "In the dossier of a group they made, the founder chooses whether new members get earlier messages. Visible: up to 500 messages of the last 7 days from a member who is online, which this computer now serves and asks for too. Hidden: about the last 2 hours in a group anyone with its key joins, none in a group by invitation (#724, #814, #815).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Saved Messages keep files; a chat opens where you left it; the list marks reactions and mentions",
+          "description": "Saved Messages keeps files, voice notes and albums as copies and takes a forward with files. A chat opens where you left it, after a restart too, and the button down counts what came. A row of the chat list marks a new reaction to your message and an unread mention of you. Typing shows while the person types, without blinking, in the compact list too (#698, #699, #748, #795, #1050).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Smaller changes and fixes",
+          "description": "Ending a call no longer can close the app. On Windows the tray and taskbar icon follows the taskbar's light or dark. A person's state is one line under the name. Hide emoji of living beings is in Settings > Chats. A contact's dossier has Mute notifications and Clear history. A file another member relayed says \"Author not confirmed\". Your messages stay at the right edge and theirs at the left at any width (#676, #679, #691, #761, #762, #763, #785, #789, #929).",
+          "platforms": [
+            "desktop"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.101",
       "date": "2026-12-07",

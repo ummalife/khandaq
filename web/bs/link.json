@@ -59,7 +59,7 @@
   "Download for Windows": "Preuzmi za Windows",
   "Windows": "Windows",
   "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings > Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.": "Windows 10 i 11, x64. Instalacioni program dodaje Khandaq u meni Start, a uklanja se kroz Postavke > Aplikacije. Portabilni zip ne instalira ništa: raspakujte ga i pokrenite Khandaq.exe.",
-  "v0.2.100 release on GitHub, GPL-3.0": "Izdanje v0.2.100 na GitHubu, GPL-3.0",
+  "v0.2.102 release on GitHub, GPL-3.0": "Izdanje v0.2.102 na GitHubu, GPL-3.0",
   "Download installer (.exe)": "Preuzmi instalaciju (.exe)",
   "Portable .zip": "Portabilni .zip",
   "Mirror on khandaq.org": "Mirror na khandaq.org",

@@ -1530,5 +1530,9 @@ release. Nothing is listed as tested without a run.
   (the Windows node, the same kind of build, 8 December): level 2 turned on (the vault bound by DPAPI, the .lockkey
   there, no copy left); a start of the profile by itself through the start lock and the PIN, the main window not
   asking again; a sign-in by hand with the password, then the lock screen as before; level 1 writing the copy back and
-  taking the .lockkey. Not tested: Linux by hand, the recovery key and the profile's password at the start lock by
-  hand (both in test_airstartlock), a damaged .lockkey on Windows, a profile renamed or deleted at level 2 by hand.
+  taking the .lockkey. The test builds of both passes carried by mistake a mutant of the way back (the .lockkey went
+  before the copy was written; the end states above stand). On a clean test build of 82252059e on the Mac, the same
+  day: level 2, then level 1 with the copy written before the .lockkey went, in that order on disk (FSEvents event ids;
+  a poll every 2 ms saw both within one look). Not tested: that order on Windows by hand, Linux by hand, the recovery
+  key and the profile's password at the start lock by hand (both in test_airstartlock), a damaged .lockkey on Windows,
+  a profile renamed or deleted at level 2 by hand.

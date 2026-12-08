@@ -78,6 +78,29 @@ QColor onLock(Color role)
     return QColor::fromRgba(AirTokens::darkColors[static_cast<int>(role)]);
 }
 
+/**
+ * KHANDAQ (task 18): the column from the roomiest to the tightest, the first that fits the window taken: the side of a
+ * key, the gap between the parts of the column and between the keys, and the margins the style gives the column and
+ * the keypad (the roomiest is the lock as it always was). The least window of the app is 420 px high (widget.cpp
+ * leastSingleHeight); the tightest fits the wordmark, a PIN, a call, the longest wait of every language and Forgot PIN
+ * in it, its keys still 32 px across.
+ */
+struct ColumnStep
+{
+    int key;
+    int gap;
+    int keyGap;
+    bool margins;
+};
+constexpr ColumnStep columnSteps[] = {
+    {64, 16, 8, true},
+    {56, 10, 6, false},
+    {52, 8, 6, false},
+    {44, 6, 4, false},
+    {40, 4, 4, false},
+};
+constexpr int columnStepCount = static_cast<int>(sizeof columnSteps / sizeof columnSteps[0]);
+
 /** The cells of a PIN: one ring per digit, filled for each one typed. */
 class Cells final : public QWidget
 {
@@ -326,7 +349,13 @@ public:
         const Phase phase = lead ? lead->phase() : Phase::None;
         // Waiting for the person to come online is no call yet: the lock does not carry it.
         const bool shown = phase == Phase::Incoming || phase == Phase::Outgoing || phase == Phase::Active;
-        setVisible(shown);
+        if (shown != isVisibleTo(parentWidget())) {
+            setVisible(shown);
+            // The column makes room for the call, or takes it back.
+            if (auto* const screen = qobject_cast<AirLockScreen*>(parentWidget())) {
+                screen->fitColumn();
+            }
+        }
         if (!shown) {
             return;
         }
@@ -425,6 +454,7 @@ void AirLockScreen::build()
     auto* const column = new QVBoxLayout(this);
     column->setAlignment(Qt::AlignCenter);
     column->setSpacing(16);
+    columnMargins = column->contentsMargins();
 
     // KHANDAQ (task 18, D4b): a call of the chat, above the lock, while there is one.
     call = new CallStrip(this);
@@ -454,6 +484,7 @@ void AirLockScreen::build()
 
     if (length > 0) {
         cells = new Cells(length, this);
+        cells->setObjectName(QStringLiteral("lockCells"));
         cells->setAccessibleName(QString());
         column->addWidget(cells, 0, Qt::AlignHCenter);
         shaken = cells;
@@ -474,10 +505,12 @@ void AirLockScreen::build()
         keypad->setLayoutDirection(Qt::LeftToRight);
         auto* const grid = new QGridLayout(keypad);
         grid->setSpacing(8);
+        keypadMargins = grid->contentsMargins();
         for (int digit = 1; digit <= 10; ++digit) {
             const int value = digit % 10;
             const QString label = AirStrings::appDigits(QString::number(value));
             auto* const key = new PadKey(label, QString::number(value), keypad);
+            keys.append(key);
             key->setObjectName(QStringLiteral("lockKey%1").arg(value));
             const char ascii = static_cast<char>('0' + value);
             connect(key, &QAbstractButton::clicked, this, [this, ascii] { typeDigit(ascii); });
@@ -488,6 +521,7 @@ void AirLockScreen::build()
             }
         }
         auto* const erase = new PadKey(QString(QChar(0x232B)), words(Text::LockErase), keypad);
+        keys.append(erase);
         erase->setObjectName(QStringLiteral("lockKeyErase"));
         connect(erase, &QAbstractButton::clicked, this, &AirLockScreen::eraseDigit);
         grid->addWidget(erase, 3, 2);
@@ -498,6 +532,70 @@ void AirLockScreen::build()
     forgot->setObjectName(QStringLiteral("lockForgot"));
     connect(forgot, &AirButton::clicked, this, &AirLockScreen::askForgot);
     column->addWidget(forgot, 0, Qt::AlignHCenter);
+}
+
+void AirLockScreen::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    fitColumn();
+}
+
+void AirLockScreen::fitColumn()
+{
+    auto* const column = qobject_cast<QBoxLayout*>(layout());
+    if (!column) {
+        return;
+    }
+    // Each step is laid out in place, the keypad first, and taken when the column squeezed none of its parts: what
+    // a part needs is only known from it as it stands (the status wraps at its own width).
+    const auto layOut = [this, column] {
+        if (keypad && keypad->layout()) {
+            keypad->layout()->activate();
+        }
+        column->activate();
+    };
+    const auto squeezed = [column] {
+        for (int index = 0; index < column->count(); ++index) {
+            const QWidget* const part = column->itemAt(index)->widget();
+            if (!part || part->isHidden()) {
+                continue;
+            }
+            const int wanted =
+                part->hasHeightForWidth() ? part->heightForWidth(part->width()) : part->sizeHint().height();
+            if (part->height() < wanted) {
+                return true;
+            }
+        }
+        return false;
+    };
+    int step = 0;
+    for (; step < columnStepCount - 1; ++step) {
+        takeColumnStep(step);
+        layOut();
+        if (!squeezed()) {
+            return;
+        }
+    }
+    takeColumnStep(step);
+    layOut();
+}
+
+void AirLockScreen::takeColumnStep(int step)
+{
+    const ColumnStep& taken = columnSteps[std::max(0, std::min(step, columnStepCount - 1))];
+    if (auto* const column = qobject_cast<QBoxLayout*>(layout())) {
+        column->setSpacing(taken.gap);
+        column->setContentsMargins(taken.margins ? columnMargins : QMargins());
+    }
+    if (keypad) {
+        if (auto* const grid = qobject_cast<QGridLayout*>(keypad->layout())) {
+            grid->setSpacing(taken.keyGap);
+            grid->setContentsMargins(taken.margins ? keypadMargins : QMargins());
+        }
+    }
+    for (QAbstractButton* const key : keys) {
+        key->setFixedSize(taken.key, taken.key);
+    }
 }
 
 void AirLockScreen::retranslate()
@@ -744,6 +842,7 @@ void AirLockScreen::showWrong(int remaining, qint64 wait)
     if (wait > 0) {
         startWait(wait);
         status->setText(said + QLatin1Char(' ') + status->text());
+        fitColumn();
     } else {
         setTakesInput(true);
         say(said, true);
@@ -808,6 +907,7 @@ void AirLockScreen::say(const QString& said, bool problem)
     status->setText(said);
     saysProblem = problem;
     paintWords();
+    fitColumn();
     status->setAccessibleName(said);
     if (!said.isEmpty()) {
         QAccessibleEvent event(status, QAccessible::NameChanged);

@@ -22,6 +22,7 @@
 #include "src/persistence/lockstore.h"
 #include "src/persistence/lockvault.h"
 #include "src/persistence/settings.h"
+#include "src/platform/interfacescale.h"
 #include "src/widget/air/airlockscreen.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
@@ -31,6 +32,7 @@
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/style.h"
+#include "src/widget/translator.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "test/widget/lockvaultkit.h"
 
@@ -139,6 +141,73 @@ bool nearly(const QColor& one, const QColor& other)
     return std::abs(one.red() - other.red()) <= 24 && std::abs(one.green() - other.green()) <= 24
            && std::abs(one.blue() - other.blue()) <= 24;
 }
+
+/**
+ * What of the lock does not fit as it stands, look naming it: the wordmark, the prompt, the status, Forgot PIN, a call
+ * shown over it, and the cells and every key of a PIN or the field of a password, each whole at the least height that
+ * shows it, inside the screen and apart.
+ */
+QStringList unfitParts(const AirLockScreen& screen, const QString& look)
+{
+    QVector<std::pair<QString, const QWidget*>> parts;
+    QVector<int> least;
+    const auto part = [&](const QString& name, const QWidget* widget, int height) {
+        parts.append({name, widget});
+        least.append(height);
+    };
+    const auto* const wordmark = screen.findChild<QLabel*>(QStringLiteral("lockWordmark"));
+    const auto* const prompt = screen.findChild<QLabel*>(QStringLiteral("lockPrompt"));
+    const auto* const status = screen.findChild<QLabel*>(QStringLiteral("lockStatus"));
+    const auto* const forgot = screen.findChild<AirButton*>(QStringLiteral("lockForgot"));
+    if (!wordmark || !prompt || !status || !forgot) {
+        return {look + QStringLiteral(": a part is missing")};
+    }
+    part(QStringLiteral("wordmark"), wordmark, wordmark->fontMetrics().height());
+    part(QStringLiteral("prompt"), prompt, prompt->fontMetrics().height());
+    part(QStringLiteral("status"), status, status->heightForWidth(status->width()));
+    part(QStringLiteral("Forgot PIN"), forgot, forgot->fontMetrics().height());
+    const auto* const call = screen.findChild<QWidget*>(QStringLiteral("lockCall"));
+    if (call && call->isVisible()) {
+        part(QStringLiteral("call"), call, call->sizeHint().height());
+    }
+    if (const auto* const field = screen.findChild<AirSecretField*>()) {
+        part(QStringLiteral("field"), field, field->minimumSizeHint().height());
+    }
+    if (const auto* const cells = screen.findChild<QWidget*>(QStringLiteral("lockCells"))) {
+        // A ring is 14 px with its line.
+        part(QStringLiteral("cells"), cells, 16);
+        for (int digit = 0; digit <= 10; ++digit) {
+            const QString name = digit == 10 ? QStringLiteral("lockKeyErase") : QStringLiteral("lockKey%1").arg(digit);
+            const auto* const key = screen.findChild<QAbstractButton*>(name);
+            if (!key) {
+                return {look + QStringLiteral(": no ") + name};
+            }
+            // A key a finger can press: its plate at least 32 px across.
+            part(name, key, 40);
+        }
+    }
+    QStringList unfit;
+    for (int i = 0; i < parts.size(); ++i) {
+        const QWidget* const widget = parts.at(i).second;
+        const QRect place(widget->mapTo(&screen, QPoint(0, 0)), widget->size());
+        if (!widget->isVisible() || !screen.rect().contains(place) || place.height() < least.at(i)) {
+            unfit << QStringLiteral("%1: %2 at %3,%4 %5x%6 (least height %7)")
+                         .arg(look, parts.at(i).first)
+                         .arg(place.x())
+                         .arg(place.y())
+                         .arg(place.width())
+                         .arg(place.height())
+                         .arg(least.at(i));
+        }
+        for (int j = i + 1; j < parts.size(); ++j) {
+            const QWidget* const other = parts.at(j).second;
+            if (place.intersects(QRect(other->mapTo(&screen, QPoint(0, 0)), other->size()))) {
+                unfit << QStringLiteral("%1: %2 over %3").arg(look, parts.at(i).first, parts.at(j).first);
+            }
+        }
+    }
+    return unfit;
+}
 } // namespace
 
 class TestAirLockScreen : public QObject
@@ -159,6 +228,8 @@ private slots:
     void eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld();
     void aCallRingsOverTheLockAndItsButtonsActOnTheChat();
     void theWordsKeepTheLocksColoursInEveryTheme();
+    void theLockFitsTheLeastWindow();
+    void theLongestWaitFitsTheLeastWindow();
 
 private:
     LockSession* makeSession(Format format = Format::Six, const QString& pin = mainPin);
@@ -657,6 +728,138 @@ void TestAirLockScreen::theWordsKeepTheLocksColoursInEveryTheme()
     settings.setBlackBackground(false);
     settings.setThemeMode(Settings::ThemeMode::System);
     QCoreApplication::processEvents();
+}
+
+/**
+ * The lock fits the least window of the app (widget.cpp: a conversation or the list in a window of its own,
+ * leastSeparateWidth x leastSingleHeight, 720 x 420; the list and a conversation side by side, 775 x 480): the cells
+ * of a PIN of 6 or 4 or the field of a password, "Enter your PIN", what the status says after a wrong try, Forgot PIN,
+ * every key of the keypad, a call ringing over the lock and the wordmark show whole, inside the screen and apart. The
+ * lock is made in the least window, with and without a call, and made in a roomy one that then shrinks to it. ctest
+ * runs it again at the largest size of the interface Settings offers (test_airlockscreen_largest, QT_SCALE_FACTOR).
+ */
+void TestAirLockScreen::theLockFitsTheLeastWindow()
+{
+    if (qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
+        // The run of the largest size: the scale is in force.
+        QCOMPARE(window->devicePixelRatioF(), InterfaceScale::percents().last() / 100.0);
+    }
+    const QSize leastSizes[] = {QSize(720, 420), QSize(775, 480)};
+    const std::pair<Format, QString> formats[] = {
+        {Format::Six, mainPin}, {Format::Four, QStringLiteral("4829")}, {Format::Password, QStringLiteral("horse 9")}};
+    enum class Way
+    {
+        MadeLeast,
+        MadeLeastWithCall,
+        Shrunk
+    };
+    QStringList unfit;
+    int looks = 0;
+    for (const auto& format : formats) {
+        for (const QSize& size : leastSizes) {
+            for (const Way way : {Way::MadeLeast, Way::MadeLeastWithCall, Way::Shrunk}) {
+                window->resize(way == Way::Shrunk ? QSize(1000, 800) : size);
+                QCoreApplication::processEvents();
+                // A vault of its own each time: the wrong try of before counts in the folder of its lock.
+                session.reset();
+                folder.reset(new QTemporaryDir);
+                QVERIFY(folder->isValid());
+                LockSession* const lockSession = makeSession(format.first, format.second);
+                AirLockScreen screen(window.get(), *lockSession, AirLockScreen::PasswordCheck());
+                screen.open();
+                std::unique_ptr<AirCallBand> chat;
+                if (way == Way::MadeLeastWithCall) {
+                    chat.reset(new AirCallBand);
+                    screen.showCall(chat.get(), true);
+                    chat->setPhase(AirCallBand::Phase::Incoming, QStringLiteral("Amina"), true);
+                }
+                // The status, empty until the wrong try, then makes room for its words.
+                QSignalSpy wrong(lockSession, &LockSession::wrong);
+                if (format.first == Format::Password) {
+                    auto* const field = screen.findChild<AirSecretField*>();
+                    QVERIFY(field);
+                    field->edit()->setText(QStringLiteral("not it"));
+                    QTest::keyClick(field->edit(), Qt::Key_Return);
+                } else {
+                    QTest::keyClicks(&screen, QStringLiteral("730264").left(static_cast<int>(format.first)));
+                }
+                QVERIFY(waitFor(wrong));
+                QVERIFY(!screen.statusText().isEmpty());
+                if (way == Way::Shrunk) {
+                    window->resize(size);
+                }
+                QCoreApplication::processEvents();
+                QCOMPARE(screen.size(), size);
+                ++looks;
+                const QString look =
+                    QStringLiteral("%1x%2 %3%4%5")
+                        .arg(size.width())
+                        .arg(size.height())
+                        .arg(format.first == Format::Password
+                                 ? QStringLiteral("password")
+                                 : QStringLiteral("PIN of %1").arg(static_cast<int>(format.first)))
+                        .arg(way == Way::MadeLeastWithCall ? QStringLiteral(", a call") : QString())
+                        .arg(way == Way::Shrunk ? QStringLiteral(", shrunk") : QString());
+                if (way == Way::MadeLeastWithCall
+                    && !screen.findChild<QWidget*>(QStringLiteral("lockCall"))->isVisible()) {
+                    unfit << look + QStringLiteral(": no call");
+                }
+                unfit << unfitParts(screen, look);
+                if (way == Way::Shrunk) {
+                    // Roomy again, the lock is as it always was: the wordmark over keys of 64 px.
+                    window->resize(QSize(1000, 800));
+                    QCoreApplication::processEvents();
+                    const auto* const wordmark = screen.findChild<QLabel*>(QStringLiteral("lockWordmark"));
+                    const auto* const one = screen.findChild<QAbstractButton*>(QStringLiteral("lockKey1"));
+                    if (!wordmark || !wordmark->isVisible() || (one && one->size() != QSize(64, 64))) {
+                        unfit << QStringLiteral("%1: not roomy again in 1000x800").arg(look);
+                    }
+                }
+            }
+        }
+    }
+    QCOMPARE(looks, 3 * 2 * 3);
+    QVERIFY2(unfit.isEmpty(),
+             qPrintable(QStringLiteral("%1 unfit; ").arg(unfit.size()) + unfit.join(QStringLiteral("; "))));
+}
+
+/**
+ * The tightest the lock gets: the least window of the app (720 x 420), a call ringing over it, and the language whose
+ * wrong try and wait say the most (Kyrgyz in the .ts files of translations, 108 letters), the wait coming at the fifth
+ * wrong try after the lock was laid out, with no change of the window's size. The column then needs every step it has:
+ * smaller keys and gaps, and a fit at the new words of the status. Run at the largest size of the interface too
+ * (test_airlockscreen_largest).
+ */
+void TestAirLockScreen::theLongestWaitFitsTheLeastWindow()
+{
+    Q_INIT_RESOURCE(translations);
+    Translator::translate(QStringLiteral("ky"));
+    window->resize(QSize(720, 420));
+    QCoreApplication::processEvents();
+    LockSession* const lockSession = makeSession();
+    AirLockScreen screen(window.get(), *lockSession, AirLockScreen::PasswordCheck());
+    screen.open();
+    std::unique_ptr<AirCallBand> chat(new AirCallBand);
+    screen.showCall(chat.get(), true);
+    chat->setPhase(AirCallBand::Phase::Incoming, QStringLiteral("Amina"), true);
+    QCoreApplication::processEvents();
+    QCOMPARE(screen.size(), QSize(720, 420));
+    const QString waitWord = AirStrings::text(AirStrings::Text::LockWait).section(QLatin1Char(' '), 0, 0);
+    QVERIFY(!waitWord.isEmpty() && waitWord != QStringLiteral("Too"));
+    QSignalSpy wrong(lockSession, &LockSession::wrong);
+    for (int i = 0; i < 5; ++i) {
+        QTest::keyClicks(&screen, QStringLiteral("73026%1").arg(i));
+        QVERIFY(wrong.wait(5000));
+    }
+    QVERIFY(wrong.last().at(1).toLongLong() > 0);
+    QVERIFY2(screen.statusText().contains(waitWord) && screen.statusText().size() > 90,
+             qPrintable(screen.statusText()));
+    QCoreApplication::processEvents();
+    QCOMPARE(screen.size(), QSize(720, 420));
+    const QStringList unfit = unfitParts(screen, QStringLiteral("720x420, Kyrgyz, a call, the wait"));
+    Translator::translate(QStringLiteral("en"));
+    QVERIFY2(unfit.isEmpty(),
+             qPrintable(QStringLiteral("%1 unfit; ").arg(unfit.size()) + unfit.join(QStringLiteral("; "))));
 }
 
 int main(int argc, char* argv[])

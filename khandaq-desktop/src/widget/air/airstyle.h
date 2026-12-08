@@ -187,8 +187,24 @@ public:
      * interface face of a desktop may draw Arabic itself (Segoe UI, DejaVu Sans), so the runs of
      * Arabic script are given the faces of the choice for Arabic (design/DESIGN.md, "Appearance").
      * Empty for the system's Arabic, and with Plex for Latin, whose chains need no runs.
+     *
+     * KHANDAQ (task 16, hand pass 08.12.2026): where a font carries no list of families (listed
+     * false: Qt before 5.13, which the Windows builds use), a font is its one family and the
+     * substitution table, which knows Plex Sans and Plex Sans Arabic only (substituteTextFamilies),
+     * so with Plex for Latin the runs take the choice for Arabic too: Naskh, then Plex Sans Arabic;
+     * the interface face for the system's Arabic; nothing for Plex, which the table gives.
      */
-    static QStringList arabicRunFamilies(const QString& latin, const QString& arabic);
+    static QStringList arabicRunFamilies(const QString& latin, const QString& arabic,
+                                         bool listed = fontsListFamilies);
+    /** A QFont carries a list of families (QFont::setFamilies): Qt 5.13 and later. */
+    static constexpr bool fontsListFamilies = QT_VERSION >= QT_VERSION_CHECK(5, 13, 0);
+    /**
+     * KHANDAQ (task 16, hand pass 08.12.2026): the one family a font of people's words is given
+     * where fonts carry no list of families (see arabicRunFamilies): the first of families but
+     * Naskh, which has no Latin and is in no substitution, so it never leads; the runs of Arabic
+     * script take it.
+     */
+    static QString soleFamily(const QStringList& families);
     /**
      * The runs of Arabic script in text, as [start, length): its letters with the marks and the
      * joiners that follow them, and the spaces between two words of it.

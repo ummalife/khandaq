@@ -171,7 +171,8 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
             let photoURL = item.url
             currentPhotoURL = photoURL
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let img = UIImage(contentsOfFile: photoURL.path)
+                // KHANDAQ (task 18, I8): a photo of the open second space is read in memory.
+                let img = SpaceMedia.image(photoURL.path)
                 DispatchQueue.main.async {
                     // KHANDAQ (audit #14): the cell may have been reused for another item while this
                     // decode was in flight: only paint if it's still bound to the same photo.
@@ -194,7 +195,8 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
             return
         }
         teardownVideo()
-        let p = AVPlayer(url: url)
+        // KHANDAQ (task 18, I8): a video of the open second space plays through its resource loader.
+        let p = AVPlayer(playerItem: AVPlayerItem(asset: SpaceMedia.asset(url.path)))
         let layer = AVPlayerLayer(player: p)
         layer.frame = contentView.bounds
         layer.videoGravity = .resizeAspect
@@ -251,7 +253,7 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
 
     static func videoFrame(for url: URL) -> UIImage? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+        let asset = SpaceMedia.asset(url.path, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 1280, height: 1280)
@@ -302,7 +304,7 @@ final class ThumbCell: UICollectionViewCell {
         let isVideo = item.isVideo
         currentURL = url
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let img = isVideo ? MediaPageCell.videoFrame(for: url) : UIImage(contentsOfFile: url.path)
+            let img = isVideo ? MediaPageCell.videoFrame(for: url) : SpaceMedia.image(url.path)
             // KHANDAQ (audit #14): only paint if the cell is still bound to this url (not reused).
             DispatchQueue.main.async {
                 guard let self = self, self.currentURL == url else { return }

@@ -888,7 +888,12 @@ enum MessageForwarder {
         // Copy to a temp path so sendFile(moveToUploads:) doesn't move the source message's file away.
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try? FileManager.default.removeItem(at: tempURL)
-        guard (try? FileManager.default.copyItem(atPath: path, toPath: tempURL.path)) != nil else {
+        // KHANDAQ (task 18, I8): a file of the open second space is written plain for the send only, from its bytes in
+        // memory; its upload seals it again.
+        let copied = SpaceMedia.isSealed(path)
+            ? SpaceMedia.data(path).map { (try? $0.write(to: tempURL)) != nil } ?? false
+            : (try? FileManager.default.copyItem(atPath: path, toPath: tempURL.path)) != nil
+        guard copied else {
             return false
         }
 

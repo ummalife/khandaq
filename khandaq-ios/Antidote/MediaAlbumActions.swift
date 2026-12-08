@@ -71,13 +71,15 @@ enum MediaAlbumActions {
     /// Save all: the system's sheet with every item that is here (Save N Images, Save to Files, another app), as the
     /// viewer saves the one it shows.
     static func presentSaveAll(tiles: [MediaAlbumTileModel], from controller: UIViewController, sourceView: UIView) {
-        let urls = tiles.compactMap { $0.path }
-            .filter { FileManager.default.fileExists(atPath: $0) }
-            .map { URL(fileURLWithPath: $0) }
+        let paths = tiles.compactMap { $0.path }.filter { FileManager.default.fileExists(atPath: $0) }
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): the files of the open second space go from copies made now and
+        // removed with the sheet.
+        let urls = paths.compactMap { SpaceMedia.openCopy($0, holder: nil) }.map { URL(fileURLWithPath: $0) }
         guard !urls.isEmpty else {
             return
         }
         let sheet = UIActivityViewController(activityItems: urls, applicationActivities: nil)
+        paths.forEach { SpaceCopyHolder.keep($0, by: sheet) }
         sheet.popoverPresentationController?.sourceView = sourceView
         sheet.popoverPresentationController?.sourceRect = sourceView.bounds
         controller.present(sheet, animated: true, completion: nil)
@@ -271,7 +273,15 @@ extension MessageForwarder {
         var copies: [(path: String, isVideo: Bool)] = []
         for (index, source) in sources.enumerated() {
             let target = folder.appendingPathComponent(names[index])
-            guard (try? FileManager.default.copyItem(atPath: source.path, toPath: target.path)) != nil else {
+            // KHANDAQ (task 18, I8): a file of the open second space is written plain for the send only (its upload
+            // seals it again), from its bytes in memory.
+            let copied: Bool
+            if SpaceMedia.isSealed(source.path) {
+                copied = SpaceMedia.data(source.path).map { (try? $0.write(to: target)) != nil } ?? false
+            } else {
+                copied = (try? FileManager.default.copyItem(atPath: source.path, toPath: target.path)) != nil
+            }
+            guard copied else {
                 return []
             }
             copies.append((target.path, source.isVideo))

@@ -78,10 +78,16 @@ space keeps in `UserDefaults`, and what objcTox keeps of a profile in `UserDefau
 second space into `settings.bin` in its folder, a property list sealed with XChaCha20-Poly1305 under
 HKDF(`SK`, "khandaq space settings v1"), rather than into the Realm settings object: the settings are read on any
 thread and before the database opens (the Tox options). Its files are sealed under HKDF(`SK`, "khandaq space files
-v1") in chunks of 64 KiB (`KHQFILE1`, objcTox's `OCTSpaceFiles`); a reader gets a plain copy in `tmp/spaces/<id>`,
-made at its first read and gone when the space closes, video included, in place of a resource loader: QuickLook, the
-share sheet and the player all take a file, iOS gives each file a key of its own and erases it with the file, and the
-copies exist only while the space is open, when its database and keys are in memory anyway.
+v1") in chunks of 64 KiB (`KHQFILE1`, objcTox's `OCTSpaceFiles`), each chunk readable by itself. What only shows a
+file reads it in memory: a photo and its preview from its bytes, a voice note or an audio file from its bytes, a video
+or a circle through a resource loader (`SpaceAssetLoader`) that opens the chunks the player asks for. A plain copy on
+the disk is made only for what takes a file, when the person opens or shares that very file (QuickLook, the share
+sheet, another app), with the file protection Complete, in `tmp/spaces/<id>`, and removed when that viewer goes; a
+file sent from the space is read from a copy for its transfer (CompleteUnlessOpen, so that it goes on while the phone
+locks), and a forwarded one is written plain for its send only. Every copy goes when the space closes, and the
+temporary folder at a start after the app ended with it open. The risk left: while such a viewer or transfer is open,
+a plain copy of that file is on the disk; Complete makes a viewer's copy unreadable while the phone is locked, and iOS
+erases each file's own key with the file when it goes.
 
 An account per space: making the second space offers a new Tox ID or the import of a profile file (PRF-01). An import
 whose public key is the main space's is refused. The reverse (importing the second space's file into the main one)

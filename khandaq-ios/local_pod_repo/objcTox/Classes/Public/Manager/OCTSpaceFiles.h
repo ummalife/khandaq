@@ -18,14 +18,16 @@ extern const NSUInteger kOCTSpaceFilesChunkSize;
  * id of 16 bytes (32 bytes in all); then the plain bytes in chunks of the chunk size, each sealed with
  * XChaCha20-Poly1305 under the key, its nonce the file id and the chunk's index (8 bytes, big-endian), its associated
  * data the 32 bytes before it, the index and a byte that says whether it is the last chunk. A file cut short, a chunk
- * moved or one of another file does not open.
+ * moved or one of another file does not open. Any range of it can be read by itself.
  *
- * While a space is open (openSpaceWithKey:root:plainDirectory:) every reader gets a file it can read through
- * readablePathForPath: a sealed file under the space's folder is opened once into a plain copy in the space's
- * temporary folder, which goes when the space closes (3.1 caches and temporary files; 9.9). The writers seal what they
- * keep: a download or an upload as it lands in the space's folder (sealFileAtPath:toPath:keepPlainCopy:), anything
- * else by sweepFolder when the space opens and closes. Without an open space every method leaves paths as they are, so
- * the main space is not touched.
+ * While a space is open (openSpaceWithKey:root:plainDirectory:) a file of it is read in memory (dataOfFileAtPath:,
+ * readRangeOfFileAtPath:offset:length:, which the previews, the players and the video's resource loader use), and
+ * written to disk plain only when it has to be a file: a viewer's copy (copyPathForPath:, Complete, made when the
+ * person opens or shares that file and removed when the viewer closes) or a transfer's (transferPathForPath:,
+ * CompleteUnlessOpen, so that a transfer goes on while the phone locks). Both go when the space closes. The writers
+ * seal what they keep: a download or an upload as it lands in the space's folder (sealFileAtPath:toPath:keepPlainCopy:),
+ * anything else by sweepFolder when the space opens and closes. Without an open space every method reads and moves
+ * files as they are, so the main space is not touched.
  */
 @interface OCTSpaceFiles : NSObject
 
@@ -45,15 +47,35 @@ extern const NSUInteger kOCTSpaceFilesChunkSize;
 + (BOOL)isInSpace:(NSString *)path NS_SWIFT_NAME(isInSpace(_:));
 
 /**
- * The path a reader opens for `path`: a plain copy, made now when there is none, for a sealed file in the open space's
- * folder; `path` itself for anything else, or when the file does not open.
+ * A viewer's plain copy of a sealed file of the open space (QuickLook, the share sheet, another app): made now with the
+ * file protection Complete, in the space's temporary folder; removeCopyOfPath: takes it when the viewer closes. `path`
+ * itself for any other file; nil when a sealed file does not open.
  */
-+ (nullable NSString *)readablePathForPath:(nullable NSString *)path;
++ (nullable NSString *)copyPathForPath:(nullable NSString *)path NS_SWIFT_NAME(copyPath(forPath:));
+
+/** The viewer's copy of `path` removed. */
++ (void)removeCopyOfPath:(nullable NSString *)path NS_SWIFT_NAME(removeCopy(ofPath:));
+
+/**
+ * A transfer's plain copy of a sealed file of the open space (CompleteUnlessOpen: the transfer goes on while the phone
+ * locks); `path` itself for any other file; nil when a sealed file does not open. It goes when the space closes.
+ */
++ (nullable NSString *)transferPathForPath:(nullable NSString *)path NS_SWIFT_NAME(transferPath(forPath:));
+
+/** The plain size of the file at `path`, opened or not: a sealed file's from its length; -1 when there is none. */
++ (int64_t)plainSizeOfFileAtPath:(NSString *)path NS_SWIFT_NAME(plainSizeOfFile(atPath:));
+
+/** Plain bytes of the file at `path`, from `offset`, at most `length`; nil when a sealed one does not open. */
++ (nullable NSData *)readRangeOfFileAtPath:(NSString *)path offset:(uint64_t)offset length:(NSUInteger)length
+    NS_SWIFT_NAME(readRangeOfFile(atPath:offset:length:));
+
+/** All the plain bytes of the file at `path`, in memory; nil when it is not there or a sealed one does not open. */
++ (nullable NSData *)dataOfFileAtPath:(NSString *)path NS_SWIFT_NAME(data(ofFileAtPath:));
 
 /**
  * A plain file kept in the open space's folder at `destination`, sealed: written beside it and moved over, the plain
- * file removed, or, with keepPlainCopy, moved to be the plain copy readers get. Without an open space, or for a
- * destination outside its folder, the file is only moved. NO when nothing was written; the plain file stays then.
+ * file removed, or, with keepPlainCopy, moved to be the transfer's copy (an upload reads it). Without an open space, or
+ * for a destination outside its folder, the file is only moved. NO when nothing was written; the plain file stays then.
  */
 + (BOOL)sealFileAtPath:(NSString *)source toPath:(NSString *)destination keepPlainCopy:(BOOL)keepPlainCopy;
 

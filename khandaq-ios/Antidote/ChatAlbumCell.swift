@@ -89,7 +89,8 @@ enum MediaAlbumShapes {
         guard isVideo else {
             return ChatFileMediaLoader.imagePixelSize(at: path)
         }
-        guard let track = AVURLAsset(url: URL(fileURLWithPath: path)).tracks(withMediaType: .video).first else {
+        // KHANDAQ (task 18, I8): a video of the open second space is read through its resource loader.
+        guard let track = SpaceMedia.asset(path).tracks(withMediaType: .video).first else {
             return nil
         }
         let turned = track.naturalSize.applying(track.preferredTransform)

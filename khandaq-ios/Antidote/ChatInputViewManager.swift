@@ -607,14 +607,15 @@ extension ChatInputViewManager {
     /// `replyHeader` (KHANDAQ 28.11.2026), kept with the reply bar open, it answers that message.
     static func recordSavedFile(atPath path: String, fileName: String, to chat: OCTChat, objects: OCTSubmanagerObjects,
                                 replyHeader: String? = nil) {
-        let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? NSNumber)??.int64Value ?? 0
+        // KHANDAQ (task 18, I8): the size of what it holds, a sealed copy of a sealed file of the space included.
+        let size = SpaceMedia.plainSize(path) ?? 0
         let uti = (fileName as NSString).pathExtension.isEmpty ? nil :
             UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension,
                                                   (fileName as NSString).pathExtension as CFString, nil)?.takeRetainedValue() as String?
-        // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): in the open second space the file is kept sealed under its key;
-        // what was written stays as the plain copy readers get until the space closes.
-        if OCTSpaceFiles.isInSpace(path) {
-            _ = OCTSpaceFiles.sealFile(atPath: path, toPath: path, keepPlainCopy: true)
+        // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): in the open second space the file is kept sealed under its key,
+        // and nothing of it stays plain; a copy of one of its sealed files is sealed already.
+        if OCTSpaceFiles.isInSpace(path) && !OCTSpaceFiles.isSealedFile(atPath: path) {
+            _ = OCTSpaceFiles.sealFile(atPath: path, toPath: path, keepPlainCopy: false)
         }
         let message: OCTMessageAbstract? = objects.addSavedFileMessage(withPath: path, fileName: fileName, fileSize: size, fileUTI: uti, to: chat)
         if let replyHeader = replyHeader, let message = message {

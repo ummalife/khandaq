@@ -229,9 +229,9 @@ static NSString *const kPartialFilePrefix = @".";
     }
 
     // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space the file is kept sealed under the
-    // space's key, and what came stays as the plain copy readers get until the space closes.
+    // space's key; nothing of it stays plain.
     if ([OCTSpaceFiles isInSpace:self.resultFilePath]) {
-        if (! [OCTSpaceFiles sealFileAtPath:self.tempFilePath toPath:self.resultFilePath keepPlainCopy:YES]) {
+        if (! [OCTSpaceFiles sealFileAtPath:self.tempFilePath toPath:self.resultFilePath keepPlainCopy:NO]) {
             OCTLogWarn(@"OCTFilePathOutput cannot seal the file in the space");
             return NO;
         }

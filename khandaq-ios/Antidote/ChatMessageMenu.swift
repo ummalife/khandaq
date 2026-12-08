@@ -269,7 +269,8 @@ enum ChatMessageCopy: Equatable {
             case .text(let words):
                 pasteboard.string = words
             case .photo(let path):
-                if let image = UIImage(contentsOfFile: path) {
+                // KHANDAQ (task 18, I8): a photo of the open second space is read in memory.
+                if let image = SpaceMedia.image(path) {
                     pasteboard.image = image
                 }
             case .nothing:

@@ -2636,7 +2636,8 @@ private extension ChatGroupController {
         let url = URL(fileURLWithPath: path)
 
         if isVideo {
-            let asset = AVURLAsset(url: url)
+            // KHANDAQ (task 18, I8): a video of the open second space is read through its resource loader.
+            let asset = SpaceMedia.asset(url.path)
             if let track = asset.tracks(withMediaType: .video).first {
                 let transformed = track.naturalSize.applying(track.preferredTransform)
                 result = CGSize(width: abs(transformed.width), height: abs(transformed.height))

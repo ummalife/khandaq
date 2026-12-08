@@ -441,7 +441,12 @@ final class MediaGalleryViewController: UIViewController {
         guard FileManager.default.fileExists(atPath: url.path) else {
             return nil
         }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // KHANDAQ (task 18, I8): a file of the open second space is shared from a copy that goes with the sheet.
+        guard let shared = SpaceMedia.openCopy(url.path, holder: nil) else {
+            return nil
+        }
+        let sheet = UIActivityViewController(activityItems: [URL(fileURLWithPath: shared)], applicationActivities: nil)
+        SpaceCopyHolder.keep(url.path, by: sheet)
         sheet.popoverPresentationController?.sourceView = shareButton
         sheet.popoverPresentationController?.sourceRect = shareButton.bounds
         return sheet
@@ -899,7 +904,8 @@ final class InlineVideoPlayer {
         }
         controller = AVPlayerViewController()
         controller.allowsPictureInPicturePlayback = false
-        let item = AVPlayerItem(url: url)
+        // KHANDAQ (task 18, I8): a video of the open second space plays through its resource loader.
+        let item = AVPlayerItem(asset: SpaceMedia.asset(url.path))
         item.audioTimePitchAlgorithm = VoicePlaybackSpeed.pitchAlgorithm
         controller.player = AVPlayer(playerItem: item)
         if #available(iOS 16.0, *) {

@@ -52,9 +52,9 @@ static NSString *OCTMessageFileContainerRelativeTail(NSString *path)
 
 - (nullable NSString *)filePath
 {
-    // KHANDAQ (task 18, I8): a file of the open second space is read through its plain copy; elsewhere this is the
-    // stored path itself.
-    return [OCTSpaceFiles readablePathForPath:[self storedFilePath]];
+    // KHANDAQ (task 18, I8): the file as it is kept; in the open second space it is sealed, and readers read it through
+    // OCTSpaceFiles (in memory, or a copy made when the person opens or shares it).
+    return [self storedFilePath];
 }
 
 - (nullable NSString *)storedFilePath

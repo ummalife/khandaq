@@ -219,6 +219,15 @@ PUSH_CHALLENGE_MAX_TRIES = max(1, int(os.environ.get("PUSH_CHALLENGE_MAX_TRIES",
 # "is anyone still relying on this?" has an answer before it expires.
 PUSH_CAP_GRACE_DAYS = max(0, int(os.environ.get("PUSH_CAP_GRACE_DAYS", "14")))
 
+# KHANDAQ (task 18 S2, R1; docs/DESIGN-spaces.md 10): route ids, so that no push address a contact holds
+# carries the device token. A route nobody woke and its owner did not refresh for this long is dropped,
+# as an unused capability is: a route of a token that rotated can never be used again.
+PUSH_ROUTE_TTL_DAYS = max(1, int(os.environ.get("PUSH_ROUTE_TTL_DAYS", "180")))
+# Routes per device token: one per space of a device, with room for a space made again after its route
+# was lost. Only the device can make a route for its token (the challenge), so evicting the least
+# recently used one above this evicts nobody else's.
+PUSH_ROUTE_MAX_PER_TOKEN = max(1, int(os.environ.get("PUSH_ROUTE_MAX_PER_TOKEN", "4")))
+
 # K-03: retirement of the legacy GET wake endpoint, as a setting rather than a code change, so the
 # date it happens is an operational decision taken on the adoption numbers below it.
 #   serve — answer it (today)
@@ -372,6 +381,20 @@ def _stats_conn():
     conn.execute("CREATE TABLE IF NOT EXISTS pushpreview ("
                  "th TEXT NOT NULL, ph TEXT NOT NULL, first_ts INTEGER NOT NULL, "
                  "last_ts INTEGER NOT NULL, PRIMARY KEY (th, ph))")
+    # KHANDAQ (task 18 S2, R1; docs/DESIGN-spaces.md 10): route ids. One row per route, and one route per
+    # owner (the space's route capability). This is the first table that has to give a token back, since a
+    # wake by route names no token; it still holds none that a reader of this file can use: `sealed` is the
+    # token sealed under a key only the route id gives (_seal_route_token), `rh` and `oh` are hashes of the
+    # route id and of the owner's capability, and `th` is the token hash every other table keys on.
+    conn.execute("CREATE TABLE IF NOT EXISTS pushroute ("
+                 "rh TEXT PRIMARY KEY, oh TEXT NOT NULL, th TEXT NOT NULL, sealed TEXT NOT NULL, "
+                 "created INTEGER NOT NULL, last_used INTEGER NOT NULL)")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS pushroute_oh ON pushroute (oh)")
+    conn.execute("CREATE INDEX IF NOT EXISTS pushroute_th ON pushroute (th)")
+    # Route outcomes per UTC day, counts only, for /health/detail.
+    conn.execute("CREATE TABLE IF NOT EXISTS routestat ("
+                 "day TEXT NOT NULL, outcome TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, "
+                 "PRIMARY KEY (day, outcome))")
     return conn
 
 
@@ -1568,6 +1591,8 @@ def health_detail():
     # hash — this endpoint exists to answer "is the challenge surface being abused", and a per-device
     # breakdown would answer "which devices exist", which is the thing the relay declines to know.
     body["challenges"] = _challenge_summary()
+    # KHANDAQ (task 18 S2, R1): how many routes exist and what became of the route calls, counts only.
+    body["routes"] = _route_summary()
     if PUSH_AUTH_BREAK_GLASS:
         body["break_glass"] = PUSH_AUTH_BREAK_GLASS
     return jsonify(body)
@@ -1638,6 +1663,31 @@ def _challenge_summary() -> dict:
         return {"error": "unavailable"}
 
 
+def _route_summary() -> dict:
+    """Route ids in use and the outcomes of the last seven days. Counts only: no route, no token hash."""
+    try:
+        since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400))
+        with _stats_lock:
+            conn = _stats_conn()
+            try:
+                routes = conn.execute("SELECT COUNT(*) FROM pushroute").fetchone()[0]
+                devices = conn.execute("SELECT COUNT(DISTINCT th) FROM pushroute").fetchone()[0]
+                rows = conn.execute("SELECT outcome, SUM(n) FROM routestat WHERE day >= ? GROUP BY outcome",
+                                    (since,)).fetchall()
+            finally:
+                conn.close()
+        return {
+            "routes": int(routes),
+            "devices": int(devices),
+            "window_days": 7,
+            "outcomes": {k: int(v) for k, v in rows},
+            "ttl_days": PUSH_ROUTE_TTL_DAYS,
+            "max_per_token": PUSH_ROUTE_MAX_PER_TOKEN,
+        }
+    except Exception:
+        return {"error": "unavailable"}
+
+
 def _path_summary() -> dict:
     """
     The number the legacy-GET retirement decision turns on: what share still arrives on the old URL.
@@ -1658,10 +1708,15 @@ def _path_summary() -> dict:
         counts = {k: int(v) for k, v in rows}
         total = sum(counts.values())
         legacy = counts.get("legacy_get", 0) + counts.get("legacy_post", 0)
+        # KHANDAQ (task 18 S2, R1): the share of wakes still addressed by a token, on either endpoint. R3 of
+        # docs/DESIGN-spaces.md 10 turns token addresses off when this stays at 0 (PUSH_AUTH_ROLLOUT.md).
+        by_token = legacy + counts.get("json_post", 0)
+        addressed = by_token + counts.get("route", 0)
         return {
             "window_days": 7,
             "counts": counts,
             "legacy_pct": round(100.0 * legacy / total, 2) if total else None,
+            "token_address_pct": round(100.0 * by_token / addressed, 2) if addressed else None,
             "legacy_mode": PUSH_LEGACY_GET,
             "retire_when": "legacy_pct is 0 over a full store-rollout window; then PUSH_LEGACY_GET=410",
             # KHANDAQ (re-review 2026-08-22, KQ-02): "publish the retirement date in the
@@ -1680,8 +1735,134 @@ def _redact_token(detail: str, token: str) -> str:
     return detail.replace(token, "[REDACTED]")
 
 
+# ---------------------------------------------------------------------------
+# KHANDAQ (task 18 S2, R1; docs/DESIGN-spaces.md 10, docs/PUSH_RELAY.md "Route ids").
+#
+# A push address carries the device token today, so two spaces of one phone giving out addresses could be
+# linked by any contact of both, and every contact holds a credential that targets the device. A route id
+# replaces the token in the address: 128 random bits the relay maps to the token. Contacts hold the route id;
+# only the relay (and the push services) hold the token.
+#
+#   device -> POST /register/challenge {"token"}                   -> {"cid"}, and a data push with the nonce
+#   device -> POST /route {"token", "cap", "cid", "nonce"}         -> {"r": "<32 hex>"}
+#   device -> publishes https://push.khandaq.org/wake?r=<r> (with &cap= per contact, as today)
+#   sender -> POST /wake {"r", "sender", "cap", "preview", "pid"}  (or ?r= as the address says it)
+#   device -> POST /route {"token", "cap", "r"}                    -> refreshes its route, no challenge
+#   device -> POST /route/revoke {"cap"}                           -> {"revoked": 0|1}
+#
+# `cap` here is the space's ROUTE capability: a secret of the space, never given to a contact, that owns the
+# route. It is not one of the per-contact capabilities of /register, which a contact presents on a wake.
+#
+# Why the challenge: anyone who ever saw a token address knows the token. If knowing it minted a route, the
+# token would stay a way to reach the device after the token address is turned off (R3), which is the thing
+# route ids exist to end. Receiving the FCM push on the token is the proof, as for /register.
+# ---------------------------------------------------------------------------
+
+_ROUTE_RE = re.compile(r"^[0-9a-f]{32}$")
+
+
+def _route_hash(route: str) -> str:
+    """The stored form of a route id: nothing read out of the database is a route id anyone can wake."""
+    return hashlib.sha256(b"khandaq push route id v1\x00" + route.encode("ascii")).hexdigest()
+
+
+def _route_owner_hash(cap: str) -> str:
+    """The stored form of the space's route capability. Labelled apart from _caph, which hashes contact caps."""
+    return hashlib.sha256(b"khandaq push route owner v1\x00" + cap.encode("utf-8")).hexdigest()
+
+
+def _route_keys(route: str) -> tuple[bytes, bytes]:
+    material = hashlib.shake_256(b"khandaq push route key v1\x00" + bytes.fromhex(route)).digest(64)
+    return material[:32], material[32:]
+
+
+def _seal_route_token(route: str, token: str) -> str:
+    """
+    The token, sealed under a key that only the route id gives.
+
+    A database someone walks off with must not wake a device (see test_the_relay_never_stores_the_token...),
+    and a route has to give its token back. Sealing it under the route id does both: the relay learns the token
+    again only while a wake that names the route is in hand. SHAKE-256 as the key stream, HMAC-SHA256 over the
+    nonce and the ciphertext as the tag (encrypt then MAC), both from the standard library; each route id
+    seals one token once, and the nonce keeps that true even if one ever sealed two.
+    """
+    enc_key, mac_key = _route_keys(route)
+    nonce = secrets.token_bytes(16)
+    plain = token.encode("utf-8")
+    stream = hashlib.shake_256(enc_key + nonce).digest(len(plain))
+    cipher = bytes(a ^ b for a, b in zip(plain, stream))
+    tag = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()[:16]
+    return base64.urlsafe_b64encode(nonce + cipher + tag).decode("ascii")
+
+
+def _open_route_token(route: str, sealed: str):
+    """The token a route was sealed with, or None when the record does not open under this route id."""
+    try:
+        raw = base64.urlsafe_b64decode(sealed.encode("ascii"))
+    except (ValueError, UnicodeEncodeError):
+        return None
+    if len(raw) < 16 + 1 + 16:
+        return None
+    nonce, cipher, tag = raw[:16], raw[16:-16], raw[-16:]
+    enc_key, mac_key = _route_keys(route)
+    if not hmac.compare_digest(tag, hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()[:16]):
+        return None
+    stream = hashlib.shake_256(enc_key + nonce).digest(len(cipher))
+    try:
+        return bytes(a ^ b for a, b in zip(cipher, stream)).decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _route_count(conn, outcome: str) -> None:
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    conn.execute("INSERT INTO routestat (day, outcome, n) VALUES (?, ?, 1) "
+                 "ON CONFLICT(day, outcome) DO UPDATE SET n = n + 1", (day, outcome))
+    conn.execute("DELETE FROM routestat WHERE day < ?",
+                 (time.strftime("%Y-%m-%d", time.gmtime(time.time() - 60 * 86400)),))
+
+
+def _route_expire(conn, now: int) -> None:
+    conn.execute("DELETE FROM pushroute WHERE last_used < ?", (now - PUSH_ROUTE_TTL_DAYS * 86400,))
+
+
+def _route_token(route: str) -> tuple[str, str | None]:
+    """
+    ("ok", token) for a live route, ("unknown", None) for a route the relay does not hold, ("store_error", None)
+    when the store cannot be read. A wake that names a route marks it used, at most once an hour, so a route
+    contacts use never expires.
+    """
+    now = int(time.time())
+    rh = _route_hash(route)
+    try:
+        with _stats_lock:
+            conn = _stats_conn()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                _route_expire(conn, now)
+                row = conn.execute("SELECT sealed FROM pushroute WHERE rh = ?", (rh,)).fetchone()
+                token = _open_route_token(route, row[0]) if row else None
+                if token is None:
+                    if row is not None:
+                        # A record that does not open under its own id is damaged; nothing can use it.
+                        log.warning("push route: a stored route does not open; dropping it")
+                        conn.execute("DELETE FROM pushroute WHERE rh = ?", (rh,))
+                    _route_count(conn, "wake_unknown")
+                    conn.commit()
+                    return "unknown", None
+                conn.execute("UPDATE pushroute SET last_used = ? WHERE rh = ? AND last_used < ?",
+                             (now, rh, now - 3600))
+                conn.commit()
+                return "ok", token
+            finally:
+                conn.close()
+    except Exception as exc:
+        log.warning("push route: route store unavailable (%s)", exc.__class__.__name__)
+        return "store_error", None
+
+
 def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, cap: str = "", path: str = "wake",
-                  preview: str = "", pid: str = ""):
+                  preview: str = "", pid: str = "", route: str = ""):
     """
     The wake path, shared by the legacy query-string endpoint and the JSON one.
 
@@ -1691,7 +1872,14 @@ def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, ca
     `preview`/`pid` (JSON endpoint only, docs/PUSH_PREVIEWS.md) are not part of the signature: the
     preview is authenticated end to end, on the recipient's device, by the key only that device and
     the sender hold. Malformed ones are dropped and the request is served as an ordinary wake.
+
+    `route` (JSON endpoint only, task 18 R1): the wake names a route id instead of a token. The route id
+    stands where the token stood in the signature (`route \\n sender \\n ts`), and once the relay has looked
+    the token up everything else is the token wake's: the capability check, previews, coalescing and the
+    rate, all keyed on the token, so a device's wakes by route and by token address are one stream.
     """
+    if route:
+        token_raw = route
     # KHANDAQ (audit 2026-08-21, K-09): rate-limit BEFORE authenticating. The old order had two
     # concrete costs, both invisible from the outside:
     #
@@ -1719,7 +1907,16 @@ def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, ca
     # behind the rate limiter.
     _record_path(path)
 
-    token = token_raw.strip()
+    if route:
+        # Neither the route id nor its token is ever logged; an unknown route is said as plainly as an invalid
+        # token is, and a stranger guessing 128 bits learns nothing from it.
+        state, token = _route_token(route)
+        if state == "store_error":
+            return jsonify({"error": "route store unavailable"}), 503
+        if token is None:
+            return jsonify({"error": "unknown route"}), 404
+    else:
+        token = token_raw.strip()
     if not token or len(token) < 10 or len(token) > 4096:
         return jsonify({"error": "invalid token"}), 400
 
@@ -1768,7 +1965,7 @@ def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, ca
             ok, detail = _send_preview(token, sender_pubkey, preview, pid, decision == "repeat")
             if not ok:
                 _release_preview_slot(token, pid, decision, previous_last_ts)
-                for secret_value in (token, preview, pid):
+                for secret_value in (token, preview, pid, route):
                     detail = _redact_token(detail, secret_value)
                 return _wake_send_failed(client_ip, detail)
             if decision == "first":
@@ -1792,7 +1989,7 @@ def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, ca
         # bytes of FCM's own response text, which is then both logged and echoed back to the caller.
         # FCM does not normally quote the registration token back, but "normally" is not a property
         # worth betting a targeting secret on, and the redaction costs one string replace.
-        return _wake_send_failed(client_ip, _redact_token(detail, token))
+        return _wake_send_failed(client_ip, _redact_token(_redact_token(detail, token), route))
 
     return jsonify({"success": 1}), 200
 
@@ -1865,14 +2062,36 @@ def wake_json():
     Optional, since 0.2.64 (docs/PUSH_PREVIEWS.md): "cap", and "preview" + "pid": a preview
     encrypted for the recipient's device and the opaque id of the event it describes.
 
+    Since task 18 R1 (docs/DESIGN-spaces.md 10): "r", a route id, in place of "token". A contact's push
+    address is then https://push.khandaq.org/wake?r=<route id>; the clients move the route id into the body
+    as they moved the token, and the relay takes it from the query too, since that is the address as
+    published. The signature's pre-image is `r \n sender \n ts`. A request names a token or a route, never
+    both.
+
     Neither the body nor the Authorization header is ever logged.
     """
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
         return jsonify({"error": "expected a json object body"}), 400
 
+    route = body.get("r")
+    query_route = request.args.get("r")
+    if route is None and query_route is not None:
+        route = query_route
+    elif route is not None and query_route is not None and route != query_route:
+        return jsonify({"error": "two different routes"}), 400
     token = body.get("token")
     sender = body.get("sender", "")
+    if route is not None:
+        # A route id is 32 lowercase hex: anything else names no route, and saying so before the signature is
+        # checked costs nothing, since no shape of it reaches the store.
+        if not isinstance(route, str) or not _ROUTE_RE.match(route):
+            return jsonify({"error": "invalid route"}), 400
+        if token is not None:
+            return jsonify({"error": "a wake names a token or a route, not both"}), 400
+        token = ""
+    else:
+        route = ""
     # Types are checked rather than coerced: str(...) of a dict or a list would produce a "token"
     # that is neither what the client signed nor anything FCM can use, and would then fail deep in
     # the send path instead of here.
@@ -1895,8 +2114,8 @@ def wake_json():
     if not isinstance(preview, str) or not isinstance(pid, str):
         preview, pid = "", ""
 
-    return _deliver_wake(token, sender or "", allow_query_auth=False, cap=cap or "", path="json_post",
-                         preview=preview, pid=pid)
+    return _deliver_wake(token, sender or "", allow_query_auth=False, cap=cap or "",
+                         path="route" if route else "json_post", preview=preview, pid=pid, route=route)
 
 
 # ---------------------------------------------------------------------------
@@ -2118,6 +2337,127 @@ def register_revoke():
     return jsonify({"revoked": 1 if removed else 0}), 200
 
 
+@app.route("/route", methods=["POST"])
+def route_register():
+    """
+    KHANDAQ (task 18 S2, R1; docs/DESIGN-spaces.md 10): a route id for one space of a device.
+
+    In: {"token", "cap"} and either {"cid", "nonce"} (a /register/challenge answered for this token) or
+    {"r"} (the route this cap already owns for this token). `cap` is the space's route capability, 22 to 128
+    base64url characters, kept by the space and never given to a contact.
+
+      * cap, token and r of a live route: the route is refreshed and the same r comes back. No challenge,
+        since only the owner holds cap, and a route a space keeps refreshing never expires.
+      * otherwise the challenge is required; a new route id (128 random bits, 32 lowercase hex) is made and
+        REPLACES the one this cap owned, whatever token that one had. So a space has one route, and a new token
+        gives it a new one, as the contract says.
+
+    Out: {"r": "<32 hex>", "ttl_days": n} (and "refreshed": 1 on a refresh).
+    """
+    if not _register_rate_ok():
+        return jsonify({"error": "rate limit"}), 429
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "expected a json object body"}), 400
+    token, cap = body.get("token"), body.get("cap")
+    if not isinstance(token, str) or not (10 <= len(token.strip()) <= 4096):
+        return jsonify({"error": "invalid token"}), 400
+    token = token.strip()
+    if not isinstance(cap, str) or not _CAP_RE.match(cap):
+        return jsonify({"error": "cap must be 22-128 base64url characters"}), 400
+    held, cid, nonce = body.get("r"), body.get("cid"), body.get("nonce")
+
+    now = int(time.time())
+    th, oh = _th(token), _route_owner_hash(cap)
+    with _stats_lock:
+        conn = _stats_conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            _route_expire(conn, now)
+            owned = conn.execute("SELECT rh, th FROM pushroute WHERE oh = ?", (oh,)).fetchone()
+            if (owned is not None and isinstance(held, str) and _ROUTE_RE.match(held)
+                    and hmac.compare_digest(owned[0], _route_hash(held)) and hmac.compare_digest(owned[1], th)):
+                conn.execute("UPDATE pushroute SET last_used = ? WHERE rh = ?", (now, owned[0]))
+                _route_count(conn, "refreshed")
+                conn.commit()
+                return jsonify({"r": held, "ttl_days": PUSH_ROUTE_TTL_DAYS, "refreshed": 1}), 200
+
+            if not isinstance(cid, str) or not isinstance(nonce, str) or not cid or not nonce:
+                _route_count(conn, "proof_missing")
+                conn.commit()
+                return jsonify({"error": "challenge required"}), 403
+            row = conn.execute("SELECT th, nonceh FROM pushchallenge WHERE cid = ? AND exp >= ?",
+                               (cid, now)).fetchone()
+            if row is None:
+                _route_count(conn, "proof_bad")
+                conn.commit()
+                return jsonify({"error": "unknown or expired challenge"}), 400
+            if not (hmac.compare_digest(row[1], hashlib.sha256(nonce.encode()).hexdigest())
+                    and hmac.compare_digest(row[0], th)):
+                # A wrong nonce, or a challenge answered for another token: the proof says nothing about this
+                # one. Counted against the challenge as /register/confirm counts (RR3-05).
+                conn.execute("UPDATE pushchallenge SET tries = tries + 1 WHERE cid = ?", (cid,))
+                conn.execute("DELETE FROM pushchallenge WHERE cid = ? AND tries >= ?",
+                             (cid, PUSH_CHALLENGE_MAX_TRIES))
+                _route_count(conn, "proof_bad")
+                conn.commit()
+                return jsonify({"error": "unknown or expired challenge"}), 400
+            conn.execute("DELETE FROM pushchallenge WHERE cid = ?", (cid,))
+            _challenge_refund(conn, th)
+
+            if owned is not None:
+                conn.execute("DELETE FROM pushroute WHERE rh = ?", (owned[0],))
+                _route_count(conn, "replaced")
+            route = secrets.token_hex(16)
+            rh = _route_hash(route)
+            conn.execute("INSERT INTO pushroute (rh, oh, th, sealed, created, last_used) VALUES (?, ?, ?, ?, ?, ?)",
+                         (rh, oh, th, _seal_route_token(route, token), now, now))
+            n = conn.execute("SELECT COUNT(*) FROM pushroute WHERE th = ?", (th,)).fetchone()[0]
+            if n > PUSH_ROUTE_MAX_PER_TOKEN:
+                evicted = conn.execute(
+                    "DELETE FROM pushroute WHERE rh IN ("
+                    "  SELECT rh FROM pushroute WHERE th = ? AND rh != ? ORDER BY last_used ASC, created ASC LIMIT ?)",
+                    (th, rh, n - PUSH_ROUTE_MAX_PER_TOKEN)).rowcount
+                for _ in range(max(0, evicted)):
+                    _route_count(conn, "evicted")
+            _route_count(conn, "created")
+            conn.commit()
+        finally:
+            conn.close()
+    # No identifier of any kind: not the route, not the token hash. A line per route made is enough to see the
+    # endpoint is used.
+    log.info("push route registered")
+    return jsonify({"r": route, "ttl_days": PUSH_ROUTE_TTL_DAYS}), 200
+
+
+@app.route("/route/revoke", methods=["POST"])
+def route_revoke():
+    """
+    KHANDAQ (task 18 S2, R1): the space gives up its route ({"cap"}), as at notification level off or when the
+    space is deleted. Holding the route capability is the whole authority here, and no contact holds it; no
+    challenge, so a space can revoke while its push token no longer works. The same answer whether or not a
+    route was there.
+    """
+    if not _register_rate_ok():
+        return jsonify({"error": "rate limit"}), 429
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "expected a json object body"}), 400
+    cap = body.get("cap")
+    if not isinstance(cap, str) or not _CAP_RE.match(cap):
+        return jsonify({"error": "cap must be 22-128 base64url characters"}), 400
+    with _stats_lock:
+        conn = _stats_conn()
+        try:
+            removed = conn.execute("DELETE FROM pushroute WHERE oh = ?", (_route_owner_hash(cap),)).rowcount
+            if removed:
+                _route_count(conn, "revoked")
+            conn.commit()
+        finally:
+            conn.close()
+    return jsonify({"revoked": 1 if removed else 0}), 200
+
+
 # KHANDAQ: /stats + /stats.json dashboard removed (attack-surface reduction). Only the wake +
 # coalesce path remains below.
 
@@ -2129,6 +2469,7 @@ def root():
         "endpoints": [
             "POST /wake  (json body + Authorization header)",
             "POST /register/challenge, /register/confirm, /register/revoke  (per-install capability)",
+            "POST /route, /route/revoke  (route ids: a push address without the device token)",
             "/toxfcm/fcm.php?id=<fcm_token>&type=1  (deprecated: credentials in the URL)",
         ],
         "privacy": "wake-only, no message content; optional sender public key via &from=",

@@ -57,6 +57,22 @@ Switching it therefore takes the same staging as any wire change, in this order:
 Doing 2 before 1 means contacts on older builds silently stop being able to wake the device — the
 same failure mode as flipping enforcement early, and just as invisible.
 
+### Route ids: stages R1 to R3 (task 18)
+
+The new address is not the token in a body but a **route id**
+(`https://push.khandaq.org/wake?r=<route id>`, [PUSH_RELAY.md](PUSH_RELAY.md) "Route ids",
+[DESIGN-spaces.md](DESIGN-spaces.md) section 10), so that no address a contact holds carries the device token. It
+rides on the three steps above, so the fleet takes one accept step, not two. Every change on the relay's server is
+made under `flock /run/lock/khandaq-deploy.lock`, through the lead.
+
+| Stage | What changes | Gate to the next stage | Status |
+|---|---|---|---|
+| R1 | The relay serves `POST /route`, `POST /route/revoke` and wakes by route (`"r"` in the body or `?r=`). Android and iOS accept a route address from a contact and wake it, and show a call kind (`"k": "call"`) in a push preview. Nothing publishes a route id. | The builds that accept hold at least 99.5% of active installs on both stores for 7 consecutive days (Play Console and App Store Connect, by version), with a written statement of who still breaks, as the enforcement threshold of [PUSH-COMPATIBILITY.md](PUSH-COMPATIBILITY.md). | Code done on 8 December 2026 (task 18 R1: relay, Android, iOS); next: the relay deploy and the first builds that accept |
+| R2 | The phones publish route ids: the main space replaces its token address with one, the second space registers push only this way; calls send the call kind. | `emission_paths.token_address_pct` on `/health/detail` is 0 for a full store-rollout window (four weeks). | Not started |
+| R3 | Token addresses are turned off at the relay: `/toxfcm/fcm.php` by `PUSH_LEGACY_GET` (410, then 404), and a `token` on `POST /wake` by a setting of its own. | | Not started |
+
+Until R2 the second space registers no push at all: its notifications exist only while it is open.
+
 ## What the auth is (and is not)
 - Each sender signs the actual request:
   `msg = id + "\n" + from + "\n" + ts`  (raw, URL-decoded values, UTF-8; on `/wake` the same two

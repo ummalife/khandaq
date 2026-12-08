@@ -5,6 +5,7 @@
   "legacy_push_url_prefix": "https://tox.zoff.xyz/toxfcm/fcm.php?id=",
   "allowed_push_url_prefixes": [
     "https://push.khandaq.org/toxfcm/fcm.php?id=",
+    "https://push.khandaq.org/wake?r=",
     "https://tox.zoff.xyz/toxfcm/fcm.php?id=",
     "https://gotify1.unifiedpush.org/UP?token=",
     "https://ntfy.sh/"
@@ -18,6 +19,8 @@
     "sender_public_key_format": "64_hex_chars_optional_query_param_from",
     "notification_title": "Khandaq",
     "notification_body": "New message",
-    "notes": "Wake relay may receive sender Tox public key (not full Tox ID with checksum) via optional &from= query param and FCM data fields sender_pubkey/from. Used by mobile clients to route the notification to the correct chat. Message plaintext is never sent. From Android 0.2.64 / iOS 1.4.34 a wake may carry `preview`, an end-to-end encrypted preview (ChaCha20-Poly1305 under a key only the recipient device can derive), and `pid`, an opaque event id; the relay forwards both as FCM data khq_pv/khq_pid and cannot read them."
-  }
+    "notes": "Wake relay may receive sender Tox public key (not full Tox ID with checksum) via optional &from= query param and FCM data fields sender_pubkey/from. Used by mobile clients to route the notification to the correct chat. Message plaintext is never sent. From Android 0.2.64 / iOS 1.4.34 a wake may carry `preview`, an end-to-end encrypted preview (ChaCha20-Poly1305 under a key only the recipient device can derive), and `pid`, an opaque event id; the relay forwards both as FCM data khq_pv/khq_pid and cannot read them.",
+    "route_ids": "From task 18 R1 a push address may be https://push.khandaq.org/wake?r=<route id>: 128 random bits the relay maps to the device token, so the address a contact holds carries no token. The relay stores the token only sealed under the route id; see docs/PUSH_RELAY.md, Route ids."
+  },
+  "route_push_url_prefix": "https://push.khandaq.org/wake?r="
 }

@@ -13,6 +13,7 @@ problem; it is how you get either a notification outage or an indefinite soft mo
 | `POST /wake` (JSON body, auth in headers) | current | Android 0.2.41 (10415) and iOS build 142985 onward | — |
 | `GET/POST /toxfcm/fcm.php?id=…` | deprecated, still served | every client up to Android 0.2.40 / iOS build 142983 | see below |
 | `POST /register/challenge` → `/confirm` → `/revoke` | current | Android 0.2.42 (10420) and iOS build 142986 onward | — |
+| `POST /route`, `POST /route/revoke`; `POST /wake` with `"r"` (or `?r=`) | current, task 18 R1 | Wakes to a route address: the Android and iOS builds after 0.2.101 / 1.4.35 (143035). Publishing a route id: nobody before R2 | — |
 
 **The request SHAPE and the SIGNATURE moved in different releases, and conflating them is how the
 last version of this file went wrong.** 0.2.41 / build 142985 emit the new request shape but carry an
@@ -69,6 +70,15 @@ query-string endpoint. The sequence:
 **Target: step 2 no earlier than 2026-11-20**, matching the other supportability deadlines (Qt 6 /
 OpenSSL 3, and the build-time dependency waiver) so they are re-argued together. Earlier is allowed
 if the number reaches zero sooner; later requires saying why.
+
+## Route ids (task 18)
+
+A route id replaces the device token in the push address a contact holds ([PUSH_RELAY.md](PUSH_RELAY.md) "Route
+ids"). It goes by the stages R1 to R3 of [PUSH_AUTH_ROLLOUT.md](PUSH_AUTH_ROLLOUT.md): the clients accept first,
+publish once the accepting builds meet the bar there, and token addresses are turned off when
+`emission_paths.token_address_pct` stays at 0. The signature is unchanged except that the route id stands where
+the token stood, so HMAC adoption and capability adoption are read as before; route wakes are counted under the
+path `route`.
 
 ## What is deployed right now
 

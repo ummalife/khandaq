@@ -61,6 +61,10 @@ services:
       - PUSH_CAP_MAX_PER_TOKEN=${PUSH_CAP_MAX_PER_TOKEN:-512}
       - PUSH_CHALLENGE_TTL_SEC=${PUSH_CHALLENGE_TTL_SEC:-300}
       - PUSH_LEGACY_GET=${PUSH_LEGACY_GET:-serve}
+      # KHANDAQ (task 18 S2, R1): route ids (docs/PUSH_RELAY.md "Route ids"). A route nobody woke or refreshed
+      # for PUSH_ROUTE_TTL_DAYS is dropped; a device token holds at most PUSH_ROUTE_MAX_PER_TOKEN routes.
+      - PUSH_ROUTE_TTL_DAYS=${PUSH_ROUTE_TTL_DAYS:-180}
+      - PUSH_ROUTE_MAX_PER_TOKEN=${PUSH_ROUTE_MAX_PER_TOKEN:-4}
       - PUSH_ENV=${PUSH_ENV:-}
       - PUSH_AUTH_BREAK_GLASS=${PUSH_AUTH_BREAK_GLASS:-}
 

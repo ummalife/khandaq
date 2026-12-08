@@ -22,6 +22,7 @@ import hashlib
 import hmac
 import importlib
 import os
+import re
 import sys
 import time
 
@@ -1922,3 +1923,395 @@ def test_a_held_challenge_slot_does_not_lock_the_device_out(relay):
     r = c.post("/register/confirm", json={"cid": mine.get_json()["cid"], "nonce": nonce, "cap": CAP_A})
     assert r.status_code == 200, "устройство должно суметь зарегистрироваться при занятом слоте"
     assert _wake(m, cap=CAP_A).status_code == 200
+
+
+# --------------------------------------------------------------------------- route ids (task 18 S2, R1)
+#
+# KHANDAQ (docs/DESIGN-spaces.md 10, docs/PUSH_RELAY.md "Route ids"). A push address that carries the device
+# token lets any contact of two spaces of one phone link them, and hands every contact a credential that
+# targets the device. A route id stands in its place. What is held down here: only the device makes a route
+# for its token, only the space that owns a route revokes or replaces it, a wake by route is exactly a token
+# wake once the token is looked up, and neither the database nor the log yields a token or a route id.
+
+ROUTE_CAP_1 = "c3BhY2Utb25lLXJvdXRlLWNhcGFiaWxpdHktMQ"
+ROUTE_CAP_2 = "c3BhY2UtdHdvLXJvdXRlLWNhcGFiaWxpdHktMg"
+
+
+def _route(m, token=TOKEN, cap=ROUTE_CAP_1):
+    """The device's walk: a challenge, the nonce it receives by push, then POST /route."""
+    c = m.app.test_client()
+    r = c.post("/register/challenge", json={"token": token})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    cid = r.get_json()["cid"]
+    nonce = m.pushed[-1][1]["khandaq_reg_nonce"]
+    r = c.post("/route", json={"token": token, "cap": cap, "cid": cid, "nonce": nonce})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    route = r.get_json()["r"]
+    assert re.fullmatch(r"[0-9a-f]{32}", route), route
+    return route
+
+
+def _wake_route(m, route, sender=SENDER, cap=None, signed_over=None, in_query=False, extra=None):
+    _wake_ts[0] += 1
+    ts = int(time.time()) + _wake_ts[0] % 60
+    body = {"sender": sender}
+    if not in_query:
+        body["r"] = route
+    if cap is not None:
+        body["cap"] = cap
+    body.update(extra or {})
+    return m.app.test_client().post(
+        "/wake" + (f"?r={route}" if in_query else ""), json=body,
+        headers={"Authorization": "Bearer " + sign(signed_over if signed_over is not None else route, sender, ts),
+                 "X-Khandaq-Ts": str(ts)})
+
+
+def test_a_route_reaches_the_token_it_was_made_for(relay):
+    m = _stub_challenge(relay(enforce="1"))
+    route = _route(m)
+    assert route not in TOKEN
+    r = _wake_route(m, route)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert m.sent == [(TOKEN, SENDER)]
+
+
+def test_the_published_address_works_as_it_is(relay):
+    """https://push.khandaq.org/wake?r=<id> is the address; a sender that posts to it verbatim is served."""
+    m = _stub_challenge(relay(enforce="1"))
+    route = _route(m)
+    r = _wake_route(m, route, in_query=True)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert m.sent == [(TOKEN, SENDER)]
+
+
+def test_a_route_needs_the_challenge(relay):
+    """Knowing a token is not owning it: every contact who ever had a token address knows it."""
+    m = _stub_challenge(relay())
+    c = m.app.test_client()
+    r = c.post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1})
+    assert r.status_code == 403
+    cid = c.post("/register/challenge", json={"token": TOKEN}).get_json()["cid"]
+    r = c.post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1, "cid": cid, "nonce": "not-the-nonce"})
+    assert r.status_code == 400
+    assert m._route_summary()["routes"] == 0
+
+
+def test_a_challenge_for_one_token_does_not_make_a_route_for_another(relay):
+    """An attacker answers a challenge for a token of its own and presents it with the victim's token."""
+    m = _stub_challenge(relay())
+    c = m.app.test_client()
+    own = "attackers-own-fcm-token-value"
+    cid = c.post("/register/challenge", json={"token": own}).get_json()["cid"]
+    nonce = m.pushed[-1][1]["khandaq_reg_nonce"]
+    r = c.post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1, "cid": cid, "nonce": nonce})
+    assert r.status_code == 400
+    assert m._route_summary()["routes"] == 0
+
+
+def test_a_challenge_makes_one_route_only(relay):
+    m = _stub_challenge(relay())
+    c = m.app.test_client()
+    cid = c.post("/register/challenge", json={"token": TOKEN}).get_json()["cid"]
+    nonce = m.pushed[-1][1]["khandaq_reg_nonce"]
+    assert c.post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1, "cid": cid, "nonce": nonce}).status_code == 200
+    r = c.post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_2, "cid": cid, "nonce": nonce})
+    assert r.status_code == 400, "a used challenge must not make a second route"
+
+
+@pytest.mark.parametrize("cap", ["", "short", "has space in it aaaaaaaaaaaaa", 7, None])
+def test_a_malformed_route_capability_is_refused(relay, cap):
+    m = _stub_challenge(relay())
+    r = m.app.test_client().post("/route", json={"token": TOKEN, "cap": cap, "cid": "x", "nonce": "y"})
+    assert r.status_code == 400
+
+
+def test_an_unknown_route_wakes_nobody(relay):
+    m = _stub_challenge(relay(enforce="1"))
+    r = _wake_route(m, "0" * 32)
+    assert r.status_code == 404
+    assert m.sent == [] and m.sent_previews == []
+
+
+@pytest.mark.parametrize("route", ["0" * 31, "0" * 33, "A" * 32, "g" * 32, 12345, ["0" * 32]])
+def test_a_malformed_route_is_refused(relay, route):
+    m = _stub_challenge(relay())
+    r = m.app.test_client().post("/wake", json={"r": route, "sender": SENDER})
+    assert r.status_code == 400
+    assert m.sent == []
+
+
+def test_a_wake_names_a_token_or_a_route_not_both(relay):
+    m = _stub_challenge(relay())
+    route = _route(m)
+    r = m.app.test_client().post("/wake", json={"r": route, "token": TOKEN, "sender": SENDER})
+    assert r.status_code == 400
+    assert m.sent == []
+
+
+def test_the_body_and_the_query_must_name_the_same_route(relay):
+    m = _stub_challenge(relay())
+    route = _route(m)
+    r = m.app.test_client().post(f"/wake?r={'1' * 32}", json={"r": route, "sender": SENDER})
+    assert r.status_code == 400
+    assert m.sent == []
+
+
+def test_a_route_wake_is_signed_over_the_route_id(relay):
+    """The pre-image is route \\n sender \\n ts: a sender never holds the token, so it cannot sign it."""
+    m = _stub_challenge(relay(enforce="1"))
+    route = _route(m)
+    assert _wake_route(m, route, signed_over=TOKEN).status_code == 401
+    assert _wake_route(m, route, signed_over="1" * 32).status_code == 401
+    assert m.sent == []
+    assert _wake_route(m, route).status_code == 200
+
+
+def test_an_unsigned_route_wake_is_served_in_soft_mode(relay):
+    m = _stub_challenge(relay(enforce="0"))
+    route = _route(m)
+    r = m.app.test_client().post("/wake", json={"r": route, "sender": SENDER})
+    assert r.status_code == 200
+    assert m.sent == [(TOKEN, SENDER)]
+
+
+def test_the_contact_capability_still_applies_to_a_route_wake(relay):
+    """Route ids change the address, not who may wake: a device's per-contact caps hold on both."""
+    m = _stub_challenge(relay(enforce="1", cap_grace="0"))
+    _register(m, TOKEN, CAP_A)
+    route = _route(m)
+    assert _wake_route(m, route).status_code == 401
+    assert _wake_route(m, route, cap=CAP_B).status_code == 401
+    assert _wake_route(m, route, cap=CAP_A).status_code == 200
+    assert m.sent == [(TOKEN, SENDER)]
+
+
+def test_route_and_token_wakes_of_one_device_coalesce_together(relay):
+    m = _stub_challenge(relay(coalesce="45"))
+    route = _route(m)
+    assert _wake(m).status_code == 200
+    r = _wake_route(m, route)
+    assert r.status_code == 200 and r.get_json().get("coalesced") == 1
+    assert m.sent == [(TOKEN, SENDER)]
+
+
+def test_a_route_wake_carries_a_preview(relay):
+    m = _stub_challenge(relay(coalesce="45"))
+    route = _route(m)
+    preview, pid = "A" * 40, "0123456789abcdef0123456789abcdef"
+    r = _wake_route(m, route, extra={"preview": preview, "pid": pid})
+    assert r.status_code == 200
+    assert m.sent_previews == [(TOKEN, SENDER, preview, pid, False)]
+    # Its retry inside the window collapses, by (token, pid), as for a token wake.
+    r = _wake_route(m, route, extra={"preview": preview, "pid": pid})
+    assert r.get_json().get("coalesced") == 1
+    assert len(m.sent_previews) == 1
+
+
+def test_only_the_owning_space_revokes_its_route(relay):
+    m = _stub_challenge(relay())
+    route = _route(m, cap=ROUTE_CAP_1)
+    c = m.app.test_client()
+    r = c.post("/route/revoke", json={"cap": ROUTE_CAP_2})
+    assert r.status_code == 200 and r.get_json() == {"revoked": 0}
+    assert _wake_route(m, route).status_code == 200
+    # A contact knows the route id; it does not make anyone the owner.
+    r = c.post("/route/revoke", json={"cap": route})
+    assert r.get_json() == {"revoked": 0}
+    r = c.post("/route/revoke", json={"cap": ROUTE_CAP_1})
+    assert r.get_json() == {"revoked": 1}
+    assert _wake_route(m, route).status_code == 404
+
+
+def test_a_new_token_gives_the_space_a_new_route_and_ends_the_old_one(relay):
+    m = _stub_challenge(relay())
+    old = _route(m, token=TOKEN, cap=ROUTE_CAP_1)
+    rotated = "rotated-fcm-registration-token"
+    new = _route(m, token=rotated, cap=ROUTE_CAP_1)
+    assert new != old
+    assert _wake_route(m, old).status_code == 404
+    assert _wake_route(m, new).status_code == 200
+    assert m.sent == [(rotated, SENDER)]
+    assert m._route_summary()["routes"] == 1
+
+
+def test_a_refresh_keeps_the_route_and_needs_no_challenge(relay):
+    m = _stub_challenge(relay())
+    route = _route(m)
+    pushes = len(m.pushed)
+    c = m.app.test_client()
+    r = c.post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1, "r": route})
+    assert r.status_code == 200
+    assert r.get_json()["r"] == route and r.get_json()["refreshed"] == 1
+    assert len(m.pushed) == pushes, "a refresh must not push a challenge"
+    # The route id and the token without the space's cap, or with another token: no refresh, no route.
+    assert c.post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_2, "r": route}).status_code == 403
+    assert c.post("/route", json={"token": "another-fcm-token-value", "cap": ROUTE_CAP_1,
+                                  "r": route}).status_code == 403
+    assert _wake_route(m, route).status_code == 200
+
+
+def test_two_spaces_of_one_device_have_two_routes(relay):
+    m = _stub_challenge(relay())
+    main = _route(m, cap=ROUTE_CAP_1)
+    second = _route(m, cap=ROUTE_CAP_2)
+    assert main != second
+    assert _wake_route(m, main).status_code == 200
+    assert _wake_route(m, second).status_code == 200
+    assert m.app.test_client().post("/route/revoke", json={"cap": ROUTE_CAP_2}).get_json() == {"revoked": 1}
+    assert _wake_route(m, second).status_code == 404
+    assert _wake_route(m, main).status_code == 200
+
+
+def test_routes_per_token_are_bounded_by_evicting_the_least_used(relay, monkeypatch):
+    monkeypatch.setenv("PUSH_ROUTE_MAX_PER_TOKEN", "2")
+    m = _stub_challenge(relay())
+    caps = ["cm91dGUtY2FwYWJpbGl0eS1udW1iZXItMQ", "cm91dGUtY2FwYWJpbGl0eS1udW1iZXItMg",
+            "cm91dGUtY2FwYWJpbGl0eS1udW1iZXItMw"]
+    first = _route(m, cap=caps[0])
+    second = _route(m, cap=caps[1])
+    _set_route_last_used(m, first, int(time.time()) - 10 * 86400)
+    third = _route(m, cap=caps[2])
+    assert _wake_route(m, first).status_code == 404
+    assert _wake_route(m, second).status_code == 200
+    assert _wake_route(m, third).status_code == 200
+    assert m._route_summary()["outcomes"].get("evicted") == 1
+
+
+def _set_route_last_used(m, route, when):
+    import sqlite3 as _sqlite3
+    conn = _sqlite3.connect(m.COALESCE_DB)
+    try:
+        conn.execute("UPDATE pushroute SET last_used = ? WHERE rh = ?", (when, m._route_hash(route)))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_a_route_nobody_used_expires(relay, monkeypatch):
+    monkeypatch.setenv("PUSH_ROUTE_TTL_DAYS", "30")
+    m = _stub_challenge(relay())
+    route = _route(m)
+    _set_route_last_used(m, route, int(time.time()) - 29 * 86400)
+    assert _wake_route(m, route).status_code == 200, "a wake inside the window keeps the route"
+    _set_route_last_used(m, route, int(time.time()) - 31 * 86400)
+    assert _wake_route(m, route).status_code == 404
+
+
+def test_a_wake_marks_the_route_used(relay):
+    m = _stub_challenge(relay())
+    route = _route(m)
+    long_ago = int(time.time()) - 20 * 86400
+    _set_route_last_used(m, route, long_ago)
+    assert _wake_route(m, route).status_code == 200
+    import sqlite3 as _sqlite3
+    conn = _sqlite3.connect(m.COALESCE_DB)
+    try:
+        (last,) = conn.execute("SELECT last_used FROM pushroute").fetchone()
+    finally:
+        conn.close()
+    assert last > long_ago
+
+
+def test_the_database_holds_no_token_route_or_route_capability(relay):
+    """A database someone walks off with must not wake a device, nor name the route that would."""
+    import sqlite3 as _sqlite3
+
+    m = _stub_challenge(relay())
+    route = _route(m)
+    assert _wake_route(m, route).status_code == 200
+    m.app.test_client().post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1, "r": route})
+    conn = _sqlite3.connect(m.COALESCE_DB)
+    try:
+        dump = "\n".join(line for line in conn.iterdump())
+    finally:
+        conn.close()
+    assert TOKEN not in dump, "the FCM registration token reached the database"
+    assert route not in dump, "the route id reached the database"
+    assert ROUTE_CAP_1 not in dump, "the route capability reached the database"
+
+
+def test_a_sealed_token_opens_only_under_its_own_route(relay):
+    m = relay()
+    route, other = "ab" * 16, "cd" * 16
+    sealed = m._seal_route_token(route, TOKEN)
+    assert TOKEN not in sealed
+    assert m._open_route_token(route, sealed) == TOKEN
+    assert m._open_route_token(other, sealed) is None
+    tampered = sealed[:-2] + ("AA" if sealed[-2:] != "AA" else "BB")
+    assert m._open_route_token(route, tampered) is None
+    assert m._open_route_token(route, "not base64 at all!") is None
+    assert m._seal_route_token(route, TOKEN) != sealed, "two seals of one token must differ"
+
+
+def test_a_damaged_route_record_wakes_nobody_and_is_dropped(relay):
+    import sqlite3 as _sqlite3
+
+    m = _stub_challenge(relay())
+    route = _route(m)
+    conn = _sqlite3.connect(m.COALESCE_DB)
+    try:
+        conn.execute("UPDATE pushroute SET sealed = ?", (m._seal_route_token("ef" * 16, TOKEN),))
+        conn.commit()
+    finally:
+        conn.close()
+    assert _wake_route(m, route).status_code == 404
+    assert m.sent == []
+    assert m._route_summary()["routes"] == 0
+
+
+def test_a_broken_route_store_is_503_not_a_wake_to_anyone(relay, monkeypatch):
+    m = _stub_challenge(relay())
+    route = _route(m)
+
+    def broken():
+        raise m.sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr(m, "_stats_conn", broken)
+    r = m.app.test_client().post("/wake", json={"r": route, "sender": SENDER})
+    assert r.status_code == 503
+    assert m.sent == []
+
+
+def test_neither_route_ids_nor_tokens_reach_the_log(relay, caplog):
+    m = _stub_challenge(relay(enforce="1"))
+    with caplog.at_level("DEBUG"):
+        route = _route(m)
+        _wake_route(m, route)
+        _wake_route(m, "1" * 32)
+        m.app.test_client().post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1, "r": route})
+        m._send_wake = lambda token, sender="": (False, f"FCM v1 HTTP 404 [UNREGISTERED]: {token} {route}")
+        failed = _wake_route(m, route)
+        m.app.test_client().post("/route/revoke", json={"cap": ROUTE_CAP_1})
+    assert failed.status_code == 502
+    logged = "\n".join(r.getMessage() for r in caplog.records)
+    assert route not in logged, "a route id reached the log"
+    assert TOKEN not in logged, "the token reached the log"
+    assert ROUTE_CAP_1 not in logged
+    assert m._route_hash(route) not in logged and m._th(TOKEN) not in logged
+    assert route not in failed.get_data(as_text=True) and TOKEN not in failed.get_data(as_text=True)
+
+
+def test_health_detail_counts_routes_without_naming_one(relay):
+    m = _stub_challenge(relay())
+    route = _route(m)
+    _wake_route(m, route)
+    _wake(m)
+    body = m.app.test_client().get("/health/detail").get_json()
+    routes = body["routes"]
+    assert routes["routes"] == 1 and routes["devices"] == 1
+    assert routes["outcomes"].get("created") == 1
+    assert body["emission_paths"]["counts"].get("route") == 1
+    assert body["emission_paths"]["token_address_pct"] == 50.0
+    text = m.app.test_client().get("/health/detail").get_data(as_text=True)
+    for secret_value in (route, TOKEN, ROUTE_CAP_1, m._route_hash(route), m._th(TOKEN)):
+        assert secret_value not in text
+    assert "routes" not in m.app.test_client().get("/health").get_data(as_text=True)
+
+
+def test_the_legacy_endpoint_takes_no_route(relay):
+    """No new functionality on the deprecated endpoint: a route there is not a token either."""
+    m = _stub_challenge(relay())
+    route = _route(m)
+    r = m.app.test_client().get(f"/toxfcm/fcm.php?r={route}")
+    assert r.status_code == 400
+    assert m.sent == []

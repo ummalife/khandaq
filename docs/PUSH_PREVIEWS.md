@@ -63,8 +63,8 @@ A compact UTF-8 JSON object, at most **900 bytes**. Receivers ignore fields they
 | Field | Type | Meaning |
 |---|---|---|
 | `v` | int | `1` |
-| `k` | string | `text`, `voice`, `video`, `photo`, `file` or `reaction` |
-| `b` | string, optional | `text`: the message (first 140 characters). `file`: the file name. `reaction`: the reacted message when it is text (first 80 characters). Absent for `voice`, `video`, `photo`. |
+| `k` | string | `text`, `voice`, `video`, `photo`, `file`, `reaction` or `call` (see "A call") |
+| `b` | string, optional | `text`: the message (first 140 characters). `file`: the file name. `reaction`: the reacted message when it is text (first 80 characters). Absent for `voice`, `video`, `photo`, `call`. |
 | `rk` | string, `reaction` only | kind of the reacted message: `text`, `voice`, `video`, `photo`, `file` |
 | `e` | string, `reaction` only | the emoji |
 | `n` | string, optional | the sender's own display name (first 48 characters) |
@@ -183,9 +183,27 @@ body = "New message" / "New reaction".
 | reaction on voice/video/photo/file | `n` | Reacted `e` to your voice message / video / photo / file | Реакция `e` на ваше голосовое сообщение / видео / фото / ваш файл |
 | reaction, nothing known | `n` | Reacted `e` to your message | Реакция `e` на ваше сообщение |
 | group reaction | `g` | `n`: + the reaction body | `n`: + текст реакции |
+| call | `n` | Incoming call | Входящий звонок |
 
 A missing `n` falls back to the contact's local name if the platform has it, else "Khandaq". Arabic
 and Chinese follow the same table in the app's wording for those languages.
+
+### A call
+
+Task 18, R1 ([DESIGN-spaces.md](DESIGN-spaces.md) 9.4). A call to a contact whose phone is asleep (or whose space
+is locked, and so offline) cannot ring: a Tox call needs both sides online. The caller's app offers Wait and call
+(CALL-02) and wakes the phone; with `k` = `call` the wake says "Incoming call" instead of "New message".
+
+* Plaintext: `{"v":1,"k":"call","n":"<caller's own name>","ts":...}`. No `b`, no `h` (a call has no id a later
+  Tox event could match), so its `pid` is random, once per call and reused by that call's retries; no group
+  fields (group calls do not wake).
+* The recipient shows it by the level of its space (DESIGN-spaces.md 9.2, the `call` rows of the "notify"
+  vectors of `tools/spaces/spaces_vectors.json`): nothing at Off; at No text and Normal the caller (as the table
+  above) and "Incoming call"; at No sender name "Khandaq" and "Incoming call". It is an ordinary notification on
+  the chat's place: never a ringing screen, a full-screen intent, CallKit or an Answer button. Opening it opens the
+  chat; the call connects only if the caller is still waiting when the app comes online.
+* A client before R1 does not know the kind, cannot read the preview and shows the relay's generic text, which is
+  what a call's wake showed until then; that is why the phones accept it (R1) before any sends it (R2).
 
 ## Who sends a preview, and when
 
@@ -195,7 +213,8 @@ and Chinese follow the same table in the app's wording for those languages.
 | Reaction **added** to a friend's (incoming) message while the friend is offline | **one** wake with a reaction preview; no retry loop. Removing a reaction never wakes |
 | Reaction added to a group message whose author maps to an offline contact | one wake to that contact with a group reaction preview |
 | Text or file to a group | one wake to each away contact who is a member and listed the group in its 190/03 set (see "Group message wakes"); no retry loop |
-| Calls, self-wake, capability registration | unchanged, no preview |
+| Calls | no preview until R2 of DESIGN-spaces.md 10; from R2 a call's wake carries `k` = `call` ("A call"), which the phones read from R1 |
+| Self-wake, capability registration | unchanged, no preview |
 
 A reaction wakes only a friend whose `K` is known: a friend on a client without previews would see
 the generic "New message" for something that is not a message, so it gets no wake for a reaction and

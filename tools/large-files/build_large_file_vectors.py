@@ -31,7 +31,8 @@ ETA_AFTER_S = 3
 SPACE_MARGIN_MIN = 100 * 1000 * 1000
 PHONE_AUTO_BYTES = V1_GROUP_CAP_BYTES  # the most a phone takes without a tap (section 2, automatic download)
 VOICE_AUTO_BYTES = 4 * MIB          # a voice note comes by itself up to this, under every choice
-LONG_SEND_ASK_BYTES = 500_000_000   # a group send with a file over this asks first, with its time (section 3)
+LONG_SEND_ASK_BYTES = 500_000_000   # the size rule before D2, read by the clients until their D2 commits
+LONG_SEND_ASK_SECONDS = 15 * 60     # D2: a group send asks first when it takes longer than this (section 3)
 PACE_BYTES = 512 * KIB              # what a sender uploads of group files a second, a packet once a member
 RELAY_PACE_BYTES = 64 * KIB         # what goes over relays a second, a packet once whatever its members
 
@@ -155,13 +156,26 @@ def auto_download(device, choice, on_wifi, size, voice=False, community=False, l
     return "auto" if size <= most else "tap"
 
 
-def long_send(size, largest, members, relayed):
-    """A send to a group of `size` bytes in all, its largest file `largest`: whether it asks first, and the seconds it
-    takes at the pace of the sender, to `members` members (at least 1), over a relay to one of them or not."""
+def long_send_seconds(size, members, relayed):
+    """The seconds a send to a group of `size` bytes in all takes at the pace of the sender, to `members` members (at
+    least 1), over a relay to one of them or not: an estimate."""
     seconds = -(-size * max(1, members) // PACE_BYTES)
     if relayed:
         seconds = max(seconds, -(-size // RELAY_PACE_BYTES))
+    return seconds
+
+
+def long_send(size, largest, members, relayed):
+    """The size rule before D2: a send whose largest file is over 500 MB asks first, with its time."""
+    seconds = long_send_seconds(size, members, relayed)
     return {"ask": largest > LONG_SEND_ASK_BYTES, "seconds": seconds, "words": eta_words(seconds)}
+
+
+def long_send_ask(size, members, relayed):
+    """D2 (section 3): a send to a group asks first when the time it takes is over 15 minutes, whatever the size of
+    its files, and the question says that time as an estimate."""
+    seconds = long_send_seconds(size, members, relayed)
+    return {"ask": seconds > LONG_SEND_ASK_SECONDS, "seconds": seconds, "words": eta_words(seconds)}
 
 
 # KHANDAQ (inbox #106, section 10): asking a person for a file again.
@@ -407,6 +421,7 @@ def build():
                       "nackIndices": NACK_INDICES, "rateAlpha": RATE_ALPHA, "etaAfterSeconds": ETA_AFTER_S,
                       "spaceMarginMinBytes": SPACE_MARGIN_MIN, "phoneAutoBytes": PHONE_AUTO_BYTES,
                       "voiceAutoBytes": VOICE_AUTO_BYTES, "longSendAskBytes": LONG_SEND_ASK_BYTES,
+                      "longSendAskSeconds": LONG_SEND_ASK_SECONDS,
                       "paceBytesPerSecond": PACE_BYTES, "relayPaceBytesPerSecond": RELAY_PACE_BYTES,
                       "reofferPacketId": REOFFER_ID, "reofferFileGapMs": REOFFER_FILE_GAP_MS,
                       "reofferWindowMs": REOFFER_WINDOW_MS, "reofferWindowMax": REOFFER_WINDOW_MAX,
@@ -439,6 +454,8 @@ def build():
                          for d, c, w, z, vo, cm, lm in AUTO_CASES],
         "longSend": [{"size": z, "largest": lg, "members": m, "relayed": r, "expect": long_send(z, lg, m, r)}
                      for z, lg, m, r in LONG_SEND_CASES],
+        "longSendAsk": [{"size": z, "members": m, "relayed": r, "expect": long_send_ask(z, m, r)}
+                        for z, m, r in LONG_SEND_ASK_CASES],
         "reofferPacket": {"fileIdHex": msg_id.hex(), "expectHex": reoffer_packet(msg_id).hex()},
         "reofferParse": [{"hex": h, "expect": reoffer_parse(bytes.fromhex(h))} for h in REOFFER_PARSE_CASES],
         "reofferServes": [{"offeredToThem": o, "here": h, "same": m, "cancelledHere": c, "friend": f,
@@ -513,6 +530,26 @@ LONG_SEND_CASES = [
     (CAP_BYTES, CAP_BYTES, 30, False),
     (900_000_000, 300_000_000, 5, False),
     (1_300_000_000, 600_000_000, 2, False),
+]
+
+
+LONG_SEND_ASK_CASES = [
+    # D2: bytes of the send, members, over a relay
+    (900 * PACE_BYTES, 1, False),          # 15 min to one member: goes
+    (900 * PACE_BYTES + 1, 1, False),      # a second more: asks
+    (900 * RELAY_PACE_BYTES, 1, True),     # 15 min over a relay: goes
+    (900 * RELAY_PACE_BYTES + 1, 1, True),
+    (155_100_000, 186, False),             # the owner's screenshot: a video of 155.1 MB to 186 members
+    (155_100_000, 3, False),               # the same video to 3: about 15 min, under the line
+    (155_100_000, 4, False),
+    (30_000_000, 10, False),
+    (30_000_000, 20, False),
+    (500_000_000, 1, False),               # exactly the old line: asks now
+    (CAP_BYTES, 0, False),                 # nobody online counts as one
+    (1_000_000, 0, False),
+    (CAP_BYTES, 30, False),
+    (0, 5, False),
+    (100_000_000, 2, True),                # the relay decides
 ]
 
 
@@ -664,6 +701,12 @@ HAND = {
     "longSend.words": [["minutes", 16], ["minutes", 16], ["hoursMinutes", 1, 35], ["hoursMinutes", 9, 6],
                        ["hoursMinutes", 10, 14], ["hoursMinutes", 1, 8], ["moreThanDay"], ["hoursMinutes", 2, 23],
                        ["hoursMinutes", 1, 23]],
+    "longSendAsk.ask": [False, True, False, True, True, False, True, False, True, True, True, False, True, False, True],
+    "longSendAsk.seconds": [900, 901, 900, 901, 55_025, 888, 1_184, 573, 1_145, 954, 4_096, 2, 122_880, 0, 1_526],
+    "longSendAsk.words": [["minutes", 15], ["minutes", 15], ["minutes", 15], ["minutes", 15], ["hoursMinutes", 15, 17],
+                          ["minutes", 15], ["minutes", 20], ["minutes", 10], ["minutes", 19], ["minutes", 16],
+                          ["hoursMinutes", 1, 8], ["lessThanMinute"], ["moreThanDay"], ["lessThanMinute"],
+                          ["minutes", 25]],
 }
 
 
@@ -684,6 +727,9 @@ def check_hand(v):
     same("longSend.ask", [c["expect"]["ask"] for c in v["longSend"]], HAND["longSend.ask"])
     same("longSend.seconds", [c["expect"]["seconds"] for c in v["longSend"]], HAND["longSend.seconds"])
     same("longSend.words", [c["expect"]["words"] for c in v["longSend"]], HAND["longSend.words"])
+    same("longSendAsk.ask", [c["expect"]["ask"] for c in v["longSendAsk"]], HAND["longSendAsk.ask"])
+    same("longSendAsk.seconds", [c["expect"]["seconds"] for c in v["longSendAsk"]], HAND["longSendAsk.seconds"])
+    same("longSendAsk.words", [c["expect"]["words"] for c in v["longSendAsk"]], HAND["longSendAsk.words"])
     same("reofferPacket", v["reofferPacket"]["expectHex"], HAND["reofferHex"])
     same("reofferParse", [c["expect"] for c in v["reofferParse"]], HAND["reofferParse"])
     same("reofferServes", [c["expect"] for c in v["reofferServes"]], HAND["reofferServes"])

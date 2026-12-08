@@ -8,6 +8,8 @@ a person and in a group:
 - progress, speed and time left;
 - the texts, the old clients, and the tests;
 - a file of theirs before its bytes are here, drawn as media, and why one stopped (section 11, task 24, 6 December
+  2026);
+- a send to a group that asks first by the time it takes, not by the size of a file (section 3, task 24, D2, 9 December
   2026).
 
 The rules are given as a reference implementation with vectors in `tools/large-files/build_large_file_vectors.py`. That
@@ -205,21 +207,39 @@ A new client therefore holds such a text back for up to 10 s, and the notificati
   - a member confirmed between the two sends, who gets the text without the BEGIN;
   - a text that comes through history sync from another member.
 
-**Asking before a long send.** A send to a group that holds a file of more than 500 MB (500,000,000 bytes) asks first,
-once for the send, with the time it takes at the pace of the sender:
+**Asking before a long send.** A send to a group asks first, once for the send, when the time it takes at the pace of
+the sender is more than 15 minutes (900 s), whatever the size of its files (task 24, D2, decided by the owner on 9
+December 2026):
 - seconds = ceil(max(size × members / 524,288, size / 65,536 when a member is reached over a relay)), where size is
-  the bytes of the whole send and members those it goes to, at least 1;
+  the bytes of the whole send and members those it goes to now, at least 1;
 - that is how the pace counts it: 512 KiB/s for all the packets of group files, a packet once a member, and 64 KiB/s
   for what goes over relays, a packet once;
-- the time is an estimate and is said as one, in the words of section 6: "About 9 h 6 min to send to the group." for
-  2 GiB over a relay, and "More than a day to send to the group." past a day;
-- the question, "Send to the group?", offers Send, Send in a personal chat and Cancel;
+- 15 minutes, because the threshold before D2, a file of more than 500 MB, took 954 s to one member direct: for one
+  member the question comes about where it came (from 472 MB direct, from 59 MB over a relay), and for many members
+  it comes as they multiply the time. A video of 155.1 MB goes to 3 members in about 15 min without a question; to
+  186 members it takes about 15 h 17 min, and asks;
+- the time is an estimate and is said as one, in the words of section 6, as the time the send takes to reach everyone
+  it goes to: "About 15 h 17 min to reach everyone.", and "More than a day to reach everyone." past a day. The words
+  hold for one file and for several;
+- the question, "Send to the group?", says the name and the size of the file when the send holds one, then the time,
+  and offers Send, Send in a personal chat and Cancel;
 - Send in a personal chat opens a list of people only (no group, no Khandaq Community, no Saved Messages); the files
   go to the one chosen as a person's files, at the pace of a personal chat, with the caption of the send;
 - the button is there only when every file of the send fits a personal chat; otherwise the sheet says "A personal
-  chat takes files up to %1." in its place. A person blocked on this device is not sent to: the sheet says so.
+  chat takes files up to %1." in its place. A person blocked on this device is not sent to: the sheet says so;
+- it asks for files a person chose for the group: picked (the gallery or the library, the camera, File, the
+  paperclip), pasted, dropped, or shared from another app. A voice note and a video message recorded in the chat go
+  as before, and so do Forward and Send again: a question there is a part of its own;
+- a video the client makes smaller before it goes (iOS) counts with the size it is expected to have once made smaller
+  (the estimate of its export), or its own size when it goes as it is;
+- the members and the relay are read when the send is asked for; the time is not said again while the files go.
 
-Vectors: `longSend` (the threshold and both paces are in `constants`).
+Before D2 a send asked only when it held a file of more than 500 MB; while v2 sending is off a group takes 200 MiB, so
+nothing asked, and 155 MB to 186 members went without a question (section 11).
+
+Vectors: `longSendAsk` (the threshold and both paces are in `constants`: `longSendAskSeconds`, `paceBytesPerSecond`,
+`relayPaceBytesPerSecond`). The vectors `longSend` and the constant `longSendAskBytes` of the rule before D2 stay until
+every client reads `longSendAsk`, then go.
 
 **Later:** members who hold the whole file serve the REQUESTs of others (a swarm).
 
@@ -329,8 +349,8 @@ frozen; nothing runs for a file off screen, and one back on screen is drawn agai
 | Not enough space: %1 needs %2, %3 free. | Не хватает места: %1 нужно %2, свободно %3. | لا توجد مساحة كافية: يحتاج %1 إلى %2، والمتاح %3. | 空间不足：%1 需要 %2，可用 %3。 |
 | Their Khandaq takes files up to %1. | Их Khandaq принимает файлы до %1. | يقبل Khandaq لديهم ملفات حتى %1. | 对方的 Khandaq 只接收最大 %1 的文件。 |
 | %1 (%2): update Khandaq to get this file. | %1 (%2): обновите Khandaq, чтобы получить этот файл. | %1 (%2): حدّث Khandaq لتحصل على هذا الملف. | %1（%2）：请更新 Khandaq 以接收此文件。 |
-| About %1 to send to the group. | Отправка в группу займёт около %1. | سيستغرق الإرسال إلى المجموعة نحو %1. | 发送到群组大约需要 %1。 |
-| More than a day to send to the group. | Отправка в группу займёт больше суток. | سيستغرق الإرسال إلى المجموعة أكثر من يوم. | 发送到群组需要超过一天。 |
+| About %1 to reach everyone. | Доставка всем займёт около %1. | سيستغرق الوصول إلى الجميع نحو %1. | 送达所有人大约需要 %1。 |
+| More than a day to reach everyone. | Доставка всем займёт больше суток. | سيستغرق الوصول إلى الجميع أكثر من يوم. | 送达所有人需要超过一天。 |
 | Send to the group? | Отправить в группу? | إرسال إلى المجموعة؟ | 发送到群组？ |
 | Send in a personal chat | Отправить в личный чат | أرسِل في محادثة خاصة | 在私聊中发送 |
 | A personal chat takes files up to %1. | В личный чат можно отправить файл до %1. | تقبل المحادثة الخاصة ملفات حتى %1. | 私聊可发送的文件最大为 %1。 |
@@ -382,7 +402,7 @@ comes again; otherwise it is removed at the cleanup of section 4.
 | Restart | the app killed at 50 % |
 | Free space | a small data partition |
 | Old clients | a v1-only build (tag 0.2.98), against the new one, both ways |
-| Long group send | 500 MB and 500 MB + 1 to a group, one file and with others; the time on the sheet against a stopwatch, direct and over a relay; Send in a personal chat, and its list without groups |
+| Long group send | a send just under 15 minutes and one just over, to one member (472 MB) and to several (a video of 30 MB to 10 and to 20 members), one file and with others; the time on the sheet against a stopwatch, direct and over a relay; Send in a personal chat, and its list without groups |
 
 **Measures, before and after**, written into docs/PARITY.md "Practical testing":
 - the peak of RAM, which must not grow with the size;
@@ -477,8 +497,9 @@ see, and says Show once it is whole; the specification of the Community said a w
 nothing of the file, and the entry said "The download stopped" for the whole transfer instead. One that stopped offers
 Download again, as in any other group.
 
-**Not changed here (D2, the owner's to decide):** a send to a group asks first only for a file over 500 MB (section 3),
-whatever the time the pace takes; 155 MB to 186 members went without a question.
+**D2 (decided by the owner on 9 December 2026):** a send to a group asks first by the time it takes, no longer only for
+a file over 500 MB (section 3). The video of 155 MB to 186 members asks, and says "About 15 h 17 min to reach
+everyone."
 
 ### 11.3 The tail of a BEGIN: a poster, a shape and a length before the bytes (D1)
 

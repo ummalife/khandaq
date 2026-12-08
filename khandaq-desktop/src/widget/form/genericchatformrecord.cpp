@@ -33,6 +33,7 @@
 #include "src/model/air/airvideomessage.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/spaces.h"
 #include "src/platform/mediaaccess.h"
 #include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/aircirclerecorder.h"
@@ -347,7 +348,8 @@ void GenericChatForm::finishCircle(bool toPreview)
         composer->setRecordingStage(AirComposer::RecordingStage::None);
         closeCircleRecording();
     }
-    const QString folder = Air::videoMessageFolder(settings.getPaths().getAppDataDirPath());
+    // KHANDAQ (task 18, D9): in the second space, its own folder.
+    const QString folder = Air::videoMessageFolder(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
     const QPointer<GenericChatForm> self(this);
     recorder.finish([self, toPreview, wasHeld, write, folder](AirCircleRecorder::Recorded taken) {
         GenericChatForm* const form = self.data();

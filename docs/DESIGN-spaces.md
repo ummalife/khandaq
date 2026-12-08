@@ -89,6 +89,17 @@ temporary folder at a start after the app ended with it open. The risk left: whi
 a plain copy of that file is on the disk; Complete makes a viewer's copy unreadable while the phone is locked, and iOS
 erases each file's own key with the file when it goes.
 
+How the desktop keeps the second space's files (D9, 8 December 2026): while the space is open, what its window writes
+and reads (files that came by themselves, voice notes, video messages, pasted pictures, the files of its groups, the
+copies of Saved Messages, the photos of chat backgrounds) is in the plain folder `open/` of the space, where every
+reader finds it as before; nothing of it goes to the Downloads or the app's own folders. Each file there is kept in
+`store/`, encrypted with the profile's key as the avatars are, in chunks of 1 MiB (each with its index and a mark on
+the last, so that a chunk changed, moved or missing opens nothing), under a random name, with an encrypted list of
+their paths: a file is sealed once it stood still between two passes a minute apart, every file when the space
+closes, and then `open/` is removed. The next opening brings them back from `store/`. Whatever stops the app with the
+space open, the next start removes `open/` before anything else: no plain copy outlives the session that made it, and
+a file not yet sealed then (one that came in the last minute) is lost with it.
+
 An account per space: making the second space offers a new Tox ID or the import of a profile file (PRF-01). An import
 whose public key is the main space's is refused. The reverse (importing the second space's file into the main one)
 cannot be checked without the second space's PIN and is not refused.

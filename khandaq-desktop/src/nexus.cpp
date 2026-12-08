@@ -28,6 +28,7 @@
 #include "src/persistence/locklevel.h"
 #include "src/persistence/locksetup.h"
 #include "src/persistence/profile.h"
+#include "src/persistence/spacefiles.h"
 #include "src/persistence/spaceprofile.h"
 #include "src/persistence/spaces.h"
 #include "src/widget/air/airstrings.h"
@@ -46,6 +47,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QThread>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <vpx/vpx_image.h>
 
@@ -110,8 +112,10 @@ Nexus::~Nexus()
     // KHANDAQ (task 18, D8): the app quits with the second space open: it closes as it does when it locks, and the log
     // and the global settings are the main space's again.
     if (space) {
+        const std::shared_ptr<const ToxEncrypt> key = profile ? profile->getSharedPasskey() : nullptr;
+        stopKeepingSpaceFiles();
         leaveProfile();
-        SpaceProfile::closed(settings);
+        SpaceProfile::closed(settings, spaceFolder, key);
         space = false;
     }
     delete widget;
@@ -451,6 +455,15 @@ void Nexus::openSpace(std::shared_ptr<LockVault::Opened> slot, bool recovery)
         return;
     }
     space = true;
+    // KHANDAQ (task 18, D9): its plain files sealed while it is open, once they stood still for a pass.
+    spaceFolder = Spaces::folderOf(settings.getPaths().getSettingsDirPath(), slot->contents.spaceId);
+    spaceSeen = std::make_shared<SpaceFiles::Seen>();
+    if (!spaceKeeper) {
+        spaceKeeper = new QTimer(this);
+        spaceKeeper->setInterval(60 * 1000);
+        connect(spaceKeeper, &QTimer::timeout, this, &Nexus::keepSpaceFiles);
+    }
+    spaceKeeper->start();
     // Its window opens without the lock, just opened; after its recovery key, a new PIN for it is asked at once (11).
     StartLock open;
     open.opened = true;
@@ -468,9 +481,14 @@ void Nexus::closeSpace()
     if (!space) {
         return;
     }
+    // KHANDAQ (task 18, D9): the key that seals its files, taken before its profile goes; they are sealed once nothing
+    // of the space writes them any more.
+    const std::shared_ptr<const ToxEncrypt> key = profile ? profile->getSharedPasskey() : nullptr;
+    stopKeepingSpaceFiles();
     leaveProfile();
-    SpaceProfile::closed(settings);
+    SpaceProfile::closed(settings, spaceFolder, key);
     space = false;
+    spaceFolder.clear();
     startMain();
 }
 
@@ -479,12 +497,45 @@ void Nexus::deleteSpace()
     if (!space) {
         return;
     }
+    stopKeepingSpaceFiles();
     leaveProfile();
     // Its slots first, which takes its key, then its folder (13.3).
     LockSetup::removeSecond(settings.getPaths().getSettingsDirPath());
-    SpaceProfile::closed(settings);
+    SpaceProfile::closed(settings, spaceFolder);
     space = false;
+    spaceFolder.clear();
     startMain();
+}
+
+void Nexus::keepSpaceFiles()
+{
+    if (!space || !profile || spaceKeeping || spaceFolder.isEmpty()) {
+        return;
+    }
+    const std::shared_ptr<const ToxEncrypt> key = profile->getSharedPasskey();
+    if (!key) {
+        return;
+    }
+    const QString folder = spaceFolder;
+    const std::shared_ptr<SpaceFiles::Seen> seen = spaceSeen;
+    spaceKeeping = new QFutureWatcher<int>(this);
+    connect(spaceKeeping, &QFutureWatcher<int>::finished, this, [this] {
+        spaceKeeping->deleteLater();
+        spaceKeeping = nullptr;
+    });
+    spaceKeeping->setFuture(QtConcurrent::run([key, folder, seen] { return SpaceFiles::keep(*key, folder, false, seen.get()); }));
+}
+
+void Nexus::stopKeepingSpaceFiles()
+{
+    if (spaceKeeper) {
+        spaceKeeper->stop();
+    }
+    if (spaceKeeping) {
+        spaceKeeping->waitForFinished();
+        delete spaceKeeping;
+        spaceKeeping = nullptr;
+    }
 }
 
 /**

@@ -23,9 +23,12 @@
 
 #include <QString>
 
+#include <memory>
+
 class CameraSource;
 class IMessageBoxManager;
 class Profile;
+class ToxEncrypt;
 class QCommandLineParser;
 class Settings;
 
@@ -52,8 +55,12 @@ enum class Failure
 Profile* open(Settings& settings, const LockVault::SlotContents& slot, CameraSource& cameraSource,
               IMessageBoxManager& messageBoxManager, Failure* failure = nullptr);
 
-/** The space's profile is gone: the global settings read again, then the space no longer live. */
-void closed(Settings& settings);
+/**
+ * The space's profile is gone: KHANDAQ (task 18, D9) its plain files sealed into its store with key (when given) and
+ * its plain folder removed, then the global settings read again, and only then the space no longer live.
+ */
+void closed(Settings& settings, const QString& spaceFolder = QString(),
+            const std::shared_ptr<const ToxEncrypt>& key = std::shared_ptr<const ToxEncrypt>());
 
 /**
  * KHANDAQ (task 18, D8; DESIGN-spaces.md 3.1): the profile file at path (no larger than ProfileFile::maxBytes), opened

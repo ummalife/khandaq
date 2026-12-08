@@ -107,4 +107,17 @@ bool readSecret(const QString& settingsFolder, const QByteArray& id, const LockV
  */
 bool live();
 void setLive(bool on);
+
+/**
+ * KHANDAQ (task 18, D9; DESIGN-spaces.md 3.1): the plain folder (SpaceFiles::openFolder) of the live second space, set
+ * once its files are back in it and cleared when it closes; empty while the main space is open.
+ */
+QString openFolder();
+void setOpenFolder(const QString& folder);
+/** The folder of the app's own media (voice notes, video messages, pasted pictures): appDataDir, or the live second
+ * space's plain folder. */
+QString mediaRoot(const QString& appDataDir);
+/** Where a file that comes by itself goes: folder, or in the live second space its own files folder, never the
+ * person's Downloads (3.1). */
+QString filesFolderOr(const QString& folder);
 } // namespace Spaces

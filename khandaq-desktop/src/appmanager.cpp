@@ -28,6 +28,7 @@
 #include "src/persistence/lockerase.h"
 #include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
+#include "src/persistence/spacefiles.h"
 #include "src/persistence/spaces.h"
 #include "src/model/links/linkrouter.h"
 #include "src/widget/air/airstartlock.h"
@@ -228,6 +229,10 @@ int AppManager::run()
             qWarning() << "Erase everything:" << left.size() << "entries could not be removed; the next start tries again";
         }
     }
+
+    // KHANDAQ (task 18, D9; DESIGN-spaces.md 3.1): the plain copies a second space left when the app stopped with it
+    // open (a crash, a power cut) go before anything else; the space opens only through its PIN, from its store.
+    SpaceFiles::removeEveryOpen(settings->getPaths().getSettingsDirPath());
 
     // Install Unicode 6.1 supporting font
     // Keep this as close to the beginning of `main()` as possible, otherwise

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T18:53:06Z",
+  "generated_at": "2026-12-08T20:50:30Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,119 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.103",
+      "date": "2026-12-09",
+      "title": "Android: themes, your colours and chat wallpapers; the app in 32 languages; a new lock with a PIN or a password; round video messages",
+      "summary": "Android gets six themes, black in the dark, your own colours, wallpapers for all chats or one, and the message and interface size over a preview. The app speaks 32 languages, locks with a PIN of 6 or 4 digits or a password, with biometrics and a recovery key, records and plays round video messages, edits captions and forwards to several chats at once. Android gets 0.2.103; the desktop stays at 0.2.102 and the iPhone is unchanged.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Appearance: six themes, black in the dark, and your own colours",
+          "description": "Settings > Appearance has six themes: Air, Sand, Emerald, Ink, Rose and High contrast, each on a card with a preview of a conversation. A tap shows the theme on the whole screen, Apply keeps it and Cancel puts yours back. Mode follows the system or stays light or dark, the dark side can have a black background, Your colours makes a theme of the colours you pick and warns when words would be hard to read, and Restore default appearance brings back the defaults. The appearance belongs to the profile, so a second profile on the phone keeps its own (#807, #860, #866, #867, #878, #880).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Chat wallpapers: a pattern, a gradient, a colour or your photo, for all chats or one",
+          "description": "A chat can stand on a wallpaper: one of nine patterns, a gradient, a solid colour for the light and the dark side, or a photo of yours, blurred if you like. Set it for all chats in Appearance, or for one chat from its menu in the chat list or its dossier, which says whether the chat has its own or the same as all chats (#891, #899, #911).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "The app in 32 languages",
+          "description": "Besides English, Russian, Arabic and Chinese, Android is now whole in Turkish, Indonesian, Malay, Urdu, Persian, Hindi, Bengali, Uzbek, Kazakh, Kyrgyz, Tajik, Azerbaijani, Turkmen, Ukrainian, Bosnian, Albanian, French, German, Spanish, Portuguese, Italian, Dutch, Swahili, Amharic, Somali, Hausa, Pashto and Japanese. Language in Settings lists these 32, and a new install follows the phone's language among them. Numbers take the digits of each language, and words and values keep their order in a right-to-left language (#954, #997, #998, #1001, #1003, #1020 to #1047).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "A new lock: a PIN or a password, biometrics, a recovery key, and the lock first at every start",
+          "description": "Settings > Privacy > Lock sets a PIN of 6 or 4 digits or a password, with a recovery key of 28 characters shown once. The lock opens with biometrics where the phone has them, locks after the time you choose or at once with the lock button in the chat list's header, and keeps chats out of recent apps. Forgot PIN? opens it with the recovery key or the profile's password; Erase everything, from the lock or after ten wrong tries if you turn that on, removes the profile from the phone. The profile can be set to open only with the PIN. At a start the lock now comes before anything of the profile, on a dark launch screen. An existing 4-digit PIN stays: the first right PIN after the update moves it into the new lock, and New recovery key makes its recovery key (#861, #907, #910, #912, #992, #1009, #1049, #1052, #1056, #1085, #1086).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Round video messages, recorded and played",
+          "description": "A tap on the button of the message field switches it between voice and video messages, and holding it records a round video message of up to a minute with the camera, sent when you let go; slide up to lock it, then preview it before Send, or slide towards the edge to cancel. Hands-free voice notes are the slide up now. Round video messages play round in the chat, muted by themselves while on screen and with sound on a tap, with a dot until played to their end (#1013, #1014, #1069).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Message size, heavier text, line spacing and the interface size, over a preview",
+          "description": "In place of the old font size, Appearance has the message size, Heavier text and the line spacing over a preview of messages, and the interface size for everything else; the author's name in a group, a quote, the forward line and the time follow the message size. A size chosen before becomes the nearest one. The chat list is Regular or Compact, and Font per script chooses the face of Latin and Cyrillic and of Arabic, which can be Noto Naskh Arabic, now in the app (#809, #813, #848, #849, #850, #851).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Block screenshots on every window; what notifications show, in four levels",
+          "description": "Block screenshots now covers every screen from the first one after a start, and dialogs, sheets and menus too; the lock screen is always kept out of screenshots and screen recordings. Settings > Notifications > Notification content chooses Normal, No sender name, No text or Off, for notifications, the band in the app and push previews (#690, #706, #898).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Photos and videos show as media before they arrive; captions can be edited",
+          "description": "A photo or a video that is still coming stands as a box of its shape, with its length and poster when the sender's app gives them, and a member's file that stopped says why. The caption of a photo, a video, a file or an album of yours is edited from its menu, and a caption cleared and saved goes away (#925, #977, #987, #991, #993).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Forward to several chats at once; history for new members of a group",
+          "description": "Forward sends to up to 20 chats at once, with a comment, photos, videos, files, voice notes and albums too. In the settings of a group they made, the founder chooses History for new members: Visible gives a new member up to 500 messages of the last 7 days from a member who is online (#667, #687).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Calls: echo cancellation, noise reduction and the microphone level follow their rows",
+          "description": "Settings > Calls has Echo cancellation, and Reduce background noise and Automatic microphone level now change what a call does. The microphone goes out in 20 ms frames, as on the other clients, and Audio quality is High, Medium or Low. Video starts at a lower rate and rises as the link allows; Standard is 640x480 and HD 1280x720. The picture you send turns with the camera and the phone, and the call's notification reads in the dark shade (#744, #745, #746, #876, #919).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "My profile puts who you are first; your status",
+          "description": "My profile starts with your photo, name and state, with the status on a card of its own, the tiles Share profile, Copy link, Copy ID and Reset link, and the QR code in a compact card. A Status row picks Online, Away or Busy, and Settings > Notifications has Sound while Busy (#684, #735, #747).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "A chat opens where you left it; the list marks reactions and mentions; typing",
+          "description": "A chat opens where you left it, and the button down counts what came. A row of the chat list marks a new reaction to your message and an unread mention of you. A person's state is one line under the name, and \"typing\" shows in an open chat as in the list, and stops at once when the field is emptied (#692, #701, #726, #728, #1053).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Smaller changes and fixes",
+          "description": "Emoji follow the rules of every client, and Hide emoji of living beings takes faces out of the quick reactions too. A contact's dossier has Clear history, and Settings > Network has Restore default network settings. A search in a chat that finds nothing says so. Your messages stay at the end edge and theirs at the start at any width. A member's file can be declined or cancelled, and Download again asks a person for their file. The app starts without waiting on the main thread. A text another member relayed names nobody until its author is proved (#661, #665, #666, #669, #670, #671, #673, #695, #723, #742, #749, #823, #831, #847, #857, #928).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.102",
       "date": "2026-12-08",

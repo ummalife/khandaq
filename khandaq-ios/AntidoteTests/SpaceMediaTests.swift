@@ -85,6 +85,11 @@ final class SpaceMediaTests: XCTestCase {
         XCTAssertFalse(asset.url.absoluteString.contains(SpaceFolders.hex(space.id)), "the URL names the space")
         XCTAssertNotNil(asset.tracks(withMediaType: .video).first, "no video track")
         XCTAssertEqual(CMTimeGetSeconds(asset.duration), 2, accuracy: 0.2)
+        // What the player is told before the bytes: the plain length, not the sealed file's.
+        let loader = try XCTUnwrap(asset.resourceLoader.delegate as? SpaceAssetLoader)
+        let plainLength = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: clip)[.size] as? NSNumber).int64Value
+        XCTAssertEqual(loader.contentInformation()?.length, plainLength)
+        XCTAssertEqual(loader.contentInformation()?.type, "public.mpeg-4")
         let generator = AVAssetImageGenerator(asset: asset)
         XCTAssertNotNil(try? generator.copyCGImage(at: kCMTimeZero, actualTime: nil), "no picture")
         let loaded = expectation(description: "the preview")

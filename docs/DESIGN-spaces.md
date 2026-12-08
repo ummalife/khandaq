@@ -147,7 +147,12 @@ What a switch costs on each client:
   `LockSession.spaces`): `AppCoordinator.openSecondSpace` and `closeSecondSpace`, `SpaceSingletons.reset`; the lock's
   cover stays over the app until the space that opens has its first screen. A main space's rewrite of the vault keeps
   the other space's slots as they are: it cannot seal them again without the other PIN, and keeping them whatever they
-  hold changes the file the same way whether a second space is there or not.
+  hold changes the file the same way whether a second space is there or not. The cover goes with the lock of the
+  space that asked for the switch, once the app's window holds the placeholder. In the second space Settings has no
+  Profile transfer and You no password, Log out or Delete profile, and a Tox save opened in the app is not offered as a
+  profile (`OpenSpace.offersProfileActions`): its file would carry its contacts out of the space, it is left by its
+  lock and erased by Delete this space, and a Log out or an import there would change what the main space keeps on
+  the device (its stored password, "logged out by user").
 - **Desktop.** The `Nexus::showLogin` path (delete the window and the Profile, which destroys Core), then the other
   profile is loaded, without the sign-in screen and without a restart. `Settings::unloadPersonal` clears everything it
   held.

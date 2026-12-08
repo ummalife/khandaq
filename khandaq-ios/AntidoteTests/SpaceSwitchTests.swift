@@ -365,6 +365,45 @@ final class SpaceSwitchTests: XCTestCase {
         XCTAssertFalse(coordinator.window.isHidden, "the cover went")
     }
 
+    // MARK: - What only the main space offers
+
+    /// The second space offers no Profile transfer in Settings, and on You no password, Log out or Delete profile, in
+    /// the page or its menu, and takes no Tox save opened in the app as a profile; the main space keeps them all. Delete
+    /// this space, on its Lock page, is the one way it goes.
+    func testTheSecondSpaceOffersNoTransferPasswordLogOutOrDeleteProfile() throws {
+        let all = ["settings.transfer", "air.you.security", "air.you.logout", "air.you.delete", "air.you.more.logout"]
+        XCTAssertEqual(profileActions(), all, "the main space")
+        XCTAssertTrue(ActiveSessionCoordinator.offersImport(isToxFile: true))
+
+        _ = try XCTUnwrap(OpenSpace.open(id: Data(repeating: 4, count: 16), sk: Data(repeating: 5, count: 32),
+                                         folders: folders))
+        XCTAssertFalse(OpenSpace.offersProfileActions)
+        XCTAssertEqual(profileActions(), [], "the second space")
+        XCTAssertFalse(ActiveSessionCoordinator.offersImport(isToxFile: true), "a profile imported in the second space")
+        XCTAssertFalse(ActiveSessionCoordinator.offersImport(isToxFile: false))
+    }
+
+    /// Which of the profile's own actions Settings and You show now, in that order.
+    private func profileActions() -> [String] {
+        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
+        settings.loadViewIfNeeded()
+        let user = OCTSubmanagerUserMock()
+        user.userAddress = OCTManagerMock.demoOwnAddress
+        user.nospam = OCTManagerMock.demoOwnAntispam
+        let you = ProfileMainController(theme: ThemeAppearance.resolvedTheme(), submanagerUser: user)
+        you.networkState = { .direct }
+        you.copyText = { _ in }
+        you.loadViewIfNeeded()
+        let shown = Set((allViews(settings.view) + allViews(you.view)).compactMap { $0.accessibilityIdentifier }
+                        + you.moreItems.map { $0.identifier })
+        return ["settings.transfer", "air.you.security", "air.you.logout", "air.you.delete", "air.you.more.logout"]
+            .filter { shown.contains($0) }
+    }
+
+    private func allViews(_ view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + allViews($0) }
+    }
+
     // MARK: - Helpers
 
     private func makeCoordinator() throws -> PinAuthorizationCoordinator {

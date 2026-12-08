@@ -204,6 +204,10 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
 
 private extension SettingsTabCoordinator {
     func exportProfile(from controller: UIViewController) {
+        // KHANDAQ (task 18, S2): the second space's file is not exported (OpenSpace.offersProfileActions).
+        guard OpenSpace.offersProfileActions else {
+            return
+        }
         // The file of a profile without a password opens only with the key of this iPhone: elsewhere
         // it is of no use. Said first, with the way out (stage 4).
         guard !ProfileDeviceKey.activeProfileHasKey else {

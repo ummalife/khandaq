@@ -264,23 +264,24 @@ private extension ProfileMainController {
         let security = AirSettingRow(title: String(localized: "air_you_security"))
         security.accessibilityIdentifier = "air.you.security"
         security.addTarget(self, action: #selector(securityTapped), for: .touchUpInside)
-        // KHANDAQ (task 18, I9; DESIGN-spaces.md 3.1, 5.1): the second space's profile secret is random and kept only
-        // under its key, so it has no password to change here, and nothing of it reaches the stored password.
-        addSection(nil, views: [details, idParts], rows: OpenSpace.current == nil ? [security] : [])
+        // KHANDAQ (task 18, I9, S2; DESIGN-spaces.md 3.1, 5.1, 13.3): the second space has no password, Log out or Delete
+        // profile here (OpenSpace.offersProfileActions): its profile secret is random and kept only under its key, its
+        // lock leaves it, and Delete this space on its Lock page erases it.
+        let ownProfile = OpenSpace.offersProfileActions
+        addSection(nil, views: [details, idParts], rows: ownProfile ? [security] : [])
 
         // 6. Log out, with what it means said before it is pressed.
-        let logout = AirButton(style: .normal, title: String(localized: "air_you_logout"))
-        logout.accessibilityIdentifier = "air.you.logout"
-        logout.addTarget(self, action: #selector(logoutTapped), for: .touchUpInside)
-        let logoutSection = addSection(nil, views: [logout, logoutNote])
+        if ownProfile {
+            let logout = AirButton(style: .normal, title: String(localized: "air_you_logout"))
+            logout.accessibilityIdentifier = "air.you.logout"
+            logout.addTarget(self, action: #selector(logoutTapped), for: .touchUpInside)
+            let logoutSection = addSection(nil, views: [logout, logoutNote])
 
-        // 7. Deleting the profile, set apart at the very bottom.
-        let delete = AirButton(style: .danger, title: String(localized: "air_you_delete"))
-        delete.accessibilityIdentifier = "air.you.delete"
-        delete.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
-        column.setCustomSpacing(KQSpace.x48, after: logoutSection)
-        // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): the second space is deleted from its Lock screen, after its PIN.
-        if OpenSpace.current == nil {
+            // 7. Deleting the profile, set apart at the very bottom.
+            let delete = AirButton(style: .danger, title: String(localized: "air_you_delete"))
+            delete.accessibilityIdentifier = "air.you.delete"
+            delete.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
+            column.setCustomSpacing(KQSpace.x48, after: logoutSection)
             addSection(nil, views: [delete])
         }
 
@@ -367,10 +368,13 @@ private extension ProfileMainController {
             AirYouMoreItem(identifier: "air.you.more.showQr", title: String(localized: "air_you_show_qr"), isEnabled: idReady) { [weak self] in
                 self?.showQrFullScreen()
             },
-            AirYouMoreItem(identifier: "air.you.more.logout", title: String(localized: "air_you_logout"), isEnabled: true) { [weak self] in
-                self?.logoutTapped()
-            },
         ]
+        if OpenSpace.offersProfileActions {
+            moreItems.append(AirYouMoreItem(identifier: "air.you.more.logout", title: String(localized: "air_you_logout"),
+                                            isEnabled: true) { [weak self] in
+                self?.logoutTapped()
+            })
+        }
         let actions = moreItems.map { item in
             UIAction(title: item.title, identifier: UIAction.Identifier(item.identifier),
                      attributes: item.isEnabled ? [] : .disabled) { _ in

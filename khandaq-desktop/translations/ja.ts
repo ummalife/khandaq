@@ -6717,7 +6717,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Too short. Hold longer, or slide up to record hands-free.</source>
         <comment>toast when the button was held to record for less than a second: nothing was sent</comment>
-        <translation>短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音してください。</translation>
+        <translation>短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音・録画してください。</translation>
     </message>
     <message>
         <source>Switch camera</source>

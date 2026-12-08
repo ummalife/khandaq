@@ -2158,7 +2158,7 @@
   "Too many marks on one letter: keep at most {1} different ones.": "1つの文字に付ける記号が多すぎます。異なる記号は最大{1}個までにしてください。",
   "Too many marks on one letter: keep at most {max} different ones.": "1つの文字に付ける記号が多すぎます。異なる記号は最大{max}個までにしてください。",
   "Too many tries. Try again in {1}.": "試行回数が多すぎます。{1}後にもう一度お試しください。",
-  "Too short. Hold longer, or slide up to record hands-free.": "短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音してください。",
+  "Too short. Hold longer, or slide up to record hands-free.": "短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音・録画してください。",
   "Too short: a voice message lasts at least a second": "短すぎます：ボイスメッセージは1秒以上必要です",
   "Topic": "トピック",
   "Topic is too long.": "トピックが長すぎます。",

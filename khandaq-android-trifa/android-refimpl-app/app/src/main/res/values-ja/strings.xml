@@ -400,7 +400,7 @@
     <string name="voice_recording_send">ボイスメッセージを送信</string>
     <string name="voice_recording_pause">録音を一時停止</string>
     <string name="voice_recording_resume">録音を再開</string>
-    <string name="voice_recording_too_short">短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音してください。</string>
+    <string name="voice_recording_too_short">短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音・録画してください。</string>
     <string name="message_list_open_friend_profile">連絡先の情報を開く</string>
     <string name="group_open_group_info">グループ情報を開く</string>
     <string name="group_member_list_title">メンバー</string>

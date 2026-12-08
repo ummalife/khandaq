@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Иваз кардан ба: %1$s</string>
     <string name="air_lock_format_message">Шумо калиди нави барқарорсозӣ мегиред; калиде, ки ҳоло доред, ҳеҷ чизро намекушояд.</string>
     <string name="air_lock_change">Иваз кардан</string>
+    <string name="air_space_create_row">Сохтани фазои дуюм</string>
+    <string name="air_space_create_detail">PIN, ID, чатҳо ва танзимоти худ</string>
+    <string name="air_space_create_question">Фазои дуюм сохта шавад?</string>
+    <string name="air_space_create_warning">Ин ҳар фазои дигареро дар ин дастгоҳ бо чатҳо, мухотабон, файлҳо ва танзимоташ пок мекунад. Ба фазои ҷории шумо даст расонида намешавад.</string>
+    <string name="air_space_create_verb">Сохтан</string>
+    <string name="air_space_pin_note">Ҳангоми дар экрани қулф навиштан ин PIN фазои дуюмро бо Khandaq ID-и худаш мекушояд.</string>
+    <string name="air_space_created">Фазои дуюм омода аст. Барои кушодани он Khandaq-ро қулф кунед ва PIN-и онро нависед.</string>
+    <string name="air_space_biometric_row">Кушодани ин фазо бо биометрия</string>
+    <string name="air_space_biometric_warning">Ҳар касе, ки ин телефонро бо чеҳра ё изи ангушти шумо кушода метавонад, ин фазоро мекушояд ва мебинад, ки он вуҷуд дорад.</string>
+    <string name="air_space_biometric_verb">Фаъол кардан</string>
+    <string name="air_space_delete_row">Нест кардани ин фазо</string>
+    <string name="air_space_delete_detail">Чатҳо, мухотабон, файлҳо ва танзимоти он дар ин телефон</string>
+    <string name="air_space_delete_question">Ин фазо нест карда шавад?</string>
+    <string name="air_space_delete_warning">Ин чатҳо, мухотабон, файлҳо ва танзимоти ин фазоро аз ин телефон пок мекунад. Сипас Khandaq қулф мешавад ва фазои асосии шумо бо PIN-и худаш кушода мешавад.</string>
+    <string name="air_space_delete_verb">Нест кардан</string>
+    <string name="air_space_switch_question">Занг ё интиқоли файл идома дорад</string>
+    <string name="air_space_switch_message">Агар идома диҳед, он қатъ мешавад.</string>
+    <string name="air_space_open_verb">Идома додан</string>
 </resources>

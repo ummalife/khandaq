@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">U beddel: %1$s</string>
     <string name="air_lock_format_message">Waxaad helaysaa furaha soo celinta ee cusub; kan aad hadda haysato waxba ma furi doono.</string>
     <string name="air_lock_change">Beddel</string>
+    <string name="air_space_create_row">Samee meel labaad</string>
+    <string name="air_space_create_detail">PIN, ID, wadahadallo iyo dejimo u gaar ah</string>
+    <string name="air_space_create_question">Ma la sameeyaa meel labaad?</string>
+    <string name="air_space_create_warning">Tani waxay tirtirtaa meel kasta oo kale oo ku jirta qalabkan, iyo wadahadalladeeda, xiriirradeeda, faylasheeda iyo dejimadeeda. Meeshaada hadda lama taabto.</string>
+    <string name="air_space_create_verb">Samee</string>
+    <string name="air_space_pin_note">Marka lagu qoro shaashadda quful, PIN-kan wuxuu furaa meesha labaad, oo leh Khandaq ID u gaar ah.</string>
+    <string name="air_space_created">Meesha labaad waa diyaar. Si aad u furto, quful Khandaq oo qor PIN-keeda.</string>
+    <string name="air_space_biometric_row">Ku fur meeshan biometrics</string>
+    <string name="air_space_biometric_warning">Qof kasta oo ku furi kara taleefankan wejigaaga ama faraha-raadkaaga wuxuu furi doonaa meeshan, wuxuuna arki doonaa inay jirto.</string>
+    <string name="air_space_biometric_verb">Shid</string>
+    <string name="air_space_delete_row">Tirtir meeshan</string>
+    <string name="air_space_delete_detail">Wadahadalladeeda, xiriirradeeda, faylasheeda iyo dejimadeeda taleefankan ku jira</string>
+    <string name="air_space_delete_question">Ma la tirtiraa meeshan?</string>
+    <string name="air_space_delete_warning">Tani waxay taleefankan ka tirtirtaa wadahadallada, xiriirrada, faylasha iyo dejimada meeshan. Kadib Khandaq waa la qufulaa, meeshaada ugu weyna waxay ku furantaa PIN-keeda.</string>
+    <string name="air_space_delete_verb">Tirtir</string>
+    <string name="air_space_switch_question">Wac ama wareejin fayl ayaa socota</string>
+    <string name="air_space_switch_message">Way joogsan doontaa haddii aad sii wadato.</string>
+    <string name="air_space_open_verb">Sii wad</string>
 </resources>

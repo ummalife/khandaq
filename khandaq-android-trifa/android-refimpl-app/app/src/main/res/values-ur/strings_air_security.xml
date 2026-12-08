@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">اس میں تبدیل کریں: %1$s</string>
     <string name="air_lock_format_message">آپ کو بحالی کی نئی کلید ملے گی؛ موجودہ کلید کچھ نہیں کھولے گی۔</string>
     <string name="air_lock_change">تبدیل کریں</string>
+    <string name="air_space_create_row">دوسری اسپیس بنائیں</string>
+    <string name="air_space_create_detail">اپنا PIN، ID، چیٹس اور سیٹنگز</string>
+    <string name="air_space_create_question">دوسری اسپیس بنائیں؟</string>
+    <string name="air_space_create_warning">اس سے اس ڈیوائس پر موجود کوئی بھی دوسری اسپیس اپنی چیٹس، کانٹیکٹس، فائلوں اور سیٹنگز سمیت مٹ جائے گی۔ آپ کی موجودہ اسپیس کو کچھ نہیں ہوگا۔</string>
+    <string name="air_space_create_verb">بنائیں</string>
+    <string name="air_space_pin_note">لاک اسکرین پر لکھنے سے یہ PIN دوسری اسپیس کھولتا ہے، جس کی اپنی Khandaq ID ہے۔</string>
+    <string name="air_space_created">دوسری اسپیس تیار ہے۔ اسے کھولنے کے لیے Khandaq کو لاک کریں اور اس کا PIN لکھیں۔</string>
+    <string name="air_space_biometric_row">اس اسپیس کو بائیومیٹرکس سے ان لاک کریں</string>
+    <string name="air_space_biometric_warning">جو کوئی بھی اس فون کو آپ کے چہرے یا فنگر پرنٹ سے ان لاک کر سکتا ہے، وہ یہ اسپیس کھول لے گا اور دیکھ لے گا کہ یہ موجود ہے۔</string>
+    <string name="air_space_biometric_verb">آن کریں</string>
+    <string name="air_space_delete_row">یہ اسپیس حذف کریں</string>
+    <string name="air_space_delete_detail">اس فون پر اس کی چیٹس، کانٹیکٹس، فائلیں اور سیٹنگز</string>
+    <string name="air_space_delete_question">یہ اسپیس حذف کریں؟</string>
+    <string name="air_space_delete_warning">اس سے اس اسپیس کی چیٹس، کانٹیکٹس، فائلیں اور سیٹنگز اس فون سے مٹ جائیں گی۔ پھر Khandaq لاک ہو جائے گا، اور آپ کی مرکزی اسپیس اپنے PIN سے کھلے گی۔</string>
+    <string name="air_space_delete_verb">حذف کریں</string>
+    <string name="air_space_switch_question">کال یا فائل کی منتقلی جاری ہے</string>
+    <string name="air_space_switch_message">جاری رکھنے پر یہ ختم ہو جائے گی۔</string>
+    <string name="air_space_open_verb">جاری رکھیں</string>
 </resources>

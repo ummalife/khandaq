@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">इसमें बदलें: %1$s</string>
     <string name="air_lock_format_message">आपको नई रिकवरी कुंजी मिलेगी; अभी वाली से कुछ नहीं खुलेगा।</string>
     <string name="air_lock_change">बदलें</string>
+    <string name="air_space_create_row">दूसरा स्पेस बनाएँ</string>
+    <string name="air_space_create_detail">अपना PIN, ID, चैट और सेटिंग्स</string>
+    <string name="air_space_create_question">दूसरा स्पेस बनाएँ?</string>
+    <string name="air_space_create_warning">इससे इस डिवाइस पर मौजूद कोई भी दूसरा स्पेस अपनी चैट, संपर्कों, फ़ाइलों और सेटिंग्स के साथ मिट जाएगा। आपका मौजूदा स्पेस नहीं बदलेगा।</string>
+    <string name="air_space_create_verb">बनाएँ</string>
+    <string name="air_space_pin_note">लॉक स्क्रीन पर टाइप करने पर यह PIN दूसरा स्पेस खोलता है, जिसका अपना Khandaq ID है।</string>
+    <string name="air_space_created">दूसरा स्पेस तैयार है। इसे खोलने के लिए Khandaq को लॉक करें और उसका PIN टाइप करें।</string>
+    <string name="air_space_biometric_row">इस स्पेस को बायोमेट्रिक्स से अनलॉक करें</string>
+    <string name="air_space_biometric_warning">जो भी आपके चेहरे या फ़िंगरप्रिंट से इस फ़ोन को अनलॉक कर सकता है, वह इस स्पेस को खोल लेगा और देख लेगा कि यह मौजूद है।</string>
+    <string name="air_space_biometric_verb">चालू करें</string>
+    <string name="air_space_delete_row">यह स्पेस डिलीट करें</string>
+    <string name="air_space_delete_detail">इस फ़ोन पर इसकी चैट, संपर्क, फ़ाइलें और सेटिंग्स</string>
+    <string name="air_space_delete_question">यह स्पेस डिलीट करें?</string>
+    <string name="air_space_delete_warning">इससे इस स्पेस की चैट, संपर्क, फ़ाइलें और सेटिंग्स इस फ़ोन से मिट जाएँगी। फिर Khandaq लॉक हो जाएगा, और आपका मुख्य स्पेस अपने PIN से खुलेगा।</string>
+    <string name="air_space_delete_verb">डिलीट करें</string>
+    <string name="air_space_switch_question">कॉल या फ़ाइल ट्रांसफ़र चल रहा है</string>
+    <string name="air_space_switch_message">आगे बढ़ने पर यह खत्म हो जाएगा।</string>
+    <string name="air_space_open_verb">आगे बढ़ें</string>
 </resources>

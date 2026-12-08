@@ -484,7 +484,8 @@ public class ProfileContentFragment extends Fragment
         if (detailsRow != null)
         {
             detailsRow.setOnClickListener(v -> startActivity(
-                    new Intent(requireContext(), ProfileDetailsActivity.class)));
+                    new Intent(requireContext(), Spaces.secondLive() ? AirLockSettingsActivity.class
+                                                                     : ProfileDetailsActivity.class)));
         }
 
         // KHANDAQ: "Выйти" (Figma) — confirm, then log out and return to the login screen.
@@ -901,12 +902,20 @@ public class ProfileContentFragment extends Fragment
         public void openSecurity()
         {
             youSecurityOpened = true;
-            startActivity(new Intent(requireContext(), ProfileDetailsActivity.class));
+            // KHANDAQ (task 18, A9): the second space has no profile password; its PIN is in Settings > Privacy > Lock.
+            startActivity(new Intent(requireContext(), Spaces.secondLive() ? AirLockSettingsActivity.class
+                                                                           : ProfileDetailsActivity.class));
         }
 
         @Override
         public void logOut()
         {
+            if (Spaces.secondLive())
+            {
+                // KHANDAQ (task 18, A9; 3.3): leaving the second space is its lock; the main space opens with its PIN.
+                SpaceKeeper.close(requireActivity(), true);
+                return;
+            }
             final boolean passwordSet = DbSecretKeyStorage.prefersManualPasswordUnlock(requireContext());
             // E21: asked from below with what logging out means for this profile.
             AirQuestion.ask(requireContext(), getString(R.string.air_you_logout_title),
@@ -917,6 +926,18 @@ public class ProfileContentFragment extends Fragment
         @Override
         public void deleteProfile()
         {
+            if (Spaces.secondLive())
+            {
+                // KHANDAQ (task 18, A9; 13.3): the second space is deleted as a space, its PIN once more.
+                AirQuestion.ask(requireContext(), getString(R.string.air_space_delete_question),
+                                getString(R.string.air_space_delete_warning), getString(R.string.air_space_delete_verb),
+                                true, () -> {
+                            final Intent delete = new Intent(requireContext(), PinActivity.class);
+                            delete.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_DELETE);
+                            startActivity(delete);
+                        });
+                return;
+            }
             // KHANDAQ (docs/NAMES.md §7): the own name through the display path, cleaned.
             final String own = NameRules.sanitizeIncomingName(global_my_name);
             final String name = own.isEmpty() ? getString(R.string.air_you) : own;

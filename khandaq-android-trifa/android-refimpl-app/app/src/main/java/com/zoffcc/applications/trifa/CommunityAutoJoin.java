@@ -102,6 +102,12 @@ final class CommunityAutoJoin
         {
             return;
         }
+        // KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 8): the second space never joins a public group by itself, where
+        // its ID would stand beside the main space's from one address.
+        if (Spaces.secondLive())
+        {
+            return;
+        }
         final KhandaqCommunity.Store store = profileStore();
         if (store == null)
         {

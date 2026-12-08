@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">পরিবর্তন: %1$s</string>
     <string name="air_lock_format_message">আপনি নতুন পুনরুদ্ধার-কি পাবেন; এখনকারটি দিয়ে আর কিছুই খুলবে না।</string>
     <string name="air_lock_change">বদলান</string>
+    <string name="air_space_create_row">দ্বিতীয় স্পেস তৈরি করুন</string>
+    <string name="air_space_create_detail">নিজস্ব PIN, ID, চ্যাট ও সেটিংস</string>
+    <string name="air_space_create_question">দ্বিতীয় স্পেস তৈরি করবেন?</string>
+    <string name="air_space_create_warning">এতে এই ডিভাইসের অন্য যেকোনো স্পেস তার চ্যাট, কন্টাক্ট, ফাইল ও সেটিংসসহ মুছে যাবে। আপনার বর্তমান স্পেসে কিছু হবে না।</string>
+    <string name="air_space_create_verb">তৈরি করুন</string>
+    <string name="air_space_pin_note">লক স্ক্রিনে টাইপ করলে এই PIN দ্বিতীয় স্পেস খোলে, যার নিজস্ব Khandaq ID আছে।</string>
+    <string name="air_space_created">দ্বিতীয় স্পেস তৈরি। এটি খুলতে Khandaq লক করুন এবং এর PIN টাইপ করুন।</string>
+    <string name="air_space_biometric_row">বায়োমেট্রিক দিয়ে এই স্পেস আনলক করুন</string>
+    <string name="air_space_biometric_warning">যে কেউ আপনার মুখ বা আঙুলের ছাপ দিয়ে এই ফোন আনলক করতে পারে, সে এই স্পেস খুলবে এবং দেখবে যে এটি আছে।</string>
+    <string name="air_space_biometric_verb">চালু করুন</string>
+    <string name="air_space_delete_row">এই স্পেস মুছুন</string>
+    <string name="air_space_delete_detail">এই ফোনে এর চ্যাট, কন্টাক্ট, ফাইল ও সেটিংস</string>
+    <string name="air_space_delete_question">এই স্পেস মুছবেন?</string>
+    <string name="air_space_delete_warning">এতে এই ফোন থেকে এই স্পেসের চ্যাট, কন্টাক্ট, ফাইল ও সেটিংস মুছে যাবে। তারপর Khandaq লক হবে, এবং আপনার মূল স্পেস তার PIN দিয়ে খুলবে।</string>
+    <string name="air_space_delete_verb">মুছুন</string>
+    <string name="air_space_switch_question">একটি কল বা ফাইল ট্রান্সফার চলছে</string>
+    <string name="air_space_switch_message">চালিয়ে গেলে এটি শেষ হবে।</string>
+    <string name="air_space_open_verb">চালিয়ে যান</string>
 </resources>

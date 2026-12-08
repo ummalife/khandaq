@@ -67,6 +67,12 @@ public class ExportActivity extends KqActivity
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
+        if (Spaces.secondLive())
+        {
+            // KHANDAQ (task 18, A9): the whole export, which logs out first, is the main space's only.
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_export);
         ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
 

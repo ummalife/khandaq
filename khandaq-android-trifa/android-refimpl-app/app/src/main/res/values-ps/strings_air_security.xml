@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">بدل یې کړئ: %1$s</string>
     <string name="air_lock_format_message">تاسو د بېرته راګرځولو نوې کیلي ترلاسه کوئ؛ هغه چې اوس یې لرئ، هېڅ به نه پرانیزي.</string>
     <string name="air_lock_change">بدلول</string>
+    <string name="air_space_create_row">دوهم ځای جوړ کړئ</string>
+    <string name="air_space_create_detail">خپل PIN، ID، چټونه او ترتیبات</string>
+    <string name="air_space_create_question">دوهم ځای جوړ شي؟</string>
+    <string name="air_space_create_warning">دا په دې وسیله کې هر بل ځای له چټونو، اړیکو، فایلونو او ترتیباتو سره پاکوي. ستاسو اوسنی ځای نه لمس کېږي.</string>
+    <string name="air_space_create_verb">جوړول</string>
+    <string name="air_space_pin_note">کله چې د قلف په پرده ولیکل شي، دا PIN دوهم ځای پرانیزي چې خپل Khandaq ID لري.</string>
+    <string name="air_space_created">دوهم ځای چمتو دی. د پرانیستلو لپاره Khandaq قلف کړئ او د هغه PIN ولیکئ.</string>
+    <string name="air_space_biometric_row">دا ځای په بایومیټریک خلاص کړئ</string>
+    <string name="air_space_biometric_warning">هر څوک چې دا تلیفون ستاسو په مخ یا د ګوتې په نښه خلاصولی شي، دا ځای به پرانیزي او وبه ویني چې شته.</string>
+    <string name="air_space_biometric_verb">فعالول</string>
+    <string name="air_space_delete_row">دا ځای ړنګ کړئ</string>
+    <string name="air_space_delete_detail">په دې تلیفون کې یې چټونه، اړیکې، فایلونه او ترتیبات</string>
+    <string name="air_space_delete_question">دا ځای ړنګ شي؟</string>
+    <string name="air_space_delete_warning">دا د دې ځای چټونه، اړیکې، فایلونه او ترتیبات له دې تلیفون څخه پاکوي. بیا Khandaq قلف کېږي، او ستاسو اصلي ځای په خپل PIN پرانیستل کېږي.</string>
+    <string name="air_space_delete_verb">ړنګول</string>
+    <string name="air_space_switch_question">یو زنګ یا د فایل لېږد روان دی</string>
+    <string name="air_space_switch_message">که دوام ورکړئ، پای ته رسېږي.</string>
+    <string name="air_space_open_verb">دوام ورکړئ</string>
 </resources>

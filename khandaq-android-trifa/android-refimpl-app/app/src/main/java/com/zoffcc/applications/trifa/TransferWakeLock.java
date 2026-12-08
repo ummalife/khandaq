@@ -48,6 +48,20 @@ final class TransferWakeLock
         SHARED.moved(SystemClock.elapsedRealtime());
     }
 
+    /**
+     * KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 3.3, F14): whether bytes of a file moved in the last HOLD_MS: a
+     * transfer is under way, and a switch of space, which ends the process, asks first.
+     */
+    static boolean movingNow()
+    {
+        return SHARED.movingAt(SystemClock.elapsedRealtime());
+    }
+
+    synchronized boolean movingAt(final long nowMs)
+    {
+        return asked && nowMs >= askedAtMs && nowMs - askedAtMs < HOLD_MS;
+    }
+
     /** Bytes of a file moved at {@code nowMs} (elapsed real time); true when the system was asked. */
     synchronized boolean moved(final long nowMs)
     {

@@ -197,6 +197,21 @@ public class MaintenanceActivity extends KqActivity implements StrongBuilder.Cal
         button_backup_password = (Button) findViewById(R.id.button_backup_password);
         button_restore_password = (Button) findViewById(R.id.button_restore_password);
         button_report_issue = (Button) findViewById(R.id.button_report_issue);
+        if (Spaces.secondLive())
+        {
+            // KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 11): the backup (.kbk) and the import that replaces the
+            // profile are the main space's; a backup per space is PRF-02's next step. Its chats and files in plain text
+            // do not leave the second space by themselves (9.9).
+            for (final View main_only : new View[]{button_import_savedata, button_backup_password,
+                                                   button_restore_password, button_export_encrypted_files,
+                                                   button_export_encrypted_chats})
+            {
+                if (main_only != null)
+                {
+                    main_only.setVisibility(View.GONE);
+                }
+            }
+        }
         reveal_passwords = (Button) findViewById(R.id.reveal_passwords);
         text_sqlstats = (TextView) findViewById(R.id.text_sqlstats);
         debug_output = (TextView) findViewById(R.id.debug_output);

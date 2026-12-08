@@ -32,6 +32,11 @@ import org.khandaq.messenger.R;
  * KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 6, 11, 13.1, 13.3): New recovery key (the current PIN, then the key
  * shown once), Erase after 10 wrong tries (a setting of the device, off by default), and Erase everything, after the
  * question held for 3 seconds. Another format says first that it brings a new recovery key.
+ * <p>
+ * KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 9.1, 13.1, 13.3): Create a second space in the main space, after its
+ * warning shown every time (PinActivity MODE_SPACE); in the second space only its own rows: its interval, its PIN, its
+ * recovery key, Unlock this space with biometrics (after the warning of 9.1) and Delete this space (MODE_DELETE). The
+ * device's rows (the lock, its format, erasing after ten, level 2, Erase everything) belong to the main space.
  */
 public class AirLockSettingsActivity extends AirScreenActivity
 {
@@ -41,6 +46,8 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private static final int REQ_LEVEL = 4804;
     private static final int REQ_FORMAT = 4805;
     private static final int REQ_RECOVERY = 4806;
+    private static final int REQ_SPACE = 4807;
+    private static final int REQ_DELETE = 4808;
     /** Erase after this many wrong tries in a row (section 6). */
     static final int ERASE_AFTER = LockTries.ERASE_AFTER;
 
@@ -85,10 +92,16 @@ public class AirLockSettingsActivity extends AirScreenActivity
     {
         super.onCreate(savedInstanceState);
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        if (Spaces.secondLive())
+        {
+            buildSecondSpace();
+            return;
+        }
 
         // ---- app lock toggle ----
         final AirSettingRow lockRow = new AirSettingRow(this, getString(R.string.pd_lock_title), false)
                 .detail(getString(R.string.air_security_pin));
+        // The device's switch (Spaces.devicePreferences): the same file as prefs in the main space.
         lockSwitch = lockRow.withSwitch(AppLockHelper.isEnabled(this), new CompoundButton.OnCheckedChangeListener()
         {
             @Override
@@ -181,6 +194,20 @@ public class AirLockSettingsActivity extends AirScreenActivity
             }));
             AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, eraseRow));
         }
+        if (Spaces.spacesOn && AppLockHelper.vaultOn && AppLockHelper.lockSession(this).vault() != null)
+        {
+            // Create a second space (13.3): the same entry and the same warning whether one exists or not.
+            final AirSettingRow spaceRow = new AirSettingRow(this, getString(R.string.air_space_create_row), true)
+                    .detail(getString(R.string.air_space_create_detail));
+            spaceRow.setOnClickListener(v -> AirQuestion.ask(this, getString(R.string.air_space_create_question),
+                                                             getString(R.string.air_space_create_warning),
+                                                             getString(R.string.air_space_create_verb), true, () -> {
+                        final Intent make = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+                        make.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_SPACE);
+                        startActivityForResult(make, REQ_SPACE);
+                    }));
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, spaceRow));
+        }
         showTimeoutRow();
 
     }
@@ -219,7 +246,11 @@ public class AirLockSettingsActivity extends AirScreenActivity
         }
         else if (requestCode == REQ_BIOMETRIC)
         {
-            setBiometricSwitch(LockBiometric.on(this));
+            setBiometricSwitch(LockBiometric.opensThisSpace(this));
+        }
+        else if (requestCode == REQ_SPACE && resultCode == RESULT_OK)
+        {
+            toast(R.string.air_space_created);
         }
         else if (requestCode == REQ_LEVEL)
         {
@@ -249,7 +280,7 @@ public class AirLockSettingsActivity extends AirScreenActivity
     {
         biometricRow = new AirSettingRow(this, getString(R.string.air_lock_biometric_row), false)
                 .detail(getString(R.string.air_lock_biometric_note));
-        biometricSwitch = biometricRow.withSwitch(LockBiometric.on(this), (button, checked) -> {
+        biometricSwitch = biometricRow.withSwitch(LockBiometric.opensThisSpace(this), (button, checked) -> {
             if (suppressToggle)
             {
                 return;
@@ -342,7 +373,8 @@ public class AirLockSettingsActivity extends AirScreenActivity
             final boolean offered = lockSwitch.isChecked() && AppLockHelper.vaultOn && AppLockHelper.hasPin(this)
                                     && LockBiometric.available(this);
             biometricRow.setVisibility(offered ? View.VISIBLE : View.GONE);
-            setBiometricSwitch(offered && LockBiometric.on(this));
+            // On when biometrics open this space (9.1: its own row says so, whichever space they open).
+            setBiometricSwitch(offered && LockBiometric.opensThisSpace(this));
         }
         if (timeoutRow != null && lockSwitch != null)
         {
@@ -381,6 +413,75 @@ public class AirLockSettingsActivity extends AirScreenActivity
                 }
             }
         }
+    }
+
+    /**
+     * KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 9.1, 13.1, 13.3): the second space's own rows. Its interval, its PIN
+     * and its recovery key; Unlock this space with biometrics, after the warning that whoever can unlock the phone
+     * with a face or finger opens it and sees that it exists; Delete this space, its PIN once more.
+     */
+    private void buildSecondSpace()
+    {
+        timeoutRow = new AirSettingRow(this, getString(R.string.pd_timeout_title), true);
+        timeoutRow.setOnClickListener(v -> showTimeoutPicker());
+        updateTimeoutValueLabel();
+        final int format = AppLockHelper.lockSession(this).format();
+        changeRow = new AirSettingRow(this, getString(format == LockVault.FORMAT_PASSWORD
+                                                      ? R.string.air_lock_change_password
+                                                      : R.string.air_lock_change_pin), true);
+        changeRow.setOnClickListener(v -> {
+            final Intent change = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+            change.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_CHANGE);
+            startActivityForResult(change, REQ_CHANGE_PIN);
+        });
+        recoveryRow = new AirSettingRow(this, getString(R.string.air_lock_new_recovery), true)
+                .detail(getString(R.string.air_lock_new_recovery_detail));
+        recoveryRow.setOnClickListener(v -> {
+            final Intent renew = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+            renew.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_RECOVERY);
+            startActivityForResult(renew, REQ_RECOVERY);
+        });
+        biometricRow = new AirSettingRow(this, getString(R.string.air_space_biometric_row), false)
+                .detail(getString(R.string.air_lock_biometric_note));
+        biometricSwitch = biometricRow.withSwitch(LockBiometric.opensThisSpace(this), (button, checked) -> {
+            if (suppressToggle)
+            {
+                return;
+            }
+            if (checked)
+            {
+                setBiometricSwitch(false);
+                AirQuestion.ask(this, getString(R.string.air_space_biometric_row),
+                                getString(R.string.air_space_biometric_warning),
+                                getString(R.string.air_space_biometric_verb), true, () -> {
+                            final Intent on = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+                            on.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_BIOMETRIC);
+                            startActivityForResult(on, REQ_BIOMETRIC);
+                        });
+            }
+            else
+            {
+                // Off, not moved to the main space (9.1).
+                LockBiometric.turnOff(AirLockSettingsActivity.this);
+            }
+        });
+        biometricRow.setVisibility(LockBiometric.available(this) ? View.VISIBLE : View.GONE);
+        AirScreenKit.addSection(column, getString(R.string.air_security_pin_section), null,
+                                AirScreenKit.plateOf(this, timeoutRow, changeRow, recoveryRow, biometricRow));
+        // Below Android 13 every window of the second space is kept out of the recent apps and of screenshots.
+        column.addView(AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
+                                                         ? R.string.air_lock_recents_note_secure
+                                                         : R.string.air_lock_recents_note)), AirScreenKit.matchWidth());
+        final AirSettingRow deleteRow = new AirSettingRow(this, getString(R.string.air_space_delete_row), true)
+                .danger().detail(getString(R.string.air_space_delete_detail));
+        deleteRow.setOnClickListener(v -> AirQuestion.ask(this, getString(R.string.air_space_delete_question),
+                                                          getString(R.string.air_space_delete_warning),
+                                                          getString(R.string.air_space_delete_verb), true, () -> {
+                    final Intent delete = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+                    delete.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_DELETE);
+                    startActivityForResult(delete, REQ_DELETE);
+                }));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, deleteRow));
     }
 
     /** The format row is shown for a lock of the vault: format is the vault's, or -1 without one. */

@@ -60,7 +60,8 @@ public class LockFormatWiringTest
     {
         final String pin = code("PinActivity.java");
         assertTrue("without the vault there is no format to change",
-                   pin.contains("|| MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)))\n"
+                   pin.contains("|| MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)\n"
+                                + "                           || MODE_SPACE.equals(mode) || MODE_DELETE.equals(mode)))\n"
                                 + "            {\n"
                                 + "                // Changing the PIN and biometrics come with the vault"));
         assertTrue(pin.contains("if (!formatOffered(newFormat) || newFormat == format)"));

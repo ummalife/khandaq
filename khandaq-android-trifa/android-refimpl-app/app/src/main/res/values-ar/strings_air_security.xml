@@ -108,4 +108,22 @@
     <string name="air_lock_format_title">التغيير إلى: %1$s</string>
     <string name="air_lock_format_message">ستحصل على مفتاح استرداد جديد، ولن يفتح مفتاحك الحالي أي شيء.</string>
     <string name="air_lock_change">تغيير</string>
+    <string name="air_space_create_row">إنشاء مساحة ثانية</string>
+    <string name="air_space_create_detail">PIN و ID ومحادثات وإعدادات خاصة بها</string>
+    <string name="air_space_create_question">إنشاء مساحة ثانية؟</string>
+    <string name="air_space_create_warning">سيؤدي هذا إلى مسح أي مساحة أخرى على هذا الجهاز، مع محادثاتها وجهات اتصالها وملفاتها وإعداداتها. لن تتأثر مساحتك الحالية.</string>
+    <string name="air_space_pin_note">عند كتابة رمز PIN هذا في شاشة القفل، يفتح المساحة الثانية بمعرّف Khandaq ID خاص بها.</string>
+    <string name="air_space_created">المساحة الثانية جاهزة. لفتحها، اقفل Khandaq واكتب رمز PIN الخاص بها.</string>
+    <string name="air_space_biometric_row">فتح هذه المساحة بالقياسات الحيوية</string>
+    <string name="air_space_biometric_warning">أي شخص يستطيع فتح قفل هذا الهاتف بوجهك أو ببصمة إصبعك سيفتح هذه المساحة، وسيرى أنها موجودة.</string>
+    <string name="air_space_delete_row">حذف هذه المساحة</string>
+    <string name="air_space_delete_detail">محادثاتها وجهات اتصالها وملفاتها وإعداداتها على هذا الهاتف</string>
+    <string name="air_space_delete_question">حذف هذه المساحة؟</string>
+    <string name="air_space_delete_warning">سيؤدي هذا إلى مسح محادثات هذه المساحة وجهات اتصالها وملفاتها وإعداداتها من هذا الهاتف. ثم يُقفل Khandaq، وتُفتح مساحتك الرئيسية برمز PIN الخاص بها.</string>
+    <string name="air_space_switch_question">هناك مكالمة أو نقل ملف قيد التنفيذ</string>
+    <string name="air_space_switch_message">سينتهي إذا تابعت.</string>
+    <string name="air_space_open_verb">متابعة</string>
+    <string name="air_space_create_verb">إنشاء</string>
+    <string name="air_space_delete_verb">حذف</string>
+    <string name="air_space_biometric_verb">تشغيل</string>
 </resources>

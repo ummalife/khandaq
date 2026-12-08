@@ -117,14 +117,16 @@ public class LockVaultSwitchTest
         assertTrue(pin.contains("format = LockVault.FORMAT_FOUR;"));
         assertTrue(pin.contains(
                 "if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)\n"
-                + "                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)))"));
+                + "                           || MODE_LEVEL.equals(mode) || MODE_FORMAT.equals(mode) || MODE_RECOVERY.equals(mode)\n"
+                + "                           || MODE_SPACE.equals(mode) || MODE_DELETE.equals(mode)))"));
         assertTrue(pin.contains("chosen(typed, vault && weakNew(typed));"));
-        assertTrue(pin.contains("final LockSession.Result result = lock.attempt(typed);"));
+        // The lock's try (task 18, A9: the settings of a space take only its own slot).
+        assertTrue(pin.contains("final LockSession.Result result = lock.attemptAt(typed, only);"));
         assertTrue(pin.contains("AppLockHelper.savePin(this, first);"));
         final String details = code("AirLockSettingsActivity.java");
         assertTrue(details.contains("lockSwitch.isChecked() && AppLockHelper.vaultOn"));
         final String helper = code("AppLockHelper.java");
-        assertTrue(helper.contains("LockVault.DEFAULT_PASSES, LockVault.DEFAULT_MEMORY_KIB, vaultOn);"));
+        assertTrue(helper.contains("LockVault.DEFAULT_PASSES, LockVault.DEFAULT_MEMORY_KIB, vaultOn, Spaces.spacesOn,"));
         assertTrue(helper.contains("static volatile boolean vaultOn = LOCK_VAULT;"));
     }
 }

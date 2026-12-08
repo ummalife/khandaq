@@ -23,9 +23,40 @@ import java.util.List;
  * KHANDAQ (task 18, A11; docs/DESIGN-spaces.md 11): the way back. Recovery slot 0 holds the main space's SK under a
  * recovery key shown once (make, changeFormat, newRecoveryKey); a recovery key or the profile's password is tried on
  * the same counter as a PIN, and after either the lock is made anew (remake).
+ * <p>
+ * KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 3.3, 5.4, 13.3): the second space. Unlock slot 1 and recovery slot 1
+ * hold it (makeSecond, dropSecond); a change of one space's slots keeps the other's bytes as they are, whatever they
+ * hold, so the file changes the same way whether a second space exists or not (the main space cannot seal slot 1 again
+ * without its PIN). Another format, the lock made anew after Forgot PIN and the lock taken away erase any second space,
+ * its folders with its slots. Behind Spaces.SPACES: with it off, the second space's slots are drawn anew as before.
  */
 final class LockSession
 {
+    /** The second space's folders, as far as the lock needs them (A9): whether one is there, and their erasing. */
+    interface SecondSpace
+    {
+        /** A second space was made on this phone: its folder is there (8: the files tell it anyway). */
+        boolean exists();
+
+        /** Every folder of a second space erased: its slots went, or are going. */
+        void erase();
+    }
+
+    /** No second space: the JVM tests of the lock alone, and the switch off. */
+    static final SecondSpace NO_SECOND = new SecondSpace()
+    {
+        @Override
+        public boolean exists()
+        {
+            return false;
+        }
+
+        @Override
+        public void erase()
+        {
+        }
+    };
+
     /** The device's clocks (section 6): the boot, its monotonic seconds with sleep, the wall clock's seconds. */
     interface Clock
     {
@@ -133,6 +164,9 @@ final class LockSession
     private final int memoryKib;
     /** The vault is in use; without it, the PIN record is the lock. */
     private final boolean vaultOn;
+    /** The second space is in this build (Spaces.spacesOn): its slots are kept, and erased with its folders. */
+    private final boolean spaces;
+    private final SecondSpace second;
 
     LockSession(final File vaultFile, final LockStateStore state, final LockVault.Primitives primitives,
                 final Binding binding, final Clock clock, final OldPin oldPin)
@@ -151,7 +185,16 @@ final class LockSession
                 final Binding binding, final Clock clock, final OldPin oldPin, final int passes, final int memoryKib,
                 final boolean vaultOn)
     {
+        this(vaultFile, state, primitives, binding, clock, oldPin, passes, memoryKib, vaultOn, false, NO_SECOND);
+    }
+
+    LockSession(final File vaultFile, final LockStateStore state, final LockVault.Primitives primitives,
+                final Binding binding, final Clock clock, final OldPin oldPin, final int passes, final int memoryKib,
+                final boolean vaultOn, final boolean spaces, final SecondSpace second)
+    {
         this.vaultOn = vaultOn;
+        this.spaces = spaces && vaultOn;
+        this.second = second;
         this.vaultFile = vaultFile;
         this.state = state;
         this.primitives = primitives;
@@ -213,6 +256,16 @@ final class LockSession
      */
     Result attempt(final String typed)
     {
+        return attemptAt(typed, -1);
+    }
+
+    /**
+     * KHANDAQ (task 18, A9): attempt, where only the slot of index is right (the settings of a space, which open only
+     * that space): a PIN that opens the other slot counts as wrong, so they tell nothing about it, not even by a wait
+     * that does not come. index -1: either slot, as the lock screen.
+     */
+    Result attemptAt(final String typed, final int index)
+    {
         final LockTries.Lock lock = state.load();
         final long left = lock.show(clock.boot(), clock.monotonic(), clock.wall());
         if (left > 0)
@@ -232,11 +285,16 @@ final class LockSession
                 return new Result(null, false, false, true, 0, -1, false);
             }
             opened = opening.slot;
+            if (opened != null && index >= 0 && opened.index != index)
+            {
+                opened.wipe();
+                opened = null;
+            }
             right = opened != null;
         }
         else
         {
-            right = oldPin.has() && oldPin.verify(typed);
+            right = index <= 0 && oldPin.has() && oldPin.verify(typed);
         }
         final LockTries.Attempt counted = lock.attempt(clock.boot(), clock.monotonic(), clock.wall(), right);
         state.save(lock);
@@ -304,16 +362,17 @@ final class LockSession
         final byte[] header = LockVault.headerBytes(new LockVault.Header(passes, memoryKib, salt, binder.binding(),
                                                                          format));
         final byte[] sk = primitives.random(LockVault.KEY_SIZE);
-        final byte[] slot = sealMain(header, input, binder, sk, 1);
+        final LockVault.Slot made = new LockVault.Slot(0, LockVault.KIND_MAIN, 1, new byte[LockVault.SPACE_ID_SIZE], sk);
+        final byte[] slot = sealUnlock(header, input, binder, made, 1);
         Arrays.fill(input, (byte) 0);
-        final byte[] recovery = recoveryKey != null ? sealRecovery(header, recoveryKey, sk, 1) : null;
+        final byte[] recovery = recoveryKey != null ? sealRecovery(header, recoveryKey, made, 1) : null;
         if (slot == null || (recoveryKey != null && recovery == null)
             || !write(LockVault.buildVault(primitives, header, new byte[][]{slot, null, recovery, null})))
         {
             Arrays.fill(sk, (byte) 0);
             return null;
         }
-        return new LockVault.Slot(0, LockVault.KIND_MAIN, 1, new byte[LockVault.SPACE_ID_SIZE], sk);
+        return made;
     }
 
     /** A new recovery key: 16 random bytes, shown once and kept nowhere but as the key of its slot (11). */
@@ -322,11 +381,29 @@ final class LockSession
         return primitives.random(LockVault.RECOVERY_KEY_SIZE);
     }
 
+    /** n random bytes of the lock's primitives (a space's id, SK and profile secret, A9). */
+    byte[] random(final int n)
+    {
+        return primitives.random(n);
+    }
+
+    /** The second space's folders, as this session knows them (A9). */
+    SecondSpace second()
+    {
+        return spaces ? second : NO_SECOND;
+    }
+
     /**
      * Why next may not become the PIN of the open main space (7.2): "weak" for a PIN of the weak list or a password
      * the rule refuses, "opens_other" for one that opens the other slot; null when it may. The same words for all.
      */
     String changeRefusal(final String next)
+    {
+        return changeRefusal(next, 0);
+    }
+
+    /** changeRefusal for the PIN of the space whose slot is index (A9: the second space's, 1). */
+    String changeRefusal(final String next, final int index)
     {
         final byte[] vault = vault();
         final LockVault.Header header = LockVault.readHeader(vault);
@@ -338,7 +415,7 @@ final class LockSession
         {
             return "weak";
         }
-        return LockVault.setRefusal(primitives, binding.binder(), vault, next, 0);
+        return LockVault.setRefusal(primitives, binding.binder(), vault, next, index);
     }
 
     /**
@@ -352,7 +429,7 @@ final class LockSession
     {
         final byte[] vault = vault();
         final LockVault.Header header = LockVault.readHeader(vault);
-        if (header == null || main.index != 0 || main.kind != LockVault.KIND_MAIN)
+        if (header == null || !ownSlot(main))
         {
             return false;
         }
@@ -361,14 +438,15 @@ final class LockSession
         {
             return false;
         }
-        final LockVault.Binder staged = binding.dueForFlag() ? binding.stageKey() : null;
+        // A new key for its flag only while no second space needs the key in use (5.1): its slot opens only under it.
+        final LockVault.Binder staged = main.index == 0 && binding.dueForFlag() && !(spaces && second.exists())
+                                        ? binding.stageKey() : null;
         final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
-        final byte[] slot = sealMain(head, input, staged != null ? staged : binding.binder(), main.sk, main.level);
+        final byte[] slot = sealUnlock(head, input, staged != null ? staged : binding.binder(), main, main.level);
         Arrays.fill(input, (byte) 0);
-        // The main slot sealed again; recovery slot 0 kept as it is, whatever it holds, as only the person knows its
-        // key (A11); the second space's slots drawn anew until the second space (A9) passes in what they hold.
-        if (slot == null || !write(LockVault.buildVault(primitives, head,
-                                                        new byte[][]{slot, null, keptRecovery(vault), null})))
+        // The slot sealed again; the recovery slots kept as they are, whatever they hold, as only the person knows their
+        // keys (A11); the other space's slot kept as it is (A9), or drawn anew without the switch.
+        if (slot == null || !write(LockVault.buildVault(primitives, head, withSlot(vault, main.index, slot, null))))
         {
             return false;
         }
@@ -433,9 +511,9 @@ final class LockSession
         final byte[] head = LockVault.headerBytes(new LockVault.Header(header.passes, header.memoryKib,
                                                                        primitives.random(LockVault.SALT_SIZE),
                                                                        binder.binding(), format));
-        final byte[] slot = sealMain(head, input, binder, main.sk, main.level);
+        final byte[] slot = sealUnlock(head, input, binder, main, main.level);
         Arrays.fill(input, (byte) 0);
-        final byte[] recovery = recoveryKey != null ? sealRecovery(head, recoveryKey, main.sk, main.level) : null;
+        final byte[] recovery = recoveryKey != null ? sealRecovery(head, recoveryKey, main, main.level) : null;
         if (slot == null || (recoveryKey != null && recovery == null)
             || !write(LockVault.buildVault(primitives, head, new byte[][]{slot, null, recovery, null})))
         {
@@ -445,7 +523,96 @@ final class LockSession
         {
             binding.commitStaged();
         }
+        // The second space's slots could not be sealed in the new format without its PIN (13.3): its folders go too.
+        eraseSecond();
         return true;
+    }
+
+    // ---- the second space (task 18, A9; docs/DESIGN-spaces.md 3.1, 5.4, 13.3) ----
+
+    /**
+     * A second space: unlock slot 1 under typed with its id and sk (kind 2, level 2), recovery slot 1 under
+     * recoveryKey; the main space's slots kept as they are, and the binding's key in use (both PINs need it). The slot
+     * that opens now, or null when the switch is off, there is no vault, typed is refused by 7.2 (weak, or the main
+     * space's PIN) or the key store or the file refuses; the vault is then left as it was. Its folder and key.bin are
+     * written before (SpaceKeeper.create), so a slot never points at nothing.
+     */
+    LockVault.Slot makeSecond(final byte[] spaceId, final byte[] sk, final String typed, final byte[] recoveryKey)
+    {
+        final byte[] vault = vault();
+        final LockVault.Header header = LockVault.readHeader(vault);
+        if (!spaces || header == null || spaceId == null || spaceId.length != LockVault.SPACE_ID_SIZE || sk == null
+            || sk.length != LockVault.KEY_SIZE || recoveryKey == null || changeRefusal(typed, 1) != null)
+        {
+            return null;
+        }
+        final byte[] input = LockVault.normalizeInput(typed, header.format);
+        if (input == null)
+        {
+            return null;
+        }
+        final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
+        final LockVault.Slot made = new LockVault.Slot(1, LockVault.KIND_SECOND, 2,
+                                                       Arrays.copyOf(spaceId, spaceId.length),
+                                                       Arrays.copyOf(sk, sk.length));
+        final byte[] slot = sealUnlock(head, input, binding.binder(), made, 2);
+        Arrays.fill(input, (byte) 0);
+        final byte[] recovery = sealRecovery(head, recoveryKey, made, 2);
+        if (slot == null || recovery == null
+            || !write(LockVault.buildVault(primitives, head, withSlot(vault, 1, slot, recovery))))
+        {
+            made.wipe();
+            return null;
+        }
+        return made;
+    }
+
+    /**
+     * The second space's slots drawn anew (Delete this space, 13.3): its PIN and its recovery key open nothing from
+     * then; the main space's slots kept. False without the switch or the vault, or when the file refuses.
+     */
+    boolean dropSecond()
+    {
+        final byte[] vault = vault();
+        if (!spaces || LockVault.readHeader(vault) == null)
+        {
+            return false;
+        }
+        return write(LockVault.buildVault(primitives, Arrays.copyOf(vault, LockVault.HEADER_SIZE), new byte[][]{
+                kept(vault, LockVault.UNLOCK, 0), null, kept(vault, LockVault.RECOVERY, 0), null}));
+    }
+
+    /**
+     * A recovery key opened the second space's slot (11): its new PIN typed, its slot sealed under it and its recovery
+     * slot under a new recovery key, with the same header and the binding's key in use, so the main space's slots,
+     * kept as they are, still open. The slot that opens now, or null when typed is refused (7.2, or the main space's
+     * PIN) or the key store does not answer: the lock is then left as it was.
+     */
+    LockVault.Slot remakeSecond(final LockVault.Slot opened, final String typed, final byte[] recoveryKey)
+    {
+        final byte[] vault = vault();
+        final LockVault.Header header = LockVault.readHeader(vault);
+        if (!spaces || header == null || opened == null || opened.index != 1 || opened.kind != LockVault.KIND_SECOND
+            || recoveryKey == null || changeRefusal(typed, 1) != null)
+        {
+            return null;
+        }
+        final byte[] input = LockVault.normalizeInput(typed, header.format);
+        if (input == null)
+        {
+            return null;
+        }
+        final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
+        final byte[] slot = sealUnlock(head, input, binding.binder(), opened, 2);
+        Arrays.fill(input, (byte) 0);
+        final byte[] recovery = sealRecovery(head, recoveryKey, opened, 2);
+        if (slot == null || recovery == null
+            || !write(LockVault.buildVault(primitives, head, withSlot(vault, 1, slot, recovery))))
+        {
+            return null;
+        }
+        return new LockVault.Slot(1, LockVault.KIND_SECOND, 2, opened.spaceId, Arrays.copyOf(opened.sk,
+                                                                                            opened.sk.length));
     }
 
     // ---- the way back (task 18, A11; docs/DESIGN-spaces.md 11) ----
@@ -458,15 +625,14 @@ final class LockSession
     boolean newRecoveryKey(final LockVault.Slot main, final byte[] recoveryKey)
     {
         final byte[] vault = vault();
-        if (LockVault.readHeader(vault) == null || main.index != 0 || main.kind != LockVault.KIND_MAIN)
+        if (LockVault.readHeader(vault) == null || !ownSlot(main))
         {
             return false;
         }
         final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
-        final byte[] recovery = sealRecovery(head, recoveryKey, main.sk, main.level);
-        final int at = LockVault.slotOffset(LockVault.UNLOCK, 0);
-        return recovery != null && write(LockVault.buildVault(primitives, head, new byte[][]{
-                Arrays.copyOfRange(vault, at, at + LockVault.SLOT_SIZE), null, recovery, null}));
+        final byte[] recovery = sealRecovery(head, recoveryKey, main, main.level);
+        return recovery != null && write(LockVault.buildVault(primitives, head, withSlot(
+                vault, main.index, kept(vault, LockVault.UNLOCK, main.index), recovery)));
     }
 
     /**
@@ -544,9 +710,11 @@ final class LockSession
                                                                          primitives.random(LockVault.SALT_SIZE),
                                                                          binder.binding(), format));
         final byte[] key = sk != null ? Arrays.copyOf(sk, sk.length) : primitives.random(LockVault.KEY_SIZE);
-        final byte[] slot = sealMain(header, input, binder, key, level);
+        final LockVault.Slot made = new LockVault.Slot(0, LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE],
+                                                       key);
+        final byte[] slot = sealUnlock(header, input, binder, made, level);
         Arrays.fill(input, (byte) 0);
-        final byte[] recovery = recoveryKey != null ? sealRecovery(header, recoveryKey, key, level) : null;
+        final byte[] recovery = recoveryKey != null ? sealRecovery(header, recoveryKey, made, level) : null;
         if (slot == null || (recoveryKey != null && recovery == null)
             || !write(LockVault.buildVault(primitives, header, new byte[][]{slot, null, recovery, null})))
         {
@@ -558,30 +726,70 @@ final class LockSession
             binding.commitStaged();
         }
         oldPin.clear();
-        return new LockVault.Slot(0, LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE], key);
+        // A new salt and key leave no second space's slot that opens: its folders go too (A9).
+        eraseSecond();
+        return made;
     }
 
-    /** Recovery slot 0 of the main space under header: SK and level under the key recoveryKey gives; null if not. */
-    private byte[] sealRecovery(final byte[] header, final byte[] recoveryKey, final byte[] sk, final int level)
+    /**
+     * The recovery slot of space (its index) under header: its kind, id, SK and level under the key recoveryKey gives;
+     * null if not.
+     */
+    private byte[] sealRecovery(final byte[] header, final byte[] recoveryKey, final LockVault.Slot space,
+                                final int level)
     {
         if (recoveryKey == null || recoveryKey.length != LockVault.RECOVERY_KEY_SIZE)
         {
             return null;
         }
-        final byte[] key = LockVault.recoverySlotKey(recoveryKey, 0);
-        final byte[] plain = LockVault.slotPlain(LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE], sk);
-        final byte[] slot = LockVault.sealSlot(primitives, header, LockVault.RECOVERY, 0, key,
+        final byte[] key = LockVault.recoverySlotKey(recoveryKey, space.index);
+        final byte[] plain = LockVault.slotPlain(space.kind, level, space.spaceId, space.sk);
+        final byte[] slot = LockVault.sealSlot(primitives, header, LockVault.RECOVERY, space.index, key,
                                                primitives.random(LockVault.NONCE_SIZE), plain);
         Arrays.fill(key, (byte) 0);
         Arrays.fill(plain, (byte) 0);
         return slot;
     }
 
-    /** Recovery slot 0 as vault holds it: kept when another slot is written, since only the person knows its key. */
-    private static byte[] keptRecovery(final byte[] vault)
+    /** A slot as vault holds it: kept when another is written, since only the person knows its PIN or key. */
+    private static byte[] kept(final byte[] vault, final byte kind, final int index)
     {
-        final int at = LockVault.slotOffset(LockVault.RECOVERY, 0);
+        final int at = LockVault.slotOffset(kind, index);
         return Arrays.copyOfRange(vault, at, at + LockVault.SLOT_SIZE);
+    }
+
+    /**
+     * The four slots with one space's written: its unlock slot, and its recovery slot when given (else kept); the
+     * other space's kept as they are (A9), or, without the switch, the second space's drawn anew as before it.
+     */
+    private byte[][] withSlot(final byte[] vault, final int index, final byte[] unlock, final byte[] recovery)
+    {
+        final byte[][] out = new byte[4][];
+        out[index] = unlock;
+        out[2 + index] = recovery != null ? recovery : kept(vault, LockVault.RECOVERY, index);
+        final int other = 1 - index;
+        if (other == 0 || spaces)
+        {
+            out[other] = kept(vault, LockVault.UNLOCK, other);
+            out[2 + other] = kept(vault, LockVault.RECOVERY, other);
+        }
+        return out;
+    }
+
+    /** A slot this session may seal again: the main space's, or the second space's with the switch. */
+    private boolean ownSlot(final LockVault.Slot slot)
+    {
+        return (slot.index == 0 && slot.kind == LockVault.KIND_MAIN)
+               || (spaces && slot.index == 1 && slot.kind == LockVault.KIND_SECOND);
+    }
+
+    /** The second space's folders erased once its slots are gone (A9); nothing without the switch. */
+    private void eraseSecond()
+    {
+        if (spaces)
+        {
+            second.erase();
+        }
     }
 
     // ---- level 2 (task 18, A7; docs/DESIGN-spaces.md 5.1, 5.6) ----
@@ -665,11 +873,10 @@ final class LockSession
             return false;
         }
         final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
-        final byte[] slot = sealMain(head, input, binding.binder(), main.sk, level);
+        final byte[] slot = sealUnlock(head, input, binding.binder(), main, level);
         Arrays.fill(input, (byte) 0);
-        // Recovery slot 0 kept, the second space's slots drawn anew, as in changePin.
-        return slot != null && write(LockVault.buildVault(primitives, head,
-                                                          new byte[][]{slot, null, keptRecovery(vault), null}));
+        // Recovery slot 0 kept, the second space's slots kept (or drawn anew without the switch), as in changePin.
+        return slot != null && write(LockVault.buildVault(primitives, head, withSlot(vault, 0, slot, null)));
     }
 
     /**
@@ -685,6 +892,8 @@ final class LockSession
             // noinspection ResultOfMethodCallIgnored
             keyFile().delete();
             binding.deleteKeys();
+            // A second space lives only behind the lock (13.3).
+            eraseSecond();
         }
         state.delete();
         oldPin.clear();
@@ -758,8 +967,9 @@ final class LockSession
         }
     }
 
-    private byte[] sealMain(final byte[] header, final byte[] input, final LockVault.Binder binder, final byte[] sk,
-                            final int level)
+    /** The unlock slot of space (its index, kind, id and SK) under header, the input and binder, with level. */
+    private byte[] sealUnlock(final byte[] header, final byte[] input, final LockVault.Binder binder,
+                              final LockVault.Slot space, final int level)
     {
         final LockVault.Header read = LockVault.readHeader(Arrays.copyOf(header, LockVault.VAULT_SIZE));
         if (read == null)
@@ -777,10 +987,10 @@ final class LockSession
         {
             return null;
         }
-        final byte[] key = LockVault.unlockKey(y, 0);
+        final byte[] key = LockVault.unlockKey(y, space.index);
         Arrays.fill(y, (byte) 0);
-        final byte[] plain = LockVault.slotPlain(LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE], sk);
-        final byte[] slot = LockVault.sealSlot(primitives, header, LockVault.UNLOCK, 0, key,
+        final byte[] plain = LockVault.slotPlain(space.kind, level, space.spaceId, space.sk);
+        final byte[] slot = LockVault.sealSlot(primitives, header, LockVault.UNLOCK, space.index, key,
                                                primitives.random(LockVault.NONCE_SIZE), plain);
         Arrays.fill(key, (byte) 0);
         Arrays.fill(plain, (byte) 0);

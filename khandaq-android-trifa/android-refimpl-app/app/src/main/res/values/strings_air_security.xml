@@ -131,4 +131,27 @@
     <string name="air_lock_format_message">You get a new recovery key; the one you have now will open nothing.</string>
     <!-- The verb that changes the lock -->
     <string name="air_lock_change">Change</string>
+    <!-- KHANDAQ (task 18, A9): Settings > Privacy > Lock of the main space, the row that makes a second space -->
+    <string name="air_space_create_row">Create a second space</string>
+    <string name="air_space_create_detail">Its own PIN, ID, chats and settings</string>
+    <!-- The question before making a second space, shown every time, whether one exists or not -->
+    <string name="air_space_create_question">Create a second space?</string>
+    <string name="air_space_create_warning">This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</string>
+    <string name="air_space_create_verb">Create</string>
+    <!-- Under the title while the PIN of the new second space is chosen and repeated -->
+    <string name="air_space_pin_note">Typed on the lock screen, this PIN opens the second space, with a Khandaq ID of its own.</string>
+    <string name="air_space_created">The second space is ready. To open it, lock Khandaq and type its PIN.</string>
+    <!-- Settings > Privacy > Lock of the second space -->
+    <string name="air_space_biometric_row">Unlock this space with biometrics</string>
+    <string name="air_space_biometric_warning">Anyone who can unlock this phone with your face or fingerprint will open this space, and will see that it exists.</string>
+    <string name="air_space_biometric_verb">Turn on</string>
+    <string name="air_space_delete_row">Delete this space</string>
+    <string name="air_space_delete_detail">Its chats, contacts, files and settings on this phone</string>
+    <string name="air_space_delete_question">Delete this space?</string>
+    <string name="air_space_delete_warning">This erases this space\'s chats, contacts, files and settings from this phone. Khandaq then locks, and your main space opens with its PIN.</string>
+    <string name="air_space_delete_verb">Delete</string>
+    <!-- On the lock, before another space opens while a call or a file transfer runs: the restart ends it -->
+    <string name="air_space_switch_question">A call or a file transfer is under way</string>
+    <string name="air_space_switch_message">It ends if you go on.</string>
+    <string name="air_space_open_verb">Go on</string>
 </resources>

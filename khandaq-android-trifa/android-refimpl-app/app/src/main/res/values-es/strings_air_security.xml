@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Cambiar a: %1$s</string>
     <string name="air_lock_format_message">Recibirás una nueva clave de recuperación; la que tienes ahora ya no abrirá nada.</string>
     <string name="air_lock_change">Cambiar</string>
+    <string name="air_space_create_row">Crear un segundo espacio</string>
+    <string name="air_space_create_detail">Su propio PIN, ID, chats y ajustes</string>
+    <string name="air_space_create_question">¿Crear un segundo espacio?</string>
+    <string name="air_space_create_warning">Esto borra cualquier otro espacio de este dispositivo, con sus chats, contactos, archivos y ajustes. Tu espacio actual no se toca.</string>
+    <string name="air_space_create_verb">Crear</string>
+    <string name="air_space_pin_note">Escrito en la pantalla de bloqueo, este PIN abre el segundo espacio, con su propio ID de Khandaq.</string>
+    <string name="air_space_created">El segundo espacio está listo. Para abrirlo, bloquea Khandaq y escribe su PIN.</string>
+    <string name="air_space_biometric_row">Desbloquear este espacio con biometría</string>
+    <string name="air_space_biometric_warning">Cualquiera que pueda desbloquear este teléfono con tu cara o tu huella abrirá este espacio y verá que existe.</string>
+    <string name="air_space_biometric_verb">Activar</string>
+    <string name="air_space_delete_row">Eliminar este espacio</string>
+    <string name="air_space_delete_detail">Sus chats, contactos, archivos y ajustes en este teléfono</string>
+    <string name="air_space_delete_question">¿Eliminar este espacio?</string>
+    <string name="air_space_delete_warning">Esto borra de este teléfono los chats, contactos, archivos y ajustes de este espacio. Después Khandaq se bloquea y tu espacio principal se abre con su PIN.</string>
+    <string name="air_space_delete_verb">Eliminar</string>
+    <string name="air_space_switch_question">Hay una llamada o una transferencia de archivo en curso</string>
+    <string name="air_space_switch_message">Terminará si continúas.</string>
+    <string name="air_space_open_verb">Continuar</string>
 </resources>

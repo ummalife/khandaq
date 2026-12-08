@@ -107,4 +107,22 @@
     <string name="air_lock_format_title">Badilisha kuwa: %1$s</string>
     <string name="air_lock_format_message">Utapata ufunguo mpya wa kurejesha; ule ulio nao sasa hautafungua chochote.</string>
     <string name="air_lock_change">Badilisha</string>
+    <string name="air_space_create_row">Unda nafasi ya pili</string>
+    <string name="air_space_create_detail">PIN, ID, gumzo na mipangilio yake yenyewe</string>
+    <string name="air_space_create_question">Unda nafasi ya pili?</string>
+    <string name="air_space_create_warning">Hii inafuta nafasi nyingine yoyote kwenye kifaa hiki, pamoja na gumzo, waasiliani, faili na mipangilio yake. Nafasi yako ya sasa haiguswi.</string>
+    <string name="air_space_create_verb">Unda</string>
+    <string name="air_space_pin_note">Ikiandikwa kwenye skrini iliyofungwa, PIN hii hufungua nafasi ya pili, yenye Khandaq ID yake yenyewe.</string>
+    <string name="air_space_created">Nafasi ya pili iko tayari. Ili kuifungua, funga Khandaq na uandike PIN yake.</string>
+    <string name="air_space_biometric_row">Fungua nafasi hii kwa bayometriki</string>
+    <string name="air_space_biometric_warning">Yeyote anayeweza kufungua simu hii kwa uso wako au alama ya kidole chako ataifungua nafasi hii, na ataona kuwa ipo.</string>
+    <string name="air_space_biometric_verb">Washa</string>
+    <string name="air_space_delete_row">Futa nafasi hii</string>
+    <string name="air_space_delete_detail">Gumzo, waasiliani, faili na mipangilio yake kwenye simu hii</string>
+    <string name="air_space_delete_question">Futa nafasi hii?</string>
+    <string name="air_space_delete_warning">Hii inafuta gumzo, waasiliani, faili na mipangilio ya nafasi hii kwenye simu hii. Kisha Khandaq inafungwa, na nafasi yako kuu inafunguka kwa PIN yake.</string>
+    <string name="air_space_delete_verb">Futa</string>
+    <string name="air_space_switch_question">Simu au uhamishaji wa faili unaendelea</string>
+    <string name="air_space_switch_message">Utakatika ukiendelea.</string>
+    <string name="air_space_open_verb">Endelea</string>
 </resources>

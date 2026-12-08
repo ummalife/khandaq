@@ -13,4 +13,5 @@
     <string name="air_font_plex">‏Plex</string>
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_voice_speed_format">‏%1$sx</string>
+    <string name="air_space_create_detail">‏PIN و ID ومحادثات وإعدادات خاصة بها</string>
 </resources>

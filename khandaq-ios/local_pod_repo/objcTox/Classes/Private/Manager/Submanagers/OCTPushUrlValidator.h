@@ -35,6 +35,15 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)isAllowedPushURL:(nullable NSString *)pushUrl;
 
 /**
+ * KHANDAQ (task 18 R1; docs/PUSH_RELAY.md, Route ids) — the route id of a route address of our relay,
+ * `https://push.khandaq.org/wake?r=<32 lowercase hex>` (with `&cap=` per contact as a token address has it), or nil
+ * when `pushUrl` is not one: another host or path, a route that is not 32 lowercase hex, a route named twice, or a
+ * token beside it. A route id takes the device token's place in the address; this client wakes such an address from
+ * R1 and publishes one only from R2.
+ */
++ (nullable NSString *)routeIdInPushURL:(nullable NSString *)pushUrl;
+
+/**
  * KHANDAQ (re-audit 2026-08-22, K-01) — our own wake URL to hand to ONE contact.
  *
  * The shared push HMAC is baked into every published binary, so anyone who unpacks one holds a

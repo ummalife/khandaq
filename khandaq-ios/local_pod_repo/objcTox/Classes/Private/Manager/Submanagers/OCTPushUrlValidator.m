@@ -12,6 +12,8 @@
 static NSString *const kKhandaqRelayHost = @"push.khandaq.org";
 static NSString *const kLegacyRelayHost = @"tox.zoff.xyz";
 static NSString *const kWakePath = @"/toxfcm/fcm.php";
+/// KHANDAQ (task 18 R1): a route address, https://push.khandaq.org/wake?r=<route id>.
+static NSString *const kRouteAddressStart = @"https://push.khandaq.org/wake?";
 
 /// Where the app target leaves a registered capability. Must match KhandaqPush.swift.
 static NSString *const kCapabilityDefaultsPrefix = @"khandaq_pushcap_";
@@ -82,8 +84,50 @@ static NSString *khandaqCapabilityValue(NSString *account)
     return [NSString stringWithFormat:@"%@&cap=%@", base, cap];
 }
 
++ (nullable NSString *)routeIdInPushURL:(nullable NSString *)pushUrl
+{
+    // The exact start, as written: a host in other letters is a URL this client never publishes, and the wake
+    // builder matches the same text.
+    if (pushUrl == nil || ! [pushUrl hasPrefix:kRouteAddressStart]) {
+        return nil;
+    }
+    NSCharacterSet *forbidden = [NSCharacterSet characterSetWithCharactersInString:@"@\\#"];
+    if ([pushUrl rangeOfCharacterFromSet:forbidden].location != NSNotFound
+        || [pushUrl rangeOfCharacterFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].location != NSNotFound) {
+        return nil;
+    }
+    NSURLComponents *components = [NSURLComponents componentsWithString:pushUrl];
+    if (components == nil || ! [components.path isEqualToString:@"/wake"]) {
+        return nil;
+    }
+    NSString *route = nil;
+    for (NSURLQueryItem *item in components.queryItems) {
+        if ([item.name isEqualToString:@"id"]) {
+            return nil;
+        }
+        if ([item.name isEqualToString:@"r"]) {
+            if (route != nil) {
+                return nil;
+            }
+            route = item.value ?: @"";
+        }
+    }
+    if (route.length != 32) {
+        return nil;
+    }
+    NSCharacterSet *notHex = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdef"] invertedSet];
+    if ([route rangeOfCharacterFromSet:notHex].location != NSNotFound) {
+        return nil;
+    }
+    return [NSURL URLWithString:pushUrl] != nil ? route : nil;
+}
+
 + (BOOL)isAllowedPushURL:(nullable NSString *)pushUrl
 {
+    // KHANDAQ (task 18 R1): a route address of our relay is a wake URL too.
+    if ([self routeIdInPushURL:pushUrl] != nil) {
+        return YES;
+    }
     if (pushUrl == nil || pushUrl.length < 12) {
         return NO;
     }

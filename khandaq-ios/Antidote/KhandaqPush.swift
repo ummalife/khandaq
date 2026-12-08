@@ -5,6 +5,9 @@ import CommonCrypto
 enum KhandaqPush {
     static let relayBase = "https://push.khandaq.org"
     static let fcmPushURLPrefix = relayBase + "/toxfcm/fcm.php?id="
+    /// KHANDAQ (task 18 R1; docs/PUSH_RELAY.md, Route ids): a contact's address may name a route id in place of the
+    /// token. Woken from R1 (objcTox OCTPushUrlValidator, the wake builder); published only from R2.
+    static let routeURLPrefix = relayBase + "/wake?r="
 
     /// Set via Info.plist KhandaqPushRelayAuthSecret (optional).
     private static let relayAuthSecret: String = {
@@ -23,12 +26,32 @@ enum KhandaqPush {
         let path = components.path
 
         if host == "push.khandaq.org" {
+            if path == "/wake" {
+                return routeId(in: url) != nil
+            }
             return path == "/toxfcm/fcm.php" && (components.queryItems?.first(where: { $0.name == "id" })?.value?.count ?? 0) >= 10
         }
         if host == "tox.zoff.xyz" {
             return path == "/toxfcm/fcm.php" && (components.queryItems?.first(where: { $0.name == "id" })?.value?.count ?? 0) >= 10
         }
         return false
+    }
+
+    /// KHANDAQ (task 18 R1): the route id of a route address (32 lowercase hex, named once, no token beside it), the
+    /// rule of objcTox's `+[OCTPushUrlValidator routeIdInPushURL:]`.
+    static func routeId(in url: String) -> String? {
+        guard url.hasPrefix(relayBase + "/wake?"),
+              url.rangeOfCharacter(from: CharacterSet(charactersIn: "@\\#").union(.whitespacesAndNewlines)) == nil,
+              let components = URLComponents(string: url), components.path == "/wake",
+              let items = components.queryItems, !items.contains(where: { $0.name == "id" }) else {
+            return nil
+        }
+        let routes = items.filter { $0.name == "r" }
+        guard routes.count == 1, let route = routes[0].value, route.count == 32,
+              route.allSatisfy({ ("0"..."9").contains($0) || ("a"..."f").contains($0) }) else {
+            return nil
+        }
+        return route
     }
 
     /// Append sender pubkey and the replay-resistant relay auth (security NEW-2).

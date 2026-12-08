@@ -12,7 +12,9 @@ import UserNotifications
 /// extension reads and words its own notifications the same way.
 struct PushPreview: Equatable {
     enum Kind: String {
-        case text, voice, video, photo, file, reaction
+        /// KHANDAQ (task 18 R1; docs/PUSH_PREVIEWS.md, A call): `call`, a call to a phone that is asleep or a space
+        /// that is locked, which cannot ring. Read from R1, sent from R2.
+        case text, voice, video, photo, file, reaction, call
     }
 
     var kind: Kind
@@ -106,6 +108,15 @@ enum PushPreviewCrypto {
         // this device does not know by its key (PushNamesRecord).
         let senderName = text("n", limit: 256).map(KhandaqNames.sanitizeIncomingName).flatMap { $0.isEmpty ? nil : $0 }
         let groupName = text("g", limit: 256).map(KhandaqNames.sanitizeDisplayText).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
+
+        if kind == .call {
+            // KHANDAQ (task 18 R1): a call says who calls and nothing else; a group call does not wake, so whatever a
+            // sender put besides is left out rather than shown under "Incoming call".
+            return PushPreview(kind: .call, body: nil, reactedKind: nil, emoji: nil, senderName: senderName,
+                               groupName: nil, groupId: nil, groupPeerKey: nil,
+                               sentAt: (fields["ts"] as? NSNumber)?.doubleValue ?? 0,
+                               eventKey: text("h", limit: 200), album: nil)
+        }
 
         return PushPreview(kind: kind,
                            body: text("b", limit: 200),
@@ -746,6 +757,8 @@ enum PushPreviewText {
         let reactedLocation: String
         /// KHANDAQ (task 27): a text with nothing visible left once its hidden emoji are left out.
         let emojiHidden: String
+        /// KHANDAQ (task 18 R1): what a call's preview says at every level but Off.
+        let incomingCall: String
     }
 
     static func strings(_ language: String) -> Strings {
@@ -766,7 +779,8 @@ enum PushPreviewText {
                        reactedMessage: words("push_preview_reacted_message"),
                        location: "\u{1F4CD} " + words("push_preview_location"),
                        reactedLocation: words("push_preview_reacted_location"),
-                       emojiHidden: words("push_preview_emoji_hidden"))
+                       emojiHidden: words("push_preview_emoji_hidden"),
+                       incomingCall: words("air_call_incoming"))
     }
 
     /// KHANDAQ (media albums, DESIGN-media-albums.md 1.5): what an album of `count` items, `videos` of them videos,
@@ -827,6 +841,8 @@ enum PushPreviewText {
                 return text.map { fill(s.namedFile, emoji: nil, text: $0) } ?? s.file
             case .reaction:
                 return s.newReaction
+            case .call:
+                return s.incomingCall
         }
     }
 
@@ -871,6 +887,9 @@ enum PushPreviewText {
         let groupName = names?.groupName(preview.groupId) ?? preview.groupName
         let event: NotifyLevel.Event
         switch preview.kind {
+            case .call:
+                // KHANDAQ (task 18 R1): the call rows of the levels; never a group event (decode).
+                event = .call
             case .reaction:
                 event = isGroup ? .groupReaction : .reaction
             case .text:
@@ -897,7 +916,9 @@ enum PushPreviewText {
                 return (title, s.newReaction)
             case .newFile:
                 return (title, s.newFile)
-            case .incomingCall, .text, .reaction, .fileKind:
+            case .incomingCall:
+                return (title, s.incomingCall)
+            case .text, .reaction, .fileKind:
                 break
         }
 

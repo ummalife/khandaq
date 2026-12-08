@@ -121,6 +121,11 @@ def main() -> int:
             "iOS: эндпоинт /wake пропал")
     for field in ("token", "sender", "cap"):
         require(f'body[@"{field}"]' in raw_ios, f"iOS: в теле запроса нет поля {field}")
+    # KHANDAQ (task 18 R1): a route address goes the same way, its route id in the body where the token was, and the
+    # send loop takes it.
+    require('body[@"r"]' in raw_ios and "routeIdInPushURL:pushToken" in ios_emit
+            and "isRouteAddress" in ios_emit,
+            "iOS: a route address is not woken with the route id in the body")
     require('@"%@\\n%@\\n%@"' in raw_ios,
             "iOS: прообраз HMAC изменился — он должен остаться id\\nfrom\\nts")
     require("X-Khandaq-Ts" in raw_ios and "Authorization" in raw_ios,

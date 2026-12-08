@@ -59,7 +59,7 @@
   "Download for Windows": "Windows uchun yuklab olish",
   "Windows": "Windows",
   "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings > Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.": "Windows 10 va 11, x64. Oʻrnatuvchi Khandaq’ni Start menyusiga qoʻshadi, Sozlamalar > Ilovalar orqali esa u oʻchiriladi. Portativ zip hech narsa oʻrnatmaydi: arxivdan chiqaring va Khandaq.exe faylini ishga tushiring.",
-  "v0.2.100 release on GitHub, GPL-3.0": "GitHub’dagi v0.2.100 versiyasi, GPL-3.0",
+  "v0.2.102 release on GitHub, GPL-3.0": "GitHub’dagi v0.2.102 versiyasi, GPL-3.0",
   "Download installer (.exe)": "Oʻrnatuvchini yuklab olish (.exe)",
   "Portable .zip": "Portativ .zip",
   "Mirror on khandaq.org": "khandaq.org koʻzgusi",

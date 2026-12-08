@@ -6707,7 +6707,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Hold to record. Click to switch between voice and video messages.</source>
         <comment>the tooltip of the button at the end of the message field, and a note shown once, the first time a click switches it</comment>
-        <translation>長押しで録音。クリックでボイスメッセージとビデオメッセージを切り替えます。</translation>
+        <translation>長押しで録音・録画します。クリックでボイスメッセージとビデオメッセージを切り替えます。</translation>
     </message>
     <message>
         <source>Slide to cancel</source>

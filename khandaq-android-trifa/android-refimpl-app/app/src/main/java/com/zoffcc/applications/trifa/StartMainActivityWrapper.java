@@ -242,11 +242,35 @@ public class StartMainActivityWrapper extends KqActivity
         OffMainStart.run(this, "kq-start-route", () -> route(app), StartMainActivityWrapper::go);
     }
 
-    /** The screen the start goes to, found by route. */
+    /**
+     * The screen the start goes to, found by route. KHANDAQ (task 18; docs/DESIGN-spaces.md 7.1, 9.1): with the lock up,
+     * the lock comes first: the sign-in page, which names the profile (and says it opens), is made under the lock and
+     * only once it opened, so no frame with the profile's name or data comes before the PIN. At level 2 the sign-in
+     * page names nothing and opens the lock itself (PinActivity MODE_OPEN), so it goes first as before.
+     */
     private void go(@Nullable final Class<?> next)
     {
-        startActivity(new Intent(this, (next != null) ? next : CheckPasswordActivity.class));
+        final Class<?> target = (next != null) ? next : CheckPasswordActivity.class;
+        final Intent screen = new Intent(this, target);
+        if (lockFirst(target == CheckPasswordActivity.class, AppLockHelper.isGateUp(this),
+                      DbSecretKeyStorage.deviceCopiesForbidden(this)))
+        {
+            final Intent lock = new Intent(this, PinActivity.class);
+            lock.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_UNLOCK);
+            // Only the last of them is made now; the sign-in page is made when the lock finishes.
+            startActivities(new Intent[]{screen, lock});
+        }
+        else
+        {
+            startActivity(screen);
+        }
         finish();
+    }
+
+    /** Whether the start shows the lock before the sign-in page: a lock is up, and the page would name the profile. */
+    static boolean lockFirst(final boolean signIn, final boolean gateUp, final boolean levelTwo)
+    {
+        return signIn && gateUp && !levelTwo;
     }
 
     /**

@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Waxba lama qorin. Isku day mar kale.";
 
+"air_space_create" = "Samee meel labaad";
+
+"air_space_create_detail" = "Wada-sheekaysiyadeeda, xiriirradeeda iyo Khandaq ID-geeda, oo lagu furo PIN-keeda gaarka ah isla shaashadda qufulka.";
+
+"air_space_replace_warning" = "Tani waxay tirtirtaa meel kasta oo kale oo ku jirta qalabkan, iyo wadahadalladeeda, xiriirradeeda, faylasheeda iyo dejimadeeda. Meeshaada hadda lama taabto.";
+
+"air_space_create_verb" = "Sii wad";
+
+"air_space_new_pin" = "PIN-ka meesha labaad";
+
+"air_space_new_pin_note" = "Marka lagu qoro shaashadda qufulka, wuxuu furaa meesha labaad. Waa inuu ka duwanaadaa PIN-ka meeshan.";
+
+"air_space_created" = "Meesha labaad waa diyaar. Quful Khandaq oo geli PIN-keeda si aad u furto.";
+
+"air_space_delete" = "Tirtir meeshan";
+
+"air_space_delete_detail" = "Wada-sheekaysiyadeeda, xiriirradeeda, faylasheeda iyo dejinteeda waa la tirtiraa, Khandaq-na wuxuu ku laabtaa meeshaada kale isagoo quful ah.";
+
+"air_space_delete_warning" = "Tani waxay tirtirtaa meeshan, iyo wada-sheekaysiyadeeda, xiriirradeeda, faylasheeda iyo dejinteeda. Meeshaada kale lama taabto.";
+
+"air_space_delete_verb" = "Tirtir";
+
+"air_space_lock_off_question" = "Ma la damiyaa qufulka?";
+
+"air_space_lock_off_verb" = "Dami";
+
+"air_space_biometric" = "Ku fur meeshan biometrics";
+
+"air_space_biometric_warning" = "Qof kasta oo ku furi kara taleefankan wejigaaga ama faraha-raadkaaga wuxuu furi doonaa meeshan, wuxuuna arki doonaa inay jirto.";
+
+"air_space_biometric_verb" = "Shid";
+
 "air_lock_change_pin" = "Beddel PIN-ka";
 
 "air_lock_current_pin" = "Geli PIN-ka hadda";

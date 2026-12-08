@@ -783,6 +783,13 @@ final class VideoCirclePlayer {
         }
     }
 
+    /// KHANDAQ (task 18, I9): another space opens: the circle that plays stops, and the circles of the closed one that
+    /// did not play are forgotten.
+    func reset() {
+        stopAll()
+        notPlayable.removeAll()
+    }
+
     /// A tile drawn for another message lets the player's picture go; the circle goes on playing until it is drawn again
     /// (rebind) or found off the screen (VideoCircleAutoplay.update). Nothing is told: the tile is being drawn anew.
     func release(_ view: VideoCircleView) {
@@ -1034,6 +1041,12 @@ final class VideoCircleAutoplay {
 enum VideoCircleImages {
     private static let rounded = NSCache<NSString, UIImage>()
     private static let covers = NSCache<NSString, UIImage>()
+
+    /// KHANDAQ (task 18, I9): another space opens: the pictures of its circles, kept by file, go. The corners, kept by
+    /// colour, are nobody's.
+    static func forgetPictures() {
+        rounded.removeAllObjects()
+    }
 
     /// `image` aspect-filled into a circle `side` across, the rest clear. `key` (the file) keeps it for the next time.
     static func round(_ image: UIImage, side: CGFloat, key: String?) -> UIImage {

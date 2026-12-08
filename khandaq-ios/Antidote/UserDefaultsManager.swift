@@ -162,9 +162,17 @@ struct ChatPinsStore {
 class UserDefaultsManager {
     var lastActiveProfile: String? {
         get {
+            // KHANDAQ (task 18, I9; DESIGN-spaces.md 3.1): the main space's profile, which the second space never names
+            // (as a group name, a file name, on My profile) and never changes.
+            guard !SpaceDefaults.inSecondSpace else {
+                return nil
+            }
             return stringForKey(Keys.LastActiveProfile)
         }
         set {
+            guard !SpaceDefaults.inSecondSpace else {
+                return
+            }
             setObject(newValue as AnyObject?, forKey: Keys.LastActiveProfile)
         }
     }

@@ -97,6 +97,11 @@ class ChatBaseTextCell: ChatMovableDateCell {
     /// The size of a place's map snapshot, in points.
     static let mapSnapshotSize = CGSize(width: 260, height: 120)
 
+    /// KHANDAQ (task 18, I9): another space opens: the maps of the places its messages showed go.
+    static func forgetMapSnapshots() {
+        mapSnapshotCache.removeAllObjects()
+    }
+
     /// KHANDAQ (inbox #28, 28.11): the map of a place made before, by a row of a conversation or by the preview of a
     /// chat, which show one place by one snapshot.
     static func cachedMapSnapshot(latitude: Double, longitude: Double) -> UIImage? {

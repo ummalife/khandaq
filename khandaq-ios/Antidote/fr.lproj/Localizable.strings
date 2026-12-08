@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Rien n’a été écrit. Réessayez.";
 
+"air_space_create" = "Créer un second espace";
+
+"air_space_create_detail" = "Ses propres discussions, contacts et ID Khandaq, ouverts par son propre code PIN sur le même écran de verrouillage.";
+
+"air_space_replace_warning" = "Cela efface tout autre espace de cet appareil, avec ses discussions, contacts, fichiers et réglages. Votre espace actuel n’est pas touché.";
+
+"air_space_create_verb" = "Continuer";
+
+"air_space_new_pin" = "Code PIN du deuxième espace";
+
+"air_space_new_pin_note" = "Saisi sur l'écran de verrouillage, il ouvre le deuxième espace. Il doit être différent du code PIN de cet espace.";
+
+"air_space_created" = "Le deuxième espace est prêt. Verrouillez Khandaq et saisissez son code PIN pour l'ouvrir.";
+
+"air_space_delete" = "Supprimer cet espace";
+
+"air_space_delete_detail" = "Ses discussions, contacts, fichiers et réglages sont effacés, et Khandaq revient à votre autre espace, verrouillé.";
+
+"air_space_delete_warning" = "Cela efface cet espace, avec ses discussions, contacts, fichiers et réglages. Votre autre espace n'est pas touché.";
+
+"air_space_delete_verb" = "Supprimer";
+
+"air_space_lock_off_question" = "Désactiver le verrouillage ?";
+
+"air_space_lock_off_verb" = "Désactiver";
+
+"air_space_biometric" = "Déverrouiller cet espace par biométrie";
+
+"air_space_biometric_warning" = "Toute personne pouvant déverrouiller ce téléphone avec votre visage ou votre empreinte ouvrira cet espace et verra qu’il existe.";
+
+"air_space_biometric_verb" = "Activer";
+
 "air_lock_change_pin" = "Changer le code PIN";
 
 "air_lock_current_pin" = "Saisissez le code PIN actuel";

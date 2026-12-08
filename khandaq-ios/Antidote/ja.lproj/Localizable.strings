@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "何も書き込まれませんでした。もう一度お試しください。";
 
+"air_space_create" = "2つ目のスペースを作成";
+
+"air_space_create_detail" = "専用のチャット、連絡先、Khandaq ID。同じロック画面で専用の PIN を入力すると開きます。";
+
+"air_space_replace_warning" = "この端末上のほかのスペースは、そのチャット、連絡先、ファイル、設定とともに消去されます。現在のスペースはそのままです。";
+
+"air_space_create_verb" = "続ける";
+
+"air_space_new_pin" = "2つ目のスペースの PIN";
+
+"air_space_new_pin_note" = "ロック画面で入力すると、2つ目のスペースが開きます。このスペースの PIN とは違うものにしてください。";
+
+"air_space_created" = "2つ目のスペースの準備ができました。Khandaq をロックし、その PIN を入力すると開きます。";
+
+"air_space_delete" = "このスペースを削除";
+
+"air_space_delete_detail" = "このスペースのチャット、連絡先、ファイル、設定が消去され、Khandaq はロックされた状態でもう一方のスペースに戻ります。";
+
+"air_space_delete_warning" = "このスペースを、そのチャット、連絡先、ファイル、設定とともに消去します。もう一方のスペースはそのままです。";
+
+"air_space_delete_verb" = "削除";
+
+"air_space_lock_off_question" = "ロックをオフにしますか？";
+
+"air_space_lock_off_verb" = "オフにする";
+
+"air_space_biometric" = "生体認証でこのスペースのロックを解除";
+
+"air_space_biometric_warning" = "あなたの顔や指紋でこのスマートフォンのロックを解除できる人は誰でもこのスペースを開くことができ、その存在を知ることになります。";
+
+"air_space_biometric_verb" = "オンにする";
+
 "air_lock_change_pin" = "PINを変更";
 
 "air_lock_current_pin" = "現在のPINを入力";

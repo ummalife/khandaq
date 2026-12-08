@@ -5,7 +5,9 @@
 import Foundation
 
 extension OCTManagerConfiguration {
-    static func configurationWithBaseDirectory(_ baseDirectory: String) -> OCTManagerConfiguration? {
+    /// KHANDAQ (task 18, I8): `temporaryDirectory` is the second space's own; the app's temporary folder for the rest.
+    static func configurationWithBaseDirectory(_ baseDirectory: String,
+                                               temporaryDirectory: String = NSTemporaryDirectory()) -> OCTManagerConfiguration? {
         var isDirectory: ObjCBool = false
         let exists = FileManager.default.fileExists(atPath: baseDirectory, isDirectory:&isDirectory)
 
@@ -22,7 +24,7 @@ extension OCTManagerConfiguration {
         // KHANDAQ (task 19C, NET-02): the person's own proxy, when it is on and its address and port can work.
         OwnProxy.stored(userDefaultsManager)?.apply(to: configuration.options)
 
-        configuration.fileStorage = OCTDefaultFileStorage(baseDirectory: baseDirectory, temporaryDirectory: NSTemporaryDirectory())
+        configuration.fileStorage = OCTDefaultFileStorage(baseDirectory: baseDirectory, temporaryDirectory: temporaryDirectory)
 
         return configuration
     }

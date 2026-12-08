@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Er is niets weggeschreven. Probeer het opnieuw.";
 
+"air_space_create" = "Tweede ruimte aanmaken";
+
+"air_space_create_detail" = "Eigen chats, contacten en Khandaq-ID, geopend met een eigen pincode op hetzelfde vergrendelscherm.";
+
+"air_space_replace_warning" = "Hiermee wordt elke andere ruimte op dit apparaat gewist, met de chats, contacten, bestanden en instellingen ervan. Je huidige ruimte blijft ongemoeid.";
+
+"air_space_create_verb" = "Doorgaan";
+
+"air_space_new_pin" = "Pincode van de tweede ruimte";
+
+"air_space_new_pin_note" = "Ingetypt op het vergrendelscherm opent deze de tweede ruimte. Hij moet verschillen van de pincode van deze ruimte.";
+
+"air_space_created" = "De tweede ruimte is klaar. Vergrendel Khandaq en voer de pincode ervan in om haar te openen.";
+
+"air_space_delete" = "Deze ruimte verwijderen";
+
+"air_space_delete_detail" = "De chats, contacten, bestanden en instellingen worden gewist en Khandaq gaat vergrendeld terug naar je andere ruimte.";
+
+"air_space_delete_warning" = "Hiermee wordt deze ruimte gewist, met de chats, contacten, bestanden en instellingen. Je andere ruimte blijft ongemoeid.";
+
+"air_space_delete_verb" = "Verwijderen";
+
+"air_space_lock_off_question" = "Vergrendeling uitzetten?";
+
+"air_space_lock_off_verb" = "Uitzetten";
+
+"air_space_biometric" = "Deze ruimte ontgrendelen met biometrie";
+
+"air_space_biometric_warning" = "Iedereen die deze telefoon met je gezicht of vingerafdruk kan ontgrendelen, opent deze ruimte en ziet dat ze bestaat.";
+
+"air_space_biometric_verb" = "Aanzetten";
+
 "air_lock_change_pin" = "Pincode wijzigen";
 
 "air_lock_current_pin" = "Voer de huidige pincode in";

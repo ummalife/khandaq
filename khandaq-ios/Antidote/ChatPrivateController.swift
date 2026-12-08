@@ -1050,7 +1050,14 @@ extension ChatPrivateController {
 /// KHANDAQ (media albums, DESIGN-media-albums.md 1.2 and 4.2): the albums of the log, drawn as one entry each.
 extension ChatPrivateController {
     /// A file entry filled once for the cells of a grid; prepareFileCell hands its live progress to the cell.
-    private static let albumScratchCell = ChatIncomingFileCell()
+    /// KHANDAQ (task 18, I9): made anew when another space opens (forgetAlbumScratchCell).
+    private static var albumScratchCell = ChatIncomingFileCell()
+
+    /// KHANDAQ (task 18, I9): another space opens: the entry last filled for a grid, with the names and the handles of
+    /// a file of the closed one, goes. Main thread.
+    static func forgetAlbumScratchCell() {
+        albumScratchCell = ChatIncomingFileCell()
+    }
 
     /// Reads the albums of the log again; true when what they are made of changed, so the rows they draw or hide
     /// changed and the table is loaded again.

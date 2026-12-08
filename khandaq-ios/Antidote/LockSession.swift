@@ -278,14 +278,16 @@ final class LockSession {
      Why next may not become the PIN of the open main space (7.2): "weak" for a PIN of the weak list or a password the
      rule refuses, "opens_other" for one that opens the other slot; nil when it may. The same words for all.
      */
-    func changeRefusal(_ next: String) -> String? {
+    func changeRefusal(_ next: String, slotIndex: Int = 0) -> String? {
         guard let vault = vault(), let header = LockVault.readHeader(vault) else {
             return nil
         }
         if header.format == LockVault.formatPassword && LockVault.passwordProblem(next) != nil {
             return "weak"
         }
-        return LockVault.setRefusal(primitives, binder: binding.binder, vault: vault, typed: next, slotIndex: 0)
+        // KHANDAQ (task 18, I9): the second space's new PIN may not open the main slot, as the main's may not open its.
+        return LockVault.setRefusal(primitives, binder: binding.binder, vault: vault, typed: next,
+                                    slotIndex: slotIndex == 1 ? 1 : 0)
     }
 
     /**
@@ -294,6 +296,10 @@ final class LockSession {
      steps pass in the slots that hold something. False when the vault, the Secure Enclave or the file refuses.
      */
     func changePin(_ main: LockVault.Slot, to next: String) -> Bool {
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): the second space changes its own PIN the same way.
+        if main.index == 1 {
+            return changeSecondPin(main, to: next)
+        }
         guard let vault = vault(), let header = LockVault.readHeader(vault), main.index == 0,
               main.kind == LockVault.kindMain, let input = LockVault.normalizeInput(next, format: header.format) else {
             return false
@@ -305,8 +311,10 @@ final class LockSession {
             return false
         }
         // The main slot sealed again, the recovery slot of the main space kept (I11); the others drawn anew, so the
-        // file changes the same way whatever it holds.
-        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, kept(vault, recovery: 0), nil]))
+        // file changes the same way whatever it holds; with spaces, the other space's slots are kept as they are.
+        return write(LockVault.buildVault(primitives, header: head, slots: [slot, other(vault, unlock: 1),
+                                                                            kept(vault, recovery: 0),
+                                                                            other(vault, recovery: 1)]))
     }
 
     /**
@@ -393,8 +401,10 @@ final class LockSession {
         guard let slot = sealMain(header: head, input: input, binder: binding.binder, sk: main.sk, level: level) else {
             return false
         }
-        // The recovery slot of the main space kept, as in changePin; the slots of a second space come with I9.
-        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, kept(vault, recovery: 0), nil]))
+        // The recovery slot of the main space kept, as in changePin, and with spaces the second space's slots.
+        return write(LockVault.buildVault(primitives, header: head, slots: [slot, other(vault, unlock: 1),
+                                                                            kept(vault, recovery: 0),
+                                                                            other(vault, recovery: 1)]))
     }
 
     // MARK: - The recovery key (task 18, I11; DESIGN-spaces.md 5.5, 11)
@@ -405,6 +415,10 @@ final class LockSession {
      or the file refuses.
      */
     func newRecoveryKey(_ main: LockVault.Slot) -> Data? {
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 11): the second space's recovery key goes to its own recovery slot.
+        if main.index == 1 {
+            return newSecondRecoveryKey(main)
+        }
         guard let vault = vault(), main.index == 0, main.kind == LockVault.kindMain else {
             return nil
         }
@@ -416,7 +430,8 @@ final class LockSession {
                                             key: LockVault.recoverySlotKey(key, index: 0),
                                             nonce: primitives.random(LockVault.nonceSize), plain: plain),
               write(LockVault.buildVault(primitives, header: head,
-                                         slots: [kept(vault, unlock: 0), nil, slot, nil])) else {
+                                         slots: [kept(vault, unlock: 0), other(vault, unlock: 1), slot,
+                                                 other(vault, recovery: 1)])) else {
             return nil
         }
         return key
@@ -445,6 +460,153 @@ final class LockSession {
      */
     func setPinAfterRecovery(_ opened: LockVault.Slot, to next: String) -> Bool {
         return changePin(opened, to: next)
+    }
+
+    // MARK: - The second space (task 18, I9; DESIGN-spaces.md 3.1, 5.4, 13.3)
+
+    /**
+     A second space made: its space id and SK drawn, its unlock slot sealed under `typed` (kind second, level 2: it is
+     always level 2) and its recovery slot under a new recovery key; the main space's slots kept as they are. Any
+     second space before is replaced: its slots are written over, which takes its key. The slot, the recovery key to
+     show once, or nil when spaces are off, there is no vault, the input is not one of the format, is weak or opens the
+     main slot (7.2: the caller says the same words for all), or the binding or the file refuses.
+     */
+    func makeSecond(_ typed: String) -> (slot: LockVault.Slot, recoveryKey: Data)? {
+        guard LockSession.spacesOn, let vault = vault(), let header = LockVault.readHeader(vault),
+              let input = LockVault.normalizeInput(typed, format: header.format),
+              secondRefusal(typed) == nil else {
+            return nil
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        let spaceId = primitives.random(LockVault.spaceIdSize)
+        let sk = primitives.random(LockVault.keySize)
+        let key = primitives.random(LockVault.recoveryKeySize)
+        let plain = LockVault.slotPlain(kind: LockVault.kindSecond, level: 2, spaceId: spaceId, sk: sk)
+        guard let unlock = sealSecond(header: head, input: input, plain: plain),
+              let recovery = LockVault.sealSlot(primitives, header: head, kind: LockVault.recovery, index: 1,
+                                                key: LockVault.recoverySlotKey(key, index: 1),
+                                                nonce: primitives.random(LockVault.nonceSize), plain: plain),
+              write(LockVault.buildVault(primitives, header: head,
+                                         slots: [kept(vault, unlock: 0), unlock, kept(vault, recovery: 0),
+                                                 recovery])) else {
+            return nil
+        }
+        return (LockVault.Slot(index: 1, kind: LockVault.kindSecond, level: 2, spaceId: spaceId, sk: sk), key)
+    }
+
+    /**
+     Why `typed` may not become the second space's PIN (7.2): "weak" for a PIN of the weak list or a password the rule
+     refuses, "opens_other" for one that opens the main slot; nil when it may. The same words for all.
+     */
+    func secondRefusal(_ typed: String) -> String? {
+        guard let vault = vault(), let header = LockVault.readHeader(vault) else {
+            return "weak"
+        }
+        if header.format == LockVault.formatPassword && LockVault.passwordProblem(typed) != nil {
+            return "weak"
+        }
+        if header.format != LockVault.formatPassword && LockVault.normalizeInput(typed, format: header.format) == nil {
+            return "weak"
+        }
+        return LockVault.setRefusal(primitives, binder: binding.binder, vault: vault, typed: typed, slotIndex: 1)
+    }
+
+    /**
+     The second space taken out of the vault (13.3: deleted, or erased with the lock off or another format): its unlock
+     and recovery slots drawn anew as empty slots are, the main space's kept. False when the vault or the file refuses.
+     */
+    func removeSecond() -> Bool {
+        guard let vault = vault() else {
+            return false
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        return write(LockVault.buildVault(primitives, header: head,
+                                          slots: [kept(vault, unlock: 0), nil, kept(vault, recovery: 0), nil]))
+    }
+
+    /// key.bin of the second space, in its folder: its profile secret under its SK (5.4).
+    func secondKeyURL(_ slot: LockVault.Slot, folders: SpaceFolders = .app) -> URL {
+        return folders.folder(slot.spaceId).appendingPathComponent("key.bin")
+    }
+
+    /// The second space's profile secret, from key.bin in its folder; nil when there is none or it does not open.
+    func secondSecret(_ slot: LockVault.Slot, folders: SpaceFolders = .app) -> Data? {
+        guard slot.index == 1, slot.kind == LockVault.kindSecond,
+              let sealed = try? Data(contentsOf: secondKeyURL(slot, folders: folders)) else {
+            return nil
+        }
+        return LockVault.openProfileSecret(primitives, sk: slot.sk, spaceId: slot.spaceId, data: sealed)
+    }
+
+    /// key.bin written for the second space, read back; false when it could not be.
+    func writeSecondSecret(_ slot: LockVault.Slot, secret: Data, folders: SpaceFolders = .app) -> Bool {
+        guard slot.index == 1, !secret.isEmpty,
+              let sealed = LockVault.sealProfileSecret(primitives, sk: slot.sk, spaceId: slot.spaceId,
+                                                       nonce: primitives.random(LockVault.nonceSize), secret: secret),
+              write(sealed, to: secondKeyURL(slot, folders: folders), protection: .completeUnlessOpen) else {
+            return false
+        }
+        return secondSecret(slot, folders: folders) == secret
+    }
+
+    private func changeSecondPin(_ second: LockVault.Slot, to next: String) -> Bool {
+        guard LockSession.spacesOn, let vault = vault(), let header = LockVault.readHeader(vault),
+              second.kind == LockVault.kindSecond, let input = LockVault.normalizeInput(next, format: header.format) else {
+            return false
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        let plain = LockVault.slotPlain(kind: LockVault.kindSecond, level: 2, spaceId: second.spaceId, sk: second.sk)
+        guard let slot = sealSecond(header: head, input: input, plain: plain) else {
+            return false
+        }
+        return write(LockVault.buildVault(primitives, header: head,
+                                          slots: [kept(vault, unlock: 0), slot, kept(vault, recovery: 0),
+                                                  kept(vault, recovery: 1)]))
+    }
+
+    private func newSecondRecoveryKey(_ second: LockVault.Slot) -> Data? {
+        guard LockSession.spacesOn, let vault = vault(), second.kind == LockVault.kindSecond else {
+            return nil
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        let key = primitives.random(LockVault.recoveryKeySize)
+        let plain = LockVault.slotPlain(kind: LockVault.kindSecond, level: 2, spaceId: second.spaceId, sk: second.sk)
+        guard let slot = LockVault.sealSlot(primitives, header: head, kind: LockVault.recovery, index: 1,
+                                            key: LockVault.recoverySlotKey(key, index: 1),
+                                            nonce: primitives.random(LockVault.nonceSize), plain: plain),
+              write(LockVault.buildVault(primitives, header: head,
+                                         slots: [kept(vault, unlock: 0), kept(vault, unlock: 1),
+                                                 kept(vault, recovery: 0), slot])) else {
+            return nil
+        }
+        return key
+    }
+
+    private func sealSecond(header: Data, input: Data, plain: Data) -> Data? {
+        var full = header
+        full.append(Data(count: LockVault.vaultSize - header.count))
+        guard let read = LockVault.readHeader(full),
+              let x = primitives.argon2id(password: input, salt: read.salt, passes: read.passes,
+                                          memoryKiB: read.memoryKiB),
+              let y = binding.binder.bind(x) else {
+            return nil
+        }
+        return LockVault.sealSlot(primitives, header: header, kind: LockVault.unlock, index: 1,
+                                  key: LockVault.unlockKey(y, index: 1), nonce: primitives.random(LockVault.nonceSize),
+                                  plain: plain)
+    }
+
+    /**
+     A slot of the other space when the main space writes the vault: with spaces on it is kept as it is, since the
+     main space cannot seal it again without the other's PIN, whatever it holds, so the file changes the same way
+     whether a second space is there or not; with spaces off it is drawn anew, as before.
+     */
+    private func other(_ vault: Data, unlock index: Int) -> Data? {
+        return LockSession.spacesOn ? kept(vault, unlock: index) : nil
+    }
+
+    private func other(_ vault: Data, recovery index: Int) -> Data? {
+        return LockSession.spacesOn ? kept(vault, recovery: index) : nil
     }
 
     // MARK: - Private
@@ -500,12 +662,13 @@ final class LockSession {
         return write(bytes, to: vaultURL)
     }
 
-    private func write(_ bytes: Data, to url: URL) -> Bool {
+    private func write(_ bytes: Data, to url: URL, protection: FileProtectionType = .complete) -> Bool {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true,
-                                                    attributes: [.protectionKey: FileProtectionType.complete])
-            try bytes.write(to: url, options: [.atomic, .completeFileProtection])
+                                                    attributes: [.protectionKey: protection])
+            try bytes.write(to: url, options: [.atomic, protection == .complete ? .completeFileProtection
+                                                                                 : .completeFileProtectionUnlessOpen])
             return true
         } catch {
             return false

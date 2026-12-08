@@ -324,6 +324,11 @@ extension AppCoordinator: TopCoordinatorProtocol {
 
 extension AppCoordinator: RunningCoordinatorDelegate {
     func runningCoordinatorDidLogout(_ coordinator: RunningCoordinator, importToxProfileFromURL: URL?) {
+        // KHANDAQ (task 18, I9): Log out of the second space closes it; the main space starts again, locked.
+        if OpenSpace.current != nil {
+            closeSecondSpace(deleted: false)
+            return
+        }
         // KHANDAQ (#11 Fix B): keep the keychain on a plain logout so recreateActiveCoordinator
         // auto-logs back into the existing profile instead of onboarding (after Log out on "You" it
         // opens the login form, see SessionAutoLogin). Only wipe for import-on-logout.
@@ -346,7 +351,11 @@ extension AppCoordinator: RunningCoordinatorDelegate {
         let userDefaults = UserDefaultsManager()
         let profileManager = ProfileManager()
 
-        let name = userDefaults.lastActiveProfile!
+        // KHANDAQ (task 18, I9): the second space offers no Delete profile (its Lock screen has Delete this space); it
+        // never deletes the main space's profile.
+        guard OpenSpace.current == nil, let name = userDefaults.lastActiveProfile else {
+            return
+        }
         // KHANDAQ (task 18, I7): a profile at level 2 takes its key.bin and its secret in memory with it.
         let atLevelTwo = LockLevelTwo.isOn(profilePath: profileManager.pathForProfileWithName(name))
 
@@ -381,6 +390,81 @@ extension AppCoordinator: RunningCoordinatorDelegate {
     func runningCoordinatorRecreateCoordinatorsStack(_ coordinator: RunningCoordinator, options: CoordinatorOptions) {
         pendingToxRestartOptions = options
         beginToxOptionsRestart()
+    }
+
+    func runningCoordinator(_ coordinator: RunningCoordinator, openSecond slot: LockVault.Slot, secret: Data) {
+        openSecondSpace(slot, secret: secret)
+    }
+
+    func runningCoordinatorCloseSecond(_ coordinator: RunningCoordinator, deleted: Bool) {
+        closeSecondSpace(deleted: deleted)
+    }
+}
+
+// MARK: The second space (task 18, I9)
+extension AppCoordinator {
+    /**
+     KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3, D3): the switch by teardown, without a restart. The live space's session
+     ends as Log out ends it (its OCTManager and coordinators go), every app-wide singleton that held something of it is
+     emptied (SpaceSingletons), and the second space opens with its key: its folder, its settings and its files
+     (OpenSpace), then its own OCTManager over its folder with the secret key.bin gave. The cover stays until its first
+     screen is made.
+     */
+    func openSecondSpace(_ slot: LockVault.Slot, secret: Data) {
+        guard LockSession.spacesOn, slot.index == 1 else {
+            return
+        }
+        showRestartPlaceholder()
+        teardownActiveRunningCoordinator()
+        LockLevelTwo.drop()
+        SpaceSingletons.reset()
+        guard let space = OpenSpace.open(id: slot.spaceId, sk: slot.sk),
+              let password = String(data: secret, encoding: .utf8),
+              let configuration = OCTManagerConfiguration.configurationWithBaseDirectory(
+                  space.folder.path, temporaryDirectory: space.temporaryFolder.path) else {
+            closeSecondSpace(deleted: false)
+            return
+        }
+        // The OCTManager of the space that closed lets go of its Tox first, as at a restart of Tox.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard OpenSpace.current === space else {
+                return
+            }
+            ToxFactory.createToxWithConfiguration(configuration, encryptPassword: password, successBlock: { manager in
+                guard let self = self, OpenSpace.current === space else {
+                    return
+                }
+                // Its interval starts at 1 minute, as a lock turned on for the first time (13.1), until one is picked.
+                let settings = manager.objects.getProfileSettings()
+                if !settings.lockTimeoutChosen && settings.lockTimeout != .Minute1 {
+                    settings.lockTurnedOn()
+                    manager.objects.saveProfileSettings(settings)
+                }
+                self.activeCoordinator = self.createRunningCoordinatorWithManager(manager, options: nil,
+                                                                                    skipAuthorizationChallenge: true)
+            }, failureBlock: { _ in
+                log("The second space did not open")
+                self?.closeSecondSpace(deleted: false)
+            })
+        }
+    }
+
+    /**
+     KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3, 5.7, 13.3): the second space closes (its lock, Delete this space): its
+     session ends, the singletons are emptied, what it left plain is sealed and its keys, plain copies and temporary
+     files go; deleted, its folder goes too. The main space starts again, locked.
+     */
+    func closeSecondSpace(deleted: Bool) {
+        showRestartPlaceholder()
+        teardownActiveRunningCoordinator()
+        SpaceSingletons.reset()
+        OpenSpace.current?.close()
+        if deleted {
+            SpaceFolders.app.removeAll()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.recreateActiveCoordinator()
+        }
     }
 }
 
@@ -533,6 +617,10 @@ private extension AppCoordinator {
                 }
                 self.recreateActiveCoordinator(options: options, skipAuthorizationChallenge: true,
                                                onToxOptionsRestartComplete: onToxOptionsRestartComplete)
+            }
+            // KHANDAQ (task 18, I9): the second space's PIN at that start opens the second space.
+            start.onSecond = { [weak self] slot, secret in
+                self?.openSecondSpace(slot, secret: secret)
             }
             // KHANDAQ (task 18, I11): Erase everything at the start: the rest goes, and the app starts with no profile.
             start.onErased = { [weak self] in

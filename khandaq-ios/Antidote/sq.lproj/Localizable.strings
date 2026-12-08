@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Asgjë nuk u shkrua. Provoni sërish.";
 
+"air_space_create" = "Krijo një hapësirë të dytë";
+
+"air_space_create_detail" = "Bisedat, kontaktet dhe ID-ja e vet e Khandaq, që hapen me PIN-in e vet në të njëjtin ekran kyçjeje.";
+
+"air_space_replace_warning" = "Kjo fshin çdo hapësirë tjetër në këtë pajisje, me bisedat, kontaktet, skedarët dhe cilësimet e saj. Hapësira juaj aktuale nuk preket.";
+
+"air_space_create_verb" = "Vazhdo";
+
+"air_space_new_pin" = "PIN-i i hapësirës së dytë";
+
+"air_space_new_pin_note" = "I shkruar në ekranin e kyçjes, hap hapësirën e dytë. Duhet të ndryshojë nga PIN-i i kësaj hapësire.";
+
+"air_space_created" = "Hapësira e dytë është gati. Kyçni Khandaq dhe futni PIN-in e saj për ta hapur.";
+
+"air_space_delete" = "Fshi këtë hapësirë";
+
+"air_space_delete_detail" = "Bisedat, kontaktet, skedarët dhe cilësimet e saj fshihen, dhe Khandaq kthehet te hapësira juaj tjetër, i kyçur.";
+
+"air_space_delete_warning" = "Kjo fshin këtë hapësirë, me bisedat, kontaktet, skedarët dhe cilësimet e saj. Hapësira juaj tjetër nuk preket.";
+
+"air_space_delete_verb" = "Fshi";
+
+"air_space_lock_off_question" = "Të çaktivizohet kyçja?";
+
+"air_space_lock_off_verb" = "Çaktivizo";
+
+"air_space_biometric" = "Shkyç këtë hapësirë me biometrikë";
+
+"air_space_biometric_warning" = "Kushdo që mund ta shkyçë këtë telefon me fytyrën ose gjurmën tuaj të gishtit do ta hapë këtë hapësirë dhe do të shohë që ajo ekziston.";
+
+"air_space_biometric_verb" = "Aktivizo";
+
 "air_lock_change_pin" = "Ndrysho PIN-in";
 
 "air_lock_current_pin" = "Shkruani PIN-in aktual";

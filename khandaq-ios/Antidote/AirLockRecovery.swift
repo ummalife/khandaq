@@ -375,6 +375,11 @@ final class LockForgotFlow: NSObject {
                 if let main = session.make(pin, format: format) {
                     // The PIN record of the builds before, if the lock was still that one, goes with the new vault.
                     session.oldPin.clear()
+                    // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): a new vault has no slot of a second space any more,
+                    // so its folder goes too, as when the lock is made again.
+                    if LockSession.spacesOn {
+                        SpaceFolders.app.removeAll()
+                    }
                     if levelTwo, let secret = held {
                         _ = session.writeProfileSecret(main, secret: secret)
                         _ = session.setLevel(main, typed: pin, level: 2)

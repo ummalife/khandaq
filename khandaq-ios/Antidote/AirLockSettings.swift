@@ -17,6 +17,10 @@ protocol AirLockSettingsControllerDelegate: class {
     /// KHANDAQ (task 18, I11): a new recovery key, after the current PIN; and Erase everything.
     func airLockSettingsNewRecoveryKey(_ controller: AirLockSettingsController)
     func airLockSettingsErase(_ controller: AirLockSettingsController)
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): Create a second space (main space), Delete this space (second),
+    /// both after the warning; the lock off in the main space, after the same warning as Create.
+    func airLockSettingsCreateSpace(_ controller: AirLockSettingsController)
+    func airLockSettingsDeleteSpace(_ controller: AirLockSettingsController)
 }
 
 /**
@@ -44,6 +48,11 @@ final class AirLockSettingsController: AirScrollController {
     private(set) var timeoutRow: AirSettingRow!
     private(set) var changePinRow: AirSettingRow!
     private(set) var biometricRow: AirSettingRow?
+    /// KHANDAQ (task 18, I9): the row of the lock itself (the device's: not in the second space), Create a second space
+    /// (main space) and Delete this space (second space).
+    private(set) var pinRow: AirSettingRow!
+    private(set) var createSpaceRow: AirSettingRow!
+    private(set) var deleteSpaceRow: AirSettingRow!
 
     init(objects: OCTSubmanagerObjects?,
          makeSession: @escaping (OCTSubmanagerObjects?) -> LockSession = { objects in
@@ -68,8 +77,8 @@ final class AirLockSettingsController: AirScrollController {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.lock.screen"
 
-        let pinRow = makeToggleRow(title: String(localized: "air_security_pin"), detail: nil, toggle: pinSwitch,
-                                   identifier: "air.security.pin", action: #selector(pinChanged))
+        pinRow = makeToggleRow(title: String(localized: "air_security_pin"), detail: nil, toggle: pinSwitch,
+                               identifier: "air.security.pin", action: #selector(pinChanged))
         timeoutRow = AirSettingRow(title: String(localized: "air_security_lock_timeout"))
         timeoutRow.accessibilityIdentifier = "air.security.lock"
         timeoutRow.addTarget(self, action: #selector(timeoutTapped), for: .touchUpInside)
@@ -79,7 +88,11 @@ final class AirLockSettingsController: AirScrollController {
         var rows: [UIView] = [pinRow, timeoutRow, changePinRow]
         if let title = AirBiometrics.toggleTitle() {
             // KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): the system's biometrics, which Khandaq never sees or keeps.
-            let row = makeToggleRow(title: title, detail: String(localized: "air_lock_biometric_note"),
+            // KHANDAQ (task 18, I9): in the second space the row takes them for it, under the warning of 9.1.
+            let inSecond = OpenSpace.current != nil
+            let row = makeToggleRow(title: inSecond ? String(localized: "air_space_biometric") : title,
+                                    detail: String(localized: inSecond ? "air_space_biometric_warning"
+                                                                       : "air_lock_biometric_note"),
                                     toggle: biometricSwitch, identifier: "air.security.biometrics",
                                     action: #selector(biometricsChanged))
             biometricRow = row
@@ -106,7 +119,17 @@ final class AirLockSettingsController: AirScrollController {
                                  detail: String(localized: "air_lock_erase_detail"), danger: true)
         eraseRow.accessibilityIdentifier = "air.security.erase"
         eraseRow.addTarget(self, action: #selector(eraseTapped), for: .touchUpInside)
-        addSection(nil, rows: [recoveryRow, eraseRow])
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.1, 13.3): the second space, made from the main one (the entry looks
+        // the same whether one exists or not), deleted from itself.
+        createSpaceRow = AirSettingRow(title: String(localized: "air_space_create"),
+                                       detail: String(localized: "air_space_create_detail"))
+        createSpaceRow.accessibilityIdentifier = "air.security.space_create"
+        createSpaceRow.addTarget(self, action: #selector(createSpaceTapped), for: .touchUpInside)
+        deleteSpaceRow = AirSettingRow(title: String(localized: "air_space_delete"),
+                                       detail: String(localized: "air_space_delete_detail"), danger: true)
+        deleteSpaceRow.accessibilityIdentifier = "air.security.space_delete"
+        deleteSpaceRow.addTarget(self, action: #selector(deleteSpaceTapped), for: .touchUpInside)
+        addSection(nil, rows: [recoveryRow, createSpaceRow, deleteSpaceRow, eraseRow])
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(profileSettingsDidChange),
@@ -147,6 +170,20 @@ final class AirLockSettingsController: AirScrollController {
         levelTwoRow.isHidden = !(LockSession.vaultOn && isPinEnabled && profilePath != nil)
         recoveryRow.isHidden = !(LockSession.vaultOn && isPinEnabled)
         levelTwoSwitch.setOn(isLevelTwo, animated: levelTwoSwitch.window != nil)
+        // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.1): the lock itself, its format and Erase everything are the
+        // device's and the main space's; the second space has its own PIN, interval, recovery key and biometrics, and
+        // Delete this space. Biometrics open one space at a time (9.1): each space's row says whether they open it.
+        let inSecond = OpenSpace.current != nil
+        let spaces = LockSession.spacesOn && LockSession.vaultOn && isPinEnabled
+        pinRow.isHidden = inSecond
+        eraseRow.isHidden = inSecond
+        createSpaceRow.isHidden = !(spaces && !inSecond)
+        deleteSpaceRow.isHidden = !(spaces && inSecond)
+        if LockSession.spacesOn && LockSession.vaultOn {
+            let target = SpaceBiometrics.targetIsSecond
+            biometricSwitch.setOn(isPinEnabled && makeSession(objects).hasBiometric && target == inSecond,
+                                  animated: biometricSwitch.window != nil)
+        }
     }
 
     /// The folder of the profile open now.
@@ -210,7 +247,7 @@ final class AirLockSettingsController: AirScrollController {
     // MARK: The PIN
 
     @objc private func pinChanged() {
-        guard let objects = objects else {
+        guard objects != nil else {
             return
         }
         if pinSwitch.isOn {
@@ -234,8 +271,33 @@ final class AirLockSettingsController: AirScrollController {
             present(sheet, animated: true, completion: nil)
             return
         }
-        // KHANDAQ (task 18, I3): the lock taken away with it: the vault and its key (with the vault on), the wrong tries.
+        if LockSession.spacesOn && LockSession.vaultOn {
+            // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): turning the lock off erases any second space; the warning
+            // says so every time, whether one exists or not.
+            pinSwitch.setOn(true, animated: true)
+            let sheet = AirConfirm.sheet(title: String(localized: "air_space_lock_off_question"),
+                                         message: String(localized: "air_space_replace_warning"),
+                                         verb: String(localized: "air_space_lock_off_verb"), source: pinSwitch) {
+                [weak self] in
+                self?.removeLock()
+            }
+            present(sheet, animated: true, completion: nil)
+            return
+        }
+        removeLock()
+    }
+
+    /// KHANDAQ (task 18, I3): the lock taken away: the vault and its key (with the vault on), the wrong tries. KHANDAQ
+    /// (task 18, I9): with spaces, every second space's folder with it, and biometrics back with the main space.
+    private func removeLock() {
+        guard let objects = objects else {
+            return
+        }
         makeSession(nil).remove()
+        if LockSession.spacesOn {
+            SpaceFolders.app.removeAll()
+            SpaceBiometrics.targetIsSecond = false
+        }
         let settings = objects.getProfileSettings()
         settings.unlockPinCode = nil
         settings.useTouchID = false
@@ -245,6 +307,34 @@ final class AirLockSettingsController: AirScrollController {
 
     @objc private func recoveryTapped() {
         delegate?.airLockSettingsNewRecoveryKey(self)
+    }
+
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): the warning, shown every time, says what will be erased and not
+    /// whether anything is there.
+    @objc private func createSpaceTapped() {
+        let sheet = AirConfirm.sheet(title: String(localized: "air_space_create"),
+                                     message: String(localized: "air_space_replace_warning"),
+                                     verb: String(localized: "air_space_create_verb"), style: .default,
+                                     source: createSpaceRow) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.delegate?.airLockSettingsCreateSpace(self)
+        }
+        present(sheet, animated: true, completion: nil)
+    }
+
+    @objc private func deleteSpaceTapped() {
+        let sheet = AirConfirm.sheet(title: String(localized: "air_space_delete"),
+                                     message: String(localized: "air_space_delete_warning"),
+                                     verb: String(localized: "air_space_delete_verb"), source: deleteSpaceRow) {
+            [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.delegate?.airLockSettingsDeleteSpace(self)
+        }
+        present(sheet, animated: true, completion: nil)
     }
 
     @objc private func eraseTapped() {
@@ -271,10 +361,24 @@ final class AirLockSettingsController: AirScrollController {
         if LockSession.vaultOn {
             // KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): the copy of the main slot under the system's biometrics,
             // written after the current PIN; off, it goes.
-            if biometricSwitch.isOn {
+            if biometricSwitch.isOn, OpenSpace.current != nil {
+                // KHANDAQ (task 18, I9; DESIGN-spaces.md 9.1): the warning, before the target moves to this space.
+                biometricSwitch.setOn(false, animated: true)
+                let sheet = AirConfirm.sheet(title: String(localized: "air_space_biometric"),
+                                             message: String(localized: "air_space_biometric_warning"),
+                                             verb: String(localized: "air_space_biometric_verb"), style: .default,
+                                             source: biometricSwitch) { [weak self] in
+                    guard let self = self else {
+                        return
+                    }
+                    self.delegate?.airLockSettingsTurnOnBiometrics(self)
+                }
+                present(sheet, animated: true, completion: nil)
+            } else if biometricSwitch.isOn {
                 delegate?.airLockSettingsTurnOnBiometrics(self)
             } else {
                 makeSession(objects).dropBiometrics()
+                SpaceBiometrics.targetIsSecond = false
                 notifyProfileSettingsDidChange()
             }
             return
@@ -334,6 +438,10 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
     private var movingLevel: Bool?
     /// KHANDAQ (task 18, I11): the current PIN is asked for a new recovery key.
     private var renewingRecovery = false
+    /// KHANDAQ (task 18, I9): the current PIN is asked to create a second space (then its own PIN is chosen), or to
+    /// delete the open second space.
+    private var creatingSpace = false
+    private var deletingSpace = false
 
     /// The lock of this phone with the profile's PIN record; a test gives one on folders of its own.
     private let makeSession: (OCTSubmanagerObjects?) -> LockSession
@@ -361,6 +469,8 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
         bindingBiometrics = false
         movingLevel = nil
         renewingRecovery = false
+        creatingSpace = false
+        deletingSpace = false
         NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
     }
 
@@ -399,6 +509,8 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
             self?.bindingBiometrics = false
             self?.movingLevel = nil
             self?.renewingRecovery = false
+            self?.creatingSpace = false
+            self?.deletingSpace = false
             self?.navigationController?.dismiss(animated: true) {
                 NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
             }
@@ -412,6 +524,8 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         bindingBiometrics = false
         movingLevel = nil
         renewingRecovery = false
+        creatingSpace = false
+        deletingSpace = false
         // KHANDAQ (task 18, I3; DESIGN-spaces.md 7.2): a new lock is 6 digits with the vault on; without it, the PIN
         // record of 4 digits as before.
         presentSheet(makeNewPinController(format: newLockFormat))
@@ -427,6 +541,8 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         bindingBiometrics = false
         movingLevel = nil
         renewingRecovery = false
+        creatingSpace = false
+        deletingSpace = false
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -445,6 +561,8 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         bindingBiometrics = true
         movingLevel = nil
         renewingRecovery = false
+        creatingSpace = false
+        deletingSpace = false
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -463,6 +581,8 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         bindingBiometrics = false
         movingLevel = nil
         renewingRecovery = true
+        creatingSpace = false
+        deletingSpace = false
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -504,6 +624,8 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         bindingBiometrics = false
         movingLevel = on
         renewingRecovery = false
+        creatingSpace = false
+        deletingSpace = false
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
         current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                : "air_lock_current_pin")
@@ -520,6 +642,38 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         let choice = ChangePinTimeoutController(theme: theme, submanagerObjects: objects)
         choice.delegate = self
         navigationController?.pushViewController(choice, animated: true)
+    }
+
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): Create a second space, after its warning: the main space's PIN,
+    /// then the new space's own PIN of the device's format and its repetition.
+    func airLockSettingsCreateSpace(_ controller: AirLockSettingsController) {
+        askCurrentPin(note: "air_space_create_detail") { $0.creatingSpace = true }
+    }
+
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): Delete this space, after its warning: its PIN once more.
+    func airLockSettingsDeleteSpace(_ controller: AirLockSettingsController) {
+        askCurrentPin(note: "air_space_delete_detail") { $0.deletingSpace = true }
+    }
+
+    /// The current PIN asked for one action, the others' marks cleared.
+    private func askCurrentPin(note: String, mark: (AirLockSettingsFlow) -> Void) {
+        guard LockSession.vaultOn, let format = lockSession().format else {
+            return
+        }
+        changing = nil
+        bindingBiometrics = false
+        movingLevel = nil
+        renewingRecovery = false
+        creatingSpace = false
+        deletingSpace = false
+        mark(self)
+        let current = EnterPinController(theme: theme, state: .unlock, format: format)
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+                                                                               : "air_lock_current_pin")
+        current.descriptionText = String(localized: note)
+        current.delegate = self
+        current.closeHandler = makePinSheetCloseHandler()
+        presentSheet(current)
     }
 }
 
@@ -575,6 +729,25 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             return
         }
         controller.inputEnabled = true
+        // KHANDAQ (task 18, I9): the PIN asked here is the open space's: the other space's PIN changes nothing of it,
+        // and is answered as a wrong PIN is.
+        if result.right, let opened = result.opened, opened.index != (OpenSpace.current != nil ? 1 : 0) {
+            controller.refuse(String(localized: controller.format == LockVault.formatPassword
+                                         ? "air_lock_wrong_password" : "pin_incorrect"))
+            return
+        }
+        if result.right, let opened = result.opened, deletingSpace {
+            deletingSpace = false
+            deleteSpace(opened, controller: controller)
+            return
+        }
+        if result.right, result.opened != nil, creatingSpace {
+            let next = makeNewPinController(format: controller.format)
+            next.topText = String(localized: "air_space_new_pin")
+            next.descriptionText = String(localized: "air_space_new_pin_note")
+            navigation.viewControllers = [next]
+            return
+        }
         if result.right, let opened = result.opened, let on = movingLevel {
             moveLevel(on, main: opened, typed: typed, controller: controller)
             return
@@ -645,6 +818,19 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             next()
             return
         }
+        if creatingSpace {
+            // KHANDAQ (task 18, I9; DESIGN-spaces.md 7.2): weak, or the main space's: the same words.
+            controller.inputEnabled = false
+            let session = lockSession()
+            PinAuthorizationCoordinator.work.async {
+                let refusal = session.secondRefusal(pin)
+                DispatchQueue.main.async {
+                    controller.inputEnabled = true
+                    refusal != nil ? controller.refuse(refused) : next()
+                }
+            }
+            return
+        }
         guard changing != nil else {
             let weak = controller.format == LockVault.formatPassword
                 ? LockVault.passwordProblem(pin) != nil
@@ -654,8 +840,9 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
         }
         controller.inputEnabled = false
         let session = lockSession()
+        let slotIndex = changing?.index ?? 0
         PinAuthorizationCoordinator.work.async {
-            let refusal = session.changeRefusal(pin)
+            let refusal = session.changeRefusal(pin, slotIndex: slotIndex)
             DispatchQueue.main.async {
                 controller.inputEnabled = true
                 refusal != nil ? controller.refuse(refused) : next()
@@ -666,6 +853,10 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
     /// The lock written: the vault made, or the main slot sealed again in a change, off the main thread; without the
     /// vault, the PIN record of the profile. A lock turned on for the first time locks after 1 minute (13.1).
     private func write(_ pin: String, format: UInt8, controller: EnterPinController, navigation: UINavigationController) {
+        if creatingSpace {
+            createSpace(pin, controller: controller, navigation: navigation)
+            return
+        }
         guard LockSession.vaultOn else {
             guard let objects = objects else {
                 return
@@ -792,6 +983,11 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                     session.dropBiometrics()
                 }
                 DispatchQueue.main.async {
+                    // KHANDAQ (task 18, I9; DESIGN-spaces.md 9.1): one target at a time; the copy written for this
+                    // space's slot replaced the other's.
+                    if works {
+                        SpaceBiometrics.targetIsSecond = main.index == 1
+                    }
                     NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
                     guard !works, read != .cancelled, let self = self else {
                         return
@@ -800,6 +996,71 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                                                   preferredStyle: .alert)
                     alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default))
                     self.navigationController?.present(alert, animated: true)
+                }
+            }
+        }
+    }
+
+    /**
+     KHANDAQ (task 18, I9; DESIGN-spaces.md 3.1, 13.3): the second space made with its PIN: its slots, a new folder (any
+     earlier space erased, F11), its key.bin and its settings at the notification level Off, then its recovery key
+     shown once and a word on how to open it. A new Khandaq ID: the space's Tox profile is made when it first opens.
+     */
+    private func createSpace(_ pin: String, controller: EnterPinController, navigation: UINavigationController) {
+        creatingSpace = false
+        controller.inputEnabled = false
+        let session = lockSession()
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let key = SpaceCreation.make(pin, session: session)
+            DispatchQueue.main.async {
+                guard let self = self else {
+                    return
+                }
+                controller.inputEnabled = true
+                guard let recoveryKey = key else {
+                    let again = self.makeNewPinController(format: controller.format)
+                    again.topText = String(localized: "air_space_new_pin")
+                    navigation.viewControllers = [again]
+                    again.refuse(String(localized: "air_lock_not_written"))
+                    self.creatingSpace = true
+                    return
+                }
+                self.navigationController?.dismiss(animated: true) { [weak self] in
+                    NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
+                    guard let presenter = self?.navigationController else {
+                        return
+                    }
+                    AirRecoveryKeyController.present(recoveryKey, over: presenter) { [weak presenter] in
+                        let alert = UIAlertController(title: nil, message: String(localized: "air_space_created"),
+                                                      preferredStyle: .alert)
+                        alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default))
+                        presenter?.present(alert, animated: true)
+                    }
+                }
+            }
+        }
+    }
+
+    /// KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): the second space's slots go (biometrics with them when they opened
+    /// it, not moved to the main space), then its session closes and its folder goes; the app returns to the main
+    /// space, locked.
+    private func deleteSpace(_ second: LockVault.Slot, controller: EnterPinController) {
+        controller.inputEnabled = false
+        let session = lockSession()
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let removed = session.removeSecond()
+            if removed && SpaceBiometrics.targetIsSecond {
+                session.dropBiometrics()
+            }
+            DispatchQueue.main.async {
+                controller.inputEnabled = true
+                guard removed else {
+                    controller.refuse(String(localized: "air_lock_not_written"))
+                    return
+                }
+                SpaceBiometrics.targetIsSecond = false
+                self?.navigationController?.dismiss(animated: false) {
+                    NotificationCenter.default.post(name: .khandaqDeleteSecondSpace, object: nil)
                 }
             }
         }

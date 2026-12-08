@@ -89,6 +89,11 @@ enum VoiceMessageHelper {
 
     private static let durationCache = NSCache<NSString, NSNumber>()
 
+    /// KHANDAQ (task 18, I9): another space opens: the lengths of its audio files go.
+    static func forgetDurations() {
+        durationCache.removeAllObjects()
+    }
+
     /// The length of the audio file at `path`, read once: an entry is set up again on every reload, and a
     /// file of music is larger than a voice note. A file that is not read (yet) is not remembered.
     static func cachedAudioDuration(at path: String) -> TimeInterval {

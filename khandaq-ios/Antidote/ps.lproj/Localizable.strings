@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "هېڅ شی ونه لیکل شو. بیا هڅه وکړئ.";
 
+"air_space_create" = "دوهم ځای جوړ کړئ";
+
+"air_space_create_detail" = "خپل چټونه، اړیکې او Khandaq ID، چې د قفل په همدې پرده د خپل PIN په واسطه پرانیستل کېږي.";
+
+"air_space_replace_warning" = "دا په دې وسیله کې هر بل ځای له چټونو، اړیکو، فایلونو او ترتیباتو سره پاکوي. ستاسو اوسنی ځای نه لمس کېږي.";
+
+"air_space_create_verb" = "دوام";
+
+"air_space_new_pin" = "د دویم ځای PIN";
+
+"air_space_new_pin_note" = "کله چې د قفل په پرده ولیکل شي، دویم ځای پرانیزي. باید د دې ځای له PIN سره توپیر ولري.";
+
+"air_space_created" = "دویم ځای چمتو دی. Khandaq قفل کړئ او د پرانیستلو لپاره یې PIN ولیکئ.";
+
+"air_space_delete" = "دا ځای ړنګ کړئ";
+
+"air_space_delete_detail" = "د دې چټونه، اړیکې، فایلونه او تنظیمات پاکېږي، او Khandaq په قفل حالت کې ستاسو بل ځای ته راګرځي.";
+
+"air_space_delete_warning" = "دا کار دا ځای د هغه له چټونو، اړیکو، فایلونو او تنظیماتو سره پاکوي. ستاسو بل ځای ته لاس نه وړل کېږي.";
+
+"air_space_delete_verb" = "ړنګول";
+
+"air_space_lock_off_question" = "قفل بند شي؟";
+
+"air_space_lock_off_verb" = "غیرفعالول";
+
+"air_space_biometric" = "دا ځای په بایومیټریک خلاص کړئ";
+
+"air_space_biometric_warning" = "هر څوک چې دا تلیفون ستاسو په مخ یا د ګوتې په نښه خلاصولی شي، دا ځای به پرانیزي او وبه ویني چې شته.";
+
+"air_space_biometric_verb" = "فعالول";
+
 "air_lock_change_pin" = "PIN بدل کړئ";
 
 "air_lock_current_pin" = "اوسنی PIN ولیکئ";

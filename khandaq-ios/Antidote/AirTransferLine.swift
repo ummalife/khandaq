@@ -160,4 +160,11 @@ enum AirTransferLines {
     static func stopped(_ id: String) {
         lines.removeValue(forKey: id)?.stopped()
     }
+
+    /// KHANDAQ (task 18, I9): another space opens: every line of the closed one goes, its clock stopped.
+    static func forgetAll() {
+        let gone = lines
+        lines = [:]
+        gone.values.forEach { $0.stopped() }
+    }
 }

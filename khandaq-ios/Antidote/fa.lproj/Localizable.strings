@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "چیزی نوشته نشد. دوباره تلاش کنید.";
 
+"air_space_create" = "ساخت فضای دوم";
+
+"air_space_create_detail" = "گفتگوها، مخاطبان و Khandaq ID خودش، که با PIN خودش روی همان صفحهٔ قفل باز می‌شود.";
+
+"air_space_replace_warning" = "این کار هر فضای دیگری را در این دستگاه، همراه با گفتگوها، مخاطبان، فایل‌ها و تنظیماتش پاک می‌کند. فضای فعلی شما دست نمی‌خورد.";
+
+"air_space_create_verb" = "ادامه";
+
+"air_space_new_pin" = "PIN فضای دوم";
+
+"air_space_new_pin_note" = "اگر روی صفحهٔ قفل وارد شود، فضای دوم را باز می‌کند. باید با PIN این فضا فرق داشته باشد.";
+
+"air_space_created" = "فضای دوم آماده است. Khandaq را قفل کنید و برای باز کردنش PIN آن را وارد کنید.";
+
+"air_space_delete" = "حذف این فضا";
+
+"air_space_delete_detail" = "گفتگوها، مخاطبان، فایل‌ها و تنظیمات آن پاک می‌شود و Khandaq قفل‌شده به فضای دیگر شما برمی‌گردد.";
+
+"air_space_delete_warning" = "این کار این فضا را با گفتگوها، مخاطبان، فایل‌ها و تنظیماتش پاک می‌کند. فضای دیگر شما دست نمی‌خورد.";
+
+"air_space_delete_verb" = "حذف";
+
+"air_space_lock_off_question" = "قفل خاموش شود؟";
+
+"air_space_lock_off_verb" = "غیرفعال کردن";
+
+"air_space_biometric" = "باز کردن قفل این فضا با بیومتریک";
+
+"air_space_biometric_warning" = "هر کسی که بتواند قفل این تلفن را با چهره یا اثر انگشت شما باز کند، این فضا را باز می‌کند و می‌بیند که وجود دارد.";
+
+"air_space_biometric_verb" = "فعال کردن";
+
 "air_lock_change_pin" = "تغییر PIN";
 
 "air_lock_current_pin" = "PIN فعلی را وارد کنید";

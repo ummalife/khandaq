@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Hech narsa yozilmadi. Qayta urinib koʻring.";
 
+"air_space_create" = "Ikkinchi makon yaratish";
+
+"air_space_create_detail" = "Oʻz chatlari, kontaktlari va Khandaq ID’si bor, oʻsha qulf ekranida oʻz PIN-kodi bilan ochiladi.";
+
+"air_space_replace_warning" = "Bu qurilmadagi boshqa har qanday makonni uning chatlari, kontaktlari, fayllari va sozlamalari bilan birga oʻchiradi. Joriy makoningizga tegilmaydi.";
+
+"air_space_create_verb" = "Davom etish";
+
+"air_space_new_pin" = "Ikkinchi makonning PIN-kodi";
+
+"air_space_new_pin_note" = "Qulf ekranida terilsa, ikkinchi makonni ochadi. U ushbu makonning PIN-kodidan farq qilishi kerak.";
+
+"air_space_created" = "Ikkinchi makon tayyor. Khandaq’ni qulflang va ochish uchun uning PIN-kodini kiriting.";
+
+"air_space_delete" = "Bu makonni oʻchirish";
+
+"air_space_delete_detail" = "Uning chatlari, kontaktlari, fayllari va sozlamalari oʻchiriladi, Khandaq esa qulflangan holda boshqa makoningizga qaytadi.";
+
+"air_space_delete_warning" = "Bu ushbu makonni chatlari, kontaktlari, fayllari va sozlamalari bilan birga oʻchiradi. Boshqa makoningizga tegilmaydi.";
+
+"air_space_delete_verb" = "Oʻchirish";
+
+"air_space_lock_off_question" = "Qulf oʻchirilsinmi?";
+
+"air_space_lock_off_verb" = "Oʻchirish";
+
+"air_space_biometric" = "Bu makonni biometrika bilan ochish";
+
+"air_space_biometric_warning" = "Bu telefonni yuzingiz yoki barmoq izingiz bilan ocha oladigan har kim bu makonni ochadi va uning mavjudligini koʻradi.";
+
+"air_space_biometric_verb" = "Yoqish";
+
 "air_lock_change_pin" = "PIN-kodni oʻzgartirish";
 
 "air_lock_current_pin" = "Joriy PIN-kodni kiriting";

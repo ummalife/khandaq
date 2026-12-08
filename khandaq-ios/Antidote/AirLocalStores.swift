@@ -399,6 +399,8 @@ final class AirLocalStore {
         guard !isDemo else {
             return
         }
+        // KHANDAQ (task 18, I9): the second space's sealing, and the key of its SK it holds, go with it.
+        sealing = keychainSealing
         fileURL = nil
         contacts = [:]
         chats = [:]

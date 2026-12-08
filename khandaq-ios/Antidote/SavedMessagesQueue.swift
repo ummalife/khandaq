@@ -45,6 +45,16 @@ final class SavedMessagesQueue {
     private let directory: () -> URL?
     private let slowAfter: TimeInterval
     private let copy: (Step.Source, String, URL) -> String?
+    /// KHANDAQ (task 18, I9): raised by dropWaiting: a step handed over under an older number neither copies nor
+    /// writes. Under generationLock: the queue reads it too.
+    private var generation = 0
+    private let generationLock = NSLock()
+
+    private var currentGeneration: Int {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+        return generation
+    }
 
     /// `copy` makes the copy of a step on the queue (copyWhole; the tests watch it).
     init(queue: DispatchQueue = DispatchQueue(label: "khandaq.saved-messages", qos: .utility),
@@ -65,9 +75,13 @@ final class SavedMessagesQueue {
             return
         }
         let tally = Tally()
+        let generation = currentGeneration
+        let dropped = { [weak self] () -> Bool in
+            return self.map { $0.currentGeneration != generation } ?? false
+        }
         if let slow = slow {
             DispatchQueue.main.asyncAfter(deadline: .now() + slowAfter) {
-                if !tally.ended {
+                if !tally.ended && !dropped() {
                     slow()
                 }
             }
@@ -76,6 +90,9 @@ final class SavedMessagesQueue {
             let directory = self.directory
             let copy = self.copy
             queue.async {
+                guard !dropped() else {
+                    return
+                }
                 let path: String?
                 switch step.source {
                 case .none:
@@ -84,6 +101,13 @@ final class SavedMessagesQueue {
                     path = directory().flatMap { copy(step.source, step.fileName, $0) }
                 }
                 DispatchQueue.main.async {
+                    guard !dropped() else {
+                        // KHANDAQ (task 18, I9): no message keeps the copy of a step dropped while it copied.
+                        if let path = path {
+                            try? FileManager.default.removeItem(atPath: path)
+                        }
+                        return
+                    }
                     if case .none = step.source {
                     } else {
                         tally.files += 1
@@ -98,9 +122,20 @@ final class SavedMessagesQueue {
         queue.async {
             DispatchQueue.main.async {
                 tally.ended = true
+                guard !dropped() else {
+                    return
+                }
                 done?(tally.files, tally.failed)
             }
         }
+    }
+
+    /// KHANDAQ (task 18, I9): another space opens: the steps of the closed one that have not started neither copy nor
+    /// write, none of its steps writes its message any more, and its sends say nothing. Main thread.
+    func dropWaiting() {
+        generationLock.lock()
+        generation += 1
+        generationLock.unlock()
     }
 
     /// Runs `block` on the main thread once every step handed over before it has written. Main thread.

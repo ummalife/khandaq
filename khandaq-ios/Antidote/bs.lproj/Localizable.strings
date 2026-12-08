@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Ništa nije zapisano. Pokušajte ponovo.";
 
+"air_space_create" = "Napravi drugi prostor";
+
+"air_space_create_detail" = "Vlastiti razgovori, kontakti i Khandaq ID, koje otvara vlastiti PIN na istom ekranu zaključavanja.";
+
+"air_space_replace_warning" = "Ovo briše svaki drugi prostor na ovom uređaju, s njegovim chatovima, kontaktima, fajlovima i postavkama. Vaš trenutni prostor ostaje netaknut.";
+
+"air_space_create_verb" = "Nastavi";
+
+"air_space_new_pin" = "PIN drugog prostora";
+
+"air_space_new_pin_note" = "Upisan na ekranu zaključavanja, otvara drugi prostor. Mora se razlikovati od PIN-a ovog prostora.";
+
+"air_space_created" = "Drugi prostor je spreman. Zaključajte Khandaq i unesite njegov PIN da ga otvorite.";
+
+"air_space_delete" = "Izbriši ovaj prostor";
+
+"air_space_delete_detail" = "Njegovi razgovori, kontakti, fajlovi i postavke se brišu, a Khandaq se vraća u vaš drugi prostor, zaključan.";
+
+"air_space_delete_warning" = "Ovim se briše ovaj prostor, s njegovim razgovorima, kontaktima, fajlovima i postavkama. Vaš drugi prostor ostaje netaknut.";
+
+"air_space_delete_verb" = "Izbriši";
+
+"air_space_lock_off_question" = "Isključiti zaključavanje?";
+
+"air_space_lock_off_verb" = "Isključi";
+
+"air_space_biometric" = "Otključaj ovaj prostor biometrijom";
+
+"air_space_biometric_warning" = "Svako ko može otključati ovaj telefon vašim licem ili otiskom prsta otvorit će ovaj prostor i vidjet će da postoji.";
+
+"air_space_biometric_verb" = "Uključi";
+
 "air_lock_change_pin" = "Promijeni PIN";
 
 "air_lock_current_pin" = "Unesite trenutni PIN";

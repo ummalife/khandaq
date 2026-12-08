@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Hiç zat ýazylmady. Täzeden synanyşyň.";
 
+"air_space_create" = "Ikinji giňişlik döret";
+
+"air_space_create_detail" = "Öz söhbetdeşlikleri, kontaktlary we Khandaq ID-si bar, şol bir gulp ekranynda öz PIN-i bilen açylýar.";
+
+"air_space_replace_warning" = "Bu, bu enjamdaky islendik beýleki giňişligi onuň çatlary, kontaktlary, faýllary we sazlamalary bilen bilelikde öçürýär. Häzirki giňişligiňize degilmeýär.";
+
+"air_space_create_verb" = "Dowam et";
+
+"air_space_new_pin" = "Ikinji giňişligiň PIN-i";
+
+"air_space_new_pin_note" = "Gulp ekranynda ýazylsa, ikinji giňişligi açýar. Ol bu giňişligiň PIN-inden tapawutly bolmaly.";
+
+"air_space_created" = "Ikinji giňişlik taýýar. Khandaq-y gulplaň we açmak üçin onuň PIN-ini giriziň.";
+
+"air_space_delete" = "Bu giňişligi poz";
+
+"air_space_delete_detail" = "Onuň söhbetdeşlikleri, kontaktlary, faýllary we sazlamalary öçürilýär, Khandaq bolsa gulply ýagdaýda beýleki giňişligiňize gaýdýar.";
+
+"air_space_delete_warning" = "Bu, bu giňişligi söhbetdeşlikleri, kontaktlary, faýllary we sazlamalary bilen bilelikde öçürýär. Beýleki giňişligiňize degilmeýär.";
+
+"air_space_delete_verb" = "Poz";
+
+"air_space_lock_off_question" = "Gulp öçürilsinmi?";
+
+"air_space_lock_off_verb" = "Aýyr";
+
+"air_space_biometric" = "Bu giňişligi biometrika bilen aç";
+
+"air_space_biometric_warning" = "Bu telefony ýüzüňiz ýa-da barmak yzyňyz bilen açyp bilýän islendik adam bu giňişligi açar we onuň bardygyny görer.";
+
+"air_space_biometric_verb" = "Işlet";
+
 "air_lock_change_pin" = "PIN kody üýtget";
 
 "air_lock_current_pin" = "Häzirki PIN kody giriziň";

@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Es wurde nichts geschrieben. Versuchen Sie es erneut.";
 
+"air_space_create" = "Zweiten Bereich erstellen";
+
+"air_space_create_detail" = "Eigene Chats, Kontakte und eine eigene Khandaq-ID, geöffnet mit einer eigenen PIN auf demselben Sperrbildschirm.";
+
+"air_space_replace_warning" = "Dadurch wird jeder andere Bereich auf diesem Gerät mit seinen Chats, Kontakten, Dateien und Einstellungen gelöscht. Ihr aktueller Bereich bleibt unberührt.";
+
+"air_space_create_verb" = "Fortfahren";
+
+"air_space_new_pin" = "PIN des zweiten Bereichs";
+
+"air_space_new_pin_note" = "Auf dem Sperrbildschirm eingegeben, öffnet sie den zweiten Bereich. Sie muss sich von der PIN dieses Bereichs unterscheiden.";
+
+"air_space_created" = "Der zweite Bereich ist bereit. Sperren Sie Khandaq und geben Sie seine PIN ein, um ihn zu öffnen.";
+
+"air_space_delete" = "Diesen Bereich löschen";
+
+"air_space_delete_detail" = "Seine Chats, Kontakte, Dateien und Einstellungen werden gelöscht, und Khandaq kehrt gesperrt zu Ihrem anderen Bereich zurück.";
+
+"air_space_delete_warning" = "Dadurch wird dieser Bereich mit seinen Chats, Kontakten, Dateien und Einstellungen gelöscht. Ihr anderer Bereich bleibt unberührt.";
+
+"air_space_delete_verb" = "Löschen";
+
+"air_space_lock_off_question" = "Sperre ausschalten?";
+
+"air_space_lock_off_verb" = "Ausschalten";
+
+"air_space_biometric" = "Diesen Bereich biometrisch entsperren";
+
+"air_space_biometric_warning" = "Wer dieses Telefon mit Ihrem Gesicht oder Fingerabdruck entsperren kann, öffnet diesen Bereich und sieht, dass es ihn gibt.";
+
+"air_space_biometric_verb" = "Einschalten";
+
 "air_lock_change_pin" = "PIN ändern";
 
 "air_lock_current_pin" = "Geben Sie die aktuelle PIN ein";

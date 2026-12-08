@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Hakuna kilichoandikwa. Jaribu tena.";
 
+"air_space_create" = "Unda nafasi ya pili";
+
+"air_space_create_detail" = "Gumzo, anwani na Khandaq ID zake, zinazofunguliwa kwa PIN yake kwenye skrini ileile ya kufunga.";
+
+"air_space_replace_warning" = "Hii inafuta nafasi nyingine yoyote kwenye kifaa hiki, pamoja na gumzo, waasiliani, faili na mipangilio yake. Nafasi yako ya sasa haiguswi.";
+
+"air_space_create_verb" = "Endelea";
+
+"air_space_new_pin" = "PIN ya nafasi ya pili";
+
+"air_space_new_pin_note" = "Ikiandikwa kwenye skrini ya kufunga, inafungua nafasi ya pili. Lazima iwe tofauti na PIN ya nafasi hii.";
+
+"air_space_created" = "Nafasi ya pili iko tayari. Funga Khandaq na uweke PIN yake ili kuifungua.";
+
+"air_space_delete" = "Futa nafasi hii";
+
+"air_space_delete_detail" = "Gumzo, anwani, faili na mipangilio yake vinafutwa, na Khandaq inarudi kwenye nafasi yako nyingine ikiwa imefungwa.";
+
+"air_space_delete_warning" = "Hii inafuta nafasi hii, pamoja na gumzo, anwani, faili na mipangilio yake. Nafasi yako nyingine haiguswi.";
+
+"air_space_delete_verb" = "Futa";
+
+"air_space_lock_off_question" = "Zima kufunga?";
+
+"air_space_lock_off_verb" = "Zima";
+
+"air_space_biometric" = "Fungua nafasi hii kwa bayometriki";
+
+"air_space_biometric_warning" = "Yeyote anayeweza kufungua simu hii kwa uso wako au alama ya kidole chako ataifungua nafasi hii, na ataona kuwa ipo.";
+
+"air_space_biometric_verb" = "Washa";
+
 "air_lock_change_pin" = "Badilisha PIN";
 
 "air_lock_current_pin" = "Weka PIN ya sasa";

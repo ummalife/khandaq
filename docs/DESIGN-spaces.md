@@ -137,7 +137,11 @@ What a switch costs on each client:
   process start, and anything the process held (a call, a transfer in progress) ends with it; the switch asks first
   when a call or a transfer is running.
 - **iOS.** The OCTManager and the coordinators of the live space are torn down, as Log out does, and the other's are
-  made; no restart. The app-wide singletons get a reset that runs on every switch.
+  made; no restart. The app-wide singletons get a reset that runs on every switch. Done in I9 (8 December 2026, behind
+  `LockSession.spaces`): `AppCoordinator.openSecondSpace` and `closeSecondSpace`, `SpaceSingletons.reset`; the lock's
+  cover stays over the app until the space that opens has its first screen. A main space's rewrite of the vault keeps
+  the other space's slots as they are: it cannot seal them again without the other PIN, and keeping them whatever they
+  hold changes the file the same way whether a second space is there or not.
 - **Desktop.** The `Nexus::showLogin` path (delete the window and the Profile, which destroys Core), then the other
   profile is loaded, without the sign-in screen and without a restart. `Settings::unloadPersonal` clears everything it
   held.

@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "ምንም አልተጻፈም። እንደገና ይሞክሩ።";
 
+"air_space_create" = "ሁለተኛ ቦታ ፍጠር";
+
+"air_space_create_detail" = "የራሱ ውይይቶች፣ እውቂያዎች እና Khandaq ID፣ በዚያው የመቆለፊያ ማያ ላይ በራሱ PIN ይከፈታል።";
+
+"air_space_replace_warning" = "ይህ በዚህ መሣሪያ ላይ ያለ ማንኛውንም ሌላ ቦታ ከውይይቶቹ፣ ከእውቂያዎቹ፣ ከፋይሎቹ እና ከቅንብሮቹ ጋር ያጠፋል። የአሁኑ ቦታዎ አይነካም።";
+
+"air_space_create_verb" = "ቀጥል";
+
+"air_space_new_pin" = "የሁለተኛው ቦታ PIN";
+
+"air_space_new_pin_note" = "በመቆለፊያ ማያ ላይ ሲተየብ ሁለተኛውን ቦታ ይከፍታል። ከዚህ ቦታ PIN የተለየ መሆን አለበት።";
+
+"air_space_created" = "ሁለተኛው ቦታ ዝግጁ ነው። Khandaqን ይቆልፉ እና ለመክፈት የእሱን PIN ያስገቡ።";
+
+"air_space_delete" = "ይህን ቦታ ሰርዝ";
+
+"air_space_delete_detail" = "ውይይቶቹ፣ እውቂያዎቹ፣ ፋይሎቹ እና ቅንብሮቹ ይጠፋሉ፣ Khandaq ደግሞ ተቆልፎ ወደ ሌላኛው ቦታዎ ይመለሳል።";
+
+"air_space_delete_warning" = "ይህ ይህን ቦታ ከውይይቶቹ፣ እውቂያዎቹ፣ ፋይሎቹ እና ቅንብሮቹ ጋር ያጠፋል። ሌላኛው ቦታዎ አይነካም።";
+
+"air_space_delete_verb" = "ሰርዝ";
+
+"air_space_lock_off_question" = "መቆለፊያው ይጥፋ?";
+
+"air_space_lock_off_verb" = "አጥፋ";
+
+"air_space_biometric" = "ይህን ቦታ በባዮሜትሪክ ክፈት";
+
+"air_space_biometric_warning" = "ይህን ስልክ በፊትዎ ወይም በጣት አሻራዎ መክፈት የሚችል ማንኛውም ሰው ይህን ቦታ ይከፍታል፣ መኖሩንም ያያል።";
+
+"air_space_biometric_verb" = "አብራ";
+
 "air_lock_change_pin" = "PIN ቀይር";
 
 "air_lock_current_pin" = "የአሁኑን PIN ያስገቡ";

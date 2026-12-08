@@ -3071,6 +3071,38 @@
 
 "air_lock_not_written" = "Heç nə yazılmadı. Yenidən cəhd edin.";
 
+"air_space_create" = "İkinci məkan yarat";
+
+"air_space_create_detail" = "Öz söhbətləri, kontaktları və Khandaq ID-si; eyni kilid ekranında öz PIN-i ilə açılır.";
+
+"air_space_replace_warning" = "Bu, cihazdakı hər hansı digər məkanı çatları, kontaktları, faylları və ayarları ilə birlikdə silir. Cari məkanınıza toxunulmur.";
+
+"air_space_create_verb" = "Davam et";
+
+"air_space_new_pin" = "İkinci məkanın PIN-i";
+
+"air_space_new_pin_note" = "Kilid ekranında yazıldıqda ikinci məkanı açır. Bu məkanın PIN-indən fərqli olmalıdır.";
+
+"air_space_created" = "İkinci məkan hazırdır. Khandaq-ı kilidləyin və açmaq üçün onun PIN-ini daxil edin.";
+
+"air_space_delete" = "Bu məkanı sil";
+
+"air_space_delete_detail" = "Onun söhbətləri, kontaktları, faylları və ayarları silinir, Khandaq isə kilidli halda o biri məkanınıza qayıdır.";
+
+"air_space_delete_warning" = "Bu, bu məkanı söhbətləri, kontaktları, faylları və ayarları ilə birlikdə silir. O biri məkanınıza toxunulmur.";
+
+"air_space_delete_verb" = "Sil";
+
+"air_space_lock_off_question" = "Kilid söndürülsün?";
+
+"air_space_lock_off_verb" = "Söndür";
+
+"air_space_biometric" = "Bu məkanı biometriya ilə aç";
+
+"air_space_biometric_warning" = "Bu telefonu üzünüz və ya barmaq iziniz ilə aça bilən hər kəs bu məkanı açacaq və onun mövcud olduğunu görəcək.";
+
+"air_space_biometric_verb" = "Yandır";
+
 "air_lock_change_pin" = "PIN-i dəyiş";
 
 "air_lock_current_pin" = "Cari PIN-i daxil edin";

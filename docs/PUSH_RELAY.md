@@ -8,6 +8,7 @@ Mobile clients may register an opaque push URL with Tox friends. When a message 
 |-------|-------|
 | Base URL | `https://push.khandaq.org` |
 | FCM endpoint | `https://push.khandaq.org/toxfcm/fcm.php?id=<token>&type=1` |
+| Route address (task 18, R1) | `https://push.khandaq.org/wake?r=<route id>` (see "Route ids") |
 | Config | `config/khandaq_push.json` |
 
 ## Privacy model
@@ -38,11 +39,61 @@ The relay:
 - May receive an optional **sender public key** (64 hex chars) via `&from=` — forwarded in FCM `data` as `sender_pubkey` / `from` so the app can open the right chat
 - Does **not** receive receiver Tox ID
 
+## Route ids
+
+Task 18 S2, step R1 ([DESIGN-spaces.md](DESIGN-spaces.md) section 10). A push address that carries the device
+token lets two spaces of one phone be linked by any contact of both, and gives every contact a credential that
+targets the device. A route id takes the token's place: 128 random bits, written as 32 lowercase hex characters,
+that the relay maps to the token. Contacts hold the route id; only the relay and the push services hold the token.
+The relay can still link the spaces of one device, being the holder of the token; contacts cannot.
+
+**The address.** `https://push.khandaq.org/wake?r=<route id>`, with `&cap=<C>` per contact exactly as a token
+address carries it today (the per-contact capability of `/register`, `DESIGN-push-per-install-capabilities.md`).
+
+**The calls**, all JSON bodies:
+
+| Call | Body | Answer |
+|---|---|---|
+| `POST /register/challenge` | `{"token"}` | `{"cid"}`, and a data push to the token with `khandaq_reg_nonce`, `khandaq_reg_cid` (unchanged) |
+| `POST /route` (new route) | `{"token", "cap", "cid", "nonce"}` | `200 {"r", "ttl_days"}`; `403` without a challenge, `400` for a wrong or expired one |
+| `POST /route` (refresh) | `{"token", "cap", "r"}` | `200 {"r", "ttl_days", "refreshed": 1}`: the same route, no challenge |
+| `POST /route/revoke` | `{"cap"}` | `200 {"revoked": 0 or 1}` |
+| `POST /wake` | `{"r", "sender", "cap", "preview", "pid"}`, or the route as `?r=` | as a token wake; `404 {"error": "unknown route"}` for a route the relay does not hold |
+
+- `cap` in `/route` is the space's **route capability**: 22 to 128 base64url characters (the clients mint 32 random
+  bytes), kept by the space and never given to a contact. It owns the route. It is not one of the per-contact
+  capabilities a contact presents on a wake.
+- **Only the device makes a route for its token.** A new route needs a `/register/challenge` answered for that
+  token, as a capability does: everyone who ever held a token address knows the token, and if knowing it made a
+  route, the token would remain a way to reach the device after R3 turns token addresses off.
+- **One route per space.** A new route replaces the one the same `cap` owned, whatever its token; so when the
+  device token changes, the space gets a new route id and the old one stops (as a token address stops with its
+  token). A refresh keeps the route id. Revoking needs only `cap`, so a space at notification level off, or a
+  space being deleted, gives its route up even when its push token no longer works.
+- **Waking by route.** The sender signs `r \n sender \n ts` (the route id where the token stood; the pre-image is
+  otherwise unchanged) and sends the route id in the body, as the token moved into the body; the relay also takes
+  it from the query, since that is the address as published. A request names a token or a route, never both. Once
+  the relay has the token, everything is a token wake's: the per-contact capability check, previews, de-duplication
+  by (token, pid), coalescing per token and the rate limit, so a device's wakes by route and by token address are
+  one stream. The FCM message is the same; it does not say which route it came by.
+- **Storage.** Table `pushroute` in `/data/stats.db`: a hash of the route id, a hash of the route capability, the
+  token hash `th` that every other table uses, and the token sealed under a key only the route id gives (SHAKE-256
+  key stream, HMAC-SHA256 tag, standard library only). A copy of the database yields no token, no route id and no
+  route capability. One device token holds at most `PUSH_ROUTE_MAX_PER_TOKEN` routes (4; the least recently used
+  goes), and a route nobody woke or refreshed for `PUSH_ROUTE_TTL_DAYS` (180) is dropped, as an unused capability is.
+- **Logs.** No route id, route hash, token or token hash is logged on any route path; `/health/detail` has
+  `routes` (counts of routes, devices and outcomes) and `emission_paths.token_address_pct`, the share of wakes
+  still addressed by a token, which R3 waits on ([PUSH_AUTH_ROLLOUT.md](PUSH_AUTH_ROLLOUT.md)).
+
+**Clients (R1).** Android and iOS accept a route address from a contact and wake it (`POST /wake` with `r` in the
+body). Nothing publishes a route id before R2. The desktop neither sends nor receives wakes (PARITY NOT-03).
+
 ## Allowed push URL prefixes (client-side validation)
 
 Configured in `config/khandaq_push.json`:
 
 - `https://push.khandaq.org/toxfcm/fcm.php?id=`
+- `https://push.khandaq.org/wake?r=` (a route id of 32 lowercase hex, task 18 R1)
 - Legacy (third-party, not Khandaq-operated): `https://tox.zoff.xyz/toxfcm/fcm.php?id=`
 - Optional: UnifiedPush / ntfy prefixes (see config)
 

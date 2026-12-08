@@ -59,6 +59,13 @@ import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 
 public class CallAudioService extends Service
 {
+    /** KHANDAQ (task 18, A8): the second space's preferences and folders, while this process runs it (Spaces.wrap). */
+    @Override
+    protected void attachBaseContext(final android.content.Context base)
+    {
+        super.attachBaseContext(Spaces.wrap(base));
+    }
+
     static final String TAG = "trifa.GAService";
     static int ONGOING_CALL_AUDIO_NOTIFICATION_ID = 886614;
     public static final String ACTION_MUTE = "com.zoffcc.applications.trifa.ACTION_MUTE";

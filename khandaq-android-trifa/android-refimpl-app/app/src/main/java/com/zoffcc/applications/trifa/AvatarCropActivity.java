@@ -33,7 +33,7 @@ public class AvatarCropActivity extends UCropActivity
     @Override
     protected void attachBaseContext(final Context newBase)
     {
-        super.attachBaseContext(KqInterfaceSize.attach(newBase));
+        super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));
     }
 
     @Override

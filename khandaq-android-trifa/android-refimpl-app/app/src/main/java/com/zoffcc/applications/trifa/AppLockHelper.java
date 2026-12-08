@@ -27,6 +27,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF__DB_secrect_key__u
  */
 public class AppLockHelper
 {
+    // KHANDAQ (task 18, A8; docs/DESIGN-spaces.md 13.1): whether the lock is on, erasing after ten, the PIN record of
+    // the builds before and an erase under way belong to the device (Spaces.devicePreferences); the interval to each
+    // space, in its own preferences.
     static final String PREF_ENABLED = "PREF__app_lock_enabled";
     static final String PREF_TIMEOUT = "PREF__app_lock_timeout_sec";
     // KHANDAQ PIN: a LOCAL UI gate only. This SHA-256(salt+pin) hash never touches DB encryption /
@@ -123,7 +126,7 @@ public class AppLockHelper
     {
         try
         {
-            return PreferenceManager.getDefaultSharedPreferences(c).getBoolean(PREF_ENABLED, false);
+            return Spaces.devicePreferences(c).getBoolean(PREF_ENABLED, false);
         }
         catch (Exception e)
         {
@@ -194,7 +197,7 @@ public class AppLockHelper
     {
         try
         {
-            return PreferenceManager.getDefaultSharedPreferences(c).getBoolean(PREF_ERASE_AFTER_TEN, false);
+            return Spaces.devicePreferences(c).getBoolean(PREF_ERASE_AFTER_TEN, false);
         }
         catch (Exception e)
         {
@@ -207,7 +210,7 @@ public class AppLockHelper
     {
         try
         {
-            final String h = PreferenceManager.getDefaultSharedPreferences(c).getString(PREF_PIN_HASH, "");
+            final String h = Spaces.devicePreferences(c).getString(PREF_PIN_HASH, "");
             return !TextUtils.isEmpty(h);
         }
         catch (Exception e)
@@ -283,7 +286,7 @@ public class AppLockHelper
             final byte[] saltBytes = new byte[16];
             new SecureRandom().nextBytes(saltBytes);
             final String salt = Base64.encodeToString(saltBytes, Base64.NO_WRAP);
-            PreferenceManager.getDefaultSharedPreferences(c).edit()
+            Spaces.devicePreferences(c).edit()
                     .putString(PREF_PIN_SALT, salt)
                     .putString(PREF_PIN_HASH, hashPin(salt, pin))
                     .apply();
@@ -298,7 +301,7 @@ public class AppLockHelper
     {
         try
         {
-            final android.content.SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(c);
+            final android.content.SharedPreferences p = Spaces.devicePreferences(c);
             final String salt = p.getString(PREF_PIN_SALT, "");
             final String stored = p.getString(PREF_PIN_HASH, "");
             if (TextUtils.isEmpty(stored))
@@ -374,7 +377,7 @@ public class AppLockHelper
         final boolean marked;
         try
         {
-            marked = PreferenceManager.getDefaultSharedPreferences(c).edit().clear()
+            marked = Spaces.devicePreferences(c).edit().clear()
                                       .putBoolean(PREF_ERASE_PENDING, true).commit();
         }
         catch (Exception e)
@@ -394,7 +397,7 @@ public class AppLockHelper
     {
         try
         {
-            return PreferenceManager.getDefaultSharedPreferences(c).getBoolean(PREF_ERASE_PENDING, false);
+            return Spaces.devicePreferences(c).getBoolean(PREF_ERASE_PENDING, false);
         }
         catch (Exception e)
         {
@@ -413,7 +416,7 @@ public class AppLockHelper
         DbSecretKeyStorage.wipeUserProfile(c);
         try
         {
-            PreferenceManager.getDefaultSharedPreferences(c).edit().clear().commit();
+            Spaces.devicePreferences(c).edit().clear().commit();
         }
         catch (Exception ignored)
         {
@@ -462,7 +465,7 @@ public class AppLockHelper
     {
         try
         {
-            PreferenceManager.getDefaultSharedPreferences(c).edit()
+            Spaces.devicePreferences(c).edit()
                     .remove(PREF_PIN_HASH)
                     .remove(PREF_PIN_SALT)
                     .commit();

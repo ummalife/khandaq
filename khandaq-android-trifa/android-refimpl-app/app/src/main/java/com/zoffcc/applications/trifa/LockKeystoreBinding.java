@@ -9,7 +9,6 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Log;
 
-import androidx.preference.PreferenceManager;
 
 import java.security.Key;
 import java.security.KeyStore;
@@ -200,7 +199,7 @@ final class LockKeystoreBinding implements LockVault.Binder
 
     static String aliasInUse(final Context context)
     {
-        return ALIAS_B.equals(PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        return ALIAS_B.equals(Spaces.devicePreferences(context.getApplicationContext())
                                               .getString(PREF_ALIAS, ALIAS)) ? ALIAS_B : ALIAS;
     }
 
@@ -231,9 +230,10 @@ final class LockKeystoreBinding implements LockVault.Binder
             this.context = context.getApplicationContext();
         }
 
+        /** The device's, whatever space runs (task 18, A8): the binding is the device's. */
         private SharedPreferences prefs()
         {
-            return PreferenceManager.getDefaultSharedPreferences(context);
+            return Spaces.devicePreferences(context);
         }
 
         private String other()

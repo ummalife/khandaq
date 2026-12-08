@@ -698,7 +698,7 @@ public class CheckPasswordActivity extends AirScreenActivity
     /** The profile's Tox save, with its ID and contacts. */
     private static File saveFile(final Context context)
     {
-        return new File(context.getFilesDir(), SAVEDATA_NAME);
+        return new File(Spaces.savedataDir(context), SAVEDATA_NAME);
     }
 
     /**

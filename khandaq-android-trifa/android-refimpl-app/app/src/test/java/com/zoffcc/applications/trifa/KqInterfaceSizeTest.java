@@ -162,7 +162,8 @@ public class KqInterfaceSizeTest
             {
                 bases.put(matcher.group(1), matcher.group(2));
                 attaches.put(matcher.group(1),
-                             source.contains("super.attachBaseContext(KqInterfaceSize.attach(newBase));"));
+                             // On the second space's context too (task 18, A8: Spaces.wrap).
+                             source.contains("super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));"));
             }
         }
         int activities = 0;

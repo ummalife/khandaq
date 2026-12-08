@@ -5,4 +5,7 @@
          external files of the app or, when those are absent, in its internal ones. -->
     <external-files-path path="/crashes/" name="crashes" />
     <files-path path="/crashes/" name="crashes_internal" />
+    <!-- KHANDAQ (task 18, A8; docs/DESIGN-spaces.md 3.1, 9.9): the second space's temporary copies and what it hands
+         to another app, under spaces/<id> of the external files, emptied when the space closes. -->
+    <external-files-path path="/spaces/" name="spaces" />
 </paths>

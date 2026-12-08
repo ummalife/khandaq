@@ -415,7 +415,8 @@ public class KqPaletteTest
         {
             final String source = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             // Every activity made in the interface size; LinkActivity draws nothing (Theme.NoDisplay).
-            if (!source.contains("super.attachBaseContext(KqInterfaceSize.attach(newBase));")
+            // On the second space's context too (task 18, A8: Spaces.wrap).
+            if (!source.contains("super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));")
                 || file.getName().equals("LinkActivity.java"))
             {
                 continue;
@@ -443,7 +444,7 @@ public class KqPaletteTest
         assertTrue(pin.contains("protected boolean beforeProfile()\n    {\n        return true;\n    }"));
         final String activity = new String(Files.readAllBytes(new File(JAVA + "KqActivity.java").toPath()),
                                            StandardCharsets.UTF_8);
-        assertTrue(activity.contains("if (!profileLook())\n        {\n            super.attachBaseContext(newBase);"));
+        assertTrue(activity.contains("if (!profileLook())\n        {\n            super.attachBaseContext(Spaces.wrap(newBase));"));
         assertTrue(activity.contains("overlay = KqPalette.applyDefault(this);\n            custom = null;"));
         assertTrue(activity.contains("if (overlay != KqPalette.overlayDefault(night))"));
         assertEquals(KqPalette.overlay("air", "dark"), KqPalette.overlayDefault(true));

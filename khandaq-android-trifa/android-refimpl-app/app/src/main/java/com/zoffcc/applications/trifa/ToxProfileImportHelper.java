@@ -56,7 +56,8 @@ public final class ToxProfileImportHelper
     {
         if (MainActivity.app_files_directory == null || MainActivity.app_files_directory.isEmpty())
         {
-            MainActivity.app_files_directory = context.getApplicationContext().getFilesDir().getAbsolutePath();
+            // KHANDAQ (task 18, A8): the folder of the Tox save of the space this process runs.
+            MainActivity.app_files_directory = Spaces.savedataDir(context).getAbsolutePath();
         }
 
         if (MainActivity.SD_CARD_FILES_EXPORT_DIR == null || MainActivity.SD_CARD_FILES_EXPORT_DIR.isEmpty())

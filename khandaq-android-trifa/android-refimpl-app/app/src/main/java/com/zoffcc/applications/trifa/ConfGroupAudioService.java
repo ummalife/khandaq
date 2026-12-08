@@ -62,6 +62,13 @@ import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 
 public class ConfGroupAudioService extends Service
 {
+    /** KHANDAQ (task 18, A8): the second space's preferences and folders, while this process runs it (Spaces.wrap). */
+    @Override
+    protected void attachBaseContext(final android.content.Context base)
+    {
+        super.attachBaseContext(Spaces.wrap(base));
+    }
+
     static final String TAG = "trifa.GAService";
     static String conf_id = "-1";
     static int ONGOING_GROUP_AUDIO_NOTIFICATION_ID = 886613;

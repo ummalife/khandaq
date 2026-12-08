@@ -1,3 +1,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <external-files-path path="/outgoing/" name="ext2" />
+    <!-- KHANDAQ (task 18, A8): the second space's plain copies of files going out, under spaces/<id>. -->
+    <external-files-path path="/spaces/" name="spaces" />
 </paths>

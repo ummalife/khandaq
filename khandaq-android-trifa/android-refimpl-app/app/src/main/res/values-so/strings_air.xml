@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Fariimaha cusub ee kooxdan waxay la yimaadaan ogeysiis.</string>
     <string name="air_group_member_you_format">%s (adiga)</string>
     <string name="air_group_member_hint">Wuxuu furaa ficillada xubintan</string>
-    <string name="air_group_file_slow_format">Fayl %1$s ah waxaa laga yaabaa inuu waqti dheer qaato si uu u gaaro xubnaha.</string>
     <string name="air_group_delete_title_format">Ma tirtirtaa %1$s?</string>
     <string name="air_group_delete_message">Kooxda, fariimaheeda iyo faylasheeda waa laga tirtirayaa qalabkan. Haddii aad weli kooxda ku jirto, waad ka baxaysaa.</string>
     <string name="air_unread_mark">Fariimo aan la akhrin</string>

@@ -565,7 +565,6 @@
     <string name="air_group_unmuted_note">Nove poruke ove grupe stižu s obavještenjem.</string>
     <string name="air_group_member_you_format">%s (vi)</string>
     <string name="air_group_member_hint">Otvara radnje za ovog člana</string>
-    <string name="air_group_file_slow_format">Datoteci od %1$s može dugo trebati da stigne do članova.</string>
     <string name="air_group_delete_title_format">Izbrisati „%1$s“?</string>
     <string name="air_group_delete_message">Grupa, njene poruke i datoteke brišu se s ovog uređaja. Ako ste još u grupi, napuštate je.</string>
     <string name="air_unread_mark">Nepročitane poruke</string>

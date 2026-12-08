@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Peyamên nû yên vê komê bi agahdariyê tên.</string>
     <string name="air_group_member_you_format">%s (hûn)</string>
     <string name="air_group_member_hint">Kiryarên vî endamî vedike</string>
-    <string name="air_group_file_slow_format">Pelekî %1$s dibe ku demeke dirêj bigire heta bigihîje endaman.</string>
     <string name="air_group_delete_title_format">%1$s jê bibin?</string>
     <string name="air_group_delete_message">Kom, peyam û pelên wê ji vê amûrê tên jêbirin. Heke hûn hîn di komê de bin, hûn jê derdikevin.</string>
     <string name="air_unread_mark">Peyamên nexwendî</string>

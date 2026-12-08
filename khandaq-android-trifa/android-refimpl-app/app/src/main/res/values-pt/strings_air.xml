@@ -565,7 +565,6 @@
     <string name="air_group_unmuted_note">As novas mensagens deste grupo chegam com uma notificação.</string>
     <string name="air_group_member_you_format">%s (você)</string>
     <string name="air_group_member_hint">Abre as ações para este membro</string>
-    <string name="air_group_file_slow_format">Um arquivo de %1$s pode demorar para chegar aos membros.</string>
     <string name="air_group_delete_title_format">Excluir %1$s?</string>
     <string name="air_group_delete_message">O grupo, as mensagens e os arquivos dele são excluídos deste dispositivo. Se você ainda estiver no grupo, você sai dele.</string>
     <string name="air_unread_mark">Mensagens não lidas</string>

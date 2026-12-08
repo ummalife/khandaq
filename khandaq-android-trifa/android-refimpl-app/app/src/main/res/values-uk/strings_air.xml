@@ -579,7 +579,6 @@
     <string name="air_group_unmuted_note">Нові повідомлення цієї групи надходять зі сповіщенням.</string>
     <string name="air_group_member_you_format">%s (ви)</string>
     <string name="air_group_member_hint">Відкриває дії з цим учасником</string>
-    <string name="air_group_file_slow_format">Файл розміром %1$s може довго йти до учасників.</string>
     <string name="air_group_delete_title_format">Видалити %1$s?</string>
     <string name="air_group_delete_message">Групу, її повідомлення й файли буде видалено з цього пристрою. Якщо ви ще в групі, ви з неї вийдете.</string>
     <string name="air_unread_mark">Непрочитані повідомлення</string>

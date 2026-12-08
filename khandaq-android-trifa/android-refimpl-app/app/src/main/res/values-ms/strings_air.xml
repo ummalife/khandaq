@@ -537,7 +537,6 @@
     <string name="air_group_unmuted_note">Mesej baharu kumpulan ini datang dengan pemberitahuan.</string>
     <string name="air_group_member_you_format">%s (anda)</string>
     <string name="air_group_member_hint">Membuka tindakan untuk ahli ini</string>
-    <string name="air_group_file_slow_format">Fail bersaiz %1$s mungkin mengambil masa yang lama untuk sampai kepada ahli.</string>
     <string name="air_group_delete_title_format">Padam %1$s?</string>
     <string name="air_group_delete_message">Kumpulan, mesej dan failnya dipadam daripada peranti ini. Jika anda masih dalam kumpulan, anda akan keluar daripadanya.</string>
     <string name="air_unread_mark">Mesej belum dibaca</string>

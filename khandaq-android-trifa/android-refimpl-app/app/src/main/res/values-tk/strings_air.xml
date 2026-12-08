@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Bu toparyň täze habarlary bildiriş bilen gelýär.</string>
     <string name="air_group_member_you_format">%s (siz)</string>
     <string name="air_group_member_hint">Bu agza bilen amallary açýar</string>
-    <string name="air_group_file_slow_format">%1$s ölçegli faýlyň agzalara ýetmegi köp wagt alyp biler.</string>
     <string name="air_group_delete_title_format">%1$s pozulsynmy?</string>
     <string name="air_group_delete_message">Topar, onuň habarlary we faýllary bu enjamdan pozulýar. Entek toparda bolsaňyz, ondan çykýarsyňyz.</string>
     <string name="air_unread_mark">Okalmadyk habarlar</string>

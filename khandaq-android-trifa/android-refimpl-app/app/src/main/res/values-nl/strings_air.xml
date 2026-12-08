@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Nieuwe berichten in deze groep komen met een melding.</string>
     <string name="air_group_member_you_format">%s (jij)</string>
     <string name="air_group_member_hint">Opent de acties voor dit lid</string>
-    <string name="air_group_file_slow_format">Een bestand van %1$s kan lang onderweg zijn naar de leden.</string>
     <string name="air_group_delete_title_format">%1$s verwijderen?</string>
     <string name="air_group_delete_message">De groep, de berichten en de bestanden worden van dit apparaat verwijderd. Zit je nog in de groep, dan verlaat je hem.</string>
     <string name="air_unread_mark">Ongelezen berichten</string>

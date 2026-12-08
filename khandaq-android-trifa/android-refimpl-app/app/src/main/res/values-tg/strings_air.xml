@@ -537,7 +537,6 @@
     <string name="air_group_unmuted_note">Паёмҳои нави ин гурӯҳ бо огоҳинома меоянд.</string>
     <string name="air_group_member_you_format">%s (шумо)</string>
     <string name="air_group_member_hint">Амалҳоро барои ин аъзо мекушояд</string>
-    <string name="air_group_file_slow_format">Расидани файли %1$s ба аъзоён метавонад вақти зиёд гирад.</string>
     <string name="air_group_delete_title_format">%1$s нест карда шавад?</string>
     <string name="air_group_delete_message">Гурӯҳ, паёмҳо ва файлҳои он аз ин дастгоҳ нест карда мешаванд. Агар шумо ҳанӯз дар гурӯҳ бошед, аз он мебароед.</string>
     <string name="air_unread_mark">Паёмҳои нохонда</string>

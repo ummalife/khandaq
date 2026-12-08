@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">এই গ্রুপের নতুন মেসেজ নোটিফিকেশনসহ আসবে।</string>
     <string name="air_group_member_you_format">%s (আপনি)</string>
     <string name="air_group_member_hint">এই সদস্যের অপশনগুলো খোলে</string>
-    <string name="air_group_file_slow_format">%1$s আকারের ফাইল সদস্যদের কাছে পৌঁছাতে অনেক সময় লাগতে পারে।</string>
     <string name="air_group_delete_title_format">%1$s মুছবেন?</string>
     <string name="air_group_delete_message">গ্রুপ, এর মেসেজ ও ফাইল এই ডিভাইস থেকে মুছে যাবে। আপনি এখনো গ্রুপে থাকলে গ্রুপ ছেড়ে যাবেন।</string>
     <string name="air_unread_mark">না পড়া মেসেজ</string>

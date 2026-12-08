@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Bu grubun yeni mesajları bildirimle gelir.</string>
     <string name="air_group_member_you_format">%s (siz)</string>
     <string name="air_group_member_hint">Bu üyeyle ilgili işlemleri açar</string>
-    <string name="air_group_file_slow_format">%1$s boyutundaki bir dosyanın üyelere ulaşması uzun sürebilir.</string>
     <string name="air_group_delete_title_format">%1$s silinsin mi?</string>
     <string name="air_group_delete_message">Grup, mesajları ve dosyaları bu cihazdan silinir. Hâlâ gruptaysanız gruptan ayrılırsınız.</string>
     <string name="air_unread_mark">Okunmamış mesajlar</string>

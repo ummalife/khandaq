@@ -537,7 +537,6 @@
     <string name="air_group_unmuted_note">このグループの新着メッセージは通知されます。</string>
     <string name="air_group_member_you_format">%s（あなた）</string>
     <string name="air_group_member_hint">このメンバーの操作を開きます</string>
-    <string name="air_group_file_slow_format">%1$sのファイルは、メンバーに届くまで時間がかかることがあります。</string>
     <string name="air_group_delete_title_format">%1$sを削除しますか？</string>
     <string name="air_group_delete_message">グループ、そのメッセージとファイルがこの端末から削除されます。まだグループに参加している場合は、退出します。</string>
     <string name="air_unread_mark">未読メッセージ</string>

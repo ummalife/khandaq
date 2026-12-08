@@ -5460,13 +5460,6 @@ public class GroupMessageListActivity extends KqActivity
         GroupOutgoingCopy.complete(m, file_size,
                                    HelperFiletransfer.buildOutgoingFileMessageText(c, m.file_name, file_size));
 
-        if (file_size > 50L * 1024L * 1024L && startTransferImmediately)
-        {
-            // It goes all the same: a note on the line under the field, not a question nobody can answer.
-            AirComposerNotice.say(c.getString(R.string.air_group_file_slow_format, AirByteSize.text(c, file_size)),
-                                  false);
-        }
-
         if (file_size > TOX_MAX_NGC_FILESIZE)
         {
             HelperGeneric.logI(TAG, "add_outgoing_file:chunked:bytes=" + file_size);

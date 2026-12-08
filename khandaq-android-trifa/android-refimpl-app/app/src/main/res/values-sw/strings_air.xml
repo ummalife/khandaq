@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Jumbe mpya za kikundi hiki huja na arifa.</string>
     <string name="air_group_member_you_format">%s (wewe)</string>
     <string name="air_group_member_hint">Hufungua vitendo vya mwanachama huyu</string>
-    <string name="air_group_file_slow_format">Faili ya %1$s inaweza kuchukua muda mrefu kuwafikia wanachama.</string>
     <string name="air_group_delete_title_format">Ungependa kufuta %1$s?</string>
     <string name="air_group_delete_message">Kikundi, jumbe zake na faili zake vitafutwa kwenye kifaa hiki. Ikiwa bado uko kwenye kikundi, utaondoka.</string>
     <string name="air_unread_mark">Jumbe ambazo hazijasomwa</string>

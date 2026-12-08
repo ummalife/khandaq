@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">د دې ګروپ نوي پیغامونه له خبرتیا سره راځي.</string>
     <string name="air_group_member_you_format">%s (تاسو)</string>
     <string name="air_group_member_hint">د دې غړي کړنې پرانیزي</string>
-    <string name="air_group_file_slow_format">د %1$s فایل کېدای شي غړو ته په رسېدو کې ډېر وخت ونیسي.</string>
     <string name="air_group_delete_title_format">%1$s ړنګ شي؟</string>
     <string name="air_group_delete_message">ګروپ، د هغه پیغامونه او فایلونه له دې وسیلې ړنګېږي. که لا هم په ګروپ کې یاست، له هغه څخه وځئ.</string>
     <string name="air_unread_mark">نالوستي پیغامونه</string>

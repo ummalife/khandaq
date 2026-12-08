@@ -371,6 +371,12 @@ public final class PushPreviewReceiver
             }
 
             @Override
+            public String incomingCall()
+            {
+                return context.getString(R.string.air_call_incoming);
+            }
+
+            @Override
             public String voice()
             {
                 return context.getString(R.string.notification_media_voice);

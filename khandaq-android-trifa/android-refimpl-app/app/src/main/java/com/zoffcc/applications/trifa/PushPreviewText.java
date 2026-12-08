@@ -28,6 +28,15 @@ final class PushPreviewText
             return newMessage();
         }
 
+        /**
+         * KHANDAQ (task 18 R1): "Incoming call", what a call's preview says at every level but Off (DESIGN-spaces.md
+         * 9.2, 9.4). Without words for it, the plain "New message" a call's wake said before.
+         */
+        default String incomingCall()
+        {
+            return newMessage();
+        }
+
         /** The voice message label, its emoji first. */
         String voice();
 
@@ -141,6 +150,15 @@ final class PushPreviewText
                                                 NameRules.sanitizeDisplayText(p.groupName));
         final String title = (group && groupTitle != null) ? groupTitle : senderTitle;
         final boolean reaction = PushPreviewPayload.KIND_REACTION.equals(p.kind);
+
+        if (PushPreviewPayload.KIND_CALL.equals(p.kind))
+        {
+            // KHANDAQ (task 18 R1; docs/PUSH_PREVIEWS.md, A call): the call rows of the levels, who calls at No text
+            // and Normal, "Khandaq" at No sender name, and "Incoming call" at each. Off never gets here.
+            final NotifyLevel.Shown rule = NotifyLevel.shown(level, NotifyLevel.Event.CALL, false);
+            final boolean named = (rule != null) && (rule.title == NotifyLevel.Title.SENDER);
+            return new Shown(named ? senderTitle : labels.appTitle(), labels.incomingCall(), false);
+        }
 
         if (NotifyLevel.of(level) == NotifyLevel.NO_TEXT)
         {

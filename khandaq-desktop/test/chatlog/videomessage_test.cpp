@@ -63,6 +63,7 @@
 #include <QApplication>
 #include <QColor>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -85,9 +86,48 @@ public:
     void playAudioBuffer(const int16_t* data, int samples, unsigned channels, int rate) const override
     {
         if (data && samples > 0 && channels == 1) {
+            if (likeOpenAL && !queueLikeOpenAL(samples, rate)) {
+                droppedSamples += samples;
+                return;
+            }
             heard.insert(heard.end(), data, data + samples);
             heardRate = rate;
         }
+    }
+
+    /**
+     * KHANDAQ (task 26, 08.12.2026): an output that queues as OpenAL's backend does
+     * (OpenAL::queueBuffer): a buffer plays at its rate after the one before it, from the first;
+     * while 16 are queued and none has ended, a buffer that comes is dropped. Whether it was queued.
+     */
+    static bool queueLikeOpenAL(int samples, int rate)
+    {
+        if (!playing.isValid()) {
+            playing.start();
+            playedToUs = 0;
+            queuedEndsUs.clear();
+        }
+        const qint64 now = playing.nsecsElapsed() / 1000;
+        int ended = 0;
+        for (const qint64 end : queuedEndsUs) {
+            ended += end <= now ? 1 : 0;
+        }
+        if (ended == 0 && queuedEndsUs.size() >= 16) {
+            return false;
+        }
+        queuedEndsUs.erase(queuedEndsUs.begin(), queuedEndsUs.begin() + ended);
+        playedToUs = qMax(playedToUs, now) + qint64{samples} * 1000000 / rate;
+        queuedEndsUs.push_back(playedToUs);
+        return true;
+    }
+
+    static void resetOpenAL(bool on)
+    {
+        likeOpenAL = on;
+        droppedSamples = 0;
+        playing.invalidate();
+        queuedEndsUs.clear();
+        playedToUs = 0;
     }
     void playMono16Sound(const IAudioSink::Sound&, const QString&) override {}
     void startLoop() override {}
@@ -102,10 +142,21 @@ public:
 
     static std::vector<int16_t> heard;
     static int heardRate;
+    static bool likeOpenAL;
+    static qint64 droppedSamples;
+    /** Since the first buffer; when the last one queued ends being played, in microseconds. */
+    static QElapsedTimer playing;
+    static qint64 playedToUs;
+    static std::vector<qint64> queuedEndsUs;
 };
 
 std::vector<int16_t> KeptSink::heard;
 int KeptSink::heardRate = 0;
+bool KeptSink::likeOpenAL = false;
+qint64 KeptSink::droppedSamples = 0;
+QElapsedTimer KeptSink::playing;
+qint64 KeptSink::playedToUs = 0;
+std::vector<qint64> KeptSink::queuedEndsUs;
 
 namespace {
 /** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
@@ -321,6 +372,7 @@ private slots:
     void aCircleThatIsHereShowsItsFirstPicture();
     void aMutedAutoplayLoopsAndNeverTakesTheDot();
     void aTapPlaysWithSoundGrowsRunsTheRingAndPauses();
+    void itsSoundGoesWholeAndInStepWithThePictureThroughOpenALsQueue();
     void oneCircleAutoplaysAtATime();
     void aCircleScrolledAwayStops();
     void aFileThatDoesNotPlayIsNotAskedForAgain();
@@ -385,6 +437,7 @@ void TestVideoMessage::init()
 {
     playedIds().clear();
     KeptSink::heard.clear();
+    KeptSink::resetOpenAL(false);
     QGuiApplication::setLayoutDirection(Qt::LeftToRight);
 }
 
@@ -595,6 +648,45 @@ void TestVideoMessage::aMutedAutoplayLoopsAndNeverTakesTheDot()
     QVERIFY(playedIds().isEmpty());
     player.setAutoplay(QString());
     QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Rest);
+}
+
+/**
+ * KHANDAQ (task 26, 08.12.2026, the hand pass across the clients): played with sound through an
+ * output that queues as OpenAL does (16 buffers a source), the whole sound of the file is heard,
+ * nothing dropped, and it ends with the picture. It was handed a piece at each tick of 15 ms: the
+ * queue was full in a fifth of a second and about 0.8 s of the first second was dropped.
+ */
+void TestVideoMessage::itsSoundGoesWholeAndInStepWithThePictureThroughOpenALsQueue()
+{
+    PlayerReset reset;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = copyOfFixture(dir, QStringLiteral("circle_1a2b3c4d.mp4"));
+    QVERIFY(!path.isEmpty());
+    AirCirclePlayer& player = AirCirclePlayer::instance();
+    player.setAudio(&audio);
+    KeptSink::resetOpenAL(true);
+    const ToxFile file =
+        circleFile(9, path, QFileInfo(path).size(), fixtureMs, ToxFile::RECEIVING, ToxFile::FINISHED);
+    const ChatMessage::Ptr line = entryOf(amina(), file);
+    FileTransferWidget* const card = cardOf(*line);
+    QVERIFY(card && card->isCircle());
+    QSignalSpy ended(&player, &AirCirclePlayer::playedToEnd);
+
+    card->circleTile()->tap();
+    QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 6000);
+    const qint64 pictureEndedUs = KeptSink::playing.nsecsElapsed() / 1000;
+    // Nothing dropped: the whole tone of the fixture, 2 s at 48 kHz (its AAC priming aside).
+    QCOMPARE(KeptSink::droppedSamples, qint64{0});
+    const qint64 heardMs = static_cast<qint64>(KeptSink::heard.size()) * 1000 / 48000;
+    QVERIFY2(heardMs >= fixtureMs - 50 && heardMs <= fixtureMs + 50, qPrintable(QString::number(heardMs)));
+    // In step with the picture: the last sound ends when the picture does, within a tick or two.
+    const qint64 soundEndedUs = KeptSink::playedToUs;
+    QVERIFY2(qAbs(soundEndedUs - pictureEndedUs) <= 150000,
+             qPrintable(QStringLiteral("sound ended at %1 ms, the picture at %2 ms")
+                            .arg(soundEndedUs / 1000)
+                            .arg(pictureEndedUs / 1000)));
+    KeptSink::resetOpenAL(false);
 }
 
 /**

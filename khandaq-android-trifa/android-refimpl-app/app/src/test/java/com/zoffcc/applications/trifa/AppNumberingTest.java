@@ -76,6 +76,11 @@ public class AppNumberingTest
         assertEquals("12", formatted("bn"));
         assertEquals("12", formatted("ur-IN"));
         assertEquals("12", formatted("en"));
+        // The five of 09.12.2026: Punjabi in Shahmukhi as Android names it, Sindhi, Uyghur; Gurmukhi keeps its own.
+        assertEquals("۱۲", formatted("pa-PK"));
+        assertEquals("١٢", formatted("sd"));
+        assertEquals("12", formatted("ug"));
+        assertEquals("12", formatted("ku-TR"));
         assertEquals(new Locale("ar", "MA"), AppDigits.withNumbering(new Locale("ar", "MA")).stripExtensions());
         assertEquals("arab", AppDigits.withNumbering(Locale.forLanguageTag("ar-MA")).getUnicodeLocaleType("nu"));
         // A language outside the set keeps what it had.

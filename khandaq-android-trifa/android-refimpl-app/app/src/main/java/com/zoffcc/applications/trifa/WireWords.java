@@ -27,10 +27,11 @@ final class WireWords
     {
     }
 
-    /** Whether a writer in {@code locale}'s language puts its own words on the wire. */
+    /** Whether a writer in {@code locale}'s language (the set's code, AppLanguages) puts its own words on the wire. */
     static boolean ownWords(@Nullable final Locale locale)
     {
-        return locale != null && LANGUAGES.contains(locale.getLanguage());
+        final String code = AppLanguages.code(locale);
+        return code != null && LANGUAGES.contains(code);
     }
 
     /** The context to take a word of the wire from: the app's own in those four languages, an English one otherwise. */

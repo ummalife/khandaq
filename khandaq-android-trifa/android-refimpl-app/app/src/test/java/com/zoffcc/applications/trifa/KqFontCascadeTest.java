@@ -26,7 +26,8 @@ import static org.junit.Assert.assertTrue;
  * shares (tools/appearance/script_runs.json, checked by script_runs_check.py), read from the repository, never from a
  * copy. The faces are the files the app carries (res/font); Naskh is the repository's, as Android's own Naskh stands
  * in for it on the device; ui, the system's interface face, is what the reference counts (UI_BLOCKS). Both parts of
- * the vectors: the cases of Plex Latin and those of the system's (latin-system). On Android 8 and 9 the spans of
+ * the vectors: the cases of Plex Latin and those of the system's (latin-system), and those of our own words ("own":
+ * the choice of their interface language, naskh in a Sindhi one, 09.12.2026). On Android 8 and 9 the spans of
  * {@link KqFontCascade#runs} must draw the same faces.
  */
 public class KqFontCascadeTest
@@ -71,7 +72,10 @@ public class KqFontCascadeTest
         return out;
     }
 
-    /** Every case of both parts, each with its choice for Latin. */
+    /**
+     * Every case of both parts, each with its choice for Latin, then the cases of our own words with the choice for
+     * Arabic their interface language gives them (KqFontCascade.ownArabic).
+     */
     private static List<Object[]> cases() throws IOException
     {
         final List<Object[]> out = new ArrayList<>();
@@ -81,6 +85,14 @@ public class KqFontCascadeTest
             {
                 out.add(new Object[]{part[0], element.getAsJsonObject()});
             }
+        }
+        for (final JsonElement element : json("tools/appearance/script_runs.json").getAsJsonObject("own")
+                                                                                 .getAsJsonArray("cases"))
+        {
+            final JsonObject spec = element.getAsJsonObject().deepCopy();
+            spec.addProperty("arabic", KqFontCascade.ownArabic(spec.get("ui").getAsString()).name()
+                                                    .toLowerCase(Locale.ROOT));
+            out.add(new Object[]{KqFontCascade.Latin.PLEX, spec});
         }
         return out;
     }
@@ -127,6 +139,7 @@ public class KqFontCascadeTest
     {
         final JsonObject cascade = json("design/system/tokens.json").getAsJsonObject("cascade");
         assertEquals(strings(cascade.getAsJsonArray("arabic-first")), KqFontCascade.ARABIC_FIRST);
+        assertEquals(strings(cascade.getAsJsonArray("naskh-first")), KqFontCascade.NASKH_FIRST);
         final JsonObject chains = cascade.getAsJsonObject("chains");
         for (final KqFontCascade.Arabic arabic : KqFontCascade.Arabic.values())
         {
@@ -158,6 +171,29 @@ public class KqFontCascadeTest
                         latin, KqFontCascade.Arabic.valueOf(parts[1].toUpperCase(Locale.ROOT)), parts[0])));
             }
         }
+    }
+
+    @Test
+    public void our_own_words_take_the_choice_of_their_interface_language() throws Exception
+    {
+        final JsonObject own = json("tools/appearance/script_runs.json").getAsJsonObject("own");
+        final JsonObject choices = own.getAsJsonObject("choices");
+        assertTrue(choices.has("sd") && choices.has("en"));
+        for (final String ui : choices.keySet())
+        {
+            assertEquals(ui, choices.get(ui).getAsString(),
+                         KqFontCascade.ownArabic(ui).name().toLowerCase(Locale.ROOT));
+        }
+        // A naskh-first interface is an arabic-first one (script_runs_check.own_problems), whose Naskh chain leads.
+        for (final String language : KqFontCascade.NASKH_FIRST)
+        {
+            assertTrue(language, KqFontCascade.ARABIC_FIRST.contains(language));
+            assertEquals(language, KqFontCascade.Face.NASKH,
+                         KqFontCascade.chain(KqFontCascade.ownArabic(language), language).get(0));
+        }
+        assertEquals(KqFontCascade.Arabic.PLEX, KqFontCascade.ownArabic(null));
+        assertEquals(KqFontCascade.Arabic.NASKH, KqFontCascade.ownArabic("SD"));
+        assertEquals(3, own.getAsJsonArray("cases").size());
     }
 
     @Test

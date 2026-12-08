@@ -4,6 +4,7 @@ import android.app.Application;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import org.junit.Test;
@@ -44,16 +45,23 @@ import static org.junit.Assert.assertTrue;
 public class LanguageListsTest
 {
     private static final String OFFERED_JSON = "../../../tools/app-languages/offered.json";
+    private static final String VECTORS_JSON = "../../../tools/app-languages/system_language_vectors.json";
 
-    /** offered.json "android", as resource folders name the languages: zh as zh-rCN, id as in. */
+    /**
+     * offered.json "android", as resource folders name the languages: zh as zh-rCN, id as in, pnb as pa-rPK (the
+     * names system_language_vectors.json "codes" gives Android).
+     */
     private static List<String> offeredFolders()
     {
         final JsonArray android = JsonParser.parseString(file(OFFERED_JSON)).getAsJsonObject().getAsJsonArray("android");
+        final JsonObject names = JsonParser.parseString(file(VECTORS_JSON)).getAsJsonObject().getAsJsonObject("codes")
+                                           .getAsJsonObject("android");
+        assertEquals("zh-rCN", names.get("zh").getAsString());
         final List<String> folders = new ArrayList<>();
         for (final JsonElement code : android)
         {
             final String c = code.getAsString();
-            folders.add("zh".equals(c) ? "zh-rCN" : "id".equals(c) ? "in" : c);
+            folders.add(names.has(c) ? names.get(c).getAsString() : c);
         }
         assertTrue(folders.contains("en"));
         return folders;

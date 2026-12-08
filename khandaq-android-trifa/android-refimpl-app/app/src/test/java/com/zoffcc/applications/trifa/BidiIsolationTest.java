@@ -28,11 +28,13 @@ public class BidiIsolationTest
     @Test
     public void the_right_to_left_languages_of_the_set()
     {
-        for (final String tag : new String[]{"ar", "ar-EG", "fa", "ur", "ps"})
+        for (final String tag : new String[]{"ar", "ar-EG", "fa", "ur", "ps", "pa-PK", "pa-Arab-PK", "sd", "ug-CN"})
         {
             assertTrue(tag, AppLanguages.rightToLeft(Locale.forLanguageTag(tag)));
         }
-        for (final String tag : new String[]{"en", "ru", "zh-CN", "hi", "tr", "he", "xx"})
+        // Gurmukhi Punjabi and Sindhi in Devanagari are no languages of the set; Kurmanji and Yoruba are Latin.
+        for (final String tag : new String[]{"en", "ru", "zh-CN", "hi", "tr", "he", "xx", "pa", "pa-IN", "sd-Deva-IN",
+                                             "ku", "yo"})
         {
             assertFalse(tag, AppLanguages.rightToLeft(Locale.forLanguageTag(tag)));
         }

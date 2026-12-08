@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (09.12.2026, design/DESIGN.md "Our own words in Sindhi take Naskh"): the faces of values/air_type.xml in
+    a Sindhi interface, Noto Naskh Arabic, as kq_type.xml of this folder has them (tokens.json cascade.naskh-first):
+    IBM Plex Sans Arabic does not join the Sindhi kaf and noon. Naskh has no Medium: Medium takes its Regular.
+-->
+<resources>
+    <style name="TextAppearance.KQ.Air.BodyStrong" parent="TextAppearance.KQ.Body">
+        <item name="android:fontFamily">@font/noto_naskh_arabic_semibold</item>
+        <item name="fontFamily">@font/noto_naskh_arabic_semibold</item>
+    </style>
+    <style name="TextAppearance.KQ.Air.LabelStrong" parent="TextAppearance.KQ.Label">
+        <item name="android:fontFamily">@font/noto_naskh_arabic_semibold</item>
+        <item name="fontFamily">@font/noto_naskh_arabic_semibold</item>
+    </style>
+    <style name="TextAppearance.KQ.Air.LabelRegular" parent="TextAppearance.KQ.Label">
+        <item name="android:fontFamily">@font/noto_naskh_arabic_regular</item>
+        <item name="fontFamily">@font/noto_naskh_arabic_regular</item>
+    </style>
+    <style name="TextAppearance.KQ.Air.CaptionMedium" parent="TextAppearance.KQ.Caption">
+        <item name="android:fontFamily">@font/noto_naskh_arabic_regular</item>
+        <item name="fontFamily">@font/noto_naskh_arabic_regular</item>
+    </style>
+    <style name="TextAppearance.KQ.Air.CaptionStrong" parent="TextAppearance.KQ.Caption">
+        <item name="android:fontFamily">@font/noto_naskh_arabic_semibold</item>
+        <item name="fontFamily">@font/noto_naskh_arabic_semibold</item>
+    </style>
+</resources>

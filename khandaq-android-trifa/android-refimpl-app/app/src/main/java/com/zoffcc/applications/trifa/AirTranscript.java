@@ -350,6 +350,19 @@ final class AirTranscript
         }
     }
 
+    /**
+     * The face of a use of the message size that holds our own words (the time, the edited mark, the forward line):
+     * as {@link #useFace}, with Naskh first in a Sindhi interface (KqType.ownFace, design/DESIGN.md "Our own words in
+     * Sindhi take Naskh").
+     */
+    static void useOwnFace(@Nullable final TextView view, final int weight)
+    {
+        if (view != null)
+        {
+            view.setTypeface(KqType.ownFace(view.getContext(), useWeight(weight)));
+        }
+    }
+
     /** A weight of a use of the message size as the profile draws it. */
     static int useWeight(final int weight)
     {
@@ -604,11 +617,11 @@ final class AirTranscript
         // KHANDAQ (task 16, stage 4): the uses of the message size around the words (message-meta, forward-line,
         // author-name), on every bind, so a list bound after a choice shows it.
         useSize(views.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
-        useFace(views.time, KqType.REGULAR);
+        useOwnFace(views.time, KqType.REGULAR);
         useSize(views.edited, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
-        useFace(views.edited, KqType.REGULAR);
+        useOwnFace(views.edited, KqType.REGULAR);
         useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);
-        useFace(views.forward, KqType.MEDIUM);
+        useOwnFace(views.forward, KqType.MEDIUM);
         useSize(views.author, R.dimen.kq_text_label, R.dimen.kq_line_label);
         if (views.more != null)
         {

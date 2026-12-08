@@ -48,6 +48,15 @@ public class KqTypeTest
         assertEquals(2, KqType.slot(700));
         assertTrue(KqFontCascade.arabicFirst("fa") && KqFontCascade.arabicFirst("UR") && KqFontCascade.arabicFirst("ar"));
         assertTrue(!KqFontCascade.arabicFirst("ru") && !KqFontCascade.arabicFirst("tr") && !KqFontCascade.arabicFirst(null));
+        // The set's codes of the five of 09.12.2026: Punjabi in Shahmukhi is pnb, "pa" (Gurmukhi) is no code of it.
+        for (final String language : new String[]{"pnb", "sd", "ug"})
+        {
+            assertTrue(language, KqFontCascade.arabicFirst(language));
+        }
+        for (final String language : new String[]{"pa", "ku", "yo"})
+        {
+            assertTrue(language, !KqFontCascade.arabicFirst(language));
+        }
     }
 
     @Test

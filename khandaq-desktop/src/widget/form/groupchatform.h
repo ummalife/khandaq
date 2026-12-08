@@ -192,6 +192,12 @@ private slots:
 protected:
     void sendPreparedFiles(const QStringList& paths) override;
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 4): a circle goes as a v1 group file whose
+     * id is its tag, through the queue of the group's files as an item of an album goes.
+     */
+    void sendCircle(const QString& path, const QByteArray& tag) override;
+    bool offersCircles() const override;
     void keyPressEvent(QKeyEvent* ev) final;
     void keyReleaseEvent(QKeyEvent* ev) final;
     // drag & drop

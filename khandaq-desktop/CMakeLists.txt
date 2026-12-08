@@ -445,6 +445,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airsystemrow.h
   src/model/air/airtimestretch.cpp
   src/model/air/airtimestretch.h
+  src/model/air/aircircleencoder.cpp
+  src/model/air/aircircleencoder.h
+  src/model/air/airmp4boxes.h
   src/model/air/airvideoframe.cpp
   src/model/air/airvideoframe.h
   src/model/air/airvideomessage.cpp
@@ -674,6 +677,10 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airpushtotalk.h
   src/widget/air/aircircleplayer.cpp
   src/widget/air/aircircleplayer.h
+  src/widget/air/aircirclerecorder.cpp
+  src/widget/air/aircirclerecorder.h
+  src/widget/air/aircirclerecording.cpp
+  src/widget/air/aircirclerecording.h
   src/widget/air/airmediaparts.cpp
   src/widget/air/airmediaparts.h
   src/widget/air/airmessagepopup.cpp
@@ -771,6 +778,7 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/form/genericchatform.cpp
   src/widget/form/genericchatform.h
   src/widget/form/genericchatformmenu.cpp
+  src/widget/form/genericchatformrecord.cpp
   src/widget/form/groupchatform.cpp
   src/widget/form/groupchatform.h
   src/widget/form/loadhistorydialog.cpp

@@ -318,6 +318,8 @@ auto_test(model airsystemrow "" "")
 # KHANDAQ (parity 28.11.2026): two tiny H.264 videos, the first pictures of which an entry shows.
 auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 # KHANDAQ (task 26): video messages, the circles, against the vectors every client reads (docs/VIDEO-MESSAGES.md).
+# KHANDAQ (task 26, desktop recording): the circles the desktop writes, from made-up pictures and a tone.
+auto_test(model aircircleencoder "" "")
 auto_test(model airvideomessage "" "")
 target_compile_definitions(test_airvideomessage PRIVATE
   KHANDAQ_VIDEO_MESSAGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/video-messages/video_message_vectors.json")
@@ -442,6 +444,11 @@ auto_test(widget airpushtotalk "" "")
 auto_test(widget airlocal "" "")
 auto_test(widget netcamview "${${PROJECT_NAME}_RESOURCES}" "") # the Plex faces, the icons, the contact
 auto_test(widget airvoicerecorder "" "")
+# KHANDAQ (task 26, desktop recording): a circle recorded from a camera and a microphone of the test.
+auto_test(widget aircirclerecorder "" "")
+# KHANDAQ (task 26, desktop recording): the button's gesture, the row, the circle over the
+# conversation and the whole way in a group's form, to the file and its tag.
+auto_test(widget circlerecording "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(widget airyoupage "res/air.qrc" "") # the Plex faces and the icons of the page
 auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")

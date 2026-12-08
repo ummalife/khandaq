@@ -1076,7 +1076,18 @@ void ChatForm::sendPreparedAlbum(const QStringList& paths, const QString& captio
     sendFilesAsChosen(paths, caption, asAlbum);
 }
 
-void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum)
+void ChatForm::sendCircle(const QString& path, const QByteArray& tag)
+{
+    sendFilesAsChosen(QStringList{path}, QString(), false, tag);
+}
+
+bool ChatForm::offersCircles() const
+{
+    return true;
+}
+
+void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum,
+                                 const QByteArray& fileId)
 {
     if (paths.isEmpty()) {
         return;
@@ -1144,7 +1155,10 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
         const Going& file = going.at(i);
         core.getCoreFile()->sendFile(f->getId(), grouped ? album.names.at(i) : file.name,
                                      file.path, file.size,
-                                     grouped ? album.itemIds.at(i) : QByteArray(), replyHeader);
+                                     grouped                 ? album.itemIds.at(i)
+                                     : going.size() == 1 ? fileId
+                                                             : QByteArray(),
+                                     replyHeader);
         sentAny = true;
         if (!replyHeader.isEmpty()) {
             replyHeader.clear();

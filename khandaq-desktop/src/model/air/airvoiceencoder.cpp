@@ -19,6 +19,7 @@
 
 #include "airvoiceencoder.h"
 
+#include "airmp4boxes.h"
 #include "airvoicedecoder.h"
 
 #include <QDebug>
@@ -48,17 +49,6 @@ namespace {
 constexpr int lowestSampleRate = 8000;
 constexpr int highestSampleRate = 48000;
 const QString partSuffix = QStringLiteral(".part");
-
-/** What FFmpeg's AAC encoder makes of a note: raw AAC frames and how to read them. */
-struct Coded
-{
-    std::vector<QByteArray> frames;
-    /** The AudioSpecificConfig of the stream (ISO 14496-3), for the esds box. */
-    QByteArray config;
-    /** Samples of the encoder's delay at the start (1024 for AAC), which the edit list skips. */
-    int priming = 0;
-    int frameSize = 1024;
-};
 
 /** Everything FFmpeg allocates for one note, freed in one place. */
 struct Session
@@ -101,7 +91,7 @@ bool setMono(AVFrame* frame, const AVCodecContext* codec)
 }
 
 /** Takes every frame the encoder has ready; false on an error. */
-bool drain(Session& session, Coded* out)
+bool drain(Session& session, Aac* out)
 {
     while (true) {
         const int got = avcodec_receive_packet(session.codec, session.packet);
@@ -117,8 +107,8 @@ bool drain(Session& session, Coded* out)
     }
 }
 
-/** The note as AAC-LC frames of one channel; false on any error. */
-bool code(const std::vector<int16_t>& samples, int sampleRate, Coded* out)
+/** The sound as AAC-LC frames of one channel; false on any error. */
+bool codeFrames(const std::vector<int16_t>& samples, int sampleRate, int bitRate_, Aac* out)
 {
     const AVCodec* const encoder = avcodec_find_encoder(AV_CODEC_ID_AAC);
     if (!encoder) {
@@ -135,7 +125,7 @@ bool code(const std::vector<int16_t>& samples, int sampleRate, Coded* out)
     // of the stream goes to the extradata (the esds box), the frames come raw.
     session.codec->sample_fmt = AV_SAMPLE_FMT_FLTP;
     session.codec->sample_rate = sampleRate;
-    session.codec->bit_rate = bitRate;
+    session.codec->bit_rate = bitRate_;
     session.codec->time_base = AVRational{1, sampleRate};
     session.codec->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
     setMono(session.codec);
@@ -179,107 +169,95 @@ bool code(const std::vector<int16_t>& samples, int sampleRate, Coded* out)
 }
 
 /**
- * ISO base media boxes (ISO 14496-12), big-endian, written into one buffer: open() leaves room for
- * the size, close() writes it once the box is whole.
+ * ftyp and moov of an M4A file with one AAC track, as the phones and iTunes write it: one chunk
+ * of frames (stco points at the data of mdat, which follows), and an edit list that skips the
+ * priming of the encoder, so the length is that of the sound. Times are zero: a note does not say
+ * when it was recorded beyond its message. The movie and the track share the timescale (the
+ * rate): Android before 10 reads the start of the edit in the timescale of the movie.
  */
-class Boxes
+QByteArray header(const Aac& coded, int sampleRate, const AacSpan& span, uint32_t dataOffset)
 {
-public:
-    void u8(uint32_t value)
-    {
-        bytes.append(static_cast<char>(static_cast<uint8_t>(value & 0xFF)));
-    }
-    void u16(uint32_t value)
-    {
-        u8(value >> 8);
-        u8(value);
-    }
-    void u24(uint32_t value)
-    {
-        u8(value >> 16);
-        u16(value & 0xFFFF);
-    }
-    void u32(uint32_t value)
-    {
-        u16(value >> 16);
-        u16(value & 0xFFFF);
-    }
-    void type(const char* fourcc)
-    {
-        bytes.append(fourcc, 4);
-    }
-    void zeros(int count)
-    {
-        bytes.append(QByteArray(count, '\0'));
-    }
-    void raw(const QByteArray& data)
-    {
-        bytes.append(data);
-    }
-    /** The unity matrix of mvhd and tkhd. */
-    void matrix()
-    {
-        const uint32_t unity[9] = {0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000};
-        for (const uint32_t value : unity) {
-            u32(value);
-        }
-    }
-    int open(const char* fourcc)
-    {
-        const int at = bytes.size();
-        u32(0);
-        type(fourcc);
-        return at;
-    }
-    int openFull(const char* fourcc, uint32_t version, uint32_t flags)
-    {
-        const int at = open(fourcc);
-        u8(version);
-        u24(flags);
-        return at;
-    }
-    void close(int at)
-    {
-        const auto size = static_cast<uint32_t>(bytes.size() - at);
-        for (int i = 0; i < 4; ++i) {
-            bytes[at + i] = static_cast<char>(static_cast<uint8_t>((size >> (24 - 8 * i)) & 0xFF));
-        }
-    }
-    /** A descriptor of esds (ISO 14496-1): its tag, then its size in four bytes of 7 bits. */
-    void descriptor(uint32_t tag, uint32_t size)
-    {
-        u8(tag);
-        u8(((size >> 21) & 0x7F) | 0x80);
-        u8(((size >> 14) & 0x7F) | 0x80);
-        u8(((size >> 7) & 0x7F) | 0x80);
-        u8(size & 0x7F);
-    }
+    const auto rate = static_cast<uint32_t>(sampleRate);
+    AirMp4::Boxes out;
+    const int ftyp = out.open("ftyp");
+    out.type("M4A ");
+    out.u32(0);
+    out.type("M4A ");
+    out.type("mp42");
+    out.type("isom");
+    out.close(ftyp);
 
-    QByteArray bytes;
-};
+    const int moov = out.open("moov");
+    const int mvhd = out.openFull("mvhd", 0, 0);
+    out.u32(0); // creation
+    out.u32(0); // modification
+    out.u32(rate);
+    out.u32(span.shown);
+    out.u32(0x00010000); // rate 1.0
+    out.u16(0x0100);     // volume 1.0
+    out.zeros(10);
+    out.matrix();
+    out.zeros(24);
+    out.u32(2); // the next track
+    out.close(mvhd);
+    writeAudioTrak(out, coded, sampleRate, span, 1, bitRate, {span.frames}, {dataOffset});
+    out.close(moov);
+    return out.bytes;
+}
 
-/**
- * Where the sound lies in the coded frames. The priming of the encoder comes first; the last frame
- * kept holds the end of the sound and lasts only to it, so the track is as long as the priming and
- * the sound together. Apple's reader (that of iOS) takes the edit list only then; otherwise it
- * guesses 2112 samples of priming and cuts the start of the sound.
- */
-struct Span
+/** The whole file: ftyp, moov, then mdat with the frames. */
+QByteArray m4a(const Aac& coded, int sampleRate, uint32_t soundSamples)
 {
-    /** Samples of sound the edit list shows after the priming. */
-    uint32_t shown = 0;
-    /** The length of the track in samples: the priming and the sound. */
-    uint32_t length = 0;
-    /** The frames the file keeps; any after them hold only the padding of the encoder. */
-    uint32_t frames = 0;
-};
+    const AacSpan span = spanOf(coded, soundSamples);
+    if (span.shown == 0 || span.frames > coded.frames.size()) {
+        return QByteArray();
+    }
+    uint64_t data = 0;
+    for (uint32_t i = 0; i < span.frames; ++i) {
+        data += static_cast<uint64_t>(coded.frames[i].size());
+    }
+    // A note is minutes long, never gigabytes.
+    if (data + 8 > std::numeric_limits<uint32_t>::max() / 2) {
+        return QByteArray();
+    }
+    // The header keeps its size whatever offset it holds: built once to learn where the data
+    // starts, then with that offset.
+    const QByteArray sized = header(coded, sampleRate, span, 0);
+    const auto offset = static_cast<uint32_t>(sized.size()) + 8;
+    QByteArray file = header(coded, sampleRate, span, offset);
+    file.reserve(file.size() + 8 + static_cast<int>(data));
+    AirMp4::Boxes mdat;
+    mdat.u32(static_cast<uint32_t>(data) + 8);
+    mdat.type("mdat");
+    file.append(mdat.bytes);
+    for (uint32_t i = 0; i < span.frames; ++i) {
+        file.append(coded.frames[i]);
+    }
+    return file;
+}
+} // namespace
 
-Span spanOf(const Coded& coded, uint32_t soundSamples)
+bool canEncode()
+{
+    return avcodec_find_encoder(AV_CODEC_ID_AAC) != nullptr;
+}
+
+bool codeAac(const std::vector<int16_t>& samples, int sampleRate, int bitRate_, Aac* out)
+{
+    if (!out || samples.empty() || sampleRate < lowestSampleRate || sampleRate > highestSampleRate
+        || !canEncode()) {
+        return false;
+    }
+    *out = Aac();
+    return codeFrames(samples, sampleRate, bitRate_, out);
+}
+
+AacSpan spanOf(const Aac& coded, uint32_t soundSamples)
 {
     const auto frameSize = static_cast<uint64_t>(coded.frameSize);
     const auto priming = static_cast<uint64_t>(coded.priming);
     const uint64_t codedSamples = static_cast<uint64_t>(coded.frames.size()) * frameSize;
-    Span span;
+    AacSpan span;
     span.shown = static_cast<uint32_t>(
         std::min<uint64_t>(soundSamples, codedSamples > priming ? codedSamples - priming : 0));
     span.length = static_cast<uint32_t>(priming + span.shown);
@@ -287,14 +265,9 @@ Span spanOf(const Coded& coded, uint32_t soundSamples)
     return span;
 }
 
-/**
- * ftyp and moov of an M4A file with one AAC track, as the phones and iTunes write it: one chunk
- * of frames (stco points at the data of mdat, which follows), and an edit list that skips the
- * priming of the encoder, so the length is that of the sound. Times are zero: a note does not say
- * when it was recorded beyond its message. The movie and the track share the timescale (the
- * rate): Android before 10 reads the start of the edit in the timescale of the movie.
- */
-QByteArray header(const Coded& coded, int sampleRate, const Span& span, uint32_t dataOffset)
+void writeAudioTrak(AirMp4::Boxes& out, const Aac& coded, int sampleRate, const AacSpan& span,
+                    uint32_t trackId, int bitRate_, const std::vector<uint32_t>& chunkCounts,
+                    const std::vector<uint32_t>& chunkOffsets)
 {
     const auto frameSize = static_cast<uint32_t>(coded.frameSize);
     const auto rate = static_cast<uint32_t>(sampleRate);
@@ -309,36 +282,13 @@ QByteArray header(const Coded& coded, int sampleRate, const Span& span, uint32_t
     }
     const uint64_t keptSamples = static_cast<uint64_t>(frames) * frameSize;
     const auto average = static_cast<uint32_t>(
-        keptSamples > 0 ? total * 8 * rate / keptSamples : static_cast<uint64_t>(bitRate));
-
-    Boxes out;
-    const int ftyp = out.open("ftyp");
-    out.type("M4A ");
-    out.u32(0);
-    out.type("M4A ");
-    out.type("mp42");
-    out.type("isom");
-    out.close(ftyp);
-
-    const int moov = out.open("moov");
-    const int mvhd = out.openFull("mvhd", 0, 0);
-    out.u32(0); // creation
-    out.u32(0); // modification
-    out.u32(rate);
-    out.u32(shown);
-    out.u32(0x00010000); // rate 1.0
-    out.u16(0x0100);     // volume 1.0
-    out.zeros(10);
-    out.matrix();
-    out.zeros(24);
-    out.u32(2); // the next track
-    out.close(mvhd);
+        keptSamples > 0 ? total * 8 * rate / keptSamples : static_cast<uint64_t>(bitRate_));
 
     const int trak = out.open("trak");
     const int tkhd = out.openFull("tkhd", 0, 0x000003); // enabled, in the movie
     out.u32(0);
     out.u32(0);
-    out.u32(1); // track 1
+    out.u32(trackId);
     out.u32(0);
     out.u32(shown);
     out.zeros(8);
@@ -412,7 +362,7 @@ QByteArray header(const Coded& coded, int sampleRate, const Span& span, uint32_t
     out.u8(0x40);                        // MPEG-4 audio
     out.u8(0x15);                        // an audio stream
     out.u24(largest);
-    out.u32(std::max(average, static_cast<uint32_t>(bitRate)));
+    out.u32(std::max(average, static_cast<uint32_t>(bitRate_)));
     out.u32(average);
     out.descriptor(0x05, config); // DecoderSpecificInfo: the AudioSpecificConfig
     out.raw(coded.config);
@@ -438,12 +388,7 @@ QByteArray header(const Coded& coded, int sampleRate, const Span& span, uint32_t
         out.u32(last);
     }
     out.close(stts);
-    const int stsc = out.openFull("stsc", 0, 0);
-    out.u32(1);
-    out.u32(1);      // the first chunk
-    out.u32(frames); // holds every frame
-    out.u32(1);
-    out.close(stsc);
+    out.chunkSamples(chunkCounts);
     const int stsz = out.openFull("stsz", 0, 0);
     out.u32(0);
     out.u32(frames);
@@ -451,10 +396,7 @@ QByteArray header(const Coded& coded, int sampleRate, const Span& span, uint32_t
         out.u32(static_cast<uint32_t>(coded.frames[i].size()));
     }
     out.close(stsz);
-    const int stco = out.openFull("stco", 0, 0);
-    out.u32(1);
-    out.u32(dataOffset);
-    out.close(stco);
+    out.chunkOffsets(chunkOffsets);
     // A frame of AAC needs the one before it: a seek starts a frame early ('roll', distance -1).
     const int sgpd = out.openFull("sgpd", 1, 0);
     out.type("roll");
@@ -472,45 +414,6 @@ QByteArray header(const Coded& coded, int sampleRate, const Span& span, uint32_t
     out.close(minf);
     out.close(mdia);
     out.close(trak);
-    out.close(moov);
-    return out.bytes;
-}
-
-/** The whole file: ftyp, moov, then mdat with the frames. */
-QByteArray m4a(const Coded& coded, int sampleRate, uint32_t soundSamples)
-{
-    const Span span = spanOf(coded, soundSamples);
-    if (span.shown == 0 || span.frames > coded.frames.size()) {
-        return QByteArray();
-    }
-    uint64_t data = 0;
-    for (uint32_t i = 0; i < span.frames; ++i) {
-        data += static_cast<uint64_t>(coded.frames[i].size());
-    }
-    // A note is minutes long, never gigabytes.
-    if (data + 8 > std::numeric_limits<uint32_t>::max() / 2) {
-        return QByteArray();
-    }
-    // The header keeps its size whatever offset it holds: built once to learn where the data
-    // starts, then with that offset.
-    const QByteArray sized = header(coded, sampleRate, span, 0);
-    const auto offset = static_cast<uint32_t>(sized.size()) + 8;
-    QByteArray file = header(coded, sampleRate, span, offset);
-    file.reserve(file.size() + 8 + static_cast<int>(data));
-    Boxes mdat;
-    mdat.u32(static_cast<uint32_t>(data) + 8);
-    mdat.type("mdat");
-    file.append(mdat.bytes);
-    for (uint32_t i = 0; i < span.frames; ++i) {
-        file.append(coded.frames[i]);
-    }
-    return file;
-}
-} // namespace
-
-bool canEncode()
-{
-    return avcodec_find_encoder(AV_CODEC_ID_AAC) != nullptr;
 }
 
 bool encode(const std::vector<int16_t>& samples, int sampleRate, const QString& path)
@@ -520,8 +423,8 @@ bool encode(const std::vector<int16_t>& samples, int sampleRate, const QString& 
         || QFile::exists(path) || !canEncode()) {
         return false;
     }
-    Coded coded;
-    if (!code(samples, sampleRate, &coded)) {
+    Aac coded;
+    if (!codeFrames(samples, sampleRate, bitRate, &coded)) {
         qWarning() << "A voice note could not be coded";
         return false;
     }

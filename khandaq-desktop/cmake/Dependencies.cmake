@@ -133,6 +133,10 @@ search_dependency(LIBSODIUM           PACKAGE libsodium)
 search_dependency(LIBSWSCALE          PACKAGE libswscale)
 search_dependency(SQLCIPHER           PACKAGE sqlcipher)
 search_dependency(VPX                 PACKAGE vpx)
+# KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 7): the video messages the desktop records are
+# coded by x264 itself, the library every build already ships for the H.264 of calls (toxav links
+# it): the same file in the bundle, the installer and the AppImage, not a second copy.
+search_dependency(X264                PACKAGE x264)
 
 if(${SPELL_CHECK})
     find_package(KF5Sonnet)

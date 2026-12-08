@@ -1458,6 +1458,35 @@ bool GroupChatForm::askLongSend(const QStringList& paths, const QString& caption
     return true;
 }
 
+void GroupChatForm::sendCircle(const QString& path, const QByteArray& tag)
+{
+    if (right != Air::ComposeRight::Write) {
+        return;
+    }
+    const QFileInfo info(path);
+    QStringList refusals;
+    if (!info.isFile() || !info.isReadable() || info.size() <= 0) {
+        refusals.append(
+            AirStrings::text(AirStrings::Text::FileUnreadable).arg(Names::isolate(info.fileName())));
+    } else {
+        QString replyHeader = fileReplyHeader();
+        if (!core.queueGroupAlbumItem(group->getId(), info.fileName(), path, replyHeader, tag)) {
+            refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
+        } else {
+            if (!replyHeader.isEmpty()) {
+                fileReplySent();
+            }
+            personSent();
+        }
+    }
+    sayFilesNotSent(refusals);
+}
+
+bool GroupChatForm::offersCircles() const
+{
+    return true;
+}
+
 void GroupChatForm::sendAlbumToGroup(const QStringList& paths, const QString& caption,
                                      bool asAlbum)
 {

@@ -523,6 +523,16 @@ public:
     int getVoiceSpeed() const;
     void setVoiceSpeed(int percent);
 
+    /**
+     * KHANDAQ (task 26): what the button at the end of the message field records, a video message
+     * (true) or a voice note; a click switches it, and the choice stays on this computer.
+     */
+    bool getRecordsCircles() const;
+    void setRecordsCircles(bool circles);
+    /** KHANDAQ (task 26): the note of what a click and a hold do was shown, once, at a switch. */
+    bool getRecordSwitchSaid() const;
+    void setRecordSwitchSaid(bool said);
+
     /** Chats starred for the Favorites filter, by Air entry id ("f:" + key, "c:" + group id). */
     QStringList getFavoriteChats() const;
     bool isFavoriteChat(const QString& chatId) const;
@@ -1038,6 +1048,8 @@ private:
     QVariant legacyChatMessageFont;
     int interfaceScale = 100;
     int voiceSpeed = 100;
+    bool recordsCircles = false;
+    bool recordSwitchSaid = false;
     QStringList favoriteChats;
     QStringList pinnedChats;
     bool savedUnpinned = false;

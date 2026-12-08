@@ -34,6 +34,17 @@
 namespace MediaAccess {
 
 namespace {
+struct TestSystem
+{
+    std::function<State(Device)> state;
+    std::function<bool(Device)> answer;
+};
+
+TestSystem& testSystem()
+{
+    static TestSystem system;
+    return system;
+}
 #ifdef KHANDAQ_SCREENSHOT_HOOK
 QHash<int, State>& shotStates()
 {
@@ -45,6 +56,9 @@ QHash<int, State>& shotStates()
 
 State state(Device device)
 {
+    if (testSystem().state) {
+        return testSystem().state(device);
+    }
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     // The walk never reaches the system: its question would come up on the screen of the
     // computer the walk runs on.
@@ -59,6 +73,20 @@ void ask(Device device, QObject* context, std::function<void(bool granted)> done
     const State known = state(device);
     if (known != State::Undecided) {
         done(known == State::Granted);
+        return;
+    }
+    if (testSystem().answer) {
+        // The test's question, answered after the asking returned, as the system's is.
+        const bool granted = testSystem().answer(device);
+        QPointer<QObject> guard(context);
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(),
+            [guard, done, granted] {
+                if (guard) {
+                    done(granted);
+                }
+            },
+            Qt::QueuedConnection);
         return;
     }
 #ifdef KHANDAQ_SCREENSHOT_HOOK
@@ -93,6 +121,12 @@ bool openSettings(Device device)
     std::ignore = device;
     return false;
 #endif
+}
+
+void setSystemForTests(std::function<State(Device)> state_, std::function<bool(Device)> answer)
+{
+    testSystem().state = std::move(state_);
+    testSystem().answer = std::move(answer);
 }
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK

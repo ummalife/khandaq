@@ -6718,6 +6718,66 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
         <translation>Finestre delle chat</translation>
     </message>
+    <message>
+        <source>Record a video message</source>
+        <comment>the button at the end of the message field when it is switched to the camera: its name</comment>
+        <translation>Registra un videomessaggio</translation>
+    </message>
+    <message>
+        <source>Switch to video messages</source>
+        <comment>the button at the end of the message field: its menu, and what a click does while it shows the microphone</comment>
+        <translation>Passa ai videomessaggi</translation>
+    </message>
+    <message>
+        <source>Switch to voice messages</source>
+        <comment>the button at the end of the message field: its menu, and what a click does while it shows the camera</comment>
+        <translation>Passa ai messaggi vocali</translation>
+    </message>
+    <message>
+        <source>Hold to record. Click to switch between voice and video messages.</source>
+        <comment>the tooltip of the button at the end of the message field, and a note shown once, the first time a click switches it</comment>
+        <translation>Tieni premuto per registrare. Fai clic per passare dai messaggi vocali ai videomessaggi e viceversa.</translation>
+    </message>
+    <message>
+        <source>Slide to cancel</source>
+        <comment>in place of the message field while the button is held to record: moving the pointer to the start of the line cancels</comment>
+        <translation>Scorri per annullare</translation>
+    </message>
+    <message>
+        <source>Too short. Hold longer, or slide up to record hands-free.</source>
+        <comment>toast when the button was held to record for less than a second: nothing was sent</comment>
+        <translation>Troppo breve. Tieni premuto più a lungo, o scorri verso l’alto per registrare a mani libere.</translation>
+    </message>
+    <message>
+        <source>Switch camera</source>
+        <comment>button under the video message being recorded: turns to another camera</comment>
+        <translation>Cambia fotocamera</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>button while a video message is recorded hands-free: ends it and shows it before it is sent</comment>
+        <translation>Interrompi</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the trash while a video message is recorded: drops it, nothing is sent</comment>
+        <translation>Annulla</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>the trash while a recorded video message is shown before it is sent: drops it</comment>
+        <translation>Elimina</translation>
+    </message>
+    <message>
+        <source>Khandaq needs the camera and the microphone to record a video message.</source>
+        <comment>dialog when the system refuses the camera or the microphone for a video message</comment>
+        <translation>Khandaq ha bisogno della fotocamera e del microfono per registrare un videomessaggio.</translation>
+    </message>
+    <message>
+        <source>The video message could not be recorded.</source>
+        <comment>toast when the camera gave no picture or the video message could not be written</comment>
+        <translation>Impossibile registrare il videomessaggio.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

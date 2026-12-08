@@ -6689,6 +6689,66 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
         <translation>Sohbet pencereleri</translation>
     </message>
+    <message>
+        <source>Record a video message</source>
+        <comment>the button at the end of the message field when it is switched to the camera: its name</comment>
+        <translation>Görüntülü mesaj kaydet</translation>
+    </message>
+    <message>
+        <source>Switch to video messages</source>
+        <comment>the button at the end of the message field: its menu, and what a click does while it shows the microphone</comment>
+        <translation>Görüntülü mesajlara geç</translation>
+    </message>
+    <message>
+        <source>Switch to voice messages</source>
+        <comment>the button at the end of the message field: its menu, and what a click does while it shows the camera</comment>
+        <translation>Sesli mesajlara geç</translation>
+    </message>
+    <message>
+        <source>Hold to record. Click to switch between voice and video messages.</source>
+        <comment>the tooltip of the button at the end of the message field, and a note shown once, the first time a click switches it</comment>
+        <translation>Kaydetmek için basılı tutun. Sesli ve görüntülü mesajlar arasında geçiş yapmak için tıklayın.</translation>
+    </message>
+    <message>
+        <source>Slide to cancel</source>
+        <comment>in place of the message field while the button is held to record: moving the pointer to the start of the line cancels</comment>
+        <translation>İptal için kaydırın</translation>
+    </message>
+    <message>
+        <source>Too short. Hold longer, or slide up to record hands-free.</source>
+        <comment>toast when the button was held to record for less than a second: nothing was sent</comment>
+        <translation>Çok kısa. Daha uzun basılı tutun ya da eller serbest kayıt için yukarı kaydırın.</translation>
+    </message>
+    <message>
+        <source>Switch camera</source>
+        <comment>button under the video message being recorded: turns to another camera</comment>
+        <translation>Kamerayı değiştir</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>button while a video message is recorded hands-free: ends it and shows it before it is sent</comment>
+        <translation>Durdur</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the trash while a video message is recorded: drops it, nothing is sent</comment>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>the trash while a recorded video message is shown before it is sent: drops it</comment>
+        <translation>Sil</translation>
+    </message>
+    <message>
+        <source>Khandaq needs the camera and the microphone to record a video message.</source>
+        <comment>dialog when the system refuses the camera or the microphone for a video message</comment>
+        <translation>Görüntülü mesaj kaydetmek için Khandaq’ın kameraya ve mikrofona erişmesi gerekir.</translation>
+    </message>
+    <message>
+        <source>The video message could not be recorded.</source>
+        <comment>toast when the camera gave no picture or the video message could not be written</comment>
+        <translation>Görüntülü mesaj kaydedilemedi.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

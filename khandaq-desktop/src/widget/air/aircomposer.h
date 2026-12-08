@@ -25,13 +25,71 @@
 #include <QWidget>
 
 class AirButton;
+class QAbstractButton;
 class AirIconButton;
 class AirPlayButton;
 class AirProgressBar;
 class QLabel;
 class QTextEdit;
+class QTimer;
 class QVariantAnimation;
 class QVBoxLayout;
+
+/**
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the gesture of the button that records, as
+ * on the phones and in Telegram: a press let go within 250 ms without moving switches between the
+ * microphone and the camera; held longer (or moved) it records what it shows; slid up it locks, the
+ * recording going on hands-free; slid towards the start edge it cancels; let go while held, it sends.
+ * Positions in pixels, from the press.
+ */
+class AirRecordGesture
+{
+public:
+    enum class Step
+    {
+        None,
+        /** A tap: switch between the microphone and the camera. */
+        Switch,
+        /** Held: record what the button shows. */
+        Hold,
+        /** Slid up while held: the recording goes on hands-free. */
+        Lock,
+        /** Slid towards the start edge while held: the recording goes. */
+        Cancel,
+        /** Let go while held: the recording is sent. */
+        Release,
+    };
+
+    /** A press let go within this is a tap. */
+    static constexpr int tapMs = 250;
+    /** A press that moves this far is no tap. */
+    static constexpr int slop = 8;
+    /** How far up a held press goes to lock. */
+    static constexpr int lockDistance = 48;
+    /** How far towards the start edge a held press goes to cancel. */
+    static constexpr int cancelDistance = 96;
+
+    void press(const QPoint& at);
+    /** The press lasted tapMs. */
+    Step held();
+    Step move(const QPoint& at, bool rightToLeft);
+    Step release();
+    /** Forgets the press: the button went away. */
+    void reset();
+    bool isHeld() const;
+
+private:
+    enum class Phase
+    {
+        Idle,
+        Pressed,
+        Held,
+        /** Locked, cancelled or let go: nothing more until the next press. */
+        Done,
+    };
+    Phase phase = Phase::Idle;
+    QPoint origin;
+};
 
 /**
  * kq-composer: the framed field with the paperclip, the emoji and "Send" of the same height, and
@@ -55,6 +113,35 @@ public:
     /** KHANDAQ (0.2.60): the microphone, hidden where no note can go (notes) or be written. */
     void setVoiceVisible(bool visible);
     /**
+     * KHANDAQ (task 26): what the button records: a voice note (the microphone) or a video message
+     * (the camera). animate: a click switched it, and the button says so with a flash.
+     */
+    enum class RecordKind
+    {
+        Voice,
+        Circle,
+    };
+    void setRecordKind(RecordKind kind, bool animate = false);
+    RecordKind recordKind() const;
+    /** Whether a click may switch the button to the camera here (a person or a group). */
+    void setCircleOffered(bool offered);
+    bool isCircleOffered() const;
+    /**
+     * KHANDAQ (task 26): how a recording shows in the field's row. Held: the bar says "Slide to
+     * cancel" and the button stays under the pointer. Locked: the bar with the recording's buttons,
+     * for a voice note the cross, the pause and Send, for a video message the trash and Stop.
+     * Preview: a video message stopped, with the trash and Send.
+     */
+    enum class RecordingStage
+    {
+        None,
+        Held,
+        Locked,
+        Preview,
+    };
+    void setRecordingStage(RecordingStage stage);
+    RecordingStage recordingStage() const;
+    /**
      * A voice note being recorded (kq-progress): in place of the field the microphone, "Recording a
      * voice message", its time and how much of the longest note it takes; the cross in place of the
      * paperclip cancels it (Esc too), Send sends it (Enter too). False brings the field back.
@@ -62,6 +149,7 @@ public:
      * pauses it (two bars) and lets it go on (the triangle); a new note starts unpaused.
      */
     void setRecording(bool recording);
+    /** A recording shows, in any stage. */
     bool isRecording() const;
     /** The time of the note being recorded, and its share of the longest note (0 to 1). */
     void setRecordingTime(qint64 ms, double share);
@@ -101,12 +189,25 @@ signals:
     void attachRequested(const QPoint& globalPos);
     /** The emoji button, with the middle of its top edge: the choice opens above it. */
     void emojiRequested(const QPoint& globalPos);
-    /** The microphone: start a voice note. */
+    /**
+     * The button pressed by a key (Enter, Space), a screen reader or click(): start recording what
+     * it shows, hands-free at once (KHANDAQ, task 26: a click of the mouse switches it instead).
+     */
     void voiceRequested();
-    /** The cross or Esc while a note is recorded. */
+    /** KHANDAQ (task 26): a click of the mouse, or its menu: switch between voice and video. */
+    void recordSwitchRequested();
+    /** KHANDAQ (task 26): the button held: record what it shows while it is held. */
+    void recordHoldStarted();
+    /** KHANDAQ (task 26): slid up while held: the recording goes on hands-free. */
+    void recordHoldLocked();
+    /** KHANDAQ (task 26): let go while held: send the recording. */
+    void recordHoldReleased();
+    /** The cross, the trash, Esc, or a held button slid towards the start edge. */
     void voiceCancelRequested();
-    /** Send or Enter while a note is recorded. */
+    /** Send or Enter while a note is recorded, or a video message shown before it goes. */
     void voiceSendRequested();
+    /** KHANDAQ (task 26): Stop while a video message is recorded hands-free: its preview. */
+    void circleStopRequested();
     /**
      * KHANDAQ (beta feedback 2026-11-22): the pause button while a note is recorded: true to pause
      * it, false to let it go on. The bar changes once setRecordingPaused says so.
@@ -122,6 +223,11 @@ protected:
 
 private:
     void restyle();
+    /** What the gesture of the record button asks for. */
+    void act(AirRecordGesture::Step step);
+    /** The lock above the button while it is held, standing over the conversation. */
+    void placeLockHint();
+    bool filterRecordButton(QEvent* event);
     /** The line under the field: a caption high while empty, as high as its words need. */
     void keepHintHeight();
     QRect frameRect() const;
@@ -133,6 +239,14 @@ private:
     AirIconButton* voice = nullptr;
     AirIconButton* cancelVoice = nullptr;
     AirPlayButton* pauseVoice = nullptr;
+    /** KHANDAQ (task 26): Stop of a video message recorded hands-free. */
+    QAbstractButton* stopCircle = nullptr;
+    RecordKind kind = RecordKind::Voice;
+    bool circleOffered = false;
+    RecordingStage stage = RecordingStage::None;
+    AirRecordGesture gesture;
+    QTimer* holdTimer = nullptr;
+    QPointer<QLabel> lockHint;
     bool recordingPaused = false;
     bool attachShown = true;
     bool emojiShown = true;

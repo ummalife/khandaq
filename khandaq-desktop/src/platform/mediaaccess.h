@@ -62,6 +62,13 @@ bool openSettings(Device device);
 void setStateForShots(Device device, State state);
 #endif
 
+/**
+ * KHANDAQ (task 26): the unit tests' system: what it says of each device (state), and what its
+ * question answers (answer, called in place of the system's question), so that no question ever
+ * comes up on the screen of the computer the tests run on. Null functions: the system again.
+ */
+void setSystemForTests(std::function<State(Device)> state, std::function<bool(Device)> answer);
+
 namespace detail {
 /** The system's own answer: mediaaccess_osx.mm on macOS, mediaaccess.cpp elsewhere. */
 State systemState(Device device);

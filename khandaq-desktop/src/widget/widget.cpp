@@ -145,6 +145,10 @@
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/aircircleplayer.h"
+#include "src/widget/air/aircirclerecorder.h"
+#include "src/video/callvideomode.h"
+#include "src/video/cameradevice.h"
+#include "src/video/camerasource.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airnetworkband.h"
@@ -463,6 +467,50 @@ void Widget::init()
     AirVoiceRecorder::instance().setAudio(&audio);
     // KHANDAQ (task 26): video messages play their sound through the same output.
     AirCirclePlayer::instance().setAudio(&audio);
+    // KHANDAQ (task 26, desktop recording): and are recorded from the microphone and the camera of
+    // calls. Switch camera turns to the next camera that is not a screen; once the recording
+    // ends, the camera of Settings is the one calls open again.
+    {
+        AirCircleRecorder& circles = AirCircleRecorder::instance();
+        circles.setAudio(&audio);
+        const auto cameras = [] {
+            QStringList names;
+            for (const auto& device : CameraDevice::getDeviceList()) {
+                if (device.first != QLatin1String("none") && !CameraDevice::isScreen(device.first)) {
+                    names.append(device.first);
+                }
+            }
+            return names;
+        };
+        const auto current = std::make_shared<QString>();
+        AirCircleRecorder::Camera camera;
+        camera.source = &cameraSource;
+        camera.prepare = [this, current] {
+            if (cameraSource.isNone()) {
+                cameraSource.setupDefault();
+            }
+            *current = CameraDevice::getDefaultDeviceName(settings);
+        };
+        camera.canSwitch = [cameras] { return cameras().size() > 1; };
+        camera.switchCamera = [this, cameras, current] {
+            const QStringList names = cameras();
+            if (names.size() < 2) {
+                return;
+            }
+            const QString next = names.at((names.indexOf(*current) + 1) % names.size());
+            *current = next;
+            cameraSource.setupDevice(next,
+                                     CallVideoMode::preferred(CameraDevice::getVideoModes(next)));
+        };
+        camera.restore = [this, current] {
+            if (*current != CameraDevice::getDefaultDeviceName(settings)) {
+                cameraSource.setupDefault();
+            }
+        };
+        circles.setCamera(camera);
+        connect(&cameraSource, &CameraSource::openFailed, &circles,
+                &AirCircleRecorder::cameraFailed, Qt::QueuedConnection);
+    }
     // KHANDAQ (media speed, 30.11.2026): the speed of the notes is the app's, kept for the next
     // start.
     voicePlayer.setSpeed(settings.getVoiceSpeed());
@@ -1197,6 +1245,8 @@ Widget::~Widget()
     // KHANDAQ (task 26): and a circle; its marks are of the local store, which goes with the window.
     AirCirclePlayer::instance().setAudio(nullptr);
     AirCirclePlayer::instance().stopAll();
+    AirCircleRecorder::instance().setAudio(nullptr);
+    AirCircleRecorder::instance().setCamera(AirCircleRecorder::Camera());
     AirCirclePlayer::instance().setPlayedMarks(AirCirclePlayer::PlayedMarks());
     AirMuteMenu::setSounds({});
     ipc.unregisterEventHandler(activateHandlerKey);

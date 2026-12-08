@@ -666,6 +666,11 @@ release. Nothing is listed as tested without a run.
   Windows build compiles it). By hand first: a circle recorded on a Mac with its camera, sent to a phone of this
   build and played there; the same on Windows and Linux.
 - MED-19 on iOS (task 26): unit tests on the simulator (every vector; recording through the app's own path with a source of generated frames and a 440 Hz tone in place of the camera and the microphone: the file, its tag, the minute, held and locked, the preview, the encode once more over the cap, access, the button; playing in a conversation: before and after download, one muted autoplay, none with reduced motion, Low Power Mode or an inactive app, a tap with sound and the ring, the unread dot, the list's and the reply's words, the round quote, Forward). Not run: the camera and the microphone of a phone (the capture session is checked by reading its plan; the simulator has no camera), sound out of a speaker (the tests play at volume 0), a circle between two devices, Low Power Mode and reduced motion set in the system's settings (the tests set the conditions), and a circle in Saved Messages (kept there as a video).
+- MED-19 on Android, the screen reader (task 26, the hand pass of 08.12.2026): a circle of theirs heard to its end
+  with its conversation open lost its dot at once, but its one element still said "Not played yet" (the content
+  description read on the emulator, API 33) until the conversation was opened again. It is said anew as its dot
+  goes. Robolectric test (CirclePlaybackTest a_circle_heard_to_its_end_is_no_longer_said_not_played_yet): failed
+  before the change ("Video message, 0:03, Not played yet"), passes after. Not heard with TalkBack on a phone.
 - MED-20 on iOS (task 24): unit tests in the simulator (the vectors of a file's kind and of why it stopped; a video
   of a member on its way in its box with its caption, a file as its line; the words of why by the first that
   holds; a file of Khandaq Community that stopped asked for again) with the classes of captions and emoji (146

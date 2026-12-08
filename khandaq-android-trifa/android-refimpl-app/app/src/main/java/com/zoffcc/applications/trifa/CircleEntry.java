@@ -103,12 +103,15 @@ final class CircleEntry
         describe(context, root, container, tile, circle, binding, status, note, outgoing, time);
     }
 
-    /** One element for the screen reader, with Play and Pause. */
-    private static void describe(final Context context, final View root, @Nullable final View container,
-                                 final CircleTileView tile, final VideoMessages.Shown circle,
-                                 final CircleTileView.Binding binding, final AirConversationModel.EntryStatus status,
-                                 @Nullable final CharSequence note, final boolean outgoing,
-                                 @Nullable final TextView time)
+    /**
+     * One element for the screen reader, with Play and Pause; said anew when its played mark changes (heard to its end
+     * while on screen, it is no longer "not played yet"). Package-private for CirclePlaybackTest.
+     */
+    static void describe(final Context context, final View root, @Nullable final View container,
+                         final CircleTileView tile, final VideoMessages.Shown circle,
+                         final CircleTileView.Binding binding, final AirConversationModel.EntryStatus status,
+                         @Nullable final CharSequence note, final boolean outgoing,
+                         @Nullable final TextView time)
     {
         if (container == null)
         {
@@ -127,6 +130,9 @@ final class CircleEntry
               () -> CirclePlayback.play(tile));
         offer(container, R.id.circle_action_pause, binding.here ? context.getString(R.string.air_voice_pause) : null,
               () -> CirclePlayback.pause(tile));
+        // KHANDAQ (task 26, 08.12.2026, the hand pass across the clients): its dot went at once, but TalkBack kept
+        // "not played yet" until the conversation was opened again.
+        tile.spokenChanged = () -> describe(context, root, container, tile, circle, binding, status, note, outgoing, time);
     }
 
     /** One action of the screen reader on {@code view}, kept by its tag; null words take it away. */

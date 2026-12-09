@@ -132,6 +132,66 @@ private:
 };
 
 /**
+ * The warnings of a person's colours on both sides (design/DESIGN.md, "Your colours"), a line each with Fix where
+ * there is one and Keep but for an unreadable one: the same code and seed on both sides is one line, the others name
+ * their side. A warning kept goes until its colour changes. KHANDAQ (task 16, stage 5): Your colours and the preview
+ * of an imported appearance show them alike.
+ */
+class AirColourWarnings : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit AirColourWarnings(QWidget* parent = nullptr);
+
+    /**
+     * The warnings of the colours now on the light side and on the night side (dark, or black), derived as light
+     * and night; a warning kept whose colour changed shows again.
+     */
+    void setState(const Air::Derive::Custom& light, const Air::Derive::Custom& night,
+                  const Air::Derive::Colours& nowLight, const Air::Derive::Colours& nowDark);
+    /** No warning kept: every one shows. */
+    void clearKept();
+    /** The words of the warnings shown, in their order. */
+    QStringList lines() const;
+
+    /** Fix of a line: the seed of a side (dark: the night side) is to be colour; called for each side it fixes. */
+    std::function<void(bool dark, Air::Derive::Seed seed, QRgb colour)> choose;
+    /** After Fix chose, or Keep: the colours are to be derived again, or the lines shown again. */
+    std::function<void()> changed;
+
+private:
+    struct Shown
+    {
+        /** A line of both sides when both is true; otherwise of the dark side when dark is true. */
+        bool both = false;
+        bool dark = false;
+        Air::Derive::Warning warning;
+        /** The fix of the dark side for a line of both. */
+        Air::Derive::Warning darkWarning;
+    };
+    struct Kept
+    {
+        bool dark;
+        Air::Derive::Seed seed;
+        Air::Derive::Code code;
+        QRgb colour;
+    };
+
+    void fix(const Shown& line);
+    void keep(const Shown& line);
+    QVector<Shown> visibleWarnings() const;
+    QString lineText(const Shown& line) const;
+    void showLines();
+
+    QVector<Air::Derive::Warning> lightWarnings;
+    QVector<Air::Derive::Warning> nightWarnings;
+    Air::Derive::Colours nowLight = Air::Derive::Colours();
+    Air::Derive::Colours nowDark = Air::Derive::Colours();
+    QVector<Kept> kept;
+    QVBoxLayout* rows = nullptr;
+};
+
+/**
  * Your colours (design/DESIGN.md, "Your colours"), a page of Settings in place of Appearance: Back,
  * the preview of the text settings in the colours chosen on the side edited and the warnings of
  * both sides under it, the segment of the side, the four groups, Reset colours, and the bar of
@@ -179,39 +239,17 @@ signals:
     void backRequested();
 
 private:
-    struct Shown
-    {
-        /** A line of both sides when both is true; otherwise of the dark side when dark is true. */
-        bool both = false;
-        bool dark = false;
-        Air::Derive::Warning warning;
-        /** The fix of the dark side for a line of both. */
-        Air::Derive::Warning darkWarning;
-    };
-    struct Kept
-    {
-        bool dark;
-        Air::Derive::Seed seed;
-        Air::Derive::Code code;
-        QRgb colour;
-    };
-
     void build();
     void restyle();
     /** Derives both sides again, after a change of the colours. */
     void derive();
     /** The page as the colours, the side and the warnings say. */
     void showState();
-    void showWarnings();
     void choose(Air::Derive::Seed seed, bool dark, QRgb colour);
     void pickThemes(Air::Derive::Seed seed);
     void pickSwatch(Air::Derive::Seed seed, int index);
     void pickOther(Air::Derive::Seed seed);
     void reset();
-    void fix(const Shown& line);
-    void keep(const Shown& line);
-    QVector<Shown> visibleWarnings() const;
-    QString lineText(const Shown& line) const;
     Air::Derive::Side darkSide() const;
 
     Settings& settings;
@@ -225,15 +263,13 @@ private:
     Air::Derive::Custom night;
     /** The side the dark colours were derived on, dark or black; light before the first derivation. */
     Air::Derive::Side nightSide = Air::Derive::Side::Light;
-    QVector<Kept> kept;
 
     QScrollArea* scroller = nullptr;
     QVBoxLayout* column = nullptr;
     AirButton* back = nullptr;
     QLabel* title = nullptr;
     AirTextPreview* preview = nullptr;
-    QWidget* warnings = nullptr;
-    QVBoxLayout* warningRows = nullptr;
+    AirColourWarnings* warnings = nullptr;
     AirSegment* sides = nullptr;
     QVector<QLabel*> groupTitles;
     QVector<AirColourGroup*> groups;

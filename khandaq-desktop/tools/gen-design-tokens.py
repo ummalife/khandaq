@@ -407,6 +407,23 @@ def photo_lines(photo):
     return lines
 
 
+def exchange_lines(tokens):
+    """Export and import of the appearance (task 16, stage 5, design/DESIGN.md "Export and import, in detail"): the
+    limits of tokens.json "exchange", which Air::Exchange reads before anything of a file or a link is decoded."""
+    names = {"file-max-bytes": "fileMaxBytes", "depth-max": "depthMax",
+             "link-payload-max-bytes": "linkPayloadMaxBytes", "link-qr-max-chars": "linkQrMaxChars"}
+    spec = tokens["exchange"]
+    lines = ["// Export and import of the appearance (stage 5): the caps of a file and of a link, and the code's.",
+             "namespace Exchange {"]
+    for key, name in names.items():
+        value = spec[key]
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise TokenError(f"exchange.{key} {value!r} is not a whole number above 0")
+        lines.append(f"constexpr int {name} = {value};")
+    lines += ["} // namespace Exchange", ""]
+    return lines
+
+
 def token_names():
     """(the languages whose theme and pattern names the desktop holds, name path to {language: name}).
 
@@ -674,6 +691,7 @@ def header_text(tokens, icons, faces, optional):
 
     lines += derive_lines(tokens, names)
     lines += backgrounds_lines(tokens, languages, all_names)
+    lines += exchange_lines(tokens)
 
     tones = sorted(name for name in names if name.startswith("tone-"))
     lines.append("// Identity tones for initials on a tile, in index order.")

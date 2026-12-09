@@ -6843,6 +6843,86 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
         <translation>Cilësimet e këtij kompjuteri (gjuha, tingujt, dritarja, pajisjet, rrjeti) të ndryshuara këtu vlejnë vetëm derisa ta kyçni këtë hapësirë.</translation>
     </message>
+    <message>
+        <source>Export appearance</source>
+        <comment>Settings, Appearance: the row above Restore default appearance, the title of its page and of the code of the appearance</comment>
+        <translation>Eksportimi i pamjes</translation>
+    </message>
+    <message>
+        <source>Import appearance</source>
+        <comment>Settings, Appearance: the row under Export appearance, and the title of its page</comment>
+        <translation>Importimi i pamjes</translation>
+    </message>
+    <message>
+        <source>Include my photo (%1)</source>
+        <comment>Export appearance: switch, off each time; %1 is the size of the photo of the chat wallpaper, as 154 KB</comment>
+        <translation>Përfshi foton time (%1)</translation>
+    </message>
+    <message>
+        <source>Save as a file</source>
+        <comment>Export appearance: saves the appearance to a file</comment>
+        <translation>Ruaj si skedar</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <comment>Export appearance: shows the QR code of the appearance, for a phone to scan</comment>
+        <translation>Shfaq kodin</translation>
+    </message>
+    <message>
+        <source>This appearance is too large for a code. Export it as a file.</source>
+        <comment>Export appearance: in place of Show code when the appearance does not fit in a QR code</comment>
+        <translation>Kjo pamje është shumë e madhe për një kod. Ruajeni si skedar.</translation>
+    </message>
+    <message>
+        <source>Khandaq appearance (*.khandaq-appearance)</source>
+        <comment>Export appearance: the file type of the save dialog; keep (*.khandaq-appearance)</comment>
+        <translation>Pamje Khandaq (*.khandaq-appearance)</translation>
+    </message>
+    <message>
+        <source>Appearance exported</source>
+        <comment>Export appearance: toast once the file is saved</comment>
+        <translation>Pamja u eksportua</translation>
+    </message>
+    <message>
+        <source>Paste a link</source>
+        <comment>Import appearance: the field for a link of an appearance, with Import beside it</comment>
+        <translation>Ngjit një lidhje</translation>
+    </message>
+    <message>
+        <source>Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.</source>
+        <comment>Import appearance: under the preview of the appearance, before Apply</comment>
+        <translation>«Zbato» zëvendëson temën, ngjyrat, sfondin dhe cilësimet e tekstit tuaj. Sfondet e bisedave të veçanta mbeten siç janë.</translation>
+    </message>
+    <message>
+        <source>The photo is not included: your wallpaper stays as it is.</source>
+        <comment>Import appearance: under the preview when the appearance came without its photo</comment>
+        <translation>Fotoja nuk është përfshirë: sfondi juaj mbetet siç është.</translation>
+    </message>
+    <message>
+        <source>This file is too large to be a Khandaq appearance.</source>
+        <comment>Import appearance: a file refused for its size</comment>
+        <translation>Ky skedar është shumë i madh për të qenë pamje Khandaq.</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq appearance file.</source>
+        <comment>Import appearance: a file of something else</comment>
+        <translation>Ky nuk është skedar pamjeje Khandaq.</translation>
+    </message>
+    <message>
+        <source>This appearance is damaged and cannot be imported.</source>
+        <comment>Import appearance: a file that is broken or holds a value out of its range</comment>
+        <translation>Kjo pamje është e dëmtuar dhe nuk mund të importohet.</translation>
+    </message>
+    <message>
+        <source>This appearance was made by a newer Khandaq. Update the app to import it.</source>
+        <comment>Import appearance: a file of a newer version, or with a theme or pattern this version does not have</comment>
+        <translation>Kjo pamje është krijuar me një version më të ri të Khandaq. Përditësoni aplikacionin për ta importuar.</translation>
+    </message>
+    <message>
+        <source>The photo in this file could not be opened.</source>
+        <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
+        <translation>Fotoja në këtë skedar nuk u hap dot.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -23,6 +23,7 @@
 #include "src/model/air/airwallpaper.h"
 
 #include <QByteArray>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QMap>
@@ -197,6 +198,15 @@ public:
      * (derive.drawn_background) and the photos the sweep keeps (derive.photos_to_delete).
      */
     QJsonObject json() const;
+    /**
+     * KHANDAQ (task 16, stage 5): Apply of an imported look (design/DESIGN.md, "Export and import, in detail";
+     * exchange.apply_look): the look replaces the document's as a whole; `chats`, the keys this version does not know,
+     * the density where the look has none and the wallpaper of every chat where its photo did not travel stay. A
+     * photo that travelled is written under photoId with its samples. The interface size of the computer stays in
+     * khandaq.ini: the look's `type.interface` is never written here. False, with the document as it was, for a photo
+     * that travelled without an id.
+     */
+    bool applyLook(const QJsonObject& look, const QString& photoId, const QJsonArray& samples);
     /**
      * Restore default appearance (design/DESIGN.md, "Themes on the clients"): a new document, as
      * a new profile starts with, holding every key at the top of this one that this version does

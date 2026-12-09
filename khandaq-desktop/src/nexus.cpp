@@ -22,6 +22,7 @@
 #include "persistence/settings.h"
 #include "src/core/core.h"
 #include "src/core/coreav.h"
+#include "src/model/air/airexchange.h"
 #include "src/model/groupinvite.h"
 #include "src/model/status.h"
 #include "src/persistence/credentialstore.h"
@@ -95,6 +96,9 @@ Nexus::Nexus(Settings& settings_, IMessageBoxManager& messageBoxManager_,
     linkRouter.setHandler(QLatin1String(Links::groupKind), showLink);
     linkRouter.setErrorHandler(
         [this](const QString& message, const QString&) { widget->showLinkError(message); });
+    // KHANDAQ (task 16, stage 5): a link of an appearance opens the import preview of Appearance, never applied.
+    linkRouter.setKindReader(&Air::Exchange::isAppearanceLink,
+                             [this](const QString& text) { widget->showAppearanceLink(text); });
     // The pending link goes once the main window that came up is shown and nothing is before it:
     // queued, after what the window does by itself at its start (New contact, at first launch).
     connect(this, &Nexus::openRequestsReady, this, [this] { linkRouter.deliverPending(); },

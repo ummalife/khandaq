@@ -232,6 +232,11 @@ public:
     /** The card of a link that did not open: "damaged", "update" or "not_khandaq". */
     void showLinkError(const QString& message);
     /**
+     * KHANDAQ (task 16, stage 5): a link of kind "a" the router gives (docs/LINKS.md §7): its look in the preview of
+     * Import appearance, or the link's error screen when the look is refused. Nothing is applied by it.
+     */
+    void showAppearanceLink(const QString& text);
+    /**
      * A profile file opened with the app: it is moved in from the start window, after the question
      * whether to log out of this profile for it. A file that is no profile is said at once.
      */

@@ -131,10 +131,25 @@ void Router::setErrorHandler(ErrorHandler handler)
     errorHandler = std::move(handler);
 }
 
+void Router::setKindReader(Claim claims, Taker take)
+{
+    kindClaims = std::move(claims);
+    kindTaker = std::move(take);
+}
+
 Decision Router::open(const QString& text)
 {
     const bool isReady = ready && ready();
     Decision decision = decide(text, isReady ? AppState::Ready : AppState::Locked);
+    // A kind the parser does not know but a reader of the app does: its preview, never an error.
+    if (decision.what == Decision::Do::ShowError && decision.code == QLatin1String("unsupported_kind")
+        && kindClaims && kindTaker && kindClaims(text)) {
+        qDebug() << "A link went to the reader of its kind";
+        decision.what = Decision::Do::ShowCard;
+        decision.message.clear();
+        kindTaker(text);
+        return decision;
+    }
     // A link the window cannot show yet waits as one that came before sign-in does.
     if (decision.what == Decision::Do::ShowCard && !handlers.value(decision.link.kind)) {
         decision.what = Decision::Do::StorePending;

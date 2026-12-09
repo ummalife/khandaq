@@ -691,6 +691,19 @@ public:
      */
     bool setChatWallpaperPhoto(const QString& chatKey, const Air::Wallpaper::Entry& wallpaper,
                                const QByteArray& jpeg);
+    /**
+     * KHANDAQ (task 16, stage 5): the document of the open profile as it is saved, the mode and the density in force
+     * written into it: what Export appearance takes its look from (Air::Exchange::lookOf).
+     */
+    QJsonObject getAppearanceForExport() const;
+    /**
+     * Apply of an imported look (AppearanceDocument::applyLook), the mode and the density in force following it. A
+     * photo that travelled is written the stage 3 way: its file jpeg under photoId (<id>.jpg.part, then renamed),
+     * then the document while the folder is held, then the save and the sweep, which removes the photo it replaced.
+     * False, with nothing written, when the photo has no id or no file, or its file could not be written.
+     */
+    bool applyAppearanceLook(const QJsonObject& look, const QString& photoId, const QJsonArray& samples,
+                             const QByteArray& jpeg);
 
     const QString& getTimestampFormat() const;
     void setTimestampFormat(const QString& format);

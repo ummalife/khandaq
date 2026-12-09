@@ -1257,6 +1257,26 @@ enum class Text
     WallpaperDim,
     WallpaperBlur,
     WallpaperBlurAgain,
+    /**
+     * KHANDAQ (task 16, stage 5): Export appearance and Import appearance (design/DESIGN.md, "Export and import, in
+     * detail"); Copy link, Choose a file, Import, Apply and Back are the words already said elsewhere.
+     */
+    SettingsExportAppearance,
+    SettingsImportAppearance,
+    ExchangeIncludePhoto,
+    ExchangeSaveFile,
+    ExchangeShowCode,
+    ExchangeTooLargeForCode,
+    ExchangeFilter,
+    ExchangeExported,
+    ExchangePasteLink,
+    ExchangeReplaces,
+    ExchangePhotoNotIncluded,
+    ExchangeTooLarge,
+    ExchangeNotAppearance,
+    ExchangeDamaged,
+    ExchangeNewer,
+    ExchangePhoto,
     SettingsAutorun,
     SettingsTray,
     SettingsTrayIcon,

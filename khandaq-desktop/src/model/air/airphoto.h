@@ -147,6 +147,11 @@ enum class Step
  */
 QImage decode(const QString& path, int screenLongest, Step* step = nullptr);
 /**
+ * KHANDAQ (task 16, stage 5): the same for a picture held in memory: the JPEG of an appearance imported with its
+ * photo, decoded, scaled to this device and made a picture of its own like one chosen from a file.
+ */
+QImage decode(const QByteArray& data, int screenLongest, Step* step = nullptr);
+/**
  * The stored file of a photo cut to fill size: aspect-filled and centred, decoded at that size and no other
  * (setScaledSize and setScaledClipRect), so a conversation holds one picture of its view. Null when it does not
  * decode.

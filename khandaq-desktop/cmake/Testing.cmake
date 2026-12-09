@@ -247,6 +247,11 @@ auto_test(model airphoto "" "")
 target_compile_definitions(test_airphoto PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"
   KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
+# KHANDAQ (task 16, stage 5): export and import of the appearance against every vector of exchange_vectors.json.
+auto_test(model airexchange "" "")
+target_compile_definitions(test_airexchange PRIVATE
+  KHANDAQ_EXCHANGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/exchange_vectors.json"
+  KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
 auto_test(model airwallpaper "" "")
 target_compile_definitions(test_airwallpaper PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"
@@ -451,6 +456,10 @@ auto_test(widget aireditmenu "" "")
 auto_test(widget airsystemwords "" "")
 # KHANDAQ (task 19C, SET-06): the sections of Settings, in the order and under the names of every client.
 auto_test(widget airsettingspage "res/air.qrc" "") # the Plex faces of the text preview
+# KHANDAQ (task 16, stage 5): Export appearance and Import appearance on the device's own path.
+auto_test(widget airappearanceexchange "res/air.qrc" "") # the Plex faces and the icons
+target_compile_definitions(test_airappearanceexchange PRIVATE
+  KHANDAQ_EXCHANGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/exchange_vectors.json")
 # KHANDAQ (task 19C, G-08): the words of the list menu, read against the iOS catalogues.
 auto_test(widget listmenu "" "")
 target_compile_definitions(test_listmenu PRIVATE KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")

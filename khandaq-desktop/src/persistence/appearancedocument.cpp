@@ -19,6 +19,7 @@
 
 #include "appearancedocument.h"
 
+#include "src/model/air/airexchange.h"
 #include "src/widget/air/airtokens.h"
 
 #include <QJsonDocument>
@@ -417,6 +418,16 @@ QJsonValue AppearanceDocument::chatBackgrounds() const
 QJsonObject AppearanceDocument::json() const
 {
     return object;
+}
+
+bool AppearanceDocument::applyLook(const QJsonObject& look, const QString& photoId, const QJsonArray& samples)
+{
+    QJsonObject written;
+    if (!Air::Exchange::applyLook(object, Air::Exchange::withoutInterface(look), photoId, samples, &written)) {
+        return false;
+    }
+    object = written;
+    return true;
 }
 
 AppearanceDocument AppearanceDocument::restored() const

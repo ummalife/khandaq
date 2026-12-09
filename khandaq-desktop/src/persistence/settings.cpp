@@ -22,6 +22,7 @@
 #include "emojishown.h"
 #include "src/core/core.h"
 #include "src/core/corefile.h"
+#include "src/model/air/airexchange.h"
 #include "src/model/air/airphoto.h"
 #include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airpreferences.h"
@@ -2146,6 +2147,57 @@ bool Settings::setChatWallpaperPhoto(const QString& chatKey, const Air::Wallpape
         }
     });
     if (!stored) {
+        return false;
+    }
+    announceAppearance(before);
+    wallpapersWritten();
+    return true;
+}
+
+QJsonObject Settings::getAppearanceForExport() const
+{
+    QMutexLocker locker(&bigLock);
+    // As savePersonal writes it: the mode and the density in force are kept beside the document until then.
+    AppearanceDocument now = appearance;
+    now.setMode(documentModeOf(themeMode));
+    now.setDensity(compactLayout ? AppearanceDocument::Density::Compact : AppearanceDocument::Density::Regular);
+    return now.json();
+}
+
+bool Settings::applyAppearanceLook(const QJsonObject& look, const QString& photoId, const QJsonArray& samples,
+                                   const QByteArray& jpeg)
+{
+    const bool photo = Air::Exchange::photoTravelled(look);
+    if (photo && (photoId.isEmpty() || jpeg.isEmpty())) {
+        return false;
+    }
+    const AppearanceInForce before = appearanceInForce();
+    bool applied = false;
+    const auto write = [this, &look, &photoId, &samples, &applied] {
+        QMutexLocker locker(&bigLock);
+        AppearanceDocument next = appearance;
+        next.setMode(documentModeOf(themeMode));
+        next.setDensity(compactLayout ? AppearanceDocument::Density::Compact
+                                      : AppearanceDocument::Density::Regular);
+        if (!next.applyLook(look, photoId, samples)) {
+            return;
+        }
+        appearance = next;
+        themeMode = themeModeOf(appearance.mode());
+        compactLayout = appearance.density(compactLayout ? AppearanceDocument::Density::Compact
+                                                         : AppearanceDocument::Density::Regular)
+                        == AppearanceDocument::Density::Compact;
+        applied = true;
+    };
+    if (photo) {
+        // The file, then the document, while the folder is held: no sweep comes between them.
+        if (!wallpaperPhotos.store(photoId, jpeg, write)) {
+            return false;
+        }
+    } else {
+        write();
+    }
+    if (!applied) {
         return false;
     }
     announceAppearance(before);

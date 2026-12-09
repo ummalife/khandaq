@@ -35,4 +35,5 @@ set(KHANDAQ_TRANSLATION_FILES
   ps.ts
   zh_CN.ts
   ja.ts
+  ku.ts
 )

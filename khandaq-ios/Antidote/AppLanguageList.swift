@@ -6,7 +6,7 @@
 /// named as its .lproj is: Punjabi in Shahmukhi (pnb in the set) is pa-Arab, the locale iOS has for it.
 enum AppLanguageList {
     /// The languages iOS offers, in the order of the picker (offered.json "ios").
-    static let offered: [String] = ["ru", "en", "ar", "tr", "id", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh", "ja"]
+    static let offered: [String] = ["ru", "en", "ar", "tr", "id", "ms", "ur", "fa", "hi", "bn", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "sq", "fr", "de", "es", "pt", "it", "nl", "sw", "am", "so", "ha", "ps", "zh", "ja", "ku"]
 
     /// Every language of the set, in the owner's order (languages.json).
     static let codes: [String] = [

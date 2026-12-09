@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "Kirim ke grup?";
 
-"air_long_send_about_format" = "Pengiriman ke grup butuh sekitar %@.";
+"air_long_send_about_format" = "Butuh sekitar %@ untuk sampai ke semua orang.";
 
-"air_long_send_more_than_day" = "Pengiriman ke grup butuh lebih dari sehari.";
+"air_long_send_more_than_day" = "Butuh lebih dari sehari untuk sampai ke semua orang.";
 
 "air_long_send_personal" = "Kirim di chat pribadi";
 

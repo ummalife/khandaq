@@ -1399,6 +1399,12 @@ class PickedFileConfirmationTests: XCTestCase {
         screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
 
         XCTAssertEqual(groups.sentFilePaths, [], "the file left before Send")
+        // KHANDAQ (task 24, D2): its Send comes once the pace of the group is read (AirLongSend.weigh).
+        let deadline = Date().addingTimeInterval(5)
+        while !(presenter.presentedViewController is UIAlertController) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(groups.sentFilePaths, [], "the file left before Send")
         let sheet = try XCTUnwrap(presenter.presentedViewController as? UIAlertController, "nothing asked")
         XCTAssertEqual(sheet.title, "plan.txt")
         XCTAssertEqual(sheet.message, AirByteSize.text(1_200))

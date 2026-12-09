@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "Ungependa kutuma kwenye kikundi?";
 
-"air_long_send_about_format" = "Kutuma kwenye kikundi kutachukua takriban %@.";
+"air_long_send_about_format" = "Kuwafikia wote kutachukua takriban %@.";
 
-"air_long_send_more_than_day" = "Kutuma kwenye kikundi kutachukua zaidi ya siku moja.";
+"air_long_send_more_than_day" = "Kuwafikia wote kutachukua zaidi ya siku moja.";
 
 "air_long_send_personal" = "Tuma kwenye gumzo la mtu mmoja";
 

@@ -650,6 +650,12 @@ final class FileReplySendTests: XCTestCase {
         let file = try pickedFile(named: "plan.txt")
 
         screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
+        // KHANDAQ (task 24, D2): its Send comes once the pace of the group is read (AirLongSend.weigh); the reply bar
+        // stays open meanwhile, and the reply is taken on Send.
+        wait(until: "the file's Send is up") {
+            presenter.presentedViewController is UIAlertController
+        }
+        XCTAssertEqual(groups.sentFilePaths, [], "the file left before Send")
         try tap(String(localized: "air_compose_send"), on: try XCTUnwrap(presenter.presentedViewController as? UIAlertController))
 
         XCTAssertEqual(groups.sentFilePaths, [file.path])

@@ -515,7 +515,7 @@ extension ChatInputViewManager {
                 PickedMediaLoader.showProblem(handed.problem)
                 return
             }
-            self?.presentMediaPreview(items: handed.items, problem: handed.problem)
+            self?.presentMediaPreview(items: handed.items, problem: handed.problem, caption: handed.caption)
         }
     }
 }
@@ -1129,7 +1129,9 @@ fileprivate extension ChatInputViewManager {
     }
 
     /// `problem`: what of the choice was not taken, said over the preview once it is up (task 14).
-    func presentMediaPreview(items: [MediaSendPreviewItem], problem: Error? = nil) {
+    /// `caption`: what the caption field starts with (KHANDAQ task 24, D2: the files of a group's send that went to a
+    /// person).
+    func presentMediaPreview(items: [MediaSendPreviewItem], problem: Error? = nil, caption: String = "") {
         // KHANDAQ: dismiss the chat input keyboard before showing the media-send preview. Otherwise the
         // still-active keyboard overlapped the preview / caption editor when sending video with a caption.
         presentingViewController.view.endEditing(true)
@@ -1138,6 +1140,7 @@ fileprivate extension ChatInputViewManager {
         let controller = MediaSendPreviewController(items: items, maxItemCount: Self.mediaPerSendLimit,
                                                     offersAlbum: !chat.isSavedMessages)
         controller.delegate = self
+        controller.initialCaption = caption
         presentingViewController.present(controller, animated: true) {
             if let problem = problem {
                 PickedMediaLoader.showProblem(problem)

@@ -299,45 +299,55 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
         guard let source = (inputView as UIView?) ?? presentingViewController?.view else {
             return
         }
-        // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file of more than 500 MB the group takes asks first,
-        // with the time it takes, and may go to a person instead.
+        // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file the group takes that would take more than 15
+        // minutes to reach everyone (task 24, D2) asks first, with that time, and may go to a person instead; any other
+        // leaves on Send under its name and size, once the pace of the group is read.
         let plan = LargeFileRules.longSendPlan(sizes: [AirFileLimits.byteCount(atPath: url.path) ?? 0],
                                                groupCapBytes: groupSendCapBytes)
-        if plan.asks {
-            askLongSend(of: url, plan: plan, source: source)
-            return
-        }
-        let sheet = AirPickedFile.confirmation(for: url, source: source) { [weak self] in
-            self?.sendPickedFile(at: url)
-        }
-        presentingViewController.present(sheet, animated: true, completion: nil)
-    }
-
-    /// KHANDAQ (task 14, part 2): the question before a long send of the file picked at `url`, once the pace of the group
-    /// is read: Send, Send in a personal chat, Cancel.
-    func askLongSend(of url: URL, plan: LargeFileRules.LongSendPlan, source: UIView) {
-        guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
-            return
-        }
-        groups.groupFilePace(for: chat) { [weak self] members, relayed in
+        let confirm: () -> Void = { [weak self] in
             guard let self = self, let presenter = self.presentingViewController else {
                 return
             }
-            let question = AirLongSend.question(plan: plan,
-                                                single: (url.lastPathComponent, plan.largestBytes),
-                                                members: max(1, Int(members)),
-                                                relayed: relayed)
-            let sheet = AirLongSend.sheet(question, source: source, send: { [weak self] in
+            let sheet = AirPickedFile.confirmation(for: url, source: source) { [weak self] in
                 self?.sendPickedFile(at: url)
-            }, personal: { [weak presenter] in
-                guard let presenter = presenter else {
-                    return
-                }
-                MessageForwarder.presentPersonalSend(paths: [url.path], from: presenter)
-            })
-            self.longSendAsked?(question)
+            }
             presenter.present(sheet, animated: true, completion: nil)
         }
+        guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
+            confirm()
+            return
+        }
+        AirLongSend.weigh(plan, single: (url.lastPathComponent, plan.largestBytes), chat: chat, groups: groups) {
+            [weak self] question in
+            guard let question = question else {
+                confirm()
+                return
+            }
+            self?.askLongSend(question, source: source, send: { [weak self] in
+                self?.sendPickedFile(at: url)
+            }, personal: { presenter in
+                _ = MessageForwarder.presentPersonalSend(paths: [url.path], from: presenter)
+            })
+        }
+    }
+
+    /// KHANDAQ (task 14, part 2; task 24, D2): the question before a long send, once the pace of the group was read:
+    /// Send, Send in a personal chat, Cancel.
+    func askLongSend(_ question: AirLongSend.Question,
+                     source: UIView?,
+                     send: @escaping () -> Void,
+                     personal: @escaping (UIViewController) -> Void) {
+        guard let presenter = presentingViewController else {
+            return
+        }
+        let sheet = AirLongSend.sheet(question, source: source, send: send, personal: { [weak presenter] in
+            guard let presenter = presenter else {
+                return
+            }
+            personal(presenter)
+        })
+        longSendAsked?(question)
+        presenter.present(sheet, animated: true, completion: nil)
     }
 
     /// The file picked with File, once Send was tapped under its name.
@@ -421,8 +431,52 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
                                     didConfirm items: [MediaSendPreviewItem],
                                     caption: String) {
         let asAlbum = controller.sendsAsAlbum
+        let countedPhotos = items.map { item -> Int64? in
+            if case .image = item {
+                return controller.countedBytes(of: item)
+            }
+            return nil
+        }
         controller.dismiss(animated: true) { [weak self] in
-            self?.sendConfirmedPreviewItems(items, caption: caption, asAlbum: asAlbum)
+            self?.sendOrAskPreviewItems(items, countedPhotos: countedPhotos, caption: caption, asAlbum: asAlbum)
+        }
+    }
+
+    /// KHANDAQ (task 24, D2, docs/LARGE-FILES.md section 3): the photos and videos of the preview go at once, or ask
+    /// first when they would take more than 15 minutes to reach everyone, counted as the group gets them (a photo as
+    /// the group encodes it, a video as it is expected once made smaller); Send in a personal chat hands them with the
+    /// caption to the send preview of the person chosen.
+    func sendOrAskPreviewItems(_ items: [MediaSendPreviewItem], countedPhotos: [Int64?], caption: String,
+                               asAlbum: Bool) {
+        guard !items.isEmpty, let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
+            sendConfirmedPreviewItems(items, caption: caption, asAlbum: asAlbum)
+            return
+        }
+        AirLongSend.bytes(of: items, countedPhotos: countedPhotos, photoBytes: { image in
+            GroupImagePreparer.jpegDataForGroupUpload(from: image).map { Int64($0.count) }
+        }) { [weak self] sizes in
+            guard let self = self, !chat.isInvalidated else {
+                return
+            }
+            let plan = LargeFileRules.longSendPlan(sizes: sizes, groupCapBytes: self.groupSendCapBytes)
+            let single: (name: String, bytes: Int64)? = items.count == 1
+                ? AirLongSend.name(of: items[0]).map { (name: $0, bytes: sizes[0]) } : nil
+            AirLongSend.weigh(plan, single: single, chat: chat, groups: groups) { [weak self] question in
+                guard let self = self else {
+                    return
+                }
+                guard let question = question else {
+                    self.sendConfirmedPreviewItems(items, caption: caption, asAlbum: asAlbum)
+                    return
+                }
+                // A question that cannot be shown (the screen went) sends nothing.
+                self.askLongSend(question, source: (self.inputView as UIView?) ?? self.presentingViewController?.view,
+                                 send: { [weak self] in
+                    self?.sendConfirmedPreviewItems(items, caption: caption, asAlbum: asAlbum)
+                }, personal: { presenter in
+                    _ = MessageForwarder.presentPersonalMedia(items, caption: caption, from: presenter)
+                })
+            }
         }
     }
 

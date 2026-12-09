@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "Guruhga yuborilsinmi?";
 
-"air_long_send_about_format" = "Guruhga yuborish taxminan %@ davom etadi.";
+"air_long_send_about_format" = "Hammaga yetib borishi taxminan %@ davom etadi.";
 
-"air_long_send_more_than_day" = "Guruhga yuborish bir kundan ortiq davom etadi.";
+"air_long_send_more_than_day" = "Hammaga yetib borishi bir kundan ortiq davom etadi.";
 
 "air_long_send_personal" = "Shaxsiy chatda yuborish";
 

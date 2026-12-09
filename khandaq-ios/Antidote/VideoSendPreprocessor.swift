@@ -455,6 +455,51 @@ final class VideoSendPreprocessor {
         }
     }
 
+    /// KHANDAQ (task 24, D2, docs/LARGE-FILES.md section 3): the bytes the video at `url` is expected to go with once
+    /// prepared, for the time a group takes to get it: its own size when it goes as it is, else the estimate of the
+    /// export that would run (the first preset expected within `maxOutputBytes`, as tryExport passes them over), at
+    /// most `maxOutputBytes`; 0 for one that is refused before (too large, too long, no size). Waits for AVFoundation:
+    /// off the main queue only.
+    static func expectedBytes(ofVideoAt url: URL) -> Int64 {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+        guard let size = values?.fileSize.map(Int64.init), size > 0, size <= maxInputBytes else {
+            return 0
+        }
+        let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+        let duration = durationSeconds(for: asset)
+        if duration.isFinite, duration > maxDurationSeconds {
+            return 0
+        }
+        let needsTranscode = size > skipCompressBelowBytes || videoExceedsTargetResolution(asset)
+            || (duration.isFinite && duration > 120)
+        guard needsTranscode else {
+            return size
+        }
+        let compatible = Set(AVAssetExportSession.exportPresets(compatibleWith: asset))
+        for preset in shared.exportPresetCandidates() where compatible.contains(preset) {
+            guard let export = AVAssetExportSession(asset: asset, presetName: preset) else {
+                continue
+            }
+            export.outputFileType = .mp4
+            let estimate = estimatedLength(of: export)
+            if estimate <= maxOutputBytes {
+                return estimate > 0 ? estimate : min(size, maxOutputBytes)
+            }
+        }
+        return min(size, maxOutputBytes)
+    }
+
+    /// What `export` expects to write, waited for at most 10 s; 0 when it does not say.
+    private static func estimatedLength(of export: AVAssetExportSession) -> Int64 {
+        let done = DispatchSemaphore(value: 0)
+        var length: Int64 = 0
+        export.estimateOutputFileLength { estimate, _ in
+            length = estimate
+            done.signal()
+        }
+        return done.wait(timeout: .now() + 10) == .success ? length : 0
+    }
+
     private func exportPresetCandidates() -> [String] {
         var presets: [String] = []
         if #available(iOS 11.0, *) {

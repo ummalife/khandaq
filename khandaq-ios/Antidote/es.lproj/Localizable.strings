@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "¿Enviar al grupo?";
 
-"air_long_send_about_format" = "Enviar al grupo tardará unos %@.";
+"air_long_send_about_format" = "Llegar a todos tardará unos %@.";
 
-"air_long_send_more_than_day" = "Enviar al grupo tardará más de un día.";
+"air_long_send_more_than_day" = "Llegar a todos tardará más de un día.";
 
 "air_long_send_personal" = "Enviar en un chat personal";
 

@@ -83,7 +83,7 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertEqual((constants["rateAlpha"] as? NSNumber)?.doubleValue, LargeFileRules.rateAlpha)
         XCTAssertEqual(number(constants, "etaAfterSeconds"), LargeFileRules.etaAfterSeconds)
         XCTAssertEqual(number(constants, "spaceMarginMinBytes"), LargeFileRules.spaceMarginMinBytes)
-        XCTAssertEqual(number(constants, "longSendAskBytes"), LargeFileRules.longSendAskBytes)
+        XCTAssertEqual(number(constants, "longSendAskSeconds"), LargeFileRules.longSendAskSeconds)
         XCTAssertEqual(number(constants, "paceBytesPerSecond"), LargeFileRules.paceBytesPerSecond)
         XCTAssertEqual(number(constants, "relayPaceBytesPerSecond"), LargeFileRules.relayPaceBytesPerSecond)
         XCTAssertEqual(Int(kOCTLargeFileBeginV2Length), 355)
@@ -195,14 +195,17 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertFalse(core.request(atMs: start + 600_100))
     }
 
+    /// KHANDAQ (task 24, D2): by the time it takes, the vectors longSendAsk.
     func testTheQuestionBeforeALongSend() throws {
-        for one in try cases("longSend") {
+        for one in try cases("longSendAsk") {
             let expect = one["expect"] as? [String: Any] ?? [:]
-            XCTAssertEqual(LargeFileRules.longSendAsks(largestBytes: number(one, "largest")), expect["ask"] as? Bool,
-                           "\(one)")
-            let seconds = LargeFileRules.longSendSeconds(size: number(one, "size"),
-                                                         members: Int(number(one, "members")),
-                                                         relayed: one["relayed"] as? Bool ?? false)
+            let size = number(one, "size")
+            let members = Int(number(one, "members"))
+            let relayed = one["relayed"] as? Bool ?? false
+            let seconds = LargeFileRules.longSendSeconds(size: size, members: members, relayed: relayed)
+            XCTAssertEqual(LargeFileRules.longSendAsks(seconds: seconds), expect["ask"] as? Bool, "\(one)")
+            XCTAssertEqual(LargeFileRules.longSendPlan(sizes: [size], groupCapBytes: LargeFileRules.capBytes)
+                               .asks(members: members, relayed: relayed), expect["ask"] as? Bool, "\(one)")
             XCTAssertEqual(seconds, (expect["seconds"] as? NSNumber)?.int64Value, "\(one)")
             XCTAssertEqual(wordsOf(LargeFileRules.etaWords(seconds)), expectedWords(expect["words"]), "\(one)")
         }

@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "A aika zuwa rukunin?";
 
-"air_long_send_about_format" = "Kimanin %@ kafin a aika zuwa rukunin.";
+"air_long_send_about_format" = "Kimanin %@ kafin ya isa ga kowa.";
 
-"air_long_send_more_than_day" = "Fiye da kwana ɗaya kafin a aika zuwa rukunin.";
+"air_long_send_more_than_day" = "Fiye da kwana ɗaya kafin ya isa ga kowa.";
 
 "air_long_send_personal" = "Aika a keɓaɓɓiyar hira";
 

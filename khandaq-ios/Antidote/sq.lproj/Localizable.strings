@@ -1946,9 +1946,9 @@
 
 "air_long_send_title" = "Të dërgohet në grup?";
 
-"air_long_send_about_format" = "Dërgimi në grup do të zgjasë rreth %@.";
+"air_long_send_about_format" = "Mbërritja te të gjithë do të zgjasë rreth %@.";
 
-"air_long_send_more_than_day" = "Dërgimi në grup do të zgjasë më shumë se një ditë.";
+"air_long_send_more_than_day" = "Mbërritja te të gjithë do të zgjasë më shumë se një ditë.";
 
 "air_long_send_personal" = "Dërgo në një bisedë personale";
 

@@ -56,6 +56,9 @@ DESKTOP_TS = "khandaq-desktop/translations"
 # The desktop's English is the source text of each message; Russian is the file every lupdate run refreshes whole
 # (tools/update-translation-files.sh), so its messages are the source set.
 DESKTOP_REFERENCE = "ru"
+# AppCompat's own words in a language the library lacks (docs/APP-LANGUAGES.md, section 3): not the app's English, so
+# not counted as extra.
+ANDROID_APPCOMPAT = "strings_appcompat.xml"
 TOKENS_JSON = "design/system/tokens.json"
 # The gate (docs/APP-LANGUAGES.md, 5): the languages each client offers, the digits of every language of the set, and
 # the faults of the languages offered before the gate that may still wait for their fix.
@@ -734,6 +737,10 @@ def check_android(root: Path, language: str, rules: Rules, source: dict, count_k
             result.add("placeholder", key, "a value array differs from the English one")
     if translated is not None:
         result.extra -= len([key for key in values if key in translated and key not in words])
+        appcompat = root / ANDROID_RES / ("values-" + android_qualifier(language)) / ANDROID_APPCOMPAT
+        if language != SOURCE and appcompat.is_file():
+            names = {element.get("name") for element in ElementTree.parse(appcompat).getroot()}
+            result.extra -= len([key for key in names if key in translated and key not in source])
     return result
 
 
@@ -1411,6 +1418,13 @@ class SelfTest(unittest.TestCase):
                               '</resources>'})
         self.assertEqual(self.kinds(self.result(root, "android", "ru")), {"placeholder": ["quality_values"]})
         self.assertEqual(self.result(root, "android", "en").total, 1)
+
+    def test_appcompats_words_are_not_extra(self):
+        words = '<resources><string name="abc_action_bar_up_description">Назад</string></resources>'
+        root = self.tree({ANDROID_RES + "/values-ru/" + ANDROID_APPCOMPAT: words})
+        self.assertEqual(self.result(root, "android", "ru").extra, 0)
+        root = self.tree({ANDROID_RES + "/values-ru/strings_more.xml": words})
+        self.assertEqual(self.result(root, "android", "ru").extra, 1)
 
     def test_qt_numerus_forms(self):
         root = self.tree({DESKTOP_TS + "/ru.ts": ts("ru", [("Air", "Open %1", "", "Открыть %1", None),

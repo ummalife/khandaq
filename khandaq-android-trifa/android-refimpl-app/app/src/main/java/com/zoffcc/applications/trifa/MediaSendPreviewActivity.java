@@ -607,7 +607,7 @@ public class MediaSendPreviewActivity extends KqActivity
             final com.yalantis.ucrop.UCrop.Options options = new com.yalantis.ucrop.UCrop.Options();
             options.setToolbarColor(getResources().getColor(R.color.colorPrimaryDark));
             options.setStatusBarColor(getResources().getColor(R.color.colorPrimaryDark));
-            options.setActiveControlsWidgetColor(getResources().getColor(R.color.colorPrimary));
+            options.setActiveControlsWidgetColor(AirUi.cropActiveControls(this));
             // The title, X and check of its bar in the ink of media screens, not uCrop's black (CropBarInkTest).
             options.setToolbarWidgetColor(AirUi.color(this, R.color.kq_fixed_white));
             options.setFreeStyleCropEnabled(true); // any aspect ratio; rotate/scale gestures on by default

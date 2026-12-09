@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +16,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.IntegerRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -61,6 +63,21 @@ final class AirUi
     static int youColor(final Context context)
     {
         return color(context, R.color.kq_tone_5);
+    }
+
+    /**
+     * KHANDAQ (09.12.2026): the colour of the active controls of a photo crop (uCrop's Options, both crops). uCrop puts
+     * the one colour on its dark tab bar (the selected tab's icon, on #20242F) and on its white rows (the selected
+     * ratio, the wheels' middle line and their numbers, on #FFFFFF), and neither ground follows the app's theme. So it is
+     * the light side of the token live, whatever the theme and the palette: 3.11:1 on the bar, 4.98:1 on white; its dark
+     * side would be 2.01:1 on white, colorPrimary was 1.27:1 on the bar. CropBarInkTest holds it.
+     */
+    @ColorInt
+    static int cropActiveControls(final Context context)
+    {
+        final Configuration light = new Configuration(context.getResources().getConfiguration());
+        light.uiMode = (light.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_NO;
+        return ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live);
     }
 
     /** The system "remove animations" setting (developer options or accessibility). */

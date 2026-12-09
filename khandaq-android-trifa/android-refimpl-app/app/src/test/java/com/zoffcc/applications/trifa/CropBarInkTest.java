@@ -21,11 +21,19 @@ import static org.junit.Assert.assertTrue;
  * of the crop's Options, and black where none is given: on our dark green ground (colorPrimaryDark) they could hardly
  * be read. Every Options the app builds gives the ink of its bar with its ground, the ink of media screens from the
  * design tokens (fixed-white), which stands on that ground at 4.5:1 or more in the light and the dark theme.
+ * <p>
+ * Its active controls (the selected tab's icon on uCrop's dark tab bar, the selected ratio, the wheels' middle line and
+ * their numbers on its white rows) take one colour on both grounds, which do not follow the app's theme: the light
+ * side of the token live (AirUi.cropActiveControls), 3:1 or more on the bar and 4.5:1 or more on white. colorPrimary
+ * was 1.27:1 on the bar.
  */
 public class CropBarInkTest
 {
     private static final String JAVA = "src/main/java/";
     private static final String RES = "src/main/res/";
+    /** uCrop 2.2.8's grounds of its controls: ucrop_color_widget_background (ebony clay) and its white rows. */
+    private static final int TAB_BAR = 0x20242F;
+    private static final int WHITE_ROW = 0xFFFFFF;
     private static final Pattern OPTIONS = Pattern.compile("UCrop\\.Options (\\w+) = new com\\.yalantis\\.ucrop\\.UCrop\\.Options\\(\\);");
 
     @Test
@@ -51,6 +59,11 @@ public class CropBarInkTest
                         && !block.contains(name + ".setToolbarColor(context.getResources().getColor(R.color.colorPrimaryDark))"))
                     {
                         wrong.add(place + ": the ground is not colorPrimaryDark");
+                    }
+                    if (!Pattern.compile(Pattern.quote(name) + "\\.setActiveControlsWidgetColor\\(AirUi\\.cropActiveControls\\(\\w+\\)\\);")
+                                .matcher(block).find())
+                    {
+                        wrong.add(place + ": the active controls not in AirUi.cropActiveControls");
                     }
                     if (!Pattern.compile(Pattern.quote(name) + "\\.setToolbarWidgetColor\\(AirUi\\.color\\(\\w+, R\\.color\\.kq_fixed_white\\)\\);")
                                 .matcher(block).find())
@@ -79,6 +92,30 @@ public class CropBarInkTest
                                      .contains("<color name=\"colorPrimaryDark\">@color/khandaq_primary_deep</color>"));
         assertTrue(AppCompatWordsTest.read(RES + "values-night/colors.xml")
                                      .contains("<color name=\"colorPrimaryDark\">@color/khandaq_primary_deep</color>"));
+    }
+
+    /**
+     * The active controls: the light side of live, read whatever the theme, which stands on uCrop's tab bar and on its
+     * white rows. A change of live in values/ fails here first: its contrast on both grounds is to be measured again.
+     */
+    @Test
+    public void the_active_controls_stand_on_the_bar_and_on_white() throws IOException
+    {
+        final String ui = AppCompatWordsTest.read(JAVA + "com/zoffcc/applications/trifa/AirUi.java");
+        final int from = ui.indexOf("static int cropActiveControls(final Context context)");
+        assertTrue(from > 0);
+        final String body = ui.substring(from, ui.indexOf("\n    }\n", from));
+        assertTrue(body, body.contains("Configuration.UI_MODE_NIGHT_NO"));
+        assertTrue(body, body.contains("ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live)"));
+        final int live = colour("values", "kq_live");
+        assertEquals("live (light) changed: measure it again on #20242F and #FFFFFF", 0x11804B, live);
+        final double onBar = contrast(live, TAB_BAR);
+        final double onWhite = contrast(live, WHITE_ROW);
+        assertTrue("on the tab bar " + onBar, onBar >= 3.0);
+        assertTrue("on white " + onWhite, onWhite >= 4.5);
+        // What it replaced, and live's dark side, fail one ground each.
+        assertTrue(contrast(colour("values", "khandaq_primary"), TAB_BAR) < 3.0);
+        assertTrue(contrast(colour("values-night", "kq_live"), WHITE_ROW) < 4.5);
     }
 
     /** A colour of a folder's colors.xml or kq_colors.xml, #RRGGBB. */

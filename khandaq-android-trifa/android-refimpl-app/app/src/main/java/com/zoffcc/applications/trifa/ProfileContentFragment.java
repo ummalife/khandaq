@@ -1230,7 +1230,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
         final com.yalantis.ucrop.UCrop.Options crop_options = new com.yalantis.ucrop.UCrop.Options();
         crop_options.setToolbarColor(context.getResources().getColor(R.color.colorPrimaryDark));
         crop_options.setStatusBarColor(context.getResources().getColor(R.color.colorPrimaryDark));
-        crop_options.setActiveControlsWidgetColor(context.getResources().getColor(R.color.colorPrimary));
+        crop_options.setActiveControlsWidgetColor(AirUi.cropActiveControls(context));
         // The title, X and check of its bar in the ink of media screens: uCrop draws them black without it, which
         // could hardly be read on the dark green above (CropBarInkTest).
         crop_options.setToolbarWidgetColor(AirUi.color(context, R.color.kq_fixed_white));

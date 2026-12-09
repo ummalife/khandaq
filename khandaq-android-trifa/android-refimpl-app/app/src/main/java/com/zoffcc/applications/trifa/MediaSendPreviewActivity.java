@@ -608,6 +608,8 @@ public class MediaSendPreviewActivity extends KqActivity
             options.setToolbarColor(getResources().getColor(R.color.colorPrimaryDark));
             options.setStatusBarColor(getResources().getColor(R.color.colorPrimaryDark));
             options.setActiveControlsWidgetColor(getResources().getColor(R.color.colorPrimary));
+            // The title, X and check of its bar in the ink of media screens, not uCrop's black (CropBarInkTest).
+            options.setToolbarWidgetColor(AirUi.color(this, R.color.kq_fixed_white));
             options.setFreeStyleCropEnabled(true); // any aspect ratio; rotate/scale gestures on by default
             options.setCompressionFormat(Bitmap.CompressFormat.JPEG);
             options.setCompressionQuality(90);

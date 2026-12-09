@@ -302,6 +302,10 @@ set(KHANDAQ_RESUME_VECTORS "${CMAKE_SOURCE_DIR}/../tools/resume-position/resume_
 auto_test(model airresume "" "")
 target_compile_definitions(test_airresume PRIVATE KHANDAQ_RESUME_VECTORS="${KHANDAQ_RESUME_VECTORS}")
 auto_test(model airpreferences "" "")
+# KHANDAQ (09.12.2026): the language of the system, against the cases every client reads, where the
+# repository keeps them (docs/APP-LANGUAGES.md 2.1).
+target_compile_definitions(test_airpreferences PRIVATE
+  KHANDAQ_SYSTEM_LANGUAGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/app-languages/system_language_vectors.json")
 auto_test(model airreply "" "")
 # KHANDAQ (02.12.2026, inbox #115): whom the head of a reply names, against the cases every client
 # reads, where the repository keeps them (docs/NAMES.md §9).

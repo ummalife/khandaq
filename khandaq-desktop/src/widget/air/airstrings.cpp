@@ -1666,7 +1666,9 @@ QString themeName(AirTokens::Theme theme, const QLocale& locale)
     if (index < 0 || index >= AirTokens::themeCount) {
         return QString();
     }
-    const QString language = locale.name().section(QLatin1Char('_'), 0, 0);
+    // The language as the generated table names it (Air::tokenLanguage): pa_PK, Punjabi in
+    // Shahmukhi, is "pa"; a locale outside the set, Gurmukhi "pa_IN" among them, is English.
+    const QString language = Air::tokenLanguage(locale.name());
     int column = 0;
     for (int at = 0; at < AirTokens::themeNameLanguageCount; ++at) {
         if (language == QLatin1String(AirTokens::themeNameLanguages[at])) {
@@ -1687,7 +1689,8 @@ QString patternName(AirTokens::Backgrounds::Pattern pattern, const QLocale& loca
     if (index < 0 || index >= AirTokens::Backgrounds::patternCount) {
         return QString();
     }
-    const QString language = locale.name().section(QLatin1Char('_'), 0, 0);
+    // As themeName: the language of the locale as the generated table names it.
+    const QString language = Air::tokenLanguage(locale.name());
     int column = 0;
     for (int at = 0; at < AirTokens::themeNameLanguageCount; ++at) {
         if (language == QLatin1String(AirTokens::themeNameLanguages[at])) {

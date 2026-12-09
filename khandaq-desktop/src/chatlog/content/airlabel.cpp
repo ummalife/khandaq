@@ -369,8 +369,11 @@ void AirLabel::wordsChanged()
 
 qreal AirLabel::tallerFacesHeight(const QString& words, const QFont& shown)
 {
-    const QString arabic = QString::fromLatin1(AirTokens::arabicFamily);
-    const bool arabicFirst = shown.family() == arabic;
+    // A face of Arabic script leads in a right-to-left interface: Plex Sans Arabic, or Noto Naskh
+    // Arabic for our own words in Sindhi (AirStyle::ownArabic). The role was set for Plex Sans all
+    // the same, and the faces of the chain draw Latin there too.
+    const bool arabicFirst = shown.family() == QLatin1String(AirTokens::arabicFamily)
+                             || shown.family() == QLatin1String(AirTokens::naskhFamily);
     // Latin with its marks, punctuation and figures, in the face the role was set for: nothing to lay out.
     const bool latin =
         std::all_of(words.cbegin(), words.cend(), [](QChar c) { return c.unicode() < 0x0250; });

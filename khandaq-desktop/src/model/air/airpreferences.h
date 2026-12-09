@@ -121,8 +121,20 @@ QStringList withoutHiddenKey(const QStringList& blackList, const QString& key);
  * KHANDAQ (task 25, batch 0): the language of the set (tools/site-i18n/languages.json, through the
  * generated airlanguagelist.h) that a language tag or a locale name is in: "fa", "fa_IR", "pt-BR"
  * read as their language, any Chinese as zh_CN; nullptr for a language outside the set.
+ * KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): by the rule of the system's language: the tag,
+ * whatever its case and "_" or "-", is one of the language's systemTags or begins with one and a
+ * "-", and begins with none of its notSystemTags. "pa_PK", "pa-Arab-PK" and "pnb" are Punjabi in
+ * Shahmukhi (pa_PK); "pa", "pa_IN" and "pa-Guru" (Gurmukhi) are none; "ku-Arab-IQ" (Central
+ * Kurdish) is not Kurmanji, "sd-Deva" not the Sindhi of the set.
  */
 const AirLanguageList::Language* listedLanguage(const QString& tag);
+/**
+ * KHANDAQ (09.12.2026): the language of the set a locale name or a desktop code is in, as the
+ * generated tables of the design tokens name it (AirTokens::themeNameLanguages,
+ * naskhFirstLanguages): the language of its desktop code, zh_CN as "zh", pa_PK (pnb) as "pa".
+ * Empty outside the set: a Gurmukhi "pa_IN" names no column of those tables.
+ */
+QString tokenLanguage(const QString& locale);
 /**
  * The languages the interface offers, as the desktop names them (Chinese is zh_CN), in the order the
  * list shows them after Match system: those of tools/app-languages/offered.json for the desktop, in
@@ -134,10 +146,17 @@ QStringList interfaceLanguages();
  * KHANDAQ (task 19C, SET-07): the language the interface speaks for a choice. A language the list
  * offers is itself; Match system (no choice) and a language the list no longer offers take the
  * first of the system's languages, most wanted first, that the list has, and English when it has
- * none of them. A system language is read by its language alone (listedLanguage): any Chinese is
- * zh_CN, pt_BR and pt_PT are pt.
+ * none of them. A system language is read by the rule of the system's language (listedLanguage,
+ * docs/APP-LANGUAGES.md 2.1): any Chinese is zh_CN, pt_BR and pt_PT are pt, pa-PK is pa_PK and
+ * Gurmukhi Punjabi is none.
  */
 QString languageInEffect(const QString& choice, const QStringList& systemLanguages);
+/**
+ * The same for the languages offered, as the desktop names them (interfaceLanguages() in the app;
+ * a test gives its own, as tools/app-languages/system_language_vectors.json does).
+ */
+QString languageInEffect(const QString& choice, const QStringList& systemLanguages,
+                         const QStringList& offered);
 /** Whether a choice follows the system: Match system, or a language the list no longer offers. */
 bool followsSystemLanguage(const QString& choice);
 /**

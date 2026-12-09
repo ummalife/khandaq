@@ -130,20 +130,54 @@ QStringList withoutHiddenKey(const QStringList& blackList, const QString& key)
     return kept;
 }
 
+namespace {
+/**
+ * Whether a tag, lowercase with "-", begins with one of the space-separated prefixes of the
+ * generated list: is one, or is one followed by "-" and more subtags ("pa-arab-pk" begins with
+ * "pa-arab", "pa-arabic" does not).
+ */
+bool beginsWithOneOf(const QString& tag, const char* prefixes)
+{
+    for (const char* start = prefixes; *start != '\0';) {
+        const char* end = start;
+        while (*end != '\0' && *end != ' ') {
+            ++end;
+        }
+        const int length = static_cast<int>(end - start);
+        if (length > 0 && tag.startsWith(QLatin1String(start, length))
+            && (tag.size() == length || tag.at(length) == QLatin1Char('-'))) {
+            return true;
+        }
+        start = *end == ' ' ? end + 1 : end;
+    }
+    return false;
+}
+} // namespace
+
 const AirLanguageList::Language* listedLanguage(const QString& tag)
 {
-    // "ru-RU", "zh-Hans-CN", "pt_BR": the language comes first; the desktop names Chinese zh_CN.
-    const QString language =
-        tag.section(QLatin1Char('-'), 0, 0).section(QLatin1Char('_'), 0, 0).toLower();
-    if (language.isEmpty()) {
+    // KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): the rule of the system's language over the
+    // tags of the generated list, not the first subtag: "pa-IN" (Gurmukhi) is not pa_PK, Punjabi in
+    // Shahmukhi; "ku-Arab-IQ" (Windows' Central Kurdish) is not ku, Kurmanji. "ru-RU", "zh-Hant-TW",
+    // "pt_BR" and the desktop's own codes (zh_CN, pa_PK) read as before.
+    const QString wanted = tag.trimmed().toLower().replace(QLatin1Char('_'), QLatin1Char('-'));
+    if (wanted.isEmpty()) {
         return nullptr;
     }
     for (const AirLanguageList::Language& entry : AirLanguageList::LANGUAGES) {
-        if (QString::fromLatin1(entry.code).section(QLatin1Char('_'), 0, 0) == language) {
+        if (beginsWithOneOf(wanted, entry.systemTags)
+            && !beginsWithOneOf(wanted, entry.notSystemTags)) {
             return &entry;
         }
     }
     return nullptr;
+}
+
+QString tokenLanguage(const QString& locale)
+{
+    const AirLanguageList::Language* const language = listedLanguage(locale);
+    return language ? QString::fromLatin1(language->code).section(QLatin1Char('_'), 0, 0)
+                    : QString();
 }
 
 QStringList interfaceLanguages()
@@ -160,13 +194,19 @@ QStringList interfaceLanguages()
 
 QString languageInEffect(const QString& choice, const QStringList& systemLanguages)
 {
-    const QStringList offered = interfaceLanguages();
+    return languageInEffect(choice, systemLanguages, interfaceLanguages());
+}
+
+QString languageInEffect(const QString& choice, const QStringList& systemLanguages,
+                         const QStringList& offered)
+{
     if (offered.contains(choice)) {
         return choice;
     }
     for (const QString& tag : systemLanguages) {
         // Every Chinese reads the Chinese of the translation, as on the phones; Portuguese of
-        // Portugal reads the Brazilian one of the set.
+        // Portugal reads the Brazilian one of the set. A tag names one language of the set at
+        // most (gen_language_lists.py refuses tags that name two).
         const AirLanguageList::Language* const language = listedLanguage(tag);
         if (language && offered.contains(QLatin1String(language->code))) {
             return QString::fromLatin1(language->code);

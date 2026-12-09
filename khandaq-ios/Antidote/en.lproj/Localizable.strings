@@ -323,6 +323,10 @@
 "media_send_add_more" = "Add photos or videos";
 "media_edit_crop" = "Crop and rotate";
 "media_edit_markup" = "Draw and add text";
+/* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
+   photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
+"media_crop_original" = "Original";
+"media_crop_set_back" = "Set back";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "Group";
 "media_album_limit" = "Up to 20 photos and videos at once";

@@ -416,6 +416,8 @@
 "media_send_add_more" = "إضافة صور أو فيديوهات";
 "media_edit_crop" = "قص وتدوير";
 "media_edit_markup" = "رسم ونص";
+"media_crop_original" = "الأصلي";
+"media_crop_set_back" = "إرجاع";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "تجميع";
 "media_album_limit" = "حتى 20 صورة ومقطع فيديو في المرة الواحدة";

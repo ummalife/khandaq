@@ -515,7 +515,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             return
         }
         dismissKeyboard()
-        let cropController = TOCropViewController(image: image)
+        let cropController = KhandaqCropViewController(image: image)
         cropController.delegate = self
         cropController.modalPresentationStyle = .fullScreen
         present(cropController, animated: true)
@@ -1089,6 +1089,62 @@ extension MediaSendPreviewController: TOCropViewControllerDelegate {
 
     func cropViewController(_ cropViewController: TOCropViewController, didFinishCancelled cancelled: Bool) {
         cropViewController.dismiss(animated: true)
+    }
+}
+
+/// KHANDAQ (09.12.2026; design/DESIGN.md, "Our words, not the system's"): the crop editor in our words.
+/// TOCropViewController reads its words from its own resource bundle, which the language picked in the app does not
+/// reach (only Bundle.main follows it) and which has none in 21 of our 37 languages: there it said Done, Cancel, Reset,
+/// Original and Square in English, whatever the app's language. Done and Cancel take ours through its titles, the reset
+/// button our name, and its sheet of aspect ratios is ours: the library's choices in its order, the photo's own
+/// proportions in our word and Square as 1:1, as Android's crop writes it.
+final class KhandaqCropViewController: TOCropViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        doneButtonTitle = String(localized: "nav_edit_done")
+        cancelButtonTitle = String(localized: "alert_cancel")
+        toolbar.resetButton.accessibilityLabel = String(localized: "media_crop_set_back")
+        toolbar.clampButtonTapped = { [weak self] in
+            guard let self = self, let sheet = self.aspectRatioSheet() else {
+                return
+            }
+            self.present(sheet, animated: true)
+        }
+    }
+
+    /// The titles of the library's presets (TOCropViewControllerAspectRatioPreset, Original to 16:9), turned with the
+    /// crop box as the library turns them.
+    static func aspectRatioTitles(portrait: Bool) -> [String] {
+        let ratios = portrait
+            ? ["1:1", "2:3", "3:5", "3:4", "4:5", "5:7", "9:16"]
+            : ["1:1", "3:2", "5:3", "4:3", "5:4", "7:5", "16:9"]
+        return [String(localized: "media_crop_original")] + ratios
+    }
+
+    /// What the library's aspect ratio button does, in our words: a ratio in force is let go, else the sheet of
+    /// ratios (nil then); a choice locks the crop box to it.
+    func aspectRatioSheet() -> UIAlertController? {
+        if cropView.aspectRatioLockEnabled {
+            cropView.aspectRatioLockEnabled = false
+            toolbar.clampButtonGlowing = false
+            return nil
+        }
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel))
+        let titles = Self.aspectRatioTitles(portrait: cropView.cropBoxAspectRatioIsPortrait)
+        for (index, title) in titles.enumerated() {
+            guard let preset = TOCropViewControllerAspectRatioPreset(rawValue: index) else {
+                continue
+            }
+            sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                self?.setAspectRatioPreset(preset, animated: true)
+                self?.aspectRatioLockEnabled = true
+            })
+        }
+        sheet.modalPresentationStyle = .popover
+        sheet.popoverPresentationController?.sourceView = toolbar
+        sheet.popoverPresentationController?.sourceRect = toolbar.clampButtonFrame
+        return sheet
     }
 }
 

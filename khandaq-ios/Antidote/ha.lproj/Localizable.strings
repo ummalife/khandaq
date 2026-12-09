@@ -493,6 +493,12 @@
 
 "media_edit_markup" = "Zana kuma ƙara rubutu";
 
+/* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
+   photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
+"media_crop_original" = "Asali";
+
+"media_crop_set_back" = "Maido";
+
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "Haɗa wuri ɗaya";
 

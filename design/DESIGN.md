@@ -174,7 +174,9 @@ am, so, ha, ps, ku, pnb, sd, ug, yo) and says them in English there, nor does it
 So a screen pushed over another goes back by the chevron alone, named (for VoiceOver and the menu of a long press) by
 the title of the screen under it or by our "Back"; every navigation stack of the app is `KhandaqNavigationController`,
 which does this for every push. Items of our bars carry our words (Cancel, Done, Close) or our name on the system's
-glyph (the trash), and a row slid open says our Delete. What the system draws itself keeps its words and is not worked
+glyph (the trash), and a row slid open says our Delete. The crop of a photo to send (TOCropViewController, whose own
+words follow the phone's language, not the app's, and are missing in 21 of the 37) says our Done and Cancel and
+opens our sheet of ratios (Original, 1:1 as on Android). What the system draws itself keeps its words and is not worked
 around: the share sheet, the edit menu of a text, the pickers of photos, files and colours, the camera, Mail, the player,
 the Cancel of a search bar, the Paste button of the system, its permission alerts and the keyboard (09.12.2026).
 On Android the framework has no words in 9 of the 37 (tg, tk, so, ha, ps, ku, sd, ug, yo), and for Punjabi only

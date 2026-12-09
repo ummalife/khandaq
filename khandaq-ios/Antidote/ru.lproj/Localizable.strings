@@ -322,6 +322,8 @@
 "media_send_add_more" = "Добавить фото или видео";
 "media_edit_crop" = "Обрезать и повернуть";
 "media_edit_markup" = "Рисунок и текст";
+"media_crop_original" = "Оригинал";
+"media_crop_set_back" = "Вернуть";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "Группировать";
 "media_album_limit" = "Не больше 20 фото и видео за раз";

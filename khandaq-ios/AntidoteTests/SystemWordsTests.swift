@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import TOCropViewController
 import XCTest
 @testable import Antidote
 
@@ -109,6 +110,54 @@ final class SystemWordsTests: XCTestCase {
             }
         }
         XCTAssertEqual(unnamed, [], "tables that leave the system's \"Delete\" on a row slid open")
+    }
+
+    /// The crop editor of a photo to send says our words, not those of TOCropViewController's own bundle, which has
+    /// none in Sindhi (nor in 20 more of the 37) and never follows the language picked in the app: Done and Cancel, the
+    /// name of its reset button, and the sheet its aspect ratio button opens.
+    func testTheCropEditorSaysOurWords() throws {
+        let cancel = String(localized: "alert_cancel")
+        let original = String(localized: "media_crop_original")
+        XCTAssertEqual(original, "اصل", "the words of Sindhi")
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 48)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 48))
+        }
+        let crop = KhandaqCropViewController(image: photo)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = crop
+        window.makeKeyAndVisible()
+        defer {
+            crop.presentedViewController?.dismiss(animated: false)
+            window.isHidden = true
+        }
+        crop.view.layoutIfNeeded()
+        XCTAssertEqual(crop.toolbar.doneTextButton.title(for: .normal), String(localized: "nav_edit_done"))
+        XCTAssertEqual(crop.toolbar.cancelTextButton.title(for: .normal), cancel)
+        XCTAssertEqual(crop.toolbar.resetButton.accessibilityLabel, String(localized: "media_crop_set_back"))
+
+        let tapped = try XCTUnwrap(crop.toolbar.clampButtonTapped, "the aspect ratio button does nothing")
+        tapped()
+        let sheet = try XCTUnwrap(crop.presentedViewController as? UIAlertController, "no sheet of ratios")
+        let ratios = crop.cropView.cropBoxAspectRatioIsPortrait
+            ? ["1:1", "2:3", "3:5", "3:4", "4:5", "5:7", "9:16"]
+            : ["1:1", "3:2", "5:3", "4:3", "5:4", "7:5", "16:9"]
+        XCTAssertEqual(sheet.actions.map { $0.title ?? "" }, [cancel, original] + ratios)
+        XCTAssertEqual(sheet.actions.first?.style, .cancel)
+        XCTAssertEqual(KhandaqCropViewController.aspectRatioTitles(portrait: true),
+                       [original, "1:1", "2:3", "3:5", "3:4", "4:5", "5:7", "9:16"])
+        XCTAssertEqual(KhandaqCropViewController.aspectRatioTitles(portrait: false),
+                       [original, "1:1", "3:2", "5:3", "4:3", "5:4", "7:5", "16:9"])
+    }
+
+    /// Every crop editor the app opens is ours: none of TOCropViewController's own class, which says its words.
+    func testEveryCropEditorTheAppMakesIsOurs() throws {
+        var made: [String] = []
+        for (place, line) in try codeLines()
+        where line.range(of: "(?<![A-Za-z0-9_])TOCropViewController\\s*\\(", options: .regularExpression) != nil {
+            made.append(place)
+        }
+        XCTAssertEqual(made, [], "crop editors of the library's class: they say Done and Cancel in English")
     }
 
     private func expectChevron(_ controller: UIViewController, named name: String?, _ what: String,

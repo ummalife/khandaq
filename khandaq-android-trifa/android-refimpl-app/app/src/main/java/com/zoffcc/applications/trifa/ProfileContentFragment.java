@@ -1231,6 +1231,9 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
         crop_options.setToolbarColor(context.getResources().getColor(R.color.colorPrimaryDark));
         crop_options.setStatusBarColor(context.getResources().getColor(R.color.colorPrimaryDark));
         crop_options.setActiveControlsWidgetColor(context.getResources().getColor(R.color.colorPrimary));
+        // The title, X and check of its bar in the ink of media screens: uCrop draws them black without it, which
+        // could hardly be read on the dark green above (CropBarInkTest).
+        crop_options.setToolbarWidgetColor(AirUi.color(context, R.color.kq_fixed_white));
         // KHANDAQ: route through AvatarCropActivity (uCrop subclass), which keeps the toolbar clear of
         // the status bar on edge-to-edge devices and adds a big confirm button at the bottom.
         final android.content.Intent crop_intent = com.yalantis.ucrop.UCrop.of(source, dest)

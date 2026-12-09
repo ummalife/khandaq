@@ -76,6 +76,13 @@ final class KqFontCascade
             Collections.unmodifiableList(Arrays.asList("ar", "fa", "ur", "ps", "pnb", "sd", "ug"));
 
     /**
+     * tokens.json cascade.naskh-first (design/DESIGN.md "Our own words in Sindhi take Naskh"): the interface languages
+     * whose own words take the choice naskh, as IBM Plex Sans Arabic does not join every letter of their script (the
+     * Sindhi kaf U+06AA and noon U+06BB). People's words keep the person's choice.
+     */
+    static final List<String> NASKH_FIRST = Collections.unmodifiableList(Collections.singletonList("sd"));
+
+    /**
      * What the system's interface face draws, as the reference counts it (script_runs_check.UI_BLOCKS): Latin, the
      * combining diacritical marks, Greek, Cyrillic and the punctuation of General Punctuation, none of Arabic.
      */
@@ -86,9 +93,19 @@ final class KqFontCascade
     {
     }
 
+    /** Whether an interface in {@code language} (a code of the set: "pnb", not "pa") puts the Arabic face first. */
     static boolean arabicFirst(@Nullable final String language)
     {
         return language != null && ARABIC_FIRST.contains(language.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * The choice for Arabic our own words take in an interface language (script_runs_check.own_arabic): naskh in one
+     * of {@link #NASKH_FIRST}, else plex.
+     */
+    static Arabic ownArabic(@Nullable final String language)
+    {
+        return language != null && NASKH_FIRST.contains(language.toLowerCase(Locale.ROOT)) ? Arabic.NASKH : Arabic.PLEX;
     }
 
     static List<Face> chain(final Arabic arabic, @Nullable final String language)

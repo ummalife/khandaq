@@ -32,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import tm  # noqa: E402  (the translation memory of the same folder: its words of the wire)
+import check_app_languages as apps  # noqa: E402  (the names of the resource folders)
 
 LANGUAGES_JSON = "tools/site-i18n/languages.json"
 APP = "khandaq-android-trifa/android-refimpl-app/app"
@@ -59,8 +60,8 @@ HEADER = ("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
 
 
 def qualifier(code: str) -> str:
-    """The resource folder of a language, as the checker names it: zh-rCN, in, pa-rPK (pnb)."""
-    return tm.apps.android_qualifier(code)
+    """The resource folder of a language, values-<this>: the checker's (zh-rCN, in, pa-rPK for pnb)."""
+    return apps.android_qualifier(code)
 
 
 def starts_left_to_right(text: str) -> bool:
@@ -252,6 +253,24 @@ class SelfTest(unittest.TestCase):
             self.assertEqual(1, run(root, True))
             self.assertEqual(0, run(root, False))
             self.assertFalse((root / OUT_RES / "values-fa" / OUT_FILE).exists())
+
+    def test_a_language_is_read_from_the_folder_android_names_it(self):
+        """Punjabi in Shahmukhi, pnb in the set, lives in values-pa-rPK (check_app_languages.android_qualifier)."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / LANGUAGES_JSON).parent.mkdir(parents=True)
+            (root / LANGUAGES_JSON).write_text(json.dumps({"languages": [
+                {"code": "en", "dir": "ltr"}, {"code": "pnb", "dir": "rtl"}]}), "utf-8")
+            folder = root / MAIN_RES / "values-pa-rPK"
+            folder.mkdir(parents=True)
+            (folder / "strings.xml").write_text('<resources><string name="a">PIN \u0646\u0627\u0645</string></resources>',
+                                                "utf-8")
+            self.assertEqual(["pa-rPK"], right_to_left_qualifiers(root))
+            self.assertEqual(0, run(root, False))
+            written = (root / OUT_RES / "values-pa-rPK" / OUT_FILE).read_text("utf-8")
+            self.assertIn('<string name="a">' + RLM + "PIN", written)
+            self.assertFalse((root / OUT_RES / "values-pnb").exists())
 
 
 def main(argv=None) -> int:

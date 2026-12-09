@@ -15,6 +15,7 @@ import com.yariksoffice.lingver.Lingver;
 import com.yariksoffice.lingver.store.LocaleStore;
 import com.yariksoffice.lingver.store.PreferenceLocaleStore;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
@@ -135,24 +136,24 @@ public final class AppLocaleHelper
      *  language setting disagreed with what the user actually saw. */
     public static Locale startupLocaleFor(final Locale systemLocale)
     {
+        return systemLocale == null ? Locale.ENGLISH : startupLocaleForTags(new String[]{systemLocale.toLanguageTag()});
+    }
+
+    /**
+     * KHANDAQ (docs/APP-LANGUAGES.md 2.1): the locale of the first of the phone's tags, in their order, that names a
+     * language offered (AppLanguages.systemLanguage), English when none does. A Gurmukhi Punjabi phone (pa, pa-IN)
+     * is not the Shahmukhi of the set, nor a Central Kurdish one (ku-Arab) its Kurmanji; any Chinese is the
+     * Simplified the app is written in.
+     */
+    static Locale startupLocaleForTags(final String[] tags)
+    {
         try
         {
-            if (systemLocale != null)
-            {
-                final String lang = systemLocale.getLanguage();
-                for (final String code : SUPPORTED_LANG_CODES)
-                {
-                    if (localeForCode(code).getLanguage().equals(lang))
-                    {
-                        // Chinese: we ship Simplified only, so any zh variant maps to it.
-                        return "zh".equals(lang) ? Locale.SIMPLIFIED_CHINESE : localeForCode(code);
-                    }
-                }
-            }
+            return localeForCode(AppLanguages.systemLanguage(Arrays.asList(tags), SUPPORTED_LANG_CODES));
         }
         catch (Exception e)
         {
-            Log.i(TAG, "startupLocaleFor:EE:" + e.getMessage());
+            Log.i(TAG, "startupLocaleForTags:EE:" + e.getMessage());
         }
         return Locale.ENGLISH;
     }
@@ -162,12 +163,8 @@ public final class AppLocaleHelper
     {
         try
         {
-            final Locale l = Lingver.getInstance().getLocale();
-            final String lang = l.getLanguage();
-            for (final String code : SUPPORTED_LANG_CODES)
-            {
-                if (localeForCode(code).getLanguage().equals(lang)) { return code; }
-            }
+            final String tag = Lingver.getInstance().getLocale().toLanguageTag();
+            return AppLanguages.systemLanguage(Collections.singletonList(tag), SUPPORTED_LANG_CODES);
         }
         catch (Exception ignored)
         {
@@ -273,7 +270,7 @@ public final class AppLocaleHelper
             {
                 prefs.edit().putBoolean(PREF_APP_LOCALES_SEEN, true).apply();
             }
-            final Locale locale = startupLocaleFor(chosen.get(0));
+            final Locale locale = startupLocaleForTags(chosen.toLanguageTags().split(","));
             final boolean same = localesMatch(before, locale);
             if (same && !lingver.isFollowingSystemLocale())
             {

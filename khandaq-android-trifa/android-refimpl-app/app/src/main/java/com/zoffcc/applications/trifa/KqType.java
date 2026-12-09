@@ -40,10 +40,11 @@ import org.khandaq.messenger.R;
  * {@link #MESSAGE_MAX_DP}, whatever the system's text size ({@link #messagePx}).
  *
  * Message text takes the faces the profile chose per script ({@link #messageFace}, {@link #messageScripted}; stage 4,
- * "Font per script"); names, quotes and our own words keep Plex. With the system's Latin the view takes the system's
- * interface face, which no custom fallback can put first, and the runs of Arabic script carry a span of the face
- * chosen for Arabic, on every version. Naskh is the app's own Noto Naskh Arabic: a maker's build has its own Arabic
- * face, so the system's is not Naskh everywhere.
+ * "Font per script"); names and quotes keep Plex, and so do our own words but in an interface language of
+ * cascade.naskh-first, where they take Naskh ({@link #ownFace}, 09.12.2026). With the system's Latin the view takes
+ * the system's interface face, which no custom fallback can put first, and the runs of Arabic script carry a span of
+ * the face chosen for Arabic, on every version. Naskh is the app's own Noto Naskh Arabic: a maker's build has its
+ * own Arabic face, so the system's is not Naskh everywhere.
  */
 public final class KqType
 {
@@ -105,13 +106,24 @@ public final class KqType
 
     /**
      * The face of people's words at {@code weight} (400, 500 or 600; others take the nearest below), Plex for every
-     * script: names, quotes, our own words. Null only when the app's own fonts cannot be read, and then the view
-     * keeps the system's face.
+     * script: names, quotes, a preview's words. Our own words take {@link #ownFace}. Null only when the app's own
+     * fonts cannot be read, and then the view keeps the system's face.
      */
     @Nullable
     public static Typeface face(final Context context, final int weight)
     {
         return face(context, chain(context), weight);
+    }
+
+    /**
+     * The face of our own words at {@code weight} where a view of ours takes a face of the cascade (the time, the
+     * edited mark and the forward line of an entry): {@link #face}, but Naskh first in a Sindhi interface
+     * ({@link #ownChain}). Null only when the app's own fonts cannot be read.
+     */
+    @Nullable
+    public static Typeface ownFace(final Context context, final int weight)
+    {
+        return face(context, ownChain(context), weight);
     }
 
     /**
@@ -209,15 +221,35 @@ public final class KqType
         return Math.min(px, MESSAGE_MAX_DP * density);
     }
 
-    static boolean arabicFirst(final Context context)
+    /**
+     * The interface language as the set names it ("pnb" for pa-PK, AppLanguages), null for a language outside the
+     * set; the cascade's lists (tokens.json) hold the set's codes.
+     */
+    @Nullable
+    static String language(final Context context)
     {
-        return KqFontCascade.arabicFirst(AirUi.locale(context).getLanguage());
+        return AppLanguages.code(AirUi.locale(context));
     }
 
-    /** The chain of names, quotes and our own words: Plex for every script. */
+    static boolean arabicFirst(final Context context)
+    {
+        return KqFontCascade.arabicFirst(language(context));
+    }
+
+    /** The chain of names and quotes, people's words this client draws in Plex: Plex for every script. */
     static List<KqFontCascade.Face> chain(final Context context)
     {
-        return KqFontCascade.chain(KqFontCascade.Arabic.PLEX, AirUi.locale(context).getLanguage());
+        return KqFontCascade.chain(KqFontCascade.Arabic.PLEX, language(context));
+    }
+
+    /**
+     * The chain of our own words drawn by {@link #ownFace}: Plex, or Naskh first in an interface language of
+     * cascade.naskh-first (KqFontCascade.ownArabic: Sindhi, whose letters Plex Sans Arabic does not join).
+     */
+    static List<KqFontCascade.Face> ownChain(final Context context)
+    {
+        final String language = language(context);
+        return KqFontCascade.chain(KqFontCascade.ownArabic(language), language);
     }
 
     /** The chain of message text: the profile's faces for Latin and for Arabic, Plex before a profile opens. */
@@ -229,7 +261,7 @@ public final class KqType
         final KqFontCascade.Arabic arabic = AppearanceDocument.FACE_NASKH.equals(chosen) ? KqFontCascade.Arabic.NASKH
                                             : AppearanceDocument.FACE_SYSTEM.equals(chosen)
                                               ? KqFontCascade.Arabic.SYSTEM : KqFontCascade.Arabic.PLEX;
-        return KqFontCascade.chain(latin, arabic, AirUi.locale(context).getLanguage());
+        return KqFontCascade.chain(latin, arabic, language(context));
     }
 
     static int slot(final int weight)

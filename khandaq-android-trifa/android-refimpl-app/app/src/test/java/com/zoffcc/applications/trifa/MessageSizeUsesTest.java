@@ -25,15 +25,19 @@ public class MessageSizeUsesTest
     private static final String ROOT = "../../../";
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
-    /** A use, the role tokens.json gives it, and what its call names: the size, the line, the weight. */
+    /**
+     * A use, the role tokens.json gives it, and what its call names: the size, the line, the weight. The time, the
+     * edited mark and the forward line are our own words (useOwnFace: Naskh first in a Sindhi interface), the names
+     * and the quote people's (useFace, Plex).
+     */
     private static final String[][] USES = {
             {"message-meta", "caption", "400", "useSize(views.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);",
-             "useFace(views.time, KqType.REGULAR);"},
+             "useOwnFace(views.time, KqType.REGULAR);"},
             {"message-meta", "caption", "400",
              "useSize(views.edited, R.dimen.kq_text_caption, R.dimen.kq_line_caption);",
-             "useFace(views.edited, KqType.REGULAR);"},
+             "useOwnFace(views.edited, KqType.REGULAR);"},
             {"forward-line", "label", "500", "useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);",
-             "useFace(views.forward, KqType.MEDIUM);"},
+             "useOwnFace(views.forward, KqType.MEDIUM);"},
             {"author-name", "label", "600", "useSize(views.author, R.dimen.kq_text_label, R.dimen.kq_line_label);",
              "KqType.apply(author, KqType.SEMIBOLD);"},
             {"quote-name", "label", "600", "useSize(name, R.dimen.kq_text_label, R.dimen.kq_line_label);",
@@ -83,6 +87,7 @@ public class MessageSizeUsesTest
 
         final String files = read(JAVA + "AirFileEntry.java");
         assertTrue(files.contains("AirTranscript.useSize(v.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);"));
+        assertTrue(files.contains("AirTranscript.useOwnFace(v.time, KqType.REGULAR);"));
         assertTrue(files.contains("AirTranscript.useSize(v.author, R.dimen.kq_text_label, R.dimen.kq_line_label);"));
 
         final String panel = read(JAVA + "AirChatPanel.java");

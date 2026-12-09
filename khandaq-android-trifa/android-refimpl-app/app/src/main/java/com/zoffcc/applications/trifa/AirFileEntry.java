@@ -885,7 +885,7 @@ final class AirFileEntry
             v.time.setTextAppearance(R.style.TextAppearance_KQ_Caption);
             // KHANDAQ (task 16, stage 4): message-meta, a use of the message size.
             AirTranscript.useSize(v.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
-            AirTranscript.useFace(v.time, KqType.REGULAR);
+            AirTranscript.useOwnFace(v.time, KqType.REGULAR);
             v.time.setFontFeatureSettings("tnum");
             v.time.setBackground(null);
             v.time.setPadding(0, 0, 0, 0);

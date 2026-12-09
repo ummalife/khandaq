@@ -1741,3 +1741,18 @@ release. Nothing is listed as tested without a run.
   and in Russian, and a file of 2 MB only asked its Send. Not tested: a phone, a group with real members, a real
   video's export estimate, Send in a personal chat by hand (its picker and the hand-over to the person's preview),
   a share from another app's sheet by hand.
+- NET-01, the dot of our node on Android's Profile tab, spoken (9 December 2026): the dot is a Material badge without
+  a number, and Material 1.13.0's NavigationBarItemView adds a visible badge's content description to the tab's, "New
+  notification" by default. The badge now says the state of our node in the words of the line under your name in the
+  "you" block, and the dot takes its colour from the same state (it was amber, "connecting", on a phone with no
+  network after a start). The tab bar is hidden since the redesign (0.2.46), so no reader heard it; the dot and its
+  words hold for whenever it shows. iOS and the desktop have no such badge: their dot of our node is not spoken on its
+  own, and the line beside it says the state in words (iOS: the "you" block, checked by AirNetworkTests, and the You
+  screen's pill; the desktop: the band's network line, a button named by its words, and the You page's pill, checked
+  by airyoupage_test). Checked on Android by ProfileTabBadgeWordsTest (JVM; red on master, 7 mutants killed) and by
+  hand on an emulator with Android 13 (`emulator-5608`, AVD Khandaq_redesign, read-only, a new test profile), with a
+  debug build whose tab bar was shown for the look: TalkBack's node text of the Profile tab was "Profile, New
+  notification" and "الملف الشخصي, إشعار جديد" on master's code, and "Profile, online, direct", "الملف الشخصي, متصل،
+  مباشرةً", and in airplane mode "Profile, no network: messages wait" with a red dot, after; the build as shipped has
+  no node of the tab bar in English and Arabic, before and after. Not tested: TalkBack itself speaking (the node text
+  was read with uiautomator), a real phone.

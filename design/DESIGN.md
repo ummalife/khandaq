@@ -177,6 +177,14 @@ which does this for every push. Items of our bars carry our words (Cancel, Done,
 glyph (the trash), and a row slid open says our Delete. What the system draws itself keeps its words and is not worked
 around: the share sheet, the edit menu of a text, the pickers of photos, files and colours, the camera, Mail, the player,
 the Cancel of a search bar, the Paste button of the system, its permission alerts and the keyboard (09.12.2026).
+On Android the framework has no words in 9 of the 37 (tg, tk, so, ha, ps, ku, sd, ug, yo), and for Punjabi only
+Gurmukhi, which Punjabi in Shahmukhi does not take (API 29 to 36; English there on the emulator): our dialogs and the
+pickers of a mute say our OK and Cancel, and a word of a library on our
+screens stands in a string of ours where the library has none (`values/strings_library.xml`: the call notification up
+to Android 11, play and pause of the video viewer) or is written by hand (AppCompat, Material; Portuguese takes
+Material's own pt-rBR words, which resConfigs leaves out of the APK). The system's own keeps its words: the menu of a
+selected text, the share sheet, the pickers of photos and files, the camera, the call notification from Android 12,
+permission dialogs, the keyboard; the headings of the date and time pickers.
 
 ## Screen decisions
 

@@ -1963,7 +1963,7 @@ public class PinActivity extends AirScreenActivity
             closeKey();
             return;
         }
-        sheet.verbThen(getString(android.R.string.ok), false, this::closeKey);
+        sheet.verbThen(getString(R.string.error_ok_button), false, this::closeKey);
         sheet.holdOpen();
         sheet.show();
     }

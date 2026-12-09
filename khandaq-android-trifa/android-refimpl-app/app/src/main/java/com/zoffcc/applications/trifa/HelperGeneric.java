@@ -5378,7 +5378,7 @@ public class HelperGeneric
                         System.exit(0);
                         return;
                     }
-                    done.verb(context.getString(android.R.string.ok), false, v ->
+                    done.verb(context.getString(R.string.error_ok_button), false, v ->
                     {
                         Log.i(TAG, "Import ToxSaveFile complete, now exiting the application.");
                         System.exit(0);
@@ -5533,7 +5533,7 @@ public class HelperGeneric
                     builder.setTitle(context.getString(R.string.import_toxsave_ok_title));
                     builder.setMessage(context.getString(R.string.import_toxsave_ok_message));
                     builder.setCancelable(false);
-                    builder.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener()
+                    builder.setPositiveButton(R.string.error_ok_button, new DialogInterface.OnClickListener()
                     {
                         public void onClick(DialogInterface dialog, int id)
                         {

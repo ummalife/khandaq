@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (09.12.2026): the words of values/strings_library.xml for Punjabi in Shahmukhi: the libraries' "pa" is
+     Gurmukhi and would take their place. The same references, to our strings of values-pa-rPK. -->
+<resources>
+    <string name="call_notification_answer_action">@string/air_call_answer</string>
+    <string name="call_notification_answer_video_action">@string/air_call_answer_video</string>
+    <string name="call_notification_decline_action">@string/air_call_decline</string>
+    <string name="call_notification_incoming_text">@string/air_call_incoming</string>
+    <string name="exo_controls_play_description">@string/circle_play</string>
+    <string name="exo_controls_pause_description">@string/air_voice_pause</string>
+</resources>

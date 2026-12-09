@@ -114,7 +114,7 @@ final class AirSheet
         {
             return false;
         }
-        sheet.verb(sheet.context.getString(android.R.string.ok), false, v -> sheet.dismiss());
+        sheet.verb(sheet.context.getString(R.string.error_ok_button), false, v -> sheet.dismiss());
         return sheet.show();
     }
 

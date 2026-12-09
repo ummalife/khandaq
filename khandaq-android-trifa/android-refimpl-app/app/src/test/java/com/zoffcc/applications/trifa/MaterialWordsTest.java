@@ -54,10 +54,13 @@ public class MaterialWordsTest
         }
     }
 
-    /** Portuguese is Brazilian in the app: Material's pt-rBR is its folder (a locale matches its region's script). */
+    /**
+     * A language is carried by Material only through a folder of its own code: resConfigs keeps exactly the codes of the
+     * set (Material's pt-rBR and pt-rPT are not in the APK), and the app's "pt" would not match a folder with a region.
+     */
     private static boolean carried(final String qualifier)
     {
-        return LIBRARY_FOLDERS.contains(qualifier) || ("pt".equals(qualifier) && LIBRARY_FOLDERS.contains("pt-rBR"));
+        return LIBRARY_FOLDERS.contains(qualifier);
     }
 
     @Test

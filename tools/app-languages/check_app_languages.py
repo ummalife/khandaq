@@ -58,7 +58,7 @@ DESKTOP_TS = "khandaq-desktop/translations"
 DESKTOP_REFERENCE = "ru"
 # The words of AppCompat and of Material Components in a language the library lacks (docs/APP-LANGUAGES.md, section
 # 3): not the app's English, so not counted as extra.
-ANDROID_LIBRARY_WORDS = ("strings_appcompat.xml", "strings_material.xml")
+ANDROID_LIBRARY_WORDS = ("strings_appcompat.xml", "strings_material.xml", "strings_library.xml")
 TOKENS_JSON = "design/system/tokens.json"
 # The gate (docs/APP-LANGUAGES.md, 5): the languages each client offers, the digits of every language of the set, and
 # the faults of the languages offered before the gate that may still wait for their fix.

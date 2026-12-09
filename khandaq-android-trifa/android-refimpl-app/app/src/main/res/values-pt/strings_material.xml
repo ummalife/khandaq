@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (09.12.2026): the words of Material Components that the app's own widgets say, in Portuguese. Material
+     1.13.0 carries them in values-pt-rBR and values-pt-rPT only, and resConfigs "pt" keeps neither in the APK (nor would
+     the app's "pt" match a folder with a region): they were English. These are Material's own words of values-pt-rBR,
+     copied as they are; MaterialWordsTest holds the names. -->
+<resources>
+    <string name="error_icon_content_description">Erro</string>
+    <string name="bottomsheet_action_collapse">Fechar a página inferior</string>
+    <string name="bottomsheet_action_expand">Abrir a página inferior</string>
+    <string name="bottomsheet_action_expand_halfway">Expandir até a metade</string>
+    <string name="item_view_role_description">Guia</string>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">%d nova notificação</item>
+        <item quantity="other">%d novas notificações</item>
+    </plurals>
+    <string name="mtrl_badge_numberless_content_description">Nova notificação</string>
+    <string name="mtrl_exceed_max_badge_number_content_description">Mais de %1$d novas notificações</string>
+</resources>

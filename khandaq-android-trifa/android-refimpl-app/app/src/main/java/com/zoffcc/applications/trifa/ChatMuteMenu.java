@@ -248,7 +248,7 @@ final class ChatMuteMenu
                     setSound(chat, value, changed);
                     playing[0] = preview(context, playing[0], value);
                 })
-                .setPositiveButton(android.R.string.ok, null)
+                .setPositiveButton(R.string.error_ok_button, null)
                 .create();
         dialog.setOnDismissListener(d -> playing[0] = preview(context, playing[0], ChatSound.NONE));
         AirUi.showDialog(context, dialog, false);
@@ -305,6 +305,9 @@ final class ChatMuteMenu
         }, at.get(Calendar.YEAR), at.get(Calendar.MONTH), at.get(Calendar.DAY_OF_MONTH));
         date.getDatePicker().setMinDate(System.currentTimeMillis() - 1000L);
         date.setTitle(R.string.air_mute_picker_title);
+        // Our words on the buttons: the platform's own OK and Cancel are English in the languages it has no words for.
+        date.setButton(DialogInterface.BUTTON_POSITIVE, context.getString(R.string.error_ok_button), date);
+        date.setButton(DialogInterface.BUTTON_NEGATIVE, context.getString(R.string.cancel), date);
         date.show();
     }
 
@@ -326,6 +329,7 @@ final class ChatMuteMenu
         }, at.get(Calendar.HOUR_OF_DAY), at.get(Calendar.MINUTE), DateFormat.is24HourFormat(context));
         time.setTitle(R.string.air_mute_picker_title);
         time.setButton(DialogInterface.BUTTON_POSITIVE, context.getString(R.string.air_mute_picker_button), time);
+        time.setButton(DialogInterface.BUTTON_NEGATIVE, context.getString(R.string.cancel), time);
         time.show();
     }
 

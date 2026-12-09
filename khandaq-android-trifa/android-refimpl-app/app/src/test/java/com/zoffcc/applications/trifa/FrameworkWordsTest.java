@@ -1,0 +1,157 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (09.12.2026; design/DESIGN.md, "Our words, not the system's"): our screens say our words, not the
+ * platform's or a library's. Android has no words of its own in Tajik, Turkmen, Somali, Hausa, Pashto, Kurdish,
+ * Sindhi, Uyghur and Yoruba, and for Punjabi only Gurmukhi ("pa", API 29 to 36), which Punjabi in Shahmukhi does not
+ * take: its OK and Cancel were English there. So our dialogs take our strings, the pickers of a mute too, and the words of the
+ * libraries our screens show stand in our strings where a library has none (values/strings_library.xml).
+ */
+public class FrameworkWordsTest
+{
+    private static final String JAVA = "src/main/java/";
+    private static final String RES = "src/main/res/";
+    private static final String LIBRARY = "strings_library.xml";
+
+    /** The words of libraries our screens show, by name, with the string of ours each stands in. */
+    private static final Map<String, String> LIBRARY_WORDS = new LinkedHashMap<>();
+
+    static
+    {
+        LIBRARY_WORDS.put("call_notification_answer_action", "air_call_answer");
+        LIBRARY_WORDS.put("call_notification_answer_video_action", "air_call_answer_video");
+        LIBRARY_WORDS.put("call_notification_decline_action", "air_call_decline");
+        LIBRARY_WORDS.put("call_notification_incoming_text", "air_call_incoming");
+        LIBRARY_WORDS.put("exo_controls_play_description", "circle_play");
+        LIBRARY_WORDS.put("exo_controls_pause_description", "air_voice_pause");
+    }
+
+    @Test
+    public void no_screen_of_ours_says_the_platforms_words() throws IOException
+    {
+        final List<String> found = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(Paths.get(JAVA)))
+        {
+            for (final Path file : files.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList()))
+            {
+                final String[] lines = AppCompatWordsTest.read(file.toString()).split("\n", -1);
+                for (int i = 0; i < lines.length; i++)
+                {
+                    if (lines[i].contains("android.R.string."))
+                    {
+                        found.add(file.getFileName() + ":" + (i + 1));
+                    }
+                }
+            }
+        }
+        assertEquals(new ArrayList<String>(), found);
+    }
+
+    @Test
+    public void the_pickers_of_a_mute_say_our_words_on_both_buttons() throws IOException
+    {
+        final String menu = AppCompatWordsTest.read(JAVA + "com/zoffcc/applications/trifa/ChatMuteMenu.java");
+        final String date = section(menu, "private static void pickDate(", "\n    }\n");
+        assertTrue(date.contains("date.setButton(DialogInterface.BUTTON_POSITIVE, context.getString(R.string.error_ok_button), date);"));
+        assertTrue(date.contains("date.setButton(DialogInterface.BUTTON_NEGATIVE, context.getString(R.string.cancel), date);"));
+        assertTrue(date.indexOf("BUTTON_NEGATIVE") < date.indexOf("date.show();"));
+        final String time = section(menu, "private static void pickTime(", "\n    }\n");
+        assertTrue(time.contains("time.setButton(DialogInterface.BUTTON_POSITIVE, context.getString(R.string.air_mute_picker_button), time);"));
+        assertTrue(time.contains("time.setButton(DialogInterface.BUTTON_NEGATIVE, context.getString(R.string.cancel), time);"));
+        assertTrue(time.indexOf("BUTTON_NEGATIVE") < time.indexOf("time.show();"));
+    }
+
+    /**
+     * Every word of a library on our screens stands in a string of ours, which every language of the set has; the
+     * Shahmukhi folder holds the same, so that the libraries' Gurmukhi "pa" does not take its place.
+     */
+    @Test
+    public void the_libraries_words_on_our_screens_stand_in_our_strings() throws IOException
+    {
+        final Map<String, String> standing = references(RES + "values/" + LIBRARY);
+        assertEquals(LIBRARY_WORDS, standing);
+        // Each stands in ours in every language: none is a word of its own to translate.
+        final Matcher untranslatable = Pattern.compile("<string name=\"([a-z_]+)\" translatable=\"false\">")
+                                              .matcher(AppCompatWordsTest.read(RES + "values/" + LIBRARY));
+        final List<String> names = new ArrayList<>();
+        while (untranslatable.find())
+        {
+            names.add(untranslatable.group(1));
+        }
+        assertEquals(new ArrayList<>(LIBRARY_WORDS.keySet()), names);
+        assertEquals(LIBRARY_WORDS, references(RES + "values-pa-rPK/" + LIBRARY));
+        final List<String> missing = new ArrayList<>();
+        for (int i = 0; i < AppLanguageList.LANGUAGES.length; i++)
+        {
+            final String qualifier = AppLanguageList.QUALIFIERS[i];
+            final String folder = "en".equals(AppLanguageList.LANGUAGES[i]) ? "values" : "values-" + qualifier;
+            final String words = folderText(folder);
+            for (final String ours : LIBRARY_WORDS.values())
+            {
+                if (!words.contains("<string name=\"" + ours + "\""))
+                {
+                    missing.add(folder + ": " + ours);
+                }
+            }
+        }
+        assertEquals(new ArrayList<String>(), missing);
+    }
+
+    /** The names a file of strings gives and the strings of ours they refer to, in its order. */
+    private static Map<String, String> references(final String path) throws IOException
+    {
+        final Map<String, String> found = new LinkedHashMap<>();
+        if (!Files.isRegularFile(Paths.get(path)))
+        {
+            return found;
+        }
+        final Matcher entry = Pattern.compile("<string name=\"([a-z_]+)\"[^>]*>@string/([a-z_0-9]+)</string>")
+                                     .matcher(AppCompatWordsTest.read(path));
+        while (entry.find())
+        {
+            found.put(entry.group(1), entry.group(2));
+        }
+        return found;
+    }
+
+    /** Every file of strings of a resource folder, one after another. */
+    private static String folderText(final String folder) throws IOException
+    {
+        final StringBuilder text = new StringBuilder();
+        try (Stream<Path> files = Files.list(Paths.get(RES + folder)))
+        {
+            for (final Path file : files.filter(p -> p.toString().endsWith(".xml")).sorted().collect(Collectors.toList()))
+            {
+                text.append(AppCompatWordsTest.read(file.toString()));
+            }
+        }
+        return text.toString();
+    }
+
+    private static String section(final String source, final String start, final String end)
+    {
+        final int from = source.indexOf(start);
+        assertTrue(start, from >= 0);
+        final int to = source.indexOf(end, from);
+        assertTrue(start, to > from);
+        return source.substring(from, to);
+    }
+}

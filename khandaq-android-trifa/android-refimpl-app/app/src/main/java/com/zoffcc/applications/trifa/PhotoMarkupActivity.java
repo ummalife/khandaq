@@ -233,7 +233,7 @@ public class PhotoMarkupActivity extends KqActivity
         final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this)
                 .setTitle(R.string.photo_markup_add_text)
                 .setView(holder)
-                .setPositiveButton(android.R.string.ok, (d, which) -> canvas.addLabel(field.getText().toString()))
+                .setPositiveButton(R.string.error_ok_button, (d, which) -> canvas.addLabel(field.getText().toString()))
                 .setNegativeButton(R.string.cancel, null)
                 .create();
         if (dialog.getWindow() != null)

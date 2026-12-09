@@ -263,9 +263,9 @@ final class PasswordBackupHelper
         new ScreenshotGuard.DialogBuilder(activity)
                 .setTitle(R.string.restore_password_title)
                 .setView(box)
-                .setPositiveButton(android.R.string.ok, (d, w) ->
+                .setPositiveButton(R.string.error_ok_button, (d, w) ->
                         consumer.onPassphrase(pass.getText().toString().toCharArray()))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -355,7 +355,7 @@ final class PasswordBackupHelper
                             .setTitle(R.string.restore_password_title)
                             .setMessage(activity.getString(R.string.restore_failed) + "\n"
                                     + (finalError != null ? finalError : ""))
-                            .setPositiveButton(android.R.string.ok, null)
+                            .setPositiveButton(R.string.error_ok_button, null)
                             .show();
                     return;
                 }

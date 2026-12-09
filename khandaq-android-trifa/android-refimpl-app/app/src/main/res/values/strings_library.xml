@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (09.12.2026; design/DESIGN.md, "Our words, not the system's"): words of libraries that our screens show, in
+     our own strings. A library that has the language keeps its own word; where it has none (Tajik, Turkmen, Somali,
+     Hausa, Pashto, Kurdish, Sindhi, Uyghur, Yoruba), these say ours in the language of the app instead of English.
+     values-pa-rPK holds the same, so that no library's Gurmukhi "pa" can stand for Punjabi in Shahmukhi.
+     FrameworkWordsTest holds the names.
+     AndroidX Core's call notification (NotificationCompat.CallStyle, up to Android 11; from Android 12 the system
+     draws it with its own words) and Media3's controls of the video viewer (play and pause, for TalkBack). -->
+<resources>
+    <string name="call_notification_answer_action" translatable="false">@string/air_call_answer</string>
+    <string name="call_notification_answer_video_action" translatable="false">@string/air_call_answer_video</string>
+    <string name="call_notification_decline_action" translatable="false">@string/air_call_decline</string>
+    <string name="call_notification_incoming_text" translatable="false">@string/air_call_incoming</string>
+    <string name="exo_controls_play_description" translatable="false">@string/circle_play</string>
+    <string name="exo_controls_pause_description" translatable="false">@string/air_voice_pause</string>
+</resources>

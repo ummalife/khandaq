@@ -33,10 +33,17 @@ public class UnusedStringsTest
     private static final String SRC = "src/";
     /**
      * Named by nothing in the app, and kept: Material's password toggle reads its own string of that name, which
-     * ours overrides; tools/forwards/build_forward_vectors.py reads the word older clients wrote for us.
+     * ours overrides; tools/forwards/build_forward_vectors.py reads the word older clients wrote for us; the words of
+     * libraries that stand in ours (values/strings_library.xml, FrameworkWordsTest) are read by those libraries.
      */
     private static final List<String> KEPT = Arrays.asList("password_toggle_content_description",
-                                                           "forward_source_you");
+                                                           "forward_source_you",
+                                                           "call_notification_answer_action",
+                                                           "call_notification_answer_video_action",
+                                                           "call_notification_decline_action",
+                                                           "call_notification_incoming_text",
+                                                           "exo_controls_play_description",
+                                                           "exo_controls_pause_description");
     private static final Pattern NAME = Pattern.compile("name=\"[^\"]*\"");
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 

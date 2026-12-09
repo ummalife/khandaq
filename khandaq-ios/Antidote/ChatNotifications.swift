@@ -409,7 +409,9 @@ enum ChatMuteMenu {
                     }
                     ChatNotifications.setSound(sound, for: chat, store: store)
                 }
-                list.navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: list,
+                // Our word, not the system's "Done", which UIKit says in English in the languages it has no words for.
+                list.navigationItem.rightBarButtonItem = UIBarButtonItem(title: String(localized: "nav_edit_done"),
+                                                                         style: .done, target: list,
                                                                          action: #selector(AirSoundChoiceController.closeTapped))
                 present(PortraitNavigationController(rootViewController: list))
             case .soundOff:

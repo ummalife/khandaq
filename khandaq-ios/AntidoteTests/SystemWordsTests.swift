@@ -1,0 +1,154 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (09.12.2026): UIKit has no words of its own in 18 of the app's 37 languages (fa, uz, ky, tg, az, tk, bs, sq,
+/// sw, am, so, ha, ps, ku, pnb, sd, ug, yo) and says them in English there; nor does it follow a language picked in the
+/// app. Our own controls never show a word of the system: the back button is the chevron alone, named in our words, and
+/// the items of our bars and the button of a row slid open say our words.
+final class SystemWordsTests: XCTestCase {
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: AppLanguage.systemLanguagesKey)
+        AppLanguage.set("sd")
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: AppLanguage.systemLanguagesKey)
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    /// A screen with another over it gives that one only the chevron, named by its title or by our "Back", in every
+    /// way a stack of the app takes screens: pushed, set whole, set through its property.
+    func testAScreenUnderAnotherGivesOnlyTheChevronInOurWords() {
+        let back = String(localized: "air_back")
+        XCTAssertEqual(back, "واپس", "the words of Sindhi")
+
+        let untitled = UIViewController()
+        let titled = UIViewController()
+        titled.title = "رابطا"
+        let sheet = PortraitNavigationController(rootViewController: untitled)
+        sheet.pushViewController(titled, animated: false)
+        sheet.pushViewController(UIViewController(), animated: false)
+        expectChevron(untitled, named: back, "an untitled screen pushed over")
+        expectChevron(titled, named: nil, "a titled screen pushed over")
+
+        let coordinator = ActiveSessionNavigationCoordinator(theme: ThemeAppearance.resolvedTheme())
+        let first = UIViewController()
+        let second = UIViewController()
+        let top = UIViewController()
+        coordinator.navigationController.setViewControllers([first, second, top], animated: false)
+        expectChevron(first, named: back, "the first of a stack set whole")
+        expectChevron(second, named: back, "the second of a stack set whole")
+        XCTAssertEqual(top.navigationItem.backButtonDisplayMode, .default, "the top screen has nothing over it")
+        XCTAssertNil(top.navigationItem.backButtonTitle, "the top screen has nothing over it")
+
+        let below = UIViewController()
+        coordinator.navigationController.viewControllers = [below, UIViewController()]
+        expectChevron(below, named: back, "a stack set through its property")
+
+        let ownName = UIViewController()
+        ownName.navigationItem.backButtonTitle = "Chats"
+        coordinator.navigationController.pushViewController(ownName, animated: false)
+        coordinator.navigationController.pushViewController(UIViewController(), animated: false)
+        expectChevron(ownName, named: "Chats", "a screen that names its back button itself")
+    }
+
+    /// Every stack the app makes is one of ours, so every push of it gets the chevron: no stack of UIKit's own class is
+    /// made in the app's code, and every subclass derives from ours.
+    func testEveryStackTheAppMakesIsOurs() throws {
+        var made: [String] = []
+        var subclasses: [String] = []
+        for (place, line) in try codeLines() {
+            if line.range(of: "(?<![A-Za-z0-9_])UINavigationController\\s*\\(", options: .regularExpression) != nil
+                || line.contains("[UINavigationController alloc]") || line.contains("[UINavigationController new]") {
+                made.append(place)
+            }
+            if line.range(of: "class\\s+\\w+\\s*:\\s*UINavigationController\\b", options: .regularExpression) != nil,
+               !line.contains("class KhandaqNavigationController:") {
+                subclasses.append(place)
+            }
+        }
+        XCTAssertEqual(made, [], "stacks of UIKit's class: their pushes would show the system's \"Back\"")
+        XCTAssertEqual(subclasses, [], "stacks that do not derive from KhandaqNavigationController")
+    }
+
+    /// No bar of ours shows an item of the system that brings its own word or name (Cancel, Done, Close, the trash):
+    /// spaces only.
+    func testNoBarItemOfOursIsOneOfTheSystemsWithItsOwnWord() throws {
+        var found: [String] = []
+        for (place, line) in try codeLines() {
+            guard let range = line.range(of: "(barButtonSystemItem|systemItem)\\s*:\\s*\\.?\\w+", options: .regularExpression) else {
+                continue
+            }
+            let item = String(line[range])
+            if !item.hasSuffix("flexibleSpace") && !item.hasSuffix("fixedSpace") {
+                found.append("\(place) \(item)")
+            }
+        }
+        XCTAssertEqual(found, [], "items of the system with their own words")
+    }
+
+    /// A table whose rows are deleted names the button of a row slid open in our words: its own title, or swipe
+    /// actions of ours.
+    func testATableThatDeletesNamesItsButtonInOurWords() throws {
+        var unnamed: [String] = []
+        for (file, text) in try sources() where text.contains("commit editingStyle") {
+            if !text.contains("titleForDeleteConfirmationButtonForRowAt")
+                && !text.contains("trailingSwipeActionsConfigurationForRowAt") {
+                unnamed.append(file)
+            }
+        }
+        XCTAssertEqual(unnamed, [], "tables that leave the system's \"Delete\" on a row slid open")
+    }
+
+    private func expectChevron(_ controller: UIViewController, named name: String?, _ what: String,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(controller.navigationItem.backButtonDisplayMode, .minimal, what, file: file, line: line)
+        XCTAssertEqual(controller.navigationItem.backButtonTitle, name, what, file: file, line: line)
+    }
+
+    /// The Swift and Objective-C sources of the app and its extensions in the checkout the tests were built from.
+    private func sources() throws -> [(String, String)] {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+        var found: [(String, String)] = []
+        for folder in ["Antidote", "shareextension", "pushextension"] {
+            let base = root.appendingPathComponent(folder)
+            guard let walk = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil) else {
+                continue
+            }
+            for case let url as URL in walk where ["swift", "m"].contains(url.pathExtension) {
+                let text = try String(contentsOf: url, encoding: .utf8)
+                found.append(("\(folder)/\(url.lastPathComponent)", text))
+            }
+        }
+        XCTAssertGreaterThan(found.count, 200, "the sources are not readable from here")
+        return found.sorted { $0.0 < $1.0 }
+    }
+
+    /// Every line of code of the sources, with its place; lines of comments left out.
+    private func codeLines() throws -> [(String, String)] {
+        var lines: [(String, String)] = []
+        for (file, text) in try sources() {
+            for (index, line) in text.components(separatedBy: "\n").enumerated() {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("//") || trimmed.hasPrefix("*") || trimmed.hasPrefix("/*") {
+                    continue
+                }
+                lines.append(("\(file):\(index + 1)", line))
+            }
+        }
+        return lines
+    }
+}

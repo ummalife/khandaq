@@ -408,7 +408,7 @@ extension CallCoordinator {
         // CALL:
         print("cc:controler:startActiveCallWithCall:01")
 
-        let navigation = UINavigationController(rootViewController: controller)
+        let navigation = KhandaqNavigationController(rootViewController: controller)
         navigation.modalPresentationStyle = .overCurrentContext
         navigation.isNavigationBarHidden = true
         navigation.modalTransitionStyle = .crossDissolve

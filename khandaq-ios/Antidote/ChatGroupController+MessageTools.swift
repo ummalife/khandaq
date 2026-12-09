@@ -17,8 +17,13 @@ extension ChatGroupController {
                                           target: self, action: #selector(ChatGroupController.editMessagesForwardButtonPressed))
         forwardItem.accessibilityLabel = String(localized: "chat_forward_action")
         forwardItem.accessibilityIdentifier = "group.select.forward"
+        // The glyph of the system's trash, named in our words (the system's item says "Delete" in English where UIKit
+        // has no words).
+        let deleteItem = UIBarButtonItem(image: UIImage(systemName: "trash"), style: .plain, target: self,
+                                         action: #selector(ChatGroupController.editMessagesDeleteButtonPressed))
+        deleteItem.accessibilityLabel = String(localized: "alert_delete")
         editMessagesToolbar.items = [
-            UIBarButtonItem(barButtonSystemItem: .trash, target: self, action: #selector(ChatGroupController.editMessagesDeleteButtonPressed)),
+            deleteItem,
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
             forwardItem,
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),

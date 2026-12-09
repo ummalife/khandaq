@@ -120,7 +120,11 @@ private extension FullscreenPicker {
         toolbar.tintColor = theme.colorForType(.LoginButtonText)
         toolbar.barTintColor = theme.loginNavigationBarColor
         // KHANDAQ: a destructive "delete profile" button on the left of the picker toolbar.
-        let deleteItem = UIBarButtonItem(barButtonSystemItem: .trash, target: self, action: #selector(FullscreenPicker.deleteButtonPressed))
+        // The glyph of the system's trash, named in our words (the system's item says "Delete" in English where UIKit
+        // has no words).
+        let deleteItem = UIBarButtonItem(image: UIImage(systemName: "trash"), style: .plain, target: self,
+                                         action: #selector(FullscreenPicker.deleteButtonPressed))
+        deleteItem.accessibilityLabel = String(localized: "alert_delete")
         deleteItem.tintColor = UIColor(red: 1.0, green: 0.27, blue: 0.23, alpha: 1.0)
         toolbar.items = [
             deleteItem,

@@ -4,7 +4,36 @@
 
 import UIKit
 
-class PortraitNavigationController: UINavigationController {
+/// KHANDAQ (09.12.2026): every navigation stack of the app. A screen under another gives it only the chevron to go
+/// back, never the system's word: UIKit has no words in 18 of the app's 37 languages (fa, uz, ky, tg, az, tk, bs, sq,
+/// sw, am, so, ha, ps, ku, pnb, sd, ug, yo) and says "Back" in English there, nor does it follow a language picked in
+/// the app. The chevron is named by the screen's title, or by our "Back" when it has none: VoiceOver says that name,
+/// and the menu of a long press on the chevron lists it.
+class KhandaqNavigationController: UINavigationController {
+    override func pushViewController(_ viewController: UIViewController, animated: Bool) {
+        if let below = topViewController {
+            KhandaqNavigationController.givesOnlyTheChevron(below)
+        }
+        super.pushViewController(viewController, animated: animated)
+    }
+
+    // The property `viewControllers` sets the stack through this too.
+    override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
+        viewControllers.dropLast().forEach(KhandaqNavigationController.givesOnlyTheChevron)
+        super.setViewControllers(viewControllers, animated: animated)
+    }
+
+    /// The back button `controller` gives the screen over it: the chevron alone, named by its title or by our "Back".
+    static func givesOnlyTheChevron(_ controller: UIViewController) {
+        let item = controller.navigationItem
+        item.backButtonDisplayMode = .minimal
+        if item.backButtonTitle == nil, (controller.title ?? item.title ?? "").isEmpty {
+            item.backButtonTitle = String(localized: "air_back")
+        }
+    }
+}
+
+class PortraitNavigationController: KhandaqNavigationController {
     override var shouldAutorotate : Bool {
         // KHANDAQ (task 23): upright on a phone; an iPad turns.
         return InterfaceIdiom.turnsOnTablet

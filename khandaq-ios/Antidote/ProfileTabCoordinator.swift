@@ -102,7 +102,7 @@ extension ProfileTabCoordinator: ProfileDetailsControllerDelegate {
         let controller = ChangePasswordController(theme: theme, toxManager: toxManager)
         controller.delegate = self
 
-        let toPresent = UINavigationController(rootViewController: controller)
+        let toPresent = KhandaqNavigationController(rootViewController: controller)
         navigationController.present(toPresent, animated: true, completion: nil)
     }
 }

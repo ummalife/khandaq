@@ -37,7 +37,7 @@ class LoginCoordinator: NSObject {
             case .iPhone:
                 self.navigationController = PortraitNavigationController()
             case .iPad:
-                self.navigationController = UINavigationController()
+                self.navigationController = KhandaqNavigationController()
         }
 
         super.init()

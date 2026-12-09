@@ -142,7 +142,7 @@ class ActiveSessionCoordinator: NSObject {
         let phoneNavigation: UINavigationController?
         switch InterfaceIdiom.current() {
             case .iPhone:
-                phoneNavigation = UINavigationController()
+                phoneNavigation = KhandaqNavigationController()
             case .iPad:
                 phoneNavigation = nil
         }
@@ -1399,7 +1399,7 @@ private extension ActiveSessionCoordinator {
 
                 let primaryController = PrimaryIpadController(theme: theme, submanagerChats: toxManager.chats, submanagerGroups: toxManager.groups, submanagerObjects: toxManager.objects)
                 primaryController.delegate = self
-                splitController.viewControllers = [UINavigationController(rootViewController: primaryController)]
+                splitController.viewControllers = [KhandaqNavigationController(rootViewController: primaryController)]
 
                 iPad = IpadObjects(splitController: splitController, primaryController: primaryController, chatsCoordinator: chatsCoordinator)
         }
@@ -1521,7 +1521,7 @@ private extension ActiveSessionCoordinator {
                             delegate: self,
                             showKeyboardOnAppear: iPad.keyboardObserver.keyboardVisible)
                 }
-                let navigation = UINavigationController(rootViewController: rootController)
+                let navigation = KhandaqNavigationController(rootViewController: rootController)
 
                 iPad.splitController.showDetailViewController(navigation, sender: nil)
         }
@@ -1550,7 +1550,7 @@ private extension ActiveSessionCoordinator {
                     navigation.pushViewController(infoController, animated: true)
                 }
                 else {
-                    let navigation = UINavigationController(rootViewController: infoController)
+                    let navigation = KhandaqNavigationController(rootViewController: infoController)
                     iPad.splitController.showDetailViewController(navigation, sender: nil)
                 }
         }
@@ -1748,7 +1748,7 @@ private extension ActiveSessionCoordinator {
         controller.title = String(localized: "file_send_to_contact")
         controller.userInfo = filePath as AnyObject?
 
-        let navigation = UINavigationController(rootViewController: controller)
+        let navigation = KhandaqNavigationController(rootViewController: controller)
 
         rootViewController().present(navigation, animated: true, completion: nil)
     }
@@ -1766,7 +1766,7 @@ private extension ActiveSessionCoordinator {
         controller.delegate = self
         controller.title = String(localized: "file_send_to_group")
 
-        let navigation = UINavigationController(rootViewController: controller)
+        let navigation = KhandaqNavigationController(rootViewController: controller)
         rootViewController().present(navigation, animated: true, completion: nil)
     }
 

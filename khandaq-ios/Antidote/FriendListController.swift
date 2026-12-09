@@ -193,6 +193,11 @@ extension FriendListController: UITableViewDataSource {
 }
 
 extension FriendListController: UITableViewDelegate {
+    /// The button of a row slid open in our word: the system's says "Delete" in English where UIKit has no words.
+    func tableView(_ tableView: UITableView, titleForDeleteConfirmationButtonForRowAt indexPath: IndexPath) -> String? {
+        return String(localized: "alert_delete")
+    }
+
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
 

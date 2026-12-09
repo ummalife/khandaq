@@ -2660,10 +2660,15 @@ private extension ChatPrivateController {
                                           style: .plain, target: self,
                                           action: #selector(ChatPrivateController.editMessagesForwardButtonPressed(_:)))
         }
+        // The glyph of the system's trash, named in our words (the system's item says "Delete" in English where UIKit
+        // has no words).
+        let deleteItem = UIBarButtonItem(image: UIImage(systemName: "trash"), style: .plain, target: self,
+                                         action: #selector(ChatPrivateController.editMessagesDeleteButtonPressed(_:)))
+        deleteItem.accessibilityLabel = String(localized: "alert_delete")
         editMessagesToolbar.items = [
             forwardItem,
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            UIBarButtonItem(barButtonSystemItem: .trash, target: self, action: #selector(ChatPrivateController.editMessagesDeleteButtonPressed(_:)))
+            deleteItem
         ]
         view.addSubview(editMessagesToolbar)
     }

@@ -7,8 +7,9 @@ the clients read.
     python3 -I build_url_end_vectors.py --show TEXT         print the addresses the rule finds in TEXT
 
 A case says what the rule finds ("links"). Where a client finds something else today, "now" holds that, per client:
-it is not what the client should do. These values were not tested on a device: iOS is the NSDataDetector of macOS 26,
-the desktop is a model of khandaq-desktop/src/chatlog/textformatter.cpp.
+it is not what the client should do. These values were not tested on a device: Android is its WebAddress before an
+address could start after a quotation mark, iOS is the NSDataDetector of macOS 26, the desktop is a model of
+khandaq-desktop/src/chatlog/textformatter.cpp.
 """
 import json
 import re
@@ -16,9 +17,12 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# An address starts at the start of the text, after white space or after one of these signs.
+# An address starts at the start of the text, after white space, after a quotation mark ('"', "'" and Unicode's
+# initial and final quotes, Pi and Pf), after an opening bracket (Unicode's Ps) or after one of these signs.
 SPACES = "\t\n\x0b\f\r" + "".join(c for c in map(chr, range(sys.maxunicode + 1)) if unicodedata.category(c)[0] == "Z")
-START = re.compile(r"(?:^|[" + SPACES + r".:;?\-\]<(])(https?://|www\.|pic\.)")
+QUOTES_AND_OPENINGS = "\"'" + "".join(c for c in map(chr, range(sys.maxunicode + 1))
+                                    if unicodedata.category(c) in ("Pi", "Pf", "Ps"))
+START = re.compile(r"(?:^|[" + re.escape(SPACES + QUOTES_AND_OPENINGS) + r".:;?\-\]<(])(https?://|www\.|pic\.)")
 # Besides letters, marks, digits and connectors (_), the characters an address is made of. Anything else ends it: a
 # quotation mark, an ellipsis, a dash, an emoji, an Arabic or a Chinese comma.
 SIGNS = "-;/?:@&=+$|.!~*'()[]%#,\u263a"
@@ -125,6 +129,26 @@ NOW = {
     "www-page": {"desktop": ["www.example.com/page\u2026"]},
     "one-letter": {"ios": ["https://a"], "desktop": ["https://a"]},
     "scheme-and-signs": {"desktop": ["https://", "www"]},
+    "after-a-quote": {"android": []},
+    "after-a-quote-with-a-full-stop": {"android": []},
+    "after-an-apostrophe": {"android": []},
+    "after-guillemets": {"android": [], "ios": [PAGE + "\u00bb"], "desktop": []},
+    "after-curly-quotes": {"android": [], "desktop": []},
+    "after-single-curly-quotes": {"android": [], "ios": [PAGE + "\u2019"], "desktop": []},
+    "after-a-low-quote": {"android": [], "desktop": []},
+    "after-closing-quotes": {"android": [], "ios": [PAGE + "\u00ab", PAGE], "desktop": []},
+    "after-a-square-bracket": {"android": []},
+    "paired-square-after-a-square-bracket": {"android": []},
+    "after-a-brace": {"android": [], "desktop": []},
+    "after-corner-brackets": {"android": [], "desktop": []},
+    "after-double-angle-brackets": {"android": [], "desktop": []},
+    "after-a-fullwidth-bracket": {"android": [], "desktop": []},
+    "arabic-guillemets": {"android": [], "ios": [PAGE + "\u00bb"], "desktop": []},
+    "chinese-quotes": {"android": [], "desktop": []},
+    "www-after-a-quote": {"android": []},
+    "quote-inside": {"desktop": ["https://example.com/a\"b"]},
+    "apostrophe-inside-quoted": {"android": []},
+    "after-a-digit": {"ios": ["example.com/page"]},
 }
 
 
@@ -204,6 +228,29 @@ def cases():
     yield case("closed-inside", look + "https://example.com/a)b", ["https://example.com/a)b"])
     yield case("address-in-brackets", look + "http://[::1]:8080/a", ["http://[::1]:8080/a"])
 
+    # Right after a quotation mark or an opening bracket: the mark is the sentence's, and so is the one that closes it.
+    yield case("after-a-quote", "he wrote \"" + PAGE + "\"", [PAGE])
+    yield case("after-a-quote-with-a-full-stop", "\"" + PAGE + "\".", [PAGE])
+    yield case("after-an-apostrophe", "'" + PAGE + "'", [PAGE])
+    yield case("after-guillemets", "\u00ab" + PAGE + "\u00bb", [PAGE])
+    yield case("after-curly-quotes", "\u201c" + PAGE + "\u201d", [PAGE])
+    yield case("after-single-curly-quotes", "\u2018" + PAGE + "\u2019", [PAGE])
+    yield case("after-a-low-quote", "\u201e" + PAGE + "\u201c", [PAGE])
+    yield case("after-closing-quotes", "\u00bb" + PAGE + "\u00ab and \u201d" + PAGE + "\u201d", [PAGE, PAGE])
+    yield case("after-a-square-bracket", "[" + PAGE + "]", [PAGE])
+    yield case("paired-square-after-a-square-bracket", "[https://example.com/a[0]]", ["https://example.com/a[0]"])
+    yield case("after-a-brace", "{" + PAGE + "}", [PAGE])
+    yield case("after-corner-brackets", "\u300c" + PAGE + "\u300d", [PAGE])
+    yield case("after-double-angle-brackets", "\u300a" + PAGE + "\u300b", [PAGE])
+    yield case("after-a-fullwidth-bracket", "\uff08" + PAGE + "\uff09", [PAGE])
+    yield case("arabic-guillemets", "\u0642\u0627\u0644 \u00ab" + PAGE + "\u00bb.", [PAGE])
+    yield case("chinese-quotes", "\u8bf7\u770b\u201c" + PAGE + "\u201d\u3002", [PAGE])
+    yield case("www-after-a-quote", "\"www.example.com\"", ["www.example.com"])
+    yield case("after-a-digit", "2" + PAGE, [])
+    yield case("quote-inside", look + "https://example.com/a\"b", ["https://example.com/a"])
+    yield case("apostrophe-inside", look + "https://example.com/it's", ["https://example.com/it's"])
+    yield case("apostrophe-inside-quoted", "'https://example.com/it's'", ["https://example.com/it's"])
+
     # Signs of an address stay: inside it, and these at its end too.
     yield case("query", look + "https://example.com/?a=1&b=2", ["https://example.com/?a=1&b=2"])
     yield case("query-with-a-question-mark", look + "https://example.com/?a=1?", ["https://example.com/?a=1"])
@@ -266,7 +313,8 @@ def build():
     if set(NOW) - ids:
         raise SystemExit("no such cases: %s" % sorted(set(NOW) - ids))
     return json.dumps({"rule": "docs/LINKS.md section 16", "ending": ENDING,
-                       "now": "what a client finds today where it differs; not tested on a device: iOS is the "
+                       "now": "what a client finds today where it differs; not tested on a device: Android is its "
+                              "WebAddress before an address could start after a quotation mark, iOS is the "
                               "NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
                        "cases": out}, indent=1) + "\n"
 

@@ -592,23 +592,27 @@ Any web address, not only a Khandaq link. A bubble shows it as a link, a tap ope
 client MUST end it at the same character. The reference and the vectors: `tools/links/build_url_end_vectors.py`
 (`--check`, `--show TEXT`) and `tools/links/url_end_vectors.json`.
 
-1. An address starts with `http://`, `https://`, `www.` or `pic.`, at the start of the text, after white space or after
-   one of `. : ; ? - ] < (`. The sign before it is not part of it.
+1. An address starts with `http://`, `https://`, `www.` or `pic.`, at the start of the text, after white space, after a
+   quotation mark (`"`, `'` and Unicode's initial and final quotes, `Pi` and `Pf`: `« » “ ” ‘ ’`), after an opening
+   bracket (Unicode's `Ps`: `( [ { „ 「 《 （`) or after one of `. : ; ? - ] <`. The sign before it is not part of it.
+   A letter or a digit before it is: `lookhttps://` and `2https://` start no address.
 2. It runs on over letters, marks and digits of any script, connectors (`_`), the two joiners (U+200C, U+200D) and
    `- ; / ? : @ & = + $ | . ! ~ * ' ( ) [ ] % # ,` and U+263A. Anything else ends it: white space, a quotation mark
    (`"`, U+00AB, U+00BB), an ellipsis (U+2026), a dash, an emoji, an Arabic or a Chinese comma.
 3. From its end the signs of the sentence are taken off, one by one: `. , : ; ! ? ' * |` and U+263A (`ending` in the
    vectors).
 4. A closing `)` or `]` at its end stays when the address opened it (`Halal_(food)`), else it is taken off. An opening
-   one at its end is taken off.
+   one at its end is taken off. So `"https://x"`, `«https://x»`, `[https://x]` and `'https://x'` are all `https://x`:
+   a closing quotation mark ends the address (rule 2), but `'`, which rule 3 takes off.
 5. Every other sign stays at its end: `=`, `&`, `-`, `_`, `/`, `#`, `%`, `+`, `~`, `$`, `@`. `?` and `!` inside it stay.
 6. At least two characters are left after the scheme, or after `www.`; else it is no address.
 
 The signs are the desktop's (`stripSurroundingChars`: `? . ! : ,` and the wrapping `( ) [ ] " '`) with `;`, `*`, `|` and
 U+263A added. The desktop takes a wrapping sign off only when the word starts with its pair, and runs an address on to
-the next white space.
+the next white space. The starts of rule 1 were Android's (`. : ; ? - ] < (`); the quotation marks and the opening
+brackets were added on 9 December 2026, so that an address in quotes stays a link where iOS and the desktop showed one.
 
-Android does this (`WebAddress`). iOS (`NSDataDetector`) and the desktop do not yet: what they find where it differs is
-`now` in the vectors. It was not tested on a device: iOS is the `NSDataDetector` of macOS 26, the desktop a model of its
-code. A caption on Android is linked by the system (`Linkify`), which ends an address by rules of its own; Copy Link
-copies it up to where this section ends it.
+Where a client does not do this yet, what it finds is `now` in the vectors: Android's `WebAddress` before the quotation
+marks of rule 1, iOS (`NSDataDetector`) and the desktop. It was not tested on a device: iOS is the `NSDataDetector` of
+macOS 26, the desktop a model of its code. A caption on Android is linked by the system (`Linkify`), which ends an
+address by rules of its own; Copy Link copies it up to where this section ends it.

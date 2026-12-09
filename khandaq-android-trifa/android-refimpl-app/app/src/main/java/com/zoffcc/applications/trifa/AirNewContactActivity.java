@@ -224,8 +224,8 @@ public final class AirNewContactActivity extends AirScreenActivity
         idField.setHorizontallyScrolling(false);
         idField.setMaxLines(Integer.MAX_VALUE);
         idField.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        // The ID runs left to right in every language, like the ruler under it.
-        idField.setTextDirection(View.TEXT_DIRECTION_LTR);
+        // The ID runs left to right in every language, like the ruler under it; the hint in the direction of the
+        // interface (applyIdFieldFace).
         idField.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
         applyIdFieldFace(idField.getText());
         idField.addTextChangedListener(new TextWatcher()
@@ -385,7 +385,9 @@ public final class AirNewContactActivity extends AirScreenActivity
 
     /**
      * Mono only for the ID itself (the brief: mono for IDs and keys); the hint is a sentence, so the empty
-     * field shows it in the body face.
+     * field shows it in the body face. The ID runs left to right in every language; the hint, in the direction
+     * of the interface: laid out left to right, a right-to-left hint with Latin in it ("ID", "A", "F") put its
+     * words out of order and stood at the left edge (09.12.2026).
      */
     private void applyIdFieldFace(final CharSequence text)
     {
@@ -397,6 +399,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         idFieldMono = mono;
         TextViewCompat.setTextAppearance(idField, mono ? R.style.TextAppearance_KQ_MonoEntry
                                                        : R.style.TextAppearance_KQ_Body);
+        idField.setTextDirection(mono ? View.TEXT_DIRECTION_LTR : View.TEXT_DIRECTION_LOCALE);
     }
 
     private TextView quietButton(final CharSequence label, final int colorRes)

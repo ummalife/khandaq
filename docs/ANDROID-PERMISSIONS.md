@@ -23,7 +23,7 @@ because a matrix with no owner is a list, not an accountability.
 | `FOREGROUND_SERVICE_MICROPHONE` | 34+ | A call keeps its microphone when the app goes to the background: the call's service is a `microphone` service as well (the type from API 30, its permission from API 34) | `CallAudioService` |
 | `RECEIVE_BOOT_COMPLETED` | all | Reconnecting after a reboot | `BootReceiver` |
 | `SCHEDULE_EXACT_ALARM` | all | DHT keepalive/re-bootstrap | `ToxService` alarm |
-| `POST_NOTIFICATIONS` | 33+ | Message and call notifications | `MainActivity` |
+| `POST_NOTIFICATIONS` | 33+ | Message and call notifications: asked once on the device, never again after a refusal; Settings > Notifications > Allow notifications is the way back (PARITY NOT-10) | `NotificationPermission`, from `MainActivity` and `SettingsTabFragment` |
 | `ACCESS_FINE_LOCATION` | all | "Share my location" as a chat message | `ShareLocationHelper` |
 | `ACCESS_COARSE_LOCATION` | all | Same, when the user grants only approximate | `ShareLocationHelper` |
 | `READ_MEDIA_IMAGES` | 33+ | In-app media picker | `MediaSendPreviewHelper` |

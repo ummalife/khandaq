@@ -203,7 +203,9 @@ final class AirFramedTextView: UIView, UITextViewDelegate {
     var onFocus: (() -> Void)?
 
     init(role: KQFontRole, placeholder: String, minHeight: CGFloat) {
-        placeholderLabel = AirKit.label(role, weight: role == .monoEntry ? nil : 400, color: KQColor.ink3, lines: 0)
+        // The placeholder is a sentence of the interface, in the body face whatever the field holds: an ID or a key is
+        // mono, but a hint in mono left the faces of Arabic script, its letters set apart (Sindhi, 0.2.104).
+        placeholderLabel = AirKit.label(.body, weight: 400, color: KQColor.ink3, lines: 0)
         super.init(frame: .zero)
         backgroundColor = KQColor.surface
         layer.cornerRadius = KQRadius.field

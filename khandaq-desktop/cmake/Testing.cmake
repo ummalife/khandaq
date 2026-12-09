@@ -447,6 +447,8 @@ auto_test(widget airmutemenu "" "")
 auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 19A, 03.12.2026): the Edit menu of macOS acts on the widget with the focus.
 auto_test(widget aireditmenu "" "")
+# KHANDAQ (09.12.2026): Qt's own words on our screens in ours.
+auto_test(widget airsystemwords "" "")
 # KHANDAQ (task 19C, SET-06): the sections of Settings, in the order and under the names of every client.
 auto_test(widget airsettingspage "res/air.qrc" "") # the Plex faces of the text preview
 # KHANDAQ (task 19C, G-08): the words of the list menu, read against the iOS catalogues.

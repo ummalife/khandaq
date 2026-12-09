@@ -668,6 +668,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airdossier.h
   src/widget/air/aireditmenu.cpp
   src/widget/air/aireditmenu.h
+  src/widget/air/airsystemwords.cpp
+  src/widget/air/airsystemwords.h
   src/widget/air/airgroupdossier.cpp
   src/widget/air/airgroupdossier.h
   src/widget/air/airgroupsetup.cpp

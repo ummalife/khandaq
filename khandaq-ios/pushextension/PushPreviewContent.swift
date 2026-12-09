@@ -274,13 +274,8 @@ enum PushPreviewStore {
         if let value = read("lang"), let code = String(data: value, encoding: .utf8), PushPreviewText.languages.contains(code) {
             return code
         }
-        for tag in Locale.preferredLanguages {
-            let base = tag.split(separator: "-").first.map(String.init) ?? tag
-            if PushPreviewText.languages.contains(base) {
-                return base
-            }
-        }
-        return AppStrings.english
+        // KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): by the tags of the set, as the app picks it.
+        return AppStrings.systemLanguage(Locale.preferredLanguages, offered: PushPreviewText.languages)
     }
 
     /// `allow`: the public keys, 32 bytes each, of the contacts this device handed its key to and still has

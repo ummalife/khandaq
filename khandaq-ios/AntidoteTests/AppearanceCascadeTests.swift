@@ -11,16 +11,15 @@ import XCTest
 /// The chains are those of tokens.json, and every piece of tools/appearance/script_runs.json (read from the
 /// repository, never from a copy) comes out of CoreText in the face the vectors name, the Naskh choice included: the
 /// app carries Noto Naskh Arabic (task 16, stage 4). With the system's face for Latin and Cyrillic, the chains and
-/// cases of latin-system: ui, the system's interface face, first in every interface language.
+/// cases of latin-system: ui, the system's interface face, first in every interface language. Our own words take the
+/// choice for Arabic of their interface language (09.12.2026, "own": naskh in Sindhi, plex in the others).
 final class AppearanceCascadeTests: XCTestCase {
 
     func testTheChainsAreThoseOfTheTokensAndTheVectors() throws {
         let cascade = try XCTUnwrap(try AppearanceCascadeTests.json("design/system/tokens.json")["cascade"] as? [String: Any])
-        // The set's codes as iOS names the languages (tools/app-languages/system_language_vectors.json "codes"):
-        // Punjabi in Shahmukhi, pnb, is pa-Arab.
-        let names = try XCTUnwrap((try AppearanceCascadeTests.json("tools/app-languages/system_language_vectors.json")["codes"]
-            as? [String: [String: String]])?["ios"])
+        let names = try AppearanceCascadeTests.iosNames()
         XCTAssertEqual(Set(try XCTUnwrap(cascade["arabic-first"] as? [String]).map { names[$0] ?? $0 }), KQFont.arabicFirst)
+        XCTAssertEqual(Set(try XCTUnwrap(cascade["naskh-first"] as? [String]).map { names[$0] ?? $0 }), KQFont.naskhFirst)
         let chains = try XCTUnwrap(cascade["chains"] as? [String: [String: [String]]])
         for (arabic, orders) in chains {
             XCTAssertEqual(KQFont.chain(arabic: arabic, language: "en"), orders["default"], arabic)
@@ -38,7 +37,8 @@ final class AppearanceCascadeTests: XCTestCase {
             let named = try XCTUnwrap(part["chains"] as? [String: [String]])
             for (name, chain) in named {
                 let parts = name.split(separator: "/").map(String.init)
-                XCTAssertEqual(KQFont.chain(latin: latin, arabic: parts[1], language: parts[0]), chain, "\(latin) \(name)")
+                XCTAssertEqual(KQFont.chain(latin: latin, arabic: parts[1], language: names[parts[0]] ?? parts[0]), chain,
+                               "\(latin) \(name)")
             }
         }
     }
@@ -51,17 +51,55 @@ final class AppearanceCascadeTests: XCTestCase {
         XCTAssertGreaterThan(checked, 200, "the vectors assert characters")
     }
 
-    /// The cases of one part of the vectors, drawn with the person's choice for Latin; the characters asserted.
-    private func check(_ cases: [[String: Any]], latin: String) throws -> Int {
+    /// KHANDAQ (09.12.2026, design/DESIGN.md "Our own words in Sindhi take Naskh"): our own words take the choice for
+    /// Arabic of their interface language, every choice of script_runs.json "own" (naskh in a language of naskh-first,
+    /// plex in the others), and every case of it comes out of CoreText in its faces, at every weight our words take: a
+    /// label at 500 in Sindhi too, which Noto Naskh Arabic, at 400 and 600, draws at its nearest. People's words keep the
+    /// person's choice in a Sindhi interface (the case sindhi-ui-people-plex of the vectors above).
+    func testOurOwnWordsTakeTheChoiceOfTheirInterfaceLanguage() throws {
+        let names = try AppearanceCascadeTests.iosNames()
+        let own = try XCTUnwrap(try AppearanceCascadeTests.json("tools/appearance/script_runs.json")["own"] as? [String: Any])
+        let choices = try XCTUnwrap(own["choices"] as? [String: String])
+        XCTAssertTrue(choices.values.contains("naskh"), "the vectors hold a language of naskh-first")
+        for (language, choice) in choices {
+            XCTAssertEqual(KQFont.ownArabic(language: names[language] ?? language), choice, language)
+        }
+        let checked = try check(try XCTUnwrap(own["cases"] as? [[String: Any]]), latin: "plex", weights: [400, 500, 600],
+                                own: true)
+        XCTAssertGreaterThan(checked, 60, "the vectors assert characters")
+        // Every role of our words in Sindhi draws its kaf in Naskh; people's words in the person's Plex do not, nor
+        // our words in Urdu.
+        let kaf = "\u{06AA}"
+        for role in [KQFontRole.body, .label, .heading, .caption, .display] {
+            XCTAssertEqual(AppearanceCascadeTests.faces(of: kaf, in: KQFont.ownWords(role, weight: 500, language: "sd")), ["naskh"],
+                           "\(role)")
+        }
+        XCTAssertEqual(AppearanceCascadeTests.faces(of: kaf, in: KQFont.font(.body, weight: 500, language: "sd", arabic: "plex")),
+                       ["arabic"])
+        XCTAssertEqual(AppearanceCascadeTests.faces(of: kaf, in: KQFont.ownWords(.label, weight: 500, language: "ur")), ["arabic"])
+        XCTAssertNil(KQFont.postScriptName(family: "naskh", weight: 500), "the app carries Naskh at 400 and 600")
+        XCTAssertEqual(KQFont.nearestPostScriptName(family: "naskh", weight: 500), KQFont.postScriptName(family: "naskh", weight: 400))
+        XCTAssertEqual(KQFont.nearestPostScriptName(family: "arabic", weight: 500), KQFont.postScriptName(family: "arabic", weight: 500))
+    }
+
+    /// The cases of one part of the vectors, drawn with the person's choice for Latin; the characters asserted. `own`:
+    /// the cases of our own words, drawn as our words are in their interface language (no choice of the case).
+    private func check(_ cases: [[String: Any]], latin: String, weights: [Int] = [400, 600], own: Bool = false) throws -> Int {
         var checked = 0
+        let names = try AppearanceCascadeTests.iosNames()
         for spec in cases {
             let name = try XCTUnwrap(spec["name"] as? String)
-            let arabic = try XCTUnwrap(spec["arabic"] as? String)
             let text = try XCTUnwrap(spec["text"] as? String)
-            let language = try XCTUnwrap(spec["ui"] as? String)
+            let ui = try XCTUnwrap(spec["ui"] as? String)
+            let language = names[ui] ?? ui
             let expect = try XCTUnwrap(spec["expect"] as? [[String]])
-            for weight in [400, 600] {
-                let font = KQFont.font(.body, weight: weight, language: language, latin: latin, arabic: arabic)
+            var arabic: String?
+            if !own {
+                arabic = try XCTUnwrap(spec["arabic"] as? String)
+            }
+            for weight in weights {
+                let font = arabic.map { KQFont.font(.body, weight: weight, language: language, latin: latin, arabic: $0) }
+                    ?? KQFont.ownWords(.body, weight: weight, language: language)
                 let faces = AppearanceCascadeTests.faces(of: text, in: font)
                 let units = Array(text.utf16)
                 for pair in expect {
@@ -152,6 +190,13 @@ final class AppearanceCascadeTests: XCTestCase {
     }
 
     // MARK: - Reading the vectors
+
+    /// The set's codes as iOS names the languages (tools/app-languages/system_language_vectors.json "codes"): Punjabi
+    /// in Shahmukhi, pnb, is pa-Arab.
+    static func iosNames() throws -> [String: String] {
+        return try XCTUnwrap((try json("tools/app-languages/system_language_vectors.json")["codes"]
+            as? [String: [String: String]])?["ios"])
+    }
 
     /// A file of the checkout the tests were built from.
     static func json(_ path: String) throws -> [String: Any] {

@@ -57,7 +57,8 @@ import UIKit
         return isRightToLeft(current)
     }
 
-    /// KHANDAQ (task 25): whether `code` is written right to left (ar, ur, fa, ps), as the set says.
+    /// KHANDAQ (task 25): whether `code` is written right to left (ar, ur, fa, ps; pa-Arab, sd, ug since 09.12.2026), as
+    /// the set says.
     static func isRightToLeft(_ code: String) -> Bool {
         return AppStrings.isRightToLeft(code)
     }
@@ -81,8 +82,12 @@ import UIKit
         let components = NSLocale.components(fromLocaleIdentifier: system.identifier)
         // The phone's own locale, with the settings of its owner, when it speaks the language in its digits. The
         // digits of an Arabic phone depend on its region and its settings: one that writes 0 to 9 gives way to
-        // Arabic with its region and Arabic-Indic digits.
-        if components[NSLocale.Key.languageCode.rawValue] == language,
+        // Arabic with its region and Arabic-Indic digits. KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): it speaks
+        // the language when its tag names it by the tags of the set: pa_Arab_PK and pa_PK speak pa-Arab, pa_IN does
+        // not, nor ku_Arab_IQ ku.
+        let tag = [NSLocale.Key.languageCode, .scriptCode, .countryCode].compactMap { components[$0.rawValue] }
+            .joined(separator: "-")
+        if AppStrings.names(tag, language: language),
            AppDigits.zero(of: system) == AppDigits.zero(forLanguage: language) {
             return system
         }
@@ -119,16 +124,12 @@ import UIKit
         return systemPreferred(UserDefaults.standard.stringArray(forKey: systemLanguagesKey) ?? Locale.preferredLanguages)
     }
 
-    /// KHANDAQ (task 25): the first of the phone's languages `preferred` the app offers (`offered`), by its language
-    /// alone: any Chinese is zh, pt-BR and pt-PT are pt; English if none is offered.
+    /// KHANDAQ (task 25): the first of the phone's languages `preferred` that names a language the app offers
+    /// (`offered`): any Chinese is zh, pt-BR and pt-PT are pt; English if none is offered. KHANDAQ (09.12.2026,
+    /// docs/APP-LANGUAGES.md 2.1): by the tags of the set (AppStrings.systemLanguage), not by the first subtag: pa-Arab,
+    /// pa-Aran and pa-PK are Punjabi in Shahmukhi (pa-Arab), pa and pa-IN, Gurmukhi, are not; ku-Arab is not Kurmanji.
     static func systemPreferred(_ preferred: [String], offered: [String] = supportedCodes) -> String {
-        for tag in preferred {
-            let base = tag.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? tag
-            if offered.contains(base) {
-                return base
-            }
-        }
-        return AppStrings.english
+        return AppStrings.systemLanguage(preferred, offered: offered)
     }
 
     /// Call once, before any UI is built.

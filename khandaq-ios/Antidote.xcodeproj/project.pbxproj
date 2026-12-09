@@ -2562,6 +2562,11 @@
 				ps,
 				zh,
 				ja,
+				ku,
+				"pa-Arab",
+				sd,
+				ug,
+				yo,
 				Base,
 			);
 			mainGroup = 1164762619794D3300DB20B8;

@@ -226,6 +226,42 @@ process.stdout.write(JSON.stringify(out));
                 self.assertEqual(url, None if case["expect"] == "en" else "/%s/" % case["expect"])
 
 
+def _load_verifier():
+    spec = importlib.util.spec_from_file_location("verify_site_deploy", SCRIPTS / "verify-site-deploy.py")
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+class VerifierLanguages(unittest.TestCase):
+    """scripts/verify-site-deploy.py checks the live pages of the generated languages by the lang this builder
+    writes: the first deploy with /pnb/ (09.12.2026) failed on a right 404 that said pa-Arab, not pnb."""
+
+    vs = _load_verifier()
+
+    def test_it_reads_the_languages_and_their_lang_from_the_builders_file(self):
+        self.assertEqual(self.vs.GENERATED_LANGUAGES, [lang["code"] for lang in bs.GENERATED])
+        self.assertEqual(self.vs.HTML_LANG, {lang["code"]: lang["hreflang"] for lang in bs.GENERATED})
+        self.assertEqual(self.vs.HTML_LANG["pnb"], "pa-Arab")
+
+    def test_the_404_page_of_every_generated_language_passes(self):
+        for code in self.vs.GENERATED_LANGUAGES:
+            with self.subTest(code=code):
+                body = (bs.WEB / code / "404.html").read_bytes()
+                self.assertIsNone(self.vs.language_miss_problem(code, 404, body))
+
+    def test_a_wrong_answer_in_the_folder_of_pnb_fails(self):
+        page = '<!doctype html>\n<html lang="%s" dir="rtl"><head></head><body></body></html>'
+        self.assertIsNone(self.vs.language_miss_problem("pnb", 404, (page % "pa-Arab").encode()))
+        for status, body in ((404, page % "pnb"), (404, page % "pa"), (404, page % "en"), (200, page % "pa-Arab"),
+                             (404, None)):
+            with self.subTest(status=status, body=body):
+                problem = self.vs.language_miss_problem("pnb", status, body.encode() if body else None)
+                self.assertIsNotNone(problem)
+                self.assertIn("not 404 in pa-Arab", problem)
+
+
 class Repository(unittest.TestCase):
     def test_every_language_and_its_pages_are_complete_and_written(self):
         files, problems, _ = bs.build(False)

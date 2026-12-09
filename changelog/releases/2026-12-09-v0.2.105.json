@@ -1,0 +1,123 @@
+{
+  "version": "0.2.105",
+  "date": "2026-12-09",
+  "title": "Android in 37 languages; a send to a group asks first by the time it takes; your language where the system and libraries said English, on Android and the desktop",
+  "summary": "Android speaks five more languages, Kurmanji Kurdish, Punjabi in Shahmukhi, Sindhi, Uyghur and Yoruba, 37 in all, and files sent to a group ask first when they would take more than 15 minutes to reach everyone. Where the system or a library said its own words in English, the app now says ours: OK and Cancel, the photo crop and the call notification on Android, the menu of a text field on the desktop. With the lock on, Android's launch screen is dark again after an update. Android and the desktop get 0.2.105; the iPhone app is not part of this release.",
+  "ru": {
+    "title": "Android на 37 языках; отправка в группу спрашивает по времени доставки; ваш язык там, где система и библиотеки говорили по-английски, на Android и компьютере",
+    "summary": "Android говорит ещё на пяти языках: курдском (курманджи), панджаби (шахмукхи), синдхи, уйгурском и йоруба, всего их 37, а отправка файлов в группу сначала спрашивает, если доставка всем займёт больше 15 минут. Там, где система или библиотека говорили своими словами по-английски, теперь слова приложения: «ОК» и «Отмена», обрезка фото и уведомление о звонке на Android, меню текстового поля на компьютере. С блокировкой экран запуска на Android снова тёмный после обновления. Android и компьютер получают версию 0.2.105; приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Android: the app in 37 languages, with Kurdish, Punjabi, Sindhi, Uyghur and Yoruba",
+      "description": "Settings > Language adds Kurmanji Kurdish in Latin letters, Punjabi in the Shahmukhi script, Sindhi, Uyghur and Yoruba, 37 in all, and a new install takes one of them by itself when the phone is set to it. Punjabi, Sindhi and Uyghur read right to left, and Punjabi writes its own digits and months. In a Sindhi interface the app's own words are set in Noto Naskh Arabic, which joins every Sindhi letter; messages keep the font you chose (#1109, #1111, #1114, #1116, #1117, #1118, #1119, #1120).",
+      "ru": {
+        "title": "Android: приложение на 37 языках, с курдским, панджаби, синдхи, уйгурским и йоруба",
+        "description": "В «Настройки > Язык» добавились курдский (курманджи, латиница), панджаби в письме шахмукхи, синдхи, уйгурский и йоруба, всего 37, а новая установка сама берёт один из них, если он выбран на телефоне. Панджаби, синдхи и уйгурский читаются справа налево, у панджаби свои цифры и названия месяцев. В интерфейсе на синдхи слова самого приложения набираются шрифтом Noto Naskh Arabic, в котором соединяются все буквы синдхи; сообщения остаются в выбранном вами шрифте (#1109, #1111, #1114, #1116, #1117, #1118, #1119, #1120)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a send to a group asks first when it would take more than 15 minutes",
+      "description": "Files you send to a group from the gallery, File, the camera or a share ask first when they would take more than 15 minutes to reach the members at the pace of this phone, whatever their size, and the question says about how long: \"About 20 min to reach everyone.\" It asked only for a file over 500 MB before, which a group never takes, so it never asked. The note under the field after a large group file is gone: the question says the time before the send (#1124, #1125).",
+      "ru": {
+        "title": "Android: отправка в группу спрашивает, если займёт больше 15 минут",
+        "description": "Файлы, которые вы отправляете в группу из галереи, через «Файл», камеру или «Поделиться», сначала спрашивают, если доставка участникам займёт больше 15 минут при скорости этого телефона, какого бы размера они ни были, и вопрос говорит, сколько примерно: «Доставка всем займёт около 20 мин». Раньше вопрос был только для файла больше 500 МБ, а такой файл группа не принимает, так что он не появлялся никогда. Строки под полем после большого файла в группе больше нет: вопрос называет время до отправки (#1124, #1125)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: OK, Cancel, the call notification and the screen reader's words in your language",
+      "description": "Android and its libraries have no words of their own in Tajik, Turkmen, Somali, Hausa, Pashto, Kurdish, Sindhi, Uyghur, Yoruba or Punjabi in Shahmukhi, so where they spoke for the app it was English. The app now says its own words there: OK and Cancel of its dialogs and of the date and time pickers, the call notification up to Android 11 (Answer, With video, Decline, Incoming call), play and pause of the video viewer, what a screen reader says on a toolbar's back arrow and its More options, and the words of fields, bottom sheets and badges. Portuguese gets the words of Material it lacked (#1131, #1132, #1136, #1145).",
+      "ru": {
+        "title": "Android: «ОК», «Отмена», уведомление о звонке и слова экранного диктора на вашем языке",
+        "description": "У Android и его библиотек нет своих слов на таджикском, туркменском, сомалийском, хауса, пушту, курдском, синдхи, уйгурском, йоруба и панджаби в письме шахмукхи, поэтому там, где они говорили за приложение, звучал английский. Теперь там слова самого приложения: «ОК» и «Отмена» в его окнах и в выборе даты и времени, уведомление о звонке до Android 11 («Ответить», «С видео», «Отклонить», «Входящий звонок»), воспроизведение и пауза в просмотре видео, то, что экранный диктор говорит о стрелке назад и «Других параметрах» на панели, а также слова полей, нижних панелей и значков. Португальский получил недостающие слова Material (#1131, #1132, #1136, #1145)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: the photo crop in your language, its bar readable",
+      "description": "The crop of your profile photo and of a photo you send says its title, Crop, Rotate, Scale, Original and the name of its check in the app's words; 26 of the 37 languages had them in English. Its title, close and check were drawn black on the dark green bar and hard to read: they are white now, and the chosen tab, ratio and wheel take the app's green, readable on the dark bar and on white (#1153, #1154, #1156).",
+      "ru": {
+        "title": "Android: обрезка фото на вашем языке, её панель читается",
+        "description": "Обрезка фото профиля и фото для отправки называет свой заголовок, «Обрезать», «Повернуть», «Масштаб», «Оригинал» и кнопку готовности словами приложения; в 26 языках из 37 они были по-английски. Заголовок, крестик и галочка были чёрными на тёмно-зелёной панели и плохо читались: теперь они белые, а выбранная вкладка, пропорция и колесо берут зелёный приложения, который читается и на тёмной панели, и на белом (#1153, #1154, #1156)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: the menu of a text field, OK and Cancel in your language",
+      "description": "Qt's own words on the app's screens were English in every language but English: the menu of a text field (Undo, Redo, Cut, Copy, Paste, Delete, Select All, Copy Link Location) and OK and Cancel of a dialog, as when you rename yourself or a group. They now say the app's words. What Qt draws with no word of the app stays its own: the rest of the colour dialog, the file dialog on Linux and the application menu of macOS (#1146).",
+      "ru": {
+        "title": "Компьютер: меню текстового поля, «ОК» и «Отмена» на вашем языке",
+        "description": "Собственные слова Qt на экранах приложения были по-английски на всех языках, кроме английского: меню текстового поля («Отменить», «Повторить», «Вырезать», «Копировать», «Вставить», «Удалить», «Выделить всё», «Копировать адрес ссылки») и «ОК» и «Отмена» в окне, например когда вы переименовываете себя или группу. Теперь там слова приложения. То, для чего у приложения нет своих слов, Qt рисует по-прежнему: остальное окно выбора цвета, окно выбора файла на Linux и меню приложения в macOS (#1146)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: with the lock on, the launch screen is dark again after an update",
+      "description": "With the lock on, a start shows the lock's dark launch screen. After an update from 0.2.101 the phone kept the light one until the PIN was entered; now the first screen of every start sets it, so from the next start the launch screen is dark, even if you left at the lock. The very first start after the update stays as the version before left it: the phone draws it before the new version runs (#1147).",
+      "ru": {
+        "title": "Android: с блокировкой экран запуска снова тёмный после обновления",
+        "description": "С включённой блокировкой при запуске появляется тёмный экран блокировки. После обновления с 0.2.101 телефон показывал светлый, пока не введён PIN-код; теперь его задаёт первый же экран каждого запуска, так что со следующего запуска экран тёмный, даже если вы вышли на блокировке. Самый первый запуск после обновления остаётся таким, каким его оставила прежняя версия: телефон рисует его до того, как новая версия запустится (#1147)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "New contact: the hint of an empty ID field reads right in Arabic script",
+      "description": "In New contact, the hint of the empty ID field in Arabic, Persian, Urdu, Pashto, Uyghur, Punjabi and Sindhi stood at the left with its words out of order on Android, and on the desktop its letters stood apart in the mono face of an ID. It now takes the direction and the face of the interface's words; an ID typed or pasted in stays left to right in mono (#1141, #1143).",
+      "ru": {
+        "title": "Новый контакт: подсказка пустого поля ID читается правильно в арабском письме",
+        "description": "В «Новый контакт» подсказка пустого поля ID на арабском, персидском, урду, пушту, уйгурском, панджаби и синдхи на Android стояла слева со словами не по порядку, а на компьютере её буквы стояли врозь моноширинным шрифтом ID. Теперь она берёт направление и шрифт слов интерфейса; набранный или вставленный ID остаётся слева направо моноширинным (#1141, #1143)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Japanese and Hausa: the lock's words about an earlier recovery key",
+      "description": "A second reader corrected the words under New recovery key and before another format in Japanese and Hausa: Japanese spoke of the previous key, as if there always were one, and Hausa's word for a key also read as a button (#1136).",
+      "ru": {
+        "title": "Японский и хауса: слова блокировки о прежнем ключе восстановления",
+        "description": "Второй читатель поправил слова под «Новый ключ восстановления» и перед сменой формата на японском и хауса: японский говорил о предыдущем ключе, будто он есть всегда, а слово хауса для ключа читалось и как «кнопка» (#1136)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: chat wallpaper names on two lines; the lock's words with and without a recovery key; fixed texts",
+      "description": "In Chat wallpaper a name too long for one line under its tile takes two, so Somali, Albanian, Kyrgyz, Ukrainian and other names are no longer cut (#1133). Under New recovery key and before another format the lock says that any earlier key will open nothing, true with or without one (#1128). \"Audio recording frame size\" and the import line of the maintenance screen are spelled right, and so are its Arabic export lines (#1129, #1130).",
+      "ru": {
+        "title": "Android: названия обоев в две строки; слова блокировки с ключом восстановления и без; исправленные тексты",
+        "description": "В «Обои чата» название, слишком длинное для одной строки под плиткой, занимает две, и названия на сомалийском, албанском, киргизском, украинском и других языках больше не обрезаются (#1133). Под «Новый ключ восстановления» и перед сменой формата блокировка говорит, что любой прежний ключ перестанет что-либо открывать, и это верно и с ключом, и без него (#1128). «Audio recording frame size» и строка импорта на экране обслуживания написаны правильно, как и её арабские строки экспорта (#1129, #1130)."
+      },
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

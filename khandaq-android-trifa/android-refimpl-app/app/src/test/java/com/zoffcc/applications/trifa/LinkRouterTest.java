@@ -103,6 +103,15 @@ public class LinkRouterTest
         {
             cards.add(text);
         }
+
+        /** KHANDAQ (task 16, stage 5): the links of kind a the router sent on, with the refusal of their look. */
+        final List<String> looks = new ArrayList<>();
+
+        @Override
+        public void showLook(final Context context, final String text, @Nullable final String refusal)
+        {
+            looks.add(refusal == null ? text : refusal + " " + text);
+        }
     }
 
     private Context context;
@@ -422,6 +431,53 @@ public class LinkRouterTest
             prefs.edit().clear().commit();
             AppLockHelper.markProcessUnlocked();
         }
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 5, docs/LINKS.md §7 "ok, a"): a link of kind a opens the import preview of Appearance,
+     * never a card and never applied by itself; before the profile or under a lock it waits like every link and opens
+     * the preview once after the unlock; a look that does not read says its refusal on the error screen; a person's
+     * or a group's link, scanned in Import appearance, still opens its card.
+     */
+    @Test
+    public void a_look_link_opens_the_preview_once_ready_and_a_refused_look_says_why()
+    {
+        final String look = "https://khandaq.org/a#1.e30.EDB499";
+        final String scheme = "khandaq://a/1.e30.EDB499";
+        env.ready = true;
+        LinkRouter.open(context, look);
+        LinkRouter.open(context, "  " + scheme + "\n");
+        assertEquals(Arrays.asList(look, scheme), env.looks);
+        assertTrue("no card for a look", env.cards.isEmpty());
+
+        env.looks.clear();
+        env.ready = false;
+        LinkRouter.open(context, look);
+        assertTrue("not under the lock", env.looks.isEmpty());
+        assertEquals(1, env.starts);
+        env.ready = true;
+        assertTrue(LinkRouter.deliverPending(context));
+        assertEquals(Arrays.asList(look), env.looks);
+        assertFalse("once", LinkRouter.deliverPending(context));
+
+        // A look refused for what it holds: its code goes with it (damaged, newer; the envelope's own codes).
+        env.looks.clear();
+        final String notJson = "https://khandaq.org/a#1.dGhlbWU9YWly.850A4A";
+        final String newerTheme = "https://khandaq.org/a#1.eyJ0aGVtZSI6Im5lb24ifQ.29CEFC";
+        final String version2 = "https://khandaq.org/a#2.eyJ0aGVtZSI6ImFpciJ9.8580CF";
+        for (final String text : new String[]{notJson, newerTheme, version2})
+        {
+            LinkRouter.open(context, text);
+        }
+        assertEquals(Arrays.asList(KqExchange.readLink(notJson).code + " " + notJson,
+                                   KqExchange.readLink(newerTheme).code + " " + newerTheme,
+                                   KqExchange.readLink(version2).code + " " + version2), env.looks);
+        assertEquals("damaged", KqExchange.readLink(notJson).code);
+        assertEquals("newer", KqExchange.readLink(newerTheme).code);
+        assertEquals("unsupported_version", KqExchange.readLink(version2).code);
+        // A person's link from the scanner of Import appearance: its card, as any scan.
+        LinkRouter.open(context, ISA_LINK);
+        assertEquals(Arrays.asList(ISA_LINK), env.cards);
     }
 
     private static Intent view(final String link)

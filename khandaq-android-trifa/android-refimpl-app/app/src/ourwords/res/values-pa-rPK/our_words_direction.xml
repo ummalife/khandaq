@@ -96,6 +96,7 @@
     <string name="abc_menu_meta_shortcut_label">‏Meta+</string>
     <string name="abc_menu_shift_shortcut_label">‏Shift+</string>
     <string name="abc_menu_sym_shortcut_label">‏Sym+</string>
+    <string name="air_appearance_scan_code">‏QR کوڈ سکین کرو</string>
     <string name="link_card_hide_id">‏ID لکاؤ</string>
     <string name="link_error_enter_id">‏ID آپ پاؤ</string>
     <string name="link_error_update_app">‏Khandaq اپ ڈیٹ کرو</string>

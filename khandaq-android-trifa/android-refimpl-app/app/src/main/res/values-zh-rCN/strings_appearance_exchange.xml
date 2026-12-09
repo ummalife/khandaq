@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_appearance_export">导出外观</string>
+    <string name="air_appearance_import">导入外观</string>
+    <string name="air_appearance_include_photo">包含我的照片（%1$s）</string>
+    <string name="air_appearance_save_file">保存为文件</string>
+    <string name="air_appearance_show_code">显示二维码</string>
+    <string name="air_appearance_too_large_for_code">此外观太大，无法生成二维码。请导出为文件。</string>
+    <string name="air_appearance_choose_file">选择文件</string>
+    <string name="air_appearance_scan_code">扫描二维码</string>
+    <string name="air_appearance_apply_replaces">“应用”将替换你的主题、颜色、壁纸和文字设置。单个聊天的壁纸保持不变。</string>
+    <string name="air_appearance_photo_not_included">未包含照片：你的壁纸保持不变。</string>
+    <string name="air_appearance_refused_too_large">此文件太大，不是 Khandaq 外观文件。</string>
+    <string name="air_appearance_refused_not_appearance">这不是 Khandaq 外观文件。</string>
+    <string name="air_appearance_refused_damaged">此外观已损坏，无法导入。</string>
+    <string name="air_appearance_refused_newer">此外观由较新版本的 Khandaq 创建。请更新应用后再导入。</string>
+    <string name="air_appearance_refused_photo">无法打开此文件中的照片。</string>
+    <string name="air_appearance_exported">外观已导出</string>
+    <string name="air_appearance_export_failed">外观未能写入你选择的文件。请重试。</string>
+</resources>

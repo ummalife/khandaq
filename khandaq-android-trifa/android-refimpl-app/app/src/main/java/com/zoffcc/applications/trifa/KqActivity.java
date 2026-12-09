@@ -56,6 +56,15 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
         return true;
     }
 
+    /**
+     * KHANDAQ (task 16, stage 5): whether this activity, coming to the front, is made again in a look an import applied
+     * (ProfileAppearance.takeRemake); the screen of the import itself leaves it to the one under it.
+     */
+    protected boolean takesRemake()
+    {
+        return true;
+    }
+
     @Override
     protected void onCreate(final Bundle savedInstanceState)
     {
@@ -101,6 +110,15 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
             {
                 recreate();
             }
+            return;
+        }
+        // KHANDAQ (task 16, stage 5): an imported look was applied on a screen that has gone; this one, the first to
+        // come to the front after it, is made again in it as Restore makes Settings: its mode, its palette, its sizes.
+        // Never during a call, as no choice of the look makes a screen again then; the next one after it takes it.
+        final String imported = takesRemake() && Callstate.state == 0 ? ProfileAppearance.takeRemake() : null;
+        if (imported != null)
+        {
+            ThemeTransitionHelper.remakeInChoice(this, imported);
             return;
         }
         if (overlay != KqPalette.overlayInForce(night)

@@ -89,6 +89,7 @@
         <item>‏HD</item>
     </string-array>
     <string name="air_update_more">‏khandaq.org پر مزید</string>
+    <string name="air_appearance_scan_code">‏QR کوڈ اسکین کریں</string>
     <string name="link_card_hide_id">‏ID چھپائیں</string>
     <string name="link_error_enter_id">‏ID خود درج کریں</string>
     <string name="link_error_update_app">‏Khandaq اپ ڈیٹ کریں</string>

@@ -742,7 +742,11 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 
 - **The ID field** takes an ID in any usual shape: spaces, line breaks, invisible characters, a
   "tox:" prefix, lower case, a sentence around it. It shows the ID in groups of four, and Paste or
-  Clear sits under it.
+  Clear sits under it. Its hint, while it is empty, is a sentence of the interface: the body face with
+  its faces for Arabic script, in the direction of the interface and at its start edge; only the ID
+  typed or pasted in is mono and runs left to right. A key field (Join a group) does the same. In
+  mono, which has no Arabic, a Sindhi, Urdu or Arabic hint fell back letter by letter into
+  monospaced cells, its letters not joined (the 0.2.104 smoke, 09.12.2026).
 - **The ruler** under the field has the three parts of an ID, key 64, antispam 8 and check 4, in the
   proportions 64 : 16 : 12, each with its count; they stand left to right in every language, like the
   ID itself, and one under the other at the accessibility text sizes. The proportions give way to a

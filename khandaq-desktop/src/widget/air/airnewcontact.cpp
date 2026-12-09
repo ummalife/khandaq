@@ -339,6 +339,14 @@ void AirTextField::setHugsText(bool hugs)
     update();
 }
 
+QFont AirTextField::hintFont() const
+{
+    // The placeholder is words of the interface, set in their face whatever the field holds: an
+    // ID or a key is mono, but a sentence in mono lost the face of its script, and Arabic script
+    // fell back letter by letter into monospaced cells, its letters not joined (Sindhi, 0.2.104).
+    return kind == Kind::Id || kind == Kind::Key ? air().font(TextRole::Body) : field->font();
+}
+
 int AirTextField::textWidth() const
 {
     const QFontMetrics metrics(field->font());
@@ -399,7 +407,7 @@ int AirTextField::heightForWidth(int width) const
         textHeight = qCeil(copy->size().height());
     } else if (!placeholder.isEmpty()) {
         textHeight =
-            metrics
+            QFontMetrics(hintFont())
                 .boundingRect(QRect(0, 0, textWidth, QWIDGETSIZE_MAX), Qt::TextWordWrap, placeholder)
                 .height();
     }
@@ -452,7 +460,7 @@ void AirTextField::paintEvent(QPaintEvent*)
         // The placeholder is words of the interface: it stands at the start edge of the
         // interface, also over the ID, which itself always starts on the left; in the middle of a
         // field that hugs its text.
-        painter.setFont(field->font());
+        painter.setFont(hintFont());
         painter.setPen(air().color(Color::Ink3));
         const int flags =
             static_cast<int>(hugsText ? Qt::AlignHCenter | Qt::AlignTop

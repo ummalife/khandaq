@@ -41,4 +41,5 @@
     <locale android:name="ja" />
     <locale android:name="ku" />
     <locale android:name="pa-PK" />
+    <locale android:name="sd" />
 </locale-config>

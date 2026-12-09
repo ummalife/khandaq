@@ -93,10 +93,14 @@ DATA_SCRIPT_TYPES = ("application/ld+json", "application/json")
 SCRIPT_TYPE = re.compile(r"(?:^|\s)type\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))", re.I)
 # The pages served at these paths, between them, link every long-cached file of the site.
 PAGES = ("/", "/changelog", "/privacy.html", "/ru/", "/ru/changelog.html", "/ru/privacy.html")
-# KHANDAQ (task 25): the pages of every language scripts/build-site-languages.py generates.
-GENERATED_LANGUAGES = [lang["code"] for lang in json.loads((ROOT / "tools" / "site-i18n" / "languages.json")
-                                                           .read_text(encoding="utf-8"))["languages"]
-                       if lang["code"] not in ("en", "ru")]
+# KHANDAQ (task 25): the pages of every language scripts/build-site-languages.py generates, from the file it
+# reads, and the lang their <html> names: the builder writes the language's "hreflang" there, which is not
+# always the folder's code (/pnb/ says pa-Arab, /zh/ zh-Hans).
+_GENERATED = [lang for lang in json.loads((ROOT / "tools" / "site-i18n" / "languages.json")
+                                          .read_text(encoding="utf-8"))["languages"]
+              if lang["code"] not in ("en", "ru")]
+GENERATED_LANGUAGES = [lang["code"] for lang in _GENERATED]
+HTML_LANG = {lang["code"]: lang["hreflang"] for lang in _GENERATED}
 PAGES += tuple(f"/{code}/{page}" for code in GENERATED_LANGUAGES for page in ("", "changelog.html", "privacy.html"))
 VERSIONED_LINK = re.compile(r"""\s(?:src|href)=(["'])(/[^"'?#\s]+)\?v=([0-9a-f]+)\1""")
 # The names Google Search Console and Yandex Webmaster give their ownership files in web/.
@@ -689,6 +693,16 @@ def check_update_manifest_v2(base: str, exact: bool, kept: bool = False) -> None
             fail(f"the served {um.MANIFEST_NAME} is not the one in this checkout")
 
 
+def language_miss_problem(code: str, status: int, body: bytes | None) -> str | None:
+    """What is wrong with the answer to a miss inside the folder of a generated language, or None: it must be
+    a 404 whose page names the lang the language's pages name (HTML_LANG)."""
+    said = re.search(r'<html lang="([^"]+)"', body.decode("utf-8", "replace") if body else "")
+    if status == 404 and said and said.group(1) == HTML_LANG[code]:
+        return None
+    return (f"/{code}/<missing> answers {status} in {said.group(1) if said else 'no language'}, "
+            f"not 404 in {HTML_LANG[code]}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=DEFAULT_BASE)
@@ -823,11 +837,10 @@ def main() -> int:
     wrong = 0
     for code in GENERATED_LANGUAGES:
         status, _, body = get(f"{base}/{code}/definitely-not-a-real-path-{probe}")
-        said = re.search(r'<html lang="([^"]+)"', body.decode("utf-8", "replace") if body else "")
-        if status != 404 or not said or said.group(1).split("-")[0] != code:
+        problem = language_miss_problem(code, status, body)
+        if problem:
             wrong += 1
-            fail(f"/{code}/<missing> answers {status} in {said.group(1) if said else 'no language'}, "
-                 f"not 404 in {code}")
+            fail(problem)
     if not wrong:
         ok(f"a miss in each of the {len(GENERATED_LANGUAGES)} generated languages answers 404 in that language")
 

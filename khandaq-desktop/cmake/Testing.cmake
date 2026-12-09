@@ -454,6 +454,10 @@ auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(widget aireditmenu "" "")
 # KHANDAQ (09.12.2026): Qt's own words on our screens in ours.
 auto_test(widget airsystemwords "" "")
+# KHANDAQ (09.12.2026): a handler of a change of language may register and unregister handlers.
+auto_test(widget translator "" "")
+# KHANDAQ (09.12.2026): the window went on after a change to Arabic or Persian with messages in transit.
+auto_test(widget chattraylanguage "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (task 19C, SET-06): the sections of Settings, in the order and under the names of every client.
 auto_test(widget airsettingspage "res/air.qrc" "") # the Plex faces of the text preview
 # KHANDAQ (task 16, stage 5): Export appearance and Import appearance on the device's own path.

@@ -422,6 +422,10 @@ void AirTray::rebuild(const QVector<AirQueueItem>& items)
         connect(row, &AirQueueRow::actionsRequested, this, &AirTray::showActions);
         // Before the closing stretch.
         listLayout->insertWidget(listLayout->count() - 1, row);
+        // KHANDAQ (09.12.2026): shown now. In a tray that shows, the layout shows a new row only
+        // later, and fitItems() measures the rows that show: the list was left no height, and the
+        // tray showed its heading alone after a change of language rebuilt its rows.
+        row->show();
         rows.append(row);
     }
     fitItems();

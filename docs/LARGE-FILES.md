@@ -238,8 +238,7 @@ Before D2 a send asked only when it held a file of more than 500 MB; while v2 se
 nothing asked, and 155 MB to 186 members went without a question (section 11).
 
 Vectors: `longSendAsk` (the threshold and both paces are in `constants`: `longSendAskSeconds`, `paceBytesPerSecond`,
-`relayPaceBytesPerSecond`). The vectors `longSend` and the constant `longSendAskBytes` of the rule before D2 stay until
-every client reads `longSendAsk`, then go.
+`relayPaceBytesPerSecond`).
 
 **Later:** members who hold the whole file serve the REQUESTs of others (a swarm).
 

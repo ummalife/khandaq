@@ -31,7 +31,6 @@ ETA_AFTER_S = 3
 SPACE_MARGIN_MIN = 100 * 1000 * 1000
 PHONE_AUTO_BYTES = V1_GROUP_CAP_BYTES  # the most a phone takes without a tap (section 2, automatic download)
 VOICE_AUTO_BYTES = 4 * MIB          # a voice note comes by itself up to this, under every choice
-LONG_SEND_ASK_BYTES = 500_000_000   # the size rule before D2, read by the clients until their D2 commits
 LONG_SEND_ASK_SECONDS = 15 * 60     # D2: a group send asks first when it takes longer than this (section 3)
 PACE_BYTES = 512 * KIB              # what a sender uploads of group files a second, a packet once a member
 RELAY_PACE_BYTES = 64 * KIB         # what goes over relays a second, a packet once whatever its members
@@ -163,12 +162,6 @@ def long_send_seconds(size, members, relayed):
     if relayed:
         seconds = max(seconds, -(-size // RELAY_PACE_BYTES))
     return seconds
-
-
-def long_send(size, largest, members, relayed):
-    """The size rule before D2: a send whose largest file is over 500 MB asks first, with its time."""
-    seconds = long_send_seconds(size, members, relayed)
-    return {"ask": largest > LONG_SEND_ASK_BYTES, "seconds": seconds, "words": eta_words(seconds)}
 
 
 def long_send_ask(size, members, relayed):
@@ -420,8 +413,7 @@ def build():
                       "noticeHoldMs": NOTICE_HOLD_MS, "nackRequests": NACK_REQUESTS, "nackWindowMs": NACK_WINDOW_MS,
                       "nackIndices": NACK_INDICES, "rateAlpha": RATE_ALPHA, "etaAfterSeconds": ETA_AFTER_S,
                       "spaceMarginMinBytes": SPACE_MARGIN_MIN, "phoneAutoBytes": PHONE_AUTO_BYTES,
-                      "voiceAutoBytes": VOICE_AUTO_BYTES, "longSendAskBytes": LONG_SEND_ASK_BYTES,
-                      "longSendAskSeconds": LONG_SEND_ASK_SECONDS,
+                      "voiceAutoBytes": VOICE_AUTO_BYTES, "longSendAskSeconds": LONG_SEND_ASK_SECONDS,
                       "paceBytesPerSecond": PACE_BYTES, "relayPaceBytesPerSecond": RELAY_PACE_BYTES,
                       "reofferPacketId": REOFFER_ID, "reofferFileGapMs": REOFFER_FILE_GAP_MS,
                       "reofferWindowMs": REOFFER_WINDOW_MS, "reofferWindowMax": REOFFER_WINDOW_MAX,
@@ -452,8 +444,6 @@ def build():
         "autoDownload": [{"device": d, "choice": c, "onWifi": w, "size": z, "voice": vo, "community": cm, "limit": lm,
                           "expect": auto_download(d, c, w, z, vo, cm, lm)}
                          for d, c, w, z, vo, cm, lm in AUTO_CASES],
-        "longSend": [{"size": z, "largest": lg, "members": m, "relayed": r, "expect": long_send(z, lg, m, r)}
-                     for z, lg, m, r in LONG_SEND_CASES],
         "longSendAsk": [{"size": z, "members": m, "relayed": r, "expect": long_send_ask(z, m, r)}
                         for z, m, r in LONG_SEND_ASK_CASES],
         "reofferPacket": {"fileIdHex": msg_id.hex(), "expectHex": reoffer_packet(msg_id).hex()},
@@ -516,20 +506,6 @@ AUTO_CASES = [
     ("computer", "never", True, 1_000_000, False, False, 200_000_000),
     ("computer", "never", True, 1_000_000, True, False, 200_000_000),
     ("computer", "always", True, 1_000_000, False, True, 0),
-]
-
-
-LONG_SEND_CASES = [
-    # bytes of the send, its largest file, members, over a relay
-    (500_000_000, 500_000_000, 1, False),
-    (500_000_001, 500_000_001, 1, False),
-    (1_000_000_000, 1_000_000_000, 3, False),
-    (CAP_BYTES, CAP_BYTES, 1, True),
-    (CAP_BYTES, CAP_BYTES, 9, True),
-    (CAP_BYTES, CAP_BYTES, 0, False),
-    (CAP_BYTES, CAP_BYTES, 30, False),
-    (900_000_000, 300_000_000, 5, False),
-    (1_300_000_000, 600_000_000, 2, False),
 ]
 
 
@@ -696,11 +672,6 @@ HAND = {
     "beginTailRead": ["poster", "poster", "noPoster", "noPoster", "noPoster", "noPoster", "ignored", "ignored",
                       "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored",
                       "ignored", "poster", "poster", "ignored", "noPoster"],
-    "longSend.ask": [False, True, True, True, True, True, True, False, True],
-    "longSend.seconds": [954, 954, 5_723, 32_768, 36_864, 4_096, 122_880, 8_584, 4_960],
-    "longSend.words": [["minutes", 16], ["minutes", 16], ["hoursMinutes", 1, 35], ["hoursMinutes", 9, 6],
-                       ["hoursMinutes", 10, 14], ["hoursMinutes", 1, 8], ["moreThanDay"], ["hoursMinutes", 2, 23],
-                       ["hoursMinutes", 1, 23]],
     "longSendAsk.ask": [False, True, False, True, True, False, True, False, True, True, True, False, True, False, True],
     "longSendAsk.seconds": [900, 901, 900, 901, 55_025, 888, 1_184, 573, 1_145, 954, 4_096, 2, 122_880, 0, 1_526],
     "longSendAsk.words": [["minutes", 15], ["minutes", 15], ["minutes", 15], ["minutes", 15], ["hoursMinutes", 15, 17],
@@ -724,9 +695,6 @@ def check_hand(v):
     same("nack.first", v["nack"][0]["expect"], HAND["nack.first"])
     same("beginLength", v["beginV2"]["expectLength"], HAND["beginLength"])
     same("autoDownload", [c["expect"] for c in v["autoDownload"]], HAND["autoDownload"])
-    same("longSend.ask", [c["expect"]["ask"] for c in v["longSend"]], HAND["longSend.ask"])
-    same("longSend.seconds", [c["expect"]["seconds"] for c in v["longSend"]], HAND["longSend.seconds"])
-    same("longSend.words", [c["expect"]["words"] for c in v["longSend"]], HAND["longSend.words"])
     same("longSendAsk.ask", [c["expect"]["ask"] for c in v["longSendAsk"]], HAND["longSendAsk.ask"])
     same("longSendAsk.seconds", [c["expect"]["seconds"] for c in v["longSendAsk"]], HAND["longSendAsk.seconds"])
     same("longSendAsk.words", [c["expect"]["words"] for c in v["longSendAsk"]], HAND["longSendAsk.words"])

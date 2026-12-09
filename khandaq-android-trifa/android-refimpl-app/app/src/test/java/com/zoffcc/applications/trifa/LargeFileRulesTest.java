@@ -53,7 +53,7 @@ public class LargeFileRulesTest
         assertEquals(c.get("rateAlpha").getAsDouble(), LargeFileRules.RATE_ALPHA, 0.0);
         assertEquals(c.get("etaAfterSeconds").getAsLong(), LargeFileRules.ETA_AFTER_SECONDS);
         assertEquals(c.get("spaceMarginMinBytes").getAsLong(), LargeFileRules.SPACE_MARGIN_MIN_BYTES);
-        assertEquals(c.get("longSendAskBytes").getAsLong(), LargeFileRules.LONG_SEND_ASK_BYTES);
+        assertEquals(c.get("longSendAskSeconds").getAsLong(), LargeFileRules.LONG_SEND_ASK_SECONDS);
         assertEquals(c.get("paceBytesPerSecond").getAsLong(), NgcUploadPace.BYTES_PER_SECOND);
         assertEquals(c.get("relayPaceBytesPerSecond").getAsLong(), NgcUploadPace.RELAYED_BYTES_PER_SECOND);
     }
@@ -61,15 +61,19 @@ public class LargeFileRulesTest
     @Test
     public void a_long_send_to_a_group_asks_with_its_time()
     {
-        for (final JsonElement e : vectors.getAsJsonArray("longSend"))
+        // KHANDAQ (task 24, D2): by the time it takes, the vectors longSendAsk.
+        for (final JsonElement e : vectors.getAsJsonArray("longSendAsk"))
         {
             final JsonObject one = e.getAsJsonObject();
             final JsonObject expect = one.getAsJsonObject("expect");
-            final long seconds = LargeFileRules.longSendSeconds(one.get("size").getAsLong(),
-                                                                one.get("members").getAsInt(),
-                                                                one.get("relayed").getAsBoolean());
+            final long size = one.get("size").getAsLong();
+            final int members = one.get("members").getAsInt();
+            final boolean relayed = one.get("relayed").getAsBoolean();
+            final long seconds = LargeFileRules.longSendSeconds(size, members, relayed);
+            assertEquals(one.toString(), expect.get("ask").getAsBoolean(), LargeFileRules.longSendAsks(seconds));
             assertEquals(one.toString(), expect.get("ask").getAsBoolean(),
-                         LargeFileRules.longSendAsks(one.get("largest").getAsLong()));
+                         GroupLongSend.plan(new long[]{size}, LargeFileRules.CAP_BYTES, LargeFileRules.CAP_BYTES)
+                                      .asks(members, relayed));
             assertEquals(one.toString(), expect.get("seconds").getAsLong(), seconds);
             assertEquals(one.toString(), expect.getAsJsonArray("words").toString(),
                          words(LargeFileRules.etaWords(seconds)));

@@ -599,8 +599,8 @@ public class ShareActivity extends KqActivity
             }
             else if (type == 2)
             {
-                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a file over 500 MB asks first, and this screen
-                // waits for the answer.
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a file that takes more than 15 minutes asks first
+                // (task 24, D2), and this screen waits for the answer.
                 final List<Uri> one = Collections.singletonList(imageUri);
                 GroupLongSend.sendOrAsk(this, id, one, GroupLongSend.files(this, one, () -> {
                     add_attachment_ngc(this, intent_fixup, intent, id, false);
@@ -643,8 +643,8 @@ public class ShareActivity extends KqActivity
             }
             else if (type == 2)
             {
-                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send with a file over 500 MB asks first, and
-                // this screen waits for the answer.
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks first
+                // (task 24, D2), and this screen waits for the answer.
                 final List<Uri> shared = imageUris;
                 GroupLongSend.sendOrAsk(this, id, shared, GroupLongSend.files(this, shared, () -> {
                     MediaSendPreviewHelper.dispatchAttachments(this, shared,
@@ -696,8 +696,8 @@ public class ShareActivity extends KqActivity
             {
                 if (type == 2)
                 {
-                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send with a file over 500 MB asks first,
-                    // and this screen waits for the answer before it goes.
+                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks
+                    // first (task 24, D2), and this screen waits for the answer before it goes.
                     MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_GROUP, -1,
                                                                id, false,
                                                                () -> GroupMessageListActivity.show_messagelist_for_id(

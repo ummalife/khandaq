@@ -60,8 +60,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">mais de um dia</string>
     <string name="air_file_long_send_title">Enviar para o grupo?</string>
-    <string name="air_file_long_send_time_format">Cerca de %1$s para enviar ao grupo.</string>
-    <string name="air_file_long_send_more_than_day">Mais de um dia para enviar ao grupo.</string>
+    <string name="air_file_long_send_time_format">Cerca de %1$s para chegar a todos.</string>
+    <string name="air_file_long_send_more_than_day">Mais de um dia para chegar a todos.</string>
     <string name="air_file_long_send_personal">Enviar em uma conversa individual</string>
     <string name="air_file_long_send_personal_limit_format">Uma conversa individual aceita arquivos de até %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s está bloqueado neste dispositivo: os arquivos não foram enviados.</string>

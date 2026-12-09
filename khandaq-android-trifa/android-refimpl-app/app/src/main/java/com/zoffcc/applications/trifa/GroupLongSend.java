@@ -14,12 +14,12 @@ import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_ke
 import static com.zoffcc.applications.trifa.HelperGroup.tox_group_by_groupid__wrapper;
 
 /**
- * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group that holds a file over 500 MB asks first, once
- * for the send, with the time it takes at the pace of this device (LargeFileRules.longSendSeconds): a file of 2 GiB
- * goes to a group over a relay in some nine hours, and the person sees that before the phone is tied up. "Send to the
- * group?" offers Send, Send in a personal chat (people only, AirForwardPicker.isPerson) and Cancel; the personal chat
- * is offered only when every file fits one, and a person blocked on this device is not sent to. Any other send goes
- * at once, as before.
+ * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group that takes more than 15 minutes at the pace of
+ * this device (LargeFileRules.longSendSeconds, its members and relays) asks first, once for the send, with that time
+ * (task 24, D2: by the time, no longer by a file over 500 MB): a video of 155 MB takes some 15 hours to 186 members,
+ * and the person sees that before the phone is tied up. "Send to the group?" offers Send, Send in a personal chat
+ * (people only, AirForwardPicker.isPerson) and Cancel; the personal chat is offered only when every file fits one, and
+ * a person blocked on this device is not sent to. Any other send goes at once, as before.
  */
 final class GroupLongSend
 {
@@ -59,9 +59,19 @@ final class GroupLongSend
             this.fitsPerson = fitsPerson;
         }
 
-        boolean asks()
+        /**
+         * KHANDAQ (task 24, D2): whether the send asks first, to {@code members} (at least 1), over a relay to one of
+         * them or not; a send of nothing never asks.
+         */
+        boolean asks(final int members, final boolean relayed)
         {
-            return LargeFileRules.longSendAsks(largest);
+            return (bytes > 0L) && LargeFileRules.longSendAsks(seconds(members, relayed));
+        }
+
+        /** The seconds it takes at the pace of the sender (LargeFileRules.longSendSeconds). */
+        long seconds(final int members, final boolean relayed)
+        {
+            return LargeFileRules.longSendSeconds(bytes, members, relayed);
         }
     }
 
@@ -88,7 +98,7 @@ final class GroupLongSend
     }
 
     /**
-     * "About 9 h 6 min to send to the group." in {@code aboutFormat}, the time in {@code timeWords}
+     * "About 15 h 17 min to reach everyone." in {@code aboutFormat}, the time in {@code timeWords}
      * (AirFileEntry.etaText); past a day {@code moreThanDay}: an estimate, said as one.
      */
     static String timeLine(final long seconds, final String aboutFormat, final String moreThanDay,
@@ -128,16 +138,34 @@ final class GroupLongSend
             sizes[i] = HelperFiletransfer.resolve_uri_file_size(activity, uris.get(i));
         }
         final Plan plan = plan(sizes, OutgoingFileLimit.capBytes(true), OutgoingFileLimit.capBytes(false));
-        if (!plan.asks())
+        if (plan.bytes <= 0L)
         {
             return false;
         }
 
-        // The members it goes to now, and whether one is reached over a relay: the pace of NgcGroupFileTransfer.
-        final long groupNum = tox_group_by_groupid__wrapper(groupId);
-        final long[] members = HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);
-        final boolean relayed = (members.length > 0) && NgcGroupFileTransfer.overRelay(groupNum, members);
-        final long seconds = LargeFileRules.longSendSeconds(plan.bytes, members.length, relayed);
+        // KHANDAQ (task 24, D2): it asks by the time it takes, so the members it goes to now and whether one is reached
+        // over a relay (the pace of NgcGroupFileTransfer) are read for every send.
+        final int members;
+        final boolean relayed;
+        final AirLiveOverride.Source standIn = AirLiveOverride.group(groupId);
+        if (standIn != null)
+        {
+            // A group of the debug world lives in the database only: its members online, you aside, and no relay.
+            members = (int) Math.max(0L, standIn.groupCounts(groupId)[0] - 1L);
+            relayed = false;
+        }
+        else
+        {
+            final long groupNum = tox_group_by_groupid__wrapper(groupId);
+            final long[] peers = HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);
+            members = peers.length;
+            relayed = (peers.length > 0) && NgcGroupFileTransfer.overRelay(groupNum, peers);
+        }
+        if (!plan.asks(members, relayed))
+        {
+            return false;
+        }
+        final long seconds = plan.seconds(members, relayed);
 
         final StringBuilder words = new StringBuilder();
         if (uris.size() == 1)

@@ -58,8 +58,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">एक दिन से ज़्यादा</string>
     <string name="air_file_long_send_title">ग्रुप में भेजें?</string>
-    <string name="air_file_long_send_time_format">ग्रुप में भेजने का अनुमानित समय: %1$s।</string>
-    <string name="air_file_long_send_more_than_day">ग्रुप में भेजने में एक दिन से ज़्यादा लगेगा।</string>
+    <string name="air_file_long_send_time_format">सभी तक पहुँचने में लगभग %1$s लगेगा।</string>
+    <string name="air_file_long_send_more_than_day">सभी तक पहुँचने में एक दिन से ज़्यादा लगेगा।</string>
     <string name="air_file_long_send_personal">निजी चैट में भेजें</string>
     <string name="air_file_long_send_personal_limit_format">निजी चैट में %1$s तक की फ़ाइलें भेजी जा सकती हैं।</string>
     <string name="air_file_long_send_blocked_format">%1$s इस डिवाइस पर ब्लॉक हैं: फ़ाइलें नहीं भेजी गईं।</string>

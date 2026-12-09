@@ -75,8 +75,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">больше суток</string>
     <string name="air_file_long_send_title">Отправить в группу?</string>
-    <string name="air_file_long_send_time_format">Отправка в группу займёт около %1$s.</string>
-    <string name="air_file_long_send_more_than_day">Отправка в группу займёт больше суток.</string>
+    <string name="air_file_long_send_time_format">Доставка всем займёт около %1$s.</string>
+    <string name="air_file_long_send_more_than_day">Доставка всем займёт больше суток.</string>
     <string name="air_file_long_send_personal">Отправить в личный чат</string>
     <string name="air_file_long_send_personal_limit_format">В личный чат можно отправить файл до %1$s.</string>
     <string name="air_file_long_send_blocked_format">Контакт %1$s заблокирован на этом устройстве: файлы не отправлены.</string>

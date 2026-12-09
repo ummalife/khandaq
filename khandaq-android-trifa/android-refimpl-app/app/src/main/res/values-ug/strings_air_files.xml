@@ -58,8 +58,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">بىر كۈندىن ئارتۇق</string>
     <string name="air_file_long_send_title">گۇرۇپپىغا يوللامسىز؟</string>
-    <string name="air_file_long_send_time_format">گۇرۇپپىغا يوللاشقا تەخمىنەن %1$s كېتىدۇ.</string>
-    <string name="air_file_long_send_more_than_day">گۇرۇپپىغا يوللاشقا بىر كۈندىن ئارتۇق ۋاقىت كېتىدۇ.</string>
+    <string name="air_file_long_send_time_format">ھەممەيلەنگە يېتىپ بېرىشقا تەخمىنەن %1$s كېتىدۇ.</string>
+    <string name="air_file_long_send_more_than_day">ھەممەيلەنگە يېتىپ بېرىشقا بىر كۈندىن ئارتۇق ۋاقىت كېتىدۇ.</string>
     <string name="air_file_long_send_personal">شەخسىي سۆھبەتتە يوللاش</string>
     <string name="air_file_long_send_personal_limit_format">شەخسىي سۆھبەتتە ھۆججەتنىڭ چوڭلۇقى ئەڭ كۆپ %1$s بولالايدۇ.</string>
     <string name="air_file_long_send_blocked_format">%1$s بۇ ئۈسكۈنىدە چەكلەنگەن: ھۆججەتلەر يوللانمىدى.</string>

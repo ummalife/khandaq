@@ -69,8 +69,8 @@
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">超过一天</string>
     <string name="air_file_long_send_title">发送到群组？</string>
-    <string name="air_file_long_send_time_format">发送到群组大约需要 %1$s。</string>
-    <string name="air_file_long_send_more_than_day">发送到群组需要超过一天。</string>
+    <string name="air_file_long_send_time_format">送达所有人大约需要 %1$s。</string>
+    <string name="air_file_long_send_more_than_day">送达所有人需要超过一天。</string>
     <string name="air_file_long_send_personal">在私聊中发送</string>
     <string name="air_file_long_send_personal_limit_format">私聊可发送的文件最大为 %1$s。</string>
     <string name="air_file_long_send_blocked_format">%1$s 已在此设备上被屏蔽：文件未发送。</string>

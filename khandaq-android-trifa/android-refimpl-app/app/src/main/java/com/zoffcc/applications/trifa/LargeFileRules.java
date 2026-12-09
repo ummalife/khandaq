@@ -41,8 +41,8 @@ final class LargeFileRules
     static final double RATE_ALPHA = 0.3;
     static final long ETA_AFTER_SECONDS = 3L;
     static final long SPACE_MARGIN_MIN_BYTES = 100_000_000L;
-    /** A send to a group with a file over this asks first, with the time it takes (section 3). */
-    static final long LONG_SEND_ASK_BYTES = 500_000_000L;
+    /** KHANDAQ (task 24, D2, section 3): a send to a group that takes longer than this asks first, with its time. */
+    static final long LONG_SEND_ASK_SECONDS = 15L * 60L;
 
     static final byte VERSION_V2 = 0x02;
     static final byte PKT_BEGIN = 0x12;
@@ -104,10 +104,13 @@ final class LargeFileRules
         return (sizeBytes + CHUNK_PAYLOAD - 1L) / CHUNK_PAYLOAD;
     }
 
-    /** Whether a send to a group whose largest file is {@code largestBytes} asks first (section 3). */
-    static boolean longSendAsks(final long largestBytes)
+    /**
+     * KHANDAQ (task 24, D2, section 3): whether a send to a group that takes {@code seconds} at the pace of the sender
+     * ({@link #longSendSeconds}) asks first: when it takes more than 15 minutes, whatever the size of its files.
+     */
+    static boolean longSendAsks(final long seconds)
     {
-        return largestBytes > LONG_SEND_ASK_BYTES;
+        return seconds > LONG_SEND_ASK_SECONDS;
     }
 
     /**

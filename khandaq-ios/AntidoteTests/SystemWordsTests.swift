@@ -150,6 +150,45 @@ final class SystemWordsTests: XCTestCase {
                        [original, "1:1", "3:2", "5:3", "4:3", "5:4", "7:5", "16:9"])
     }
 
+    /// KHANDAQ (09.12.2026): the words of the crop editor's bar are read on its dark ground in both themes of the app.
+    /// Cancel is in the ink of media screens, fixed-white, as on Android (#1154): the library left it a system button
+    /// with the tint of every button of the app, ink, near black on that ground in the light theme. Done keeps the
+    /// library's yellow, which stands on it.
+    func testTheWordsOfTheCropBarStandOnItsGround() throws {
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 48)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 48))
+        }
+        func packed(_ colour: UIColor) -> UInt32 {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            colour.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            let byte = { (value: CGFloat) in UInt32(max(0, min(255, (value * 255).rounded()))) }
+            return byte(red) << 24 | byte(green) << 16 | byte(blue) << 8 | byte(alpha)
+        }
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let crop = KhandaqCropViewController(image: photo)
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            window.overrideUserInterfaceStyle = style
+            window.rootViewController = crop
+            window.makeKeyAndVisible()
+            defer {
+                window.isHidden = true
+            }
+            crop.view.layoutIfNeeded()
+            let traits = crop.toolbar.traitCollection
+            let ground = try XCTUnwrap((crop.toolbar.value(forKey: "backgroundView") as? UIView)?.backgroundColor,
+                                       "the bar has no ground")
+            let ground32 = packed(ground.resolvedColor(with: traits))
+            let cancel = packed(crop.toolbar.cancelTextButton.currentTitleColor.resolvedColor(with: traits))
+            let done = packed(crop.toolbar.doneTextButton.currentTitleColor.resolvedColor(with: traits))
+            XCTAssertEqual(cancel, packed(KQColor.fixedWhite.resolvedColor(with: traits)), "\(style.rawValue)")
+            XCTAssertGreaterThanOrEqual(KQDerive.contrast(cancel, ground32), 4.5,
+                                        "Cancel on the bar, style \(style.rawValue): \(KQDerive.hex(cancel))")
+            XCTAssertGreaterThanOrEqual(KQDerive.contrast(done, ground32), 4.5,
+                                        "Done on the bar, style \(style.rawValue): \(KQDerive.hex(done))")
+        }
+    }
+
     /// Every crop editor the app opens is ours: none of TOCropViewController's own class, which says its words.
     func testEveryCropEditorTheAppMakesIsOurs() throws {
         var made: [String] = []

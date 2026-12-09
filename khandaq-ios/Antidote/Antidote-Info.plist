@@ -78,6 +78,7 @@
 		<string>zh</string>
 		<string>ja</string>
 		<string>ku</string>
+		<string>pa-Arab</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>Khandaq</string>

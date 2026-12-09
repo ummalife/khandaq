@@ -40,4 +40,5 @@
     <locale android:name="zh-CN" />
     <locale android:name="ja" />
     <locale android:name="ku" />
+    <locale android:name="pa-PK" />
 </locale-config>

@@ -223,23 +223,6 @@ public final class AirLongTextActivity extends AirScreenActivity
         }
     }
 
-    private static void openLink(final Context context, final AutoLinkMode mode, final String matched)
-    {
-        final String link = matched.replaceFirst("^\\s", "");
-        if (mode == AutoLinkMode.MODE_URL)
-        {
-            AirLinkQuestion.openLink(context, link);
-        }
-        else if (mode == AutoLinkMode.MODE_EMAIL)
-        {
-            AirLinkQuestion.writeEmail(context, link);
-        }
-        else if (mode == AutoLinkMode.MODE_CUSTOM)
-        {
-            AirLinkQuestion.requestContact(context, link);
-        }
-    }
-
     /** The pieces of the text, each in the body face of an entry, at the size picked in the app's settings. */
     private static final class Pieces extends RecyclerView.Adapter<PieceHolder>
     {
@@ -287,7 +270,7 @@ public final class AirLongTextActivity extends AirScreenActivity
             AirTranscript.bodySize(text, null);
             text.setCustomRegex(TOXURL_PATTERN);
             text.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_CUSTOM);
-            text.setAutoLinkOnClickListener((mode, matched) -> openLink(context, mode, matched));
+            text.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
         }
     }
 }

@@ -311,7 +311,7 @@ public class AirMessageMenuWiringTest
         // The facts: the link held down in the row, else the first of the words; Copy link only with one. A group's
         // service line has none, whatever a name in it looks like: the chat shows no link there (NAMES.md 6.1).
         final String facts = bare(body(source, "private static AirMessageMenu.Facts facts("));
-        assertTrue(facts.contains("held.link=held.serviceLine?null:AirMessageLinks.linkToCopy(held.text,!isText,"
+        assertTrue(facts.contains("held.link=held.serviceLine?null:AirMessageLinks.linkToCopy(held.text,"
                                   + "pressedLink(held.row));"));
         assertInOrder(bare(body(source, "static boolean openGroup(")), "if(isText){",
                       "held.text=GroupMessageLayoutHelper.plainTextForMessage(context,m);",
@@ -346,20 +346,25 @@ public class AirMessageMenuWiringTest
         assertNotNull(container);
         assertTrue("the text is inside the container", holds(container, "@+id/m_text"));
 
-        // A caption: its view links web addresses, and with a link its long press is the entry's too.
+        // A caption: its view is linked as a text is (ChatCaptionHelper.show_caption, docs/LINKS.md section 16), not
+        // by the system's autoLink, a tap on a link asks first as a text's does, and with a link its long press is the
+        // entry's too.
         for (final String file : new String[]{"message_list_ft_incoming", "message_list_ft_incoming_compact",
                                               "message_list_ft_outgoing", "message_list_ft_outgoing_compact",
                                               "message_group_list_ft_incoming",
                                               "message_group_list_ft_incoming_compact"})
         {
             final String layout = RES + "layout/" + file + ".xml";
-            assertEquals(file, "web", byId(layout, "@+id/ft_caption_text").getAttribute("android:autoLink"));
+            assertEquals(file, "", byId(layout, "@+id/ft_caption_text").getAttribute("android:autoLink"));
             assertTrue(file, holds(byId(layout, "@+id/layout_message_container"), "@+id/ft_caption_text"));
         }
         assertInOrder(bare(body(read(JAVA + "ChatCaptionHelper.java"),
                                 "static void show_caption(final View itemView, final String original, "
                                 + "final boolean edited)")),
-                      "tv.setText(caption);",
+                      "tv.setCustomRegex(TOXURL_PATTERN);",
+                      "tv.addAutoLinkMode(AutoLinkMode.MODE_URL,AutoLinkMode.MODE_EMAIL,AutoLinkMode.MODE_CUSTOM);",
+                      "tv.setAutoLinkOnClickListener((mode,matched)->AirLinkQuestion.open(context,mode,matched));",
+                      "tv.setAutoLinkText(caption);",
                       "finalViewcontainer=itemView.findViewById(R.id.layout_message_container);",
                       "if(container!=null&&tv.getMovementMethod()!=null){"
                       + "tv.setOnLongClickListener(v->container.performLongClick());}");

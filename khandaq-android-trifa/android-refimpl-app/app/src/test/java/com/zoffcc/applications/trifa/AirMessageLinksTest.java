@@ -7,11 +7,8 @@ import android.os.SystemClock;
 import android.text.Layout;
 import android.text.Selection;
 import android.text.Spannable;
-import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ClickableSpan;
-import android.text.style.URLSpan;
-import android.text.util.Linkify;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -95,31 +92,31 @@ public class AirMessageLinksTest
         assertTrue(AirMessageLinks.links("").isEmpty());
         // A hashtag and a mention are words; "tox:" alone is no ID; a bare domain the bubble does not show as a link.
         assertTrue(AirMessageLinks.links("Salam #links @isa, tox: khandaq.org/u").isEmpty());
-        assertNull(AirMessageLinks.linkToCopy("Salam, brother", false, null));
-        assertNull(AirMessageLinks.linkToCopy(null, false, FIRST));
-        assertNull(AirMessageLinks.linkToCopy("   ", false, " " + FIRST));
+        assertNull(AirMessageLinks.linkToCopy("Salam, brother", null));
+        assertNull(AirMessageLinks.linkToCopy(null, FIRST));
+        assertNull(AirMessageLinks.linkToCopy("   ", " " + FIRST));
     }
 
     @Test
     public void copy_link_takes_the_link_held_down_else_the_first()
     {
-        assertEquals(SECOND, AirMessageLinks.linkToCopy(TWO_LINKS, false, SECOND));
-        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, false, FIRST));
+        assertEquals(SECOND, AirMessageLinks.linkToCopy(TWO_LINKS, SECOND));
+        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, FIRST));
         // The words of the pressed link, as the bubble matched them: the space before a tox: ID with it.
         final String tox = "tox:56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5";
-        assertEquals(tox, AirMessageLinks.linkToCopy(TWO_LINKS + " " + tox, false, " " + tox));
+        assertEquals(tox, AirMessageLinks.linkToCopy(TWO_LINKS + " " + tox, " " + tox));
         // Not on a link, on a hashtag, or on a link these words do not have (a quote's): the first.
-        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, false, null));
-        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, false, " #links"));
-        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, false, " https://elsewhere.example/q"));
+        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, null));
+        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, " #links"));
+        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, " https://elsewhere.example/q"));
     }
 
     @Test
     public void the_link_is_copied_as_the_message_writes_it()
     {
         final String written = "https://example.com/a%20b?q=1&r=[2]#top";
-        assertEquals(written, AirMessageLinks.linkToCopy("look: " + written, false, null));
-        assertEquals("http://Example.COM/Path", AirMessageLinks.linkToCopy("at http://Example.COM/Path", false, null));
+        assertEquals(written, AirMessageLinks.linkToCopy("look: " + written, null));
+        assertEquals("http://Example.COM/Path", AirMessageLinks.linkToCopy("at http://Example.COM/Path", null));
     }
 
     @Test
@@ -161,76 +158,79 @@ public class AirMessageLinksTest
     }
 
     @Test
-    public void the_links_of_a_caption_are_the_ones_its_view_shows()
+    public void the_links_of_a_caption_are_those_of_a_text()
     {
-        // Its view links web addresses itself, a bare domain too; a mail address, a tox: ID and a hashtag stay words.
-        final String words = "Salam " + BARE + ", me@example.com #links tox:56A1 and https://khandaq.org/u now";
-        final List<String> shownLinks = new ArrayList<>();
-        final EmojiTextViewLinks view = caption(ApplicationProvider.getApplicationContext());
-        view.setText(words);
-        final Spanned shown = (Spanned) view.getText();
-        for (final ClickableSpan span : shown.getSpans(0, shown.length(), ClickableSpan.class))
-        {
-            shownLinks.add(shown.subSequence(shown.getSpanStart(span), shown.getSpanEnd(span)).toString());
-        }
-        Collections.sort(shownLinks);
-        assertEquals(Arrays.asList(BARE, "https://khandaq.org/u"), shownLinks);
-        assertEquals(Arrays.asList(BARE, "https://khandaq.org/u"),
-                     new ArrayList<>(AirMessageLinks.captionLinks(words).keySet()));
+        // KHANDAQ (MSG-17): a caption is linked as a text is (ChatCaptionHelper.show_caption): a web address where
+        // docs/LINKS.md section 16 ends it, a mail address and a tox: ID; a hashtag and a domain without a scheme are
+        // words, as in a text. Its view linked web addresses itself before (Linkify), a bare domain among them.
+        final String tox = "tox:56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5";
+        final String words = "Salam " + BARE + ", me@example.com #links " + tox + " and \u00abhttps://khandaq.org/u\u00bb now";
+        final List<String> expected = Arrays.asList("me@example.com", tox, "https://khandaq.org/u");
+        assertEquals(expected, shownLinks(shownCaption(words)));
+        assertEquals(expected, AirMessageLinks.links(words));
 
-        assertEquals("https://khandaq.org/u", AirMessageLinks.linkToCopy(words, true, "https://khandaq.org/u"));
-        assertEquals(BARE, AirMessageLinks.linkToCopy(words, true, null));
-        assertEquals(BARE, AirMessageLinks.linkToCopy(words, true, "https://elsewhere.example/q"));
-        assertNull(AirMessageLinks.linkToCopy("Salam, me@example.com #links", true, null));
-        assertNull(AirMessageLinks.linkToCopy("", true, null));
-        assertNull(AirMessageLinks.linkToCopy(null, true, null));
+        assertEquals("https://khandaq.org/u", AirMessageLinks.linkToCopy(words, "https://khandaq.org/u"));
+        assertEquals("me@example.com", AirMessageLinks.linkToCopy(words, null));
+        assertEquals("me@example.com", AirMessageLinks.linkToCopy(words, "https://elsewhere.example/q"));
+        assertNull(AirMessageLinks.linkToCopy("Salam, " + BARE + " #links", null));
     }
 
     @Test
-    public void a_link_of_a_caption_is_copied_without_the_signs_of_the_sentence()
+    public void a_caption_shows_the_links_of_the_shared_vectors() throws Exception
     {
-        final String page = "https://khandaq.org/u";
-        for (final String sign : Arrays.asList(".", ",", "!", ")", "?", ";", ":",
-                                               "\u2026", "\u00bb", "\u060c", ").", "!!"))
+        final List<String> failures = new ArrayList<>();
+        for (final JsonElement e : WebAddressVectors.cases())
         {
-            assertCopied(page, "look " + page + sign);
-            assertCopied(page, "look " + page + sign + " Then");
-            assertCopied(BARE, "look " + BARE + sign);
-            assertCopied("khandaq.org", "look khandaq.org" + sign);
+            final JsonObject c = e.getAsJsonObject();
+            final String words = c.get("text").getAsString();
+            final List<String> shown = shownLinks(shownCaption(words));
+            final List<String> expected = WebAddressVectors.links(c);
+            if (!expected.equals(shown))
+            {
+                failures.add(c.get("id").getAsString() + ": " + expected + " but was " + shown);
+            }
+            final String first = expected.isEmpty() ? null : expected.get(0);
+            if (first != null && !first.equals(AirMessageLinks.linkToCopy(words, null)))
+            {
+                failures.add(c.get("id").getAsString() + ": copied " + AirMessageLinks.linkToCopy(words, null));
+            }
         }
-        assertCopied("khandaq.org", "look khandaq.org,then");
-        assertCopied("https://khandaq.org", "look https://khandaq.org,then");
+        assertEquals(Collections.emptyList(), failures);
     }
 
-    @Test
-    public void a_link_of_a_caption_is_copied_with_all_that_is_its_own()
+    /**
+     * The links a caption's view shows, in the order they stand; a mail address inside a web address
+     * ("https://me@example.com/") is the web address, as Copy link has it (AirMessageLinks.links), though the view marks
+     * it as well, as a text's does.
+     */
+    private static List<String> shownLinks(final TextView view)
     {
-        for (final String link : Arrays.asList("https://example.com/Halal_(food)", "example.com/Halal_(food)",
-                                               "https://example.com/?t=YWJj==", "https://example.com/?q=",
-                                               "https://example.com/?a=1&b=2", "https://example.com/a[0]"))
-        {
-            assertCopied(link, "look " + link);
-            assertCopied(link, "look " + link + " and more");
-            assertCopied(link, "look " + link + ".");
-            assertCopied(link, "(look " + link + ")");
-        }
-    }
-
-    /** Copy link of the caption {@code words} takes {@code link}, held down or not; the view shows it as before. */
-    private static void assertCopied(final String link, final String words)
-    {
-        final EmojiTextViewLinks view = caption(ApplicationProvider.getApplicationContext());
-        view.setText(words);
         final Spanned shown = (Spanned) view.getText();
         final ClickableSpan[] spans = shown.getSpans(0, shown.length(), ClickableSpan.class);
-        assertEquals(words, 1, spans.length);
-        final String held = shown.subSequence(shown.getSpanStart(spans[0]), shown.getSpanEnd(spans[0])).toString();
-        final Spannable system = new SpannableString(words);
-        Linkify.addLinks(system, Linkify.WEB_URLS);
-        final URLSpan systemSpan = system.getSpans(0, system.length(), URLSpan.class)[0];
-        assertEquals(words, words.substring(system.getSpanStart(systemSpan), system.getSpanEnd(systemSpan)), held);
-        assertEquals(words, link, AirMessageLinks.linkToCopy(words, true, held));
-        assertEquals(words, link, AirMessageLinks.linkToCopy(words, true, null));
+        Arrays.sort(spans, (a, b) -> shown.getSpanStart(a) != shown.getSpanStart(b)
+                ? Integer.compare(shown.getSpanStart(a), shown.getSpanStart(b))
+                : Integer.compare(shown.getSpanEnd(b), shown.getSpanEnd(a)));
+        final List<String> links = new ArrayList<>();
+        int end = -1;
+        for (final ClickableSpan span : spans)
+        {
+            if (shown.getSpanStart(span) >= end)
+            {
+                links.add(shown.subSequence(shown.getSpanStart(span), shown.getSpanEnd(span)).toString().trim());
+                end = shown.getSpanEnd(span);
+            }
+        }
+        return links;
+    }
+
+    /** The view of a caption with {@code words}, as ChatCaptionHelper.show_caption shows them in a file's entry. */
+    private static EmojiTextViewLinks shownCaption(final String words)
+    {
+        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final EmojiTextViewLinks caption = captionRow(activity, new String[1]);
+        ChatCaptionHelper.show_caption((View) caption.getParent(), words);
+        shadowOf(Looper.getMainLooper()).idle();
+        return caption;
     }
 
     // ---- the link under the finger ----
@@ -247,7 +247,7 @@ public class AirMessageLinksTest
         longPress(bubble, TWO_LINKS.indexOf(SECOND) + 4);
         assertNotNull("the long press opened the menu", whenTheMenuOpens[0]);
         assertEquals(SECOND, whenTheMenuOpens[0].trim());
-        assertEquals(SECOND, AirMessageLinks.linkToCopy(TWO_LINKS, false, whenTheMenuOpens[0]));
+        assertEquals(SECOND, AirMessageLinks.linkToCopy(TWO_LINKS, whenTheMenuOpens[0]));
 
         // The finger lifts: the link does not open over the menu, and nothing is held down any more.
         touch(bubble, TWO_LINKS.indexOf(SECOND) + 4, MotionEvent.ACTION_UP);
@@ -283,7 +283,7 @@ public class AirMessageLinksTest
 
         longPress(bubble, TWO_LINKS.indexOf("then") + 1);
         assertNull(whenTheMenuOpens[0]);
-        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, false, whenTheMenuOpens[0]));
+        assertEquals(FIRST, AirMessageLinks.linkToCopy(TWO_LINKS, whenTheMenuOpens[0]));
         // Nor does a row without a text, or no row.
         assertNull(AirMessagePopup.pressedLink(new View(activity)));
         assertNull(AirMessagePopup.pressedLink(null));
@@ -303,7 +303,7 @@ public class AirMessageLinksTest
     @Test
     public void a_long_press_on_a_link_of_a_caption_opens_the_menu_with_it()
     {
-        final String words = "first " + BARE + " then https://khandaq.org/u end";
+        final String words = "first me@example.com then https://khandaq.org/u end";
         final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         final String[] whenTheMenuOpens = new String[1];
         final EmojiTextViewLinks caption = captionRow(activity, whenTheMenuOpens);
@@ -313,15 +313,13 @@ public class AirMessageLinksTest
 
         longPress(caption, words.indexOf("khandaq.org") + 2);
         assertEquals("https://khandaq.org/u", whenTheMenuOpens[0]);
-        assertEquals("https://khandaq.org/u", AirMessageLinks.linkToCopy(words, true, whenTheMenuOpens[0]));
+        assertEquals("https://khandaq.org/u", AirMessageLinks.linkToCopy(words, whenTheMenuOpens[0]));
         // The finger lifts: the link does not open over the menu.
         touch(caption, words.indexOf("khandaq.org") + 2, MotionEvent.ACTION_UP);
         assertNull(shadowOf(activity).getNextStartedActivity());
 
-        // A tap on it still opens it.
-        touch(caption, words.indexOf("khandaq.org") + 2, MotionEvent.ACTION_DOWN);
-        touch(caption, words.indexOf("khandaq.org") + 2, MotionEvent.ACTION_UP);
-        assertEquals("https://khandaq.org/u", shadowOf(activity).getNextStartedActivity().getDataString());
+        // A tap on it asks first, as a tap on a link of a text does (AirLinkQuestion, whose words these tests do not
+        // have: AirMessageMenuWiringTest checks the listener, the emulator the question).
     }
 
     @Test
@@ -392,12 +390,11 @@ public class AirMessageLinksTest
         return caption;
     }
 
-    /** The view of a caption as the layouts of a file have it (android:autoLink="web", AirMessageMenuWiringTest). */
+    /** The view of a caption as the layouts of a file have it (no autoLink of the system, AirMessageMenuWiringTest). */
     private static EmojiTextViewLinks caption(final Context context)
     {
         final EmojiTextViewLinks caption = new AirEntryTextView(context);
         caption.setId(R.id.ft_caption_text);
-        caption.setAutoLinkMask(Linkify.WEB_URLS);
         return caption;
     }
 

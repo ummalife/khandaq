@@ -59,7 +59,7 @@
   "Download for Windows": "Pakua kwa Windows",
   "Windows": "Windows",
   "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings > Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.": "Windows 10 na 11, x64. Kisakinishi huweka Khandaq kwenye menyu ya Anza, na Mipangilio > Programu huiondoa. Zip ya kubebeka haisakinishi chochote: ifungue na uendeshe Khandaq.exe.",
-  "v0.2.102 release on GitHub, GPL-3.0": "Toleo v0.2.102 kwenye GitHub, GPL-3.0",
+  "v0.2.104 release on GitHub, GPL-3.0": "Toleo v0.2.104 kwenye GitHub, GPL-3.0",
   "Download installer (.exe)": "Pakua kisakinishi (.exe)",
   "Portable .zip": ".zip ya kubebeka",
   "Mirror on khandaq.org": "Nakala kwenye khandaq.org",

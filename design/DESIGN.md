@@ -168,6 +168,16 @@ All live on the design system page, in both themes:
 | Skeleton, progress | `kq-skel`, `kq-bar` | skeletons stand still |
 | Toast, dialog, sheet | `kq-toast`, `kq-dialog`, `kq-sheet` | the only elements with a shadow |
 
+**Our words, not the system's.** A control of ours says our words in the app's language, never the words the system
+would put there: on iOS, UIKit has no words of its own in 18 of the 37 languages (fa, uz, ky, tg, az, tk, bs, sq, sw,
+am, so, ha, ps, ku, pnb, sd, ug, yo) and says them in English there, nor does it follow a language picked in the app.
+So a screen pushed over another goes back by the chevron alone, named (for VoiceOver and the menu of a long press) by
+the title of the screen under it or by our "Back"; every navigation stack of the app is `KhandaqNavigationController`,
+which does this for every push. Items of our bars carry our words (Cancel, Done, Close) or our name on the system's
+glyph (the trash), and a row slid open says our Delete. What the system draws itself keeps its words and is not worked
+around: the share sheet, the edit menu of a text, the pickers of photos, files and colours, the camera, Mail, the player,
+the Cancel of a search bar, the Paste button of the system, its permission alerts and the keyboard (09.12.2026).
+
 ## Screen decisions
 
 Screens are being rebuilt in stages (`design/redesign/02-plan.md`, section 4). Stage 1, the system and

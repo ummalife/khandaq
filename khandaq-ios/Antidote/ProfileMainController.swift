@@ -439,7 +439,7 @@ private extension ProfileMainController {
                                         subtitle: String(localized: "air_you_qr_scan"),
                                         brightness: screenBrightness)
         viewer.delegate = self
-        let navigation = UINavigationController(rootViewController: viewer)
+        let navigation = KhandaqNavigationController(rootViewController: viewer)
         navigation.modalPresentationStyle = .fullScreen
         present(navigation, animated: true, completion: nil)
     }

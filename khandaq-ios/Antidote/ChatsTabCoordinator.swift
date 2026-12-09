@@ -512,7 +512,7 @@ private extension ChatsTabCoordinator {
             controller?.dismiss(animated: true, completion: nil)
         }
 
-        let scannerNavCon = UINavigationController(rootViewController: scanner)
+        let scannerNavCon = KhandaqNavigationController(rootViewController: scanner)
         controller.present(scannerNavCon, animated: true, completion: nil)
     }
 

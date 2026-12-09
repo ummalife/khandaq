@@ -596,7 +596,7 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
     /// lock goes, and the session closes to erase the rest (RunningCoordinator).
     func airLockSettingsErase(_ controller: AirLockSettingsController) {
         let erase = AirEraseController()
-        let navigation = UINavigationController(rootViewController: erase)
+        let navigation = KhandaqNavigationController(rootViewController: erase)
         erase.onCancel = { [weak navigation] in
             navigation?.dismiss(animated: true)
         }

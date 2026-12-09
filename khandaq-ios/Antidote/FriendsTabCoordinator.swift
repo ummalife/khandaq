@@ -80,7 +80,7 @@ extension FriendsTabCoordinator: FriendListControllerDelegate {
         let controller = QRViewerController(theme: theme, text: text)
         controller.delegate = self
 
-        let toPresent = UINavigationController(rootViewController: controller)
+        let toPresent = KhandaqNavigationController(rootViewController: controller)
 
         navigationController.present(toPresent, animated: true, completion: nil)
     }
@@ -193,7 +193,7 @@ private extension FriendsTabCoordinator {
             self.navigationController.dismiss(animated: true, completion: nil)
         }
 
-        let scannerNavCon = UINavigationController(rootViewController: scanner)
+        let scannerNavCon = KhandaqNavigationController(rootViewController: scanner)
         navigationController.present(scannerNavCon, animated: true, completion: nil)
     }
 }

@@ -49,8 +49,9 @@ final class AirRecoveryKeyController: AirScrollController {
             self?.onDone?(true)
         }
         addSection(nil, views: [plate, AirKit.body(String(localized: "air_lock_recovery_message")), kept])
-        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self,
-                                                           action: #selector(declined))
+        // Our word, not the system's item: UIKit names it in English in the languages it has no words for.
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: String(localized: "qr_close_button"), style: .plain,
+                                                           target: self, action: #selector(declined))
     }
 
     @objc private func declined() {
@@ -60,7 +61,7 @@ final class AirRecoveryKeyController: AirScrollController {
     /// The key as a sheet over `presenter`; closed without "I wrote it down", the one sentence of 11.
     static func present(_ recoveryKey: Data, over presenter: UIViewController, done: (() -> Void)? = nil) {
         let controller = AirRecoveryKeyController(recoveryKey: recoveryKey)
-        let navigation = UINavigationController(rootViewController: controller)
+        let navigation = KhandaqNavigationController(rootViewController: controller)
         navigation.isModalInPresentation = true
         controller.onDone = { [weak navigation] kept in
             navigation?.dismiss(animated: true) {
@@ -107,8 +108,9 @@ final class AirEraseController: AirScrollController {
         howTo.isHidden = true
         howTo.accessibilityIdentifier = "air.lock.erase.how"
         addSection(nil, views: [AirKit.body(String(localized: "air_lock_erase_message")), button, howTo])
-        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self,
-                                                           action: #selector(cancelled))
+        // Our word, not the system's item: UIKit says "Cancel" in English in the languages it has no words for.
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: String(localized: "alert_cancel"), style: .plain,
+                                                           target: self, action: #selector(cancelled))
     }
 
     @objc private func held(_ press: UILongPressGestureRecognizer) {
@@ -298,7 +300,7 @@ final class LockForgotFlow: NSObject {
 
     private func askErase(over controller: EnterPinController) {
         let erase = AirEraseController()
-        let navigation = UINavigationController(rootViewController: erase)
+        let navigation = KhandaqNavigationController(rootViewController: erase)
         erase.onCancel = { [weak navigation] in
             navigation?.dismiss(animated: true)
         }

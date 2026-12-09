@@ -320,7 +320,7 @@ private extension SettingsTabCoordinator {
     func presentSetPassword() {
         let controller = ChangePasswordController(theme: theme, toxManager: toxManager)
         controller.delegate = self
-        navigationController.present(UINavigationController(rootViewController: controller), animated: true, completion: nil)
+        navigationController.present(KhandaqNavigationController(rootViewController: controller), animated: true, completion: nil)
     }
 
     func presentToxProfileImportPicker() {

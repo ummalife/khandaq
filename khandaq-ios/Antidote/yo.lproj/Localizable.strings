@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profáìlì náà yóò wà lórí ẹ̀rọ yìí, yóò sì tún ṣí láìsí ọ̀rọ̀ aṣínà, níbí nìkan.";
 
-"air_pin_set_note" = "A kò lè gba PIN padà. Lẹ́yìn ìgbìyànjú márùn-ún tí kò tọ̀nà léraléra, títẹ̀ yóò dúró, yóò sì pẹ́ sí i ní ìgbà kọ̀ọ̀kan.";
+"air_pin_set_note" = "Lẹ́yìn ìgbìyànjú márùn-ún tí kò tọ̀nà léraléra, títẹ̀ yóò dúró, yóò sì pẹ́ sí i ní ìgbà kọ̀ọ̀kan.";
 
 "air_pin_entered_format" = "A ti tẹ %1$ld nínú %2$ld";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Béèrè PIN";
 
-"air_security_pin_note" = "Khandaq yóò béèrè PIN nígbà tí ẹ bá padà sí i. A kò lè gba PIN padà.";
+"air_security_pin_note" = "Khandaq yóò béèrè PIN nígbà tí ẹ bá padà sí i.";
 
 "air_security_lock" = "Títìpa áàpù";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Kọ́kọ́rọ́ ìgbàpadà tuntun";
 
-"air_lock_new_recovery_detail" = "Kọ́kọ́rọ́ tí ẹ ní báyìí kò ní ṣí nǹkan kan mọ́.";
+"air_lock_new_recovery_detail" = "Kọ́kọ́rọ́ èyíkéyìí tí ẹ ti ní tẹ́lẹ̀ kò ní ṣí nǹkan kan mọ́.";
 
 "air_lock_erase" = "Pa gbogbo nǹkan rẹ́";
 

@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Шумо Khandaq-ро бе PIN кушодед. PIN-и нав интихоб кунед; шумо инчунин калиди нави барқарорсозӣ мегиред.</string>
     <string name="air_lock_section_note">Khandaq ҳангоми кушодан, вақте ки шумо онро қулф мекунед ва пас аз вақти зер PIN ё парол мепурсад.</string>
     <string name="air_lock_new_recovery">Калиди нави барқарорсозӣ</string>
-    <string name="air_lock_new_recovery_detail">Калиде, ки ҳоло доред, ҳеҷ чизро намекушояд.</string>
+    <string name="air_lock_new_recovery_detail">Ҳар калиди пештара ҳеҷ чизро намекушояд.</string>
     <string name="air_lock_erase_after_ten">Пок кардан пас аз %1$s кӯшиши нодуруст</string>
     <string name="air_lock_erase_after_ten_detail">Пас аз даҳ кӯшиши нодурусти пай дар пай ҳама чизе, ки Khandaq дар ин дастгоҳ нигоҳ медорад, пок карда мешавад.</string>
     <string name="air_lock_erase_everything">Пок кардани ҳама чиз</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Барои пок кардан «Пок кардани ҳама чиз»-ро %1$s сония пахш карда нигоҳ доред.</string>
     <string name="air_lock_erase_failed">Khandaq пок карданро оғоз карда натавонист. Боз кӯшиш кунед.</string>
     <string name="air_lock_format_title">Иваз кардан ба: %1$s</string>
-    <string name="air_lock_format_message">Шумо калиди нави барқарорсозӣ мегиред; калиде, ки ҳоло доред, ҳеҷ чизро намекушояд.</string>
+    <string name="air_lock_format_message">Шумо калиди нави барқарорсозӣ мегиред; ҳар калиди пештара ҳеҷ чизро намекушояд.</string>
     <string name="air_lock_change">Иваз кардан</string>
     <string name="air_space_create_row">Сохтани фазои дуюм</string>
     <string name="air_space_create_detail">PIN, ID, чатҳо ва танзимоти худ</string>

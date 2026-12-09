@@ -4228,9 +4228,9 @@
         <translation>Sabon maɓallin dawowa</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Maɓallin da kuke da shi yanzu ba zai buɗe komai ba.</translation>
+        <translation>Duk wani maɓalli na baya ba zai buɗe komai ba.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>Canza zuwa: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Za ku samu sabon maɓallin dawowa; wanda kuke da shi yanzu ba zai buɗe komai ba.</translation>
+        <translation>Za ku samu sabon maɓallin dawowa; duk wani maɓalli na baya ba zai buɗe komai ba.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

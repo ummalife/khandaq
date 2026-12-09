@@ -227,6 +227,7 @@ private slots:
     void aWrongPinInForceCountsAndSaysTheLockWords();
     void anotherFormatTakesANewKey();
     void aNewRecoveryKeyReplacesTheOld();
+    void theWordsOfANewKeyPresumeNoKey();
     void turningOffTakesTheVault();
     void openedWithoutThePinANewOneIsSet();
     void theWordsOfFormatsAndIntervals();
@@ -523,6 +524,18 @@ void TestAirLockFlow::openedWithoutThePinANewOneIsSet()
     QVERIFY(opens(path, secondPin));
     QVERIFY(!recoveryOpens(path, made.recoveryKey));
     QVERIFY(recoveryOpens(path, key));
+}
+
+void TestAirLockFlow::theWordsOfANewKeyPresumeNoKey()
+{
+    // KHANDAQ (follow-ups 09.12; docs/DESIGN-spaces.md 11, 14): the words under New recovery key and before another
+    // format are those of Android and iOS, where a lock made from the PIN of a build before the vault has no recovery
+    // key: they say what a new key does to any earlier one, never that the person has one.
+    for (const Text words : {Text::LockNewRecoveryDetail, Text::LockFormatMessage}) {
+        const QString said = AirStrings::text(words);
+        QVERIFY2(!said.contains(QStringLiteral("you have now")), qPrintable(said));
+        QVERIFY2(said.contains(QStringLiteral("any earlier key"), Qt::CaseInsensitive), qPrintable(said));
+    }
 }
 
 void TestAirLockFlow::theWordsOfFormatsAndIntervals()

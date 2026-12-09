@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Das Profil bleibt auf diesem Gerät und öffnet sich wieder ohne Passwort, nur hier.";
 
-"air_pin_set_note" = "Eine PIN lässt sich nicht wiederherstellen. Nach fünf falschen Versuchen in Folge wartet die Eingabe, jedes Mal länger.";
+"air_pin_set_note" = "Nach fünf falschen Versuchen in Folge wartet die Eingabe, jedes Mal länger.";
 
 "air_pin_entered_format" = "%1$ld von %2$ld eingegeben";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Nach PIN fragen";
 
-"air_security_pin_note" = "Khandaq fragt nach der PIN, wenn Sie zurückkehren. Eine PIN lässt sich nicht wiederherstellen.";
+"air_security_pin_note" = "Khandaq fragt nach der PIN, wenn Sie zurückkehren.";
 
 "air_security_lock" = "App-Sperre";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Neuer Wiederherstellungsschlüssel";
 
-"air_lock_new_recovery_detail" = "Ihr jetziger Schlüssel öffnet dann nichts mehr.";
+"air_lock_new_recovery_detail" = "Jeder frühere Schlüssel öffnet dann nichts mehr.";
 
 "air_lock_erase" = "Alles löschen";
 

@@ -4228,9 +4228,9 @@
         <translation>Çelës i ri rikuperimi</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Çelësi që keni tani nuk do të hapë më asgjë.</translation>
+        <translation>Çdo çelës i mëparshëm nuk do të hapë më asgjë.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>Ndrysho në: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Merrni një çelës të ri rikuperimi; ai që keni tani nuk do të hapë më asgjë.</translation>
+        <translation>Merrni një çelës të ri rikuperimi; çdo çelës i mëparshëm nuk do të hapë më asgjë.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

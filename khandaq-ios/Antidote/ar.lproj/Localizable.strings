@@ -1501,7 +1501,7 @@
 "air_export_needs_password_title" = "عيّن كلمة مرور أولًا";
 "air_export_needs_password_message" = "الملف الشخصي دون كلمة مرور لا يُفتح إلا بمفتاح هذا الجهاز، فلن يُفتح ملفه على جهاز آخر. عيّن كلمة مرور، وبها يُفتح الملف.";
 "air_you_logout_message_device" = "يبقى الملف الشخصي على هذا الجهاز ويُفتح مجددًا دون كلمة مرور، هنا فقط.";
-"air_pin_set_note" = "لا يمكن استعادة رمز PIN. بعد خمس محاولات خاطئة متتالية ينتظر الإدخال لبعض الوقت، وتطول المدة في كل مرة.";
+"air_pin_set_note" = "بعد خمس محاولات خاطئة متتالية ينتظر الإدخال لبعض الوقت، وتطول المدة في كل مرة.";
 "air_pin_entered_format" = "أُدخل %1$ld من %2$ld";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1566,7 +1566,7 @@
 /* Stage 5: Password and PIN */
 "air_security_pin_section" = "رمز PIN";
 "air_security_pin" = "طلب رمز PIN";
-"air_security_pin_note" = "يطلب Khandaq رمز PIN عند عودتك إليه. لا يمكن استعادة الرمز.";
+"air_security_pin_note" = "يطلب Khandaq رمز PIN عند عودتك إليه.";
 "air_security_lock" = "القفل";
 "air_security_lock_now" = "فورًا";
 "air_security_lock_1m" = "بعد دقيقة";
@@ -1601,7 +1601,7 @@
 "air_lock_recovery_declined_title" = "بلا مفتاح استرداد";
 "air_lock_recovery_declined" = "من دون المفتاح لا يمكن تجاوز رمز PIN المنسي إلا بكلمة مرور الملف الشخصي إن وُجدت، أو بمسح كل شيء.";
 "air_lock_new_recovery" = "مفتاح استرداد جديد";
-"air_lock_new_recovery_detail" = "لن يفتح مفتاحك الحالي أي شيء بعد ذلك.";
+"air_lock_new_recovery_detail" = "لن يفتح أي مفتاح سابق أي شيء بعد ذلك.";
 "air_lock_erase" = "مسح كل شيء";
 "air_lock_erase_detail" = "تُمسح كل الملفات الشخصية على هذا الجهاز بمحادثاتها وجهات اتصالها وملفاتها وإعداداتها، مع القفل.";
 "air_lock_erase_title" = "مسح كل شيء على هذا الجهاز؟";

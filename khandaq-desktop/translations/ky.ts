@@ -4228,9 +4228,9 @@
         <translation>Жаңы калыбына келтирүү ачкычы</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Азыркы ачкычыңыз эч нерсени ачпай калат.</translation>
+        <translation>Мурунку ар кандай ачкыч эч нерсени ачпай калат.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>Буга өзгөртүү: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Сиз жаңы калыбына келтирүү ачкычын аласыз; азыркысы эч нерсени ачпай калат.</translation>
+        <translation>Сиз жаңы калыбына келтирүү ачкычын аласыз; мурунку ар кандай ачкыч эч нерсени ачпай калат.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

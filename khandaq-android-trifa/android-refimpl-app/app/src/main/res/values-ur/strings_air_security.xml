@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">آپ نے Khandaq بغیر PIN کے کھولا۔ نیا PIN منتخب کریں؛ آپ کو بحالی کی نئی کلید بھی ملے گی۔</string>
     <string name="air_lock_section_note">Khandaq کھلتے وقت، آپ کے لاک کرنے پر اور نیچے دیے گئے وقت کے بعد PIN یا پاس ورڈ مانگتا ہے۔</string>
     <string name="air_lock_new_recovery">بحالی کی نئی کلید</string>
-    <string name="air_lock_new_recovery_detail">آپ کی موجودہ کلید کچھ نہیں کھولے گی۔</string>
+    <string name="air_lock_new_recovery_detail">کوئی بھی پچھلی کلید کچھ نہیں کھولے گی۔</string>
     <string name="air_lock_erase_after_ten">%1$s غلط کوششوں کے بعد مٹا دیں</string>
     <string name="air_lock_erase_after_ten_detail">لگاتار دس غلط کوششوں کے بعد وہ سب کچھ مٹا دیا جاتا ہے جو Khandaq اس ڈیوائس پر رکھتا ہے۔</string>
     <string name="air_lock_erase_everything">سب کچھ مٹا دیں</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">مٹانے کے لیے “سب کچھ مٹا دیں” کو %1$s سیکنڈ تک دبائے رکھیں۔</string>
     <string name="air_lock_erase_failed">Khandaq مٹانا شروع نہیں کر سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="air_lock_format_title">اس میں تبدیل کریں: %1$s</string>
-    <string name="air_lock_format_message">آپ کو بحالی کی نئی کلید ملے گی؛ موجودہ کلید کچھ نہیں کھولے گی۔</string>
+    <string name="air_lock_format_message">آپ کو بحالی کی نئی کلید ملے گی؛ کوئی بھی پچھلی کلید کچھ نہیں کھولے گی۔</string>
     <string name="air_lock_change">تبدیل کریں</string>
     <string name="air_space_create_row">دوسری اسپیس بنائیں</string>
     <string name="air_space_create_detail">اپنا PIN، ID، چیٹس اور ترتیبات</string>

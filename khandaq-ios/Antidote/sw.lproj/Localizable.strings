@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Wasifu unabaki kwenye kifaa hiki na utafunguka tena bila nenosiri, hapa tu.";
 
-"air_pin_set_note" = "PIN haiwezi kurejeshwa. Baada ya makosa matano mfululizo, kuweka PIN kunasubiri, kwa muda mrefu zaidi kila mara.";
+"air_pin_set_note" = "Baada ya makosa matano mfululizo, kuweka PIN kunasubiri, kwa muda mrefu zaidi kila mara.";
 
 "air_pin_entered_format" = "%1$ld kati ya %2$ld zimewekwa";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Uliza PIN";
 
-"air_security_pin_note" = "Khandaq huuliza PIN unaporudi kwenye programu. PIN haiwezi kurejeshwa.";
+"air_security_pin_note" = "Khandaq huuliza PIN unaporudi kwenye programu.";
 
 "air_security_lock" = "Kufuli ya programu";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Ufunguo mpya wa kurejesha";
 
-"air_lock_new_recovery_detail" = "Ufunguo ulio nao sasa hautafungua chochote.";
+"air_lock_new_recovery_detail" = "Ufunguo wowote wa awali hautafungua chochote.";
 
 "air_lock_erase" = "Futa kila kitu";
 

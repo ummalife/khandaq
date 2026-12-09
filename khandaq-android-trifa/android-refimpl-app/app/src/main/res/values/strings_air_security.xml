@@ -116,7 +116,7 @@
     <!-- Settings, Privacy, Lock -->
     <string name="air_lock_section_note">Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</string>
     <string name="air_lock_new_recovery">New recovery key</string>
-    <string name="air_lock_new_recovery_detail">The key you have now will open nothing.</string>
+    <string name="air_lock_new_recovery_detail">Any earlier key will open nothing.</string>
     <!-- Settings, Privacy, Lock: the switch; %1$s is 10 -->
     <string name="air_lock_erase_after_ten">Erase after %1$s wrong tries</string>
     <string name="air_lock_erase_after_ten_detail">After ten wrong tries in a row, everything Khandaq keeps on this device is erased.</string>
@@ -128,7 +128,7 @@
     <string name="air_lock_erase_failed">Khandaq could not start the erase. Try again.</string>
     <!-- The question before another input format; %1$s is 4 digits, 6 digits or Password -->
     <string name="air_lock_format_title">Change to: %1$s</string>
-    <string name="air_lock_format_message">You get a new recovery key; the one you have now will open nothing.</string>
+    <string name="air_lock_format_message">You get a new recovery key; any earlier key will open nothing.</string>
     <!-- The verb that changes the lock -->
     <string name="air_lock_change">Change</string>
     <!-- KHANDAQ (task 18, A9): Settings > Privacy > Lock of the main space, the row that makes a second space -->

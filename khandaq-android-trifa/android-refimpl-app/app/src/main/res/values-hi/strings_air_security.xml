@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">आपने बिना PIN के Khandaq खोला। नया PIN चुनें; आपको नई रिकवरी कुंजी भी मिलेगी।</string>
     <string name="air_lock_section_note">Khandaq खुलते समय, आपके लॉक करने पर और नीचे दिए समय के बाद PIN या पासवर्ड माँगता है।</string>
     <string name="air_lock_new_recovery">नई रिकवरी कुंजी</string>
-    <string name="air_lock_new_recovery_detail">अभी वाली कुंजी से कुछ नहीं खुलेगा।</string>
+    <string name="air_lock_new_recovery_detail">पहले की किसी भी कुंजी से कुछ नहीं खुलेगा।</string>
     <string name="air_lock_erase_after_ten">%1$s ग़लत कोशिशों के बाद सब मिटाएँ</string>
     <string name="air_lock_erase_after_ten_detail">लगातार दस ग़लत कोशिशों के बाद वह सब कुछ मिट जाता है जो Khandaq इस डिवाइस पर रखता है।</string>
     <string name="air_lock_erase_everything">सब कुछ मिटाएँ</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">मिटाने के लिए “सब कुछ मिटाएँ” को %1$s सेकंड तक दबाकर रखें।</string>
     <string name="air_lock_erase_failed">Khandaq मिटाना शुरू नहीं कर सका। फिर से कोशिश करें।</string>
     <string name="air_lock_format_title">इसमें बदलें: %1$s</string>
-    <string name="air_lock_format_message">आपको नई रिकवरी कुंजी मिलेगी; अभी वाली से कुछ नहीं खुलेगा।</string>
+    <string name="air_lock_format_message">आपको नई रिकवरी कुंजी मिलेगी; पहले की किसी भी कुंजी से कुछ नहीं खुलेगा।</string>
     <string name="air_lock_change">बदलें</string>
     <string name="air_space_create_row">दूसरा स्पेस बनाएँ</string>
     <string name="air_space_create_detail">अपना PIN, ID, चैट और सेटिंग्स</string>

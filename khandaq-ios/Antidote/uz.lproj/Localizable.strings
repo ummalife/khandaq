@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profil shu qurilmada qoladi va yana parolsiz, faqat shu yerda ochiladi.";
 
-"air_pin_set_note" = "PIN-kodni tiklab boʻlmaydi. Ketma-ket beshta notoʻgʻri urinishdan soʻng kiritish vaqtincha toʻxtatiladi, har safar uzoqroq muddatga.";
+"air_pin_set_note" = "Ketma-ket beshta notoʻgʻri urinishdan soʻng kiritish vaqtincha toʻxtatiladi, har safar uzoqroq muddatga.";
 
 "air_pin_entered_format" = "%2$ld tadan %1$ld tasi kiritildi";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN-kod soʻrash";
 
-"air_security_pin_note" = "Khandaq’ga qaytganingizda u PIN-kodni soʻraydi. PIN-kodni tiklab boʻlmaydi.";
+"air_security_pin_note" = "Khandaq’ga qaytganingizda u PIN-kodni soʻraydi.";
 
 "air_security_lock" = "Ilova qulfi";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Yangi tiklash kaliti";
 
-"air_lock_new_recovery_detail" = "Hozirgi kalitingiz hech narsani ochmay qoʻyadi.";
+"air_lock_new_recovery_detail" = "Har qanday oldingi kalit hech narsani ochmay qoʻyadi.";
 
 "air_lock_erase" = "Hammasini oʻchirish";
 

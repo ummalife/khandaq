@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Сіз Khandaq-ты PIN-кодсыз аштыңыз. Жаңасын таңдаңыз; сондай-ақ жаңа қалпына келтіру кілтін аласыз.</string>
     <string name="air_lock_section_note">Khandaq ашылғанда, сіз оны құлыптағанда және төмендегі уақыт өткенде PIN-код немесе құпиясөз сұрайды.</string>
     <string name="air_lock_new_recovery">Жаңа қалпына келтіру кілті</string>
-    <string name="air_lock_new_recovery_detail">Қазіргі кілтіңіз ештеңені ашпайтын болады.</string>
+    <string name="air_lock_new_recovery_detail">Кез келген бұрынғы кілт ештеңені ашпайтын болады.</string>
     <string name="air_lock_erase_after_ten">%1$s қате әрекеттен кейін барлығын жою</string>
     <string name="air_lock_erase_after_ten_detail">Қатарынан он қате әрекеттен кейін Khandaq осы құрылғыда сақтайтын барлығы жойылады.</string>
     <string name="air_lock_erase_everything">Барлығын жою</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Жою үшін «Барлығын жою» түймесін %1$s секунд басып тұрыңыз.</string>
     <string name="air_lock_erase_failed">Khandaq жоюды бастай алмады. Қайталап көріңіз.</string>
     <string name="air_lock_format_title">Мынаған ауыстыру: %1$s</string>
-    <string name="air_lock_format_message">Жаңа қалпына келтіру кілтін аласыз; қазіргі кілтіңіз ештеңені ашпайтын болады.</string>
+    <string name="air_lock_format_message">Жаңа қалпына келтіру кілтін аласыз; кез келген бұрынғы кілт ештеңені ашпайтын болады.</string>
     <string name="air_lock_change">Өзгерту</string>
     <string name="air_space_create_row">Екінші кеңістік құру</string>
     <string name="air_space_create_detail">Өз PIN-коды, ID-і, чаттары мен баптаулары</string>

@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Anda membuka Khandaq tanpa PIN. Pilih PIN baru; Anda juga akan mendapat kunci pemulihan baru.</string>
     <string name="air_lock_section_note">Khandaq meminta PIN atau kata sandi saat dibuka, saat Anda menguncinya, dan setelah waktu di bawah ini.</string>
     <string name="air_lock_new_recovery">Kunci pemulihan baru</string>
-    <string name="air_lock_new_recovery_detail">Kunci yang Anda miliki sekarang tidak akan membuka apa pun.</string>
+    <string name="air_lock_new_recovery_detail">Kunci mana pun yang dibuat sebelumnya tidak akan membuka apa pun.</string>
     <string name="air_lock_erase_after_ten">Hapus setelah %1$s kali salah</string>
     <string name="air_lock_erase_after_ten_detail">Setelah sepuluh kali salah berturut-turut, semua yang disimpan Khandaq di perangkat ini akan dihapus.</string>
     <string name="air_lock_erase_everything">Hapus semuanya</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Untuk menghapus, tahan “Hapus semuanya” selama %1$s detik.</string>
     <string name="air_lock_erase_failed">Khandaq tidak dapat memulai penghapusan. Coba lagi.</string>
     <string name="air_lock_format_title">Ubah menjadi: %1$s</string>
-    <string name="air_lock_format_message">Anda akan mendapat kunci pemulihan baru; kunci yang Anda miliki sekarang tidak akan membuka apa pun.</string>
+    <string name="air_lock_format_message">Anda akan mendapat kunci pemulihan baru; kunci mana pun yang dibuat sebelumnya tidak akan membuka apa pun.</string>
     <string name="air_lock_change">Ubah</string>
     <string name="air_space_create_row">Buat ruang kedua</string>
     <string name="air_space_create_detail">PIN, ID, chat, dan pengaturan sendiri</string>

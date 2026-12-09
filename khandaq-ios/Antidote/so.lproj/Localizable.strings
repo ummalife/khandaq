@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profile-ku qalabkan ayuu ku jirayaa, wuxuuna mar kale furmayaa eray sir ah la'aan, halkan oo keliya.";
 
-"air_pin_set_note" = "PIN dib looma soo celin karo. Shan isku day oo khaldan oo isku xiga kadib, gelintu way sugaysaa, mar walba in ka dheer.";
+"air_pin_set_note" = "Shan isku day oo khaldan oo isku xiga kadib, gelintu way sugaysaa, mar walba in ka dheer.";
 
 "air_pin_entered_format" = "%1$ld ka mid ah %2$ld ayaa la geliyay";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Weydii PIN";
 
-"air_security_pin_note" = "Khandaq wuxuu weydiinayaa PIN-ka marka aad ku soo noqoto. PIN dib looma soo celin karo.";
+"air_security_pin_note" = "Khandaq wuxuu weydiinayaa PIN-ka marka aad ku soo noqoto.";
 
 "air_security_lock" = "Qufulka app-ka";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Furaha soo celinta ee cusub";
 
-"air_lock_new_recovery_detail" = "Furaha aad hadda haysato waxba ma furi doono.";
+"air_lock_new_recovery_detail" = "Fure kasta oo hore waxba ma furi doono.";
 
 "air_lock_erase" = "Tirtir wax walba";
 

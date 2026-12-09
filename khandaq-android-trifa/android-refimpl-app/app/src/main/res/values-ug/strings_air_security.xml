@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Khandaq نى PIN كودسىز ئاچتىڭىز. يېڭى PIN كود تاللاڭ؛ سىز يەنە يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئېرىشىسىز.</string>
     <string name="air_lock_section_note">Khandaq ئېچىلغاندا، سىز ئۇنى قۇلۇپلىغاندا ۋە تۆۋەندىكى ۋاقىت ئۆتكەندىن كېيىن PIN كود ياكى پارول سورايدۇ.</string>
     <string name="air_lock_new_recovery">يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچى</string>
-    <string name="air_lock_new_recovery_detail">ھازىرقى ئاچقۇچىڭىز ھېچنېمىنى ئاچمايدىغان بولىدۇ.</string>
+    <string name="air_lock_new_recovery_detail">ھەرقانداق ئىلگىرىكى ئاچقۇچ ھېچنېمىنى ئاچمايدىغان بولىدۇ.</string>
     <string name="air_lock_erase_after_ten">%1$s قېتىم خاتا سىنالغاندىن كېيىن ئۆچۈرۈۋېتىش</string>
     <string name="air_lock_erase_after_ten_detail">ئارقا-ئارقىدىن ئون قېتىم خاتا سىنالغاندىن كېيىن، Khandaq بۇ ئۈسكۈنىدە ساقلىغان ھەممە نەرسە ئۆچۈرۈلىدۇ.</string>
     <string name="air_lock_erase_everything">ھەممىنى ئۆچۈرۈۋېتىش</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">ئۆچۈرۈش ئۈچۈن «ھەممىنى ئۆچۈرۈۋېتىش» كۇنۇپكىسىنى %1$s سېكۇنت بېسىپ تۇرۇڭ.</string>
     <string name="air_lock_erase_failed">Khandaq ئۆچۈرۈشنى باشلىيالمىدى. قايتا سىناڭ.</string>
     <string name="air_lock_format_title">ئالماشتۇرۇش: %1$s</string>
-    <string name="air_lock_format_message">يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئېرىشىسىز؛ ھازىرقىسى ھېچنېمىنى ئاچمايدىغان بولىدۇ.</string>
+    <string name="air_lock_format_message">يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئېرىشىسىز؛ ھەرقانداق ئىلگىرىكى ئاچقۇچ ھېچنېمىنى ئاچمايدىغان بولىدۇ.</string>
     <string name="air_lock_change">ئۆزگەرتىش</string>
     <string name="air_space_create_row">ئىككىنچى بوشلۇق قۇرۇش</string>
     <string name="air_space_create_detail">ئۆزىنىڭ PIN كودى، ID سى، سۆھبەتلىرى ۋە تەڭشەكلىرى</string>

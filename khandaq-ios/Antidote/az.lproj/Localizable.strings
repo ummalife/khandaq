@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profil bu cihazda qalır və yalnız burada yenidən parolsuz açılır.";
 
-"air_pin_set_note" = "PIN-i bərpa etmək mümkün deyil. Ardıcıl beş yanlış cəhddən sonra daxiletmə hər dəfə daha uzun müddətə dayandırılır.";
+"air_pin_set_note" = "Ardıcıl beş yanlış cəhddən sonra daxiletmə hər dəfə daha uzun müddətə dayandırılır.";
 
 "air_pin_entered_format" = "Daxil edilib: %1$ld / %2$ld";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN soruş";
 
-"air_security_pin_note" = "Khandaq-a qayıdanda o, PIN soruşur. PIN-i bərpa etmək mümkün deyil.";
+"air_security_pin_note" = "Khandaq-a qayıdanda o, PIN soruşur.";
 
 "air_security_lock" = "Tətbiq kilidi";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Yeni bərpa açarı";
 
-"air_lock_new_recovery_detail" = "Hazırkı açarınız heç nəyi açmayacaq.";
+"air_lock_new_recovery_detail" = "Hər hansı əvvəlki açar heç nəyi açmayacaq.";
 
 "air_lock_erase" = "Hər şeyi sil";
 

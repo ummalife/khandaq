@@ -4228,9 +4228,9 @@
         <translation>Калиди нави барқарорсозӣ</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Калиде, ки ҳоло доред, ҳеҷ чизро намекушояд.</translation>
+        <translation>Ҳар калиди пештара ҳеҷ чизро намекушояд.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>Иваз кардан ба: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Шумо калиди нави барқарорсозӣ мегиред; калиде, ки ҳоло доред, ҳеҷ чизро намекушояд.</translation>
+        <translation>Шумо калиди нави барқарорсозӣ мегиред; ҳар калиди пештара ҳеҷ чизро намекушояд.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

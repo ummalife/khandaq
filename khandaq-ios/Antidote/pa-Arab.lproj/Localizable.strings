@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "پروفائل ایس ڈیوائس اُتے رہندا اے تے فیر پاس ورڈ بغیر کھلدا اے، صرف ایتھے۔";
 
-"air_pin_set_note" = "PIN بحال نہیں ہو سکدا۔ لگاتار پنج غلط کوششاں مگروں پاوݨ لئی اڈیکݨا پیندا اے، ہر واری پہلاں توں ودھ۔";
+"air_pin_set_note" = "لگاتار پنج غلط کوششاں مگروں پاوݨ لئی اڈیکݨا پیندا اے، ہر واری پہلاں توں ودھ۔";
 
 "air_pin_entered_format" = "%2$ld وچوں %1$ld پائے گئے";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN منگو";
 
-"air_security_pin_note" = "جدوں تسیں Khandaq وچ واپس آوندے او، ایہہ PIN منگدا اے۔ PIN بحال نہیں ہو سکدا۔";
+"air_security_pin_note" = "جدوں تسیں Khandaq وچ واپس آوندے او، ایہہ PIN منگدا اے۔";
 
 "air_security_lock" = "ایپ لاک";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "نویں بحالی کنجی";
 
-"air_lock_new_recovery_detail" = "تہاڈے کول ہݨ والی کنجی کجھ نہیں کھولے گی۔";
+"air_lock_new_recovery_detail" = "پہلاں دی کوئی وی کنجی کجھ نہیں کھولے گی۔";
 
 "air_lock_erase" = "سب کجھ مٹاؤ";
 

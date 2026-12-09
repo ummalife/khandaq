@@ -4228,9 +4228,9 @@
         <translation>يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچى</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>ھازىرقى ئاچقۇچىڭىز ھېچنېمىنى ئاچمايدىغان بولىدۇ.</translation>
+        <translation>ھەرقانداق ئىلگىرىكى ئاچقۇچ ھېچنېمىنى ئاچمايدىغان بولىدۇ.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>ئالماشتۇرۇش: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئېرىشىسىز؛ ھازىرقىسى ھېچنېمىنى ئاچمايدىغان بولىدۇ.</translation>
+        <translation>يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئېرىشىسىز؛ ھەرقانداق ئىلگىرىكى ئاچقۇچ ھېچنېمىنى ئاچمايدىغان بولىدۇ.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Você abriu o Khandaq sem o PIN. Escolha um novo; você também recebe uma nova chave de recuperação.</string>
     <string name="air_lock_section_note">O Khandaq pede um PIN ou uma senha ao abrir, quando você o bloqueia e depois do tempo abaixo.</string>
     <string name="air_lock_new_recovery">Nova chave de recuperação</string>
-    <string name="air_lock_new_recovery_detail">A chave que você tem agora não vai abrir mais nada.</string>
+    <string name="air_lock_new_recovery_detail">Qualquer chave anterior não vai abrir mais nada.</string>
     <string name="air_lock_erase_after_ten">Apagar tudo após %1$s tentativas erradas</string>
     <string name="air_lock_erase_after_ten_detail">Depois de dez tentativas erradas seguidas, tudo o que o Khandaq guarda neste dispositivo é apagado.</string>
     <string name="air_lock_erase_everything">Apagar tudo</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Para apagar, mantenha “Apagar tudo” pressionado por %1$s segundos.</string>
     <string name="air_lock_erase_failed">O Khandaq não conseguiu começar a apagar. Tente novamente.</string>
     <string name="air_lock_format_title">Mudar para: %1$s</string>
-    <string name="air_lock_format_message">Você recebe uma nova chave de recuperação; a que você tem agora não vai abrir mais nada.</string>
+    <string name="air_lock_format_message">Você recebe uma nova chave de recuperação; qualquer chave anterior não vai abrir mais nada.</string>
     <string name="air_lock_change">Alterar</string>
     <string name="air_space_create_row">Criar um segundo espaço</string>
     <string name="air_space_create_detail">PIN, ID, conversas e configurações próprios</string>

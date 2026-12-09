@@ -98,7 +98,7 @@
     <string name="air_lock_set_new_message">Вы открыли Khandaq без PIN-кода. Придумайте новый; вы также получите новый ключ восстановления.</string>
     <string name="air_lock_section_note">Khandaq спрашивает PIN-код или пароль при запуске, когда вы его блокируете, и по прошествии времени, указанного ниже.</string>
     <string name="air_lock_new_recovery">Новый ключ восстановления</string>
-    <string name="air_lock_new_recovery_detail">Нынешний ключ перестанет что-либо открывать.</string>
+    <string name="air_lock_new_recovery_detail">Любой прежний ключ перестанет что-либо открывать.</string>
     <string name="air_lock_erase_after_ten">Стирать после %1$s неверных попыток</string>
     <string name="air_lock_erase_after_ten_detail">После десяти неверных попыток подряд стирается всё, что Khandaq хранит на этом устройстве.</string>
     <string name="air_lock_erase_everything">Стереть всё</string>
@@ -106,7 +106,7 @@
     <string name="air_lock_erase_hold">Чтобы стереть, удерживайте «Стереть всё» %1$s секунды.</string>
     <string name="air_lock_erase_failed">Khandaq не смог начать стирание. Попробуйте ещё раз.</string>
     <string name="air_lock_format_title">Сменить на: %1$s</string>
-    <string name="air_lock_format_message">Вы получите новый ключ восстановления, а нынешний перестанет что-либо открывать.</string>
+    <string name="air_lock_format_message">Вы получите новый ключ восстановления, а любой прежний перестанет что-либо открывать.</string>
     <string name="air_lock_change">Сменить</string>
     <string name="air_space_create_row">Создать второе пространство</string>
     <string name="air_space_create_detail">Свой PIN-код, ID, чаты и настройки</string>

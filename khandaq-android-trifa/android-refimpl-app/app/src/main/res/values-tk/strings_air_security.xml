@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Siz Khandaq-y PIN kodsyz açdyňyz. Täzesini saýlaň; täze dikeldiş açaryny hem alarsyňyz.</string>
     <string name="air_lock_section_note">Khandaq açylanda, siz ony gulplanyňyzda we aşakdaky wagtdan soň PIN kod ýa-da parol soraýar.</string>
     <string name="air_lock_new_recovery">Täze dikeldiş açary</string>
-    <string name="air_lock_new_recovery_detail">Häzirki açaryňyz indi hiç zady açmaz.</string>
+    <string name="air_lock_new_recovery_detail">Islendik öňki açar hiç zady açmaz.</string>
     <string name="air_lock_erase_after_ten">%1$s nädogry synanyşykdan soň pozmak</string>
     <string name="air_lock_erase_after_ten_detail">Yzly-yzyna on nädogry synanyşykdan soň Khandaq-yň bu enjamda saklaýan ähli zady pozulýar.</string>
     <string name="air_lock_erase_everything">Ähli zady poz</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Pozmak üçin “Ähli zady poz” düwmesini %1$s sekunt basyp saklaň.</string>
     <string name="air_lock_erase_failed">Khandaq pozmagy başladyp bilmedi. Täzeden synanyşyň.</string>
     <string name="air_lock_format_title">Şuňa üýtget: %1$s</string>
-    <string name="air_lock_format_message">Täze dikeldiş açaryny alarsyňyz; häzirki açaryňyz hiç zady açmaz.</string>
+    <string name="air_lock_format_message">Täze dikeldiş açaryny alarsyňyz; islendik öňki açar hiç zady açmaz.</string>
     <string name="air_lock_change">Üýtget</string>
     <string name="air_space_create_row">Ikinji giňişlik döret</string>
     <string name="air_space_create_detail">Öz PIN kody, ID-si, çatlary we sazlamalary</string>

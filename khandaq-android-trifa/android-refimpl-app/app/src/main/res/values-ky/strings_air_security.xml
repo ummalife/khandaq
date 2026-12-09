@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Сиз Khandaq’ты PIN-кодсуз ачтыңыз. Жаңысын тандаңыз; сиз жаңы калыбына келтирүү ачкычын да аласыз.</string>
     <string name="air_lock_section_note">Khandaq ачылганда, сиз аны кулпулаганда жана төмөндөгү убакыт өткөндөн кийин PIN-кодду же сырсөздү сурайт.</string>
     <string name="air_lock_new_recovery">Жаңы калыбына келтирүү ачкычы</string>
-    <string name="air_lock_new_recovery_detail">Азыркы ачкычыңыз эч нерсени ачпай калат.</string>
+    <string name="air_lock_new_recovery_detail">Мурунку ар кандай ачкыч эч нерсени ачпай калат.</string>
     <string name="air_lock_erase_after_ten">%1$s жолу туура эмес киргизилгенден кийин жок кылуу</string>
     <string name="air_lock_erase_after_ten_detail">Катары менен он жолу туура эмес киргизилгенден кийин Khandaq бул түзмөктө сактаган бардык нерсе жок кылынат.</string>
     <string name="air_lock_erase_everything">Баарын жок кылуу</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Жок кылуу үчүн «Баарын жок кылуу» баскычын %1$s секунд басып туруңуз.</string>
     <string name="air_lock_erase_failed">Khandaq жок кылууну баштай алган жок. Кайра аракет кылыңыз.</string>
     <string name="air_lock_format_title">Буга өзгөртүү: %1$s</string>
-    <string name="air_lock_format_message">Сиз жаңы калыбына келтирүү ачкычын аласыз; азыркысы эч нерсени ачпай калат.</string>
+    <string name="air_lock_format_message">Сиз жаңы калыбына келтирүү ачкычын аласыз; мурунку ар кандай ачкыч эч нерсени ачпай калат.</string>
     <string name="air_lock_change">Өзгөртүү</string>
     <string name="air_space_create_row">Экинчи мейкиндик түзүү</string>
     <string name="air_space_create_detail">Өз PIN-коду, ID’си, маектери жана жөндөөлөрү</string>

@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">تسیں Khandaq PIN بغیر کھولیا۔ نواں PIN چݨو؛ تہانوں نویں بحالی کنجی وی ملے گی۔</string>
     <string name="air_lock_section_note">Khandaq کھلݨ ویلے، جدوں تسیں ایہنوں لاک کرو تے تھلے دتے ویلے مگروں PIN یا پاس ورڈ منگدا اے۔</string>
     <string name="air_lock_new_recovery">نویں بحالی کنجی</string>
-    <string name="air_lock_new_recovery_detail">تہاڈے کول ہݨ والی کنجی کجھ نہیں کھولے گی۔</string>
+    <string name="air_lock_new_recovery_detail">پہلاں دی کوئی وی کنجی کجھ نہیں کھولے گی۔</string>
     <string name="air_lock_erase_after_ten">%1$s غلط کوششاں مگروں مٹا دیو</string>
     <string name="air_lock_erase_after_ten_detail">لگاتار دس غلط کوششاں مگروں، ایس ڈیوائس اُتے Khandaq دا رکھیا سب کجھ مٹ جاندا اے۔</string>
     <string name="air_lock_erase_everything">سب کجھ مٹاؤ</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">مٹاوݨ لئی “سب کجھ مٹاؤ” %1$s سیکنڈ دبا کے رکھو۔</string>
     <string name="air_lock_erase_failed">Khandaq مٹاوݨ شروع نہیں کر سکیا۔ فیر کوشش کرو۔</string>
     <string name="air_lock_format_title">ایہدے وچ بدلو: %1$s</string>
-    <string name="air_lock_format_message">تہانوں نویں بحالی کنجی ملے گی؛ ہݨ والی کجھ نہیں کھولے گی۔</string>
+    <string name="air_lock_format_message">تہانوں نویں بحالی کنجی ملے گی؛ پہلاں دی کوئی وی کنجی کجھ نہیں کھولے گی۔</string>
     <string name="air_lock_change">بدلو</string>
     <string name="air_space_create_row">دوجی سپیس بݨاؤ</string>
     <string name="air_space_create_detail">ایہدا اپݨا PIN، ID، چیٹاں تے سیٹنگاں</string>

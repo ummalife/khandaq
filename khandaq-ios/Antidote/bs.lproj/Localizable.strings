@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profil ostaje na ovom uređaju i ponovo se otvara bez lozinke, samo ovdje.";
 
-"air_pin_set_note" = "PIN se ne može vratiti. Nakon pet pogrešnih pokušaja zaredom unos se odgađa, svaki put duže.";
+"air_pin_set_note" = "Nakon pet pogrešnih pokušaja zaredom unos se odgađa, svaki put duže.";
 
 "air_pin_entered_format" = "Uneseno %1$ld od %2$ld";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Traži PIN";
 
-"air_security_pin_note" = "Khandaq traži PIN kad mu se vratite. PIN se ne može vratiti.";
+"air_security_pin_note" = "Khandaq traži PIN kad mu se vratite.";
 
 "air_security_lock" = "Zaključavanje aplikacije";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Novi ključ za oporavak";
 
-"air_lock_new_recovery_detail" = "Ključ koji sada imate neće ništa otvarati.";
+"air_lock_new_recovery_detail" = "Nijedan raniji ključ neće ništa otvarati.";
 
 "air_lock_erase" = "Izbriši sve";
 

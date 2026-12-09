@@ -1501,7 +1501,7 @@
 "air_export_needs_password_title" = "请先设置密码";
 "air_export_needs_password_message" = "没有密码的档案只能用这台设备的密钥打开，它的文件在其他设备上打不开。设置密码后，文件就能用密码打开。";
 "air_you_logout_message_device" = "档案会留在这台设备上，之后无需密码即可再次打开，但只能在这里。";
-"air_pin_set_note" = "PIN 码无法找回。连续输错五次后，需要等待才能再次输入，且每次等待更长。";
+"air_pin_set_note" = "连续输错五次后，需要等待才能再次输入，且每次等待更长。";
 "air_pin_entered_format" = "已输入 %1$ld 位，共 %2$ld 位";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1566,7 +1566,7 @@
 /* Stage 5: Password and PIN */
 "air_security_pin_section" = "PIN 码";
 "air_security_pin" = "需要 PIN 码";
-"air_security_pin_note" = "回到 Khandaq 时会要求输入 PIN 码。PIN 码无法找回。";
+"air_security_pin_note" = "回到 Khandaq 时会要求输入 PIN 码。";
 "air_security_lock" = "锁定";
 "air_security_lock_now" = "立即";
 "air_security_lock_1m" = "1 分钟后";
@@ -1601,7 +1601,7 @@
 "air_lock_recovery_declined_title" = "没有恢复密钥";
 "air_lock_recovery_declined" = "没有密钥时，忘记 PIN 码只能用个人资料密码（如果有）或清除全部数据来解决。";
 "air_lock_new_recovery" = "新的恢复密钥";
-"air_lock_new_recovery_detail" = "你现在的密钥将无法再打开任何内容。";
+"air_lock_new_recovery_detail" = "之前的任何密钥都将无法再打开任何内容。";
 "air_lock_erase" = "清除全部";
 "air_lock_erase_detail" = "这台设备上的所有个人资料都将被清除，包括聊天、联系人、文件和设置，以及应用锁。";
 "air_lock_erase_title" = "清除这台设备上的全部数据？";

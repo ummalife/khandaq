@@ -4205,9 +4205,9 @@
         <translation>Kunci pemulihan baru</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Kunci yang Anda miliki sekarang tidak akan membuka apa pun.</translation>
+        <translation>Kunci mana pun yang dibuat sebelumnya tidak akan membuka apa pun.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4310,9 +4310,9 @@
         <translation>Ubah menjadi: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Anda akan mendapat kunci pemulihan baru; kunci yang Anda miliki sekarang tidak akan membuka apa pun.</translation>
+        <translation>Anda akan mendapat kunci pemulihan baru; kunci mana pun yang dibuat sebelumnya tidak akan membuka apa pun.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

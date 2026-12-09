@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "پروفائل هن ڊيوائس تي رهي ٿو ۽ ٻيهر پاسورڊ کانسواءِ کلي ٿو، صرف هتي.";
 
-"air_pin_set_note" = "PIN واپس نٿو ملي سگھي. لڳاتار پنج غلط ڪوششن کان پوءِ، داخل ٿيڻ لاءِ انتظار ڪرڻو پوي ٿو، هر ڀيري وڌيڪ.";
+"air_pin_set_note" = "لڳاتار پنج غلط ڪوششن کان پوءِ، داخل ٿيڻ لاءِ انتظار ڪرڻو پوي ٿو، هر ڀيري وڌيڪ.";
 
 "air_pin_entered_format" = "%2$ld مان %1$ld لکيا ويا";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN گھرو";
 
-"air_security_pin_note" = "جڏهن اوهان واپس Khandaq ۾ ايندا، ته اهو PIN گھرندو. PIN واپس نٿو ملي سگھي.";
+"air_security_pin_note" = "جڏهن اوهان واپس Khandaq ۾ ايندا، ته اهو PIN گھرندو.";
 
 "air_security_lock" = "ايپ جو تالو";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "نئين بحالي واري ڪنجي";
 
-"air_lock_new_recovery_detail" = "اوهان وٽ هاڻوڪي ڪنجي ڪجھ به نه کوليندي.";
+"air_lock_new_recovery_detail" = "ڪا به اڳوڻي ڪنجي ڪجھ به نه کوليندي.";
 
 "air_lock_erase" = "سڀ ڪجھ ميٽيو";
 

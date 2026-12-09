@@ -4228,9 +4228,9 @@
         <translation>নতুন পুনরুদ্ধার-কি</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>আপনার এখনকার পুনরুদ্ধার-কি দিয়ে আর কিছুই খুলবে না।</translation>
+        <translation>আগের যেকোনো পুনরুদ্ধার-কি দিয়ে আর কিছুই খুলবে না।</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>পরিবর্তন: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>আপনি নতুন পুনরুদ্ধার-কি পাবেন; এখনকারটি দিয়ে আর কিছুই খুলবে না।</translation>
+        <translation>আপনি নতুন পুনরুদ্ধার-কি পাবেন; আগের যেকোনোটি দিয়ে আর কিছুই খুলবে না।</translation>
     </message>
     <message>
         <source>Your recovery key</source>

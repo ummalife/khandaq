@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Je hebt Khandaq zonder pincode geopend. Kies een nieuwe; je krijgt ook een nieuwe herstelsleutel.</string>
     <string name="air_lock_section_note">Khandaq vraagt om een pincode of wachtwoord bij het openen, als je de app vergrendelt en na de tijd hieronder.</string>
     <string name="air_lock_new_recovery">Nieuwe herstelsleutel</string>
-    <string name="air_lock_new_recovery_detail">De sleutel die je nu hebt, opent dan niets meer.</string>
+    <string name="air_lock_new_recovery_detail">Elke eerdere sleutel opent dan niets meer.</string>
     <string name="air_lock_erase_after_ten">Wissen na %1$s onjuiste pogingen</string>
     <string name="air_lock_erase_after_ten_detail">Na tien onjuiste pogingen achter elkaar wordt alles gewist wat Khandaq op dit apparaat bewaart.</string>
     <string name="air_lock_erase_everything">Alles wissen</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Houd “Alles wissen” %1$s seconden ingedrukt om te wissen.</string>
     <string name="air_lock_erase_failed">Khandaq kon het wissen niet starten. Probeer het opnieuw.</string>
     <string name="air_lock_format_title">Wijzigen in: %1$s</string>
-    <string name="air_lock_format_message">Je krijgt een nieuwe herstelsleutel; de sleutel die je nu hebt, opent niets meer.</string>
+    <string name="air_lock_format_message">Je krijgt een nieuwe herstelsleutel; elke eerdere sleutel opent niets meer.</string>
     <string name="air_lock_change">Wijzigen</string>
     <string name="air_space_create_row">Tweede ruimte aanmaken</string>
     <string name="air_space_create_detail">Eigen pincode, ID, chats en instellingen</string>

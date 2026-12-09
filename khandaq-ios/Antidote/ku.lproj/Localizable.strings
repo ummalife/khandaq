@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profîl li ser vê amûrê dimîne û dîsa bê şîfre vedibe, tenê li vir.";
 
-"air_pin_set_note" = "PIN nayê vegerandin. Piştî pênc hewldanên şaş ên li pey hev, têketin li bendê dimîne, her car dirêjtir.";
+"air_pin_set_note" = "Piştî pênc hewldanên şaş ên li pey hev, têketin li bendê dimîne, her car dirêjtir.";
 
 "air_pin_entered_format" = "%1$ld ji %2$ld hatin nivîsandin";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Xwestina PIN-ê";
 
-"air_security_pin_note" = "Gava hûn vegerin Khandaq, ew PIN-ê dixwaze. PIN nayê vegerandin.";
+"air_security_pin_note" = "Gava hûn vegerin Khandaq, ew PIN-ê dixwaze.";
 
 "air_security_lock" = "Kilîta sepanê";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Kilîla nû ya vegerandinê";
 
-"air_lock_new_recovery_detail" = "Kilîla ku niha li ba we ye dê tiştekî veneke.";
+"air_lock_new_recovery_detail" = "Her kilîleke berê dê tiştekî veneke.";
 
 "air_lock_erase" = "Her tiştî jê bibin";
 

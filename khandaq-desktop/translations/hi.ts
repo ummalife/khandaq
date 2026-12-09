@@ -4228,9 +4228,9 @@
         <translation>नई रिकवरी कुंजी</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>अभी वाली कुंजी से कुछ नहीं खुलेगा।</translation>
+        <translation>पहले की किसी भी कुंजी से कुछ नहीं खुलेगा।</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>इसमें बदलें: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>आपको नई रिकवरी कुंजी मिलेगी; अभी वाली से कुछ नहीं खुलेगा।</translation>
+        <translation>आपको नई रिकवरी कुंजी मिलेगी; पहले की किसी भी कुंजी से कुछ नहीं खुलेगा।</translation>
     </message>
     <message>
         <source>Your recovery key</source>

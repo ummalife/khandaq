@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">اوهان Khandaq PIN کانسواءِ کوليو. نئون PIN چونڊيو؛ اوهان کي نئين بحالي واري ڪنجي به ملندي.</string>
     <string name="air_lock_section_note">Khandaq کلڻ وقت، جڏهن اوهان ان کي تالو لڳايو ۽ هيٺ ڏنل وقت کان پوءِ، PIN يا پاسورڊ گھري ٿو.</string>
     <string name="air_lock_new_recovery">نئين بحالي واري ڪنجي</string>
-    <string name="air_lock_new_recovery_detail">اوهان وٽ هاڻوڪي ڪنجي ڪجھ به نه کوليندي.</string>
+    <string name="air_lock_new_recovery_detail">ڪا به اڳوڻي ڪنجي ڪجھ به نه کوليندي.</string>
     <string name="air_lock_erase_after_ten">%1$s غلط ڪوششن کان پوءِ ميٽيو</string>
     <string name="air_lock_erase_after_ten_detail">لڳاتار ڏهه غلط ڪوششن کان پوءِ، هن ڊيوائس تي Khandaq جو رکيل سڀ ڪجھ ميٽجي ويندو.</string>
     <string name="air_lock_erase_everything">سڀ ڪجھ ميٽيو</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">ميٽڻ لاءِ “سڀ ڪجھ ميٽيو” %1$s سيڪنڊن تائين دٻائي رکو.</string>
     <string name="air_lock_erase_failed">Khandaq ميٽڻ شروع نه ڪري سگھيو. ٻيهر ڪوشش ڪريو.</string>
     <string name="air_lock_format_title">هن ۾ بدلايو: %1$s</string>
-    <string name="air_lock_format_message">اوهان کي نئين بحالي واري ڪنجي ملندي؛ اوهان وٽ هاڻوڪي ڪنجي ڪجھ به نه کوليندي.</string>
+    <string name="air_lock_format_message">اوهان کي نئين بحالي واري ڪنجي ملندي؛ ڪا به اڳوڻي ڪنجي ڪجھ به نه کوليندي.</string>
     <string name="air_lock_change">بدلايو</string>
     <string name="air_space_create_row">ٻي اسپيس ٺاهيو</string>
     <string name="air_space_create_detail">ان جو پنهنجو PIN، ID، چيٽون ۽ سيٽنگون</string>

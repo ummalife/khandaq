@@ -494,7 +494,10 @@ has wired the lists.
 3. Shots of three key screens per client (the chat list, a conversation with a reply and a file, Settings) in a
    right-to-left language of the batch and in one of a script other than Latin (batch 4 has neither: German and
    Swahili, for the longest words), each looked at: nothing cut, nothing left in English, mirrored where it should
-   be, digits as decided.
+   be, digits as decided. The desktop's offscreen shots add the app's faces before a test draws anything, as the app
+   does at its start: in Qt 5.15 on macOS a face resolved before `QFontDatabase::addApplicationFont` stays a system
+   face for a while after it (test_airlistview drew Latin names in Helvetica when other functions ran first;
+   follow-ups, 09.12.2026).
 
 ### How many strings
 

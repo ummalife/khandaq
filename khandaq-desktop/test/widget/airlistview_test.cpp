@@ -31,6 +31,7 @@
 #include <QDir>
 #include <QLabel>
 #include <QVBoxLayout>
+#include <QFontInfo>
 #include <QGlyphRun>
 #include <QLineEdit>
 #include <QRawFont>
@@ -145,6 +146,7 @@ class TestAirListView : public QObject
 {
     Q_OBJECT
 private slots:
+    void initTestCase();
     void theCommandLineNeverPressesACard();
     void theKeyboardAnswersACardWithItsButtons();
     void leftAndRightFollowTheReadingDirection();
@@ -161,7 +163,19 @@ private slots:
     void aRefreshThatMovesNothingPaintsOnce();
     void aNewReactionIsADiscBeforeTheMentionAndTheCount();
     void languageShots();
+    void theNamesAreDrawnInPlexWhateverRanBefore();
 };
+
+/**
+ * KHANDAQ (follow-ups 09.12): the faces are added before anything is drawn, as the app adds them at its start
+ * (AppManager). A face Qt 5.15 resolves on macOS before QFontDatabase::addApplicationFont has added it stays resolved to
+ * the system's face after that for as long as Qt's font cache keeps it: the functions that drew the list first left
+ * Plex Sans SemiBold drawn in Helvetica Bold in languageShots, which in a run of its own drew Plex.
+ */
+void TestAirListView::initTestCase()
+{
+    AirStyle::installFonts();
+}
 
 void TestAirListView::theCommandLineNeverPressesACard()
 {
@@ -775,6 +789,19 @@ void TestAirListView::languageShots()
         QVERIFY2(values.grab().save(QDir(folder).filePath(valuesName)), qPrintable(valuesName));
     }
     Translator::translate(QStringLiteral("en"));
+}
+
+/**
+ * KHANDAQ (follow-ups 09.12): the names of the list, Latin in Plex Sans SemiBold, are drawn in Plex after every other
+ * function of the run has drawn the list; the pictures of languageShots draw what the app draws.
+ */
+void TestAirListView::theNamesAreDrawnInPlexWhateverRanBefore()
+{
+    QFont names = AirStyle::instance().font(AirTokens::TextRole::Body);
+    names.setWeight(QFont::DemiBold);
+    QCOMPARE(drawingFamilies(QStringLiteral("Quran circle"), names),
+             QStringList{QString::fromLatin1(AirTokens::textFamily)});
+    QCOMPARE(QFontInfo(names).family(), QString::fromLatin1(AirTokens::textFamily));
 }
 
 int main(int argc, char* argv[])

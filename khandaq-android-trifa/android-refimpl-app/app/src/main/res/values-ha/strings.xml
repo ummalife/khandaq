@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">Ja</string>
     <string name="photo_markup_color_yellow">Rawaya</string>
     <string name="photo_markup_color_green">Kore</string>
+    <string name="photo_crop_crop">Yanke</string>
+    <string name="photo_crop_rotate">Juya</string>
+    <string name="photo_crop_original">Asali</string>
     <string name="photo_markup_color_blue">Shuɗi</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Bidiyo</string>

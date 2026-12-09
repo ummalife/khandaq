@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">Sor</string>
     <string name="photo_markup_color_yellow">Zer</string>
     <string name="photo_markup_color_green">Kesk</string>
+    <string name="photo_crop_crop">Bibirin</string>
+    <string name="photo_crop_rotate">Bizivirînin</string>
+    <string name="photo_crop_original">Resen</string>
     <string name="photo_markup_color_blue">Şîn</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Vîdyo</string>

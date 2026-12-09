@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">Kırmızı</string>
     <string name="photo_markup_color_yellow">Sarı</string>
     <string name="photo_markup_color_green">Yeşil</string>
+    <string name="photo_crop_crop">Kırp</string>
+    <string name="photo_crop_rotate">Döndür</string>
+    <string name="photo_crop_original">Orijinal</string>
     <string name="photo_markup_color_blue">Mavi</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Video</string>

@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">ቀይ</string>
     <string name="photo_markup_color_yellow">ቢጫ</string>
     <string name="photo_markup_color_green">አረንጓዴ</string>
+    <string name="photo_crop_crop">ከርክም</string>
+    <string name="photo_crop_rotate">አሽከርክር</string>
+    <string name="photo_crop_original">ኦሪጅናል</string>
     <string name="photo_markup_color_blue">ሰማያዊ</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">ቪዲዮ</string>

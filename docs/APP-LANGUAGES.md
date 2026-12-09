@@ -326,7 +326,10 @@ screens; "Show password" is the app's own word everywhere). They override the li
 (follow-ups, 09.12.2026). They are not the app's English: `tm.py` leaves them alone, the checker does not count them
 as extra, and `AppCompatWordsTest` and `MaterialWordsTest` hold that every language of the set says them in its own
 words and that each such file holds all of them. A language added to the set that a library lacks gets the files in
-its batch, read by its reader like its other words.
+its batch, read by its reader like its other words. Where a library on our screens has no words at all in many
+languages (AndroidX Core's call notification, Media3's play and pause, uCrop's crop), `values/strings_library.xml`
+makes its words references to strings of ours, translated in every language like the others, and
+`values-pa-rPK/strings_library.xml` holds the same references by hand; `tm.py` writes neither (`FrameworkWordsTest`).
 
 ## 4. The glossary
 

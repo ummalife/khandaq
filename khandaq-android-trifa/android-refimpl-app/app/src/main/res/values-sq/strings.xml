@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">E kuqe</string>
     <string name="photo_markup_color_yellow">E verdhë</string>
     <string name="photo_markup_color_green">E gjelbër</string>
+    <string name="photo_crop_crop">Prit</string>
+    <string name="photo_crop_rotate">Rrotullo</string>
+    <string name="photo_crop_original">Origjinal</string>
     <string name="photo_markup_color_blue">Blu</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Video</string>

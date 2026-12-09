@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">سرخ</string>
     <string name="photo_markup_color_yellow">پیلا</string>
     <string name="photo_markup_color_green">سبز</string>
+    <string name="photo_crop_crop">کراپ کریں</string>
+    <string name="photo_crop_rotate">گھمائیں</string>
+    <string name="photo_crop_original">اصل</string>
     <string name="photo_markup_color_blue">نیلا</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">ویڈیو</string>

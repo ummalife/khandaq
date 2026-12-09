@@ -177,7 +177,9 @@ def xml_with_comments(path: Path):
 def android_string_files(root: Path) -> list[Path]:
     files = []
     for path in sorted((root / apps.ANDROID_RES / "values").glob("*.xml")):
-        if path.name in ANDROID_GENERATED:
+        # The words of the libraries are not the app's English (docs/APP-LANGUAGES.md, 3): a language's file of them
+        # is written by hand (values-pa-rPK/strings_library.xml), and an import must neither write nor remove it.
+        if path.name in ANDROID_GENERATED or path.name in apps.ANDROID_LIBRARY_WORDS:
             continue
         if re.search(r"<(string|plurals|string-array) ", path.read_text("utf-8")):
             files.append(path)
@@ -1042,6 +1044,10 @@ class SelfTest(unittest.TestCase):
                 '<item quantity="other">В пути: %1$d файла</item></plurals>'
                 '<string-array name="when"><item>Никогда</item><item>Всегда</item></string-array></resources>',
             apps.ANDROID_RES + "/values-fa/strings.xml": '<resources><string name="send">بفرست</string></resources>',
+            apps.ANDROID_RES + "/values/strings_library.xml":
+                '<resources><string name="lib_word" translatable="false">@string/send</string></resources>',
+            apps.ANDROID_RES + "/values-fa/strings_library.xml":
+                '<resources><string name="lib_word">@string/send</string></resources>',
             apps.DESKTOP_TS + "/ru.ts": apps.ts("ru", [("Air", "Send", "the send button", "Отправить", None),
                                                        ("QApplication", "LTR", "", "LTR", None),
                                                        ("Air", "%n file(s)", "", ["%n файл", "%n файла",
@@ -1201,6 +1207,10 @@ class SelfTest(unittest.TestCase):
         desktop = (root / apps.DESKTOP_TS / "fa.ts").read_text("utf-8")
         self.assertIn("<translation>RTL</translation>", desktop)
         self.assertNotIn('type="unfinished"', desktop)
+        # A language's words of the libraries are written by hand and kept by an import (the English of them is all
+        # references, translatable="false", so a file written from the TM would hold nothing and remove it).
+        self.assertEqual((root / apps.ANDROID_RES / "values-fa/strings_library.xml").read_text("utf-8"),
+                         '<resources><string name="lib_word">@string/send</string></resources>')
         with quiet():
             self.assertEqual(command_check(root, units), 0)
             # A hand edit of a written file: the same keys, one text changed.

@@ -728,6 +728,12 @@
     <string name="photo_markup_color_red">Red</string>
     <string name="photo_markup_color_yellow">Yellow</string>
     <string name="photo_markup_color_green">Green</string>
+    <!-- The words of the photo editor (uCrop, values/strings_library.xml) where it has none of its own: Crop and
+         Rotate name two of its tabs (Scale, the third, is air_wallpaper_scale), Crop also the check that ends a crop;
+         Original is the photo's own proportions in the row of aspect ratios, which the editor writes in capitals. -->
+    <string name="photo_crop_crop">Crop</string>
+    <string name="photo_crop_rotate">Rotate</string>
+    <string name="photo_crop_original">Original</string>
     <string name="photo_markup_color_blue">Blue</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Video</string>

@@ -425,15 +425,17 @@ void TestAirMedia::ourFileWaitsForTheOtherSide()
 
 void TestAirMedia::aLongSendSaysItsTimeAsAnEstimate()
 {
-    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): 2 GiB over a relay.
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): 2 GiB over a relay; task 24, D2:
+    // the time to reach everyone, as the owner's 155.1 MB to 186 members.
     QCOMPARE(AirStrings::longSendTimeText(32768),
-             QStringLiteral("About 9 h 6 min to send to the group."));
-    QCOMPARE(AirStrings::longSendTimeText(1145),
-             QStringLiteral("About 19 min to send to the group."));
+             QStringLiteral("About 9 h 6 min to reach everyone."));
+    QCOMPARE(AirStrings::longSendTimeText(55025),
+             QStringLiteral("About 15 h 17 min to reach everyone."));
+    QCOMPARE(AirStrings::longSendTimeText(1145), QStringLiteral("About 19 min to reach everyone."));
     QCOMPARE(AirStrings::longSendTimeText(86369),
-             QStringLiteral("About 23 h 59 min to send to the group."));
+             QStringLiteral("About 23 h 59 min to reach everyone."));
     QCOMPARE(AirStrings::longSendTimeText(86370),
-             QStringLiteral("More than a day to send to the group."));
+             QStringLiteral("More than a day to reach everyone."));
 }
 
 void TestAirMedia::aMovingFileSaysWhatIsLeft()

@@ -2623,18 +2623,18 @@
     </message>
     <message>
         <source>Send to the group?</source>
-        <comment>title of the question before a send to a group with a file over 500 MB</comment>
+        <comment>title of the question before a send to a group that would take more than 15 minutes to reach everyone</comment>
         <translation>گروپ ۾ موڪليو؟</translation>
     </message>
     <message>
-        <source>About %1 to send to the group.</source>
-        <comment>question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min</comment>
-        <translation>گروپ ۾ موڪلڻ ۾ لڳ ڀڳ %1 جو وقت لڳندو.</translation>
+        <source>About %1 to reach everyone.</source>
+        <comment>question before a long send to a group: %1 an estimate of the time until every member it goes to has the files, such as 15 h 17 min; one file or several</comment>
+        <translation>سڀني تائين پهچڻ ۾ لڳ ڀڳ %1 جو وقت لڳندو.</translation>
     </message>
     <message>
-        <source>More than a day to send to the group.</source>
-        <comment>question before a long send to a group: the estimate is a day or more</comment>
-        <translation>گروپ ۾ موڪلڻ ۾ هڪ ڏينهن کان وڌيڪ وقت لڳندو.</translation>
+        <source>More than a day to reach everyone.</source>
+        <comment>question before a long send to a group: the estimate of the time until every member it goes to has the files is a day or more</comment>
+        <translation>سڀني تائين پهچڻ ۾ هڪ ڏينهن کان وڌيڪ وقت لڳندو.</translation>
     </message>
     <message>
         <source>Send in a personal chat</source>

@@ -175,7 +175,7 @@ desktop also DejaVu Sans. Measured with `fc-query` against the bundled files:
 | Latin (09.12) | ku (`ç ê î ş û`) | Plex Sans, every letter | |
 | Latin with dots below and tones (09.12) | yo (`ẹ ọ ṣ`, acute, grave) | Plex Sans but `ṣ Ṣ ǹ ḿ` | as ha: the system's face on the phones, DejaVu on the desktop, for those letters; tones on `ẹ ọ` as combining marks, which Plex Sans has |
 | Arabic script, right to left (09.12) | pnb, ug | Plex Sans Arabic and Noto Naskh join every letter (HarfBuzz; `ں` U+06BA unjoined before a letter in Plex, but it ends a word) | Punjabi in Naskh, as Urdu |
-| Arabic script, right to left (09.12) | sd | Noto Naskh joins every letter; Plex Sans Arabic has `ڪ` U+06AA without joined forms and `ڻ` U+06BB without initial and medial | our words in Sindhi take Naskh (`cascade.naskh-first`, design/DESIGN.md); people's words keep the person's choice |
+| Arabic script, right to left (09.12) | sd | Noto Naskh joins every letter; Plex Sans Arabic has `ڪ` U+06AA without joined forms and `ڻ` U+06BB without initial and medial | our words in Sindhi take Naskh (`cascade.naskh-first`; on Android the times, the edited mark and the forward line, its labels the system's Arabic face: design/DESIGN.md); people's words keep the person's choice |
 
 iOS and Android ship system fonts for all of them (to see in the shots of section 6). The desktop takes them from the
 computer: by their documentation, not checked here, macOS and Windows 10 and 11 have them (Kefa or Ebrima, Bangla and
@@ -551,7 +551,8 @@ Gurmukhi; `ku` never answers `ku-Arab`, Windows' Central Kurdish; `sd` never `sd
 **Fonts** (section 2.3). Kurmanji and Uyghur are drawn whole by the brand faces, Punjabi too, in Naskh like Urdu.
 Yoruba's `ṣ Ṣ ǹ ḿ` come from another face, as Hausa's hooked letters do. Sindhi is the one that needs a change: IBM
 Plex Sans Arabic does not join its kaf and its noon, so our own words in a Sindhi interface take Noto Naskh Arabic,
-which every client carries (`cascade.naskh-first`, design/DESIGN.md, decided by the coordinator 09.12.2026: A1);
+which every client carries (`cascade.naskh-first`, design/DESIGN.md, decided by the coordinator 09.12.2026: A1; on
+Android the times, the edited mark and the forward line, as its type styles draw people's names too);
 people's words keep the person's choice in every language.
 
 **Flags** (decided, coordinator 09.12.2026). Only the site's picker shows flags (the apps' pickers show the names).

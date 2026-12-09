@@ -2949,6 +2949,18 @@ message drawn with Plex breaks as it did before, and the choices Naskh and Syste
 Arabic, which joins every letter they write in the middle of a word (the noon ghunna U+06BA, which it does not join
 before a letter, ends a word in both).
 
+What each client draws in Naskh in a Sindhi interface:
+- iOS: every face that takes no choice of the person (`KQFont.ownArabic`): our words, and with them names, quotes and
+  the composer, which take the default; message text keeps the person's choice. Noto Naskh Arabic has Regular and
+  SemiBold only: a weight of 500 takes Regular.
+- The desktop: the chains of `AirStyle::font` for our words (`AirStyle::ownArabic`); people's words keep the person's
+  choice; on Qt 5.12 (Windows) the substitution table puts Naskh first.
+- Android: the times, the edited mark and the forward line, which the cascade draws (`KqType.ownFace`). The labels,
+  buttons and titles keep the type styles of `values/` and so the system's Arabic face: a style holds one font, and
+  the same styles draw people's names and previews, which a Naskh style turned into Roboto for Latin and made a row
+  of the chat list a third taller. The system's Arabic face of Android 13 joins every Sindhi letter; the faces of
+  other makers were not seen.
+
 | Client | How |
 | --- | --- |
 | iOS | `UIFontDescriptor` with `.cascadeList` in `KQFont`, for every role and weight |

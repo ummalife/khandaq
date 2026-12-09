@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Барои иваз кардани хирагӣ аксро дубора интихоб кунед";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Содир кардани намуди зоҳирӣ";
+
+"settings_appearance_import" = "Ворид кардани намуди зоҳирӣ";
+
+"settings_appearance_include_photo" = "Илова кардани акси ман (%@)";
+
+"settings_appearance_save_file" = "Ҳамчун файл захира кардан";
+
+"settings_appearance_show_code" = "Нишон додани код";
+
+"settings_appearance_too_large_for_code" = "Ин намуди зоҳирӣ барои код хеле калон аст. Онро ҳамчун файл захира кунед.";
+
+"settings_appearance_scan_code" = "Скан кардани QR-код";
+
+"settings_appearance_apply_replaces" = "«Татбиқ кардан» мавзӯъ, рангҳо, тасвири замина ва танзимоти матни шуморо иваз мекунад. Тасвирҳои заминаи чатҳои алоҳида бетағйир мемонанд.";
+
+"settings_appearance_photo_not_included" = "Акс дохил нашудааст: тасвири заминаи шумо ҳамон тавр мемонад.";
+
+"settings_appearance_refused_too_large" = "Ин файл барои намуди зоҳирии Khandaq будан хеле калон аст.";
+
+"settings_appearance_refused_not_appearance" = "Ин файли намуди зоҳирии Khandaq нест.";
+
+"settings_appearance_refused_damaged" = "Ин намуди зоҳирӣ вайрон шудааст ва ворид карда намешавад.";
+
+"settings_appearance_refused_newer" = "Ин намуди зоҳирӣ дар версияи навтари Khandaq сохта шудааст. Барои ворид кардани он барномаро навсозӣ кунед.";
+
+"settings_appearance_refused_photo" = "Акси ин файл кушода нашуд.";
+
 "settings_choice_current" = "Ҳозир: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

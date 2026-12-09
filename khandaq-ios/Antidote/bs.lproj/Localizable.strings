@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Da promijenite zamućenje, ponovo izaberite fotografiju";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Izvoz izgleda";
+
+"settings_appearance_import" = "Uvoz izgleda";
+
+"settings_appearance_include_photo" = "Uključi moju fotografiju (%@)";
+
+"settings_appearance_save_file" = "Sačuvaj kao datoteku";
+
+"settings_appearance_show_code" = "Prikaži kod";
+
+"settings_appearance_too_large_for_code" = "Ovaj izgled je prevelik za kod. Sačuvajte ga kao datoteku.";
+
+"settings_appearance_scan_code" = "Skeniraj QR kod";
+
+"settings_appearance_apply_replaces" = "„Primijeni“ zamjenjuje vašu temu, boje, pozadinu i postavke teksta. Pozadine pojedinačnih razgovora ostaju.";
+
+"settings_appearance_photo_not_included" = "Fotografija nije uključena: vaša pozadina ostaje kakva jeste.";
+
+"settings_appearance_refused_too_large" = "Ova datoteka je prevelika da bi bila Khandaq izgled.";
+
+"settings_appearance_refused_not_appearance" = "Ovo nije datoteka Khandaq izgleda.";
+
+"settings_appearance_refused_damaged" = "Ovaj izgled je oštećen i ne može se uvesti.";
+
+"settings_appearance_refused_newer" = "Ovaj izgled je napravljen u novijoj verziji aplikacije Khandaq. Ažurirajte aplikaciju da biste ga uvezli.";
+
+"settings_appearance_refused_photo" = "Fotografiju iz ove datoteke nije moguće otvoriti.";
+
 "settings_choice_current" = "Trenutno: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

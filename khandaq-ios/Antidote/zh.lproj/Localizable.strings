@@ -720,6 +720,21 @@
 "settings_wallpaper_dim" = "调暗";
 "settings_wallpaper_blur" = "模糊";
 "settings_wallpaper_photo_blur_note" = "如需更改模糊，请重新选择照片";
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "导出外观";
+"settings_appearance_import" = "导入外观";
+"settings_appearance_include_photo" = "包含我的照片（%@）";
+"settings_appearance_save_file" = "保存为文件";
+"settings_appearance_show_code" = "显示二维码";
+"settings_appearance_too_large_for_code" = "此外观太大，无法生成二维码。请导出为文件。";
+"settings_appearance_scan_code" = "扫描二维码";
+"settings_appearance_apply_replaces" = "“应用”将替换你的主题、颜色、壁纸和文字设置。单个聊天的壁纸保持不变。";
+"settings_appearance_photo_not_included" = "未包含照片：你的壁纸保持不变。";
+"settings_appearance_refused_too_large" = "此文件太大，不是 Khandaq 外观文件。";
+"settings_appearance_refused_not_appearance" = "这不是 Khandaq 外观文件。";
+"settings_appearance_refused_damaged" = "此外观已损坏，无法导入。";
+"settings_appearance_refused_newer" = "此外观由较新版本的 Khandaq 创建。请更新应用后再导入。";
+"settings_appearance_refused_photo" = "无法打开此文件中的照片。";
 "settings_choice_current" = "当前：%@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

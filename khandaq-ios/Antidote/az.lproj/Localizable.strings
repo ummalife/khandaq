@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Bulanıqlığı dəyişmək üçün fotonu yenidən seçin";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Görünüşün ixracı";
+
+"settings_appearance_import" = "Görünüşün idxalı";
+
+"settings_appearance_include_photo" = "Fotomu əlavə et (%@)";
+
+"settings_appearance_save_file" = "Fayl kimi yadda saxla";
+
+"settings_appearance_show_code" = "Kodu göstər";
+
+"settings_appearance_too_large_for_code" = "Bu görünüş kod üçün çox böyükdür. Onu fayl kimi yadda saxlayın.";
+
+"settings_appearance_scan_code" = "QR kodu skan et";
+
+"settings_appearance_apply_replaces" = "«Tətbiq et» mövzunuzu, rənglərinizi, divar kağızınızı və mətn ayarlarınızı əvəz edəcək. Ayrı-ayrı çatların divar kağızları dəyişməyəcək.";
+
+"settings_appearance_photo_not_included" = "Foto daxil edilməyib: divar kağızınız olduğu kimi qalacaq.";
+
+"settings_appearance_refused_too_large" = "Bu fayl Khandaq görünüşü olmaq üçün çox böyükdür.";
+
+"settings_appearance_refused_not_appearance" = "Bu, Khandaq görünüş faylı deyil.";
+
+"settings_appearance_refused_damaged" = "Bu görünüş zədələnib və onu idxal etmək olmur.";
+
+"settings_appearance_refused_newer" = "Bu görünüş Khandaq-ın daha yeni versiyasında yaradılıb. Onu idxal etmək üçün tətbiqi yeniləyin.";
+
+"settings_appearance_refused_photo" = "Bu fayldakı fotonu açmaq mümkün olmadı.";
+
 "settings_choice_current" = "Hazırda: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

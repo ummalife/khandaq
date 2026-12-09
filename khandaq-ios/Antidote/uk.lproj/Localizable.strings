@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Щоб змінити розмиття, виберіть фото ще раз";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Експорт оформлення";
+
+"settings_appearance_import" = "Імпорт оформлення";
+
+"settings_appearance_include_photo" = "Додати моє фото (%@)";
+
+"settings_appearance_save_file" = "Зберегти у файл";
+
+"settings_appearance_show_code" = "Показати код";
+
+"settings_appearance_too_large_for_code" = "Це оформлення не вміщається в код. Збережіть його у файл.";
+
+"settings_appearance_scan_code" = "Сканувати код";
+
+"settings_appearance_apply_replaces" = "«Застосувати» замінить вашу тему, кольори, шпалери й налаштування тексту. Шпалери окремих чатів залишаться.";
+
+"settings_appearance_photo_not_included" = "Фото не включено: ваші шпалери залишаться такими, як є.";
+
+"settings_appearance_refused_too_large" = "Файл завеликий для оформлення Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Це не файл оформлення Khandaq.";
+
+"settings_appearance_refused_damaged" = "Оформлення пошкоджене, імпортувати його неможливо.";
+
+"settings_appearance_refused_newer" = "Це оформлення створено в новішій версії Khandaq. Оновіть застосунок, щоб імпортувати його.";
+
+"settings_appearance_refused_photo" = "Не вдалося відкрити фото в цьому файлі.";
+
 "settings_choice_current" = "Зараз: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

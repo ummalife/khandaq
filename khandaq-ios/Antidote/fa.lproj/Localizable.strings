@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "برای تغییر محوشدگی، عکس را دوباره انتخاب کنید";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "خروجی گرفتن از ظاهر";
+
+"settings_appearance_import" = "وارد کردن ظاهر";
+
+"settings_appearance_include_photo" = "افزودن عکس من (%@)";
+
+"settings_appearance_save_file" = "ذخیره به‌صورت فایل";
+
+"settings_appearance_show_code" = "نمایش کد";
+
+"settings_appearance_too_large_for_code" = "این ظاهر برای کد بیش از حد بزرگ است. آن را به‌صورت فایل ذخیره کنید.";
+
+"settings_appearance_scan_code" = "اسکن کد QR";
+
+"settings_appearance_apply_replaces" = "«اعمال» تم، رنگ‌ها، تصویر زمینه و تنظیمات متن شما را جایگزین می‌کند. تصویر زمینهٔ گفت‌وگوهای جداگانه تغییر نمی‌کند.";
+
+"settings_appearance_photo_not_included" = "عکس شامل نشده است: تصویر زمینهٔ شما همان‌طور که هست می‌ماند.";
+
+"settings_appearance_refused_too_large" = "این فایل برای اینکه ظاهر Khandaq باشد بیش از حد بزرگ است.";
+
+"settings_appearance_refused_not_appearance" = "این فایل ظاهر Khandaq نیست.";
+
+"settings_appearance_refused_damaged" = "این ظاهر آسیب دیده است و نمی‌توان آن را وارد کرد.";
+
+"settings_appearance_refused_newer" = "این ظاهر با نسخهٔ جدیدتری از Khandaq ساخته شده است. برای وارد کردن آن، برنامه را به‌روزرسانی کنید.";
+
+"settings_appearance_refused_photo" = "عکس این فایل باز نشد.";
+
 "settings_choice_current" = "اکنون: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

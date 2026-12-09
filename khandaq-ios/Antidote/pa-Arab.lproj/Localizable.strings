@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "دھندلاہٹ بدلݨ لئی تصویر فیر چݨو";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "روپ ایکسپورٹ کرو";
+
+"settings_appearance_import" = "روپ امپورٹ کرو";
+
+"settings_appearance_include_photo" = "میری تصویر شامل کرو (%@)";
+
+"settings_appearance_save_file" = "فائل وجوں سانبھو";
+
+"settings_appearance_show_code" = "کوڈ وکھاؤ";
+
+"settings_appearance_too_large_for_code" = "ایہہ روپ کوڈ لئی بہت وڈا اے۔ ایہنوں فائل وجوں سانبھو۔";
+
+"settings_appearance_scan_code" = "QR کوڈ سکین کرو";
+
+"settings_appearance_apply_replaces" = "“لاگو کرو” تہاڈا تھیم، رنگ، وال پیپر تے لکھت دیاں سیٹنگاں بدل دیوے گا۔ وکھریاں چیٹاں دے وال پیپر اوویں ای رہن گے۔";
+
+"settings_appearance_photo_not_included" = "تصویر شامل نہیں: تہاڈا وال پیپر جیویں اے اوویں ای رہوے گا۔";
+
+"settings_appearance_refused_too_large" = "ایہہ فائل Khandaq روپ ہوݨ لئی بہت وڈی اے۔";
+
+"settings_appearance_refused_not_appearance" = "ایہہ Khandaq روپ دی فائل نہیں۔";
+
+"settings_appearance_refused_damaged" = "ایہہ روپ خراب اے تے ایہنوں امپورٹ نہیں کیتا جا سکدا۔";
+
+"settings_appearance_refused_newer" = "ایہہ روپ Khandaq دے نویں ورژن وچ بݨیا اے۔ ایہنوں امپورٹ کرن لئی ایپ اپ ڈیٹ کرو۔";
+
+"settings_appearance_refused_photo" = "ایس فائل وچلی تصویر کھل نہیں سکی۔";
+
 "settings_choice_current" = "ہݨ: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

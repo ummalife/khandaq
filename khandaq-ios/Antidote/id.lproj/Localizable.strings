@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Untuk mengubah keburaman, pilih foto lagi";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Ekspor tampilan";
+
+"settings_appearance_import" = "Impor tampilan";
+
+"settings_appearance_include_photo" = "Sertakan foto saya (%@)";
+
+"settings_appearance_save_file" = "Simpan sebagai file";
+
+"settings_appearance_show_code" = "Tampilkan kode";
+
+"settings_appearance_too_large_for_code" = "Tampilan ini terlalu besar untuk kode. Simpan sebagai file.";
+
+"settings_appearance_scan_code" = "Pindai kode QR";
+
+"settings_appearance_apply_replaces" = "“Terapkan” akan mengganti tema, warna, wallpaper, dan pengaturan teks Anda. Wallpaper masing-masing chat tidak berubah.";
+
+"settings_appearance_photo_not_included" = "Foto tidak disertakan: wallpaper Anda tetap seperti sekarang.";
+
+"settings_appearance_refused_too_large" = "File ini terlalu besar untuk menjadi tampilan Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Ini bukan file tampilan Khandaq.";
+
+"settings_appearance_refused_damaged" = "Tampilan ini rusak dan tidak dapat diimpor.";
+
+"settings_appearance_refused_newer" = "Tampilan ini dibuat dengan versi Khandaq yang lebih baru. Perbarui aplikasinya untuk mengimpornya.";
+
+"settings_appearance_refused_photo" = "Foto dalam file ini tidak dapat dibuka.";
+
 "settings_choice_current" = "Saat ini: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

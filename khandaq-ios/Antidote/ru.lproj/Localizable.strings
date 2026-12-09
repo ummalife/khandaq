@@ -736,6 +736,21 @@
 "settings_wallpaper_dim" = "Затемнение";
 "settings_wallpaper_blur" = "Размытие";
 "settings_wallpaper_photo_blur_note" = "Чтобы изменить размытие, выберите фото снова";
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Экспорт оформления";
+"settings_appearance_import" = "Импорт оформления";
+"settings_appearance_include_photo" = "Добавить моё фото (%@)";
+"settings_appearance_save_file" = "Сохранить в файл";
+"settings_appearance_show_code" = "Показать код";
+"settings_appearance_too_large_for_code" = "Это оформление не помещается в код. Сохраните его в файл.";
+"settings_appearance_scan_code" = "Сканировать код";
+"settings_appearance_apply_replaces" = "«Применить» заменит тему, цвета, обои и настройки текста. Обои отдельных чатов останутся.";
+"settings_appearance_photo_not_included" = "Фото не включено: ваши обои останутся прежними.";
+"settings_appearance_refused_too_large" = "Файл слишком большой для оформления Khandaq.";
+"settings_appearance_refused_not_appearance" = "Это не файл оформления Khandaq.";
+"settings_appearance_refused_damaged" = "Оформление повреждено, импортировать его нельзя.";
+"settings_appearance_refused_newer" = "Это оформление сделано в более новой версии Khandaq. Обновите приложение, чтобы импортировать его.";
+"settings_appearance_refused_photo" = "Не удалось открыть фото в этом файле.";
 "settings_choice_current" = "Сейчас: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

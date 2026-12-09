@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Don canza dushewa, ku sake zaɓar hoton";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Fitar da kamanni";
+
+"settings_appearance_import" = "Shigar da kamanni";
+
+"settings_appearance_include_photo" = "Haɗa hotona (%@)";
+
+"settings_appearance_save_file" = "Ajiye a matsayin fayil";
+
+"settings_appearance_show_code" = "Nuna QR code";
+
+"settings_appearance_too_large_for_code" = "Wannan kamanni ya yi girma da yawa ga QR code. Ku ajiye shi a matsayin fayil.";
+
+"settings_appearance_scan_code" = "Karanta QR code";
+
+"settings_appearance_apply_replaces" = "“Aiwatar” zai maye gurbin yanayinku, launukanku, hoton bangonku da saitunan rubutu. Hotunan bango na hirarraki ɗaya-ɗaya ba za su canza ba.";
+
+"settings_appearance_photo_not_included" = "Ba a haɗa hoton ba: hoton bangonku zai zauna yadda yake.";
+
+"settings_appearance_refused_too_large" = "Wannan fayil ya yi girma da yawa ya zama kamannin Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Wannan ba fayil ɗin kamannin Khandaq ba ne.";
+
+"settings_appearance_refused_damaged" = "Wannan kamanni ya lalace, ba za a iya shigar da shi ba.";
+
+"settings_appearance_refused_newer" = "An yi wannan kamanni da sabuwar sigar Khandaq. Ku sabunta manhajar don shigar da shi.";
+
+"settings_appearance_refused_photo" = "Ba a iya buɗe hoton da ke cikin wannan fayil ba.";
+
 "settings_choice_current" = "Yanzu: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

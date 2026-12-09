@@ -71,6 +71,9 @@ enum KhandaqLinkRoute {
         /// The detail of a damaged link goes to the log, never to the screen.
         case showError(KhandaqLink.Message, KhandaqLink.Refusal, KhandaqLink.Damage?)
         case showCard(Card, KhandaqLink.Target)
+        /// KHANDAQ (task 16, stage 5): a look of kind `a`, for the import preview of Appearance; never applied by
+        /// itself.
+        case showAppearance(KQLook)
     }
 
     private struct Table {
@@ -109,8 +112,11 @@ enum KhandaqLinkRoute {
                 }
                 guard ready else {
                     // Ours but refused: kept, so the person hears why once the profile is open. Anything else is not
-                    // ours and has nothing to say later.
+                    // ours and has nothing to say later. A look (kind `a`) waits this way too.
                     return refusal.isOurs ? .storePending(trimmed(text)) : .ignore
+                }
+                if refusal == .unsupportedKind, let look = appearance(text) {
+                    return look
                 }
                 return .showError(message, refusal, damage)
             case .link(let target):
@@ -118,6 +124,22 @@ enum KhandaqLinkRoute {
                     return .storePending(target.canonical)
                 }
                 return .showCard(card(for: target, selfPublicKey: selfPublicKey, relation: relation(target)), target)
+        }
+    }
+
+    /// KHANDAQ (task 16, stage 5): kind `a`, which the parser leaves at unsupported_kind (docs/LINKS.md §2.1), read
+    /// by KQExchange.readLink: its look for the preview, or what LINKS §4.1 says of its refusal (a look's `damaged`
+    /// as damaged, `newer` and unsupported_version as update). Nil for another kind: it stays unsupported.
+    private static func appearance(_ text: String) -> Decision? {
+        switch KQExchange.readLink(text) {
+            case .look(let look, _):
+                return .showAppearance(look)
+            case .refused(let code, _):
+                guard code != KhandaqLink.Refusal.unsupportedKind.rawValue, let message = KQExchange.linkMessage(code) else {
+                    return nil
+                }
+                let refusal: KhandaqLink.Refusal = message == .update ? .unsupportedVersion : .damaged
+                return .showError(message, KhandaqLink.Refusal(rawValue: code) ?? refusal, nil)
         }
     }
 
@@ -198,6 +220,14 @@ protocol KhandaqLinkSession: class {
     func linkRelation(of target: KhandaqLink.Target) -> KhandaqLinkRoute.Relation
     func showLinkCard(_ card: KhandaqLinkRoute.Card, target: KhandaqLink.Target)
     func showLinkError(_ message: KhandaqLink.Message, refusal: KhandaqLink.Refusal)
+    /// KHANDAQ (task 16, stage 5): the import preview of a look of kind `a`, which writes nothing until Apply.
+    func showAppearanceImport(_ look: KQLook)
+}
+
+extension KhandaqLinkSession {
+    /// A session that shows no preview leaves the look where it is.
+    func showAppearanceImport(_ look: KQLook) {
+    }
 }
 
 /// KHANDAQ (links, task 11): the one router of the app. Every way a link comes in hands it the raw text: a Universal
@@ -285,6 +315,9 @@ final class KhandaqLinkRouter {
                 session?.showLinkError(message, refusal: refusal)
             case .showCard(let card, let target):
                 session?.showLinkCard(card, target: target)
+            case .showAppearance(let look):
+                // Nothing of the look is logged.
+                session?.showAppearanceImport(look)
         }
     }
 }

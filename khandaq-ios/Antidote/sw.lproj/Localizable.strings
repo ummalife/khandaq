@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Ili kubadilisha ukungu, chagua picha tena";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Hamisha mwonekano";
+
+"settings_appearance_import" = "Leta mwonekano";
+
+"settings_appearance_include_photo" = "Jumuisha picha yangu (%@)";
+
+"settings_appearance_save_file" = "Hifadhi kama faili";
+
+"settings_appearance_show_code" = "Onyesha msimbo";
+
+"settings_appearance_too_large_for_code" = "Mwonekano huu ni mkubwa mno kwa msimbo. Uhifadhi kama faili.";
+
+"settings_appearance_scan_code" = "Changanua msimbo wa QR";
+
+"settings_appearance_apply_replaces" = "“Tumia” itabadilisha mandhari, rangi, mandharinyuma na mipangilio yako ya maandishi. Mandharinyuma ya gumzo binafsi hayatabadilika.";
+
+"settings_appearance_photo_not_included" = "Picha haijajumuishwa: mandharinyuma yako yatabaki kama yalivyo.";
+
+"settings_appearance_refused_too_large" = "Faili hili ni kubwa mno kuwa mwonekano wa Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Hii si faili la mwonekano wa Khandaq.";
+
+"settings_appearance_refused_damaged" = "Mwonekano huu umeharibika na hauwezi kuletwa.";
+
+"settings_appearance_refused_newer" = "Mwonekano huu uliundwa na toleo jipya zaidi la Khandaq. Sasisha programu ili kuuleta.";
+
+"settings_appearance_refused_photo" = "Picha iliyo katika faili hili haikuweza kufunguliwa.";
+
 "settings_choice_current" = "Sasa: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

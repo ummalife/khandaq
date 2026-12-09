@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">PINを使わずにKhandaqを開きました。新しいPINを選んでください。新しい復旧キーも発行されます。</string>
     <string name="air_lock_section_note">Khandaqは、起動時、ロックしたとき、下で設定した時間が過ぎたときに、PINまたはパスワードを求めます。</string>
     <string name="air_lock_new_recovery">新しい復旧キー</string>
-    <string name="air_lock_new_recovery_detail">以前の復旧キーでは何も開けなくなります。</string>
+    <string name="air_lock_new_recovery_detail">以前のどの復旧キーでも何も開けなくなります。</string>
     <string name="air_lock_erase_after_ten">%1$s回間違えたら消去</string>
     <string name="air_lock_erase_after_ten_detail">10回続けて間違えると、Khandaqがこの端末に保存しているすべてが消去されます。</string>
     <string name="air_lock_erase_everything">すべて消去</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">消去するには、「すべて消去」を%1$s秒間押し続けてください。</string>
     <string name="air_lock_erase_failed">Khandaqは消去を開始できませんでした。もう一度お試しください。</string>
     <string name="air_lock_format_title">変更先：%1$s</string>
-    <string name="air_lock_format_message">新しい復旧キーが発行されます。以前の復旧キーでは何も開けなくなります。</string>
+    <string name="air_lock_format_message">新しい復旧キーが発行されます。以前のどの復旧キーでも何も開けなくなります。</string>
     <string name="air_lock_change">変更</string>
     <string name="air_space_create_row">2つ目のスペースを作成</string>
     <string name="air_space_create_detail">専用のPIN、ID、チャット、設定</string>

@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Kun buɗe Khandaq ba tare da PIN ba. Ku zaɓi sabo; za ku kuma samu sabon maɓallin dawowa.</string>
     <string name="air_lock_section_note">Khandaq yana neman PIN ko kalmar sirri idan ya buɗe, idan kun kulle shi, da kuma bayan lokacin da ke ƙasa.</string>
     <string name="air_lock_new_recovery">Sabon maɓallin dawowa</string>
-    <string name="air_lock_new_recovery_detail">Duk wani maɓalli na baya ba zai buɗe komai ba.</string>
+    <string name="air_lock_new_recovery_detail">Duk wani maɓallin da ya gabata ba zai buɗe komai ba.</string>
     <string name="air_lock_erase_after_ten">Share komai bayan kuskure %1$s</string>
     <string name="air_lock_erase_after_ten_detail">Bayan kuskure goma a jere, za a share duk abin da Khandaq ke ajiyewa a wannan naʼura.</string>
     <string name="air_lock_erase_everything">Share komai</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Don sharewa, ku riƙe “Share komai” tsawon daƙiƙa %1$s.</string>
     <string name="air_lock_erase_failed">Khandaq bai iya fara sharewa ba. Ku sake gwadawa.</string>
     <string name="air_lock_format_title">Canza zuwa: %1$s</string>
-    <string name="air_lock_format_message">Za ku samu sabon maɓallin dawowa; duk wani maɓalli na baya ba zai buɗe komai ba.</string>
+    <string name="air_lock_format_message">Za ku samu sabon maɓallin dawowa; duk wani maɓallin da ya gabata ba zai buɗe komai ba.</string>
     <string name="air_lock_change">Canza</string>
     <string name="air_space_create_row">Ƙirƙiri wuri na biyu</string>
     <string name="air_space_create_detail">PIN, ID, hirarraki da saitunansa na kansa</string>

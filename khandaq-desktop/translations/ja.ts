@@ -4207,7 +4207,7 @@
     <message>
         <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>以前の復旧キーでは何も開けなくなります。</translation>
+        <translation>以前のどの復旧キーでも何も開けなくなります。</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4312,7 +4312,7 @@
     <message>
         <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>新しい復旧キーが発行されます。以前の復旧キーでは何も開けなくなります。</translation>
+        <translation>新しい復旧キーが発行されます。以前のどの復旧キーでも何も開けなくなります。</translation>
     </message>
     <message>
         <source>Your recovery key</source>

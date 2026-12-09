@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (follow-ups 09.12; docs/APP-LANGUAGES.md, section 3): the words of Material Components that
+     the app's own widgets say, in Hausa, which Material 1.13.0 does not carry: the error icon of a
+     field, the actions of a bottom sheet, a tab of the bottom bar and its badge. They override the
+     library's English (for Shahmukhi, its Gurmukhi values-pa). Written by hand, not from the
+     translation memory; MaterialWordsTest holds the names and that each is in the language. -->
+<resources>
+    <string name="error_icon_content_description">Kuskure</string>
+    <string name="bottomsheet_action_collapse">Rage takardar ƙasa</string>
+    <string name="bottomsheet_action_expand">Faɗaɗa takardar ƙasa</string>
+    <string name="bottomsheet_action_expand_halfway">Faɗaɗa zuwa rabi</string>
+    <string name="item_view_role_description">Shafi</string>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">Sabuwar sanarwa %d</item>
+        <item quantity="other">Sabbin sanarwa %d</item>
+    </plurals>
+    <string name="mtrl_badge_numberless_content_description">Sabuwar sanarwa</string>
+    <string name="mtrl_exceed_max_badge_number_content_description">Sabbin sanarwa fiye da %1$d</string>
+</resources>

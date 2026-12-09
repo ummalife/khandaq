@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (follow-ups 09.12; docs/APP-LANGUAGES.md, section 3): the words of Material Components that
+     the app's own widgets say, in Kurmanji Kurdish, which Material 1.13.0 does not carry: the error icon of a
+     field, the actions of a bottom sheet, a tab of the bottom bar and its badge. They override the
+     library's English (for Shahmukhi, its Gurmukhi values-pa). Written by hand, not from the
+     translation memory; MaterialWordsTest holds the names and that each is in the language. -->
+<resources>
+    <string name="error_icon_content_description">Çewtî</string>
+    <string name="bottomsheet_action_collapse">Panela jêrîn biçûk bikin</string>
+    <string name="bottomsheet_action_expand">Panela jêrîn mezin bikin</string>
+    <string name="bottomsheet_action_expand_halfway">Heta nîvê mezin bikin</string>
+    <string name="item_view_role_description">Beş</string>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">%d agahdariya nû</item>
+        <item quantity="other">%d agahdariyên nû</item>
+    </plurals>
+    <string name="mtrl_badge_numberless_content_description">Agahdariya nû</string>
+    <string name="mtrl_exceed_max_badge_number_content_description">Zêdetirî %1$d agahdariyên nû</string>
+</resources>

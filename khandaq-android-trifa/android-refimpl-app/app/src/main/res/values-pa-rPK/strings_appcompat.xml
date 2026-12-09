@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (follow-ups 09.12; docs/APP-LANGUAGES.md, section 3): AppCompat's own words in Punjabi in Shahmukhi, which
+     AppCompat 1.6.1 does not carry: they override the library's English (or, for Shahmukhi, its Gurmukhi
+     values-pa) on our screens, a screen reader's Navigate up and More options first. Written by hand, not
+     from the translation memory; AppCompatWordsTest holds the names and that each is in the language. -->
+<resources>
+    <string name="abc_action_bar_home_description">مڈھلے صفحے تے جاؤ</string>
+    <string name="abc_action_bar_up_description">واپس جاؤ</string>
+    <string name="abc_action_menu_overflow_description">ہور آپشن</string>
+    <string name="abc_action_mode_done">ہو گیا</string>
+    <string name="abc_activity_chooser_view_see_all">ساریاں ویکھو</string>
+    <string name="abc_activitychooserview_choose_application">اک ایپ چݨو</string>
+    <string name="abc_capital_off">بند</string>
+    <string name="abc_capital_on">چالو</string>
+    <string name="abc_menu_alt_shortcut_label">Alt+</string>
+    <string name="abc_menu_ctrl_shortcut_label">Ctrl+</string>
+    <string name="abc_menu_delete_shortcut_label">مٹاؤ</string>
+    <string name="abc_menu_enter_shortcut_label">enter</string>
+    <string name="abc_menu_function_shortcut_label">Function+</string>
+    <string name="abc_menu_meta_shortcut_label">Meta+</string>
+    <string name="abc_menu_shift_shortcut_label">Shift+</string>
+    <string name="abc_menu_space_shortcut_label">سپیس</string>
+    <string name="abc_menu_sym_shortcut_label">Sym+</string>
+    <string name="abc_prepend_shortcut_label">مینیو+</string>
+    <string name="abc_search_hint">لبھو</string>
+    <string name="abc_searchview_description_clear">لبھݨ والی لکھت صاف کرو</string>
+    <string name="abc_searchview_description_query">لبھݨ والی لکھت</string>
+    <string name="abc_searchview_description_search">لبھو</string>
+    <string name="abc_searchview_description_submit">لبھݨا شروع کرو</string>
+    <string name="abc_searchview_description_voice">بول کے لبھو</string>
+    <string name="abc_shareactionprovider_share_with">ایہدے نال سانجھا کرو</string>
+    <string name="abc_shareactionprovider_share_with_application">%s نال سانجھا کرو</string>
+    <string name="abc_toolbar_collapse_description">سمیٹو</string>
+    <string name="search_menu_title">لبھو</string>
+</resources>

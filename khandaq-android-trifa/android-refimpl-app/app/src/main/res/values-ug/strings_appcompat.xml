@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (follow-ups 09.12; docs/APP-LANGUAGES.md, section 3): AppCompat's own words in Uyghur, which
+     AppCompat 1.6.1 does not carry: they override the library's English (or, for Shahmukhi, its Gurmukhi
+     values-pa) on our screens, a screen reader's Navigate up and More options first. Written by hand, not
+     from the translation memory; AppCompatWordsTest holds the names and that each is in the language. -->
+<resources>
+    <string name="abc_action_bar_home_description">باش بەتكە بېرىش</string>
+    <string name="abc_action_bar_up_description">قايتىش</string>
+    <string name="abc_action_menu_overflow_description">تېخىمۇ كۆپ تاللانما</string>
+    <string name="abc_action_mode_done">تامام</string>
+    <string name="abc_activity_chooser_view_see_all">ھەممىنى كۆرۈش</string>
+    <string name="abc_activitychooserview_choose_application">ئەپ تاللاڭ</string>
+    <string name="abc_capital_off">تاقاق</string>
+    <string name="abc_capital_on">ئوچۇق</string>
+    <string name="abc_menu_alt_shortcut_label">Alt+</string>
+    <string name="abc_menu_ctrl_shortcut_label">Ctrl+</string>
+    <string name="abc_menu_delete_shortcut_label">ئۆچۈرۈش</string>
+    <string name="abc_menu_enter_shortcut_label">enter</string>
+    <string name="abc_menu_function_shortcut_label">Function+</string>
+    <string name="abc_menu_meta_shortcut_label">Meta+</string>
+    <string name="abc_menu_shift_shortcut_label">Shift+</string>
+    <string name="abc_menu_space_shortcut_label">بوشلۇق</string>
+    <string name="abc_menu_sym_shortcut_label">Sym+</string>
+    <string name="abc_prepend_shortcut_label">تىزىملىك+</string>
+    <string name="abc_search_hint">ئىزدەش</string>
+    <string name="abc_searchview_description_clear">ئىزدەش سۆزىنى تازىلاش</string>
+    <string name="abc_searchview_description_query">ئىزدەش سۆزى</string>
+    <string name="abc_searchview_description_search">ئىزدەش</string>
+    <string name="abc_searchview_description_submit">ئىزدەشنى باشلاش</string>
+    <string name="abc_searchview_description_voice">ئاۋازلىق ئىزدەش</string>
+    <string name="abc_shareactionprovider_share_with">ئورتاقلىشىش</string>
+    <string name="abc_shareactionprovider_share_with_application">%s ئارقىلىق ئورتاقلىشىش</string>
+    <string name="abc_toolbar_collapse_description">يىغىش</string>
+    <string name="search_menu_title">ئىزدەش</string>
+</resources>

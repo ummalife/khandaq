@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (follow-ups 09.12; docs/APP-LANGUAGES.md, section 3): AppCompat's own words in Pashto, which
+     AppCompat 1.6.1 does not carry: they override the library's English (or, for Shahmukhi, its Gurmukhi
+     values-pa) on our screens, a screen reader's Navigate up and More options first. Written by hand, not
+     from the translation memory; AppCompatWordsTest holds the names and that each is in the language. -->
+<resources>
+    <string name="abc_action_bar_home_description">کور پاڼې ته تلل</string>
+    <string name="abc_action_bar_up_description">شاته تلل</string>
+    <string name="abc_action_menu_overflow_description">نور انتخابونه</string>
+    <string name="abc_action_mode_done">بشپړ</string>
+    <string name="abc_activity_chooser_view_see_all">ټول وګورئ</string>
+    <string name="abc_activitychooserview_choose_application">یو اپ وټاکئ</string>
+    <string name="abc_capital_off">بند</string>
+    <string name="abc_capital_on">فعال</string>
+    <string name="abc_menu_alt_shortcut_label">Alt+</string>
+    <string name="abc_menu_ctrl_shortcut_label">Ctrl+</string>
+    <string name="abc_menu_delete_shortcut_label">ړنګول</string>
+    <string name="abc_menu_enter_shortcut_label">enter</string>
+    <string name="abc_menu_function_shortcut_label">Function+</string>
+    <string name="abc_menu_meta_shortcut_label">Meta+</string>
+    <string name="abc_menu_shift_shortcut_label">Shift+</string>
+    <string name="abc_menu_space_shortcut_label">تشه</string>
+    <string name="abc_menu_sym_shortcut_label">Sym+</string>
+    <string name="abc_prepend_shortcut_label">مېنو+</string>
+    <string name="abc_search_hint">لټون</string>
+    <string name="abc_searchview_description_clear">د لټون متن پاکول</string>
+    <string name="abc_searchview_description_query">د لټون متن</string>
+    <string name="abc_searchview_description_search">لټون</string>
+    <string name="abc_searchview_description_submit">لټون پیلول</string>
+    <string name="abc_searchview_description_voice">غږیز لټون</string>
+    <string name="abc_shareactionprovider_share_with">شریکول</string>
+    <string name="abc_shareactionprovider_share_with_application">له %s سره شریکول</string>
+    <string name="abc_toolbar_collapse_description">راټولول</string>
+    <string name="search_menu_title">لټون</string>
+</resources>

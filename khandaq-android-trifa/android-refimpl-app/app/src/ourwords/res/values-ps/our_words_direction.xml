@@ -71,6 +71,13 @@
         <item>معیاري</item>
         <item>‏HD</item>
     </string-array>
+    <string name="abc_menu_alt_shortcut_label">‏Alt+</string>
+    <string name="abc_menu_ctrl_shortcut_label">‏Ctrl+</string>
+    <string name="abc_menu_enter_shortcut_label">‏enter</string>
+    <string name="abc_menu_function_shortcut_label">‏Function+</string>
+    <string name="abc_menu_meta_shortcut_label">‏Meta+</string>
+    <string name="abc_menu_shift_shortcut_label">‏Shift+</string>
+    <string name="abc_menu_sym_shortcut_label">‏Sym+</string>
     <string name="circle_needs_access">‏Khandaq د ویډیويي پیغام د ثبتولو لپاره کمرې او مایکروفون ته اړتیا لري.</string>
     <string name="link_card_hide_id">‏ID پټول</string>
     <string name="link_error_enter_id">‏ID پخپله ولیکئ</string>

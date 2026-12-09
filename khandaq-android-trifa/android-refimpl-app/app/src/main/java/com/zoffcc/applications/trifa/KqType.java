@@ -40,8 +40,9 @@ import org.khandaq.messenger.R;
  * {@link #MESSAGE_MAX_DP}, whatever the system's text size ({@link #messagePx}).
  *
  * Message text takes the faces the profile chose per script ({@link #messageFace}, {@link #messageScripted}; stage 4,
- * "Font per script"); names and quotes keep Plex, and so do our own words but in an interface language of
- * cascade.naskh-first, where they take Naskh ({@link #ownFace}, 09.12.2026). With the system's Latin the view takes
+ * "Font per script"); names and quotes keep Plex, and so do our own words drawn here but in an interface language of
+ * cascade.naskh-first, where they take Naskh ({@link #ownFace}, 09.12.2026); the type styles, which draw people's words
+ * too, stay those of values/ there (NaskhFirstStylesTest). With the system's Latin the view takes
  * the system's interface face, which no custom fallback can put first, and the runs of Arabic script carry a span of
  * the face chosen for Arabic, on every version. Naskh is the app's own Noto Naskh Arabic: a maker's build has its
  * own Arabic face, so the system's is not Naskh everywhere.

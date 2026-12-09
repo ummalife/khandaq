@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Siz Khandaq’ni PIN-kodsiz ochdingiz. Yangisini tanlang; siz yangi tiklash kalitini ham olasiz.</string>
     <string name="air_lock_section_note">Khandaq ochilganda, uni qulflaganingizda va quyidagi vaqt oʻtgach PIN-kod yoki parol soʻraydi.</string>
     <string name="air_lock_new_recovery">Yangi tiklash kaliti</string>
-    <string name="air_lock_new_recovery_detail">Hozirgi kalitingiz hech narsani ochmay qoʻyadi.</string>
+    <string name="air_lock_new_recovery_detail">Har qanday oldingi kalit hech narsani ochmay qoʻyadi.</string>
     <string name="air_lock_erase_after_ten">%1$s ta notoʻgʻri urinishdan keyin oʻchirish</string>
     <string name="air_lock_erase_after_ten_detail">Ketma-ket oʻnta notoʻgʻri urinishdan keyin Khandaq bu qurilmada saqlaydigan hamma narsa oʻchiriladi.</string>
     <string name="air_lock_erase_everything">Hammasini oʻchirish</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Oʻchirish uchun «Hammasini oʻchirish» tugmasini %1$s soniya bosib turing.</string>
     <string name="air_lock_erase_failed">Khandaq oʻchirishni boshlay olmadi. Qayta urinib koʻring.</string>
     <string name="air_lock_format_title">Oʻzgartirish: %1$s</string>
-    <string name="air_lock_format_message">Siz yangi tiklash kaliti olasiz; hozirgi kalitingiz hech narsani ochmay qoʻyadi.</string>
+    <string name="air_lock_format_message">Siz yangi tiklash kaliti olasiz; har qanday oldingi kalit hech narsani ochmay qoʻyadi.</string>
     <string name="air_lock_change">Oʻzgartirish</string>
     <string name="air_space_create_row">Ikkinchi makon yaratish</string>
     <string name="air_space_create_detail">Oʻz PIN-kodi, ID’si, chatlari va sozlamalari</string>

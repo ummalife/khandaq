@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Umefungua Khandaq bila PIN. Chagua mpya; pia utapata ufunguo mpya wa kurejesha.</string>
     <string name="air_lock_section_note">Khandaq huomba PIN au nenosiri inapofunguka, unapoifunga na baada ya muda ulio hapa chini.</string>
     <string name="air_lock_new_recovery">Ufunguo mpya wa kurejesha</string>
-    <string name="air_lock_new_recovery_detail">Ufunguo ulio nao sasa hautafungua chochote.</string>
+    <string name="air_lock_new_recovery_detail">Ufunguo wowote wa awali hautafungua chochote.</string>
     <string name="air_lock_erase_after_ten">Futa kila kitu baada ya majaribio %1$s yasiyo sahihi</string>
     <string name="air_lock_erase_after_ten_detail">Baada ya majaribio kumi mfululizo yasiyo sahihi, kila kitu ambacho Khandaq huhifadhi kwenye kifaa hiki kitafutwa.</string>
     <string name="air_lock_erase_everything">Futa kila kitu</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Ili kufuta, shikilia “Futa kila kitu” kwa sekunde %1$s.</string>
     <string name="air_lock_erase_failed">Khandaq imeshindwa kuanza kufuta. Jaribu tena.</string>
     <string name="air_lock_format_title">Badilisha kuwa: %1$s</string>
-    <string name="air_lock_format_message">Utapata ufunguo mpya wa kurejesha; ule ulio nao sasa hautafungua chochote.</string>
+    <string name="air_lock_format_message">Utapata ufunguo mpya wa kurejesha; ufunguo wowote wa awali hautafungua chochote.</string>
     <string name="air_lock_change">Badilisha</string>
     <string name="air_space_create_row">Unda nafasi ya pili</string>
     <string name="air_space_create_detail">PIN, ID, gumzo na mipangilio yake yenyewe</string>

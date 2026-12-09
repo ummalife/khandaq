@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profil bu enjamda galýar we diňe şu ýerde ýene parolsyz açylýar.";
 
-"air_pin_set_note" = "PIN kody dikeldip bolmaýar. Yzly-yzyna bäş nädogry synanyşykdan soň girizmek her gezek has uzak wagtlap garaşdyrylýar.";
+"air_pin_set_note" = "Yzly-yzyna bäş nädogry synanyşykdan soň girizmek her gezek has uzak wagtlap garaşdyrylýar.";
 
 "air_pin_entered_format" = "Girizildi: %1$ld / %2$ld";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN kod soramak";
 
-"air_security_pin_note" = "Khandaq-a gaýdyp geleniňizde, ol PIN kody soraýar. PIN kody dikeldip bolmaýar.";
+"air_security_pin_note" = "Khandaq-a gaýdyp geleniňizde, ol PIN kody soraýar.";
 
 "air_security_lock" = "Programma gulpy";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Täze dikeldiş açary";
 
-"air_lock_new_recovery_detail" = "Häzirki açaryňyz indi hiç zady açmaz.";
+"air_lock_new_recovery_detail" = "Islendik öňki açar hiç zady açmaz.";
 
 "air_lock_erase" = "Ähli zady poz";
 

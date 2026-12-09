@@ -1517,7 +1517,7 @@
 "air_export_needs_password_title" = "Сначала задайте пароль";
 "air_export_needs_password_message" = "Профиль без пароля открывается только ключом этого устройства, и на другом устройстве его файл не откроется. Задайте пароль: файл откроется им.";
 "air_you_logout_message_device" = "Профиль останется на этом устройстве и откроется снова без пароля, только здесь.";
-"air_pin_set_note" = "PIN не восстановить. После пяти неверных попыток подряд ввод ждёт, и каждый раз дольше.";
+"air_pin_set_note" = "После пяти неверных попыток подряд ввод ждёт, и каждый раз дольше.";
 "air_pin_entered_format" = "Введено %1$ld из %2$ld";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1582,7 +1582,7 @@
 /* Stage 5: Password and PIN */
 "air_security_pin_section" = "PIN-код";
 "air_security_pin" = "Спрашивать PIN-код";
-"air_security_pin_note" = "Khandaq спросит PIN-код, когда вы вернётесь в приложение. Восстановить PIN-код нельзя.";
+"air_security_pin_note" = "Khandaq спросит PIN-код, когда вы вернётесь в приложение.";
 "air_security_lock" = "Блокировка";
 "air_security_lock_now" = "Сразу";
 "air_security_lock_1m" = "Через минуту";
@@ -1617,7 +1617,7 @@
 "air_lock_recovery_declined_title" = "Без ключа восстановления";
 "air_lock_recovery_declined" = "Без ключа забытый PIN-код можно обойти только паролем профиля, если он есть, или стерев всё.";
 "air_lock_new_recovery" = "Новый ключ восстановления";
-"air_lock_new_recovery_detail" = "Нынешний ключ перестанет что-либо открывать.";
+"air_lock_new_recovery_detail" = "Любой прежний ключ перестанет что-либо открывать.";
 "air_lock_erase" = "Стереть всё";
 "air_lock_erase_detail" = "Стираются все профили на этом устройстве с чатами, контактами, файлами и настройками, а также блокировка.";
 "air_lock_erase_title" = "Стереть всё на этом устройстве?";

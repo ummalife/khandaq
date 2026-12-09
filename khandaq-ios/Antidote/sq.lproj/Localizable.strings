@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profili mbetet në këtë pajisje dhe hapet sërish pa fjalëkalim, vetëm këtu.";
 
-"air_pin_set_note" = "PIN-i nuk mund të rikuperohet. Pas pesë përpjekjesh të gabuara radhazi, futja bllokohet përkohësisht, çdo herë më gjatë.";
+"air_pin_set_note" = "Pas pesë përpjekjesh të gabuara radhazi, futja bllokohet përkohësisht, çdo herë më gjatë.";
 
 "air_pin_entered_format" = "%1$ld nga %2$ld të futura";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Kërko PIN";
 
-"air_security_pin_note" = "Khandaq kërkon PIN-in kur ktheheni në të. PIN-i nuk mund të rikuperohet.";
+"air_security_pin_note" = "Khandaq kërkon PIN-in kur ktheheni në të.";
 
 "air_security_lock" = "Kyçja e aplikacionit";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Çelës i ri rikuperimi";
 
-"air_lock_new_recovery_detail" = "Çelësi që keni tani nuk do të hapë më asgjë.";
+"air_lock_new_recovery_detail" = "Çdo çelës i mëparshëm nuk do të hapë më asgjë.";
 
 "air_lock_erase" = "Fshi gjithçka";
 

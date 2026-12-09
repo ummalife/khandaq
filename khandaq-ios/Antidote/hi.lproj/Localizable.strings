@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "प्रोफ़ाइल इसी डिवाइस पर रहती है और फिर से बिना पासवर्ड के खुलती है, सिर्फ़ यहीं।";
 
-"air_pin_set_note" = "PIN वापस नहीं पाया जा सकता। लगातार पाँच ग़लत कोशिशों के बाद PIN डालने के लिए इंतज़ार करना होगा, और हर बार ज़्यादा देर।";
+"air_pin_set_note" = "लगातार पाँच ग़लत कोशिशों के बाद PIN डालने के लिए इंतज़ार करना होगा, और हर बार ज़्यादा देर।";
 
 "air_pin_entered_format" = "%2$ld में से %1$ld डाले गए";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN माँगें";
 
-"air_security_pin_note" = "जब आप Khandaq पर लौटते हैं, तो वह PIN माँगता है। PIN वापस नहीं पाया जा सकता।";
+"air_security_pin_note" = "जब आप Khandaq पर लौटते हैं, तो वह PIN माँगता है।";
 
 "air_security_lock" = "ऐप लॉक";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "नई रिकवरी कुंजी";
 
-"air_lock_new_recovery_detail" = "अभी वाली कुंजी से कुछ नहीं खुलेगा।";
+"air_lock_new_recovery_detail" = "पहले की किसी भी कुंजी से कुछ नहीं खुलेगा।";
 
 "air_lock_erase" = "सब कुछ मिटाएँ";
 

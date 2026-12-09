@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">E hapët Khandaq pa PIN. Zgjidhni një të ri; do të merrni edhe një çelës të ri rikuperimi.</string>
     <string name="air_lock_section_note">Khandaq kërkon një PIN ose fjalëkalim kur hapet, kur e kyçni dhe pas kohës më poshtë.</string>
     <string name="air_lock_new_recovery">Çelës i ri rikuperimi</string>
-    <string name="air_lock_new_recovery_detail">Çelësi që keni tani nuk do të hapë më asgjë.</string>
+    <string name="air_lock_new_recovery_detail">Çdo çelës i mëparshëm nuk do të hapë më asgjë.</string>
     <string name="air_lock_erase_after_ten">Fshi gjithçka pas %1$s përpjekjesh të gabuara</string>
     <string name="air_lock_erase_after_ten_detail">Pas dhjetë përpjekjesh të gabuara radhazi, fshihet gjithçka që Khandaq mban në këtë pajisje.</string>
     <string name="air_lock_erase_everything">Fshi gjithçka</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Për të fshirë, mbani të shtypur „Fshi gjithçka“ për %1$s sekonda.</string>
     <string name="air_lock_erase_failed">Khandaq nuk mundi ta niste fshirjen. Provoni sërish.</string>
     <string name="air_lock_format_title">Ndrysho në: %1$s</string>
-    <string name="air_lock_format_message">Merrni një çelës të ri rikuperimi; ai që keni tani nuk do të hapë më asgjë.</string>
+    <string name="air_lock_format_message">Merrni një çelës të ri rikuperimi; çdo çelës i mëparshëm nuk do të hapë më asgjë.</string>
     <string name="air_lock_change">Ndrysho</string>
     <string name="air_space_create_row">Krijo një hapësirë të dytë</string>
     <string name="air_space_create_detail">PIN-i, ID-ja, bisedat dhe cilësimet e veta</string>

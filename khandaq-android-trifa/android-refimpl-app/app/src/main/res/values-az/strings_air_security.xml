@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Khandaq-ı PIN-siz açdınız. Yeni PIN seçin; həmçinin yeni bərpa açarı alacaqsınız.</string>
     <string name="air_lock_section_note">Khandaq açılanda, onu kilidləyəndə və aşağıdakı vaxtdan sonra PIN və ya parol soruşur.</string>
     <string name="air_lock_new_recovery">Yeni bərpa açarı</string>
-    <string name="air_lock_new_recovery_detail">Hazırkı açarınız heç nəyi açmayacaq.</string>
+    <string name="air_lock_new_recovery_detail">Hər hansı əvvəlki açar heç nəyi açmayacaq.</string>
     <string name="air_lock_erase_after_ten">%1$s yanlış cəhddən sonra sil</string>
     <string name="air_lock_erase_after_ten_detail">Ardıcıl on yanlış cəhddən sonra Khandaq-ın bu cihazda saxladığı hər şey silinir.</string>
     <string name="air_lock_erase_everything">Hər şeyi sil</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Silmək üçün «Hər şeyi sil» düyməsini %1$s saniyə basılı saxlayın.</string>
     <string name="air_lock_erase_failed">Khandaq silməni başlada bilmədi. Yenidən cəhd edin.</string>
     <string name="air_lock_format_title">Buna dəyiş: %1$s</string>
-    <string name="air_lock_format_message">Yeni bərpa açarı alacaqsınız; hazırkı açar heç nəyi açmayacaq.</string>
+    <string name="air_lock_format_message">Yeni bərpa açarı alacaqsınız; hər hansı əvvəlki açar heç nəyi açmayacaq.</string>
     <string name="air_lock_change">Dəyiş</string>
     <string name="air_space_create_row">İkinci məkan yarat</string>
     <string name="air_space_create_detail">Öz PIN-i, ID-si, çatları və ayarları</string>

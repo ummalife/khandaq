@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Bayanan martaba za su zauna a wannan naʼura kuma su sake buɗewa ba tare da kalmar sirri ba, a nan kaɗai.";
 
-"air_pin_set_note" = "Ba za a iya dawo da PIN ba. Bayan kuskure biyar a jere, sai an jira kafin a sake shigar da PIN, kuma jiran yana ƙaruwa kowane lokaci.";
+"air_pin_set_note" = "Bayan kuskure biyar a jere, sai an jira kafin a sake shigar da PIN, kuma jiran yana ƙaruwa kowane lokaci.";
 
 "air_pin_entered_format" = "An shigar da %1$ld cikin %2$ld";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Nemi PIN";
 
-"air_security_pin_note" = "Khandaq yana neman PIN idan kun dawo gare shi. Ba za a iya dawo da PIN ba.";
+"air_security_pin_note" = "Khandaq yana neman PIN idan kun dawo gare shi.";
 
 "air_security_lock" = "Kullen manhaja";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Sabon maɓallin dawowa";
 
-"air_lock_new_recovery_detail" = "Maɓallin da kuke da shi yanzu ba zai buɗe komai ba.";
+"air_lock_new_recovery_detail" = "Duk wani maɓalli na baya ba zai buɗe komai ba.";
 
 "air_lock_erase" = "Share komai";
 

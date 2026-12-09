@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -25,6 +27,21 @@ public class LockRecoveryWiringTest
     private static String code(final String name) throws IOException
     {
         return new String(Files.readAllBytes(Paths.get(JAVA + name)), StandardCharsets.UTF_8);
+    }
+
+    private static String file(final String path) throws IOException
+    {
+        return new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
+    }
+
+    /** The one match of a pattern's first group in a text, or a failure naming what was looked for. */
+    private static String only(final String text, final String regex)
+    {
+        final Matcher found = Pattern.compile(regex).matcher(text);
+        assertTrue(regex, found.find());
+        final String value = found.group(1);
+        assertFalse(regex + " twice", found.find());
+        return value;
     }
 
     @Test
@@ -85,5 +102,40 @@ public class LockRecoveryWiringTest
         final String settings = code("AirLockSettingsActivity.java");
         assertTrue(settings.contains("eraseRow.setOnClickListener(v -> LockEraseQuestion.ask(this, () -> {"));
         assertTrue(settings.contains("prefs.edit().putBoolean(AppLockHelper.PREF_ERASE_AFTER_TEN, checked).apply();"));
+    }
+
+    /**
+     * Since the way back, the lock's words say nothing untrue about it (docs/DESIGN-spaces.md 11, 14). A lock made from
+     * the PIN of a build before the vault has no recovery key: its vault is made with none, on Android and on iOS. So
+     * the words under New recovery key and the question before another format do not say the person has a key, on any
+     * client, and the three say the same. A PIN can be recovered now, so the notes the vault shows (Android's section
+     * note, the note and the new PIN's note of iOS) do not say it cannot.
+     */
+    @Test
+    public void the_lock_words_neither_presume_a_recovery_key_nor_deny_one() throws IOException
+    {
+        assertTrue("an older PIN becomes a vault without a key",
+                   code("LockSession.java").contains("opened = make(typed, LockVault.FORMAT_FOUR);"));
+        assertTrue(file("../../../khandaq-ios/Antidote/LockSession.swift")
+                           .contains("opened = make(typed, format: LockVault.formatFour)"));
+        final String android = file("src/main/res/values/strings_air_security.xml");
+        final String ios = file("../../../khandaq-ios/Antidote/en.lproj/Localizable.strings");
+        final String desktop = file("../../../khandaq-desktop/src/widget/air/airstrings.cpp");
+        final String detail = only(android, "<string name=\"air_lock_new_recovery_detail\">([^<]*)</string>");
+        final String format = only(android, "<string name=\"air_lock_format_message\">([^<]*)</string>");
+        assertEquals(detail, only(ios, "(?m)^\"air_lock_new_recovery_detail\" = \"([^\"]*)\";$"));
+        assertEquals(detail, only(desktop, "\\{Text::LockNewRecoveryDetail, QT_TRANSLATE_NOOP3\\(\"Air\", \"([^\"]*)\""));
+        assertEquals(format, only(desktop, "\\{Text::LockFormatMessage, QT_TRANSLATE_NOOP3\\(\"Air\", \"([^\"]*)\""));
+        for (final String words : new String[]{detail, format})
+        {
+            assertFalse(words, words.contains("you have now"));
+        }
+        final String[] notes = {only(android, "<string name=\"air_lock_section_note\">([^<]*)</string>"),
+                                only(ios, "(?m)^\"air_security_pin_note\" = \"([^\"]*)\";$"),
+                                only(ios, "(?m)^\"air_pin_set_note\" = \"([^\"]*)\";$")};
+        for (final String words : notes)
+        {
+            assertFalse(words, words.contains("cannot be recovered"));
+        }
     }
 }

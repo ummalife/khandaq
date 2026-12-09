@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "پروفائل اس ڈیوائس پر رہتا ہے اور دوبارہ پاس ورڈ کے بغیر کھلتا ہے، صرف یہیں۔";
 
-"air_pin_set_note" = "PIN بحال نہیں کیا جا سکتا۔ لگاتار پانچ غلط کوششوں کے بعد اندراج رک جاتا ہے، ہر بار زیادہ دیر کے لیے۔";
+"air_pin_set_note" = "لگاتار پانچ غلط کوششوں کے بعد اندراج رک جاتا ہے، ہر بار زیادہ دیر کے لیے۔";
 
 "air_pin_entered_format" = "%2$ld میں سے %1$ld درج ہو گئے";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN مانگیں";
 
-"air_security_pin_note" = "جب آپ Khandaq پر واپس آتے ہیں تو یہ PIN مانگتا ہے۔ PIN بحال نہیں کیا جا سکتا۔";
+"air_security_pin_note" = "جب آپ Khandaq پر واپس آتے ہیں تو یہ PIN مانگتا ہے۔";
 
 "air_security_lock" = "ایپ لاک";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "بحالی کی نئی کلید";
 
-"air_lock_new_recovery_detail" = "آپ کی موجودہ کلید کچھ نہیں کھولے گی۔";
+"air_lock_new_recovery_detail" = "کوئی بھی پچھلی کلید کچھ نہیں کھولے گی۔";
 
 "air_lock_erase" = "سب کچھ مٹا دیں";
 

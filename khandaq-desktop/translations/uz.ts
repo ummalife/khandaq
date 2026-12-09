@@ -4228,9 +4228,9 @@
         <translation>Yangi tiklash kaliti</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Hozirgi kalitingiz hech narsani ochmay qoʻyadi.</translation>
+        <translation>Har qanday oldingi kalit hech narsani ochmay qoʻyadi.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>Oʻzgartirish: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Siz yangi tiklash kaliti olasiz; hozirgi kalitingiz hech narsani ochmay qoʻyadi.</translation>
+        <translation>Siz yangi tiklash kaliti olasiz; har qanday oldingi kalit hech narsani ochmay qoʻyadi.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

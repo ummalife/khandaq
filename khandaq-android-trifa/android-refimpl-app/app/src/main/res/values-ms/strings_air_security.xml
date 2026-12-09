@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Anda membuka Khandaq tanpa PIN. Pilih PIN baharu; anda juga mendapat kunci pemulihan baharu.</string>
     <string name="air_lock_section_note">Khandaq meminta PIN atau kata laluan apabila dibuka, apabila anda menguncinya dan selepas tempoh di bawah.</string>
     <string name="air_lock_new_recovery">Kunci pemulihan baharu</string>
-    <string name="air_lock_new_recovery_detail">Kunci yang anda ada sekarang tidak akan membuka apa-apa.</string>
+    <string name="air_lock_new_recovery_detail">Mana-mana kunci sebelum ini tidak akan membuka apa-apa.</string>
     <string name="air_lock_erase_after_ten">Padam selepas %1$s cubaan salah</string>
     <string name="air_lock_erase_after_ten_detail">Selepas sepuluh cubaan salah berturut-turut, segala-galanya yang disimpan oleh Khandaq pada peranti ini akan dipadam.</string>
     <string name="air_lock_erase_everything">Padam semua</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Untuk memadam, tahan “Padam semua” selama %1$s saat.</string>
     <string name="air_lock_erase_failed">Khandaq tidak dapat memulakan pemadaman. Cuba lagi.</string>
     <string name="air_lock_format_title">Tukar kepada: %1$s</string>
-    <string name="air_lock_format_message">Anda mendapat kunci pemulihan baharu; kunci yang anda ada sekarang tidak akan membuka apa-apa.</string>
+    <string name="air_lock_format_message">Anda mendapat kunci pemulihan baharu; mana-mana kunci sebelum ini tidak akan membuka apa-apa.</string>
     <string name="air_lock_change">Tukar</string>
     <string name="air_space_create_row">Cipta ruang kedua</string>
     <string name="air_space_create_detail">PIN, ID, sembang dan tetapan sendiri</string>

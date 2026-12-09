@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profil bu cihazda kalır ve yeniden parolasız açılır, ama yalnızca burada.";
 
-"air_pin_set_note" = "PIN kurtarılamaz. Art arda beş yanlış denemeden sonra giriş bekletilir; bekleme her seferinde uzar.";
+"air_pin_set_note" = "Art arda beş yanlış denemeden sonra giriş bekletilir; bekleme her seferinde uzar.";
 
 "air_pin_entered_format" = "%1$ld / %2$ld girildi";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN iste";
 
-"air_security_pin_note" = "Khandaq’a geri döndüğünüzde PIN istenir. PIN kurtarılamaz.";
+"air_security_pin_note" = "Khandaq’a geri döndüğünüzde PIN istenir.";
 
 "air_security_lock" = "Uygulama kilidi";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Yeni kurtarma anahtarı";
 
-"air_lock_new_recovery_detail" = "Şu anki anahtarınız artık hiçbir şeyi açmaz.";
+"air_lock_new_recovery_detail" = "Daha önceki herhangi bir anahtar artık hiçbir şeyi açmaz.";
 
 "air_lock_erase" = "Her şeyi sil";
 

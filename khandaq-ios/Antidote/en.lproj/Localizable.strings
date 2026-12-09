@@ -1514,7 +1514,7 @@
 "air_export_needs_password_title" = "Set a password first";
 "air_export_needs_password_message" = "A profile without a password opens only with this device's key, so its file would not open on another device. Set a password, and the file opens with it.";
 "air_you_logout_message_device" = "The profile stays on this device and opens again without a password, here only.";
-"air_pin_set_note" = "A PIN cannot be recovered. After five wrong tries in a row, entry waits, longer each time.";
+"air_pin_set_note" = "After five wrong tries in a row, entry waits, longer each time.";
 "air_pin_entered_format" = "%1$ld of %2$ld entered";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1579,7 +1579,7 @@
 /* Stage 5: Password and PIN */
 "air_security_pin_section" = "PIN";
 "air_security_pin" = "Ask for a PIN";
-"air_security_pin_note" = "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.";
+"air_security_pin_note" = "Khandaq asks for the PIN when you come back to it.";
 "air_security_lock" = "Lock";
 "air_security_lock_now" = "At once";
 "air_security_lock_1m" = "After 1 minute";
@@ -1614,7 +1614,7 @@
 "air_lock_recovery_declined_title" = "No recovery key";
 "air_lock_recovery_declined" = "Without the key, a forgotten PIN is passed only with the profile's password, where it has one, or by erasing everything.";
 "air_lock_new_recovery" = "New recovery key";
-"air_lock_new_recovery_detail" = "The key you have now will open nothing.";
+"air_lock_new_recovery_detail" = "Any earlier key will open nothing.";
 "air_lock_erase" = "Erase everything";
 "air_lock_erase_detail" = "Every profile on this device goes, with its chats, contacts, files and settings, and the lock.";
 "air_lock_erase_title" = "Erase everything on this device?";

@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Het profiel blijft op dit apparaat en opent weer zonder wachtwoord, alleen hier.";
 
-"air_pin_set_note" = "Een pincode kan niet worden hersteld. Na vijf onjuiste pogingen achter elkaar moet je wachten, elke keer langer.";
+"air_pin_set_note" = "Na vijf onjuiste pogingen achter elkaar moet je wachten, elke keer langer.";
 
 "air_pin_entered_format" = "%1$ld van %2$ld ingevoerd";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Om pincode vragen";
 
-"air_security_pin_note" = "Khandaq vraagt om de pincode als je terugkomt in de app. Een pincode kan niet worden hersteld.";
+"air_security_pin_note" = "Khandaq vraagt om de pincode als je terugkomt in de app.";
 
 "air_security_lock" = "App-vergrendeling";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Nieuwe herstelsleutel";
 
-"air_lock_new_recovery_detail" = "De sleutel die je nu hebt, opent dan niets meer.";
+"air_lock_new_recovery_detail" = "Elke eerdere sleutel opent dan niets meer.";
 
 "air_lock_erase" = "Alles wissen";
 

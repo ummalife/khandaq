@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">تاسو Khandaq له PIN پرته پرانیست. نوی یې وټاکئ؛ د بېرته راګرځولو نوې کیلي به هم ترلاسه کړئ.</string>
     <string name="air_lock_section_note">Khandaq د پرانیستلو پر مهال، کله چې یې قلف کړئ او له لاندې وخت وروسته PIN یا پاسورډ غواړي.</string>
     <string name="air_lock_new_recovery">د بېرته راګرځولو نوې کیلي</string>
-    <string name="air_lock_new_recovery_detail">هغه کیلي چې اوس یې لرئ، هېڅ به نه پرانیزي.</string>
+    <string name="air_lock_new_recovery_detail">هره پخوانۍ کیلي به هېڅ نه پرانیزي.</string>
     <string name="air_lock_erase_after_ten">له %1$s ناسمو هڅو وروسته پاکول</string>
     <string name="air_lock_erase_after_ten_detail">له پرله پسې لسو ناسمو هڅو وروسته، هر هغه څه پاکېږي چې Khandaq یې په دې وسیله کې ساتي.</string>
     <string name="air_lock_erase_everything">هر څه پاک کړئ</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">د پاکولو لپاره، «هر څه پاک کړئ» %1$s ثانیې ونیسئ.</string>
     <string name="air_lock_erase_failed">Khandaq ونه توانېد چې پاکول پیل کړي. بیا هڅه وکړئ.</string>
     <string name="air_lock_format_title">بدل یې کړئ: %1$s</string>
-    <string name="air_lock_format_message">تاسو د بېرته راګرځولو نوې کیلي ترلاسه کوئ؛ هغه چې اوس یې لرئ، هېڅ به نه پرانیزي.</string>
+    <string name="air_lock_format_message">تاسو د بېرته راګرځولو نوې کیلي ترلاسه کوئ؛ هره پخوانۍ کیلي به هېڅ نه پرانیزي.</string>
     <string name="air_lock_change">بدلول</string>
     <string name="air_space_create_row">دوهم ځای جوړ کړئ</string>
     <string name="air_space_create_detail">خپل PIN، ID، چټونه او ترتیبات</string>

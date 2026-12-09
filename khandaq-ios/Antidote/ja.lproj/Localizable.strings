@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "プロファイルはこの端末に残り、この端末でのみパスワードなしで再び開けます。";
 
-"air_pin_set_note" = "PINは復元できません。5回続けて間違えると、入力できるまで待つ必要があり、待ち時間は毎回長くなります。";
+"air_pin_set_note" = "5回続けて間違えると、入力できるまで待つ必要があり、待ち時間は毎回長くなります。";
 
 "air_pin_entered_format" = "%2$ld桁中%1$ld桁を入力済み";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PINを要求";
 
-"air_security_pin_note" = "Khandaqに戻ったときにPINを要求します。PINは復元できません。";
+"air_security_pin_note" = "Khandaqに戻ったときにPINを要求します。";
 
 "air_security_lock" = "アプリのロック";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "新しい復旧キー";
 
-"air_lock_new_recovery_detail" = "今の復旧キーでは何も開けなくなります。";
+"air_lock_new_recovery_detail" = "以前の復旧キーでは何も開けなくなります。";
 
 "air_lock_erase" = "すべて消去";
 

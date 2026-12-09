@@ -4228,9 +4228,9 @@
         <translation>Nouvelle clé de récupération</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>La clé que vous avez actuellement n’ouvrira plus rien.</translation>
+        <translation>Toute clé précédente n’ouvrira plus rien.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>Passer à : %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Vous recevez une nouvelle clé de récupération ; celle que vous avez actuellement n’ouvrira plus rien.</translation>
+        <translation>Vous recevez une nouvelle clé de récupération ; toute clé précédente n’ouvrira plus rien.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Hai aperto Khandaq senza il PIN. Scegline uno nuovo; riceverai anche una nuova chiave di recupero.</string>
     <string name="air_lock_section_note">Khandaq chiede un PIN o una password all’apertura, quando lo blocchi e dopo il tempo indicato qui sotto.</string>
     <string name="air_lock_new_recovery">Nuova chiave di recupero</string>
-    <string name="air_lock_new_recovery_detail">La chiave che hai ora non aprirà più nulla.</string>
+    <string name="air_lock_new_recovery_detail">Qualsiasi chiave precedente non aprirà più nulla.</string>
     <string name="air_lock_erase_after_ten">Cancella tutto dopo %1$s tentativi errati</string>
     <string name="air_lock_erase_after_ten_detail">Dopo dieci tentativi errati di seguito, viene cancellato tutto ciò che Khandaq conserva su questo dispositivo.</string>
     <string name="air_lock_erase_everything">Cancella tutto</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Per cancellare, tieni premuto “Cancella tutto” per %1$s secondi.</string>
     <string name="air_lock_erase_failed">Khandaq non è riuscito ad avviare la cancellazione. Riprova.</string>
     <string name="air_lock_format_title">Passa a: %1$s</string>
-    <string name="air_lock_format_message">Ricevi una nuova chiave di recupero; quella che hai ora non aprirà più nulla.</string>
+    <string name="air_lock_format_message">Ricevi una nuova chiave di recupero; qualsiasi chiave precedente non aprirà più nulla.</string>
     <string name="air_lock_change">Cambia</string>
     <string name="air_space_create_row">Crea un secondo spazio</string>
     <string name="air_space_create_detail">PIN, ID, chat e impostazioni propri</string>

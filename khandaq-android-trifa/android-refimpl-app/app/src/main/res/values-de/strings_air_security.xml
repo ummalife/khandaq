@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Sie haben Khandaq ohne PIN geöffnet. Wählen Sie eine neue; Sie erhalten auch einen neuen Wiederherstellungsschlüssel.</string>
     <string name="air_lock_section_note">Khandaq fragt beim Öffnen, wenn Sie die App sperren, und nach der unten gewählten Zeit nach einer PIN oder einem Passwort.</string>
     <string name="air_lock_new_recovery">Neuer Wiederherstellungsschlüssel</string>
-    <string name="air_lock_new_recovery_detail">Ihr jetziger Schlüssel öffnet dann nichts mehr.</string>
+    <string name="air_lock_new_recovery_detail">Jeder frühere Schlüssel öffnet dann nichts mehr.</string>
     <string name="air_lock_erase_after_ten">Nach %1$s Fehlversuchen alles löschen</string>
     <string name="air_lock_erase_after_ten_detail">Nach zehn Fehlversuchen in Folge wird alles gelöscht, was Khandaq auf diesem Gerät speichert.</string>
     <string name="air_lock_erase_everything">Alles löschen</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Halten Sie zum Löschen „Alles löschen“ %1$s Sekunden lang gedrückt.</string>
     <string name="air_lock_erase_failed">Khandaq konnte das Löschen nicht starten. Versuchen Sie es erneut.</string>
     <string name="air_lock_format_title">Wechseln zu: %1$s</string>
-    <string name="air_lock_format_message">Sie erhalten einen neuen Wiederherstellungsschlüssel; Ihr jetziger öffnet dann nichts mehr.</string>
+    <string name="air_lock_format_message">Sie erhalten einen neuen Wiederherstellungsschlüssel; jeder frühere öffnet dann nichts mehr.</string>
     <string name="air_lock_change">Ändern</string>
     <string name="air_space_create_row">Zweiten Bereich erstellen</string>
     <string name="air_space_create_detail">Eigene PIN, ID, Chats und Einstellungen</string>

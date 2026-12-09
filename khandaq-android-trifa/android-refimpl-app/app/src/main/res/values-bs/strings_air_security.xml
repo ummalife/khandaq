@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Otvorili ste Khandaq bez PIN-a. Izaberite novi; dobit ćete i novi ključ za oporavak.</string>
     <string name="air_lock_section_note">Khandaq traži PIN ili lozinku kad se otvori, kad ga zaključate i nakon vremena navedenog ispod.</string>
     <string name="air_lock_new_recovery">Novi ključ za oporavak</string>
-    <string name="air_lock_new_recovery_detail">Ključ koji sada imate neće ništa otvarati.</string>
+    <string name="air_lock_new_recovery_detail">Nijedan raniji ključ neće ništa otvarati.</string>
     <string name="air_lock_erase_after_ten">Izbriši sve nakon %1$s pogrešnih pokušaja</string>
     <string name="air_lock_erase_after_ten_detail">Nakon deset pogrešnih pokušaja zaredom briše se sve što Khandaq čuva na ovom uređaju.</string>
     <string name="air_lock_erase_everything">Izbriši sve</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Da biste izbrisali, držite „Izbriši sve“ %1$s sekunde.</string>
     <string name="air_lock_erase_failed">Khandaq nije mogao pokrenuti brisanje. Pokušajte ponovo.</string>
     <string name="air_lock_format_title">Promijeniti na: %1$s</string>
-    <string name="air_lock_format_message">Dobijate novi ključ za oporavak; ključ koji sada imate neće ništa otvarati.</string>
+    <string name="air_lock_format_message">Dobijate novi ključ za oporavak; nijedan raniji ključ neće ništa otvarati.</string>
     <string name="air_lock_change">Promijeni</string>
     <string name="air_space_create_row">Napravi drugi prostor</string>
     <string name="air_space_create_detail">Vlastiti PIN, ID, razgovori i postavke</string>

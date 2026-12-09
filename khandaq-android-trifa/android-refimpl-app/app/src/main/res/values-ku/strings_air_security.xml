@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">We Khandaq bê PIN vekir. Yeke nû hilbijêrin; hûn ê kilîleke nû ya vegerandinê jî bistînin.</string>
     <string name="air_lock_section_note">Khandaq dema vedibe, dema hûn wê kilît dikin û piştî dema li jêr PIN an şîfreyê dixwaze.</string>
     <string name="air_lock_new_recovery">Kilîla nû ya vegerandinê</string>
-    <string name="air_lock_new_recovery_detail">Kilîla ku niha li ba we ye dê tiştekî veneke.</string>
+    <string name="air_lock_new_recovery_detail">Her kilîleke berê dê tiştekî veneke.</string>
     <string name="air_lock_erase_after_ten">Piştî %1$s hewldanên şaş jê bibin</string>
     <string name="air_lock_erase_after_ten_detail">Piştî deh hewldanên şaş ên li pey hev, her tiştê ku Khandaq li ser vê amûrê hildigire tê jêbirin.</string>
     <string name="air_lock_erase_everything">Her tiştî jê bibin</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Ji bo jêbirinê, «Her tiştî jê bibin» %1$s çirkeyan bigirin.</string>
     <string name="air_lock_erase_failed">Khandaq nikarîbû jêbirinê dest pê bike. Dîsa biceribînin.</string>
     <string name="air_lock_format_title">Biguherînin bo: %1$s</string>
-    <string name="air_lock_format_message">Hûn kilîleke nû ya vegerandinê distînin; ya ku niha li ba we ye dê tiştekî veneke.</string>
+    <string name="air_lock_format_message">Hûn kilîleke nû ya vegerandinê distînin; her kilîleke berê dê tiştekî veneke.</string>
     <string name="air_lock_change">Biguherînin</string>
     <string name="air_space_create_row">Herêmeke duyem çêkin</string>
     <string name="air_space_create_detail">PIN, ID, sohbet û mîhengên wê bi xwe</string>

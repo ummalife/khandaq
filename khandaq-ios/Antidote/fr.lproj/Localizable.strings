@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Le profil reste sur cet appareil et se rouvrira sans mot de passe, ici uniquement.";
 
-"air_pin_set_note" = "Un code PIN ne peut pas être récupéré. Après cinq essais erronés d’affilée, la saisie est suspendue, un peu plus longtemps à chaque fois.";
+"air_pin_set_note" = "Après cinq essais erronés d’affilée, la saisie est suspendue, un peu plus longtemps à chaque fois.";
 
 "air_pin_entered_format" = "%1$ld sur %2$ld saisis";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Demander un code PIN";
 
-"air_security_pin_note" = "Khandaq demande le code PIN quand vous y revenez. Un code PIN ne peut pas être récupéré.";
+"air_security_pin_note" = "Khandaq demande le code PIN quand vous y revenez.";
 
 "air_security_lock" = "Verrouillage de l’application";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Nouvelle clé de récupération";
 
-"air_lock_new_recovery_detail" = "La clé que vous avez actuellement n’ouvrira plus rien.";
+"air_lock_new_recovery_detail" = "Toute clé précédente n’ouvrira plus rien.";
 
 "air_lock_erase" = "Tout effacer";
 

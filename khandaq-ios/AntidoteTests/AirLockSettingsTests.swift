@@ -270,6 +270,27 @@ final class AirLockSettingsTests: XCTestCase {
         XCTAssertFalse(lock.window.isHidden, "the lock did not come after the call")
         XCTAssertFalse(lock.showsCallCover)
     }
+
+    // MARK: The words
+
+    /// KHANDAQ (follow-ups 09.12; docs/DESIGN-spaces.md 11, 14): since the way back, Privacy > Lock and the sheet of a
+    /// new PIN say nothing untrue. A recovery key opens a forgotten PIN, so neither note says a PIN cannot be
+    /// recovered; and a lock made from the PIN of a build before the vault has no key (LockSession makes its vault
+    /// with none), so the words under New recovery key do not say the person has one. They are Android's and the
+    /// desktop's words.
+    func testTheLockWordsNeitherDenyRecoveryNorPresumeAKey() throws {
+        XCTAssertTrue(LockSession.lockVault)
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                  forLocalization: "en"))
+        let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String])
+        for key in ["air_security_pin_note", "air_pin_set_note"] {
+            let words = try XCTUnwrap(table[key], key)
+            XCTAssertFalse(words.contains("cannot be recovered"), "\(key): \(words)")
+        }
+        let detail = try XCTUnwrap(table["air_lock_new_recovery_detail"])
+        XCTAssertFalse(detail.contains("you have now"), detail)
+        XCTAssertEqual(detail, "Any earlier key will open nothing.")
+    }
 }
 
 private extension UIView {

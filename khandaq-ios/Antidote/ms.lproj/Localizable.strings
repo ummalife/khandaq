@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Profil kekal pada peranti ini dan dibuka semula tanpa kata laluan, di sini sahaja.";
 
-"air_pin_set_note" = "PIN tidak boleh dipulihkan. Selepas lima cubaan salah berturut-turut, kemasukan perlu menunggu, lebih lama setiap kali.";
+"air_pin_set_note" = "Selepas lima cubaan salah berturut-turut, kemasukan perlu menunggu, lebih lama setiap kali.";
 
 "air_pin_entered_format" = "%1$ld daripada %2$ld dimasukkan";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Minta PIN";
 
-"air_security_pin_note" = "Khandaq meminta PIN apabila anda kembali kepadanya. PIN tidak boleh dipulihkan.";
+"air_security_pin_note" = "Khandaq meminta PIN apabila anda kembali kepadanya.";
 
 "air_security_lock" = "Kunci aplikasi";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Kunci pemulihan baharu";
 
-"air_lock_new_recovery_detail" = "Kunci yang anda ada sekarang tidak akan membuka apa-apa.";
+"air_lock_new_recovery_detail" = "Mana-mana kunci sebelum ini tidak akan membuka apa-apa.";
 
 "air_lock_erase" = "Padam semua";
 

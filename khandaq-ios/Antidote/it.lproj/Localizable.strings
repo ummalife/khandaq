@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "Il profilo resta su questo dispositivo e si riapre senza password, solo qui.";
 
-"air_pin_set_note" = "Un PIN non si può recuperare. Dopo cinque tentativi errati di seguito, dovrai attendere, ogni volta più a lungo.";
+"air_pin_set_note" = "Dopo cinque tentativi errati di seguito, dovrai attendere, ogni volta più a lungo.";
 
 "air_pin_entered_format" = "%1$ld di %2$ld inseriti";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Chiedi un PIN";
 
-"air_security_pin_note" = "Khandaq chiede il PIN quando ci torni. Un PIN non si può recuperare.";
+"air_security_pin_note" = "Khandaq chiede il PIN quando ci torni.";
 
 "air_security_lock" = "Blocco app";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Nuova chiave di recupero";
 
-"air_lock_new_recovery_detail" = "La chiave che hai ora non aprirà più nulla.";
+"air_lock_new_recovery_detail" = "Qualsiasi chiave precedente non aprirà più nulla.";
 
 "air_lock_erase" = "Cancella tutto";
 

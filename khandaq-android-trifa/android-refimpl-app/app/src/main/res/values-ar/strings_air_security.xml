@@ -98,7 +98,7 @@
     <string name="air_lock_set_new_message">فتحت Khandaq دون رمز PIN. اختر رمزًا جديدًا، وستحصل أيضًا على مفتاح استرداد جديد.</string>
     <string name="air_lock_section_note">يطلب Khandaq رمز PIN أو كلمة مرور عند فتحه وعند قفله وبعد المدة المحددة أدناه.</string>
     <string name="air_lock_new_recovery">مفتاح استرداد جديد</string>
-    <string name="air_lock_new_recovery_detail">لن يفتح مفتاحك الحالي أي شيء بعد ذلك.</string>
+    <string name="air_lock_new_recovery_detail">لن يفتح أي مفتاح سابق أي شيء بعد ذلك.</string>
     <string name="air_lock_erase_after_ten">المسح بعد %1$s محاولات خاطئة</string>
     <string name="air_lock_erase_after_ten_detail">بعد عشر محاولات خاطئة متتالية يُمسح كل ما يحفظه Khandaq على هذا الجهاز.</string>
     <string name="air_lock_erase_everything">مسح كل شيء</string>
@@ -106,7 +106,7 @@
     <string name="air_lock_erase_hold">للمسح، اضغط مطولًا على «مسح كل شيء» لمدة %1$s ثوانٍ.</string>
     <string name="air_lock_erase_failed">تعذّر على Khandaq بدء المسح. حاول مرة أخرى.</string>
     <string name="air_lock_format_title">التغيير إلى: %1$s</string>
-    <string name="air_lock_format_message">ستحصل على مفتاح استرداد جديد، ولن يفتح مفتاحك الحالي أي شيء.</string>
+    <string name="air_lock_format_message">ستحصل على مفتاح استرداد جديد، ولن يفتح أي مفتاح سابق أي شيء.</string>
     <string name="air_lock_change">تغيير</string>
     <string name="air_space_create_row">إنشاء مساحة ثانية</string>
     <string name="air_space_create_detail">رمز PIN ومعرّف ومحادثات وإعدادات خاصة بها</string>

@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">شما Khandaq را بدون PIN باز کردید. یک PIN جدید انتخاب کنید؛ یک کلید بازیابی جدید هم می‌گیرید.</string>
     <string name="air_lock_section_note">Khandaq هنگام باز شدن، وقتی آن را قفل می‌کنید و پس از مدت زمان زیر، PIN یا رمز عبور می‌خواهد.</string>
     <string name="air_lock_new_recovery">کلید بازیابی جدید</string>
-    <string name="air_lock_new_recovery_detail">کلیدی که اکنون دارید دیگر چیزی را باز نمی‌کند.</string>
+    <string name="air_lock_new_recovery_detail">هر کلیدی که پیش‌تر داشتید دیگر چیزی را باز نمی‌کند.</string>
     <string name="air_lock_erase_after_ten">پاک کردن پس از %1$s تلاش نادرست</string>
     <string name="air_lock_erase_after_ten_detail">پس از ده تلاش نادرست پیاپی، همهٔ چیزهایی که Khandaq روی این دستگاه نگه می‌دارد پاک می‌شوند.</string>
     <string name="air_lock_erase_everything">پاک کردن همه‌چیز</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">برای پاک کردن، «پاک کردن همه‌چیز» را %1$s ثانیه نگه دارید.</string>
     <string name="air_lock_erase_failed">Khandaq نتوانست پاک کردن را شروع کند. دوباره تلاش کنید.</string>
     <string name="air_lock_format_title">تغییر به: %1$s</string>
-    <string name="air_lock_format_message">یک کلید بازیابی جدید می‌گیرید؛ کلیدی که اکنون دارید دیگر چیزی را باز نمی‌کند.</string>
+    <string name="air_lock_format_message">یک کلید بازیابی جدید می‌گیرید؛ هر کلیدی که پیش‌تر داشتید دیگر چیزی را باز نمی‌کند.</string>
     <string name="air_lock_change">تغییر</string>
     <string name="air_space_create_row">ساخت فضای دوم</string>
     <string name="air_space_create_detail">PIN، ID، گفت‌وگوها و تنظیمات خودش</string>

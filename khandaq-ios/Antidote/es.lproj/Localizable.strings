@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "El perfil se queda en este dispositivo y se vuelve a abrir sin contraseña, solo aquí.";
 
-"air_pin_set_note" = "Un PIN no se puede recuperar. Tras cinco intentos fallidos seguidos, hay que esperar, cada vez más tiempo.";
+"air_pin_set_note" = "Tras cinco intentos fallidos seguidos, hay que esperar, cada vez más tiempo.";
 
 "air_pin_entered_format" = "%1$ld de %2$ld escritos";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "Pedir un PIN";
 
-"air_security_pin_note" = "Khandaq pide el PIN cuando vuelves a la app. Un PIN no se puede recuperar.";
+"air_security_pin_note" = "Khandaq pide el PIN cuando vuelves a la app.";
 
 "air_security_lock" = "Bloqueo de la app";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "Nueva clave de recuperación";
 
-"air_lock_new_recovery_detail" = "La clave que tienes ahora ya no abrirá nada.";
+"air_lock_new_recovery_detail" = "Cualquier clave anterior ya no abrirá nada.";
 
 "air_lock_erase" = "Borrar todo";
 

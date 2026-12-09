@@ -4228,9 +4228,9 @@
         <translation>Furaha soo celinta ee cusub</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Furaha aad hadda haysato waxba ma furi doono.</translation>
+        <translation>Fure kasta oo hore waxba ma furi doono.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4333,9 +4333,9 @@
         <translation>U beddel: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Waxaad helaysaa furaha soo celinta ee cusub; kan aad hadda haysato waxba ma furi doono.</translation>
+        <translation>Waxaad helaysaa furaha soo celinta ee cusub; fure kasta oo hore waxba ma furi doono.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

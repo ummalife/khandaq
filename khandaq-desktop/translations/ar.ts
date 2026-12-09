@@ -4315,9 +4315,9 @@
         <translation>مفتاح استرداد جديد</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>لن يفتح مفتاحك الحالي أي شيء بعد ذلك.</translation>
+        <translation>لن يفتح أي مفتاح سابق أي شيء بعد ذلك.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4420,9 +4420,9 @@
         <translation>التغيير إلى: %1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>ستحصل على مفتاح استرداد جديد، ولن يفتح مفتاحك الحالي أي شيء.</translation>
+        <translation>ستحصل على مفتاح استرداد جديد، ولن يفتح أي مفتاح سابق أي شيء.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

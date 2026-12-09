@@ -2733,7 +2733,7 @@
 
 "air_you_logout_message_device" = "پروفایل په دې وسیله کې پاتې کېږي او بیا له پاسورډ پرته پرانیستل کېږي، یوازې دلته.";
 
-"air_pin_set_note" = "PIN بېرته نشي ترلاسه کېدای. له پرله پسې پنځو ناسمو هڅو وروسته، لیکل ځنډېږي، او هر ځل ډېر.";
+"air_pin_set_note" = "له پرله پسې پنځو ناسمو هڅو وروسته، لیکل ځنډېږي، او هر ځل ډېر.";
 
 "air_pin_entered_format" = "%1$ld له %2$ld څخه لیکل شوي";
 
@@ -2856,7 +2856,7 @@
 
 "air_security_pin" = "PIN غوښتل";
 
-"air_security_pin_note" = "کله چې Khandaq ته بېرته راشئ، PIN غواړي. PIN بېرته نشي ترلاسه کېدای.";
+"air_security_pin_note" = "کله چې Khandaq ته بېرته راشئ، PIN غواړي.";
 
 "air_security_lock" = "د اپلیکېشن قلف";
 
@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "د بېرته راګرځولو نوې کیلي";
 
-"air_lock_new_recovery_detail" = "هغه کیلي چې اوس یې لرئ، هېڅ به نه پرانیزي.";
+"air_lock_new_recovery_detail" = "هره پخوانۍ کیلي به هېڅ نه پرانیزي.";
 
 "air_lock_erase" = "هر څه پاک کړئ";
 

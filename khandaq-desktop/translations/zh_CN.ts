@@ -4200,9 +4200,9 @@
         <translation>新的恢复密钥</translation>
     </message>
     <message>
-        <source>The key you have now will open nothing.</source>
+        <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>你现在的密钥将无法再打开任何内容。</translation>
+        <translation>之前的任何密钥都将无法再打开任何内容。</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4305,9 +4305,9 @@
         <translation>改为：%1</translation>
     </message>
     <message>
-        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>你会获得新的恢复密钥，现在的密钥将失效。</translation>
+        <translation>你会获得新的恢复密钥，之前的任何密钥都将失效。</translation>
     </message>
     <message>
         <source>Your recovery key</source>

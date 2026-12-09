@@ -97,7 +97,7 @@
     <string name="air_lock_set_new_message">Waxaad furtay Khandaq PIN la\'aan. Dooro mid cusub; sidoo kale waxaad helaysaa furaha soo celinta ee cusub.</string>
     <string name="air_lock_section_note">Khandaq wuxuu weydiinayaa PIN ama eray sir ah marka uu furmo, marka aad qufusho iyo waqtiga hoose kadib.</string>
     <string name="air_lock_new_recovery">Furaha soo celinta ee cusub</string>
-    <string name="air_lock_new_recovery_detail">Furaha aad hadda haysato waxba ma furi doono.</string>
+    <string name="air_lock_new_recovery_detail">Fure kasta oo hore waxba ma furi doono.</string>
     <string name="air_lock_erase_after_ten">Tirtir %1$s isku day oo khaldan kadib</string>
     <string name="air_lock_erase_after_ten_detail">Toban isku day oo khaldan oo isku xiga kadib, wax kasta oo Khandaq ku hayo qalabkan waa la tirtirayaa.</string>
     <string name="air_lock_erase_everything">Tirtir wax walba</string>
@@ -105,7 +105,7 @@
     <string name="air_lock_erase_hold">Si aad u tirtirto, hay “Tirtir wax walba” %1$s ilbiriqsi.</string>
     <string name="air_lock_erase_failed">Khandaq ma bilaabi karin tirtirka. Isku day mar kale.</string>
     <string name="air_lock_format_title">U beddel: %1$s</string>
-    <string name="air_lock_format_message">Waxaad helaysaa furaha soo celinta ee cusub; kan aad hadda haysato waxba ma furi doono.</string>
+    <string name="air_lock_format_message">Waxaad helaysaa furaha soo celinta ee cusub; fure kasta oo hore waxba ma furi doono.</string>
     <string name="air_lock_change">Beddel</string>
     <string name="air_space_create_row">Samee meel labaad</string>
     <string name="air_space_create_detail">PIN, ID, wada-sheekaysiyo iyo dejin u gaar ah</string>

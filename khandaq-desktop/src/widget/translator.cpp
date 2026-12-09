@@ -32,15 +32,40 @@
 
 QTranslator* Translator::core_translator{nullptr};
 QTranslator* Translator::app_translator{nullptr};
-QVector<Translator::Callback> Translator::callbacks;
+QVector<std::shared_ptr<Translator::Callback>> Translator::callbacks;
 QMutex Translator::lock;
 QString Translator::language;
 QMutex Translator::languageLock;
 
 /**
  * @brief Loads the translations according to the settings or locale.
+ *
+ * KHANDAQ (09.12.2026): then calls the handlers registered when the pass begins, in their order,
+ * without holding the lock. A handler may make or remove what has handlers of its own, and change
+ * the language again: ChatForm::retranslateUi rebuilds the rows of its tray, and each new row
+ * registers its handler. Under the lock that locked it a second time on the same thread, and the
+ * window froze for good (a change to Arabic or Persian with a message in transit, whose time took
+ * other digits). A handler unregistered during the pass is not called after that:
+ * its owner may be gone. One registered during the pass is not called in it: the language, its
+ * locale and its direction are in force before the first handler runs, so a widget made then sets
+ * its words in the new language as it is made, as every widget does whenever it is made.
  */
 void Translator::translate(const QString& localeName)
+{
+    const QVector<std::shared_ptr<Callback>> pass = load(localeName);
+    for (const std::shared_ptr<Callback>& callback : pass) {
+        if (isRegistered(*callback)) {
+            // The pass holds the handler: it may unregister itself while it runs.
+            callback->retranslate();
+        }
+    }
+}
+
+/**
+ * @brief Installs the translations and the direction of a language, under the lock.
+ * @return The handlers registered now, for the pass of translate().
+ */
+QVector<std::shared_ptr<Translator::Callback>> Translator::load(const QString& localeName)
 {
     QMutexLocker locker{&lock};
 
@@ -96,8 +121,13 @@ void Translator::translate(const QString& localeName)
     QGuiApplication::setLayoutDirection(Air::rightToLeft(locale, direction) ? Qt::RightToLeft
                                                                              : Qt::LeftToRight);
 
-    for (auto pair : callbacks)
-        pair.second();
+    return callbacks;
+}
+
+bool Translator::isRegistered(const Callback& callback)
+{
+    QMutexLocker locker{&lock};
+    return callback.registered;
 }
 
 QLocale Translator::locale()
@@ -114,7 +144,7 @@ QLocale Translator::locale()
 void Translator::registerHandler(const std::function<void()>& f, void* owner)
 {
     QMutexLocker locker{&lock};
-    callbacks.push_back({owner, f});
+    callbacks.push_back(std::make_shared<Callback>(Callback{owner, f, true}));
 }
 
 /**
@@ -124,7 +154,14 @@ void Translator::registerHandler(const std::function<void()>& f, void* owner)
 void Translator::unregister(void* owner)
 {
     QMutexLocker locker{&lock};
+    for (const std::shared_ptr<Callback>& callback : callbacks) {
+        if (callback->owner == owner) {
+            callback->registered = false;
+        }
+    }
     callbacks.erase(std::remove_if(begin(callbacks), end(callbacks),
-                                   [=](const Callback& c) { return c.first == owner; }),
+                                   [=](const std::shared_ptr<Callback>& c) {
+                                       return c->owner == owner;
+                                   }),
                     end(callbacks));
 }

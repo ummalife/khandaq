@@ -25,6 +25,7 @@
 #include <QPair>
 #include <QVector>
 #include <functional>
+#include <memory>
 
 class QTranslator;
 
@@ -41,12 +42,22 @@ public:
     static void unregister(void* owner);
 
 private:
-    using Callback = QPair<void*, std::function<void()>>;
-    static QVector<Callback> callbacks;
+    /** A handler of an owner, as registerHandler() took it. */
+    struct Callback
+    {
+        void* owner;
+        std::function<void()> retranslate;
+        /** Until unregister() takes it out: a pass of translate() under way skips it then. */
+        bool registered;
+    };
+    static QVector<std::shared_ptr<Callback>> callbacks;
+    /** Guards callbacks, the flag of each and the translators; never held over a handler. */
     static QMutex lock;
+    static QVector<std::shared_ptr<Callback>> load(const QString& localeName);
+    static bool isRegistered(const Callback& callback);
     /**
-     * The language translate() loaded last. It has a lock of its own: the handlers that translate()
-     * calls while it holds lock may ask for it.
+     * The language translate() loaded last. It has a lock of its own: locale() may be asked while
+     * translate() holds lock.
      */
     static QString language;
     static QMutex languageLock;

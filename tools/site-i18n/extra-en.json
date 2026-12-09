@@ -59,8 +59,23 @@
     "another app": "Used in 'This link is open inside {app}' when the app is not recognised.",
     "{0}, GPL-3.0": "Version and licence; usually stays as it is.",
     "{0} release on GitHub, GPL-3.0": "{0} is a version tag like v0.2.100.",
-    "{0}, TestFlight build {1}, MPL-2.0": "{0} is the iOS version, {1} the build number.",
     "@link.contact": "On the invitation page, before a key label: 'Contact #A1B2C3' (a person to add).",
-    "@link.group": "On the invitation page, before a key label: 'Group #A1B2C3'."
+    "@link.group": "On the invitation page, before a key label: 'Group #A1B2C3'.",
+    "What is in the app": "Heading of the section of the home page that lists what the app can do.",
+    "In your language": "A short heading in that section: the app speaks your language.",
+    "Settings › Language offers 37 languages, the same as this website, and the app follows your device’s language among them. Arabic, Persian, Urdu, Pashto, Sindhi, Uyghur and Punjabi in Shahmukhi read right to left.": "Settings › Language is a path of the app's menus: use the app's own words for Settings and Language in your language, with › between them.",
+    "The App Store version for iPhone and iPad: English, Russian, Arabic and Chinese.": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own.",
+    "On Android and computers the lock can take a password instead of a PIN.": "A note under the lock: on Android and the desktop the lock can be a password instead of a PIN.",
+    "The App Store version for iPhone and iPad has a 4-digit PIN without Forgot PIN?, a recovery key or the choice to open the profile only with the PIN.": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'Forgot PIN?' is the label of the app's button: use the app's words.",
+    "The App Store version for iPhone and iPad shows or hides the text of a message.": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own.",
+    "The App Store version for iPhone and iPad does not record them and shows them as ordinary videos.": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'them' are round video messages.",
+    "The App Store version for iPhone and iPad does not have Forgot PIN? or a recovery key.": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'Forgot PIN?' is the label of the app's button: use the app's words.",
+    "Settings › Privacy › Lock closes the app behind a PIN, which also opens with Face ID or Touch ID on iPhone and iPad and with biometrics on Android 9 and later. The app locks again after the time you choose, or at once when you ask. Forgot PIN? opens it with the recovery key the app showed you once, or with your profile password if you set one. You can also choose that your profile opens only with the PIN.": "Settings › Privacy › Lock and Forgot PIN? are the app's own labels: use the app's words in your language.",
+    "Settings › Notifications › Notification content chooses what a notification shows: everything, the text without the sender, the sender without the text, or nothing.": "Settings › Notifications › Notification content is a path of the app's menus: use the app's own words.",
+    "Settings › Calls has switches for echo cancellation, noise reduction and the microphone level.": "Settings › Calls is a path of the app's menus: use the app's own words.",
+    "The emoji panel leaves out emoji that go against Islamic values, and Hide emoji of living beings takes people, faces and animals out of the panel and the quick reactions.": "Hide emoji of living beings is the name of a setting of the app: use the app's own words. Say it neutrally, without judging anyone.",
+    "Last updated: 10 December 2026": "The date of the privacy policy; write the date as your language writes dates.",
+    "Updates": "A heading of the privacy policy: how the apps check for new versions.",
+    "What others see": "A short heading: what people around you can see of your messages (notifications, screenshots)."
   }
 }

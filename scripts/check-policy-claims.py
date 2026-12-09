@@ -66,6 +66,10 @@ NAMED: dict[str, tuple[str, ...]] = {
     "nearby devices": (P + "BLUETOOTH_CONNECT",),
     "draw over other apps": (P + "SYSTEM_ALERT_WINDOW",),
     "install referrer": (INSTALL_REFERRER,),
+    # Site texts of 9 December 2026: the lock's biometrics (0.2.103) and the call's microphone service (0.2.74).
+    "biometrics": (P + "USE_BIOMETRIC",),
+    "fingerprint": (P + "USE_FINGERPRINT",),
+    "foreground service for the microphone": (P + "FOREGROUND_SERVICE_MICROPHONE",),
 }
 
 # Phrases the page uses inside a "does not declare" sentence -> the permission that must be ABSENT.
@@ -94,6 +98,9 @@ NAMED_RU: dict[str, tuple[str, ...]] = {
     "устройства поблизости": (P + "BLUETOOTH_CONNECT",),
     "поверх других приложений": (P + "SYSTEM_ALERT_WINDOW",),
     "источник установки": (INSTALL_REFERRER,),
+    "биометрия": (P + "USE_BIOMETRIC",),
+    "отпечаток пальца": (P + "USE_FINGERPRINT",),
+    "активная служба для микрофона": (P + "FOREGROUND_SERVICE_MICROPHONE",),
 }
 
 DENIED_RU: dict[str, str] = {

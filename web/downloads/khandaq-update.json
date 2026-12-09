@@ -25,18 +25,18 @@
     "ios": {
       "channels": {
         "testflight": {
-          "build": 143035,
+          "build": 143036,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- iPad: the app runs at the iPad's own size, in every orientation and in windows of any width.\n- Captions: the caption of your photo, video, file or album is edited from its menu.\n- Their photos and videos show as media before they arrive; one that stopped says why.\n- Files: up to 2 GB to a person, with the speed and the time left. A file over 500 MB picked for a group asks first.",
-            "ru": "- iPad: приложение во весь экран iPad, в любой ориентации и в окнах любой ширины.\n- Подписи: подпись к вашему фото, видео, файлу или альбому меняется из его меню.\n- Чужие фото и видео видны как медиа ещё до загрузки; если загрузка остановилась, написано почему.\n- Файлы: собеседнику до 2 ГБ, со скоростью и оставшимся временем. Файл больше 500 МБ для группы сначала спрашивает."
+            "en": "- Languages: 32 languages in Settings > Language, among them Turkish, Indonesian, Malay, Urdu, Persian, Hindi, Bengali, Uzbek, Kazakh, French, German, Spanish and Japanese; Match system follows the phone. Arabic, Urdu, Persian and Pashto read right to left.",
+            "ru": "- Языки: в «Настройки > Язык» 32 языка, среди них турецкий, индонезийский, малайский, урду, персидский, хинди, бенгальский, узбекский, казахский, французский, немецкий, испанский и японский; «Как в системе» следует языку телефона. Арабский, урду, персидский и пушту читаются справа налево."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-08",
+          "released": "2026-12-09",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.35"
+          "version": "1.4.36"
         }
       },
       "enabled": true
@@ -128,5 +128,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1796802363
+  "serial": 1796831123
 }

@@ -112,6 +112,8 @@ private:
 
     /** The width the text or, while it is empty, the placeholder takes on one line. */
     int textWidth() const;
+    /** The font the placeholder is drawn and measured in: the face of the interface's words. */
+    QFont hintFont() const;
 
     Kind kind;
     QTextEdit* field = nullptr;

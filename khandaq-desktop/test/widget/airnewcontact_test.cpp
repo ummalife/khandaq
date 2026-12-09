@@ -37,6 +37,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
+#include <QPaintDevice>
+#include <QPaintEngine>
 #include <QSemaphore>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -46,6 +48,7 @@
 #include <QUrl>
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <atomic>
 #include <tuple>
 #include <memory>
@@ -157,6 +160,7 @@ private slots:
     void theClipboardIsReadOnlyWhenAsked();
     void aFoldedGroupFormTakesNoLateCode();
     void theNamesOfTheRulerAreWholeWhereTheyFit();
+    void theHintOfTheIdIsSetInTheFaceOfWords();
 };
 
 /**
@@ -1119,6 +1123,224 @@ void TestAirNewContact::theNamesOfTheRulerAreWholeWhereTheyFit()
     QVERIFY2(longest.shown[1].endsWith(QChar(0x2026)) && longest.shown[2].endsWith(QChar(0x2026)),
              qPrintable(longest.shown[1] + QStringLiteral(" | ") + longest.shown[2]));
     QCOMPARE(longest.shown[0], AirStrings::text(Text::NcRulerKey));
+    Translator::translate(QStringLiteral("en"));
+}
+
+namespace {
+/**
+ * Keeps the runs of text a widget draws, each with the font it is set in; shapes and pictures
+ * pass unseen.
+ */
+class TextRecorder final : public QPaintEngine
+{
+public:
+    struct Run
+    {
+        QString text;
+        QFont font;
+    };
+
+    TextRecorder()
+        : QPaintEngine(QPaintEngine::AllFeatures)
+    {
+    }
+
+    bool begin(QPaintDevice*) override
+    {
+        return true;
+    }
+    bool end() override
+    {
+        return true;
+    }
+    void updateState(const QPaintEngineState&) override {}
+    Type type() const override
+    {
+        return QPaintEngine::User;
+    }
+    void drawTextItem(const QPointF&, const QTextItem& item) override
+    {
+        runs.append({item.text(), item.font()});
+    }
+    void drawRects(const QRect*, int) override {}
+    void drawRects(const QRectF*, int) override {}
+    void drawLines(const QLine*, int) override {}
+    void drawLines(const QLineF*, int) override {}
+    void drawEllipse(const QRectF&) override {}
+    void drawEllipse(const QRect&) override {}
+    void drawPath(const QPainterPath&) override {}
+    void drawPoints(const QPointF*, int) override {}
+    void drawPoints(const QPoint*, int) override {}
+    void drawPolygon(const QPointF*, int, PolygonDrawMode) override {}
+    void drawPolygon(const QPoint*, int, PolygonDrawMode) override {}
+    void drawPixmap(const QRectF&, const QPixmap&, const QRectF&) override {}
+    void drawTiledPixmap(const QRectF&, const QPixmap&, const QPointF&) override {}
+    void drawImage(const QRectF&, const QImage&, const QRectF&, Qt::ImageConversionFlags) override
+    {
+    }
+
+    QVector<Run> runs;
+};
+
+/** A paint device of a widget's size and resolution whose engine is the recorder. */
+class TextDevice final : public QPaintDevice
+{
+public:
+    explicit TextDevice(const QWidget& widget_)
+        : widget{widget_}
+    {
+    }
+
+    QPaintEngine* paintEngine() const override
+    {
+        return &recorder;
+    }
+
+    mutable TextRecorder recorder;
+
+protected:
+    int metric(PaintDeviceMetric metric) const override
+    {
+        switch (metric) {
+        case PdmWidth:
+            return widget.width();
+        case PdmHeight:
+            return widget.height();
+        case PdmWidthMM:
+            return widget.widthMM();
+        case PdmHeightMM:
+            return widget.heightMM();
+        case PdmDpiX:
+            return widget.logicalDpiX();
+        case PdmDpiY:
+            return widget.logicalDpiY();
+        case PdmPhysicalDpiX:
+            return widget.physicalDpiX();
+        case PdmPhysicalDpiY:
+            return widget.physicalDpiY();
+        case PdmDevicePixelRatio:
+            return 1;
+        case PdmDevicePixelRatioScaled:
+            return qRound(devicePixelRatioFScale());
+        default:
+            return QPaintDevice::metric(metric);
+        }
+    }
+
+private:
+    const QWidget& widget;
+};
+
+/** The runs of text the field draws now. */
+QVector<TextRecorder::Run> drawnRuns(AirTextField& field)
+{
+    TextDevice device(field);
+    field.render(&device);
+    QVector<TextRecorder::Run> runs;
+    for (const TextRecorder::Run& run : device.recorder.runs) {
+        if (!run.text.trimmed().isEmpty()) {
+            runs.append(run);
+        }
+    }
+    return runs;
+}
+
+/** The letters, digits and signs of a text in the order of their code points. */
+QString drawnCharacters(const QString& text)
+{
+    QString kept;
+    for (const QChar c : text) {
+        if (!c.isSpace() && c.category() != QChar::Other_Format) {
+            kept.append(c);
+        }
+    }
+    std::sort(kept.begin(), kept.end());
+    return kept;
+}
+} // namespace
+
+/**
+ * KHANDAQ (09.12.2026, the 0.2.104 smoke): the hint of the empty ID field is words of the
+ * interface, set in their face, as Android has done since 3b (design/DESIGN.md); only an ID typed
+ * or pasted in is mono. The field drew its hint in the mono face of the ID, which has no Arabic: a
+ * Sindhi, Urdu or Arabic hint fell back letter by letter into monospaced cells, its letters not
+ * joined. The field is as tall as the hint wants in the face it is drawn in. Every language of the
+ * app written in Arabic script, Kurdish in Latin, English and Japanese.
+ */
+void TestAirNewContact::theHintOfTheIdIsSetInTheFaceOfWords()
+{
+    Q_INIT_RESOURCE(translations);
+    AirStyle::installFonts();
+    const QString mono = QString::fromLatin1(AirTokens::monoFamily);
+    const QFont plain;
+    const QString englishHint =
+        QStringLiteral("Paste the ID: 76 characters, digits and letters A to F");
+    const char* const languages[] = {"ar", "fa", "ur", "ps", "ug", "pa_PK", "sd", "ku", "en", "ja"};
+    for (const char* const language : languages) {
+        Translator::translate(QLatin1String(language));
+        const QString hint = AirStrings::text(Text::NcIdPlaceholder);
+        const bool english = QLatin1String(language) == QLatin1String("en");
+        QVERIFY2(english || !hint.contains(englishHint), language);
+        const QFont words = AirStyle::instance().font(AirTokens::TextRole::Body);
+        Window window;
+        window.host.setLayoutDirection(QGuiApplication::layoutDirection());
+        window.host.show();
+        window.panel->open();
+        QCoreApplication::processEvents();
+        AirTextField* const field = window.part<AirTextField>("newContactId");
+        QVERIFY(field);
+        QVERIFY(field->text().isEmpty());
+
+        const QVector<TextRecorder::Run> shown = drawnRuns(*field);
+        QVERIFY2(!shown.isEmpty(), language);
+        QString drawn;
+        for (const TextRecorder::Run& run : shown) {
+            drawn += run.text;
+            const QString where = QStringLiteral("%1: \"%2\" in %3")
+                                      .arg(QLatin1String(language), run.text, run.font.toString());
+            QVERIFY2(run.font.family() != mono, qPrintable(where));
+            QCOMPARE(run.font.family(), words.family());
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+            QVERIFY2(!run.font.families().contains(mono), qPrintable(where));
+            QCOMPARE(run.font.families(), words.families());
+#endif
+            QVERIFY2(run.font.styleHint() != QFont::Monospace, qPrintable(where));
+            QCOMPARE(run.font.pointSizeF(), words.pointSizeF());
+            QCOMPARE(run.font.letterSpacingType(), plain.letterSpacingType());
+            QCOMPARE(run.font.letterSpacing(), plain.letterSpacing());
+        }
+        QCOMPARE(drawnCharacters(drawn), drawnCharacters(hint));
+
+        // At a narrow width the hint takes several lines: the field holds them all, no line more.
+        constexpr int narrow = 100;
+        const QFontMetrics metrics(shown.first().font, field);
+        const int needed =
+            metrics
+                .boundingRect(QRect(0, 0, narrow - 2 * AirTokens::Space::s12, QWIDGETSIZE_MAX),
+                              Qt::TextWordWrap, hint)
+                .height();
+        const int box = field->heightForWidth(narrow) - 2 * AirTokens::Space::s10;
+        const int smallest = AirTokens::Size::idField - 2 * AirTokens::Space::s10;
+        QVERIFY2(needed > smallest,
+                 qPrintable(QStringLiteral("%1: %2 px").arg(QLatin1String(language)).arg(needed)));
+        QVERIFY2(box >= needed && box - needed < metrics.lineSpacing(),
+                 qPrintable(QStringLiteral("%1: %2 px for %3 px of hint")
+                                .arg(QLatin1String(language))
+                                .arg(box)
+                                .arg(needed)));
+
+        // The ID itself stays in mono.
+        field->setText(goodAddress);
+        QCoreApplication::processEvents();
+        const QVector<TextRecorder::Run> typed = drawnRuns(*field);
+        QVERIFY2(!typed.isEmpty(), language);
+        QString typedText;
+        for (const TextRecorder::Run& run : typed) {
+            typedText += run.text;
+            QVERIFY2(run.font.family() == mono, qPrintable(run.font.toString()));
+        }
+        QCOMPARE(drawnCharacters(typedText), drawnCharacters(goodAddress));
+    }
     Translator::translate(QStringLiteral("en"));
 }
 

@@ -392,7 +392,7 @@ auto_test(widget airdossier "" "")
 # KHANDAQ (parity MSG-14, 02.12.2026): Attachments over the dossiers, with the translations.
 auto_test(widget airattachmentspanel "" "")
 auto_test(widget airlistview "res/air.qrc" "") # the Plex faces
-auto_test(widget airnewcontact "" "")
+auto_test(widget airnewcontact "res/air.qrc" "") # the Plex faces the names of the ruler are measured in
 # KHANDAQ (links, task 11): the card a link opens; nothing without a tap.
 auto_test(widget airlinkcard "" "")
 target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHANDAQ_LINK_VECTORS}")

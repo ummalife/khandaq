@@ -26,8 +26,10 @@
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airqrbutton.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -40,10 +42,12 @@
 #include <QTemporaryDir>
 #include <QTextEdit>
 #include <QThreadPool>
+#include <QTranslator>
 #include <QUrl>
 #include <QtTest/QtTest>
 
 #include <atomic>
+#include <tuple>
 #include <memory>
 #include <utility>
 
@@ -152,6 +156,7 @@ private slots:
     void joiningAGroupTakesTheCodeOfAGroup();
     void theClipboardIsReadOnlyWhenAsked();
     void aFoldedGroupFormTakesNoLateCode();
+    void theNamesOfTheRulerAreWholeWhereTheyFit();
 };
 
 /**
@@ -1035,6 +1040,86 @@ void TestAirNewContact::aFoldedGroupFormTakesNoLateCode()
     QTest::qWait(50);
     panel.openJoin();
     QVERIFY(panel.findChild<AirTextField*>(QStringLiteral("joinGroupKey"))->text().isEmpty());
+}
+
+namespace {
+/** The words of a language with names of the ruler too long to fit at any size: they are cut at the smallest. */
+class LongRulerNames : public QTranslator
+{
+public:
+    QString translate(const char* context, const char* sourceText, const char* disambiguation,
+                      int n) const override
+    {
+        std::ignore = disambiguation;
+        std::ignore = n;
+        if (QLatin1String(context) != QLatin1String("Air")) {
+            return QString();
+        }
+        if (QLatin1String(sourceText) == QLatin1String("antispam")) {
+            return QStringLiteral("protection against unwanted requests");
+        }
+        return QLatin1String(sourceText) == QLatin1String("check") ? QStringLiteral("verification of the checksum")
+                                                                   : QString();
+    }
+
+    bool isEmpty() const override
+    {
+        return false;
+    }
+};
+} // namespace
+
+/**
+ * KHANDAQ (09.12.2026): the names of the ruler's parts are drawn whole when their size can be brought
+ * down to fit, in every language. Sizes and the widths of letters are rounded, so the scale meant to
+ * make them fit left the antispam and check of Punjabi, Sindhi and Urdu a hair too wide, and both
+ * came out cut; they now go down a step more. Arabic and English keep the caption's size, as before,
+ * and names too long even at three quarters of it are still cut at that size.
+ */
+void TestAirNewContact::theNamesOfTheRulerAreWholeWhereTheyFit()
+{
+    Q_INIT_RESOURCE(translations);
+    AirStyle::installFonts();
+    const auto layoutIn = [](const QString& language) {
+        Translator::translate(language);
+        Window window;
+        window.host.setLayoutDirection(QGuiApplication::layoutDirection());
+        window.host.show();
+        window.panel->open(goodAddress);
+        QCoreApplication::processEvents();
+        auto* const ruler = window.panel->findChild<AirIdRuler*>();
+        return ruler ? ruler->nameLayout() : AirIdRuler::NameLayout();
+    };
+    const qreal caption = AirStyle::instance().font(AirTokens::TextRole::Caption).pointSizeF();
+    int cut = 0;
+    for (const char* const language : {"pa_PK", "sd", "ur", "ar", "en"}) {
+        const AirIdRuler::NameLayout names = layoutIn(QLatin1String(language));
+        const QString words[] = {AirStrings::text(Text::NcRulerKey), AirStrings::text(Text::NcRulerAntispam),
+                                 AirStrings::text(Text::NcRulerCheck)};
+        QVERIFY2(QLatin1String(language) == QLatin1String("en") || words[1] != QStringLiteral("antispam"),
+                 language);
+        for (int i = 0; i < 3; ++i) {
+            if (names.shown[i] != words[i]) {
+                ++cut;
+                qWarning().noquote() << language << words[i] << "is drawn as" << names.shown[i];
+            }
+        }
+        if (QLatin1String(language) == QLatin1String("ar") || QLatin1String(language) == QLatin1String("en")) {
+            QCOMPARE(names.font.pointSizeF(), caption);
+        }
+        QVERIFY2(names.font.pointSizeF() >= caption * 0.75 - 0.001, language);
+    }
+    QVERIFY2(cut == 0, qPrintable(QStringLiteral("%1 names of 15 cut").arg(cut)));
+
+    LongRulerNames longNames;
+    QCoreApplication::installTranslator(&longNames);
+    const AirIdRuler::NameLayout longest = layoutIn(QStringLiteral("en"));
+    QCoreApplication::removeTranslator(&longNames);
+    QCOMPARE(longest.font.pointSizeF(), caption * 0.75);
+    QVERIFY2(longest.shown[1].endsWith(QChar(0x2026)) && longest.shown[2].endsWith(QChar(0x2026)),
+             qPrintable(longest.shown[1] + QStringLiteral(" | ") + longest.shown[2]));
+    QCOMPARE(longest.shown[0], AirStrings::text(Text::NcRulerKey));
+    Translator::translate(QStringLiteral("en"));
 }
 
 int main(int argc, char* argv[])

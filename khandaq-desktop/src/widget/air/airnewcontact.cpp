@@ -226,6 +226,8 @@ constexpr qreal rulerWeights[] = {64, 16, 12};
 constexpr qreal rulerWeightSum = 64 + 16 + 12;
 /** The names of the parts may shrink to this share of the caption size to fit, as on the phone. */
 constexpr qreal rulerSmallestName = 0.75;
+/** The step the names go down by when rounding leaves them a hair too wide: half a pixel of the caption. */
+constexpr qreal rulerNameStep = 1.0 / 24;
 } // namespace
 
 // ---- AirTextField ----
@@ -615,6 +617,71 @@ void AirIdRuler::describe()
     setAccessibleName(lines.join(QLatin1Char('\n')));
 }
 
+AirIdRuler::NameLayout AirIdRuler::nameLayout() const
+{
+    const qreal gap = Space::s6;
+    const qreal unit = std::max<qreal>(0, width() - 2 * gap) / rulerWeightSum;
+    // The names over their counts. The key's stand under its part. Antispam and check share the
+    // stretch from the antispam part to the end of the ruler, the check's flush with that end, so a
+    // name longer than its short part borrows room from its neighbour instead of being cut. All
+    // three take one size, down to three quarters of the caption as on the phone; what still does
+    // not fit is cut, each name in its share of the stretch.
+    const Text nameKeys[] = {Text::NcRulerKey, Text::NcRulerAntispam, Text::NcRulerCheck};
+    QString names[3];
+    qreal natural[3];
+    const QFont caption = air().font(TextRole::Caption);
+    const QFontMetricsF captionMetrics(caption);
+    for (int i = 0; i < 3; ++i) {
+        names[i] = AirStrings::text(nameKeys[i]);
+        natural[i] = captionMetrics.horizontalAdvance(names[i]);
+    }
+    const qreal keyRoom = rulerWeights[0] * unit;
+    const qreal shared = std::max<qreal>(0, width() - keyRoom - 2 * gap);
+    qreal scale = 1;
+    if (natural[0] > keyRoom) {
+        scale = std::min(scale, keyRoom / natural[0]);
+    }
+    if (natural[1] + natural[2] > shared) {
+        scale = std::min(scale, shared / (natural[1] + natural[2]));
+    }
+    scale = std::max(rulerSmallestName, scale);
+    // KHANDAQ (09.12.2026): a size and the widths of its letters are rounded, so names the scale makes
+    // fit can come out a hair wider than their room (Punjabi's, Sindhi's and Urdu's antispam and
+    // check did, and both were cut): before anything is cut they go down a step at a time, as far as
+    // the smallest size. Names that fit at their size keep it.
+    QFont nameFont = caption;
+    while (true) {
+        if (scale < 1) {
+            nameFont.setPointSizeF(caption.pointSizeF() * scale);
+        }
+        const QFontMetricsF metrics(nameFont);
+        const bool fits = metrics.horizontalAdvance(names[0]) <= keyRoom
+                          && metrics.horizontalAdvance(names[1]) + metrics.horizontalAdvance(names[2])
+                                 <= shared;
+        if (fits || scale <= rulerSmallestName) {
+            break;
+        }
+        scale = std::max(rulerSmallestName, scale - rulerNameStep);
+    }
+    const QFontMetricsF nameMetrics(nameFont);
+    qreal antispamRoom = nameMetrics.horizontalAdvance(names[1]);
+    qreal checkRoom = nameMetrics.horizontalAdvance(names[2]);
+    if (antispamRoom + checkRoom > shared && antispamRoom + checkRoom > 0) {
+        const qreal both = antispamRoom + checkRoom;
+        antispamRoom = shared * antispamRoom / both;
+        checkRoom = shared - antispamRoom;
+    }
+    NameLayout layout;
+    layout.font = nameFont;
+    layout.rooms[0] = keyRoom;
+    layout.rooms[1] = antispamRoom;
+    layout.rooms[2] = checkRoom;
+    for (int i = 0; i < 3; ++i) {
+        layout.shown[i] = nameMetrics.elidedText(names[i], Qt::ElideRight, layout.rooms[i]);
+    }
+    return layout;
+}
+
 void AirIdRuler::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
@@ -652,67 +719,32 @@ void AirIdRuler::paintEvent(QPaintEvent*)
         return;
     }
 
-    // The names over their counts. The key's stand under its part. Antispam and check share the
-    // stretch from the antispam part to the end of the ruler, the check's flush with that end, so a
-    // name longer than its short part borrows room from its neighbour instead of being cut. All
-    // three take one size, down to three quarters of the caption as on the phone; what still does
-    // not fit is cut, each name in its share of the stretch.
-    const Text nameKeys[] = {Text::NcRulerKey, Text::NcRulerAntispam, Text::NcRulerCheck};
-    QString names[3];
-    qreal natural[3];
-    const QFont caption = air().font(TextRole::Caption);
-    const QFontMetricsF captionMetrics(caption);
-    for (int i = 0; i < 3; ++i) {
-        names[i] = AirStrings::text(nameKeys[i]);
-        natural[i] = captionMetrics.horizontalAdvance(names[i]);
-    }
-    const qreal keyRoom = bars[0].width();
-    const qreal shared = std::max<qreal>(0, width() - bars[1].left() - gap);
-    qreal scale = 1;
-    if (natural[0] > keyRoom) {
-        scale = std::min(scale, keyRoom / natural[0]);
-    }
-    if (natural[1] + natural[2] > shared) {
-        scale = std::min(scale, shared / (natural[1] + natural[2]));
-    }
-    scale = std::max(rulerSmallestName, scale);
-    QFont nameFont = caption;
-    if (scale < 1) {
-        nameFont.setPointSizeF(caption.pointSizeF() * scale);
-    }
-    const QFontMetricsF nameMetrics(nameFont);
-    qreal antispamRoom = nameMetrics.horizontalAdvance(names[1]);
-    qreal checkRoom = nameMetrics.horizontalAdvance(names[2]);
-    if (antispamRoom + checkRoom > shared && antispamRoom + checkRoom > 0) {
-        const qreal both = antispamRoom + checkRoom;
-        antispamRoom = shared * antispamRoom / both;
-        checkRoom = shared - antispamRoom;
-    }
+    // The names over their counts (nameLayout).
+    const NameLayout names = nameLayout();
     // The check's column moves with its part while it shakes.
     const qreal end = bars[2].right();
     const int captionLine = air().lineHeight(TextRole::Caption);
     const qreal nameTop = Size::bar + Space::s6;
     const qreal countTop = nameTop + captionLine;
     const QRectF nameBoxes[] = {
-        QRectF(bars[0].left(), nameTop, keyRoom, captionLine),
-        QRectF(bars[1].left(), nameTop, antispamRoom, captionLine),
-        QRectF(end - checkRoom, nameTop, checkRoom, captionLine),
+        QRectF(bars[0].left(), nameTop, names.rooms[0], captionLine),
+        QRectF(bars[1].left(), nameTop, names.rooms[1], captionLine),
+        QRectF(end - names.rooms[2], nameTop, names.rooms[2], captionLine),
     };
     const QRectF countBoxes[] = {
         QRectF(bars[0].left(), countTop, bars[0].width(), captionLine),
         QRectF(bars[1].left(), countTop, bars[1].width(), captionLine),
         QRectF(end - bars[2].width(), countTop, bars[2].width(), captionLine),
     };
-    QFont countFont = caption;
+    QFont countFont = air().font(TextRole::Caption);
     countFont.setWeight(QFont::Medium);
     for (int i = 0; i < 3; ++i) {
         const bool bad = i == 2 && check == Air::IdVerdict::Check::Bad;
         const Qt::Alignment align =
             (i == 2 ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignAbsolute | Qt::AlignVCenter;
         painter.setPen(bad ? air().color(Color::Danger) : air().color(Color::Ink3));
-        painter.setFont(nameFont);
-        painter.drawText(nameBoxes[i], align,
-                         nameMetrics.elidedText(names[i], Qt::ElideRight, nameBoxes[i].width()));
+        painter.setFont(names.font);
+        painter.drawText(nameBoxes[i], align, names.shown[i]);
         painter.setFont(countFont);
         painter.drawText(countBoxes[i], align,
                          QStringLiteral("%1/%2").arg(parts.at(i).filled).arg(parts.at(i).size));

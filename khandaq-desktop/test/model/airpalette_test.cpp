@@ -97,6 +97,7 @@ private slots:
     void theThemeAndBlackAreWrittenOnlyWhenTheyReadOtherwise();
     void restoreKeepsOnlyWhatThisVersionDoesNotKnow();
     void theNamesAreThoseOfTheTokens();
+    void theNamesAreThoseOfTheLanguageOfTheSet();
     void aThemeIdIsAnAuthoredThemeOrAir();
     void yourColoursAreWrittenAsTheContractSays();
 };
@@ -346,6 +347,46 @@ void TestAirPalette::theNamesAreThoseOfTheTokens()
         QCOMPARE(AirStrings::themeName(theme, QLocale(QStringLiteral("sv"))),
                  names.value(QStringLiteral("en")).toString());
     }
+}
+
+/**
+ * KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md section 9): the names of the themes and of the patterns
+ * are those of the column of the language of the set a locale is in (Air::tokenLanguage): Punjabi in
+ * Shahmukhi, pa_PK, reads the column "pa"; pa and pa_IN, Punjabi in Gurmukhi, are no language of the
+ * set and read English, though their language is "pa" too.
+ */
+void TestAirPalette::theNamesAreThoseOfTheLanguageOfTheSet()
+{
+    int column = -1;
+    for (int at = 0; at < AirTokens::themeNameLanguageCount; ++at) {
+        if (QLatin1String(AirTokens::themeNameLanguages[at]) == QLatin1String("pa")) {
+            column = at;
+        }
+    }
+    QVERIFY2(column > 0, "the names of Punjabi in Shahmukhi are in the generated table");
+    int own = 0;
+    for (int index = 0; index < AirTokens::themeCount; ++index) {
+        const Theme theme = static_cast<Theme>(index);
+        const QString english = QString::fromUtf8(AirTokens::themeNames[index][0]);
+        const QString punjabi = QString::fromUtf8(AirTokens::themeNames[index][column]);
+        own += punjabi != english ? 1 : 0;
+        QCOMPARE(AirStrings::themeName(theme, QLocale(QStringLiteral("pa_PK"))), punjabi);
+        for (const char* const gurmukhi : {"pa", "pa_IN"}) {
+            QCOMPARE(AirStrings::themeName(theme, QLocale(QLatin1String(gurmukhi))), english);
+        }
+    }
+    using AirTokens::Backgrounds::Pattern;
+    for (int index = 0; index < AirTokens::Backgrounds::patternCount; ++index) {
+        const Pattern pattern = static_cast<Pattern>(index);
+        const QString english = QString::fromUtf8(AirTokens::Backgrounds::patternNames[index][0]);
+        const QString punjabi = QString::fromUtf8(AirTokens::Backgrounds::patternNames[index][column]);
+        own += punjabi != english ? 1 : 0;
+        QCOMPARE(AirStrings::patternName(pattern, QLocale(QStringLiteral("pa_PK"))), punjabi);
+        for (const char* const gurmukhi : {"pa", "pa_IN"}) {
+            QCOMPARE(AirStrings::patternName(pattern, QLocale(QLatin1String(gurmukhi))), english);
+        }
+    }
+    QVERIFY2(own > 10, "Punjabi names the themes and patterns in its own words");
 }
 
 void TestAirPalette::aThemeIdIsAnAuthoredThemeOrAir()

@@ -25,6 +25,7 @@
 #include "src/widget/air/airpanels.h"
 
 #include <QAbstractButton>
+#include <QFont>
 #include <QPointer>
 #include <QVector>
 #include <QWidget>
@@ -141,6 +142,18 @@ public:
 
     void setState(int count, Air::IdVerdict::Check check, bool animate);
     void shakeCheck();
+
+    /** The names of the three parts as they are drawn under the bars at the ruler's width. */
+    struct NameLayout
+    {
+        /** The size they share: the caption's, or smaller down to three quarters of it. */
+        QFont font;
+        /** Each name as drawn, whole or cut with an ellipsis. */
+        QString shown[3];
+        /** The width each name has: the key's under its part, antispam's and check's in their stretch. */
+        qreal rooms[3] = {0, 0, 0};
+    };
+    NameLayout nameLayout() const;
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;

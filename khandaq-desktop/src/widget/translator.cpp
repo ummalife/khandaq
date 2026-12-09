@@ -20,6 +20,7 @@
 
 #include "translator.h"
 #include "src/model/air/airpreferences.h"
+#include "src/widget/air/airsystemwords.h"
 #include <QApplication>
 #include <QDebug>
 #include <QLibraryInfo>
@@ -42,6 +43,9 @@ QMutex Translator::languageLock;
 void Translator::translate(const QString& localeName)
 {
     QMutexLocker locker{&lock};
+
+    // KHANDAQ (09.12.2026): Qt's own words on our screens (a text's menu, OK and Cancel) in ours.
+    AirSystemWords::install();
 
     if (!core_translator)
         core_translator = new QTranslator();

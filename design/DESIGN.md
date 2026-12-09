@@ -185,6 +185,12 @@ to Android 11, play and pause of the video viewer) or is written by hand (AppCom
 Material's own pt-rBR words, which resConfigs leaves out of the APK). The system's own keeps its words: the menu of a
 selected text, the share sheet, the pickers of photos and files, the camera, the call notification from Android 12,
 permission dialogs, the keyboard; the headings of the date and time pickers.
+On the desktop the app ships no translation of Qt (no `qt_*.qm` in any package), so Qt's own words were English in
+every language: the menu of a text field and OK and Cancel of a dialog's standard buttons now say ours
+(`AirSystemWords`, installed with the language). What Qt draws with no word of ours keeps its English and is not worked
+around: the rest of its colour dialog and its file dialog (Windows and Linux), the application menu of macOS
+(Services, Hide, Quit), the menu of a scroll bar, Step up and Step down of a spin box, Insert Unicode control
+character.
 
 ## Screen decisions
 

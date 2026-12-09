@@ -42,6 +42,11 @@ final class AirQrView extends View
     private ByteMatrix modules;
     @Nullable
     private String text;
+    /**
+     * The level of error correction: {@link #LEVEL} for the codes of people and groups; M for the code of an appearance
+     * (task 16, stage 5: its limit of 660 characters is that of version 20 at M).
+     */
+    private ErrorCorrectionLevel level = LEVEL;
 
     AirQrView(final Context context)
     {
@@ -64,7 +69,20 @@ final class AirQrView extends View
             return;
         }
         text = payload;
-        modules = payload == null ? null : encode(payload);
+        modules = payload == null ? null : encode(payload, level);
+        requestLayout();
+        invalidate();
+    }
+
+    /** The level of error correction of the code; the code is made again at it. */
+    void setLevel(final ErrorCorrectionLevel next)
+    {
+        if (next == level)
+        {
+            return;
+        }
+        level = next;
+        modules = text == null ? null : encode(text, level);
         requestLayout();
         invalidate();
     }
@@ -93,9 +111,16 @@ final class AirQrView extends View
     @Nullable
     static ByteMatrix encode(final String payload)
     {
+        return encode(payload, LEVEL);
+    }
+
+    /** The symbol of {@code payload} at {@code level}, or null when it does not fit a QR code. */
+    @Nullable
+    static ByteMatrix encode(final String payload, final ErrorCorrectionLevel level)
+    {
         try
         {
-            return Encoder.encode(payload, LEVEL).getMatrix();
+            return Encoder.encode(payload, level).getMatrix();
         }
         catch (WriterException | IllegalArgumentException e)
         {

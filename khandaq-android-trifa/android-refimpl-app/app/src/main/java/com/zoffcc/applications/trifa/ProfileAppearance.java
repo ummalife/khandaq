@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.json.JSONObject;
+
 /**
  * KHANDAQ (task 16, stage 2): the theme belongs to the profile (design/DESIGN.md, "One appearance document"). Its
  * document is the row {@link #PROFILE_KEY} of TRIFADatabaseGlobalsNew, in the encrypted database of the profile. The
@@ -71,9 +73,28 @@ final class ProfileAppearance
      */
     @Nullable
     private static KqPhotoFolder photos = null;
+    /**
+     * KHANDAQ (task 16, stage 5): the document a preview of an imported look draws its text in, on the thread that
+     * draws it and only while it does ({@link #drawIn}); the text settings read it in place of the open profile's.
+     */
+    private static final ThreadLocal<AppearanceDocument> drawing = new ThreadLocal<>();
+    /**
+     * KHANDAQ (task 16, stage 5): the mode of the look an import applied, for the screen that comes to the front next to
+     * be made again in it ({@link #takeRemake}, KqActivity.onStart); null when none waits.
+     */
+    @Nullable
+    private static String remake = null;
 
     private ProfileAppearance()
     {
+    }
+
+    /** The document the text settings are read from: the one a preview draws in on this thread, else the profile's. */
+    @Nullable
+    private static AppearanceDocument shown()
+    {
+        final AppearanceDocument previewed = drawing.get();
+        return previewed != null ? previewed : document;
     }
 
     /**
@@ -129,6 +150,7 @@ final class ProfileAppearance
         document = kept;
         store = profile;
         preview = null;
+        remake = null;
         generation++;
         showText();
         // KHANDAQ (task 16, stage 3, part 3): at each opening of the profile, every file of its folder no entry names
@@ -179,6 +201,7 @@ final class ProfileAppearance
         store = null;
         photos = null;
         preview = null;
+        remake = null;
         generation++;
         showText();
     }
@@ -231,20 +254,23 @@ final class ProfileAppearance
     @NonNull
     static synchronized String latin()
     {
-        return document == null ? AppearanceDocument.FACE_PLEX : document.latin();
+        final AppearanceDocument shown = shown();
+        return shown == null ? AppearanceDocument.FACE_PLEX : shown.latin();
     }
 
     /** The face of Arabic in people's words: plex, naskh or system; Plex before a profile opens. */
     @NonNull
     static synchronized String arabic()
     {
-        return document == null ? AppearanceDocument.FACE_PLEX : document.arabic();
+        final AppearanceDocument shown = shown();
+        return shown == null ? AppearanceDocument.FACE_PLEX : shown.arabic();
     }
 
     /** KHANDAQ (task 16, stage 4): the message size of the open profile; M before a profile opens. */
     static synchronized float messageSize()
     {
-        return document == null ? 1f : document.messageSize();
+        final AppearanceDocument shown = shown();
+        return shown == null ? 1f : shown.messageSize();
     }
 
     /**
@@ -259,14 +285,16 @@ final class ProfileAppearance
     /** Whether message text is one step heavier (Heavier); Regular before a profile opens. */
     static synchronized boolean heavier()
     {
-        return document != null && document.heavier();
+        final AppearanceDocument shown = shown();
+        return shown != null && shown.heavier();
     }
 
     /** The line spacing of message text; Normal before a profile opens. */
     @NonNull
     static synchronized KqTypeScale.Spacing spacing()
     {
-        return document == null ? KqTypeScale.Spacing.NORMAL : document.spacing();
+        final AppearanceDocument shown = shown();
+        return shown == null ? KqTypeScale.Spacing.NORMAL : shown.spacing();
     }
 
     /**
@@ -717,6 +745,125 @@ final class ProfileAppearance
             showText();
             return choiceOf(document.mode());
         }
+    }
+
+    // ---- export and import (task 16, stage 5; design/DESIGN.md "Export and import, in detail") ----
+
+    /**
+     * The look of the open profile as it travels (KqExchange.lookOf): the portable keys as this phone reads them, a
+     * photo wallpaper with its settings only when the person includes the photo; the defaults before a profile opens.
+     */
+    @NonNull
+    static synchronized Map<String, Object> exportLook(final boolean includePhoto)
+    {
+        return KqExchange.lookOf(document == null ? null : document.json(), includePhoto);
+    }
+
+    /**
+     * The stored file of the wallpaper of every chat while it is a photo whose file is in the profile's folder: what
+     * "Include my photo" sends, and whose size it says; null otherwise, and the switch is not shown.
+     */
+    @Nullable
+    static synchronized File exportPhoto()
+    {
+        final KqBackground.Background every = chatBackground(null).background;
+        return KqBackground.PHOTO.equals(every.kind) ? photoFile(every.photo) : null;
+    }
+
+    /** The open profile's document as JSON, a copy; null before a profile opens. What a preview applies a look to. */
+    @Nullable
+    static synchronized JSONObject documentJson()
+    {
+        return document == null ? null : document.json();
+    }
+
+    /**
+     * The text of a preview drawn in {@code look} (the document Apply would write): {@code draw} runs here, on this
+     * thread, and every text setting it reads is the look's; other threads and what comes after read the profile's.
+     */
+    static void drawIn(@NonNull final AppearanceDocument look, @NonNull final Runnable draw)
+    {
+        final AppearanceDocument before = drawing.get();
+        drawing.set(look);
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            if (before == null)
+            {
+                drawing.remove();
+            }
+            else
+            {
+                drawing.set(before);
+            }
+        }
+    }
+
+    /**
+     * Apply of an imported look (design/DESIGN.md "Applying"): the look replaces the look of the open profile as a
+     * whole (KqExchange.applyLook, the vectors "applies"), with "chats", every key this version does not know, and
+     * density, type.interface and the wallpaper of every chat where the look leaves them out kept. A photo that
+     * travelled is written the stage 3 way under the lock of the class: its file (.part, rename) under {@code photoId},
+     * then the document with its samples, then the sweep, which removes the photo it replaced. Returns the choice of the
+     * mode the look leaves, which the screen that comes to the front next is made again in ({@link #takeRemake}); null
+     * before a profile opens, or when the photo's file could not be written (nothing is written then). Any thread; not
+     * the main one with a photo.
+     */
+    @Nullable
+    static String applyLook(@NonNull final Map<String, Object> look, @Nullable final String photoId,
+                            @Nullable final String[] samples, @Nullable final byte[] jpeg)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null)
+            {
+                return null;
+            }
+            if (KqExchange.travelled(look))
+            {
+                if (photos == null || jpeg == null || !KqBackground.isPhotoId(photoId))
+                {
+                    return null;
+                }
+                try
+                {
+                    photos.write(photoId, jpeg);
+                }
+                catch (IOException e)
+                {
+                    // The step and the size only (design/DESIGN.md "Privacy").
+                    Log.i(TAG, "import: photo write failed, " + jpeg.length + " bytes");
+                    return null;
+                }
+            }
+            final AppearanceDocument written =
+                    AppearanceDocument.read(KqExchange.applyLook(document.json(), look, photoId, samples).toString());
+            if (written == null)
+            {
+                return null;
+            }
+            document = written;
+            preview = null;
+            keep();
+            showText();
+            remake = choiceOf(document.mode());
+            return remake;
+        }
+    }
+
+    /**
+     * The mode of a look an import applied, once: the screen that comes to the front next is made again in it, as
+     * Restore default appearance makes Settings again (ThemeTransitionHelper.remakeInChoice); null when none waits.
+     */
+    @Nullable
+    static synchronized String takeRemake()
+    {
+        final String choice = remake;
+        remake = null;
+        return choice;
     }
 
     /** A choice of the chat list, written into the open profile. */

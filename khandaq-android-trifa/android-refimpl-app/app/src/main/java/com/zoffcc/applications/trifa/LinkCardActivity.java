@@ -31,6 +31,11 @@ import java.util.Locale;
 public final class LinkCardActivity extends AirScreenActivity
 {
     static final String EXTRA_TEXT = "org.khandaq.messenger.LINK_TEXT";
+    /**
+     * KHANDAQ (task 16, stage 5): the words of the error screen of a link of kind a whose look was refused (damaged or
+     * update), which the parser of links, not knowing the kind, would say as update.
+     */
+    static final String EXTRA_MESSAGE = "org.khandaq.messenger.LINK_MESSAGE";
 
     /** While our own key is not known yet (Tox still starting), the card asks again this often, this many times. */
     private static final long SELF_POLL_MS = 1000L;
@@ -66,6 +71,16 @@ public final class LinkCardActivity extends AirScreenActivity
     {
         final Intent intent = new Intent(context, LinkCardActivity.class);
         intent.putExtra(EXTRA_TEXT, text);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        context.startActivity(intent);
+    }
+
+    /** The error screen of a link of kind a in the words of its look's refusal (KqExchange.linkMessage). */
+    static void openError(final Context context, final String text, @Nullable final String message)
+    {
+        final Intent intent = new Intent(context, LinkCardActivity.class);
+        intent.putExtra(EXTRA_TEXT, text);
+        intent.putExtra(EXTRA_MESSAGE, message == null ? KhandaqLink.MESSAGE_DAMAGED : message);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         context.startActivity(intent);
     }
@@ -143,14 +158,19 @@ public final class LinkCardActivity extends AirScreenActivity
     {
         column.removeAllViews();
         actionButton = null;
+        final String forced = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_MESSAGE);
         final KhandaqLink.Decision decision = model.decision();
-        if (decision.action == KhandaqLink.Do.SHOW_CARD)
+        if (forced != null && decision.action != KhandaqLink.Do.SHOW_CARD)
+        {
+            renderError(forced, true);
+        }
+        else if (decision.action == KhandaqLink.Do.SHOW_CARD)
         {
             renderCard(decision);
         }
         else
         {
-            renderError(decision);
+            renderError(decision.message, false);
         }
     }
 
@@ -202,13 +222,13 @@ public final class LinkCardActivity extends AirScreenActivity
         }
     }
 
-    private void renderError(final KhandaqLink.Decision decision)
+    /** The words of a refusal; a look's (kind a) has no "Enter an ID yourself", which is for a person's link. */
+    private void renderError(@Nullable final String message, final boolean look)
     {
-        final String message = decision.message;
         final TextView words = AirScreenKit.body(this, getString(errorText(message)));
         words.setTextColor(AirUi.color(this, R.color.kq_ink));
         TextView button = null;
-        if (KhandaqLink.MESSAGE_DAMAGED.equals(message))
+        if (KhandaqLink.MESSAGE_DAMAGED.equals(message) && !look)
         {
             button = AirScreenKit.button(this, getString(R.string.link_error_enter_id), true);
             button.setOnClickListener(v -> {

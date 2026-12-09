@@ -78,6 +78,7 @@
     <string name="abc_menu_meta_shortcut_label">‏Meta+</string>
     <string name="abc_menu_shift_shortcut_label">‏Shift+</string>
     <string name="abc_menu_sym_shortcut_label">‏Sym+</string>
+    <string name="air_appearance_scan_code">‏QR کوډ سکن کړئ</string>
     <string name="circle_needs_access">‏Khandaq د ویډیويي پیغام د ثبتولو لپاره کمرې او مایکروفون ته اړتیا لري.</string>
     <string name="link_card_hide_id">‏ID پټول</string>
     <string name="link_error_enter_id">‏ID پخپله ولیکئ</string>

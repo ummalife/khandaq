@@ -8,6 +8,7 @@ import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 import com.zoffcc.applications.sorm.Message;
@@ -60,10 +61,23 @@ final class AirTextPreview extends LinearLayout
 
     private final View[] entries = new View[LINES.length];
     private int shown = Integer.MIN_VALUE;
+    /**
+     * KHANDAQ (task 16, stage 5): the document whose text settings the preview draws (an imported look, as Apply would
+     * write it), or null for the open profile's.
+     */
+    @Nullable
+    private final AppearanceDocument look;
 
     AirTextPreview(@NonNull final Context context)
     {
+        this(context, null);
+    }
+
+    /** The preview in the text settings of {@code look} (ProfileAppearance.drawIn), or the profile's for null. */
+    AirTextPreview(@NonNull final Context context, @Nullable final AppearanceDocument look)
+    {
         super(context);
+        this.look = look;
         setOrientation(VERTICAL);
         setContentDescription(context.getString(R.string.air_settings_text_preview));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -94,10 +108,20 @@ final class AirTextPreview extends LinearLayout
         fill();
     }
 
-    /** The entries in the settings in force, as a conversation binds them. */
+    /** The entries in the settings in force (or the look's), as a conversation binds them. */
     void fill()
     {
         shown = ProfileAppearance.generation();
+        if (look != null)
+        {
+            ProfileAppearance.drawIn(look, this::bind);
+            return;
+        }
+        bind();
+    }
+
+    private void bind()
+    {
         for (int i = 0; i < LINES.length; i++)
         {
             final View entry = entries[i];

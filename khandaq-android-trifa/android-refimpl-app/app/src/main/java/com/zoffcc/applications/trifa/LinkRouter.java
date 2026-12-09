@@ -17,7 +17,8 @@ import com.zoffcc.applications.sorm.FriendList;
  * <li>the profile is not open, or a PIN is up or about to come up: the link waits in PendingLinkStore and the app
  * starts the normal way (sign-in, PIN, first launch); the main screen delivers it once it is up and unlocked
  * ({@link #deliverPending}, from MainActivity.onCreateContinue and onResume);</li>
- * <li>ready: the card of the target (LinkCardActivity), or the screen that says why the link cannot be opened.</li>
+ * <li>ready: the card of the target (LinkCardActivity), or the screen that says why the link cannot be opened; a link
+ * of kind a, the import preview of Appearance (AirAppearanceImportActivity), never applied by itself.</li>
  * </ul>
  * Nothing here sends a request, joins, accepts or unblocks: only a tap on the card does.
  */
@@ -47,6 +48,12 @@ final class LinkRouter
 
         /** The card of a link, or the screen that says why it cannot be opened. */
         void showCard(Context context, String text);
+
+        /**
+         * KHANDAQ (task 16, stage 5): a link of kind a: the import preview of Appearance when its look reads
+         * ({@code refusal} null), else the error screen of docs/LINKS.md §4.1 in the words of that refusal.
+         */
+        void showLook(Context context, String text, @Nullable String refusal);
     }
 
     private static volatile Env env = new AppEnv();
@@ -81,6 +88,11 @@ final class LinkRouter
                 e.showCard(context, decision.link.canonical);
                 return;
             case SHOW_ERROR:
+                if (KqExchange.isLookLink(text))
+                {
+                    showLook(e, context, KhandaqLink.trimAscii(text));
+                    return;
+                }
                 logRefusal(decision.link);
                 e.showCard(context, bounded(KhandaqLink.trimAscii(text == null ? "" : text)));
                 return;
@@ -151,11 +163,31 @@ final class LinkRouter
         }
         if (decision.action == KhandaqLink.Do.SHOW_ERROR)
         {
+            if (KqExchange.isLookLink(link))
+            {
+                showLook(e, context, KhandaqLink.trimAscii(link));
+                return true;
+            }
             logRefusal(decision.link);
             e.showCard(context, link);
             return true;
         }
         return false;
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 5, docs/LINKS.md §7 "ok, a"): a link of kind a, its envelope whole, read as a look; the
+     * preview when it reads, never applied by itself, else the error screen with the words of its refusal. The log
+     * names the refusal's code only, never the link.
+     */
+    private static void showLook(final Env e, final Context context, final String text)
+    {
+        final KqExchange.Read read = KqExchange.readLink(text);
+        if (!read.ok)
+        {
+            Log.i(TAG, "refused look:" + read.code);
+        }
+        e.showLook(context, text, read.ok ? null : read.code);
     }
 
     /** The code and the detail of a refused link go to the log, never the link (docs/LINKS.md §4.1). */
@@ -256,6 +288,19 @@ final class LinkRouter
         public void showCard(final Context context, final String text)
         {
             LinkCardActivity.open(context, text);
+        }
+
+        @Override
+        public void showLook(final Context context, final String text, @Nullable final String refusal)
+        {
+            if (refusal != null)
+            {
+                LinkCardActivity.openError(context, text, KqExchange.linkMessage(refusal));
+                return;
+            }
+            final Intent preview = AirAppearanceImportActivity.forLink(context, text);
+            preview.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(preview);
         }
     }
 }

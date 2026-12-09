@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Task 16, stage 5 (design/DESIGN.md "Export and import, in detail"): Settings > Appearance, its export and
+         import of the look (theme, colours, wallpaper, text settings) as a file, a link or a QR code. -->
+    <string name="air_appearance_export">Export appearance</string>
+    <string name="air_appearance_import">Import appearance</string>
+    <!-- A switch of the export sheet; %1$s is the size of the photo, such as 412 KB. -->
+    <string name="air_appearance_include_photo">Include my photo (%1$s)</string>
+    <string name="air_appearance_save_file">Save as a file</string>
+    <!-- Shows the appearance as a QR code on the whole screen. -->
+    <string name="air_appearance_show_code">Show code</string>
+    <string name="air_appearance_too_large_for_code">This appearance is too large for a code. Export it as a file.</string>
+    <string name="air_appearance_choose_file">Choose a file</string>
+    <!-- Opens the camera to scan a QR code. -->
+    <string name="air_appearance_scan_code">Scan a code</string>
+    <!-- Under the preview of an imported appearance; "Apply" is the button of the screen. -->
+    <string name="air_appearance_apply_replaces">Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.</string>
+    <string name="air_appearance_photo_not_included">The photo is not included: your wallpaper stays as it is.</string>
+    <!-- Why a file or a link is not imported. -->
+    <string name="air_appearance_refused_too_large">This file is too large to be a Khandaq appearance.</string>
+    <string name="air_appearance_refused_not_appearance">This is not a Khandaq appearance file.</string>
+    <string name="air_appearance_refused_damaged">This appearance is damaged and cannot be imported.</string>
+    <string name="air_appearance_refused_newer">This appearance was made by a newer Khandaq. Update the app to import it.</string>
+    <string name="air_appearance_refused_photo">The photo in this file could not be opened.</string>
+    <!-- After Save as a file: the file was written, or it was not. -->
+    <string name="air_appearance_exported">Appearance exported</string>
+    <string name="air_appearance_export_failed">The appearance did not go into the file you chose. Try again.</string>
+</resources>

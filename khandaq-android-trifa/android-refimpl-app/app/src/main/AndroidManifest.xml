@@ -289,6 +289,13 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (task 16, stage 5): the preview of an imported appearance, from a file or a link of kind a
+             (design/DESIGN.md "Export and import, in detail"). -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirAppearanceImportActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
         <!-- KHANDAQ (inbox #26, 27.11): the whole text of a long message, from Read more under its entry. -->
         <activity
             android:name="com.zoffcc.applications.trifa.AirLongTextActivity"

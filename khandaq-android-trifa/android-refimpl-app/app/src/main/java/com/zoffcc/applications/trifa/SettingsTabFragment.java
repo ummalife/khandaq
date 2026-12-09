@@ -112,6 +112,56 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 3): Chat wallpaper of Appearance, its value the wallpaper of every chat. */
     @Nullable
     private AirSettingRow wallpaperRow;
+    /** KHANDAQ (task 16, stage 5): Export appearance; what came of a file written stands under it. */
+    @Nullable
+    private AirSettingRow exportAppearanceRow;
+    /** KHANDAQ (task 16, stage 5): Import appearance; why the scanner closed without a code stands under it. */
+    @Nullable
+    private AirSettingRow importAppearanceRow;
+    private ActivityResultLauncher<String> appearanceSaveLauncher;
+    private ActivityResultLauncher<String[]> appearanceOpenLauncher;
+    private ActivityResultLauncher<Intent> appearanceScanLauncher;
+    /** Whether Include my photo was on when Save as a file was tapped. */
+    private boolean appearanceIncludePhoto;
+    /** KHANDAQ (task 16, stage 5): the ways out of the sheets of Export and Import appearance. */
+    private final AirAppearanceExchange.Host appearanceHost = new AirAppearanceExchange.Host()
+    {
+        @Override
+        public void saveAs(@NonNull final String name, final boolean includePhoto)
+        {
+            appearanceIncludePhoto = includePhoto;
+            launch(() -> appearanceSaveLauncher.launch(name));
+        }
+
+        @Override
+        public void chooseFile()
+        {
+            launch(() -> appearanceOpenLauncher.launch(new String[]{"*/*"}));
+        }
+
+        @Override
+        public void scan()
+        {
+            final Context context = getContext();
+            if (context != null)
+            {
+                launch(() -> appearanceScanLauncher.launch(new Intent(context, QrScanActivity.class)));
+            }
+        }
+
+        private void launch(final Runnable start)
+        {
+            try
+            {
+                start.run();
+            }
+            catch (RuntimeException e)
+            {
+                // No app takes the system's open or save (a phone without DocumentsUI).
+                Log.i(TAG, "appearance: no picker");
+            }
+        }
+    };
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState)
@@ -156,6 +206,46 @@ public class SettingsTabFragment extends Fragment
                 });
 
         exportGate = new PlaintextExportGate(this, () -> getActivity());
+
+        // KHANDAQ (task 16, stage 5): Save as a file, Choose a file and Scan a code of Export and Import appearance.
+        appearanceSaveLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument(KqExchange.MIME), uri -> {
+                    final Activity a = getActivity();
+                    if (a != null && uri != null)
+                    {
+                        AirAppearanceExchange.write(a, uri, appearanceIncludePhoto, exportAppearanceRow);
+                    }
+                });
+        appearanceOpenLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+            final Activity a = getActivity();
+            if (a != null && uri != null)
+            {
+                startActivity(AirAppearanceImportActivity.forFile(a, uri));
+            }
+        });
+        appearanceScanLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                                                           result -> {
+            final Activity a = getActivity();
+            if (a == null)
+            {
+                return;
+            }
+            if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null)
+            {
+                // The router decides: a look's link opens the preview, a person's or a group's its card.
+                LinkRouter.open(a, result.getData().getStringExtra(QrScanActivity.EXTRA_RESULT));
+                return;
+            }
+            final String error = result.getData() == null
+                                 ? null : result.getData().getStringExtra(QrScanActivity.EXTRA_ERROR);
+            if (QrScanActivity.ERROR_PERMISSION.equals(error) || QrScanActivity.ERROR_CAMERA.equals(error))
+            {
+                AirSheet.sayUnderOrTell(importAppearanceRow, a, getString(R.string.air_appearance_import),
+                                        getString(QrScanActivity.ERROR_PERMISSION.equals(error)
+                                                  ? R.string.air_nc_scan_needs_camera
+                                                  : R.string.air_nc_scan_camera_failed), true);
+            }
+        });
     }
 
     @Nullable
@@ -314,6 +404,10 @@ public class SettingsTabFragment extends Fragment
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_line_spacing), null,
                                         text.spacingPlate());
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, chatListRow(context)));
+                // KHANDAQ (task 16, stage 5): Export and Import appearance, above Restore default appearance.
+                AirScreenKit.addSection(sectionBottom, null, null,
+                                        AirScreenKit.plateOf(context, exportAppearanceRow(context),
+                                                             importAppearanceRow(context)));
                 AirScreenKit.addSection(sectionBottom, null, null, AirScreenKit.plateOf(context, restoreRow(context)));
                 showPreviewBar(context);
                 break;
@@ -443,6 +537,8 @@ public class SettingsTabFragment extends Fragment
         notificationsPlate = null;
         soundSetRow = null;
         wallpaperRow = null;
+        exportAppearanceRow = null;
+        importAppearanceRow = null;
     }
 
     /** The preferences of the open section in their place on its screen; null takes them away. */
@@ -954,6 +1050,24 @@ public class SettingsTabFragment extends Fragment
         {
             sectionScreen.setPadding(0, 0, 0, 0);
         }
+    }
+
+    /** KHANDAQ (task 16, stage 5): Export appearance, which opens its sheet. */
+    private View exportAppearanceRow(final Context context)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_export), true);
+        row.setOnClickListener(v -> AirAppearanceExchange.showExport(context, appearanceHost, row));
+        exportAppearanceRow = row;
+        return row;
+    }
+
+    /** KHANDAQ (task 16, stage 5): Import appearance, which opens its sheet. */
+    private View importAppearanceRow(final Context context)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_import), true);
+        row.setOnClickListener(v -> AirAppearanceExchange.showImport(context, appearanceHost));
+        importAppearanceRow = row;
+        return row;
     }
 
     /** Restore default appearance, in the danger style, as Restore default network settings. */

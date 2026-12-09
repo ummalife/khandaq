@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_appearance_export">تصدير المظهر</string>
+    <string name="air_appearance_import">استيراد المظهر</string>
+    <string name="air_appearance_include_photo">تضمين صورتي (%1$s)</string>
+    <string name="air_appearance_save_file">حفظ كملف</string>
+    <string name="air_appearance_show_code">عرض الرمز</string>
+    <string name="air_appearance_too_large_for_code">هذا المظهر أكبر من أن يتسع في رمز. صدّره كملف.</string>
+    <string name="air_appearance_choose_file">اختيار ملف</string>
+    <string name="air_appearance_scan_code">مسح رمز</string>
+    <string name="air_appearance_apply_replaces">يستبدل «تطبيق» السمة والألوان والخلفية وإعدادات النص. تبقى خلفيات الدردشات المنفردة.</string>
+    <string name="air_appearance_photo_not_included">الصورة غير مضمّنة: تبقى خلفيتك كما هي.</string>
+    <string name="air_appearance_refused_too_large">هذا الملف أكبر من أن يكون مظهرًا لـ Khandaq.</string>
+    <string name="air_appearance_refused_not_appearance">هذا ليس ملف مظهر Khandaq.</string>
+    <string name="air_appearance_refused_damaged">هذا المظهر تالف ولا يمكن استيراده.</string>
+    <string name="air_appearance_refused_newer">صُنع هذا المظهر في إصدار أحدث من Khandaq. حدّث التطبيق لاستيراده.</string>
+    <string name="air_appearance_refused_photo">تعذّر فتح الصورة في هذا الملف.</string>
+    <string name="air_appearance_exported">تم تصدير المظهر</string>
+    <string name="air_appearance_export_failed">لم يُحفَظ المظهر في الملف الذي اخترته. حاول مرة أخرى.</string>
+</resources>

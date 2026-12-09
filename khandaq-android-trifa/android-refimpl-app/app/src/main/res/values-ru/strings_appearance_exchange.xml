@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_appearance_export">Экспорт оформления</string>
+    <string name="air_appearance_import">Импорт оформления</string>
+    <string name="air_appearance_include_photo">Добавить моё фото (%1$s)</string>
+    <string name="air_appearance_save_file">Сохранить в файл</string>
+    <string name="air_appearance_show_code">Показать код</string>
+    <string name="air_appearance_too_large_for_code">Это оформление не помещается в код. Сохраните его в файл.</string>
+    <string name="air_appearance_choose_file">Выбрать файл</string>
+    <string name="air_appearance_scan_code">Сканировать код</string>
+    <string name="air_appearance_apply_replaces">«Применить» заменит тему, цвета, обои и настройки текста. Обои отдельных чатов останутся.</string>
+    <string name="air_appearance_photo_not_included">Фото не включено: ваши обои останутся прежними.</string>
+    <string name="air_appearance_refused_too_large">Файл слишком большой для оформления Khandaq.</string>
+    <string name="air_appearance_refused_not_appearance">Это не файл оформления Khandaq.</string>
+    <string name="air_appearance_refused_damaged">Оформление повреждено, импортировать его нельзя.</string>
+    <string name="air_appearance_refused_newer">Это оформление сделано в более новой версии Khandaq. Обновите приложение, чтобы импортировать его.</string>
+    <string name="air_appearance_refused_photo">Не удалось открыть фото в этом файле.</string>
+    <string name="air_appearance_exported">Оформление экспортировано</string>
+    <string name="air_appearance_export_failed">Оформление не записалось в выбранный файл. Попробуйте ещё раз.</string>
+</resources>

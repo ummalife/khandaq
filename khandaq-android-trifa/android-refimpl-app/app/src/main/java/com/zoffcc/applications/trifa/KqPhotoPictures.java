@@ -109,6 +109,30 @@ final class KqPhotoPictures
         }
     }
 
+    /**
+     * KHANDAQ (task 16, stage 5): the picture of an imported appearance, a JPEG checked by KqExchange, decoded as a
+     * chosen one is: upright at the kept size for a screen whose longer side is {@code screenLongest}, opaque, sRGB.
+     * Throws when it does not decode, or decodes to nothing ("photo").
+     */
+    @NonNull
+    static Bitmap decode(@NonNull final byte[] jpeg, final int screenLongest) throws IOException
+    {
+        try
+        {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            {
+                return opaque(decodeTargeted(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(jpeg)),
+                                             screenLongest));
+            }
+            return decodeSampled(() -> new java.io.ByteArrayInputStream(jpeg), screenLongest);
+        }
+        catch (IOException | RuntimeException | OutOfMemoryError e)
+        {
+            // The step only.
+            throw new IOException("decode");
+        }
+    }
+
     /** API 28 and up: ImageDecoder at the kept size, upright by the picture's orientation, in software, sRGB. */
     @RequiresApi(api = Build.VERSION_CODES.P)
     @NonNull

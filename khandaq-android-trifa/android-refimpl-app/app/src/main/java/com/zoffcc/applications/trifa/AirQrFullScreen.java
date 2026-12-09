@@ -16,7 +16,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
+
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
 import org.khandaq.messenger.R;
 
@@ -33,9 +36,14 @@ final class AirQrFullScreen
     {
     }
 
-    /** Shows the code of {@code link} over {@code activity}; nothing when the activity is going. */
+    /**
+     * The code of {@code link} with {@code title} over it, {@code said} as TalkBack's name of the code, a name and
+     * {@code caption} (0 for none) under it, at {@code level}.
+     */
     @Nullable
-    static Dialog show(final Activity activity, final String link, @Nullable final String name)
+    private static Dialog show(final Activity activity, final String link, @StringRes final int titleText,
+                               @StringRes final int said, @Nullable final String name, @StringRes final int caption,
+                               final ErrorCorrectionLevel level)
     {
         if (activity.isFinishing() || activity.isDestroyed())
         {
@@ -52,15 +60,16 @@ final class AirQrFullScreen
         column.setPadding(margin, margin, margin, margin);
 
         final TextView title = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        title.setText(R.string.air_you_qr_title);
+        title.setText(titleText);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
         title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         ViewCompat.setAccessibilityHeading(title, true);
         column.addView(title, AirScreenKit.matchWidth());
 
         final AirQrView code = new AirQrView(activity);
+        code.setLevel(level);
         code.setText(link);
-        code.setContentDescription(activity.getString(R.string.air_you_qr));
+        code.setContentDescription(activity.getString(said));
         final DisplayMetrics metrics = res.getDisplayMetrics();
         code.setSide(side(code.moduleCount(), Math.min(metrics.widthPixels, metrics.heightPixels) - 2 * margin,
                           res.getDimensionPixelSize(R.dimen.kq_size_qr_max),
@@ -81,13 +90,16 @@ final class AirQrFullScreen
             personParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
             column.addView(person, personParams);
         }
-        final TextView scan = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
-        scan.setText(R.string.air_you_qr_scan);
-        scan.setGravity(Gravity.CENTER_HORIZONTAL);
-        scan.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        final LinearLayout.LayoutParams scanParams = AirScreenKit.matchWidth();
-        scanParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
-        column.addView(scan, scanParams);
+        if (caption != 0)
+        {
+            final TextView scan = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+            scan.setText(caption);
+            scan.setGravity(Gravity.CENTER_HORIZONTAL);
+            scan.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            final LinearLayout.LayoutParams scanParams = AirScreenKit.matchWidth();
+            scanParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
+            column.addView(scan, scanParams);
+        }
 
         final TextView close = AirScreenKit.button(activity, activity.getString(R.string.air_you_qr_close), false);
         close.setOnClickListener(v -> dialog.dismiss());
@@ -115,6 +127,25 @@ final class AirQrFullScreen
         }
         dialog.show();
         return dialog;
+    }
+
+    /** Shows the code of {@code link} over {@code activity}; nothing when the activity is going. */
+    @Nullable
+    static Dialog show(final Activity activity, final String link, @Nullable final String name)
+    {
+        return show(activity, link, R.string.air_you_qr_title, R.string.air_you_qr, name, R.string.air_you_qr_scan,
+                    AirQrView.LEVEL);
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 5): the code of an appearance's link, "Export appearance" over it, no name and no words
+     * under it, at error correction M (design/DESIGN.md "The link and its QR code").
+     */
+    @Nullable
+    static Dialog showAppearance(final Activity activity, final String link)
+    {
+        return show(activity, link, R.string.air_appearance_export, R.string.air_appearance_export, null, 0,
+                    ErrorCorrectionLevel.M);
     }
 
     /** Full brightness for this window while it is shown; the system restores the earlier one when it goes. */

@@ -38,7 +38,7 @@ All binaries are hosted on **[GitHub Releases](https://github.com/ummalife/khand
 | macOS 11 or later (Apple Silicon, tested on macOS 26) | [khandaq-macos.zip](https://github.com/ummalife/khandaq/releases/download/v0.2.104/khandaq-macos.zip) |
 | Linux x86_64 (portable, glibc 2.38 or newer) | [khandaq-linux-x86_64-portable.tar.gz](https://github.com/ummalife/khandaq/releases/download/v0.2.104/khandaq-linux-x86_64-portable.tar.gz) |
 | Debian 13 / Ubuntu 24.04 or newer (.deb) | [khandaq-messenger_amd64.deb](https://github.com/ummalife/khandaq/releases/download/v0.2.104/khandaq-messenger_amd64.deb) |
-| iPhone and iPad (iOS 15 or later) | [App Store](https://apps.apple.com/app/id6778094710) (1.4.34; not distributed as IPA here) |
+| iPhone and iPad (iOS 15 or later) | [App Store](https://apps.apple.com/app/id6778094710) (1.4.35; not distributed as IPA here) |
 
 Verify downloads with [SHA256SUMS.txt](https://github.com/ummalife/khandaq/releases/download/v0.2.104/SHA256SUMS.txt).
 

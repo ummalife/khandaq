@@ -526,6 +526,234 @@
    ]
   },
   {
+   "key": "What is in the app",
+   "where": [
+    "index.html: h2#app-title"
+   ],
+   "note": "Heading of the section of the home page that lists what the app can do."
+  },
+  {
+   "key": "Android, iPhone and iPad, and computers have the same features, unless a line says otherwise.",
+   "where": [
+    "index.html: section#app > div.wrap > div.band-head > p.lead"
+   ]
+  },
+  {
+   "key": "In your language",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ],
+   "note": "A short heading in that section: the app speaks your language."
+  },
+  {
+   "key": "Settings › Language offers 37 languages, the same as this website, and the app follows your device’s language among them. Arabic, Persian, Urdu, Pashto, Sindhi, Uyghur and Punjabi in Shahmukhi read right to left.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ],
+   "note": "Settings › Language is a path of the app's menus: use the app's own words for Settings and Language in your language, with › between them."
+  },
+  {
+   "key": "The App Store version for iPhone and iPad: English, Russian, Arabic and Chinese.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
+   ],
+   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own."
+  },
+  {
+   "key": "Themes, colours and wallpapers",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "Six themes, each with a light and a dark side and a black background if you like, or a theme made of your own colours that warns when words would be hard to read. A chat can stand on a pattern, a gradient, a colour or your own photo, for all chats or just one. The size of messages and of everything else, heavier text and line spacing are set over a preview.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "A lock with a PIN",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "Settings › Privacy › Lock closes the app behind a PIN, which also opens with Face ID or Touch ID on iPhone and iPad and with biometrics on Android 9 and later. The app locks again after the time you choose, or at once when you ask. Forgot PIN? opens it with the recovery key the app showed you once, or with your profile password if you set one. You can also choose that your profile opens only with the PIN.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ],
+   "note": "Settings › Privacy › Lock and Forgot PIN? are the app's own labels: use the app's words in your language."
+  },
+  {
+   "key": "On Android and computers the lock can take a password instead of a PIN.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
+   ],
+   "note": "A note under the lock: on Android and the desktop the lock can be a password instead of a PIN."
+  },
+  {
+   "key": "The App Store version for iPhone and iPad has a 4-digit PIN without Forgot PIN?, a recovery key or the choice to open the profile only with the PIN.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
+   ],
+   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'Forgot PIN?' is the label of the app's button: use the app's words."
+  },
+  {
+   "key": "What others see",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ],
+   "note": "A short heading: what people around you can see of your messages (notifications, screenshots)."
+  },
+  {
+   "key": "Settings › Notifications › Notification content chooses what a notification shows: everything, the text without the sender, the sender without the text, or nothing.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ],
+   "note": "Settings › Notifications › Notification content is a path of the app's menus: use the app's own words."
+  },
+  {
+   "key": "On Android, Windows and macOS the app can keep its windows out of screenshots and screen recordings.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "The App Store version for iPhone and iPad shows or hides the text of a message.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
+   ],
+   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own."
+  },
+  {
+   "key": "Round video messages",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "Press the microphone button by the message field once, and it turns into a camera. Hold it to record a round video of up to a minute, slide up to record hands-free, or slide aside to cancel. In the chat they play round and silent, and pressing one plays it with sound.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "The App Store version for iPhone and iPad does not record them and shows them as ordinary videos.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
+   ],
+   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'them' are round video messages."
+  },
+  {
+   "key": "Files up to 2 GB",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "A file to a person can be up to 2 GB, with its speed and the time left. You see a file’s size before it comes, can decline it or stop it on the way, and choose in Settings which files download by themselves.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "Albums and captions",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "Up to 20 photos and videos go as one album with one caption, laid out by their shapes. You can edit the caption of your photo, video, file or album after it is sent. A photo or a video on its way already shows its shape.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "Messages and chats",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "A long press on a message, or a right click on a computer, opens its menu: reply, forward to up to 20 chats at once, pin, copy a link, edit or delete for everyone. A chat can pin several messages, and you can pin chats to the top of the list.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "Groups",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "Type @ to mention a member, write to one member privately right in the group, and add a member you meet there to your contacts. The founder can let new members read the earlier messages, up to 500 of the last 7 days.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "Calls",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "Neither picture of a video call is ever stretched. Drag your own picture to any corner, or press it to swap it with the other person’s. Settings › Calls has switches for echo cancellation, noise reduction and the microphone level.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "Sounds",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "Khandaq has its own quiet sounds, in five sets. A chat can have a sound of its own, or be muted for a while or for good.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "Emoji",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "The emoji panel leaves out emoji that go against Islamic values, and Hide emoji of living beings takes people, faces and animals out of the panel and the quick reactions.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ],
+   "note": "Hide emoji of living beings is the name of a setting of the app: use the app's own words. Say it neutrally, without judging anyone."
+  },
+  {
+   "key": "iPad",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "On iPad the app runs at the iPad’s own size, in any orientation and side by side with other apps.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
+   "key": "Links, updates and the network",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
+   ]
+  },
+  {
+   "key": "A Khandaq link opens the app if it is installed, and otherwise shows how to get it. The app tells you when a new version is out. You can connect through your own SOCKS5 proxy, and copy a diagnostic without addresses or names to send us.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ]
+  },
+  {
    "key": "Free on every platform. Phones install it from Google Play or the App Store; computers download it from GitHub, with a signature you can check.",
    "where": [
     "index.html: div#start > p.lead"
@@ -896,7 +1124,7 @@
    ]
   },
   {
-   "key": "The Android, iPhone and desktop apps, the wake relay and this website are all on GitHub. Khandaq speaks the open Tox protocol and stays compatible with the public Tox network. It adds group chats, editing and deleting messages for both sides, reactions, voice messages, signed group history and a wake relay that carries no message content.",
+   "key": "The Android, iPhone and desktop apps, the wake relay and this website are all on GitHub. Khandaq speaks the open Tox protocol and stays compatible with the public Tox network. It adds group chats, editing and deleting messages for both sides, reactions, voice and round video messages, albums, signed group history and a wake relay that carries no message content.",
    "where": [
     "index.html: div#open-source > p"
    ]
@@ -1032,6 +1260,25 @@
    "where": [
     "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
    ]
+  },
+  {
+   "key": "I forgot my PIN. What now?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "On the lock screen, press Forgot PIN? and open the app with the recovery key it showed you when you set the PIN, or with your profile password if you set one. Then choose a new PIN. Keep the recovery key somewhere safe: without it and without a profile password, the only way left is Erase everything, which removes Khandaq’s profiles from the device.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "The App Store version for iPhone and iPad does not have Forgot PIN? or a recovery key.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p.small"
+   ],
+   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'Forgot PIN?' is the label of the app's button: use the app's words."
   },
   {
    "key": "How do I move my profile to a new phone?",
@@ -1449,10 +1696,11 @@
    ]
   },
   {
-   "key": "Last updated: 1 December 2026",
+   "key": "Last updated: 10 December 2026",
    "where": [
     "privacy.html: main#main > article.wrap > p.doc-date"
-   ]
+   ],
+   "note": "The date of the privacy policy; write the date as your language writes dates."
   },
   {
    "key": "Khandaq is a free, open-source, peer-to-peer messenger built on the <t1>Tox</t1> protocol. It is engineered so that <t2>we cannot read your messages even if we wanted to</t2>. This policy explains, in plain language, what that means.",
@@ -1461,7 +1709,7 @@
    ]
   },
   {
-   "key": "<t1>The short version.</t1> No account. No phone number. No email. No advertising. No behavioural analytics. Your messages, calls, and files are end-to-end encrypted and travel directly between you and the people you talk to. Khandaq operates no central server that stores your conversations. The exceptions to “no servers” are notifications and desktop updates. Waking a phone requires Google’s push service and a small Khandaq wake relay, which see delivery data but never message content they can read (see <t2>Push notifications</t2>). The desktop app asks khandaq.org whether a new version is out, an anonymous request you can switch off (see <t3>Desktop updates</t3>). All of this is about the app. The website, khandaq.org, counts its visits with Yandex Metrica and Google Analytics, and only if you allow it (see <t4>This website</t4>).",
+   "key": "<t1>The short version.</t1> No account. No phone number. No email. No advertising. No behavioural analytics. Your messages, calls, and files are end-to-end encrypted and travel directly between you and the people you talk to. Khandaq operates no central server that stores your conversations. The exceptions to “no servers” are notifications and update checks. Waking a phone requires Google’s push service and a small Khandaq wake relay, which see delivery data but never message content they can read (see <t2>Push notifications</t2>). The apps ask khandaq.org whether a new version is out, an anonymous request you can switch off (see <t3>Updates</t3>). All of this is about the app. The website, khandaq.org, counts its visits with Yandex Metrica and Google Analytics, and only if you allow it (see <t4>This website</t4>).",
    "where": [
     "privacy.html: main#main > article.wrap > div.doc-note"
    ]
@@ -1485,7 +1733,7 @@
    ]
   },
   {
-   "key": "<t1>No advertising or behavioural analytics in the app.</t1> The Khandaq app contains no advertising SDKs, no usage or behavioural analytics, no crash-reporting upload, and no third-party trackers. There is Google code in the app, and it is there for three things. The first is <t2>Firebase Cloud Messaging</t2>, which delivers notifications and is described under <t3>Push notifications</t3>. The second, on Android only, is <t4>Google’s ML Kit barcode scanner</t4>, used to read a Tox ID QR code from the camera or from a picture you choose. That scanner is the fully on-device build: its recognition model is packaged inside the app rather than fetched from Google Play services, and no image, camera frame or scan result leaves your phone. The third, on Android {0} and later, is <t5>Google Play’s Install Referrer library</t5>: once, after the app is installed from Google Play, it asks the Play Store app on the phone whether the install came from a Khandaq invitation, and itself sends nothing (see <t6>Invitation links</t6>). The first two pull in Google’s Play services base library as a dependency. One further library, Firebase’s own diagnostics component on iOS, would otherwise report SDK configuration and usage back to Google; we switch it off in the app’s configuration, so it sends nothing.",
+   "key": "<t1>No advertising or behavioural analytics in the app.</t1> The Khandaq app contains no advertising SDKs, no usage or behavioural analytics, no crash-reporting upload, and no third-party trackers. There is Google code in the app, and it is there for four things. The first is <t2>Firebase Cloud Messaging</t2>, which delivers notifications and is described under <t3>Push notifications</t3>. The second, on Android only, is <t4>Google’s ML Kit barcode scanner</t4>, used to read a Tox ID QR code from the camera or from a picture you choose. That scanner is the fully on-device build: its recognition model is packaged inside the app rather than fetched from Google Play services, and no image, camera frame or scan result leaves your phone. The third, on Android {0} and later, is <t5>Google Play’s Install Referrer library</t5>: once, after the app is installed from Google Play, it asks the Play Store app on the phone whether the install came from a Khandaq invitation, and itself sends nothing (see <t6>Invitation links</t6>). The fourth, on Android {1} and later, is <t7>Google Play’s in-app update library</t7>: when the app’s own check finds a newer version (see <t8>Updates</t8>), it asks the Play Store app on the phone whether Google Play has that version for this device, and if you press Update, Google Play downloads and installs it while you keep using the app. The library itself sends nothing; the Play Store app fetches the update as it does for any app. The first two pull in Google’s Play services base library as a dependency. One further library, Firebase’s own diagnostics component on iOS, would otherwise report SDK configuration and usage back to Google; we switch it off in the app’s configuration, so it sends nothing.",
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]
@@ -1515,7 +1763,7 @@
    ]
   },
   {
-   "key": "<t1>Encrypted at rest.</t1> On Android and iOS your profile and message history are always stored encrypted, and on Android so are received files. If you set a password, the key is derived from it; if you continue without one, the app makes a random key and keeps it in the phone’s protected key store (the Android Keystore; on iOS, the keychain, on this device only). The desktop app encrypts your profile and history only if you set a password. Khandaq never transmits your password or that key anywhere.",
+   "key": "<t1>Encrypted at rest.</t1> On Android and iOS your profile and message history are always stored encrypted, and on Android so are received files. If you set a password, the key is derived from it; if you continue without one, the app makes a random key and keeps it in the phone’s protected key store (the Android Keystore; on iOS, the keychain, on this device only). The desktop app encrypts your profile and history only if you set a password. If you turn on the lock and choose that your profile opens only with the PIN, that key, or on a computer that password, is kept only sealed under the lock’s PIN or password, and the recovery key the app shows you once opens it as well. Khandaq never transmits your password, your PIN, your recovery key or that key anywhere.",
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]
@@ -1569,7 +1817,7 @@
    ]
   },
   {
-   "key": "From Android {0} and iOS {1} the sender’s app can seal a short <t1>preview</t1> into the wake: the first words of a message, or that it is a voice message, a video, a photo or a file (with the file’s name), or a reaction to one of your messages. It is encrypted on the sender’s device with ChaCha20-Poly1305 under a key that only your device and that contact hold: your phone keeps a secret that never leaves it and gives each contact, over the encrypted Tox link, a key derived from it for that contact alone. The relay, Google and Apple pass the preview on as ciphertext they cannot open; your phone opens it and shows who wrote and the preview, or only who wrote when message text in notifications is turned off. A wake from a contact on an older version, or one whose preview cannot be opened, carries a fixed title, “Khandaq”, and a fixed text, “New message”. Once the app has fetched and decrypted the message peer-to-peer it posts its own notification with the real sender and text, unless the preview has already shown it. On iOS, if the app was still running in the background, it then removes the generic wake banner, so you are left with the one contentful notification; if you had force-quit the app, the banner stays generic until you open Khandaq. On Android the generic banner is posted by Google’s messaging component under an identifier the app does not know, so the app cannot take it away; there you briefly see two notifications, the generic wake one and the contentful one, until you tap or dismiss them.",
+   "key": "From Android {0} and iOS {1} the sender’s app can seal a short <t1>preview</t1> into the wake: the first words of a message, or that it is a voice message, a video, a photo or a file (with the file’s name), or a reaction to one of your messages. It is encrypted on the sender’s device with ChaCha20-Poly1305 under a key that only your device and that contact hold: your phone keeps a secret that never leaves it and gives each contact, over the encrypted Tox link, a key derived from it for that contact alone. The relay, Google and Apple pass the preview on as ciphertext they cannot open; your phone opens it and shows what you chose in its notification settings: who wrote and the preview, only who wrote when the text is hidden, or, where Notification content offers it, the preview without who wrote it. A wake from a contact on an older version, or one whose preview cannot be opened, carries a fixed title, “Khandaq”, and a fixed text, “New message”. Once the app has fetched and decrypted the message peer-to-peer it posts its own notification with the real sender and text, unless the preview has already shown it. On iOS, if the app was still running in the background, it then removes the generic wake banner, so you are left with the one contentful notification; if you had force-quit the app, the banner stays generic until you open Khandaq. On Android the generic banner is posted by Google’s messaging component under an identifier the app does not know, so the app cannot take it away; there you briefly see two notifications, the generic wake one and the contentful one, until you tap or dismiss them.",
    "where": [
     "privacy.html: main#main > article.wrap > p"
    ]
@@ -1593,25 +1841,26 @@
    ]
   },
   {
-   "key": "Desktop updates",
+   "key": "Updates",
    "where": [
     "privacy.html: h2#updates"
-   ]
+   ],
+   "note": "A heading of the privacy policy: how the apps check for new versions."
   },
   {
-   "key": "The desktop app for Windows, macOS and Linux checks whether a newer version is out: a few minutes after it starts, and then once a day (an hour later, if a check did not go through). It downloads two small files from khandaq.org, a description of the latest desktop release and its signature. The request is anonymous: it carries no account, no Tox ID, no contact and no identifier of your device, and it names the app only as “Khandaq”, without its version. Like any website, khandaq.org sees the IP address the request comes from (your proxy’s, if you set one in the app) and when it came. The visit statistics of the website play no part in it: the app fetches two files, not a page.",
+   "key": "The apps check whether a newer version is out. The desktop app for Windows, macOS and Linux asks a minute or so after it starts and then about once a day. The phone apps, from Android {0} and iOS {1}, ask about once a day when you open the app or come back to it, and never in the background. After a check that did not go through, the next one comes about six hours later. A check downloads from khandaq.org a small file that describes the latest version of each app, and its signature, or only learns that the file has not changed since the last check. The request is anonymous: it carries no account, no Tox ID, no contact and no identifier of your device, and it names the app only as “Khandaq”, without its version or platform. Like any website, khandaq.org sees the IP address the request comes from (on Android and the desktop, your proxy’s, if you set one in the app) and when it came. The visit statistics of the website play no part in it: the app fetches two files, not a page.",
    "where": [
     "privacy.html: main#main > article.wrap > p"
    ]
   },
   {
-   "key": "The app installs nothing on its own. It shows that a new version is available, and only when you press Update does it download that version from khandaq.org. Before the download is used, the app checks it against the description, which must carry the signature of the Khandaq release key.",
+   "key": "The app installs nothing on its own. It shows that a new version is available, and nothing more happens until you press Update. The desktop app then downloads that version from khandaq.org and, before the download is used, checks it against the description, which must carry the signature of the Khandaq release key. On iPhone and iPad, Update opens the App Store; on Android, Google Play installs the update while you keep using the app, or Khandaq’s page on Google Play opens.",
    "where": [
     "privacy.html: main#main > article.wrap > p"
    ]
   },
   {
-   "key": "To stop the check, open Settings, then About, and switch off “Check for updates”. “Check now” beside it checks at once, even when the switch is off. Test builds do not check at all.",
+   "key": "To stop the automatic check, open Settings, then About, and switch off “Check for updates” on a computer or “Check for updates automatically” on a phone. The button beside it checks at once, even when the switch is off. Builds made for development never check.",
    "where": [
     "privacy.html: main#main > article.wrap > p"
    ]
@@ -1659,13 +1908,13 @@
    ]
   },
   {
-   "key": "<t1>Microphone</t1>: voice and video calls, and voice messages.",
+   "key": "<t1>Microphone</t1>: voice and video calls, voice messages and round video messages.",
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]
   },
   {
-   "key": "<t1>Camera</t1>: video calls, taking a photo to send, and scanning a Tox ID QR code.",
+   "key": "<t1>Camera</t1>: video calls, round video messages, taking a photo to send, and scanning a Tox ID QR code.",
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]
@@ -1701,7 +1950,7 @@
    ]
   },
   {
-   "key": "Android also declares permissions the system never puts a prompt in front of. Naming all of them, so the list above is not read as the whole story: <t1>internet</t1> and <t2>network state</t2>; <t3>wake lock</t3>, <t4>foreground service</t4>, <t5>special-use foreground service</t5> and <t6>run at boot</t6>, which keep the peer-to-peer connection alive in the background; <t7>modify audio settings</t7> for calls; <t8>full-screen intent</t8>, so an incoming call can take over the lock screen; <t9>exact alarm</t9>, so the background connection is re-established on schedule rather than whenever the system feels like it; the Google messaging receive permission that Firebase Cloud Messaging needs; from {0}, the <t10>install referrer</t10> permission that Google Play’s library declares, so the app can ask the Play Store app for an invitation link (see <t11>Invitation links</t11>); <t12>Bluetooth</t12> and <t13>nearby devices</t13>, so a call can be routed to a connected headset (declared, but the app never puts a prompt in front of you for them); and a signature-level permission the app defines for its own internal broadcasts. None of these read personal data. Khandaq does <t14>not</t14> declare “all files access” or “ignore battery optimisations”.",
+   "key": "Android also declares permissions the system never puts a prompt in front of. Naming all of them, so the list above is not read as the whole story: <t1>internet</t1> and <t2>network state</t2>; <t3>wake lock</t3>, <t4>foreground service</t4>, <t5>special-use foreground service</t5> and <t6>run at boot</t6>, which keep the peer-to-peer connection alive in the background; <t7>modify audio settings</t7> for calls, and a <t8>foreground service for the microphone</t8>, so a call keeps your microphone when the screen is locked or another app is open; <t9>full-screen intent</t9>, so an incoming call can take over the lock screen; from {0}, <t10>biometrics</t10> and, on Android 9 and earlier, <t11>fingerprint</t11>, so the lock can open with your fingerprint or face (the check happens on the device; Khandaq never sees biometric data); <t12>exact alarm</t12>, so the background connection is re-established on schedule rather than whenever the system feels like it; the Google messaging receive permission that Firebase Cloud Messaging needs; from {1}, the <t13>install referrer</t13> permission that Google Play’s library declares, so the app can ask the Play Store app for an invitation link (see <t14>Invitation links</t14>); <t15>Bluetooth</t15> and <t16>nearby devices</t16>, so a call can be routed to a connected headset (declared, but the app never puts a prompt in front of you for them); and a signature-level permission the app defines for its own internal broadcasts. None of these read personal data. Khandaq does <t17>not</t17> declare “all files access” or “ignore battery optimisations”.",
    "where": [
     "privacy.html: main#main > article.wrap > p"
    ]
@@ -1737,7 +1986,7 @@
    ]
   },
   {
-   "key": "<t1>Google (Firebase Cloud Messaging)</t1>: delivers notifications on Android and iOS. Handles a per-device registration token, your IP address, and the sender’s Tox public key carried inside the wake push; no message content it can read (a preview travels end-to-end encrypted). Governed by Google’s own privacy policy. Google’s ML Kit barcode scanner is also in the Android app, but it runs on-device and sends nothing. From Android {0}, so is Google Play’s Install Referrer library, which asks the Play Store app on the phone for an invitation link once and sends nothing.",
+   "key": "<t1>Google (Firebase Cloud Messaging)</t1>: delivers notifications on Android and iOS. Handles a per-device registration token, your IP address, and the sender’s Tox public key carried inside the wake push; no message content it can read (a preview travels end-to-end encrypted). Governed by Google’s own privacy policy. Google’s ML Kit barcode scanner is also in the Android app, but it runs on-device and sends nothing. From Android {0}, so is Google Play’s Install Referrer library, which asks the Play Store app on the phone for an invitation link once and sends nothing, and from Android {1} Google Play’s in-app update library, which asks the Play Store app whether Google Play has a newer version and sends nothing itself.",
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]
@@ -1755,7 +2004,7 @@
    ]
   },
   {
-   "key": "<t1/>: the desktop app asks it whether a new version is out, and downloads an update from it when you ask; see <t2>Desktop updates</t2>. Run by us, not by a third party.",
+   "key": "<t1/>: the apps ask it whether a new version is out, and the desktop app downloads an update from it when you ask; see <t2>Updates</t2>. Run by us, not by a third party.",
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]

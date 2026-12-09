@@ -238,6 +238,70 @@ public class LaunchThemeTest
                      "super.onCreate(savedInstanceState);");
     }
 
+    /**
+     * The system keeps a theme it was told through an update of the app (seen on Android 13: package-restrictions.xml
+     * keeps splash-screen-theme over pm install -r), so this build finds there the theme a build before it told:
+     * 0.2.101 and earlier told the app's theme ("0", "1", "2") and never the lock's ground. The first resumed screen of
+     * this build tells its own, once, whatever the build before stored.
+     */
+    @Test
+    public void a_theme_told_by_a_build_before_is_replaced_once_at_the_first_start()
+    {
+        for (final String before : new String[]{null, "0", "1", "2"})
+        {
+            for (final boolean lockOn : new boolean[]{true, false})
+            {
+                Screen.told.clear();
+                if (before == null)
+                {
+                    prefs.edit().remove(LaunchTheme.PREF_TOLD).commit();
+                }
+                else
+                {
+                    prefs.edit().putString(LaunchTheme.PREF_TOLD, before).commit();
+                }
+                LaunchTheme.forLock(activity, lockOn);
+                LaunchTheme.forLock(activity, lockOn);
+                final String name = "told before " + before + ", lock " + lockOn;
+                if (lockOn)
+                {
+                    assertEquals(name, Collections.singletonList(R.style.SplashTheme_Lock), Screen.told);
+                }
+                else if ("0".equals(before))
+                {
+                    assertTrue(name, Screen.told.isEmpty());
+                }
+                else
+                {
+                    assertEquals(name, Collections.singletonList(Resources.ID_NULL), Screen.told);
+                }
+                assertEquals(name, lockOn ? LaunchTheme.LOCK : "0", prefs.getString(LaunchTheme.PREF_TOLD, null));
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (09.12.2026): the first screen of every start tells the system, so a start that stops at the lock or the
+     * sign-in page leaves the right launch screen for the next one (before, only the chat list told it: after an update
+     * from 0.2.101 the lock was drawn after a light launch screen until the PIN was entered). Once resumed, as the chat
+     * list: the system looks the activity up, and a lookup that fails tells nothing yet records the choice as told.
+     */
+    @Test
+    public void the_start_screen_tells_the_system_once_resumed() throws Exception
+    {
+        final String start = code("StartMainActivityWrapper.java");
+        final String resumed = bare(body(start, "protected void onResume()"));
+        assertBefore(resumed, "super.onResume();",
+                     "LaunchTheme.forLock(this,AppLockHelper.isEnabled(this)&&AppLockHelper.hasPin(this));");
+        final String created = bare(body(start, "protected void onCreate("));
+        assertFalse(created.contains("LaunchTheme.forLock("));
+        assertFalse(created.contains("LaunchTheme.tell("));
+        assertFalse(created.contains("LaunchTheme.followSystem("));
+        // The chat list still tells it: the lock turned on or off in Settings is told on the way back to it.
+        final String main = bare(body(code("MainActivity.java"), "protected void onResume()"));
+        assertTrue(main.contains("LaunchTheme.forLock(this,AppLockHelper.isEnabled(this)&&AppLockHelper.hasPin(this));"));
+    }
+
     /** The screen of a first launch, and of an Android that keeps no theme. */
     @Test
     public void the_manifest_still_has_the_launch_theme_that_follows_the_phone() throws Exception

@@ -121,6 +121,17 @@ public class StartMainActivityWrapper extends KqActivity
         openProfile();
     }
 
+    @Override
+    protected void onResume()
+    {
+        super.onResume();
+        // KHANDAQ (09.12.2026): the next launch screen is told at the first screen of every start, not only once the
+        // chat list resumes. The system keeps a theme it was told through an update of the app, so the first start
+        // after one is drawn in the theme the build before told (a build before task 18 never told the lock's ground),
+        // and with the chat list alone telling it, every start that stopped at the lock or the sign-in page was too.
+        LaunchTheme.forLock(this, AppLockHelper.isEnabled(this) && AppLockHelper.hasPin(this));
+    }
+
     /** The pending wipe, then the staged rekey, then the way to the profile (continueStartup). */
     private void openProfile()
     {

@@ -2084,22 +2084,11 @@ def android_dimens(tokens):
 
 def android_type(tokens, script):
     """TextAppearance.KQ.<Role> on the phone scale. The Arabic set swaps the text family for Plex Sans
-    Arabic, which carries Latin letters as well, so mixed lines keep one face. The Naskh set, for an interface
-    language of cascade.naskh-first (Sindhi, whose letters Plex Sans Arabic does not join: our own words take
-    Naskh), swaps it for Noto Naskh Arabic, a weight it lacks taking the nearest below (Medium is its Regular,
-    as KqType.NASKH_FONTS); its Latin letters come from the system."""
-    naskh = sorted(android_naskh_weights(tokens)) if script == "naskh" else []
+    Arabic, which carries Latin letters as well, so mixed lines keep one face."""
     lines = []
     for role, spec in tokens["font"]["role"].items():
-        family, weight = spec["family"], spec["weight"]
-        if spec["family"] == "text" and script == "arabic":
-            family = "arabic"
-        elif spec["family"] == "text" and script == "naskh":
-            below = [have for have in naskh if have <= weight]
-            if not below:
-                raise TokenError(f"font role {role}: Noto Naskh Arabic has no weight at or below {weight}")
-            family, weight = "naskh", below[-1]
-        font = f"@font/{android_font_stem(family, weight)}"
+        family = "arabic" if script == "arabic" and spec["family"] == "text" else spec["family"]
+        font = f"@font/{android_font_stem(family, spec['weight'])}"
         style = camel(role)[:1].upper() + camel(role)[1:]
         lines += [
             f'    <style name="TextAppearance.KQ.{style}" parent="">',
@@ -2124,19 +2113,6 @@ def android_interpolator(points):
         f'    android:controlY2="{y2}" />',
         "",
     ])
-
-
-def android_naskh_weights(tokens):
-    """The weights of Noto Naskh Arabic the app carries (cascade.optional naskh), read from its files."""
-    spec = tokens["cascade"]["optional"]["naskh"]
-    return {font_face(FONTS_DIR / spec["folder"] / name)[1] for name in spec["files"]}
-
-
-def android_naskh_type(tokens):
-    """kq_type.xml of each interface language of cascade.naskh-first, in its resource folder (values-sd)."""
-    apps = app_languages()
-    return {ANDROID_RES / f"values-{apps.android_qualifier(code)}" / "kq_type.xml": android_type(tokens, "naskh")
-            for code in tokens["cascade"]["naskh-first"]}
 
 
 ANDROID_ICON_PREFIX = "kq_ic_"
@@ -2217,11 +2193,6 @@ def stray_android_names(files):
                   if path not in files)
 
 
-def stray_android_type(files):
-    """The type scale of a language no longer of cascade.naskh-first: left behind otherwise."""
-    return sorted(path for path in ANDROID_RES.glob("values*/kq_type.xml") if path not in files)
-
-
 def android_files(tokens, faces):
     roles, palettes = android_palettes(tokens)
     files = {
@@ -2237,7 +2208,6 @@ def android_files(tokens, faces):
         ANDROID_RES / "values" / "kq_dimens.xml": android_dimens(tokens),
         ANDROID_RES / "values" / "kq_type.xml": android_type(tokens, "latin"),
         ANDROID_RES / "values-ar" / "kq_type.xml": android_type(tokens, "arabic"),
-        **android_naskh_type(tokens),
     }
     for name, points in tokens["motion"]["easing"].items():
         files[ANDROID_RES / "interpolator" / f"{android_name('ease', name)}.xml"] = android_interpolator(points)
@@ -2351,7 +2321,7 @@ def main():
         folder.rmdir()
         print(f"removed {folder.relative_to(ROOT)}")
 
-    for drawable in stray_android_icons(files) + stray_android_names(files) + stray_android_type(files):
+    for drawable in stray_android_icons(files) + stray_android_names(files):
         if args.check:
             stale.append(drawable)
             continue

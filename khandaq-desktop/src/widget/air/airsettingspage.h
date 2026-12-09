@@ -25,6 +25,7 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
 
+#include <QJsonObject>
 #include <QPointer>
 #include <QWidget>
 
@@ -33,6 +34,8 @@
 #include <vector>
 
 class AirColoursPage;
+class AirExportPage;
+class AirImportPage;
 class AirWallpaperPage;
 class AirLocal;
 class AirSource;
@@ -126,6 +129,14 @@ public:
     AirColoursPage* yourColours() const;
     /** KHANDAQ (task 16, stage 3): the page of Chat wallpaper, in the stack beside the sections. */
     AirWallpaperPage* chatWallpaper() const;
+    /** KHANDAQ (task 16, stage 5): the pages of Export appearance and Import appearance, beside the sections. */
+    AirExportPage* exportAppearance() const;
+    AirImportPage* importAppearance() const;
+    /**
+     * KHANDAQ (task 16, stage 5): a look a link of kind "a" gave (the router): Appearance, then Import appearance
+     * with its preview. Nothing is applied until Apply.
+     */
+    void previewAppearance(const QJsonObject& look);
 
     /**
      * KHANDAQ (task 19C, G-20): how Report a problem hands its mail over, true when an app took
@@ -159,6 +170,13 @@ signals:
     void eraseRequested();
     /** KHANDAQ (task 18, D8): Delete this space was confirmed with its PIN: the second space is to stop and go. */
     void spaceDeleteRequested();
+    /**
+     * KHANDAQ (task 16, stage 5): a link pasted into Import appearance that is a person's, a group's or one refused
+     * by its envelope: the router shows what it is (docs/LINKS.md §7).
+     */
+    void linkOpened(const QString& text);
+    /** A pasted link of an appearance whose look is refused: the link's error screen says message. */
+    void linkRefused(const QString& message);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -237,6 +255,11 @@ private:
      */
     void openWallpaper();
     void closeWallpaper();
+    /** KHANDAQ (task 16, stage 5): Export appearance and Import appearance, pages in place of Appearance. */
+    void openExport();
+    void closeExport();
+    void openImport();
+    void closeImport();
     /** Language, a row of the list of sections after Appearance that opens its menu. */
     void addLanguageEntry();
     void buildNotifications();
@@ -354,4 +377,7 @@ private:
     AirColoursPage* coloursPage = nullptr;
     /** Chat wallpaper, in the stack beside the sections. */
     AirWallpaperPage* wallpaperPage = nullptr;
+    /** Export appearance and Import appearance, in the stack beside the sections. */
+    AirExportPage* exportPage = nullptr;
+    AirImportPage* importPage = nullptr;
 };

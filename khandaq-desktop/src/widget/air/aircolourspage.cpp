@@ -513,11 +513,10 @@ void AirColoursPage::build()
     preview = new AirTextPreview(settings, holder);
     preview->setObjectName(QStringLiteral("coloursPreview"));
     shown->addWidget(preview);
-    warnings = new QWidget(holder);
+    warnings = new AirColourWarnings(holder);
     warnings->setObjectName(QStringLiteral("coloursWarnings"));
-    warningRows = new QVBoxLayout(warnings);
-    warningRows->setContentsMargins(0, 0, 0, 0);
-    warningRows->setSpacing(Space::s8);
+    warnings->choose = [this](bool darkSide_, Derive::Seed seed, QRgb colour) { choose(seed, darkSide_, colour); };
+    warnings->changed = [this] { derive(); };
     shown->addWidget(warnings);
     rows->addLayout(shown);
 
@@ -580,7 +579,7 @@ void AirColoursPage::open()
     startDark = ours ? Derive::coloursOf(stored.dark) : Derive::Colours();
     nowLight = startLight;
     nowDark = startDark;
-    kept.clear();
+    warnings->clearKept();
     // The side in force, black editing the dark seeds.
     dark = AirStyle::instance().isDark();
     derive();
@@ -590,7 +589,7 @@ void AirColoursPage::cancel()
 {
     nowLight = startLight;
     nowDark = startDark;
-    kept.clear();
+    warnings->clearKept();
     derive();
 }
 
@@ -664,15 +663,6 @@ void AirColoursPage::derive()
     light = Derive::customPalette(baseTheme, nowLight, Derive::Side::Light);
     nightSide = darkSide();
     night = Derive::customPalette(baseTheme, nowDark, nightSide);
-    // A warning kept goes until that colour changes.
-    QVector<Kept> still;
-    for (const Kept& item : kept) {
-        const Derive::Colours& now = item.dark ? nowDark : nowLight;
-        if (now[static_cast<size_t>(item.seed)] == item.colour) {
-            still.append(item);
-        }
-    }
-    kept = still;
     showState();
 }
 
@@ -722,11 +712,49 @@ void AirColoursPage::reset()
     derive();
 }
 
-void AirColoursPage::fix(const Shown& line)
+QStringList AirColoursPage::warningLines() const
+{
+    return warnings->lines();
+}
+
+AirColourWarnings::AirColourWarnings(QWidget* parent)
+    : QWidget(parent)
+{
+    rows = new QVBoxLayout(this);
+    rows->setContentsMargins(0, 0, 0, 0);
+    rows->setSpacing(Space::s8);
+    hide();
+}
+
+void AirColourWarnings::setState(const Derive::Custom& light, const Derive::Custom& night,
+                                 const Derive::Colours& nowLight_, const Derive::Colours& nowDark_)
+{
+    lightWarnings = light.warnings;
+    nightWarnings = night.warnings;
+    nowLight = nowLight_;
+    nowDark = nowDark_;
+    // A warning kept goes until that colour changes.
+    QVector<Kept> still;
+    for (const Kept& item : kept) {
+        const Derive::Colours& now = item.dark ? nowDark : nowLight;
+        if (now[static_cast<size_t>(item.seed)] == item.colour) {
+            still.append(item);
+        }
+    }
+    kept = still;
+    showLines();
+}
+
+void AirColourWarnings::clearKept()
+{
+    kept.clear();
+}
+
+void AirColourWarnings::fix(const Shown& line)
 {
     const auto put = [this](bool darkSide_, const Derive::Warning& warning) {
-        if (warning.hasFix) {
-            choose(warning.seed, darkSide_, warning.fix);
+        if (warning.hasFix && choose) {
+            choose(darkSide_, warning.seed, warning.fix);
         }
     };
     if (line.both) {
@@ -735,10 +763,12 @@ void AirColoursPage::fix(const Shown& line)
     } else {
         put(line.dark, line.warning);
     }
-    derive();
+    if (changed) {
+        changed();
+    }
 }
 
-void AirColoursPage::keep(const Shown& line)
+void AirColourWarnings::keep(const Shown& line)
 {
     const auto hold = [this](bool darkSide_, const Derive::Warning& warning) {
         const QRgb colour = (darkSide_ ? nowDark : nowLight)[static_cast<size_t>(warning.seed)];
@@ -750,10 +780,13 @@ void AirColoursPage::keep(const Shown& line)
     } else {
         hold(line.dark, line.warning);
     }
-    showState();
+    showLines();
+    if (changed) {
+        changed();
+    }
 }
 
-QVector<AirColoursPage::Shown> AirColoursPage::visibleWarnings() const
+QVector<AirColourWarnings::Shown> AirColourWarnings::visibleWarnings() const
 {
     const auto isKept = [this](bool darkSide_, const Derive::Warning& warning) {
         return std::any_of(kept.cbegin(), kept.cend(), [&](const Kept& item) {
@@ -762,12 +795,12 @@ QVector<AirColoursPage::Shown> AirColoursPage::visibleWarnings() const
     };
     QVector<Derive::Warning> lights;
     QVector<Derive::Warning> darks;
-    for (const Derive::Warning& warning : light.warnings) {
+    for (const Derive::Warning& warning : lightWarnings) {
         if (!isKept(false, warning)) {
             lights.append(warning);
         }
     }
-    for (const Derive::Warning& warning : night.warnings) {
+    for (const Derive::Warning& warning : nightWarnings) {
         if (!isKept(true, warning)) {
             darks.append(warning);
         }
@@ -796,7 +829,7 @@ QVector<AirColoursPage::Shown> AirColoursPage::visibleWarnings() const
     return out;
 }
 
-QString AirColoursPage::lineText(const Shown& line) const
+QString AirColourWarnings::lineText(const Shown& line) const
 {
     const QString group = AirStrings::text(groupWords(line.warning.seed));
     const QString words = AirStrings::text(warningWords(line.warning));
@@ -808,19 +841,19 @@ QString AirColoursPage::lineText(const Shown& line) const
     return AirStrings::text(Text::ColoursWarningSide).arg(group, side, words);
 }
 
-QStringList AirColoursPage::warningLines() const
+QStringList AirColourWarnings::lines() const
 {
-    QStringList lines;
+    QStringList out;
     for (const Shown& line : visibleWarnings()) {
-        lines.append(lineText(line));
+        out.append(lineText(line));
     }
-    return lines;
+    return out;
 }
 
-void AirColoursPage::showWarnings()
+void AirColourWarnings::showLines()
 {
     // The row whose button was pressed goes once its click is over.
-    while (QLayoutItem* const item = warningRows->takeAt(0)) {
+    while (QLayoutItem* const item = rows->takeAt(0)) {
         if (QWidget* const widget = item->widget()) {
             widget->hide();
             widget->setParent(nullptr);
@@ -831,7 +864,7 @@ void AirColoursPage::showWarnings()
     const QVector<Shown> lines = visibleWarnings();
     int index = 0;
     for (const Shown& shownLine : lines) {
-        auto* const row = new QWidget(warnings);
+        auto* const row = new QWidget(this);
         row->setObjectName(QStringLiteral("coloursWarning%1").arg(index++));
         auto* const box = new QHBoxLayout(row);
         box->setContentsMargins(0, 0, 0, 0);
@@ -858,9 +891,9 @@ void AirColoursPage::showWarnings()
             connect(keepButton, &AirButton::clicked, this, [this, shownLine] { keep(shownLine); });
             box->addWidget(keepButton);
         }
-        warningRows->addWidget(row);
+        rows->addWidget(row);
     }
-    warnings->setVisible(!lines.isEmpty());
+    setVisible(!lines.isEmpty());
 }
 
 void AirColoursPage::showState()
@@ -874,7 +907,7 @@ void AirColoursPage::showState()
                                                [static_cast<int>(roleOf(group->seed()))];
         group->showSide(dark, themes, now[static_cast<size_t>(group->seed())]);
     }
-    showWarnings();
+    warnings->setState(light, night, nowLight, nowDark);
     const bool changed = hasChanges();
     const bool waiting = applyWaits();
     bar->setVisible(changed);

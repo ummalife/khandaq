@@ -6814,6 +6814,86 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
         <translation>Pengaturan komputer ini (bahasa, suara, jendela, perangkat, jaringan) yang diubah di sini hanya berlaku sampai Anda mengunci ruang ini.</translation>
     </message>
+    <message>
+        <source>Export appearance</source>
+        <comment>Settings, Appearance: the row above Restore default appearance, the title of its page and of the code of the appearance</comment>
+        <translation>Ekspor tampilan</translation>
+    </message>
+    <message>
+        <source>Import appearance</source>
+        <comment>Settings, Appearance: the row under Export appearance, and the title of its page</comment>
+        <translation>Impor tampilan</translation>
+    </message>
+    <message>
+        <source>Include my photo (%1)</source>
+        <comment>Export appearance: switch, off each time; %1 is the size of the photo of the chat wallpaper, as 154 KB</comment>
+        <translation>Sertakan foto saya (%1)</translation>
+    </message>
+    <message>
+        <source>Save as a file</source>
+        <comment>Export appearance: saves the appearance to a file</comment>
+        <translation>Simpan sebagai file</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <comment>Export appearance: shows the QR code of the appearance, for a phone to scan</comment>
+        <translation>Tampilkan kode</translation>
+    </message>
+    <message>
+        <source>This appearance is too large for a code. Export it as a file.</source>
+        <comment>Export appearance: in place of Show code when the appearance does not fit in a QR code</comment>
+        <translation>Tampilan ini terlalu besar untuk kode. Simpan sebagai file.</translation>
+    </message>
+    <message>
+        <source>Khandaq appearance (*.khandaq-appearance)</source>
+        <comment>Export appearance: the file type of the save dialog; keep (*.khandaq-appearance)</comment>
+        <translation>Tampilan Khandaq (*.khandaq-appearance)</translation>
+    </message>
+    <message>
+        <source>Appearance exported</source>
+        <comment>Export appearance: toast once the file is saved</comment>
+        <translation>Tampilan diekspor</translation>
+    </message>
+    <message>
+        <source>Paste a link</source>
+        <comment>Import appearance: the field for a link of an appearance, with Import beside it</comment>
+        <translation>Tempel tautan</translation>
+    </message>
+    <message>
+        <source>Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.</source>
+        <comment>Import appearance: under the preview of the appearance, before Apply</comment>
+        <translation>“Terapkan” akan mengganti tema, warna, wallpaper, dan pengaturan teks Anda. Wallpaper masing-masing chat tidak berubah.</translation>
+    </message>
+    <message>
+        <source>The photo is not included: your wallpaper stays as it is.</source>
+        <comment>Import appearance: under the preview when the appearance came without its photo</comment>
+        <translation>Foto tidak disertakan: wallpaper Anda tetap seperti sekarang.</translation>
+    </message>
+    <message>
+        <source>This file is too large to be a Khandaq appearance.</source>
+        <comment>Import appearance: a file refused for its size</comment>
+        <translation>File ini terlalu besar untuk menjadi tampilan Khandaq.</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq appearance file.</source>
+        <comment>Import appearance: a file of something else</comment>
+        <translation>Ini bukan file tampilan Khandaq.</translation>
+    </message>
+    <message>
+        <source>This appearance is damaged and cannot be imported.</source>
+        <comment>Import appearance: a file that is broken or holds a value out of its range</comment>
+        <translation>Tampilan ini rusak dan tidak dapat diimpor.</translation>
+    </message>
+    <message>
+        <source>This appearance was made by a newer Khandaq. Update the app to import it.</source>
+        <comment>Import appearance: a file of a newer version, or with a theme or pattern this version does not have</comment>
+        <translation>Tampilan ini dibuat dengan versi Khandaq yang lebih baru. Perbarui aplikasinya untuk mengimpornya.</translation>
+    </message>
+    <message>
+        <source>The photo in this file could not be opened.</source>
+        <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
+        <translation>Foto dalam file ini tidak dapat dibuka.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

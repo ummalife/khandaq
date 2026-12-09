@@ -44,6 +44,7 @@
 #if !DESKTOP_NOTIFICATIONS
 #include "src/platform/traynotify.h"
 #endif
+#include "src/widget/air/airappearanceexchange.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
@@ -1354,6 +1355,40 @@ void AirSettingsPage::buildAppearance()
         [this](int index) { settings.setCompactLayout(index == 1); });
     buildTextSettings(page);
 
+    // KHANDAQ (task 16, stage 5): Export appearance and Import appearance above Restore default appearance
+    // (design/DESIGN.md, "Export and import, in detail"), each a page of its own.
+    QVBoxLayout* const exchange = group(page, nullptr, QStringLiteral("exchange"));
+    auto* const exportRow = new ForwardRow([] { return QString(); }, exchange->parentWidget());
+    exportRow->setObjectName(QStringLiteral("settingsExportAppearance"));
+    auto* const importRow = new ForwardRow([] { return QString(); }, exchange->parentWidget());
+    importRow->setObjectName(QStringLiteral("settingsImportAppearance"));
+    exchange->addWidget(exportRow);
+    exchange->addWidget(importRow);
+    wordings.push_back([exportRow, importRow] {
+        exportRow->setText(AirStrings::text(Text::SettingsExportAppearance));
+        exportRow->setAccessibleName(exportRow->text());
+        exportRow->updateGeometry();
+        importRow->setText(AirStrings::text(Text::SettingsImportAppearance));
+        importRow->setAccessibleName(importRow->text());
+        importRow->updateGeometry();
+    });
+    connect(exportRow, &QAbstractButton::clicked, this, &AirSettingsPage::openExport);
+    connect(importRow, &QAbstractButton::clicked, this, &AirSettingsPage::openImport);
+    exportPage = new AirExportPage(settings, stack);
+    stack->addWidget(exportPage);
+    importPage = new AirImportPage(settings, stack);
+    stack->addWidget(importPage);
+    exportPage->copyText = [this](const QString& text) { copyText(text); };
+    wordings.push_back([this] {
+        exportPage->retranslate();
+        importPage->retranslate();
+    });
+    connect(exportPage, &AirExportPage::backRequested, this, &AirSettingsPage::closeExport);
+    connect(importPage, &AirImportPage::backRequested, this, &AirSettingsPage::closeImport);
+    connect(importPage, &AirImportPage::applied, this, &AirSettingsPage::closeImport);
+    connect(importPage, &AirImportPage::linkOpened, this, &AirSettingsPage::linkOpened);
+    connect(importPage, &AirImportPage::linkRefused, this, &AirSettingsPage::linkRefused);
+
     // KHANDAQ (task 16, stage 2b, part 2): Restore default appearance, at the bottom, in the
     // danger style as Restore default network settings.
     QVBoxLayout* const restore = group(page, nullptr, QStringLiteral("restoreAppearance"));
@@ -1572,6 +1607,65 @@ void AirSettingsPage::closeWallpaper()
 AirWallpaperPage* AirSettingsPage::chatWallpaper() const
 {
     return wallpaperPage;
+}
+
+void AirSettingsPage::openExport()
+{
+    // What is in force, not a theme previewed.
+    cancelTheme();
+    exportPage->open();
+    stack->setCurrentWidget(exportPage);
+    if (isVisible()) {
+        slideIn(exportPage, true);
+    }
+}
+
+void AirSettingsPage::closeExport()
+{
+    stack->setCurrentWidget(appearanceScroller);
+    if (isVisible()) {
+        slideIn(appearanceScroller, false);
+    }
+    refresh();
+}
+
+void AirSettingsPage::openImport()
+{
+    cancelTheme();
+    importPage->open();
+    stack->setCurrentWidget(importPage);
+    if (isVisible()) {
+        slideIn(importPage, true);
+    }
+}
+
+void AirSettingsPage::closeImport()
+{
+    importPage->cancel();
+    stack->setCurrentWidget(appearanceScroller);
+    if (isVisible()) {
+        slideIn(appearanceScroller, false);
+    }
+    refresh();
+}
+
+AirExportPage* AirSettingsPage::exportAppearance() const
+{
+    return exportPage;
+}
+
+AirImportPage* AirSettingsPage::importAppearance() const
+{
+    return importPage;
+}
+
+void AirSettingsPage::previewAppearance(const QJsonObject& look)
+{
+    if (stack->currentWidget() != importPage) {
+        showSection(Section::Appearance);
+        openImport();
+    }
+    importPage->previewLook(look);
 }
 
 void AirSettingsPage::askRestoreAppearance()
@@ -3280,6 +3374,10 @@ void AirSettingsPage::showSection(Section section)
     if (wallpaperPage && before == wallpaperPage) {
         wallpaperPage->cancel();
     }
+    // KHANDAQ (task 16, stage 5): and Import appearance: what was read goes.
+    if (importPage && before == importPage) {
+        importPage->cancel();
+    }
     if (section != currentSection()) {
         emit soundPreviewStopped();
         // KHANDAQ (task 16, stage 2b, part 2): leaving Appearance cancels a theme previewed.
@@ -3451,6 +3549,12 @@ void AirSettingsPage::restyle()
     }
     if (wallpaperPage) {
         wallpaperPage->setMargins(QMargins(Space::s32, top, Space::s32, Space::s48));
+    }
+    if (exportPage) {
+        exportPage->setMargins(QMargins(Space::s32, top, Space::s32, Space::s48));
+    }
+    if (importPage) {
+        importPage->setMargins(QMargins(Space::s32, top, Space::s32, Space::s48));
     }
     arrangeNavigation();
     update();

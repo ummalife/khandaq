@@ -3151,7 +3151,7 @@ What works:
 3. **A QR code or a link:** the same document without photos and without the per-chat map, compact JSON in
    base64url in a Khandaq link of the kind `a` (`docs/LINKS.md`). One device shows it, the other scans it with the
    scanner it has for IDs (iOS `QRScannerController`, Android `QrScanActivity`; the desktop shows codes with
-   `AirQrButton` and takes a link pasted). Stage 5 in detail: "Export and import, in detail" below.
+   `AirQrCard`, as My QR code, and takes a link pasted). Stage 5 in detail: "Export and import, in detail" below.
 4. **The profile backup:** a section "appearance" in the encrypted backup once every client has one (PRF-02, one
    format for all; today Android's `.kbk` only). The per-chat map travels only there, because its keys are the
    people you talk to.
@@ -3269,7 +3269,9 @@ appearance, on every client.
   app's temporary folder and removed when the sheet goes), the code to `QRViewerController`. Android: the file to
   the system's "save as" (`Intent.ACTION_CREATE_DOCUMENT`, no permission), the code to `AirQrFullScreen`. The
   desktop: the system's save dialog (`QFileDialog`, filter "Khandaq appearance (*.khandaq-appearance)"), the code
-  with `AirQrButton`. Copy link puts the link on the clipboard and says so, as Copy link of the profile does.
+  in a dialog over the window with `AirQrCard` (as My QR code; `AirQrButton` reads codes, it does not show them),
+  titled Export appearance, Copy link its verb. Copy link puts the link on the clipboard and says so, as Copy link
+  of the profile does.
 - **Import appearance** offers **Choose a file** (iOS `UIDocumentPickerViewController` for any data, Android
   `Intent.ACTION_OPEN_DOCUMENT` with `*/*`, the desktop `QFileDialog`; any name, the content decides), **Scan a
   code** on the phones (the scanner they have for IDs, whose result goes through the router), and on the desktop,

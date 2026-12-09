@@ -79,6 +79,15 @@ public:
     /** The handler of a kind ("u", "g"); a new kind is one more handler and its vectors. */
     void setHandler(const QString& kind, Handler handler);
     void setErrorHandler(ErrorHandler handler);
+    /**
+     * KHANDAQ (task 16, stage 5): a kind this parser stops at as unsupported_kind and another part of the app reads
+     * on: kind "a", the import preview of Appearance (docs/LINKS.md §2.1, §7). claims says whether a text is a link
+     * of that kind; take gets it, as it came, once the app is ready. One that comes earlier waits as every pending
+     * link does. Nothing is applied by a link: take shows a preview.
+     */
+    using Claim = std::function<bool(const QString& text)>;
+    using Taker = std::function<void(const QString& text)>;
+    void setKindReader(Claim claims, Taker take);
 
     /** A link from any entry point: shown, kept or ignored (Links::decide). */
     Decision open(const QString& text);
@@ -97,6 +106,8 @@ private:
     Clock clock;
     QHash<QString, Handler> handlers;
     ErrorHandler errorHandler;
+    Claim kindClaims;
+    Taker kindTaker;
 };
 
 /** KHANDAQ (links, task 11): what the first start argument of the app is (AppManager::run). */

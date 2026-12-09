@@ -2099,6 +2099,14 @@ constexpr PatternSpec patterns[patternCount] = {
 };
 } // namespace Backgrounds
 
+// Export and import of the appearance (stage 5): the caps of a file and of a link, and the code's.
+namespace Exchange {
+constexpr int fileMaxBytes = 2162688;
+constexpr int depthMax = 6;
+constexpr int linkPayloadMaxBytes = 1500;
+constexpr int linkQrMaxChars = 660;
+} // namespace Exchange
+
 // Identity tones for initials on a tile, in index order.
 constexpr Color tones[] = {
     Color::Tone1,

@@ -6843,6 +6843,86 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
         <translation>Burada dəyişdirilən bu kompüterin ayarları (dil, səslər, pəncərə, cihazlar, şəbəkə) yalnız bu məkanı kilidləyənə qədər qüvvədə qalır.</translation>
     </message>
+    <message>
+        <source>Export appearance</source>
+        <comment>Settings, Appearance: the row above Restore default appearance, the title of its page and of the code of the appearance</comment>
+        <translation>Görünüşün ixracı</translation>
+    </message>
+    <message>
+        <source>Import appearance</source>
+        <comment>Settings, Appearance: the row under Export appearance, and the title of its page</comment>
+        <translation>Görünüşün idxalı</translation>
+    </message>
+    <message>
+        <source>Include my photo (%1)</source>
+        <comment>Export appearance: switch, off each time; %1 is the size of the photo of the chat wallpaper, as 154 KB</comment>
+        <translation>Fotomu əlavə et (%1)</translation>
+    </message>
+    <message>
+        <source>Save as a file</source>
+        <comment>Export appearance: saves the appearance to a file</comment>
+        <translation>Fayl kimi yadda saxla</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <comment>Export appearance: shows the QR code of the appearance, for a phone to scan</comment>
+        <translation>Kodu göstər</translation>
+    </message>
+    <message>
+        <source>This appearance is too large for a code. Export it as a file.</source>
+        <comment>Export appearance: in place of Show code when the appearance does not fit in a QR code</comment>
+        <translation>Bu görünüş kod üçün çox böyükdür. Onu fayl kimi yadda saxlayın.</translation>
+    </message>
+    <message>
+        <source>Khandaq appearance (*.khandaq-appearance)</source>
+        <comment>Export appearance: the file type of the save dialog; keep (*.khandaq-appearance)</comment>
+        <translation>Khandaq görünüşü (*.khandaq-appearance)</translation>
+    </message>
+    <message>
+        <source>Appearance exported</source>
+        <comment>Export appearance: toast once the file is saved</comment>
+        <translation>Görünüş ixrac edildi</translation>
+    </message>
+    <message>
+        <source>Paste a link</source>
+        <comment>Import appearance: the field for a link of an appearance, with Import beside it</comment>
+        <translation>Linki yapışdır</translation>
+    </message>
+    <message>
+        <source>Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.</source>
+        <comment>Import appearance: under the preview of the appearance, before Apply</comment>
+        <translation>«Tətbiq et» mövzunuzu, rənglərinizi, divar kağızınızı və mətn ayarlarınızı əvəz edəcək. Ayrı-ayrı çatların divar kağızları dəyişməyəcək.</translation>
+    </message>
+    <message>
+        <source>The photo is not included: your wallpaper stays as it is.</source>
+        <comment>Import appearance: under the preview when the appearance came without its photo</comment>
+        <translation>Foto daxil edilməyib: divar kağızınız olduğu kimi qalacaq.</translation>
+    </message>
+    <message>
+        <source>This file is too large to be a Khandaq appearance.</source>
+        <comment>Import appearance: a file refused for its size</comment>
+        <translation>Bu fayl Khandaq görünüşü olmaq üçün çox böyükdür.</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq appearance file.</source>
+        <comment>Import appearance: a file of something else</comment>
+        <translation>Bu, Khandaq görünüş faylı deyil.</translation>
+    </message>
+    <message>
+        <source>This appearance is damaged and cannot be imported.</source>
+        <comment>Import appearance: a file that is broken or holds a value out of its range</comment>
+        <translation>Bu görünüş zədələnib və onu idxal etmək olmur.</translation>
+    </message>
+    <message>
+        <source>This appearance was made by a newer Khandaq. Update the app to import it.</source>
+        <comment>Import appearance: a file of a newer version, or with a theme or pattern this version does not have</comment>
+        <translation>Bu görünüş Khandaq-ın daha yeni versiyasında yaradılıb. Onu idxal etmək üçün tətbiqi yeniləyin.</translation>
+    </message>
+    <message>
+        <source>The photo in this file could not be opened.</source>
+        <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
+        <translation>Bu fayldakı fotonu açmaq mümkün olmadı.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

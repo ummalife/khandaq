@@ -640,10 +640,14 @@ Link parseLink(const QString& text)
     return fail(QStringLiteral("foreign_scheme"));
 }
 
-Link findLink(const QString& text)
+Link findLink(const QString& text, QString* foundWord)
 {
     Link refused;
+    QString refusedWord;
     bool anyRefused = false;
+    if (foundWord) {
+        foundWord->clear();
+    }
     QStringList words;
     QString word;
     for (const QChar c : text) {
@@ -677,14 +681,21 @@ Link findLink(const QString& text)
         }
         const Link result = parseLink(candidate);
         if (result.ok) {
+            if (foundWord) {
+                *foundWord = candidate;
+            }
             return result;
         }
         const QString message = messageOf(result.code);
         if (!anyRefused && (message == QLatin1String("damaged") || message == QLatin1String("update"))
             && result.code != QLatin1String("bad_chars") && result.code != QLatin1String("too_long")) {
             refused = result;
+            refusedWord = candidate;
             anyRefused = true;
         }
+    }
+    if (anyRefused && foundWord) {
+        *foundWord = refusedWord;
     }
     return anyRefused ? refused : fail(QStringLiteral("no_link"));
 }

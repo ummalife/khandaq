@@ -461,15 +461,11 @@ QString fileName(const QString& id)
     return id + QStringLiteral(".jpg");
 }
 
-QImage decode(const QString& path, int screenLongest, Step* step)
+namespace {
+/** decode over an open device: a file chosen, or the picture of an appearance that travelled. */
+QImage decodeFrom(QIODevice* device, int screenLongest, Step* step)
 {
-    say(step, Step::None);
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        say(step, Step::Open);
-        return QImage();
-    }
-    QImageReader reader(&file);
+    QImageReader reader(device);
     reader.setAutoTransform(true);
     const QSize stored = reader.size();
     // The reader scales before it turns the picture upright: the size it is asked for is the kept one in the file's
@@ -507,6 +503,30 @@ QImage decode(const QString& path, int screenLongest, Step* step)
         say(step, Step::Decode);
     }
     return out;
+}
+} // namespace
+
+QImage decode(const QString& path, int screenLongest, Step* step)
+{
+    say(step, Step::None);
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        say(step, Step::Open);
+        return QImage();
+    }
+    return decodeFrom(&file, screenLongest, step);
+}
+
+QImage decode(const QByteArray& data, int screenLongest, Step* step)
+{
+    say(step, Step::None);
+    QBuffer buffer;
+    buffer.setData(data);
+    if (!buffer.open(QIODevice::ReadOnly)) {
+        say(step, Step::Open);
+        return QImage();
+    }
+    return decodeFrom(&buffer, screenLongest, step);
 }
 
 QImage cut(const QString& path, const QSize& size)

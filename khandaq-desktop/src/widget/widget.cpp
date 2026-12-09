@@ -104,6 +104,7 @@
 #include "src/model/owngroupledger.h"
 #include "src/model/air/airautoaway.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airexchange.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilerepair.h"
@@ -1994,6 +1995,9 @@ AirSettingsPage& Widget::settingsScreen()
         connect(settingsPage, &AirSettingsPage::soundPreviewStopped, this, &Widget::stopSoundPreview);
         connect(settingsPage, &AirSettingsPage::lockChanged, this, &Widget::refreshLock);
         connect(settingsPage, &AirSettingsPage::eraseRequested, this, &Widget::eraseEverything);
+        // KHANDAQ (task 16, stage 5): a link pasted into Import appearance goes the way of every link.
+        connect(settingsPage, &AirSettingsPage::linkOpened, &nexus, &Nexus::openLink);
+        connect(settingsPage, &AirSettingsPage::linkRefused, this, &Widget::showLinkError);
         // KHANDAQ (task 18, D8): Delete this space, confirmed with its PIN: it stops and goes (Nexus).
         connect(settingsPage, &AirSettingsPage::spaceDeleteRequested, this, [this] {
             if (leavingSpace) {
@@ -7010,6 +7014,26 @@ void Widget::showLinkError(const QString& message)
         newGroup->close();
     }
     linkCard->showError(message);
+}
+
+void Widget::showAppearanceLink(const QString& text)
+{
+    const Air::Exchange::Read read = Air::Exchange::readLink(text);
+    if (!read.ok) {
+        // The code and the step: never the link.
+        qDebug() << "A link of an appearance was refused:" << read.code << read.detail;
+        showLinkError(Air::Exchange::linkMessageOf(read.code));
+        return;
+    }
+    forceShow();
+    if (newContact) {
+        newContact->close();
+    }
+    if (newGroup) {
+        newGroup->close();
+    }
+    onShowSettings();
+    settingsScreen().previewAppearance(read.look);
 }
 
 void Widget::setupLinkCard()

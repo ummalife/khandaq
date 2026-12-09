@@ -461,6 +461,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airvoiceencoder.h
   src/model/air/airvoiceseek.cpp
   src/model/air/airvoiceseek.h
+  # KHANDAQ (task 16, stage 5): export and import of the appearance, the port of exchange.py.
+  src/model/air/airexchange.cpp
+  src/model/air/airexchange.h
   # KHANDAQ (task 16, stage 3, part 3): Your photo, the port of derive.py's photo rules and the picture's way.
   src/model/air/airphoto.cpp
   src/model/air/airphoto.h
@@ -724,6 +727,9 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airpinnedbar.h
   src/widget/air/airsettings.cpp
   src/widget/air/airsettings.h
+  # KHANDAQ (task 16, stage 5): Export appearance and Import appearance, with the preview of a look.
+  src/widget/air/airappearanceexchange.cpp
+  src/widget/air/airappearanceexchange.h
   src/widget/air/aircolourspage.cpp
   src/widget/air/aircolourspage.h
   src/widget/air/airsettingspage.cpp

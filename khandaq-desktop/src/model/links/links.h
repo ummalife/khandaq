@@ -97,8 +97,12 @@ struct Link
 
 /** One link (LINKS.md §4). The order of the tests is part of the contract. */
 Link parseLink(const QString& text);
-/** The first link in pasted text, else the first of ours that was refused, else "no_link" (§6). */
-Link findLink(const QString& text);
+/**
+ * The first link in pasted text, else the first of ours that was refused, else "no_link" (§6). foundWord, when given, is
+ * the word that gave it, its wrappers taken off; empty for "no_link". KHANDAQ (task 16, stage 5): a link of an
+ * appearance, which this parser stops at as unsupported_kind, is read on from that word.
+ */
+Link findLink(const QString& text, QString* foundWord = nullptr);
 /**
  * Whether an entry point of the app (an argument, IPC, macOS, the paste button) takes text as a
  * link: it names one of our schemes, or parse_link takes it or refuses it as ours (damaged, or

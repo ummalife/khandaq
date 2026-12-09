@@ -3202,9 +3202,15 @@ decides:
    `docs/LINKS.md` §4 first (its 2048 characters, the envelope, the check); its payload is canonical unpadded
    base64url of at most `exchange.link-payload-max-bytes` (1500), else `damaged`.
 2. Nesting deeper than `exchange.depth-max` (6), counted over the bytes outside strings, is refused (`damaged`)
-   before any parser runs. Then strict UTF-8 without a byte order mark, and JSON without NaN or Infinity (`damaged`).
-   Of two equal keys the last wins, as JSONSerialization, QJsonDocument and `android.util.JsonReader` read them
-   (`org.json`, which refuses them, is not used for this).
+   before any parser runs. Then strict UTF-8 without a byte order mark, and strict JSON as Python's `json.loads`
+   reads it (`damaged` if not): no NaN or Infinity, no white space but JSON's, of two equal keys the last wins, a
+   number without a point or an exponent is whole and one with either is not (a `version` of 1.0 is `damaged`, a
+   `blur` of 6.0 is 6), a number beyond a double is infinite (`damaged` where a value is read, passed over in a key
+   passed over), a lone surrogate escaped in a string is a character no name has. Each client checks its parser
+   against these vectors ("files") and reads with a small strict reader of its own where it reads otherwise:
+   JSONSerialization keeps the first of two equal keys, refuses 1e999 and a lone surrogate, and tells 1 from 1.0 only
+   by the type of its NSNumber (macOS 27, 09.12.2026), so iOS reads with its own. `org.json`, which refuses two equal
+   keys, is not used for this.
 3. A file is an object with `"format": "khandaq-appearance"` (else `not_appearance`) and a whole `version` from 1
    (else `damaged`); a version above 1 is refused as `newer`. A link's version is that of the envelope
    (`unsupported_version` above 1).

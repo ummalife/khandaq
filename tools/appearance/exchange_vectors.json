@@ -1064,6 +1064,357 @@
    "code": "damaged"
   },
   {
+   "case": "of two equal keys the last wins: a refusal of the first is passed over",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-profile\",\"format\":\"khandaq-appearance\",\"version\":1}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "of two equal keys the last wins: a refusal of the last holds",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"version\":\"1\"}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a version written with a point",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1.0,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a version written with an exponent",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1e0}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a version of twenty digits",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":100000000000000000000}"
+   },
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a whole blur written with a point",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\",\n    \"blur\": 6.0\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z\"\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo",
+     "dim": {
+      "light": 0.0,
+      "dark": 0.35
+     },
+     "blur": 6
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": true
+  },
+  {
+   "case": "a blur that is not whole",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\",\n    \"blur\": 6.5\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z\"\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a message size written with an exponent",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"type\":{\"message\":125E-2}}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.25,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a number beyond a double where a value is read",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"type\":{\"message\":1e999}}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a number beyond a double in a key passed over",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"later\":1e999}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "Infinity",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"type\":{\"message\":Infinity}}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "NaN in a key passed over",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"later\":NaN}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a lone surrogate escaped in a name",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"theme\":\"\\ud800\"}"
+   },
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a lone surrogate escaped in a key passed over",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"later\":\"\\udc00\"}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a pair of surrogates escaped",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"later\":\"\\ud83d\\ude00\"}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a surrogate encoded in UTF-8",
+   "input": {
+    "base64": "eyJmb3JtYXQiOiJraGFuZGFxLWFwcGVhcmFuY2UiLCJ2ZXJzaW9uIjoxLCJsYXRlciI6Iu2ggCJ9"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a key written with an escape",
+   "input": {
+    "utf8": "{\"form\\u0061t\":\"khandaq-appearance\",\"version\":1}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "JSON's white space around the object",
+   "input": {
+    "utf8": " \n\t{\"format\":\"khandaq-appearance\",\"version\":1}\r\n"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a vertical tab before the object",
+   "input": {
+    "utf8": "\u000b{\"format\":\"khandaq-appearance\",\"version\":1}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a no-break space before the object",
+   "input": {
+    "utf8": " {\"format\":\"khandaq-appearance\",\"version\":1}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a control character in a string",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"later\":\"a\u0001b\"}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a comma after the last key",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a number with a leading zero",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":01}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "text after the object",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1} x"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "an empty file",
+   "input": {
+    "utf8": ""
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
    "case": "a version that is not a whole number",
    "input": {
     "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": \"1\",\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"

@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>niha</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 deq berê</translation>
+        <translation>
+            <numerusform>%n deq berê</numerusform>
+            <numerusform>%n deq berê</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 saet berê</translation>
+        <translation>
+            <numerusform>%n saet berê</numerusform>
+            <numerusform>%n saet berê</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 roj berê</translation>
+        <translation>
+            <numerusform>%n roj berê</numerusform>
+            <numerusform>%n roj berê</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

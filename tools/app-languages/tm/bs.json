@@ -2922,10 +2922,20 @@
    "one": "nedostaje {n} znak",
    "other": "nedostaje {n} znakova"
   },
+  "{n} d ago": {
+   "few": "prije {n} dana",
+   "one": "prije {n} dana",
+   "other": "prije {n} dana"
+  },
   "{n} h": {
    "few": "{n} sata",
    "one": "{n} sat",
    "other": "{n} sati"
+  },
+  "{n} h ago": {
+   "few": "prije {n} h",
+   "one": "prije {n} h",
+   "other": "prije {n} h"
   },
   "{n} invitation(s) sent": {
    "few": "Poslane su {n} pozivnice",
@@ -2956,6 +2966,11 @@
    "few": "{n} minute",
    "one": "{n} minuta",
    "other": "{n} minuta"
+  },
+  "{n} min ago": {
+   "few": "prije {n} min",
+   "one": "prije {n} min",
+   "other": "prije {n} min"
   },
   "{n} more file(s)": {
    "few": "Još {n} datoteke",

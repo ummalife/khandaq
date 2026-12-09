@@ -2858,9 +2858,17 @@
    "one": "{n} xaraf ayaa ka maqan",
    "other": "{n} xaraf ayaa ka maqan"
   },
+  "{n} d ago": {
+   "one": "{n} maalin ka hor",
+   "other": "{n} maalmood ka hor"
+  },
   "{n} h": {
    "one": "{n} saacad",
    "other": "{n} saacadood"
+  },
+  "{n} h ago": {
+   "one": "{n} saacad ka hor",
+   "other": "{n} saacadood ka hor"
   },
   "{n} invitation(s) sent": {
    "one": "{n} casuumaad ayaa la diray",
@@ -2885,6 +2893,10 @@
   "{n} min": {
    "one": "{n} daqiiqo",
    "other": "{n} daqiiqo"
+  },
+  "{n} min ago": {
+   "one": "{n} daqiiqo ka hor",
+   "other": "{n} daqiiqo ka hor"
   },
   "{n} more file(s)": {
    "one": "{n} fayl oo kale",

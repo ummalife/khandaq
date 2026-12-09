@@ -2806,8 +2806,14 @@
   "{n} character(s) missing": {
    "other": "{n} аломат намерасад"
   },
+  "{n} d ago": {
+   "other": "{n} рӯз пеш"
+  },
   "{n} h": {
    "other": "{n} соат"
+  },
+  "{n} h ago": {
+   "other": "{n} соат пеш"
   },
   "{n} invitation(s) sent": {
    "other": "{n} даъватнома фиристода шуд"
@@ -2826,6 +2832,9 @@
   },
   "{n} min": {
    "other": "{n} дақ."
+  },
+  "{n} min ago": {
+   "other": "{n} дақ. пеш"
   },
   "{n} more file(s)": {
    "other": "Боз {n} файл"

@@ -35,6 +35,30 @@
 <context>
     <name>Air</name>
     <message numerus="yes">
+        <source>%n min ago</source>
+        <comment>contact last seen</comment>
+        <translation>
+            <numerusform>%n min ago</numerusform>
+            <numerusform>%n min ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h ago</source>
+        <comment>contact last seen</comment>
+        <translation>
+            <numerusform>%n h ago</numerusform>
+            <numerusform>%n h ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n d ago</source>
+        <comment>contact last seen</comment>
+        <translation>
+            <numerusform>%n d ago</numerusform>
+            <numerusform>%n d ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n message(s) not sent yet will not be sent.</source>
         <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
         <translation>

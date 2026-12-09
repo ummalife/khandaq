@@ -2856,9 +2856,17 @@
    "one": "{n} simvol çatmır",
    "other": "{n} simvol çatmır"
   },
+  "{n} d ago": {
+   "one": "{n} gün əvvəl",
+   "other": "{n} gün əvvəl"
+  },
   "{n} h": {
    "one": "{n} saat",
    "other": "{n} saat"
+  },
+  "{n} h ago": {
+   "one": "{n} saat əvvəl",
+   "other": "{n} saat əvvəl"
   },
   "{n} invitation(s) sent": {
    "one": "{n} dəvət göndərildi",
@@ -2883,6 +2891,10 @@
   "{n} min": {
    "one": "{n} dəq",
    "other": "{n} dəq"
+  },
+  "{n} min ago": {
+   "one": "{n} dəq əvvəl",
+   "other": "{n} dəq əvvəl"
   },
   "{n} more file(s)": {
    "one": "Daha {n} fayl",

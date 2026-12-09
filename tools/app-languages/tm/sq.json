@@ -2864,9 +2864,17 @@
    "one": "mungon {n} karakter",
    "other": "mungojnë {n} karaktere"
   },
+  "{n} d ago": {
+   "one": "{n} ditë më parë",
+   "other": "{n} ditë më parë"
+  },
   "{n} h": {
    "one": "{n} orë",
    "other": "{n} orë"
+  },
+  "{n} h ago": {
+   "one": "{n} orë më parë",
+   "other": "{n} orë më parë"
   },
   "{n} invitation(s) sent": {
    "one": "U dërgua {n} ftesë",
@@ -2891,6 +2899,10 @@
   "{n} min": {
    "one": "{n} min",
    "other": "{n} min"
+  },
+  "{n} min ago": {
+   "one": "{n} min më parë",
+   "other": "{n} min më parë"
   },
   "{n} more file(s)": {
    "one": "Edhe {n} skedar",

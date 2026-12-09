@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>agora mesmo</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>há %1 min</translation>
+        <translation>
+            <numerusform>há %n min</numerusform>
+            <numerusform>há %n min</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>há %1 h</translation>
+        <translation>
+            <numerusform>há %n h</numerusform>
+            <numerusform>há %n h</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>há %1 d</translation>
+        <translation>
+            <numerusform>há %n d</numerusform>
+            <numerusform>há %n d</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

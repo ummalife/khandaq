@@ -185,6 +185,7 @@ private slots:
     void aTextStillToFillKeepsItsPlaces();
     void datesTimesAndSizesFollowTheLanguageTheyAreGiven();
     void englishKeepsZeroToNine();
+    void howLongAgoTakesTheFormOfItsNumber();
     void theNoteOfHistoryForNewMembersWritesItsNumbersInTheLanguage();
     void theDigitsOfOurWordsAreTheDecidedOnesNotQtsOwn();
     void eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords();
@@ -269,6 +270,51 @@ void TestAirDigits::datesTimesAndSizesFollowTheLanguageTheyAreGiven()
     // The digits and the decimal mark of the language, as Android writes a size.
     const QString size = AirStrings::byteSizeText(12600000, arabic);
     QVERIFY2(size.contains(QStringLiteral("١٢٫٦")) && !hasLatinDigit(size), qPrintable(size));
+}
+
+/**
+ * KHANDAQ (task 25): how long ago a contact was here is a count, as on the phones (plurals,
+ * stringsdict): a language whose words change with the number says one minute and five minutes
+ * apart, and the count is in the digits of the language.
+ */
+void TestAirDigits::howLongAgoTakesTheFormOfItsNumber()
+{
+    using Air::Reach;
+    const qint64 minute = 60;
+    const qint64 hour = 60 * minute;
+    const qint64 day = 24 * hour;
+
+    Translator::translate(QStringLiteral("sw"));
+    QCOMPARE(AirStrings::reachText(Reach::away(minute)), QStringLiteral("dak. 1 iliyopita"));
+    QCOMPARE(AirStrings::reachText(Reach::away(5 * minute)), QStringLiteral("dak. 5 zilizopita"));
+    QCOMPARE(AirStrings::reachText(Reach::away(hour)), QStringLiteral("saa 1 iliyopita"));
+    QCOMPARE(AirStrings::reachText(Reach::away(3 * hour)), QStringLiteral("saa 3 zilizopita"));
+    QCOMPARE(AirStrings::reachText(Reach::away(day)), QStringLiteral("siku 1 iliyopita"));
+    QCOMPARE(AirStrings::reachText(Reach::away(2 * day)), QStringLiteral("siku 2 zilizopita"));
+
+    Translator::translate(QStringLiteral("ha"));
+    QCOMPARE(AirStrings::reachText(Reach::away(minute)), QStringLiteral("minti 1 da ya wuce"));
+    QCOMPARE(AirStrings::reachText(Reach::away(7 * minute)), QStringLiteral("minti 7 da suka wuce"));
+
+    Translator::translate(QStringLiteral("so"));
+    QCOMPARE(AirStrings::reachText(Reach::away(day)), QStringLiteral("1 maalin ka hor"));
+    QCOMPARE(AirStrings::reachText(Reach::away(4 * day)), QStringLiteral("4 maalmood ka hor"));
+
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::reachText(Reach::away(21 * minute)), QStringLiteral("21 мин назад"));
+    QCOMPARE(AirStrings::reachText(Reach::away(day)), QStringLiteral("1 дн назад"));
+
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::reachText(Reach::away(2 * minute)), QStringLiteral("منذ ٢ د"));
+    QCOMPARE(AirStrings::reachText(Reach::away(11 * hour)), QStringLiteral("منذ ١١ س"));
+
+    Translator::translate(QStringLiteral("zh_CN"));
+    QCOMPARE(AirStrings::reachText(Reach::away(3 * day)), QStringLiteral("3 天前"));
+
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(AirStrings::reachText(Reach::away(minute)), QStringLiteral("1 min ago"));
+    QCOMPARE(AirStrings::reachText(Reach::away(5 * hour)), QStringLiteral("5 h ago"));
+    QCOMPARE(AirStrings::reachText(Reach::away(6 * day)), QStringLiteral("6 d ago"));
 }
 
 void TestAirDigits::englishKeepsZeroToNine()

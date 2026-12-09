@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>هينئر ئي</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 منٽ اڳ</translation>
+        <translation>
+            <numerusform>%n منٽ اڳ</numerusform>
+            <numerusform>%n منٽ اڳ</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 ڪلاڪ اڳ</translation>
+        <translation>
+            <numerusform>%n ڪلاڪ اڳ</numerusform>
+            <numerusform>%n ڪلاڪ اڳ</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 ڏينهن اڳ</translation>
+        <translation>
+            <numerusform>%n ڏينهن اڳ</numerusform>
+            <numerusform>%n ڏينهن اڳ</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

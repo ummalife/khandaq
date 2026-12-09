@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>همدا اوس</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 دقیقې مخکې</translation>
+        <translation>
+            <numerusform>%n دقیقه مخکې</numerusform>
+            <numerusform>%n دقیقې مخکې</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 ساعته مخکې</translation>
+        <translation>
+            <numerusform>%n ساعت مخکې</numerusform>
+            <numerusform>%n ساعته مخکې</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 ورځې مخکې</translation>
+        <translation>
+            <numerusform>%n ورځ مخکې</numerusform>
+            <numerusform>%n ورځې مخکې</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

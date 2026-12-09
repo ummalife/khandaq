@@ -588,20 +588,32 @@
         <comment>contact last seen</comment>
         <translation>maloprije</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>prije %1 min</translation>
+        <translation>
+            <numerusform>prije %n min</numerusform>
+            <numerusform>prije %n min</numerusform>
+            <numerusform>prije %n min</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>prije %1 h</translation>
+        <translation>
+            <numerusform>prije %n h</numerusform>
+            <numerusform>prije %n h</numerusform>
+            <numerusform>prije %n h</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>prije %1 dana</translation>
+        <translation>
+            <numerusform>prije %n dana</numerusform>
+            <numerusform>prije %n dana</numerusform>
+            <numerusform>prije %n dana</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

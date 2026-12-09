@@ -2909,9 +2909,17 @@
    "one": "es fehlt {n} Zeichen",
    "other": "es fehlen {n} Zeichen"
   },
+  "{n} d ago": {
+   "one": "vor {n} Tg.",
+   "other": "vor {n} Tg."
+  },
   "{n} h": {
    "one": "{n} Std.",
    "other": "{n} Std."
+  },
+  "{n} h ago": {
+   "one": "vor {n} Std.",
+   "other": "vor {n} Std."
   },
   "{n} invitation(s) sent": {
    "one": "{n} Einladung gesendet",
@@ -2936,6 +2944,10 @@
   "{n} min": {
    "one": "{n} Min.",
    "other": "{n} Min."
+  },
+  "{n} min ago": {
+   "one": "vor {n} Min.",
+   "other": "vor {n} Min."
   },
   "{n} more file(s)": {
    "one": "{n} weitere Datei",

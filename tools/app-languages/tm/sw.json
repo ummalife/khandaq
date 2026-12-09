@@ -2863,9 +2863,17 @@
    "one": "herufi {n} inakosekana",
    "other": "herufi {n} zinakosekana"
   },
+  "{n} d ago": {
+   "one": "siku {n} iliyopita",
+   "other": "siku {n} zilizopita"
+  },
   "{n} h": {
    "one": "saa {n}",
    "other": "saa {n}"
+  },
+  "{n} h ago": {
+   "one": "saa {n} iliyopita",
+   "other": "saa {n} zilizopita"
   },
   "{n} invitation(s) sent": {
    "one": "Mwaliko {n} umetumwa",
@@ -2890,6 +2898,10 @@
   "{n} min": {
    "one": "dak. {n}",
    "other": "dak. {n}"
+  },
+  "{n} min ago": {
+   "one": "dak. {n} iliyopita",
+   "other": "dak. {n} zilizopita"
   },
   "{n} more file(s)": {
    "one": "Faili nyingine {n}",

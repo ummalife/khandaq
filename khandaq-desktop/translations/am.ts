@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>አሁን</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>ከ%1 ደቂቃ በፊት</translation>
+        <translation>
+            <numerusform>ከ%n ደቂቃ በፊት</numerusform>
+            <numerusform>ከ%n ደቂቃ በፊት</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>ከ%1 ሰዓት በፊት</translation>
+        <translation>
+            <numerusform>ከ%n ሰዓት በፊት</numerusform>
+            <numerusform>ከ%n ሰዓት በፊት</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>ከ%1 ቀን በፊት</translation>
+        <translation>
+            <numerusform>ከ%n ቀን በፊት</numerusform>
+            <numerusform>ከ%n ቀን በፊት</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

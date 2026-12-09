@@ -75,10 +75,7 @@
   "android:profile_details": "Детали",
   "android:title_activity_aboutpage": "О программе",
   "android:title_activity_calling": "Вызов",
-  "desktop:Air|%1 d ago|contact last seen": "{1} дн назад",
   "desktop:Air|%1 digits|Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4": "{1} цифры",
-  "desktop:Air|%1 h ago|contact last seen": "{1} ч назад",
-  "desktop:Air|%1 min ago|contact last seen": "{1} мин назад",
   "desktop:Air|Add to favorites|row action": "В избранное",
   "desktop:Air|Cancel|file entry: stop the transfer for good": "Отменить",
   "desktop:Air|Cancel|the call band: stop waiting for the person": "Отменить",
@@ -2928,10 +2925,20 @@
    "many": "не хватает {n} знаков",
    "one": "не хватает {n} знака"
   },
+  "{n} d ago": {
+   "few": "{n} дн назад",
+   "many": "{n} дн назад",
+   "one": "{n} дн назад"
+  },
   "{n} h": {
    "few": "{n} ч",
    "many": "{n} ч",
    "one": "{n} ч"
+  },
+  "{n} h ago": {
+   "few": "{n} ч назад",
+   "many": "{n} ч назад",
+   "one": "{n} ч назад"
   },
   "{n} invitation(s) sent": {
    "few": "Отправлено {n} приглашения",
@@ -2962,6 +2969,11 @@
    "few": "{n} мин",
    "many": "{n} мин",
    "one": "{n} мин"
+  },
+  "{n} min ago": {
+   "few": "{n} мин назад",
+   "many": "{n} мин назад",
+   "one": "{n} мин назад"
   },
   "{n} more file(s)": {
    "few": "Ещё {n} файла",

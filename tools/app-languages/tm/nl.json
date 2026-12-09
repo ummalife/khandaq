@@ -2891,9 +2891,17 @@
    "one": "nog {n} teken nodig",
    "other": "nog {n} tekens nodig"
   },
+  "{n} d ago": {
+   "one": "{n} d geleden",
+   "other": "{n} d geleden"
+  },
   "{n} h": {
    "one": "{n} u",
    "other": "{n} u"
+  },
+  "{n} h ago": {
+   "one": "{n} u geleden",
+   "other": "{n} u geleden"
   },
   "{n} invitation(s) sent": {
    "one": "{n} uitnodiging verstuurd",
@@ -2918,6 +2926,10 @@
   "{n} min": {
    "one": "{n} min",
    "other": "{n} min"
+  },
+  "{n} min ago": {
+   "one": "{n} min geleden",
+   "other": "{n} min geleden"
   },
   "{n} more file(s)": {
    "one": "Nog {n} bestand",

@@ -1252,7 +1252,7 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             plurals.append(text);
         }
     }
-    QCOMPARE(plurals.size(), 25);
+    QCOMPARE(plurals.size(), 28);
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language
@@ -1295,6 +1295,11 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
         // Arabic names the minutes and hours in full.
         if (language.code != QStringLiteral("ar")
             && (text == Text::FileEtaMinutes || text == Text::FileEtaHours)) {
+            return Pairs{};
+        }
+        // KHANDAQ (task 25): nor do the short units of how long ago a contact was here ("1 min ago", "5 min ago") in
+        // these four languages, as on the phones; Swahili, Hausa, Somali and Pashto change (TestAirDigits).
+        if (text == Text::ReachMinutes || text == Text::ReachHours || text == Text::ReachDays) {
             return Pairs{};
         }
         return language.different;

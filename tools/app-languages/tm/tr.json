@@ -2856,9 +2856,17 @@
    "one": "{n} karakter eksik",
    "other": "{n} karakter eksik"
   },
+  "{n} d ago": {
+   "one": "{n} gün önce",
+   "other": "{n} gün önce"
+  },
   "{n} h": {
    "one": "{n} sa",
    "other": "{n} sa"
+  },
+  "{n} h ago": {
+   "one": "{n} sa önce",
+   "other": "{n} sa önce"
   },
   "{n} invitation(s) sent": {
    "one": "{n} davet gönderildi",
@@ -2883,6 +2891,10 @@
   "{n} min": {
    "one": "{n} dk",
    "other": "{n} dk"
+  },
+  "{n} min ago": {
+   "one": "{n} dk önce",
+   "other": "{n} dk önce"
   },
   "{n} more file(s)": {
    "one": "{n} dosya daha",

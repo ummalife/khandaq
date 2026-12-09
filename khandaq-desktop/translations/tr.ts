@@ -578,20 +578,26 @@
         <comment>contact last seen</comment>
         <translation>az önce</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 dk önce</translation>
+        <translation>
+            <numerusform>%n dk önce</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 sa önce</translation>
+        <translation>
+            <numerusform>%n sa önce</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 gün önce</translation>
+        <translation>
+            <numerusform>%n gün önce</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

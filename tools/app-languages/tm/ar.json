@@ -102,10 +102,7 @@
   "android:settings_dl_never": "أبدا",
   "android:title_activity_aboutpage": "حول",
   "android:title_activity_calling": "مكالمة",
-  "desktop:Air|%1 d ago|contact last seen": "منذ {1} ي",
-  "desktop:Air|%1 h ago|contact last seen": "منذ {1} س",
   "desktop:Air|%1 is now in your contacts|toast: the member accepted the offer to become contacts; %1 is the member": "أصبح {1} الآن في جهات اتصالك",
-  "desktop:Air|%1 min ago|contact last seen": "منذ {1} د",
   "desktop:Air|%1 minutes|Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30": "{1} دقيقة",
   "desktop:Air|%1 min|Settings: a number of minutes in a number field; %1 is the number": "{1} دقيقة",
   "desktop:Air|%1 of %2 entered|Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers": "تم إدخال {1} من {2}",
@@ -3161,6 +3158,14 @@
    "two": "ينقص رمزان",
    "zero": "ينقص {n} رمز"
   },
+  "{n} d ago": {
+   "few": "منذ {n} ي",
+   "many": "منذ {n} ي",
+   "one": "منذ {n} ي",
+   "other": "منذ {n} ي",
+   "two": "منذ {n} ي",
+   "zero": "منذ {n} ي"
+  },
   "{n} h": {
    "few": "{n} ساعات",
    "many": "{n} ساعة",
@@ -3168,6 +3173,14 @@
    "other": "{n} ساعة",
    "two": "{n} ساعتان",
    "zero": "{n} ساعة"
+  },
+  "{n} h ago": {
+   "few": "منذ {n} س",
+   "many": "منذ {n} س",
+   "one": "منذ {n} س",
+   "other": "منذ {n} س",
+   "two": "منذ {n} س",
+   "zero": "منذ {n} س"
   },
   "{n} invitation(s) sent": {
    "few": "أُرسلت {n} دعوات",
@@ -3216,6 +3229,14 @@
    "other": "{n} دقيقة",
    "two": "{n} دقيقتان",
    "zero": "{n} دقيقة"
+  },
+  "{n} min ago": {
+   "few": "منذ {n} د",
+   "many": "منذ {n} د",
+   "one": "منذ {n} د",
+   "other": "منذ {n} د",
+   "two": "منذ {n} د",
+   "zero": "منذ {n} د"
   },
   "{n} more file(s)": {
    "few": "{n} ملفات أخرى",

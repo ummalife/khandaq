@@ -2932,10 +2932,20 @@
    "one": "{n} caractère manquant",
    "other": "{n} caractères manquants"
   },
+  "{n} d ago": {
+   "many": "il y a {n} j",
+   "one": "il y a {n} j",
+   "other": "il y a {n} j"
+  },
   "{n} h": {
    "many": "{n} h",
    "one": "{n} h",
    "other": "{n} h"
+  },
+  "{n} h ago": {
+   "many": "il y a {n} h",
+   "one": "il y a {n} h",
+   "other": "il y a {n} h"
   },
   "{n} invitation(s) sent": {
    "many": "{n} invitations envoyées",
@@ -2966,6 +2976,11 @@
    "many": "{n} min",
    "one": "{n} min",
    "other": "{n} min"
+  },
+  "{n} min ago": {
+   "many": "il y a {n} min",
+   "one": "il y a {n} min",
+   "other": "il y a {n} min"
   },
   "{n} more file(s)": {
    "many": "{n} autres fichiers",

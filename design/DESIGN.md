@@ -2755,7 +2755,10 @@ on every client: None, a pattern's name, Gradient, Radial, Solid colour (an entr
 - the line of what the fit moved, with Set back, and the warnings, as under Your colours;
 - the wallpapers as tiles, each drawn as it will be, in the order of the kinds above: None, Gradient, Radial, the
   nine patterns, Solid colour (a chat's screen only), Your photo (it opens the picker; with a photo chosen, its tile
-  shows it and Choose another photo comes under the controls);
+  shows it and Choose another photo comes under the controls); a name stands under its tile in two lines at most,
+  broken between words and never hyphenated, and a row of tiles is as tall as its tallest (follow-ups, 09.12.2026:
+  in one line Somali's "Godadka shinnida" and Albanian's "Ngjyrë e njëtrajtshme" were cut; measured in every
+  language of the set, no word is wider than a tile);
 - between tiles the settings carry over: the brightness across the gradients, the patterns and the solid colour, the
   intensity and the scale across the patterns (a person who dimmed one pattern finds the next one dim, and every
   tile shows them);

@@ -280,9 +280,13 @@ enum AirWallpaperSetting: String, CaseIterable {
 /// A tile of Chat wallpaper: the wallpaper drawn as it will be at the settings carried, at the size of a theme card,
 /// with its name under it; one button named by its name, said selected and ringed as a theme card when chosen.
 final class AirWallpaperTile: UIControl {
+    /// The lines a name may take under its tile, as on Android and the desktop.
+    static let nameLines = 2
+
     let kind: AirWallpaperTileKind
     let wallpaper = ChatWallpaperView()
-    private let nameLabel = AirKit.label(.label, weight: 500, color: KQColor.ink2)
+    /// Its name under it; a test measures the names of every language in it.
+    let nameLabel = AirKit.label(.label, weight: 500, color: KQColor.ink2)
     private let ring = CAShapeLayer()
     /// KHANDAQ (task 16, stage 3, part 3): Your photo before a photo is chosen, or without its file: `sunken` with the
     /// plus in `ink-3`; and the ring of the work on a picture.
@@ -310,6 +314,11 @@ final class AirWallpaperTile: UIControl {
         wallpaper.layer.borderWidth = KQStroke.hairline
         nameLabel.text = kind.name
         nameLabel.textAlignment = .center
+        // KHANDAQ (follow-ups 09.12; design/DESIGN.md "Chat backgrounds"): a name takes a second line where one is not
+        // enough ("Godadka shinnida", "Ngjyrë e njëtrajtshme"), broken between words; only a longer one is cut at its
+        // end. The grid lays each row out at the height of its tallest tile.
+        nameLabel.numberOfLines = AirWallpaperTile.nameLines
+        nameLabel.preferredMaxLayoutWidth = KQSize.themeCard
         nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.isUserInteractionEnabled = false
         ring.fillColor = UIColor.clear.cgColor

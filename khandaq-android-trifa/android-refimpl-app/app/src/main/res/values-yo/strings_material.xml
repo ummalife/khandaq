@@ -7,7 +7,7 @@
 <resources>
     <string name="error_icon_content_description">Àṣìṣe</string>
     <string name="bottomsheet_action_collapse">Dín pátákó ìsàlẹ̀ kù</string>
-    <string name="bottomsheet_action_expand">Fẹ pátákó ìsàlẹ̀ lójú</string>
+    <string name="bottomsheet_action_expand">Fẹ̀ pátákó ìsàlẹ̀ lójú</string>
     <string name="bottomsheet_action_expand_halfway">Fẹ̀ ẹ́ dé ìdajì</string>
     <string name="item_view_role_description">Táàbù</string>
     <plurals name="mtrl_badge_content_description">

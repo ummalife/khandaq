@@ -2926,7 +2926,7 @@
 
 "air_lock_new_recovery" = "新しい復旧キー";
 
-"air_lock_new_recovery_detail" = "以前の復旧キーでは何も開けなくなります。";
+"air_lock_new_recovery_detail" = "以前のどの復旧キーでも何も開けなくなります。";
 
 "air_lock_erase" = "すべて消去";
 

@@ -4230,7 +4230,7 @@
     <message>
         <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Duk wani maɓalli na baya ba zai buɗe komai ba.</translation>
+        <translation>Duk wani maɓallin da ya gabata ba zai buɗe komai ba.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4335,7 +4335,7 @@
     <message>
         <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Za ku samu sabon maɓallin dawowa; duk wani maɓalli na baya ba zai buɗe komai ba.</translation>
+        <translation>Za ku samu sabon maɓallin dawowa; duk wani maɓallin da ya gabata ba zai buɗe komai ba.</translation>
     </message>
     <message>
         <source>Your recovery key</source>

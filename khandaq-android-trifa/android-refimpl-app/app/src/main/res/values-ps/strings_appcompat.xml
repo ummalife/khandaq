@@ -9,7 +9,7 @@
     <string name="abc_action_menu_overflow_description">نور انتخابونه</string>
     <string name="abc_action_mode_done">بشپړ</string>
     <string name="abc_activity_chooser_view_see_all">ټول وګورئ</string>
-    <string name="abc_activitychooserview_choose_application">یو اپ وټاکئ</string>
+    <string name="abc_activitychooserview_choose_application">یو اپلیکېشن وټاکئ</string>
     <string name="abc_capital_off">بند</string>
     <string name="abc_capital_on">فعال</string>
     <string name="abc_menu_alt_shortcut_label">Alt+</string>
@@ -21,7 +21,7 @@
     <string name="abc_menu_shift_shortcut_label">Shift+</string>
     <string name="abc_menu_space_shortcut_label">تشه</string>
     <string name="abc_menu_sym_shortcut_label">Sym+</string>
-    <string name="abc_prepend_shortcut_label">مېنو+</string>
+    <string name="abc_prepend_shortcut_label">مینو+</string>
     <string name="abc_search_hint">لټون</string>
     <string name="abc_searchview_description_clear">د لټون متن پاکول</string>
     <string name="abc_searchview_description_query">د لټون متن</string>

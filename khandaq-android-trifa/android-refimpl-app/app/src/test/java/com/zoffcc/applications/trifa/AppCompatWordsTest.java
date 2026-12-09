@@ -24,8 +24,8 @@ import static org.junit.Assert.assertTrue;
  * the close of a selection, the buttons of a search field, reads in the language of the app in every language of the
  * set. AppCompat carries its words in some languages; for the others the app holds them in
  * values-&lt;language&gt;/strings_appcompat.xml, which override the library's and fork nothing. A language counts as
- * carried only by its own folder: Punjabi in Shahmukhi (values-pa-rPK) would otherwise fall back to AppCompat's
- * values-pa, Punjabi in Gurmukhi.
+ * carried only by its own folder: AppCompat's values-pa is Punjabi in Gurmukhi, no words for a reader of Shahmukhi
+ * (values-pa-rPK). MaterialWordsTest holds the same of Material Components.
  */
 public class AppCompatWordsTest
 {
@@ -89,29 +89,46 @@ public class AppCompatWordsTest
             "abc_searchview_description_search", "abc_searchview_description_submit",
             "abc_searchview_description_voice", "abc_toolbar_collapse_description");
 
-    private static String read(final String path) throws IOException
+    static String read(final String path) throws IOException
     {
         return new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
     }
 
-    /** The app's own AppCompat words of a resource folder, by name in the file's order; null without the file. */
-    private static Map<String, String> held(final String qualifier) throws IOException
+    /**
+     * A library's words the app holds in a resource folder, by name in the file's order (a plural by the text of its
+     * last item); null without the file.
+     */
+    static Map<String, String> held(final String qualifier, final String file) throws IOException
     {
-        final Path path = Paths.get(RES + "values-" + qualifier + "/" + FILE);
+        final Path path = Paths.get(RES + "values-" + qualifier + "/" + file);
         if (!Files.isRegularFile(path))
         {
             return null;
         }
         final Map<String, String> words = new LinkedHashMap<>();
-        final Matcher found = Pattern.compile("<string name=\"([a-z_]+)\">([^<]*)</string>").matcher(read(path.toString()));
+        final Matcher found = Pattern.compile("<string name=\"([a-z_]+)\">([^<]*)</string>|<plurals name=\"([a-z_]+)\">"
+                                              + "(?:\\s*<item quantity=\"[a-z]+\">([^<]*)</item>)+")
+                                     .matcher(read(path.toString()));
         while (found.find())
         {
-            words.put(found.group(1), found.group(2));
+            if (found.group(1) != null)
+            {
+                words.put(found.group(1), found.group(2));
+            }
+            else
+            {
+                words.put(found.group(3), found.group(4));
+            }
         }
         return words;
     }
 
-    private static boolean gurmukhi(final String text)
+    private static Map<String, String> held(final String qualifier) throws IOException
+    {
+        return held(qualifier, FILE);
+    }
+
+    static boolean gurmukhi(final String text)
     {
         return text.codePoints().anyMatch(c -> c >= 0x0A00 && c <= 0x0A7F);
     }

@@ -311,17 +311,22 @@ language (section 6) in the batch that needs it, never to make the checker quiet
 "Escape" (a key on the keyboard), the English and Russian count keys whose text is an abbreviation, and seven Russian
 texts that say the same without "Khandaq".
 
-### AppCompat's words (Android)
+### The words of the libraries (Android)
 
 AppCompat, the library of Android's toolbars, menus and search fields, says some words of its own: a screen reader's
 "Navigate up" on the back arrow of a toolbar and "More options" on its overflow, "Done" on the close of a selection,
-the buttons of a search field. AppCompat 1.6.1 carries them in 27 languages of the set. For the ten others (ku, sd,
-ug, yo, ha, so, ps, tg, tk, and pnb, whose `values-pa-rPK` would otherwise fall back to AppCompat's `values-pa`,
-Punjabi in Gurmukhi) the app holds all 28 of them in `values-<language>/strings_appcompat.xml`, which overrides the
-library's words without forking it (follow-ups, 09.12.2026). They are not the app's English: `tm.py` leaves them
-alone, the checker does not count them as extra, and `AppCompatWordsTest` holds that every language of the set says
-them in its own words and that each such file holds all 28. A language added to the set that AppCompat lacks gets the
-file in its batch, read by its reader like its other words.
+the buttons of a search field. Material Components says some through the app's widgets: "Error" on the icon of a field
+with an error, the actions of a bottom sheet, "Tab" on an item of the bottom bar and the count of its badge.
+AppCompat 1.6.1 carries its words in 27 languages of the set, Material 1.13.0 in the same 27 (Brazilian Portuguese as
+`pt-rBR`, which Android takes for `pt`, both written in Latin). For the ten others (ku, sd, ug, yo, ha, so, ps, tg, tk
+and pnb: the libraries' `values-pa` is Punjabi in Gurmukhi, no words for a reader of Shahmukhi) the app holds all 28
+words of AppCompat in `values-<language>/strings_appcompat.xml` and the 8 of Material's on our screens in
+`values-<language>/strings_material.xml` (its pickers of dates and times, slider, chips and search view are not on our
+screens; "Show password" is the app's own word everywhere). They override the libraries' words without forking them
+(follow-ups, 09.12.2026). They are not the app's English: `tm.py` leaves them alone, the checker does not count them
+as extra, and `AppCompatWordsTest` and `MaterialWordsTest` hold that every language of the set says them in its own
+words and that each such file holds all of them. A language added to the set that a library lacks gets the files in
+its batch, read by its reader like its other words.
 
 ## 4. The glossary
 

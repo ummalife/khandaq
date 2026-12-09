@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (follow-ups 09.12; docs/APP-LANGUAGES.md, section 3): the words of Material Components that
+     the app's own widgets say, in Pashto, which Material 1.13.0 does not carry: the error icon of a
+     field, the actions of a bottom sheet, a tab of the bottom bar and its badge. They override the
+     library's English (for Shahmukhi, its Gurmukhi values-pa). Written by hand, not from the
+     translation memory; MaterialWordsTest holds the names and that each is in the language. -->
+<resources>
+    <string name="error_icon_content_description">تېروتنه</string>
+    <string name="bottomsheet_action_collapse">لاندینۍ پاڼه ټولول</string>
+    <string name="bottomsheet_action_expand">لاندینۍ پاڼه غځول</string>
+    <string name="bottomsheet_action_expand_halfway">تر نیمایي غځول</string>
+    <string name="item_view_role_description">ټب</string>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">%d نوې خبرتیا</item>
+        <item quantity="other">%d نوې خبرتیاوې</item>
+    </plurals>
+    <string name="mtrl_badge_numberless_content_description">نوې خبرتیا</string>
+    <string name="mtrl_exceed_max_badge_number_content_description">له %1$d څخه زیاتې نوې خبرتیاوې</string>
+</resources>

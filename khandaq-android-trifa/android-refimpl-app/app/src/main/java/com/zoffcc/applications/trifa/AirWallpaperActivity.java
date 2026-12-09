@@ -7,6 +7,7 @@ import android.content.res.Resources;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -51,6 +52,9 @@ import org.khandaq.messenger.R;
  */
 public final class AirWallpaperActivity extends AirScreenActivity implements KqPhotoWork.Listener
 {
+    /** KHANDAQ (follow-ups 09.12): the lines a name may take under its tile, as on iOS and the desktop. */
+    static final int TILE_NAME_LINES = 2;
+
     /** The chat whose own wallpaper the screen sets (its key, the person's public key or the group's chat id). */
     static final String EXTRA_CHAT_KEY = "kq_wallpaper_chat_key";
     /** The chat's name, the title of its screen. */
@@ -655,8 +659,12 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
                                                               : R.style.TextAppearance_KQ_Label,
                                                  marked ? R.color.kq_ink : R.color.kq_ink_2);
         label.setText(name);
-        label.setSingleLine(true);
+        // KHANDAQ (follow-ups 09.12; design/DESIGN.md "Chat backgrounds"): a second line where one is not enough
+        // ("Godadka shinnida"), broken between words and never hyphenated; only a longer name is cut at its end. The
+        // grid gives each row the height of its tallest tile.
+        label.setMaxLines(TILE_NAME_LINES);
         label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         label.setGravity(Gravity.CENTER_HORIZONTAL);
         label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -947,9 +955,20 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
 
         private int columns(final int width)
         {
-            final int least = getResources().getDimensionPixelSize(R.dimen.kq_size_theme_card);
-            final int gap = gap();
+            return columns(width, getResources().getDimensionPixelSize(R.dimen.kq_size_theme_card), gap());
+        }
+
+        /** Three columns at least, more where tiles of `least` fit `gap` apart. */
+        static int columns(final int width, final int least, final int gap)
+        {
             return Math.max(3, (width + gap) / (least + gap));
+        }
+
+        /** The width of a tile in a grid `width` wide: its columns share the width less their gaps. */
+        static int cell(final int width, final int least, final int gap)
+        {
+            final int columns = columns(width, least, gap);
+            return Math.max(0, (width - gap * (columns - 1)) / columns);
         }
 
         private int gap()
@@ -963,7 +982,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             final int width = MeasureSpec.getSize(widthMeasureSpec);
             final int columns = columns(width);
             final int gap = gap();
-            final int cell = Math.max(0, (width - gap * (columns - 1)) / columns);
+            final int cell = cell(width, getResources().getDimensionPixelSize(R.dimen.kq_size_theme_card), gap);
             int height = 0;
             int line = 0;
             for (int i = 0; i < getChildCount(); i++)
@@ -988,7 +1007,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             final int width = right - left;
             final int columns = columns(width);
             final int gap = gap();
-            final int cell = Math.max(0, (width - gap * (columns - 1)) / columns);
+            final int cell = cell(width, getResources().getDimensionPixelSize(R.dimen.kq_size_theme_card), gap);
             final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             int y = 0;
             int line = 0;

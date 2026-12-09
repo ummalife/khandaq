@@ -68,6 +68,21 @@ public:
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
+    /**
+     * KHANDAQ (follow-ups 09.12; design/DESIGN.md "Chat backgrounds"): a name takes a second line under its tile where
+     * one is not enough, as on the phones, broken between words; only a longer one is cut at its end.
+     */
+    static constexpr int maxNameLines = 2;
+    /** A name as drawn under a tile `width` wide: its lines, and whether a line had to be cut at its end. */
+    struct NameLines
+    {
+        QStringList lines;
+        bool whole = true;
+    };
+    static NameLines nameLines(const QString& name, const QFont& font, int width);
+    /** The lines its own name takes in the weight of a tile chosen, so that choosing it moves nothing. */
+    int nameLineCount() const;
+
 protected:
     void paintEvent(QPaintEvent* event) override;
     void changeEvent(QEvent* event) override;

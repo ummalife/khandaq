@@ -74,6 +74,99 @@ final class AppearanceWallpaperTests: XCTestCase {
         return controller
     }
 
+    // MARK: - The names of the tiles
+
+    /// KHANDAQ (follow-ups 09.12; design/DESIGN.md "Chat backgrounds"): the name of every tile, in every language
+    /// offered, stands whole under it: in two lines at most, broken between words, no word wider than the tile.
+    /// Somali's "Godadka shinnida" and Albanian's "Ngjyrë e njëtrajtshme" were cut at one line.
+    func testEveryNameOfATileStandsWholeInEveryLanguage() throws {
+        let controller = screen()
+        let tile = try XCTUnwrap(controller.tiles.first { $0.kind == .pattern("honeycomb") })
+        let label = tile.nameLabel
+        XCTAssertEqual(label.numberOfLines, AirWallpaperTile.nameLines)
+        let width = KQSize.themeCard
+        let font = try XCTUnwrap(label.font)
+        let kinds = ["settings_wallpaper_none", "settings_wallpaper_gradient", "settings_wallpaper_radial",
+                     "settings_wallpaper_solid", "settings_wallpaper_photo"]
+        var cut: [String] = []
+        var twoLines = 0
+        for language in AppLanguage.supportedCodes {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                      forLocalization: language), language)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
+            let names = KQBackgroundTokens.order.map { KQBackgrounds.name($0, language: language) }
+                + kinds.map { table[$0] ?? $0 }
+            for name in names {
+                let attributes: [NSAttributedString.Key: Any] = [.font: font]
+                let needed = (name as NSString).boundingRect(with: CGSize(width: width, height: 10_000),
+                                                             options: [.usesLineFragmentOrigin], attributes: attributes,
+                                                             context: nil)
+                let lines = Int((needed.height / font.lineHeight).rounded())
+                let widest = name.split(separator: " ").map {
+                    (String($0) as NSString).size(withAttributes: attributes).width
+                }.max() ?? 0
+                if lines > 1 {
+                    twoLines += 1
+                }
+                if lines > label.numberOfLines || widest > width {
+                    cut.append("\(language) \(name): \(lines) lines, widest word \(Int(widest)) of \(Int(width))")
+                }
+            }
+        }
+        XCTAssertEqual(cut, [])
+        XCTAssertGreaterThan(twoLines, 0, "no name takes two lines: the case is not measured")
+        // A name of two lines makes its tile taller by a line, and the grid gives its row that height.
+        label.text = "Godadka shinnida"
+        let tall = tile.systemLayoutSizeFitting(UILayoutFittingCompressedSize).height
+        label.text = "Dots"
+        let short = tile.systemLayoutSizeFitting(UILayoutFittingCompressedSize).height
+        XCTAssertGreaterThan(tall, short + font.lineHeight / 2)
+    }
+
+    /// Pictures for the eyes, only with TEST_RUNNER_WALLPAPER_SHOTS: the tiles of the screen of every chat with the
+    /// names of a few languages whose names are long, each written as tiles-<language>.png.
+    func testTileNameShots() throws {
+        guard let folder = ProcessInfo.processInfo.environment["WALLPAPER_SHOTS"].map({ URL(fileURLWithPath: $0) }) else {
+            throw XCTSkip("a picture for the eyes, only with TEST_RUNNER_WALLPAPER_SHOTS")
+        }
+        let controller = screen()
+        let grid = try XCTUnwrap(controller.view.wallpaperGrid)
+        let kinds = ["settings_wallpaper_none", "settings_wallpaper_gradient", "settings_wallpaper_radial",
+                     "settings_wallpaper_solid", "settings_wallpaper_photo"]
+        for language in ["so", "sq", "ky", "uz", "en"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                      forLocalization: language), language)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
+            for tile in controller.tiles {
+                switch tile.kind {
+                    case .pattern(let id):
+                        tile.nameLabel.text = KQBackgrounds.name(id, language: language)
+                    case .none:
+                        tile.nameLabel.text = table[kinds[0]]
+                    case .gradient(let radial):
+                        tile.nameLabel.text = table[radial ? kinds[2] : kinds[1]]
+                    case .solid:
+                        tile.nameLabel.text = table[kinds[3]]
+                    case .photo:
+                        tile.nameLabel.text = table[kinds[4]]
+                }
+                tile.invalidateIntrinsicContentSize()
+            }
+            grid.invalidateIntrinsicContentSize()
+            grid.setNeedsLayout()
+            controller.view.setNeedsLayout()
+            controller.view.layoutIfNeeded()
+            controller.view.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            let image = UIGraphicsImageRenderer(bounds: grid.bounds, format: format).image { context in
+                grid.layer.render(in: context.cgContext)
+            }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: folder.appendingPathComponent("tiles-\(language).png"))
+        }
+    }
+
     // MARK: - The row
 
     /// Chat wallpaper stands under Your colours, its value the wallpaper of every chat as this version draws it.
@@ -451,5 +544,20 @@ final class AppearanceWallpaperTests: XCTestCase {
             UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
             UIView.appearance().semanticContentAttribute = .forceLeftToRight
         }
+    }
+}
+
+private extension UIView {
+    /// The grid of the tiles under this view.
+    var wallpaperGrid: AirWallpaperTileGrid? {
+        if let grid = self as? AirWallpaperTileGrid {
+            return grid
+        }
+        for view in subviews {
+            if let grid = view.wallpaperGrid {
+                return grid
+            }
+        }
+        return nil
     }
 }

@@ -49,6 +49,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QTextLayout>
 #include <QStyle>
 #include <QVariantAnimation>
 #include <QWindow>
@@ -162,10 +163,21 @@ QString tileName(const QString& id)
     return Wallpaper::patternOf(id, &pattern) ? AirStrings::patternName(pattern) : QString();
 }
 
-QSize tileSize()
+/** A tile with the ring's room round it, and under it its name of nameLines lines. */
+QSize tileSize(int nameLines = 1)
 {
     return QSize(Size::themeCard + 2 * ringRoom,
-                 ringRoom + Size::themeCardHeight + Space::s4 + air().lineHeight(TextRole::Label));
+                 ringRoom + Size::themeCardHeight + Space::s4 + nameLines * air().lineHeight(TextRole::Label));
+}
+
+/** The face of a tile's name: the label's, in the weight of the chosen tile when it is. */
+QFont nameFont(bool chosen)
+{
+    QFont font = air().font(TextRole::Label);
+    if (chosen) {
+        font.setWeight(QFont::DemiBold);
+    }
+    return font;
 }
 
 QRect tileRect()
@@ -283,27 +295,34 @@ protected:
 private:
     int place(int width_, bool lay) const
     {
-        const QSize size = tileSize();
-        const int across = std::max(1, width_ / size.width());
+        const int tileWidth = tileSize().width();
+        const int across = std::max(1, width_ / tileWidth);
         const bool rtl = layoutDirection() == Qt::RightToLeft;
-        int rows = 0;
         // A hidden tile (Solid colour on the page of every chat) takes no place.
-        int shown = 0;
+        QVector<QWidget*> shown;
         for (QWidget* const tile : tiles) {
-            if (tile->isHidden()) {
-                continue;
-            }
-            const int column = shown % across;
-            const int row = shown / across;
-            ++shown;
-            rows = row + 1;
-            if (lay) {
-                const int x = rtl ? width_ - (column + 1) * size.width() : column * size.width();
-                tile->setGeometry(x, row * (size.height() + Space::s8), size.width(),
-                                  size.height());
+            if (!tile->isHidden()) {
+                shown.append(tile);
             }
         }
-        return rows * size.height() + std::max(0, rows - 1) * Space::s8;
+        // Each row as tall as its tallest tile: a name of two lines makes its row a line taller (follow-ups 09.12).
+        int top = 0;
+        for (int start = 0; start < shown.size(); start += across) {
+            const int end = std::min<int>(shown.size(), start + across);
+            int height = 0;
+            for (int index = start; index < end; ++index) {
+                height = std::max(height, shown.at(index)->sizeHint().height());
+            }
+            if (lay) {
+                for (int index = start; index < end; ++index) {
+                    const int column = index - start;
+                    const int x = rtl ? width_ - (column + 1) * tileWidth : column * tileWidth;
+                    shown.at(index)->setGeometry(x, top, tileWidth, height);
+                }
+            }
+            top += height + Space::s8;
+        }
+        return shown.isEmpty() ? 0 : top - Space::s8;
     }
 
     QVector<QWidget*> tiles;
@@ -562,12 +581,49 @@ void AirWallpaperTile::paintRing(QPainter& painter, const QRect& box) const
 
 QSize AirWallpaperTile::sizeHint() const
 {
-    return tileSize();
+    return tileSize(nameLineCount());
 }
 
 QSize AirWallpaperTile::minimumSizeHint() const
 {
-    return tileSize();
+    return sizeHint();
+}
+
+AirWallpaperTile::NameLines AirWallpaperTile::nameLines(const QString& name, const QFont& font, int width)
+{
+    QTextLayout layout(name, font);
+    QTextOption option;
+    option.setWrapMode(QTextOption::WordWrap);
+    layout.setTextOption(option);
+    QVector<int> starts;
+    layout.beginLayout();
+    for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        line.setLineWidth(width);
+        starts.append(line.textStart());
+    }
+    layout.endLayout();
+    NameLines shown;
+    const QFontMetrics metrics(font);
+    for (int index = 0; index < starts.size() && index < maxNameLines; ++index) {
+        // The last line takes the rest of the name, cut at its end when it is too long.
+        const bool last = index == maxNameLines - 1 || index == starts.size() - 1;
+        const int length = last ? -1 : starts.at(index + 1) - starts.at(index);
+        QString line = name.mid(starts.at(index), length).trimmed();
+        if (metrics.horizontalAdvance(line) > width) {
+            line = metrics.elidedText(line, Qt::ElideRight, width);
+            shown.whole = false;
+        }
+        shown.lines.append(line);
+    }
+    if (shown.lines.isEmpty()) {
+        shown.lines.append(QString());
+    }
+    return shown;
+}
+
+int AirWallpaperTile::nameLineCount() const
+{
+    return nameLines(text(), nameFont(true), Size::themeCard).lines.size();
 }
 
 void AirWallpaperTile::nextCheckState() {}
@@ -612,16 +668,15 @@ void AirWallpaperTile::paintEvent(QPaintEvent*)
     } else if (isMarked()) {
         AirPaint::focusRing(painter, ring, Radius::card + ringRoom, air().color(Color::Ink));
     }
-    QFont font = air().font(TextRole::Label);
-    if (isMarked()) {
-        font.setWeight(QFont::DemiBold);
-    }
+    const QFont font = nameFont(isMarked());
     painter.setFont(font);
     painter.setPen(air().color(isMarked() ? Color::Ink : Color::Ink2));
-    const QRect name(box.left(), box.bottom() + 1 + Space::s4, box.width(),
-                     air().lineHeight(TextRole::Label));
-    painter.drawText(name, Qt::AlignHCenter | Qt::AlignVCenter,
-                     QFontMetrics(font).elidedText(text(), Qt::ElideRight, name.width()));
+    const int lineHeight = air().lineHeight(TextRole::Label);
+    const NameLines shownName = nameLines(text(), font, box.width());
+    for (int index = 0; index < shownName.lines.size(); ++index) {
+        const QRect name(box.left(), box.bottom() + 1 + Space::s4 + index * lineHeight, box.width(), lineHeight);
+        painter.drawText(name, Qt::AlignHCenter | Qt::AlignVCenter, shownName.lines.at(index));
+    }
 }
 
 void AirWallpaperTile::changeEvent(QEvent* event)
@@ -1714,6 +1769,8 @@ void AirWallpaperPage::retranslate()
         made->setAccessibleName(made->text());
         made->updateGeometry();
     }
+    // A name of another length may take another number of lines.
+    static_cast<TileFlow*>(tileFlow)->relayout();
     const Text names[] = {Text::WallpaperIntensity, Text::WallpaperScale, Text::WallpaperBrightness,
                           Text::WallpaperDim, Text::WallpaperBlur};
     for (int which = 0; which < 5; ++which) {

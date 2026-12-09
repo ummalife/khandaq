@@ -253,6 +253,8 @@ private slots:
     void aTilePreviewsAndOnlyApplyWritesIt();
     void theSettingsCarryAcrossTheTiles();
     void cancelBackLeavingAndHidingWriteNoWallpaper();
+    void everyNameOfATileStandsWholeInEveryLanguage();
+    void wallpaperTileNameShots();
     void theFitSaysWhatMovedAndSetBackKeepsThePersonsValue();
     void wallpaperShots();
     void aChatsPageOpensOnWhatTheChatDraws();
@@ -2764,6 +2766,76 @@ std::unique_ptr<AirWallpaperPage> chatPageOf(Settings& settings)
     return made;
 }
 } // namespace
+
+/**
+ * KHANDAQ (follow-ups 09.12; design/DESIGN.md "Chat backgrounds"): the name of every tile, in every language offered,
+ * stands whole under it in the weight of the tile chosen: two lines at most, broken between words, no word wider than
+ * the tile. Somali's "Godadka shinnida" and Albanian's "Ngjyrë e njëtrajtshme" were cut at one line. A tile whose name
+ * takes two lines is a line taller, and so is its row.
+ */
+void TestAirSettingsPage::everyNameOfATileStandsWholeInEveryLanguage()
+{
+    AirStyle::installFonts();
+    std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+    const QList<AirWallpaperTile*> tiles = chat->findChildren<AirWallpaperTile*>();
+    QVERIFY(tiles.size() >= 14);
+    QStringList cut;
+    int twoLines = 0;
+    for (const char* const code : AirLanguageList::OFFERED) {
+        Translator::translate(QString::fromLatin1(code));
+        QCoreApplication::processEvents();
+        QFont font = AirStyle::instance().font(AirTokens::TextRole::Label);
+        font.setWeight(QFont::DemiBold);
+        for (AirWallpaperTile* const tile : tiles) {
+            const AirWallpaperTile::NameLines shown =
+                AirWallpaperTile::nameLines(tile->text(), font, AirTokens::Size::themeCard);
+            if (!shown.whole) {
+                cut << QString::fromLatin1(code) + QLatin1Char(' ') + tile->text();
+            }
+            if (shown.lines.size() > 1) {
+                ++twoLines;
+                // Its row is as tall as the tile, its name's second line inside it.
+                QVERIFY2(tile->height() >= tile->sizeHint().height(), qPrintable(tile->text()));
+            }
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+    QVERIFY2(cut.isEmpty(), qPrintable(cut.join(QStringLiteral(", "))));
+    QVERIFY2(twoLines > 0, "no name takes two lines: the case is not measured");
+    AirWallpaperTile probe(QStringLiteral("dots"));
+    probe.setText(QStringLiteral("Dots"));
+    const int one = probe.sizeHint().height();
+    probe.setText(QStringLiteral("Godadka shinnida"));
+    QCOMPARE(probe.sizeHint().height(), one + AirStyle::instance().lineHeight(AirTokens::TextRole::Label));
+}
+
+/**
+ * Pictures for the eyes, only with KHANDAQ_THEME_SHOTS: the tiles of a chat's page of Wallpaper in a few languages
+ * whose names are long, and in Arabic, each as tiles-<language>.png.
+ */
+void TestAirSettingsPage::wallpaperTileNameShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    AirStyle::installFonts();
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    for (const char* const language : {"so", "sq", "ky", "uz", "ar", "en"}) {
+        Translator::translate(QLatin1String(language));
+        std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+        chat->setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                                : Qt::LeftToRight);
+        QCoreApplication::processEvents();
+        QWidget* const flow = chat->findChild<QWidget*>(QStringLiteral("wallpaperTiles"));
+        QVERIFY(flow);
+        const QString name = QStringLiteral("tiles-%1.png").arg(QLatin1String(language));
+        QVERIFY(flow->grab().save(QDir(folder).filePath(name)));
+    }
+    Translator::translate(QStringLiteral("en"));
+}
 
 /**
  * A chat's page (design/DESIGN.md, "A wallpaper for one chat, in detail"): titled with the chat's

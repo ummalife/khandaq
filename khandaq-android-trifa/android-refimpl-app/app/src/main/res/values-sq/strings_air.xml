@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Mesazhet e reja të këtij grupi vijnë me njoftim.</string>
     <string name="air_group_member_you_format">%s (ju)</string>
     <string name="air_group_member_hint">Hap veprimet për këtë anëtar</string>
-    <string name="air_group_file_slow_format">Një skedar prej %1$s mund të vonojë shumë derisa të arrijë te anëtarët.</string>
     <string name="air_group_delete_title_format">Të fshihet %1$s?</string>
     <string name="air_group_delete_message">Grupi, mesazhet dhe skedarët e tij fshihen nga kjo pajisje. Nëse jeni ende në grup, dilni prej tij.</string>
     <string name="air_unread_mark">Mesazhe të palexuara</string>

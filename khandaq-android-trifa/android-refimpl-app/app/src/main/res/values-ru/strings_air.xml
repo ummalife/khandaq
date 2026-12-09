@@ -605,8 +605,6 @@
     <!-- Group dossier (stage 3b): your own row and the member rows (from iOS). -->
     <string name="air_group_member_you_format">%s (вы)</string>
     <string name="air_group_member_hint">Открывает действия с участником</string>
-    <!-- E21 (stage 3b): a large group file goes all the same; the line under the field says it may be slow. -->
-    <string name="air_group_file_slow_format">Файл размером %1$s может долго идти к участникам.</string>
     <!-- E21 (stage 3b): deleting a group from the list asks from below, with its consequence. -->
     <string name="air_group_delete_title_format">Удалить %1$s?</string>
     <string name="air_group_delete_message">Группа, её сообщения и файлы удалятся с этого устройства. Если вы ещё в группе, вы из неё выйдете.</string>

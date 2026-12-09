@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">هن گروپ جا نوان پيغام نوٽيفڪيشن سان اچن ٿا.</string>
     <string name="air_group_member_you_format">%s (اوهان)</string>
     <string name="air_group_member_hint">هن ميمبر لاءِ عمل کولي ٿو</string>
-    <string name="air_group_file_slow_format">%1$s جي فائل کي ميمبرن تائين پهچڻ ۾ گھڻو وقت لڳي سگھي ٿو.</string>
     <string name="air_group_delete_title_format">%1$s ميٽيو؟</string>
     <string name="air_group_delete_message">گروپ، ان جا پيغام ۽ فائلون هن ڊيوائس تان ميٽجي وينديون. جيڪڏهن اوهان اڃا گروپ ۾ آهيو، ته ان کي ڇڏي ويندا.</string>
     <string name="air_unread_mark">اڻ پڙهيل پيغام</string>

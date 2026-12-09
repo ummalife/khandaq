@@ -537,7 +537,6 @@
     <string name="air_group_unmuted_note">Ìfiránṣẹ́ tuntun ẹgbẹ́ yìí ń dé pẹ̀lú ìfitónilétí.</string>
     <string name="air_group_member_you_format">%s (ẹ̀yin)</string>
     <string name="air_group_member_hint">Ó ń ṣí àwọn ìgbésẹ̀ fún ọmọ ẹgbẹ́ yìí</string>
-    <string name="air_group_file_slow_format">Fáìlì %1$s lè pẹ́ kí ó tó dé ọ̀dọ̀ àwọn ọmọ ẹgbẹ́.</string>
     <string name="air_group_delete_title_format">Pa %1$s rẹ́?</string>
     <string name="air_group_delete_message">A ó pa ẹgbẹ́ náà, àwọn ìfiránṣẹ́ rẹ̀ àti fáìlì rẹ̀ rẹ́ lórí ẹ̀rọ yìí. Tí ẹ bá ṣì wà nínú ẹgbẹ́ náà, ẹ ó fi í sílẹ̀.</string>
     <string name="air_unread_mark">Ìfiránṣẹ́ tí a kò tíì kà</string>

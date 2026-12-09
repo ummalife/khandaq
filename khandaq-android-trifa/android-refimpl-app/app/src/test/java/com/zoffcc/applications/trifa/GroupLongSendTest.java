@@ -141,6 +141,40 @@ public class GroupLongSendTest
         assertEquals(2, count(group, "add_attachment_ngc(this, data, data, group_id, true);"));
     }
 
+    @Test
+    public void a_large_group_file_has_no_note_after_it_the_question_says_the_time_before() throws Exception
+    {
+        // KHANDAQ (task 24, D2): the line under the field said "A file of 60 MB can take a long time to reach the
+        // members." after any group file over 50 MiB, a size whatever the members; the question says the time first.
+        assertFalse(code("GroupMessageListActivity.java").contains("air_group_file_slow_format"));
+        for (final File folder : resources())
+        {
+            final File strings = new File(folder, "strings_air.xml");
+            if (strings.isFile())
+            {
+                assertFalse(folder.getName(), new String(Files.readAllBytes(strings.toPath()), StandardCharsets.UTF_8)
+                        .contains("air_group_file_slow_format"));
+            }
+        }
+        assertTrue(flat(code("GroupMessageListActivity.java")).contains("GroupLongSend.sendOrAsk(this, group_id, "));
+    }
+
+    /** The res/values* folders of the app. */
+    private static File[] resources()
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File res = new File(root + "src/main/res");
+            if (res.isDirectory())
+            {
+                final File[] folders = res.listFiles((dir, name) -> name.startsWith("values"));
+                assertTrue(folders != null && folders.length >= 32);
+                return folders;
+            }
+        }
+        throw new AssertionError("src/main/res not found from " + new File("").getAbsolutePath());
+    }
+
     private static int count(final String text, final String part)
     {
         int n = 0;

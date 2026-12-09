@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Bu guruhning yangi xabarlari bildirishnoma bilan keladi.</string>
     <string name="air_group_member_you_format">%s (siz)</string>
     <string name="air_group_member_hint">Bu a’zo bilan amallarni ochadi</string>
-    <string name="air_group_file_slow_format">%1$s hajmli fayl a’zolarga uzoq vaqtda yetib borishi mumkin.</string>
     <string name="air_group_delete_title_format">%1$s oʻchirilsinmi?</string>
     <string name="air_group_delete_message">Guruh, uning xabarlari va fayllari shu qurilmadan oʻchiriladi. Agar hali guruhda boʻlsangiz, uni tark etasiz.</string>
     <string name="air_unread_mark">Oʻqilmagan xabarlar</string>

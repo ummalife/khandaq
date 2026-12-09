@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">پیام‌های جدید این گروه با اعلان می‌آیند.</string>
     <string name="air_group_member_you_format">%s (شما)</string>
     <string name="air_group_member_hint">کارهای مربوط به این عضو را باز می‌کند</string>
-    <string name="air_group_file_slow_format">رسیدن فایلی با حجم %1$s به اعضا ممکن است مدت زیادی طول بکشد.</string>
     <string name="air_group_delete_title_format">%1$s حذف شود؟</string>
     <string name="air_group_delete_message">گروه، پیام‌ها و فایل‌هایش از این دستگاه حذف می‌شوند. اگر هنوز در گروه هستید، از آن خارج می‌شوید.</string>
     <string name="air_unread_mark">پیام‌های خوانده‌نشده</string>

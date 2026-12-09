@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">ایس گروپ دے نویں سنیہے اطلاع نال آوندے نیں۔</string>
     <string name="air_group_member_you_format">%s (تسیں)</string>
     <string name="air_group_member_hint">ایس ممبر دے کم کھولدا اے</string>
-    <string name="air_group_file_slow_format">%1$s دی فائل نوں ممبراں تک اپڑن وچ بہت ویلا لگ سکدا اے۔</string>
     <string name="air_group_delete_title_format">%1$s مٹاؤ؟</string>
     <string name="air_group_delete_message">گروپ، ایہدے سنیہے تے فائلاں ایس ڈیوائس توں مٹ جاندیاں نیں۔ جے تسیں اجے گروپ وچ او، تاں تسیں ایہنوں چھڈ دیو گے۔</string>
     <string name="air_unread_mark">اݨپڑھے سنیہے</string>

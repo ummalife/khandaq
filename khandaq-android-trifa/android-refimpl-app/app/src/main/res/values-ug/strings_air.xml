@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">بۇ گۇرۇپپىنىڭ يېڭى ئۇچۇرلىرى ئۇقتۇرۇش بىلەن كېلىدۇ.</string>
     <string name="air_group_member_you_format">%s (سىز)</string>
     <string name="air_group_member_hint">بۇ ئەزا بىلەن مەشغۇلاتلارنى ئاچىدۇ</string>
-    <string name="air_group_file_slow_format">%1$s چوڭلۇقتىكى ھۆججەتنىڭ ئەزالارغا يېتىپ بېرىشى ئۇزۇن ۋاقىت ئېلىشى مۇمكىن.</string>
     <string name="air_group_delete_title_format">%1$s نى ئۆچۈرەمسىز؟</string>
     <string name="air_group_delete_message">گۇرۇپپا، ئۇنىڭ ئۇچۇرلىرى ۋە ھۆججەتلىرى بۇ ئۈسكۈنىدىن ئۆچۈرۈلىدۇ. ئەگەر تېخى گۇرۇپپىدا بولسىڭىز، ئۇنىڭدىن چېكىنىسىز.</string>
     <string name="air_unread_mark">ئوقۇلمىغان ئۇچۇرلار</string>

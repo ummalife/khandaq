@@ -582,8 +582,6 @@
     <!-- Group dossier (stage 3b): your own row and the member rows (from iOS). -->
     <string name="air_group_member_you_format">%s (you)</string>
     <string name="air_group_member_hint">Opens the actions for this member</string>
-    <!-- E21 (stage 3b): a large group file goes all the same; the line under the field says it may be slow. -->
-    <string name="air_group_file_slow_format">A file of %1$s can take a long time to reach the members.</string>
     <!-- E21 (stage 3b): deleting a group from the list asks from below, with its consequence. -->
     <string name="air_group_delete_title_format">Delete %1$s?</string>
     <string name="air_group_delete_message">The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</string>

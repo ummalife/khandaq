@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">የዚህ ቡድን አዲስ መልእክቶች ከማሳወቂያ ጋር ይመጣሉ።</string>
     <string name="air_group_member_you_format">%s (እርስዎ)</string>
     <string name="air_group_member_hint">የዚህን አባል ድርጊቶች ይከፍታል</string>
-    <string name="air_group_file_slow_format">የ%1$s ፋይል ወደ አባላቱ ለመድረስ ረጅም ጊዜ ሊወስድ ይችላል።</string>
     <string name="air_group_delete_title_format">%1$s ይሰረዝ?</string>
     <string name="air_group_delete_message">ቡድኑ፣ መልእክቶቹ እና ፋይሎቹ ከዚህ መሣሪያ ይሰረዛሉ። አሁንም በቡድኑ ውስጥ ካሉ ከቡድኑ ይወጣሉ።</string>
     <string name="air_unread_mark">ያልተነበቡ መልእክቶች</string>

@@ -551,7 +551,6 @@
     <string name="air_group_unmuted_note">Бул топтун жаңы билдирүүлөрү эскертме менен келет.</string>
     <string name="air_group_member_you_format">%s (сиз)</string>
     <string name="air_group_member_hint">Бул мүчө менен аракеттерди ачат</string>
-    <string name="air_group_file_slow_format">%1$s өлчөмүндөгү файлдын мүчөлөргө жетишине көп убакыт кетиши мүмкүн.</string>
     <string name="air_group_delete_title_format">%1$s өчүрүлсүнбү?</string>
     <string name="air_group_delete_message">Топ, анын билдирүүлөрү жана файлдары бул түзмөктөн өчүрүлөт. Эгер дагы эле топто болсоңуз, андан чыгасыз.</string>
     <string name="air_unread_mark">Окулбаган билдирүүлөр</string>

@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">Кызыл</string>
     <string name="photo_markup_color_yellow">Сары</string>
     <string name="photo_markup_color_green">Жашыл</string>
+    <string name="photo_crop_crop">Кесүү</string>
+    <string name="photo_crop_rotate">Буруу</string>
+    <string name="photo_crop_original">Түпнуска</string>
     <string name="photo_markup_color_blue">Көк</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Видео</string>

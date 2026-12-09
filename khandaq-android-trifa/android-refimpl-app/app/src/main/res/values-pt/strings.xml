@@ -582,6 +582,9 @@
     <string name="photo_markup_color_red">Vermelho</string>
     <string name="photo_markup_color_yellow">Amarelo</string>
     <string name="photo_markup_color_green">Verde</string>
+    <string name="photo_crop_crop">Cortar</string>
+    <string name="photo_crop_rotate">Girar</string>
+    <string name="photo_crop_original">Original</string>
     <string name="photo_markup_color_blue">Azul</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Vídeo</string>

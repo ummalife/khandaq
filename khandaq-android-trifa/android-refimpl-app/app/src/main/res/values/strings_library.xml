@@ -5,7 +5,10 @@
      values-pa-rPK holds the same, so that no library's Gurmukhi "pa" can stand for Punjabi in Shahmukhi.
      FrameworkWordsTest holds the names.
      AndroidX Core's call notification (NotificationCompat.CallStyle, up to Android 11; from Android 12 the system
-     draws it with its own words) and Media3's controls of the video viewer (play and pause, for TalkBack). -->
+     draws it with its own words) and Media3's controls of the video viewer (play and pause, for TalkBack).
+     uCrop 2.2.8, the photo editor of the avatar and of a photo to send: its title, its tabs, the check that ends a crop
+     and Original among the aspect ratios. It has them in 11 of our 37 languages, and Crop, Rotate and Scale in 9
+     (not French nor Italian); the other languages said them in English. -->
 <resources>
     <string name="call_notification_answer_action" translatable="false">@string/air_call_answer</string>
     <string name="call_notification_answer_video_action" translatable="false">@string/air_call_answer_video</string>
@@ -13,4 +16,10 @@
     <string name="call_notification_incoming_text" translatable="false">@string/air_call_incoming</string>
     <string name="exo_controls_play_description" translatable="false">@string/circle_play</string>
     <string name="exo_controls_pause_description" translatable="false">@string/air_voice_pause</string>
+    <string name="ucrop_label_edit_photo" translatable="false">@string/media_send_edit_photo</string>
+    <string name="ucrop_crop" translatable="false">@string/photo_crop_crop</string>
+    <string name="ucrop_rotate" translatable="false">@string/photo_crop_rotate</string>
+    <string name="ucrop_scale" translatable="false">@string/air_wallpaper_scale</string>
+    <string name="ucrop_menu_crop" translatable="false">@string/photo_crop_crop</string>
+    <string name="ucrop_label_original" translatable="false">@string/photo_crop_original</string>
 </resources>

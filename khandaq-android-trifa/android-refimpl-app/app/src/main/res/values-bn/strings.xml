@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">লাল</string>
     <string name="photo_markup_color_yellow">হলুদ</string>
     <string name="photo_markup_color_green">সবুজ</string>
+    <string name="photo_crop_crop">ক্রপ করুন</string>
+    <string name="photo_crop_rotate">ঘোরান</string>
+    <string name="photo_crop_original">মূল</string>
     <string name="photo_markup_color_blue">নীল</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">ভিডিও</string>

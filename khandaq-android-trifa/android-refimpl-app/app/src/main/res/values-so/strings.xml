@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">Casaan</string>
     <string name="photo_markup_color_yellow">Jaalle</string>
     <string name="photo_markup_color_green">Cagaar</string>
+    <string name="photo_crop_crop">Jar</string>
+    <string name="photo_crop_rotate">Leexi</string>
+    <string name="photo_crop_original">Asalka</string>
     <string name="photo_markup_color_blue">Buluug</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Fiidiyow</string>

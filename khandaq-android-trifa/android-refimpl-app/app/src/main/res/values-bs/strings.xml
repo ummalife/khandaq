@@ -582,6 +582,9 @@
     <string name="photo_markup_color_red">Crvena</string>
     <string name="photo_markup_color_yellow">Žuta</string>
     <string name="photo_markup_color_green">Zelena</string>
+    <string name="photo_crop_crop">Izreži</string>
+    <string name="photo_crop_rotate">Rotiraj</string>
+    <string name="photo_crop_original">Original</string>
     <string name="photo_markup_color_blue">Plava</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Video</string>

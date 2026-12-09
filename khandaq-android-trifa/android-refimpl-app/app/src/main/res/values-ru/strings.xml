@@ -507,6 +507,9 @@
     <string name="photo_markup_color_red">Красный</string>
     <string name="photo_markup_color_yellow">Жёлтый</string>
     <string name="photo_markup_color_green">Зелёный</string>
+    <string name="photo_crop_crop">Обрезать</string>
+    <string name="photo_crop_rotate">Повернуть</string>
+    <string name="photo_crop_original">Оригинал</string>
     <string name="photo_markup_color_blue">Синий</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Видео</string>

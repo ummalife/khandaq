@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,13 +24,24 @@ import static org.junit.Assert.assertTrue;
  * platform's or a library's. Android has no words of its own in Tajik, Turkmen, Somali, Hausa, Pashto, Kurdish,
  * Sindhi, Uyghur and Yoruba, and for Punjabi only Gurmukhi ("pa", API 29 to 36), which Punjabi in Shahmukhi does not
  * take: its OK and Cancel were English there. So our dialogs take our strings, the pickers of a mute too, and the words of the
- * libraries our screens show stand in our strings where a library has none (values/strings_library.xml).
+ * libraries our screens show stand in our strings where a library has none (values/strings_library.xml): uCrop, the
+ * photo editor, has its words in 11 of our 37 languages, and Crop, Rotate and Scale in 9.
  */
 public class FrameworkWordsTest
 {
     private static final String JAVA = "src/main/java/";
     private static final String RES = "src/main/res/";
     private static final String LIBRARY = "strings_library.xml";
+    /** The uCrop whose words UCROP_SHOWN lists; another version needs its words read again. */
+    private static final String UCROP = "com.github.yalantis:ucrop:2.2.8";
+    /**
+     * uCrop 2.2.8's words a crop shows (its res/, read on 09.12.2026): the title, the tabs Crop, Rotate and Scale, the
+     * check that ends a crop (its title, for TalkBack and a long press) and Original among the aspect ratios. Its other
+     * two strings are not translatable and never shown.
+     */
+    private static final List<String> UCROP_SHOWN = Arrays.asList("ucrop_label_edit_photo", "ucrop_crop", "ucrop_rotate",
+                                                                  "ucrop_scale", "ucrop_menu_crop",
+                                                                  "ucrop_label_original");
 
     /** The words of libraries our screens show, by name, with the string of ours each stands in. */
     private static final Map<String, String> LIBRARY_WORDS = new LinkedHashMap<>();
@@ -42,6 +54,12 @@ public class FrameworkWordsTest
         LIBRARY_WORDS.put("call_notification_incoming_text", "air_call_incoming");
         LIBRARY_WORDS.put("exo_controls_play_description", "circle_play");
         LIBRARY_WORDS.put("exo_controls_pause_description", "air_voice_pause");
+        LIBRARY_WORDS.put("ucrop_label_edit_photo", "media_send_edit_photo");
+        LIBRARY_WORDS.put("ucrop_crop", "photo_crop_crop");
+        LIBRARY_WORDS.put("ucrop_rotate", "photo_crop_rotate");
+        LIBRARY_WORDS.put("ucrop_scale", "air_wallpaper_scale");
+        LIBRARY_WORDS.put("ucrop_menu_crop", "photo_crop_crop");
+        LIBRARY_WORDS.put("ucrop_label_original", "photo_crop_original");
     }
 
     @Test
@@ -113,6 +131,46 @@ public class FrameworkWordsTest
             }
         }
         assertEquals(new ArrayList<String>(), missing);
+    }
+
+    /**
+     * Both crops of the app are uCrop's: the avatar's (AvatarCropActivity, profile and first launch) and a photo's to
+     * send (MediaSendPreviewActivity). Each word of it they show stands in ours, so the 26 languages it lacks (28 for
+     * the tabs) say ours, not English; none of them sets a title of its own past the library's word.
+     */
+    @Test
+    public void the_photo_editor_says_our_words_where_ucrop_has_none() throws IOException
+    {
+        assertTrue("uCrop changed: read its words again into UCROP_SHOWN",
+                   AppCompatWordsTest.read("build.gradle").contains("implementation '" + UCROP + "'"));
+        final Map<String, String> standing = references(RES + "values/" + LIBRARY);
+        final Map<String, String> shahmukhi = references(RES + "values-pa-rPK/" + LIBRARY);
+        final List<String> missing = new ArrayList<>();
+        for (final String word : UCROP_SHOWN)
+        {
+            if (!LIBRARY_WORDS.containsKey(word) || !standing.containsKey(word) || !shahmukhi.containsKey(word))
+            {
+                missing.add(word);
+            }
+        }
+        assertEquals(new ArrayList<String>(), missing);
+        final String trifa = JAVA + "com/zoffcc/applications/trifa/";
+        assertTrue(AppCompatWordsTest.read(trifa + "AvatarCropActivity.java")
+                                     .contains("public class AvatarCropActivity extends UCropActivity"));
+        assertTrue(AppCompatWordsTest.read(trifa + "MediaSendPreviewActivity.java")
+                                     .contains("com.yalantis.ucrop.UCrop.of(source, dest)"));
+        final List<String> titled = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(Paths.get(JAVA)))
+        {
+            for (final Path file : files.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList()))
+            {
+                if (AppCompatWordsTest.read(file.toString()).contains("setToolbarTitle("))
+                {
+                    titled.add(file.getFileName().toString());
+                }
+            }
+        }
+        assertEquals(new ArrayList<String>(), titled);
     }
 
     /** The names a file of strings gives and the strings of ours they refer to, in its order. */

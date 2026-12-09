@@ -572,6 +572,9 @@
     <string name="photo_markup_color_red">Merah</string>
     <string name="photo_markup_color_yellow">Kuning</string>
     <string name="photo_markup_color_green">Hijau</string>
+    <string name="photo_crop_crop">Pangkas</string>
+    <string name="photo_crop_rotate">Putar</string>
+    <string name="photo_crop_original">Asli</string>
     <string name="photo_markup_color_blue">Biru</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Video</string>

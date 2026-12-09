@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">قرمز</string>
     <string name="photo_markup_color_yellow">زرد</string>
     <string name="photo_markup_color_green">سبز</string>
+    <string name="photo_crop_crop">برش</string>
+    <string name="photo_crop_rotate">چرخش</string>
+    <string name="photo_crop_original">اصلی</string>
     <string name="photo_markup_color_blue">آبی</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">ویدیو</string>

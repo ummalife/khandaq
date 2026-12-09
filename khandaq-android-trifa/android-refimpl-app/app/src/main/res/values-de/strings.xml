@@ -577,6 +577,9 @@
     <string name="photo_markup_color_red">Rot</string>
     <string name="photo_markup_color_yellow">Gelb</string>
     <string name="photo_markup_color_green">Grün</string>
+    <string name="photo_crop_crop">Zuschneiden</string>
+    <string name="photo_crop_rotate">Drehen</string>
+    <string name="photo_crop_original">Original</string>
     <string name="photo_markup_color_blue">Blau</string>
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Video</string>

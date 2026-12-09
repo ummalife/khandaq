@@ -43,7 +43,13 @@ public class UnusedStringsTest
                                                            "call_notification_decline_action",
                                                            "call_notification_incoming_text",
                                                            "exo_controls_play_description",
-                                                           "exo_controls_pause_description");
+                                                           "exo_controls_pause_description",
+                                                           "ucrop_label_edit_photo",
+                                                           "ucrop_crop",
+                                                           "ucrop_rotate",
+                                                           "ucrop_scale",
+                                                           "ucrop_menu_crop",
+                                                           "ucrop_label_original");
     private static final Pattern NAME = Pattern.compile("name=\"[^\"]*\"");
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 

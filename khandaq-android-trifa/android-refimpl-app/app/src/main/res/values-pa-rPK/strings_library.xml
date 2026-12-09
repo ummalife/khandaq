@@ -8,4 +8,10 @@
     <string name="call_notification_incoming_text">@string/air_call_incoming</string>
     <string name="exo_controls_play_description">@string/circle_play</string>
     <string name="exo_controls_pause_description">@string/air_voice_pause</string>
+    <string name="ucrop_label_edit_photo">@string/media_send_edit_photo</string>
+    <string name="ucrop_crop">@string/photo_crop_crop</string>
+    <string name="ucrop_rotate">@string/photo_crop_rotate</string>
+    <string name="ucrop_scale">@string/air_wallpaper_scale</string>
+    <string name="ucrop_menu_crop">@string/photo_crop_crop</string>
+    <string name="ucrop_label_original">@string/photo_crop_original</string>
 </resources>

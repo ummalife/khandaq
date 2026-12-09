@@ -613,6 +613,16 @@ class BubbleView: UIView {
         }
         textIsStale = false
         let text = NSMutableAttributedString(attributedString: words)
+        if detectsLinks && locationCoordinates == nil {
+            // KHANDAQ (MSG-17): the links of the words, as Copy Link finds them (ChatMessageLinks.shown), where
+            // docs/LINKS.md section 16 ends a web address: the system's took the sign of the sentence after it
+            // ("https://example.com/page:"). Its data detectors stay on, every type: they leave a link the words carry
+            // as it is and find the rest, a telephone, a time, a place (without the type of links, iOS 26 found no time
+            // in words that carry a link).
+            for link in ChatMessageLinks.shown(in: words.string) {
+                text.addAttribute(.link, value: link.url, range: link.range)
+            }
+        }
         let rightToLeft = interfaceRunsRightToLeft
         trailingMetaRightToLeft = rightToLeft
         BubbleView.alignParagraphs(of: text, rightToLeftInterface: rightToLeft)

@@ -279,8 +279,8 @@ enum ChatMessageCopy: Equatable {
     }
 }
 
-/// KHANDAQ (01.12.2026): the links of the words of a message, for Copy Link: what the bubble's data detector shows as
-/// a link (a web address with or without its scheme, an e-mail address), and a link written as Markdown,
+/// KHANDAQ (01.12.2026): the links of the words of a message, for Copy Link: what the bubble shows as a link
+/// (ChatMessageLinks.shown: a web address, a domain without a scheme, an e-mail address), and a link written as Markdown,
 /// "[label](address)", which iOS shows as it is written: a press on its label takes its address. A link is copied as
 /// the message writes it, not as the system would encode it: an address in Arabic or Russian letters stays readable.
 struct ChatMessageLink: Equatable {
@@ -289,13 +289,25 @@ struct ChatMessageLink: Equatable {
     let address: String
 }
 
+/// KHANDAQ (MSG-17): a link the bubble draws, with what a tap on it opens.
+struct ChatMessageShownLink: Equatable {
+    /// Where the link stands in the words, in UTF-16 units (NSString, UITextView).
+    let range: NSRange
+    let address: String
+    let url: URL
+}
+
 enum ChatMessageLinks {
     private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
     private static let markdown = try? NSRegularExpression(pattern: #"\[([^\]\n]+)\]\(([^()\s]+)\)"#)
+    /// The letters of a scheme (RFC 3986): what the data detector takes in before "://".
+    private static let schemeLetters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+.-")
+    /// The characters a link keeps as they are when it is made a URL by hand: the printable ones of ASCII.
+    private static let printable = CharacterSet(charactersIn: Unicode.Scalar(0x21)...Unicode.Scalar(0x7E))
 
     /// The links of `text`, in the order they stand.
     static func links(in text: String) -> [ChatMessageLink] {
-        guard let detector = detector, !text.isEmpty else {
+        guard !text.isEmpty else {
             return []
         }
         let words = text as NSString
@@ -303,18 +315,54 @@ enum ChatMessageLinks {
         var links: [ChatMessageLink] = []
         for match in markdown?.matches(in: text, options: [], range: whole) ?? [] {
             let address = words.substring(with: match.range(at: 2))
-            if isWholeLink(address, detector: detector) {
+            if isWholeLink(address) {
                 links.append(ChatMessageLink(range: match.range, address: address))
             }
         }
         let written = links.map { $0.range }
-        for match in detector.matches(in: text, options: [], range: whole) where match.url != nil {
-            guard !written.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) else {
-                continue
-            }
-            links.append(ChatMessageLink(range: match.range, address: words.substring(with: match.range)))
+        for link in shown(in: text) where !written.contains(where: { NSIntersectionRange($0, link.range).length > 0 }) {
+            links.append(ChatMessageLink(range: link.range, address: link.address))
         }
         return links.sorted { $0.range.location < $1.range.location }
+    }
+
+    /// KHANDAQ (MSG-17): the links the bubble draws, in the order they stand. A web address (`http://`, `https://`,
+    /// `www.`, `pic.`) is where docs/LINKS.md section 16 starts and ends it (WebAddress), as on Android and the desktop.
+    /// The data detector adds what that rule does not look for, an e-mail address and a domain without a scheme, each
+    /// cut at its end as section 16 cuts an address; what it takes for a web address is the rule's to find, so
+    /// "lookhttps://example.com" and "2https://example.com" are no link.
+    static func shown(in text: String) -> [ChatMessageShownLink] {
+        guard !text.isEmpty else {
+            return []
+        }
+        let words = text as NSString
+        var shown: [ChatMessageShownLink] = WebAddress.find(in: text).compactMap { range in
+            let address = words.substring(with: range)
+            return url(of: address).map { ChatMessageShownLink(range: range, address: address, url: $0) }
+        }
+        guard let detector = detector else {
+            return shown
+        }
+        let web = shown.map { $0.range }
+        for match in detector.matches(in: text, options: [], range: NSRange(location: 0, length: words.length)) {
+            guard let found = match.url else {
+                continue
+            }
+            let mail = found.scheme?.lowercased() == "mailto"
+            if !mail && isTheRulesToFind(match.range, in: words) {
+                continue
+            }
+            let range = mail ? match.range : WebAddress.trimmed(match.range, in: text)
+            guard range.length > 0, !web.contains(where: { NSIntersectionRange($0, range).length > 0 }) else {
+                continue
+            }
+            let address = words.substring(with: range)
+            guard let target = range == match.range ? found : url(of: address) else {
+                continue
+            }
+            shown.append(ChatMessageShownLink(range: range, address: address, url: target))
+        }
+        return shown.sorted { $0.range.location < $1.range.location }
     }
 
     /// The link Copy Link takes from `text`: `pressed` when it is one of its links, else the first; nil without one.
@@ -326,12 +374,215 @@ enum ChatMessageLinks {
         return links.first?.address
     }
 
-    private static func isWholeLink(_ address: String, detector: NSDataDetector) -> Bool {
-        let whole = NSRange(location: 0, length: (address as NSString).length)
-        guard let match = detector.firstMatch(in: address, options: [], range: whole) else {
+    /// Whether what the data detector found at `range` is a web address section 16 finds or refuses: one that starts
+    /// with "www." or "pic.", one whose scheme ends in "http" or "https" ("lookhttps://"), and the rest of one after
+    /// "://" ("2https://example.com" gives "example.com").
+    private static func isTheRulesToFind(_ range: NSRange, in words: NSString) -> Bool {
+        let found = words.substring(with: range)
+        if found.hasPrefix("www.") || found.hasPrefix("pic.") {
+            return true
+        }
+        if range.location >= 3, words.substring(with: NSRange(location: range.location - 3, length: 3)) == "://" {
+            return true
+        }
+        guard let separator = found.range(of: "://") else {
             return false
         }
-        return match.url != nil && match.range == whole
+        let scheme = found[found.startIndex..<separator.lowerBound]
+        return !scheme.isEmpty && scheme.unicodeScalars.allSatisfy { schemeLetters.contains($0) }
+            && (scheme.hasSuffix("http") || scheme.hasSuffix("https"))
+    }
+
+    /// What a tap on `address` opens: the URL the data detector makes of it, as before section 16, when it takes all
+    /// of it; else the address itself, with "http://" before one without a scheme, and its letters other than ASCII
+    /// percent-encoded where the system does not do that by itself.
+    private static func url(of address: String) -> URL? {
+        let target = address.contains("://") ? address : "http://" + address
+        let length = (target as NSString).length
+        if let match = detector?.firstMatch(in: target, options: [], range: NSRange(location: 0, length: length)),
+           match.range.length == length, let url = match.url {
+            return url
+        }
+        if let url = URL(string: target) {
+            return url
+        }
+        return target.addingPercentEncoding(withAllowedCharacters: printable).flatMap { URL(string: $0) }
+    }
+
+    private static func isWholeLink(_ address: String) -> Bool {
+        let links = shown(in: address)
+        return links.count == 1 && links[0].range == NSRange(location: 0, length: (address as NSString).length)
+    }
+}
+
+/// KHANDAQ (MSG-17): where a web address in the words of a message starts and ends, as docs/LINKS.md section 16 says
+/// and tools/links/url_end_vectors.json holds, the same on Android (WebAddress) and the desktop (TextFormatter). It
+/// starts with "http://", "https://", "www." or "pic." at the start of the words or after anything but a letter, a
+/// mark, a digit or a connector (`_`): "lookhttps://" and "2https://" start none, "see,https://" and "1)https://" do;
+/// it runs over letters, marks and digits of any script and the signs of an address; the signs of the sentence and a
+/// bracket it did not open are taken off its end. Ranges are in UTF-16 units (NSString, UITextView).
+enum WebAddress {
+    /// The signs an address does not end in: at its end they are the sentence's.
+    static let ending: Set<Unicode.Scalar> = Set(".,:;!?'*|\u{263A}".unicodeScalars)
+    /// Besides letters, marks, digits and connectors, what an address is made of. Anything else ends it: a quotation
+    /// mark, an ellipsis, a dash, an emoji, an Arabic or a Chinese comma.
+    private static let signs: Set<Unicode.Scalar> = Set("-;/?:@&=+$|.!~*'()[]%#,\u{263A}\u{200C}\u{200D}".unicodeScalars)
+    private static let schemes: [[Unicode.Scalar]] = ["https://", "http://", "www.", "pic."].map { Array($0.unicodeScalars) }
+    /// What is left after the scheme, or after "www.", is at least this long.
+    private static let minimumRest = 2
+
+    /// The web addresses of `text`, in the order they stand.
+    static func find(in text: String) -> [NSRange] {
+        let units = Units(text)
+        var found: [NSRange] = []
+        var at = 0
+        while let (start, rest) = nextStart(units.scalars, from: at) {
+            let end = trimmedEnd(units.scalars, start: start, end: runEnd(units.scalars, from: start))
+            if end - rest >= minimumRest {
+                found.append(units.range(start, end))
+                at = end
+            } else {
+                at = rest
+            }
+        }
+        return found
+    }
+
+    /// `range` of `text` without the signs of the sentence and the brackets it did not open at its end: the end of an
+    /// address that starts with something else (a domain without a scheme) as section 16 ends one.
+    static func trimmed(_ range: NSRange, in text: String) -> NSRange {
+        let units = Units(text)
+        guard let start = units.index(of: range.location), let end = units.index(of: NSMaxRange(range)) else {
+            return range
+        }
+        return units.range(start, trimmedEnd(units.scalars, start: start, end: end))
+    }
+
+    /// Where the next address starts at or after `at`, and where the rest after its scheme starts.
+    private static func nextStart(_ scalars: [Unicode.Scalar], from at: Int) -> (start: Int, rest: Int)? {
+        var at = at
+        while at < scalars.count {
+            if at == 0, let length = scheme(scalars, at: 0) {
+                return (0, length)
+            }
+            if mayPrecede(scalars[at]), let length = scheme(scalars, at: at + 1) {
+                return (at + 1, at + 1 + length)
+            }
+            at += 1
+        }
+        return nil
+    }
+
+    private static func scheme(_ scalars: [Unicode.Scalar], at start: Int) -> Int? {
+        for scheme in schemes where start + scheme.count <= scalars.count {
+            if zip(scheme, scalars[start..<start + scheme.count]).allSatisfy({ $0 == $1 }) {
+                return scheme.count
+            }
+        }
+        return nil
+    }
+
+    /// Whether an address may start right after `scalar`: after anything but a letter, a mark, a digit or a connector.
+    private static func mayPrecede(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+                 .nonspacingMark, .spacingMark, .enclosingMark, .decimalNumber, .letterNumber, .otherNumber,
+                 .connectorPunctuation:
+                return false
+            default:
+                return true
+        }
+    }
+
+    private static func runEnd(_ scalars: [Unicode.Scalar], from start: Int) -> Int {
+        var end = start
+        while end < scalars.count && isOfAddress(scalars[end]) {
+            end += 1
+        }
+        return end
+    }
+
+    private static func isOfAddress(_ scalar: Unicode.Scalar) -> Bool {
+        if signs.contains(scalar) {
+            return true
+        }
+        switch scalar.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+                 .nonspacingMark, .spacingMark, .enclosingMark, .decimalNumber, .letterNumber, .otherNumber,
+                 .connectorPunctuation:
+                return true
+            default:
+                return false
+        }
+    }
+
+    /// The end of the address in start..<end once the signs of the sentence are off it: a closing bracket stays when
+    /// the address opened it ("Halal_(food)"), an opening one at its end never does.
+    private static func trimmedEnd(_ scalars: [Unicode.Scalar], start: Int, end: Int) -> Int {
+        var round = 0
+        var square = 0
+        for scalar in scalars[start..<end] {
+            round += depth(scalar, "(", ")")
+            square += depth(scalar, "[", "]")
+        }
+        var end = end
+        while end > start {
+            let last = scalars[end - 1]
+            let unpaired = last == "(" || last == "[" || (last == ")" && round < 0) || (last == "]" && square < 0)
+            if !unpaired && !ending.contains(last) {
+                break
+            }
+            round -= depth(last, "(", ")")
+            square -= depth(last, "[", "]")
+            end -= 1
+        }
+        return end
+    }
+
+    private static func depth(_ scalar: Unicode.Scalar, _ open: Unicode.Scalar, _ close: Unicode.Scalar) -> Int {
+        return scalar == open ? 1 : scalar == close ? -1 : 0
+    }
+
+    /// The scalars of a text with where each starts in UTF-16 units.
+    private struct Units {
+        let scalars: [Unicode.Scalar]
+        /// offsets[i] is where scalars[i] starts; the last is the length.
+        let offsets: [Int]
+
+        init(_ text: String) {
+            scalars = Array(text.unicodeScalars)
+            var offsets: [Int] = []
+            offsets.reserveCapacity(scalars.count + 1)
+            var offset = 0
+            for scalar in scalars {
+                offsets.append(offset)
+                offset += scalar.utf16.count
+            }
+            offsets.append(offset)
+            self.offsets = offsets
+        }
+
+        func range(_ start: Int, _ end: Int) -> NSRange {
+            return NSRange(location: offsets[start], length: offsets[end] - offsets[start])
+        }
+
+        /// The scalar that starts at `offset`, or the end; nil inside a scalar or past the end.
+        func index(of offset: Int) -> Int? {
+            var low = 0
+            var high = offsets.count - 1
+            while low <= high {
+                let middle = (low + high) / 2
+                if offsets[middle] == offset {
+                    return middle
+                }
+                if offsets[middle] < offset {
+                    low = middle + 1
+                } else {
+                    high = middle - 1
+                }
+            }
+            return nil
+        }
     }
 }
 

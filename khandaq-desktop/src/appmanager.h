@@ -32,6 +32,7 @@ class QApplication;
 class Nexus;
 class CameraSource;
 class FileOpenRouter;
+class NativeFrameGuard;
 class Profile;
 class QCommandLineParser;
 
@@ -81,4 +82,6 @@ private:
     std::unique_ptr<Nexus> nexus;
     /** KHANDAQ (beta ideas 2026-11-20): on macOS, the links and files the system asks to open. */
     std::unique_ptr<FileOpenRouter> openRouter;
+    /** KHANDAQ (SET-05): on Windows, the ground and the title bar of every window in the theme. */
+    std::unique_ptr<NativeFrameGuard> nativeFrame;
 };

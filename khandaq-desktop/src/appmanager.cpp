@@ -39,6 +39,8 @@
 #include "src/platform/apprestart.h"
 #include "src/platform/fileopenrouter.h"
 #include "src/platform/interfacescale.h"
+#include "src/widget/nativeframeguard.h"
+#include "src/widget/style.h"
 #include "src/widget/widget.h"
 #include "src/video/camerasource.h"
 
@@ -245,6 +247,22 @@ int AppManager::run()
     AirStyle::installFonts();
     // A control that takes the focus inside a scrolled page comes into view, in every window.
     AirFocus::followIntoView();
+#ifdef Q_OS_WIN
+    // KHANDAQ (SET-05): Windows erased a window white and drew its title bar light before the first
+    // frame of a dark theme. Every window gets the theme's ground and title bar before it shows: the
+    // theme of the settings, the start window's too, before AirStyle follows a window.
+    Settings* const theme = settings.get();
+    nativeFrame.reset(new NativeFrameGuard(
+        [theme] { return Style::isDarkTheme(*theme); },
+        [](bool dark) {
+            const AirStyle& air = AirStyle::instance();
+            return air.isDark() == dark ? air.color(AirTokens::Color::Surface)
+                                        : AirStyle::paletteColor(air.paletteTheme(), dark, air.paletteBlack(),
+                                                                 AirTokens::Color::Surface);
+        },
+        nullptr));
+    connect(&AirStyle::instance(), &AirStyle::changed, nativeFrame.get(), &NativeFrameGuard::prepareAll);
+#endif
 
     QString locale = settings->getTranslation();
     // We need to init the resources in the translations_library explicitely.

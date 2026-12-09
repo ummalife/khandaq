@@ -43,4 +43,5 @@
     <locale android:name="pa-PK" />
     <locale android:name="sd" />
     <locale android:name="ug" />
+    <locale android:name="yo" />
 </locale-config>

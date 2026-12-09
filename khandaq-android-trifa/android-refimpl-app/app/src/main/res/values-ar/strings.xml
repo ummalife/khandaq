@@ -108,7 +108,7 @@
     <string name="layout___reset_bootstrapnodes_to_default">إعادة تعيين Bootstrapnodes إلى الافتراضي</string>
     <string name="layout___test_notification_sound">اختبار صوت الإخطار</string>
     <string name="layout___test_ringtone_sound">اختبار صوت نغمة الرنين</string>
-    <string name="layout___export_tox_savedata_unsecure">تصدير ساماتا المحفوظة * غير آمنة *</string>
+    <string name="layout___export_tox_savedata_unsecure">تصدير بيانات Tox المحفوظة *غير آمن*</string>
     <string name="layout___im_port_tox_savadata_unsecure">استيراد بيانات Tox المحفوظة *غير آمن*</string>
     <string name="layout___remove_own_relay">إزالة التتابع الخاصة</string>
     <string name="layout___relay_pubkey">تتابع Pubkey:</string>
@@ -174,7 +174,7 @@
     <string name="ProfileActivity_delete_avatar_dialog_title">ازالة صورة حسابك</string>
     <string name="title_activity_grouppeerinfo">عضو المجموعة</string>
     <string name="join_public_activity_name">انضم إلى المجموعة العامة</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">تصدير تلمحلدثات المشفرة
+    <string name="layout___export_tox_encrypted_chats_unsecure">تصدير المحادثات المشفرة
 \n\"غير آمن\"</string>
     <string name="MainActivity_setup_push_tip_text">لم تقم بتثبيت تطبيق Push Notification وإعداد إعلام Push Notification. ستعمل Khandaq بشكل كامل بدون إشعار الدفع ، ولكن يجب أن تكون متصلاً بالإنترنت باستمرار لتلقي الرسائل. مع التنبيه الفوري يمكنك حفظ البطارية وعرض النطاق الترددي للإنترنت.
 \n

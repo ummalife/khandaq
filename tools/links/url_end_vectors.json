@@ -1,7 +1,7 @@
 {
  "rule": "docs/LINKS.md section 16",
  "ending": ".,:;!?'*|\u263a",
- "now": "what a client finds today where it differs; not tested on a device: Android is its WebAddress before an address could start after any sign, iOS is the NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
+ "now": "what a client finds today where it differs; not tested on a device: iOS is the NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
  "cases": [
   {
    "id": "plain",
@@ -659,30 +659,21 @@
    "text": "he wrote \"https://example.com/page\"",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "android": []
-   }
+   ]
   },
   {
    "id": "after-a-quote-with-a-full-stop",
    "text": "\"https://example.com/page\".",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "android": []
-   }
+   ]
   },
   {
    "id": "after-an-apostrophe",
    "text": "'https://example.com/page'",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "android": []
-   }
+   ]
   },
   {
    "id": "after-guillemets",
@@ -691,7 +682,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "ios": [
      "https://example.com/page\u00bb"
     ],
@@ -705,7 +695,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -716,7 +705,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "ios": [
      "https://example.com/page\u2019"
     ],
@@ -730,7 +718,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -742,7 +729,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "ios": [
      "https://example.com/page\u00ab",
      "https://example.com/page"
@@ -755,20 +741,14 @@
    "text": "[https://example.com/page]",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "android": []
-   }
+   ]
   },
   {
    "id": "paired-square-after-a-square-bracket",
    "text": "[https://example.com/a[0]]",
    "links": [
     "https://example.com/a[0]"
-   ],
-   "now": {
-    "android": []
-   }
+   ]
   },
   {
    "id": "after-a-brace",
@@ -777,7 +757,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -788,7 +767,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -799,7 +777,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -810,7 +787,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -821,7 +797,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "ios": [
      "https://example.com/page\u00bb"
     ],
@@ -835,7 +810,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -844,10 +818,7 @@
    "text": "\"www.example.com\"",
    "links": [
     "www.example.com"
-   ],
-   "now": {
-    "android": []
-   }
+   ]
   },
   {
    "id": "after-a-digit",
@@ -883,10 +854,7 @@
    "text": "'https://example.com/it's'",
    "links": [
     "https://example.com/it's"
-   ],
-   "now": {
-    "android": []
-   }
+   ]
   },
   {
    "id": "after-a-comma",
@@ -895,7 +863,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -907,7 +874,6 @@
     "https://example.com/2"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -918,7 +884,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -929,7 +894,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "ios": [
      "https://example.com/page*"
     ],
@@ -943,7 +907,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -954,7 +917,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },
@@ -965,7 +927,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "android": [],
     "desktop": []
    }
   },

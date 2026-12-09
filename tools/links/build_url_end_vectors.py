@@ -7,9 +7,8 @@ the clients read.
     python3 -I build_url_end_vectors.py --show TEXT         print the addresses the rule finds in TEXT
 
 A case says what the rule finds ("links"). Where a client finds something else today, "now" holds that, per client:
-it is not what the client should do. These values were not tested on a device: Android is its WebAddress before an
-address could start after any sign, iOS is the NSDataDetector of macOS 26, the desktop is a model of
-khandaq-desktop/src/chatlog/textformatter.cpp.
+it is not what the client should do. These values were not tested on a device: iOS is the NSDataDetector of macOS 26,
+the desktop is a model of khandaq-desktop/src/chatlog/textformatter.cpp.
 """
 import json
 import re
@@ -149,33 +148,26 @@ NOW = {
     "www-page": {"desktop": ["www.example.com/page\u2026"]},
     "one-letter": {"ios": ["https://a"], "desktop": ["https://a"]},
     "scheme-and-signs": {"desktop": ["https://", "www"]},
-    "after-a-quote": {"android": []},
-    "after-a-quote-with-a-full-stop": {"android": []},
-    "after-an-apostrophe": {"android": []},
-    "after-guillemets": {"android": [], "ios": [PAGE + "\u00bb"], "desktop": []},
-    "after-curly-quotes": {"android": [], "desktop": []},
-    "after-single-curly-quotes": {"android": [], "ios": [PAGE + "\u2019"], "desktop": []},
-    "after-a-low-quote": {"android": [], "desktop": []},
-    "after-closing-quotes": {"android": [], "ios": [PAGE + "\u00ab", PAGE], "desktop": []},
-    "after-a-square-bracket": {"android": []},
-    "paired-square-after-a-square-bracket": {"android": []},
-    "after-a-brace": {"android": [], "desktop": []},
-    "after-corner-brackets": {"android": [], "desktop": []},
-    "after-double-angle-brackets": {"android": [], "desktop": []},
-    "after-a-fullwidth-bracket": {"android": [], "desktop": []},
-    "arabic-guillemets": {"android": [], "ios": [PAGE + "\u00bb"], "desktop": []},
-    "chinese-quotes": {"android": [], "desktop": []},
-    "www-after-a-quote": {"android": []},
+    "after-guillemets": {"ios": [PAGE + "\u00bb"], "desktop": []},
+    "after-curly-quotes": {"desktop": []},
+    "after-single-curly-quotes": {"ios": [PAGE + "\u2019"], "desktop": []},
+    "after-a-low-quote": {"desktop": []},
+    "after-closing-quotes": {"ios": [PAGE + "\u00ab", PAGE], "desktop": []},
+    "after-a-brace": {"desktop": []},
+    "after-corner-brackets": {"desktop": []},
+    "after-double-angle-brackets": {"desktop": []},
+    "after-a-fullwidth-bracket": {"desktop": []},
+    "arabic-guillemets": {"ios": [PAGE + "\u00bb"], "desktop": []},
+    "chinese-quotes": {"desktop": []},
     "quote-inside": {"desktop": ["https://example.com/a\"b"]},
-    "apostrophe-inside-quoted": {"android": []},
     "after-a-digit": {"ios": ["example.com/page"]},
-    "after-a-comma": {"android": [], "desktop": []},
-    "numbered": {"android": [], "desktop": []},
-    "after-an-exclamation": {"android": [], "desktop": []},
-    "after-an-asterisk": {"android": [], "ios": [PAGE + "*"], "desktop": []},
-    "after-a-slash": {"android": [], "desktop": []},
-    "after-an-equals-sign": {"android": [], "desktop": []},
-    "after-an-emoji": {"android": [], "desktop": []},
+    "after-a-comma": {"desktop": []},
+    "numbered": {"desktop": []},
+    "after-an-exclamation": {"desktop": []},
+    "after-an-asterisk": {"ios": [PAGE + "*"], "desktop": []},
+    "after-a-slash": {"desktop": []},
+    "after-an-equals-sign": {"desktop": []},
+    "after-an-emoji": {"desktop": []},
     "after-an-underscore": {"ios": [PAGE + "_"]},
     "after-a-mark": {"ios": ["example.com/page"]},
     "archive": {"desktop": []},
@@ -359,8 +351,7 @@ def build():
     if set(NOW) - ids:
         raise SystemExit("no such cases: %s" % sorted(set(NOW) - ids))
     return json.dumps({"rule": "docs/LINKS.md section 16", "ending": ENDING,
-                       "now": "what a client finds today where it differs; not tested on a device: Android is its "
-                              "WebAddress before an address could start after any sign, iOS is the "
+                       "now": "what a client finds today where it differs; not tested on a device: iOS is the "
                               "NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
                        "cases": out}, indent=1) + "\n"
 

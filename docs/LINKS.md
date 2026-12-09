@@ -613,7 +613,6 @@ U+263A added. The desktop takes a wrapping sign off only when the word starts wi
 the next white space. The starts of rule 1 were Android's (`. : ; ? - ] < (`); since 9 December 2026 any sign starts
 one, so that an address in quotes, in brackets or in a numbered list stays a link where iOS and the desktop showed one.
 
-Where a client does not do this yet, what it finds is `now` in the vectors: Android's `WebAddress` before the starts of
-rule 1 of 9 December, iOS (`NSDataDetector`) and the desktop. It was not tested on a device: iOS is the `NSDataDetector` of
-macOS 26, the desktop a model of its code. A caption on Android is linked by the system (`Linkify`), which ends an
+Android does this (`WebAddress`). Where iOS (`NSDataDetector`) or the desktop does not yet, what it finds is `now` in
+the vectors. It was not tested on a device: iOS is the `NSDataDetector` of macOS 26, the desktop a model of its code. A caption on Android is linked by the system (`Linkify`), which ends an
 address by rules of its own; Copy Link copies it up to where this section ends it.

@@ -7,12 +7,12 @@
     "minSdk": 26,
     "namespace": "org.khandaq.messenger",
     "targetSdk": 36,
-    "versionCode": 10880,
-    "versionName": "0.2.103"
+    "versionCode": 10890,
+    "versionName": "0.2.105"
   },
   "desktop": {
     "_comment": "The GitHub release the desktop .zip/.deb URLs are built from. NOT the Android versionName: there is no v0.2.38 tag, and aligning them breaks every download link.",
-    "releaseTag": "v0.2.104"
+    "releaseTag": "v0.2.105"
   },
   "ios": {
     "appStore": {

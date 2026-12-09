@@ -4,20 +4,20 @@
     "android": {
       "channels": {
         "play": {
-          "build": 10880,
+          "build": 10890,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "ست سمات، وخلفية سوداء في السمة الداكنة، وألوانك، وخلفيات لكل المحادثات أو لمحادثة واحدة: نقش أو لون أو صورتك. حجم الرسائل وحجم الواجهة. التطبيق بـ 32 لغة. القفل: رمز PIN من 6 أو 4 أرقام أو كلمة مرور، مع القياسات الحيوية ومفتاح الاسترداد؛ يظهر أولًا عند تشغيل التطبيق، ويبقى رمز PIN الحالي كما هو. رسائل فيديو دائرية: اضغط على الميكروفون للكاميرا، واضغط مطولًا للتسجيل. عدّل تعليق الصورة. إعادة توجيه إلى عدة محادثات دفعة واحدة. تُفتح المحادثة حيث تركتها.",
-            "en": "Six themes, a black background in the dark, your own colours and wallpapers for all chats or one: a pattern, a colour or your photo. Message and interface size. The app in 32 languages. The lock: a PIN of 6 or 4 digits or a password, biometrics and a recovery key; it comes first when the app starts, and your PIN stays. Round video messages: tap the microphone for the camera, hold to record. Edit a photo's caption. Forward to several chats at once. A chat opens where you left it.",
-            "ru": "Шесть тем, чёрный фон в тёмной теме, ваши цвета и обои для всех чатов или для одного: узор, цвет или ваше фото. Размер сообщений и интерфейса. Приложение на 32 языках. Блокировка: PIN-код из 6 или 4 цифр или пароль, биометрия и ключ восстановления; при запуске она появляется первой, ваш PIN-код сохраняется. Круглые видеосообщения: нажатие на микрофон включает камеру, удержание записывает. Подпись к фото можно изменить. Пересылка сразу в несколько чатов. Чат открывается там, где вы остановились.",
-            "zh-Hans": "六种主题、深色主题的纯黑背景、你的颜色，以及适用于所有聊天或单个聊天的壁纸：图案、纯色或你的照片。消息字号和界面大小。应用支持 32 种语言。锁定：6 位或 4 位 PIN 码或密码，支持生物识别和恢复密钥；应用启动时先显示锁定界面，现有 PIN 码保持不变。圆形视频消息：点按麦克风切换到相机，按住即可录制。可编辑照片的说明。可一次转发到多个聊天。聊天会在你上次离开的位置打开。"
+            "ar": "خمس لغات أخرى: الكردية والبنجابية (الشاهموخية) والسندية والأويغورية واليوروبا، فيصبح المجموع 37 لغة. يسأل إرسال الملفات إلى مجموعة أولًا إذا كان وصولها إلى الجميع سيستغرق أكثر من 15 دقيقة. «موافق» و«إلغاء» وقص الصورة وإشعار المكالمة بلغتك. مع القفل تبقى شاشة التشغيل داكنة بعد التحديث أيضًا. الجديد منذ 0.2.101: ست سمات وألوانك وخلفيات الدردشة، وقفل جديد برمز PIN أو كلمة مرور، ورسائل فيديو دائرية؛ ويبقى رمز PIN الحالي كما هو.",
+            "en": "Five more languages: Kurdish, Punjabi (Shahmukhi), Sindhi, Uyghur and Yoruba, 37 in all. Files sent to a group ask first when they would take more than 15 minutes to reach everyone. OK, Cancel, the photo crop and the call notification speak your language. With the lock on, the launch screen is dark again after an update. New since 0.2.101: themes, your colours and chat wallpapers, a new lock with a PIN or a password, round video messages; your PIN stays.",
+            "ru": "Ещё пять языков: курдский, панджаби (шахмукхи), синдхи, уйгурский и йоруба, всего 37. Отправка файлов в группу сначала спрашивает, если доставка всем займёт больше 15 минут. «ОК», «Отмена», обрезка фото и уведомление о звонке на вашем языке. С блокировкой экран запуска снова тёмный после обновления. Новое после 0.2.101: темы, ваши цвета и обои чатов, новая блокировка PIN-кодом или паролем, круглые видеосообщения; ваш PIN-код сохраняется.",
+            "zh-Hans": "新增五种语言：库尔德语、旁遮普语（沙赫穆基文）、信德语、维吾尔语和约鲁巴语，共 37 种。向群组发送文件时，如果送达所有人需要超过 15 分钟，会先询问。“确认”“取消”、照片裁剪和来电通知都使用你的语言。开启锁定后，更新后的启动画面也保持深色。自 0.2.101 以来的新功能：六种主题、你的颜色和聊天壁纸，使用 PIN 码或密码的新锁定，圆形视频消息；现有 PIN 码保持不变。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-08",
+          "released": "2026-12-09",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.103"
+          "version": "0.2.105"
         }
       },
       "enabled": true
@@ -47,29 +47,29 @@
           "file": "khandaq-messenger_amd64.deb",
           "kind": "regular",
           "notes": {
-            "en": "- The app in 37 languages: Kurdish, Punjabi, Sindhi, Uyghur and Yoruba\n- Closing a profile with no network no longer crashes\n- A send to a group asks first when it would take more than 15 minutes\n- macOS: the camera and microphone request names video messages\n- Chat wallpaper: a name that does not fit one line takes two\n- New contact: the names of the parts of an ID are whole\n- The words of the lock and of a new password"
+            "en": "- Desktop: the menu of a text field, OK and Cancel in your language\n- New contact: the hint of an empty ID field reads right in Arabic script\n- Japanese and Hausa: the lock's words about an earlier recovery key"
           },
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-09",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "159d60e867386ca5ab7d92e357403c15cfb5a8ecb381e809b77ac52b72a11d27",
-          "size": 42279806,
-          "version": "0.2.104"
+          "sha256": "2339a881fbbe154474fc69dbc64f77bcc98242dabf206d1ce79c1dd00dc3d657",
+          "size": 42282150,
+          "version": "0.2.105"
         },
         "portable": {
           "file": "khandaq-linux-x86_64-portable.tar.gz",
           "kind": "regular",
           "notes": {
-            "en": "- The app in 37 languages: Kurdish, Punjabi, Sindhi, Uyghur and Yoruba\n- Closing a profile with no network no longer crashes\n- A send to a group asks first when it would take more than 15 minutes\n- macOS: the camera and microphone request names video messages\n- Chat wallpaper: a name that does not fit one line takes two\n- New contact: the names of the parts of an ID are whole\n- The words of the lock and of a new password"
+            "en": "- Desktop: the menu of a text field, OK and Cancel in your language\n- New contact: the hint of an empty ID field reads right in Arabic script\n- Japanese and Hausa: the lock's words about an earlier recovery key"
           },
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-09",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "b386b2bd0db927b56d4e049026515300273993fca0a0dbd025b41bd4294e74b0",
-          "size": 53390296,
-          "version": "0.2.104"
+          "sha256": "bfda21ba91f0134431ed920581b552cf77c23e812b795d2b26ea9862cb6b8475",
+          "size": 53393490,
+          "version": "0.2.105"
         }
       },
       "enabled": true
@@ -80,15 +80,15 @@
           "file": "khandaq-macos.zip",
           "kind": "regular",
           "notes": {
-            "en": "- The app in 37 languages: Kurdish, Punjabi, Sindhi, Uyghur and Yoruba\n- Closing a profile with no network no longer crashes\n- A send to a group asks first when it would take more than 15 minutes\n- macOS: the camera and microphone request names video messages\n- Chat wallpaper: a name that does not fit one line takes two\n- New contact: the names of the parts of an ID are whole\n- The words of the lock and of a new password"
+            "en": "- Desktop: the menu of a text field, OK and Cancel in your language\n- New contact: the hint of an empty ID field reads right in Arabic script\n- Japanese and Hausa: the lock's words about an earlier recovery key"
           },
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-09",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "ada83605bf6e57e1c9390c25c5ac742b1a5d02940c2fe9a156b44fa6b81ac785",
-          "size": 34415257,
-          "version": "0.2.104"
+          "sha256": "15bde6e5facbf2c7679f15128d31629374619eb6c4f85a55649a55ef7865de9b",
+          "size": 34417922,
+          "version": "0.2.105"
         }
       },
       "enabled": true
@@ -99,34 +99,34 @@
           "file": "khandaq-windows-installer.exe",
           "kind": "regular",
           "notes": {
-            "en": "- The app in 37 languages: Kurdish, Punjabi, Sindhi, Uyghur and Yoruba\n- Closing a profile with no network no longer crashes\n- A send to a group asks first when it would take more than 15 minutes\n- macOS: the camera and microphone request names video messages\n- Chat wallpaper: a name that does not fit one line takes two\n- New contact: the names of the parts of an ID are whole\n- The words of the lock and of a new password"
+            "en": "- Desktop: the menu of a text field, OK and Cancel in your language\n- New contact: the hint of an empty ID field reads right in Arabic script\n- Japanese and Hausa: the lock's words about an earlier recovery key"
           },
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-09",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "2746d8fb3d635f9ce3b72fe430c0d057006e3d631584707b9798c5850c9373b7",
-          "size": 20518751,
-          "version": "0.2.104"
+          "sha256": "dd2b942e98278f32b4cde4246ed76cf79c7646c2a4114b9e5dffef14bfeb7b64",
+          "size": 20521830,
+          "version": "0.2.105"
         },
         "zip": {
           "file": "khandaq-windows-x86_64.zip",
           "kind": "regular",
           "notes": {
-            "en": "- The app in 37 languages: Kurdish, Punjabi, Sindhi, Uyghur and Yoruba\n- Closing a profile with no network no longer crashes\n- A send to a group asks first when it would take more than 15 minutes\n- macOS: the camera and microphone request names video messages\n- Chat wallpaper: a name that does not fit one line takes two\n- New contact: the names of the parts of an ID are whole\n- The words of the lock and of a new password"
+            "en": "- Desktop: the menu of a text field, OK and Cancel in your language\n- New contact: the hint of an empty ID field reads right in Arabic script\n- Japanese and Hausa: the lock's words about an earlier recovery key"
           },
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-09",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "91a5c578d98b86fb19fcd35f3b6d504a7ca39b1424c2368f1f7a56f28f6c01cf",
-          "size": 29058062,
-          "version": "0.2.104"
+          "sha256": "ab4adfe9f08a6af59346d61f096d00d593dbcb37b4e771f6bf9acc8b71d30aac",
+          "size": 29061424,
+          "version": "0.2.105"
         }
       },
       "enabled": true
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1796831123
+  "serial": 1796850927
 }

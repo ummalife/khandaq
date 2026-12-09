@@ -7106,7 +7106,7 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>実行ファイル</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Khandaqで実行ファイルを開こうとしています。実行ファイルはコンピュータに損害を与える可能性があります。このファイルを開いてもよろしいですか？</translation>
     </message>
@@ -7560,8 +7560,8 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>パスワードの入力</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>パスワードの入力欄（6文字以上）</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>パスワードの入力欄（8文字以上）</translation>
     </message>
 </context>
 <context>

@@ -644,7 +644,7 @@
     <string name="layout___export_tox_savedata_unsecure">esporta i dati salvati di Tox *non sicuro*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">esporta i file crittografati *non sicuro*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">esporta le chat crittografate *non sicuro*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">IM-PORTA I DATI SALVATI DI TOX *NON SICURO*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">importa i dati salvati di Tox *non sicuro*</string>
     <string name="layout___reveal_passwords">mostra le password ed esporta</string>
     <string name="layout___remove_own_relay">rimuovi il proprio relay</string>
     <string name="layout___load_network_connections">carica le connessioni di rete</string>

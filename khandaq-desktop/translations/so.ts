@@ -7136,7 +7136,7 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <translation>Fayl la socodsiin karo</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Waxaad Khandaq ka codsatay inuu furo fayl la socodsiin karo. Faylasha la socodsiin karo waxay waxyeelayn karaan kombiyuutarkaaga. Ma hubtaa inaad rabto inaad furto faylkan?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <translation>Gelinta erayga sirta ah</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Goobta gelinta erayga sirta ah, ugu yaraan 6 xaraf</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Goobta gelinta erayga sirta ah, ugu yaraan 8 xaraf</translation>
     </message>
 </context>
 <context>

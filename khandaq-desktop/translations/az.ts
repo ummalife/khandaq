@@ -7136,7 +7136,7 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <translation>İcra olunan fayl</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Khandaq-dan icra olunan faylı açmağı istədiniz. İcra olunan fayllar kompüterinizə zərər verə bilər. Bu faylı açmaq istədiyinizə əminsiniz?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <translation>Parol sahəsi</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Parol sahəsi, ən azı 6 simvol</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Parol sahəsi, ən azı 8 simvol</translation>
     </message>
 </context>
 <context>

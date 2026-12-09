@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">fitar da bayanan ajiyar tox *ba kariya*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">fitar da fayilolin da aka ɓoye *ba kariya*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">fitar da hirarrakin da aka ɓoye *ba kariya*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">SHIGAR DA BAYANAN AJIYAR TOX *BA KARIYA*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">shigar da bayanan ajiyar tox *ba kariya*</string>
     <string name="layout___reveal_passwords">bayyana kalmomin sirri kuma fitar</string>
     <string name="layout___remove_own_relay">cire mai isarwa na kai</string>
     <string name="layout___load_network_connections">loda haɗin hanyar sadarwa</string>

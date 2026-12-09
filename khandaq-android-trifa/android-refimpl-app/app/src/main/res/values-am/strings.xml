@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">የTox savedata ወደ ውጭ ላክ *ደህንነቱ ያልተጠበቀ*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">የተመሰጠሩ ፋይሎችን ወደ ውጭ ላክ *ደህንነቱ ያልተጠበቀ*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">የተመሰጠሩ ውይይቶችን ወደ ውጭ ላክ *ደህንነቱ ያልተጠበቀ*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX SAVEDATA አስመጣ *ደህንነቱ ያልተጠበቀ*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">የTox savedata አስመጣ *ደህንነቱ ያልተጠበቀ*</string>
     <string name="layout___reveal_passwords">የይለፍ ቃላትን አሳይ እና ወደ ውጭ ላክ</string>
     <string name="layout___remove_own_relay">የራስን አስተላላፊ አስወግድ</string>
     <string name="layout___load_network_connections">የአውታረ መረብ ግንኙነቶችን ጫን</string>

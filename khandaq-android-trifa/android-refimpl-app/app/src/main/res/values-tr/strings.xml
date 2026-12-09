@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">Tox kayıt verilerini dışa aktar *güvenli değil*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">Şifreli dosyaları dışa aktar *güvenli değil*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">Şifreli sohbetleri dışa aktar *güvenli değil*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX KAYIT VERİLERİNİ İÇE AKTAR *GÜVENLİ DEĞİL*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">Tox kayıt verilerini içe aktar *güvenli değil*</string>
     <string name="layout___reveal_passwords">Parolaları göster ve dışa aktar</string>
     <string name="layout___remove_own_relay">Kendi aktarıcınızı kaldır</string>
     <string name="layout___load_network_connections">Ağ bağlantılarını yükle</string>

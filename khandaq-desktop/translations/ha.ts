@@ -7136,7 +7136,7 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <translation>Fayil mai aiwatarwa</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Kun nemi Khandaq ya buɗe fayil mai aiwatarwa. Irin waɗannan fayiloli za su iya cutar da kwamfutarku. Kun tabbata kuna son buɗe wannan fayil?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <translation>Shigar da kalmar sirri</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Akwatin shigar da kalmar sirri, aƙalla alamomi 6</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Akwatin shigar da kalmar sirri, aƙalla alamomi 8</translation>
     </message>
 </context>
 <context>

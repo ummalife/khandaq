@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">dhoofi xogta keydka tox *aan ammaan ahayn*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">dhoofi faylasha sireysan *aan ammaan ahayn*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">dhoofi wada-sheekaysiyada sireysan *aan ammaan ahayn*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">SOO GELI XOGTA KEYDKA TOX *AAN AMMAAN AHAYN*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">soo geli xogta keydka tox *aan ammaan ahayn*</string>
     <string name="layout___reveal_passwords">muuji erayada sirta ah oo dhoofi</string>
     <string name="layout___remove_own_relay">ka saar gudbiyahaaga</string>
     <string name="layout___load_network_connections">soo rar isku-xirnaanta shabakadda</string>

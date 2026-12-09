@@ -7106,7 +7106,7 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <translation>Çalıştırılabilir dosya</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Khandaq’tan çalıştırılabilir bir dosyayı açmasını istediniz. Çalıştırılabilir dosyalar bilgisayarınıza zarar verebilir. Bu dosyayı açmak istediğinizden emin misiniz?</translation>
     </message>
@@ -7560,8 +7560,8 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <translation>Parola girişi</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Parola giriş alanı, en az 6 karakter</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Parola giriş alanı, en az 8 karakter</translation>
     </message>
 </context>
 <context>

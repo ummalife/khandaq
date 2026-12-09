@@ -634,7 +634,7 @@
     <string name="layout___export_tox_savedata_unsecure">kó tox savedata jáde *kò láàbò*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">kó àwọn fáìlì tí a pàrokò jáde *kò láàbò*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">kó àwọn ìjíròrò tí a pàrokò jáde *kò láàbò*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">KÓ TOX SAVEDATA WỌLÉ *KÒ LÁÀBÒ*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">kó tox savedata wọlé *kò láàbò*</string>
     <string name="layout___reveal_passwords">fi àwọn ọ̀rọ̀ aṣínà hàn àti kíkó jáde</string>
     <string name="layout___remove_own_relay">yọ alárinà tiyín kúrò</string>
     <string name="layout___load_network_connections">gbé àwọn ìsopọ̀ nẹ́tíwọ́ọ̀kì wọlé</string>

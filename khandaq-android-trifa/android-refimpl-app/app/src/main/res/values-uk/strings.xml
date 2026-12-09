@@ -649,7 +649,7 @@
     <string name="layout___export_tox_savedata_unsecure">експортувати дані збереження Tox *небезпечно*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">експортувати зашифровані файли *небезпечно*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">експортувати зашифровані чати *небезпечно*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">ІМПОРТУВАТИ ДАНІ ЗБЕРЕЖЕННЯ TOX *НЕБЕЗПЕЧНО*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">імпортувати дані збереження Tox *небезпечно*</string>
     <string name="layout___reveal_passwords">показати паролі й експортувати</string>
     <string name="layout___remove_own_relay">прибрати власний ретранслятор</string>
     <string name="layout___load_network_connections">завантажити мережеві з’єднання</string>

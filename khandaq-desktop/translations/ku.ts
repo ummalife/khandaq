@@ -7136,7 +7136,7 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <translation>Pelê meşbar</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>We ji Khandaq xwest ku pelekî meşbar veke. Pelên meşbar dikarin zirarê bidin komputera we. Hûn bawer in ku dixwazin vê pelê vekin?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <translation>Têketina şîfreyê</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Qada têketina şîfreyê, herî kêm 6 tîp</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Qada têketina şîfreyê, herî kêm 8 tîp</translation>
     </message>
 </context>
 <context>

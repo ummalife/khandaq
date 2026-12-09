@@ -29,7 +29,7 @@
     <string name="layout___run_vacuum_on_sql_database">‏SQL ڈیٹا بیس پر VACUUM چلائیں</string>
     <string name="layout___run_analyze_on_sql_database">‏SQL ڈیٹا بیس پر ANALYZE چلائیں</string>
     <string name="layout___export_tox_savedata_unsecure">‏tox savedata ایکسپورٹ کریں *غیر محفوظ*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">‏TOX SAVEDATA امپورٹ کریں *غیر محفوظ*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">‏tox savedata امپورٹ کریں *غیر محفوظ*</string>
     <string name="layout___remove_own_pushurl">‏Push URL ہٹائیں</string>
     <string name="layout___own_pushurl">‏Push URL:</string>
     <string name="layout___copy_toxid">‏ID کاپی کریں</string>

@@ -7136,7 +7136,7 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <translation>Arquivo executável</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Você pediu ao Khandaq para abrir um arquivo executável. Arquivos executáveis podem danificar o seu computador. Tem certeza de que quer abrir este arquivo?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <translation>Digitação da senha</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Campo de senha, com no mínimo 6 caracteres</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Campo de senha, com no mínimo 8 caracteres</translation>
     </message>
 </context>
 <context>

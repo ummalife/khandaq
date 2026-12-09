@@ -26,7 +26,7 @@
     <string name="layout___run_vacuum_on_sql_database">‏SQL ڊيٽابيس تي VACUUM هلايو</string>
     <string name="layout___run_analyze_on_sql_database">‏SQL ڊيٽابيس تي ANALYZE هلايو</string>
     <string name="layout___export_tox_savedata_unsecure">‏tox ڊيٽا ايڪسپورٽ ڪريو *غير محفوظ*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">‏TOX ڊيٽا امپورٽ ڪريو *غير محفوظ*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">‏tox ڊيٽا امپورٽ ڪريو *غير محفوظ*</string>
     <string name="layout___remove_own_pushurl">‏Push URL هٽايو</string>
     <string name="layout___own_pushurl">‏Push URL:</string>
     <string name="layout___copy_toxid">‏ID ڪاپي ڪريو</string>

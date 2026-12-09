@@ -7136,7 +7136,7 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <translation>Fichier exécutable</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Vous avez demandé à Khandaq d’ouvrir un fichier exécutable. Les fichiers exécutables peuvent endommager votre ordinateur. Voulez-vous vraiment ouvrir ce fichier ?</translation>
     </message>
@@ -7590,8 +7590,8 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <translation>Champ du mot de passe</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Champ du mot de passe, 6 caractères minimum</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Champ du mot de passe, 8 caractères minimum</translation>
     </message>
 </context>
 <context>

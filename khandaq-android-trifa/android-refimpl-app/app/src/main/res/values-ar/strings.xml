@@ -40,7 +40,7 @@
         <item>16000 هرتز</item>
         <item>48000 هرتز</item>
     </string-array>
-    <string name="pref_title_X_audio_recording_frame_size">ترميز Audiorecoding</string>
+    <string name="pref_title_X_audio_recording_frame_size">حجم إطار تسجيل الصوت</string>
     <string name="pref_description_X_audio_recording_frame_size">الإعداد الافتراضي هو 40 مللي ثانية</string>
     <string-array name="X_audio_recording_frame_size_titles">
         <item>120</item>
@@ -109,7 +109,7 @@
     <string name="layout___test_notification_sound">اختبار صوت الإخطار</string>
     <string name="layout___test_ringtone_sound">اختبار صوت نغمة الرنين</string>
     <string name="layout___export_tox_savedata_unsecure">تصدير ساماتا المحفوظة * غير آمنة *</string>
-    <string name="layout___im_port_tox_savadata_unsecure">IM-port TOX SAVADATA * غير آمن *</string>
+    <string name="layout___im_port_tox_savadata_unsecure">استيراد بيانات Tox المحفوظة *غير آمن*</string>
     <string name="layout___remove_own_relay">إزالة التتابع الخاصة</string>
     <string name="layout___relay_pubkey">تتابع Pubkey:</string>
     <string name="layout___copy_toxid">نسخ المعرّف</string>

@@ -7166,7 +7166,7 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <translation>Izvršna datoteka</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Zatražili ste od Khandaqa da otvori izvršnu datoteku. Izvršne datoteke mogu oštetiti vaš računar. Jeste li sigurni da želite otvoriti ovu datoteku?</translation>
     </message>
@@ -7620,8 +7620,8 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <translation>Unos lozinke</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Polje za unos lozinke, najmanje 6 znakova</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Polje za unos lozinke, najmanje 8 znakova</translation>
     </message>
 </context>
 <context>

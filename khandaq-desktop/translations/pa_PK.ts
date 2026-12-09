@@ -7136,7 +7136,7 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>چلݨ والی فائل</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>تسیں Khandaq نوں اک چلݨ والی فائل کھولݨ لئی کہیا اے۔ چلݨ والیاں فائلاں تہاڈے کمپیوٹر نوں نقصان کر سکدیاں نیں۔ کی تسیں پکا ایہہ فائل کھولݨا چاہندے او؟</translation>
     </message>
@@ -7590,8 +7590,8 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>پاس ورڈ دا خانہ</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>پاس ورڈ دا خانہ، گھٹ توں گھٹ 6 حرف</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>پاس ورڈ دا خانہ، گھٹ توں گھٹ 8 حرف</translation>
     </message>
 </context>
 <context>

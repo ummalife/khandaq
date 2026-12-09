@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">tox savedata ایکسپورٹ کریں *غیر محفوظ*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">انکرپٹڈ فائلیں ایکسپورٹ کریں *غیر محفوظ*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">انکرپٹڈ چیٹس ایکسپورٹ کریں *غیر محفوظ*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX SAVEDATA امپورٹ کریں *غیر محفوظ*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">tox savedata امپورٹ کریں *غیر محفوظ*</string>
     <string name="layout___reveal_passwords">پاس ورڈز ظاہر کریں اور ایکسپورٹ کریں</string>
     <string name="layout___remove_own_relay">اپنا ریلے ہٹائیں</string>
     <string name="layout___load_network_connections">نیٹ ورک کنکشنز لوڈ کریں</string>

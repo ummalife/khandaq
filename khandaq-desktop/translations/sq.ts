@@ -7136,7 +7136,7 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <translation>Skedar i ekzekutueshëm</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>I kërkuat Khandaq të hapë një skedar të ekzekutueshëm. Skedarët e ekzekutueshëm mund ta dëmtojnë kompjuterin tuaj. Jeni të sigurt që doni ta hapni këtë skedar?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <translation>Fusha e fjalëkalimit</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Fusha e fjalëkalimit, të paktën 6 karaktere</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Fusha e fjalëkalimit, të paktën 8 karaktere</translation>
     </message>
 </context>
 <context>

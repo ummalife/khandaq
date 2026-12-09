@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">tox ڊيٽا ايڪسپورٽ ڪريو *غير محفوظ*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">انڪرپٽ ٿيل فائلون ايڪسپورٽ ڪريو *غير محفوظ*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">انڪرپٽ ٿيل چيٽون ايڪسپورٽ ڪريو *غير محفوظ*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX ڊيٽا امپورٽ ڪريو *غير محفوظ*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">tox ڊيٽا امپورٽ ڪريو *غير محفوظ*</string>
     <string name="layout___reveal_passwords">پاسورڊ ڏيکاريو ۽ ايڪسپورٽ ڪريو</string>
     <string name="layout___remove_own_relay">پنهنجو وچولو هٽايو</string>
     <string name="layout___load_network_connections">نيٽ ورڪ ڪنيڪشن لوڊ ڪريو</string>

@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">Tox-Profildaten exportieren *unsicher*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">Verschlüsselte Dateien exportieren *unsicher*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">Verschlüsselte Chats exportieren *unsicher*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX-PROFILDATEN IMPORTIEREN *UNSICHER*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">Tox-Profildaten importieren *unsicher*</string>
     <string name="layout___reveal_passwords">Passwörter anzeigen und exportieren</string>
     <string name="layout___remove_own_relay">Eigenes Relay entfernen</string>
     <string name="layout___load_network_connections">Netzwerkverbindungen laden</string>

@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">خروجی گرفتن از داده‌های ذخیرهٔ Tox *ناامن*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">خروجی گرفتن از فایل‌های رمزگذاری‌شده *ناامن*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">خروجی گرفتن از گفت‌وگوهای رمزگذاری‌شده *ناامن*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">وارد کردن داده‌های ذخیرهٔ TOX *ناامن*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">وارد کردن داده‌های ذخیرهٔ Tox *ناامن*</string>
     <string name="layout___reveal_passwords">نمایش رمزهای عبور و خروجی گرفتن</string>
     <string name="layout___remove_own_relay">حذف رلهٔ خودم</string>
     <string name="layout___load_network_connections">بارگذاری اتصال‌های شبکه</string>

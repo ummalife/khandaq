@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">tox сакталган маалыматтарын экспорттоо *коопсуз эмес*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">шифрленген файлдарды экспорттоо *коопсуз эмес*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">шифрленген маектерди экспорттоо *коопсуз эмес*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX САКТАЛГАН МААЛЫМАТТАРЫН ИМПОРТТОО *КООПСУЗ ЭМЕС*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">tox сакталган маалыматтарын импорттоо *коопсуз эмес*</string>
     <string name="layout___reveal_passwords">сырсөздөрдү көрсөтүү жана экспорттоо</string>
     <string name="layout___remove_own_relay">өз ретрансляторуңузду алып салуу</string>
     <string name="layout___load_network_connections">тармак туташууларын жүктөө</string>

@@ -7136,7 +7136,7 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <translation>Ýerine ýetirilýän faýl</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Siz Khandaq-dan ýerine ýetirilýän faýly açmagy haýyş etdiňiz. Ýerine ýetirilýän faýllar kompýuteriňize zyýan ýetirip biler. Bu faýly hakykatdan hem açmak isleýärsiňizmi?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <translation>Parol meýdançasy</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Parol meýdançasy, azyndan 6 nyşan</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Parol meýdançasy, azyndan 8 nyşan</translation>
     </message>
 </context>
 <context>

@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">daneyên tomarkirî yên tox derxin *ne ewle*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">pelên şîfrekirî derxin *ne ewle*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">sohbetên şîfrekirî derxin *ne ewle*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">DANEYÊN TOMARKIRÎ YÊN TOX TÊXIN *NE EWLE*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">daneyên tomarkirî yên tox têxin *ne ewle*</string>
     <string name="layout___reveal_passwords">şîfreyan nîşan bidin û derxin</string>
     <string name="layout___remove_own_relay">navbeynkarê xwe rakin</string>
     <string name="layout___load_network_connections">pêwendiyên torê bar bikin</string>

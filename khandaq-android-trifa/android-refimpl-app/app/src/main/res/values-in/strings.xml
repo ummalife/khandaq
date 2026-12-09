@@ -634,7 +634,7 @@
     <string name="layout___export_tox_savedata_unsecure">ekspor savedata tox *tidak aman*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">ekspor file terenkripsi *tidak aman*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">ekspor chat terenkripsi *tidak aman*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">IMPOR SAVEDATA TOX *TIDAK AMAN*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">impor savedata tox *tidak aman*</string>
     <string name="layout___reveal_passwords">tampilkan kata sandi dan ekspor</string>
     <string name="layout___remove_own_relay">hapus relay sendiri</string>
     <string name="layout___load_network_connections">muat koneksi jaringan</string>

@@ -7256,7 +7256,7 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>ملف تنفيذي</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>طلبت من Khandaq فتح ملف تنفيذي. قد تُلحق الملفات التنفيذية الضرر بحاسوبك. هل تريد فتح هذا الملف؟</translation>
     </message>
@@ -7710,8 +7710,8 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>إدخال كلمة المرور</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>حقل كلمة المرور ، الحد الأدنى 6 أحرف</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>حقل كلمة المرور ، الحد الأدنى 8 أحرف</translation>
     </message>
 </context>
 <context>

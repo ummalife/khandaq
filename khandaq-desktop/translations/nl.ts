@@ -7136,7 +7136,7 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <translation>Uitvoerbaar bestand</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Je hebt Khandaq gevraagd een uitvoerbaar bestand te openen. Uitvoerbare bestanden kunnen je computer beschadigen. Weet je zeker dat je dit bestand wilt openen?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <translation>Wachtwoordinvoer</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Invoerveld voor wachtwoord, minimaal 6 tekens</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Invoerveld voor wachtwoord, minimaal 8 tekens</translation>
     </message>
 </context>
 <context>

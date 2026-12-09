@@ -3,7 +3,6 @@
      Do not edit: our words whose first strong letter is Latin, with a right-to-left mark in front. -->
 <resources>
     <string name="kq_pattern_brand">‏Khandaq</string>
-    <string name="layout___im_port_tox_savadata_unsecure">‏IM-port TOX SAVADATA * غير آمن *</string>
     <string name="settings_dl_always">‏Wi-Fi &amp; بيانات الجوال</string>
     <string name="about_upstream_commit">‏commit مشروع TRIfA الأصلي</string>
     <string name="about_jni_commit">‏commit الخاص بـ JNI</string>

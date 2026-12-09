@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">Tox ma’lumotlarini eksport qilish *xavfli*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">Shifrlangan fayllarni eksport qilish *xavfli*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">Shifrlangan chatlarni eksport qilish *xavfli*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX MA’LUMOTLARINI IMPORT QILISH *XAVFLI*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">Tox ma’lumotlarini import qilish *xavfli*</string>
     <string name="layout___reveal_passwords">Parollarni koʻrsatish va eksport qilish</string>
     <string name="layout___remove_own_relay">Oʻz vositachingizni olib tashlash</string>
     <string name="layout___load_network_connections">Tarmoq ulanishlarini yuklash</string>

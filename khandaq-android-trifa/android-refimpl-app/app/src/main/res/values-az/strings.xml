@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">tox savedata ixrac et *qorunmur*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">şifrələnmiş faylları ixrac et *qorunmur*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">şifrələnmiş çatları ixrac et *qorunmur*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">TOX SAVEDATA İDXAL ET *QORUNMUR*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">tox savedata idxal et *qorunmur*</string>
     <string name="layout___reveal_passwords">parolları göstər və ixrac et</string>
     <string name="layout___remove_own_relay">öz retranslyatorunu sil</string>
     <string name="layout___load_network_connections">şəbəkə bağlantılarını yüklə</string>

@@ -7136,7 +7136,7 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>এক্সিকিউটেবল ফাইল</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>আপনি Khandaq-কে একটি এক্সিকিউটেবল ফাইল খুলতে বলেছেন। এক্সিকিউটেবল ফাইল আপনার কম্পিউটারের ক্ষতি করতে পারে। আপনি কি নিশ্চিতভাবে এই ফাইলটি খুলতে চান?</translation>
     </message>
@@ -7590,8 +7590,8 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>পাসওয়ার্ড লেখার ঘর</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>পাসওয়ার্ড লেখার ঘর, অন্তত 6টি অক্ষর</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>পাসওয়ার্ড লেখার ঘর, অন্তত 8টি অক্ষর</translation>
     </message>
 </context>
 <context>

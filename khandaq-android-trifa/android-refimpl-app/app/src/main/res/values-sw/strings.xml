@@ -639,7 +639,7 @@
     <string name="layout___export_tox_savedata_unsecure">hamisha data ya tox iliyohifadhiwa *si salama*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">hamisha faili zilizosimbwa *si salama*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">hamisha gumzo zilizosimbwa *si salama*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">LETA DATA YA TOX ILIYOHIFADHIWA *SI SALAMA*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">leta data ya tox iliyohifadhiwa *si salama*</string>
     <string name="layout___reveal_passwords">onyesha manenosiri na uhamishe</string>
     <string name="layout___remove_own_relay">ondoa kituo chako cha kupitisha</string>
     <string name="layout___load_network_connections">pakia miunganisho ya mtandao</string>

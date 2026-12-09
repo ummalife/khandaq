@@ -634,7 +634,7 @@
     <string name="layout___export_tox_savedata_unsecure">содир кардани savedata-и tox *бехатар нест*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">содир кардани файлҳои рамзгузоришуда *бехатар нест*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">содир кардани чатҳои рамзгузоришуда *бехатар нест*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">ВОРИД КАРДАНИ МАЪЛУМОТИ TOX *БЕХАТАР НЕСТ*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">ворид кардани savedata-и tox *бехатар нест*</string>
     <string name="layout___reveal_passwords">ошкор кардани паролҳо ва содир кардан</string>
     <string name="layout___remove_own_relay">хориҷ кардани миёнарави худ</string>
     <string name="layout___load_network_connections">бор кардани пайвастҳои шабака</string>

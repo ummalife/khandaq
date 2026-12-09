@@ -7106,7 +7106,7 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <translation>File yang dapat dieksekusi</translation>
     </message>
     <message>
-        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
         <translation>Anda meminta Khandaq membuka file yang dapat dieksekusi. File seperti ini berpotensi merusak komputer Anda. Anda yakin ingin membuka file ini?</translation>
     </message>
@@ -7560,8 +7560,8 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <translation>Input kata sandi</translation>
     </message>
     <message>
-        <source>Password input field, minimum 6 characters long</source>
-        <translation>Kolom input kata sandi, minimal 6 karakter</translation>
+        <source>Password input field, minimum 8 characters long</source>
+        <translation>Kolom input kata sandi, minimal 8 karakter</translation>
     </message>
 </context>
 <context>

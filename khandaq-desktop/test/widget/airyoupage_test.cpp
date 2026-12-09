@@ -19,6 +19,8 @@
 
 #include "src/widget/air/airyou.h"
 
+#include "src/model/air/airstart.h"
+
 #include "src/core/toxid.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airqr.h"
@@ -34,6 +36,7 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/form/setpassworddialog.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
@@ -447,6 +450,7 @@ private slots:
     void fieldsKeepToTheBytesToxCarries();
     void theStatusMayBeEmpty();
     void passwordFollowsTheProfile();
+    void thePasswordFieldSaysTheRuleItKeeps();
     void removingThePasswordAsksFirst();
     void thePasswordStaysWhileTheProfileOpensOnlyWithThePin();
     void renameSaysWhatHappened();
@@ -1327,6 +1331,21 @@ void TestAirYouPage::thePasswordStaysWhileTheProfileOpensOnlyWithThePin()
     page.refresh();
     QVERIFY(button->isEnabled());
     QVERIFY(remove->isEnabled());
+}
+
+void TestAirYouPage::thePasswordFieldSaysTheRuleItKeeps()
+{
+    // KHANDAQ (follow-ups 09.12): a screen reader hears the length the dialog of a new password keeps,
+    // Air::newPasswordMinLength as the start window has it (E19); the field said 6, the rule of qTox.
+    SetPasswordDialog dialog(QStringLiteral("A new password"), QString());
+    auto* const field = dialog.findChild<QWidget*>(QStringLiteral("passwordlineEdit"));
+    QVERIFY(field);
+    const QString said = field->accessibleDescription();
+    QVERIFY2(said.contains(QString::number(Air::newPasswordMinLength)), qPrintable(said));
+    QVERIFY2(!said.contains(QLatin1Char('6')), qPrintable(said));
+    QCOMPARE(Air::newPasswordProblem(QStringLiteral("abcd123"), QString()), Air::NewPasswordProblem::Short);
+    QCOMPARE(Air::newPasswordProblem(QStringLiteral("abcd1234"), QString()),
+             Air::NewPasswordProblem::RepeatFirst);
 }
 
 void TestAirYouPage::removingThePasswordAsksFirst()

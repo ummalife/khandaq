@@ -217,7 +217,7 @@ void MessageBoxManager::confirmExecutableOpen(const QFileInfo& file)
         bool answer = askQuestion(tr("Executable file", "popup title"),
                                        tr("You have asked Khandaq to open an executable file. "
                                           "Executable files can potentially damage your computer. "
-                                          "Are you sure want to open this file?",
+                                          "Are you sure you want to open this file?",
                                           "popup text"),
                                        false, true);
         if (!answer) {

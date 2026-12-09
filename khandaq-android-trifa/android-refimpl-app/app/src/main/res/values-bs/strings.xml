@@ -644,7 +644,7 @@
     <string name="layout___export_tox_savedata_unsecure">izvezi Tox savedata *nesigurno*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">izvezi šifrovane datoteke *nesigurno*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">izvezi šifrovane razgovore *nesigurno*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">UVEZI TOX SAVEDATA *NESIGURNO*</string>
+    <string name="layout___im_port_tox_savadata_unsecure">uvezi Tox savedata *nesigurno*</string>
     <string name="layout___reveal_passwords">otkrij lozinke i izvezi</string>
     <string name="layout___remove_own_relay">ukloni vlastiti relej</string>
     <string name="layout___load_network_connections">učitaj mrežne veze</string>

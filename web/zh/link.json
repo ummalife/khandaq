@@ -59,7 +59,7 @@
   "Download for Windows": "下载 Windows 版",
   "Windows": "Windows",
   "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings > Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.": "Windows 10 和 11，x64。安装程序会把 Khandaq 添加到“开始”菜单，可在“设置 > 应用”中卸载。便携版 zip 无需安装：解压后运行 Khandaq.exe 即可。",
-  "v0.2.102 release on GitHub, GPL-3.0": "GitHub 上的 v0.2.102 版本，GPL-3.0",
+  "v0.2.104 release on GitHub, GPL-3.0": "GitHub 上的 v0.2.104 版本，GPL-3.0",
   "Download installer (.exe)": "下载安装程序（.exe）",
   "Portable .zip": "便携版 .zip",
   "Mirror on khandaq.org": "khandaq.org 镜像",

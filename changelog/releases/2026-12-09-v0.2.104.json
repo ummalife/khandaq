@@ -1,0 +1,97 @@
+{
+  "version": "0.2.104",
+  "date": "2026-12-09",
+  "title": "The desktop: the app in 37 languages; a send to a group asks first by the time it takes; no crash when a profile closes offline",
+  "summary": "The desktop speaks five more languages, Kurmanji Kurdish, Punjabi in Shahmukhi, Sindhi, Uyghur and Yoruba, 37 in all. Files sent to a group ask first when they would take more than 15 minutes to reach everyone. Closing a profile, quitting or logging out with no network can no longer crash the app. The desktop gets 0.2.104; Android stays at 0.2.103 and the iPhone is unchanged.",
+  "ru": {
+    "title": "Компьютер: приложение на 37 языках; отправка в группу спрашивает по времени доставки; без сбоя при закрытии профиля без сети",
+    "summary": "Версия для компьютера говорит ещё на пяти языках: курдском (курманджи), панджаби (шахмукхи), синдхи, уйгурском и йоруба, всего их 37. Отправка файлов в группу сначала спрашивает, если доставка всем займёт больше 15 минут. Закрытие профиля, выход из приложения или из профиля без сети больше не приводит к сбою. Компьютер получает версию 0.2.104; Android остаётся на 0.2.103, iPhone без изменений."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "The app in 37 languages: Kurdish, Punjabi, Sindhi, Uyghur and Yoruba",
+      "description": "Settings > Language adds Kurmanji Kurdish in Latin letters, Punjabi in the Shahmukhi script, Sindhi, Uyghur and Yoruba, and the app takes one of them by itself when the computer is set to it. Punjabi, Sindhi and Uyghur read right to left, and Punjabi writes its own digits and months. In a Sindhi interface the app's own words are set in Noto Naskh Arabic, which joins every Sindhi letter; messages keep the font you chose (#1109, #1113, #1115, #1116, #1117, #1118, #1119, #1120).",
+      "ru": {
+        "title": "Приложение на 37 языках: курдский, панджаби, синдхи, уйгурский и йоруба",
+        "description": "В «Настройки > Язык» добавились курдский (курманджи, латиница), панджаби в письме шахмукхи, синдхи, уйгурский и йоруба, а если на компьютере выбран один из них, приложение возьмёт его само. Панджаби, синдхи и уйгурский читаются справа налево, у панджаби свои цифры и названия месяцев. В интерфейсе на синдхи слова самого приложения набираются шрифтом Noto Naskh Arabic, в котором соединяются все буквы синдхи; сообщения остаются в выбранном вами шрифте (#1109, #1113, #1115, #1116, #1117, #1118, #1119, #1120)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Closing a profile with no network no longer crashes",
+      "description": "Quitting, logging out or closing a profile while the computer had no network could now and then end in a crash. The app now stops its connection before the parts of the profile close (#1106).",
+      "ru": {
+        "title": "Закрытие профиля без сети больше не приводит к сбою",
+        "description": "Выход из приложения, выход из профиля или закрытие профиля, когда у компьютера не было сети, иногда заканчивались сбоем. Теперь приложение сначала останавливает соединение, а потом закрывает части профиля (#1106)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "A send to a group asks first when it would take more than 15 minutes",
+      "description": "Files you pick, paste or drop into a group ask first when they would take more than 15 minutes to reach everyone at the pace of this computer, whatever their size, and the question says about how long: \"About 15 h 17 min to reach everyone.\" It asked only for a file over 500 MB before, which a group never takes, so it never asked. A chat with a person, a voice note, a video message and Forward never ask (#1122, #1123).",
+      "ru": {
+        "title": "Отправка в группу спрашивает, если займёт больше 15 минут",
+        "description": "Файлы, которые вы выбираете, вставляете или перетаскиваете в группу, сначала спрашивают, если доставка всем участникам займёт больше 15 минут при скорости этого компьютера, какого бы размера они ни были, и вопрос говорит, сколько примерно: «Доставка всем займёт около 15 ч 17 мин». Раньше вопрос был только для файла больше 500 МБ, а такой файл группа не принимает, так что он не появлялся никогда. Чат с человеком, голосовое сообщение, видеосообщение и «Переслать» не спрашивают (#1122, #1123)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "macOS: the camera and microphone request names video messages",
+      "description": "The first time you record a round video message, macOS asks for the camera and the microphone, and its question now names video messages too, not only calls and voice messages (#1103).",
+      "ru": {
+        "title": "macOS: запрос камеры и микрофона называет видеосообщения",
+        "description": "Когда вы впервые записываете круглое видеосообщение, macOS спрашивает доступ к камере и микрофону, и в вопросе теперь названы и видеосообщения, а не только звонки и голосовые сообщения (#1103)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Chat wallpaper: a name that does not fit one line takes two",
+      "description": "In Appearance > Chat wallpaper, a name too long for one line under its tile takes two, so the names in Somali, Albanian, Kyrgyz, Ukrainian and other languages are no longer cut (#1133).",
+      "ru": {
+        "title": "Обои чата: название, которое не помещается в строку, занимает две",
+        "description": "В «Оформление > Обои чата» название, слишком длинное для одной строки под плиткой, занимает две, и названия на сомалийском, албанском, киргизском, украинском и других языках больше не обрезаются (#1133)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "New contact: the names of the parts of an ID are whole",
+      "description": "In New contact, the names under the parts of an ID (Key, Antispam, Check) get a little smaller where they would not fit, so Punjabi, Sindhi and Urdu no longer cut them (#1115).",
+      "ru": {
+        "title": "Новый контакт: названия частей ID видны целиком",
+        "description": "В «Новый контакт» названия под частями ID («Ключ», «Антиспам», «Проверка») становятся чуть мельче там, где не помещаются, и на панджаби, синдхи и урду больше не обрезаются (#1115)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "The words of the lock and of a new password",
+      "description": "Under New recovery key and before another format, the lock says that any earlier key will open nothing, as on the phones. The field of a new password tells a screen reader the rule it keeps, at least 8 characters (#1128, #1129).",
+      "ru": {
+        "title": "Слова блокировки и нового пароля",
+        "description": "Под «Новый ключ восстановления» и перед сменой формата блокировка говорит, что любой прежний ключ перестанет что-либо открывать, как на телефонах. Поле нового пароля сообщает экранному диктору правило, которому следует: не меньше 8 символов (#1128, #1129)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    }
+  ]
+}

@@ -59,7 +59,7 @@
   "Download for Windows": "U soo deji Windows",
   "Windows": "Windows",
   "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings > Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.": "Windows 10 iyo 11, x64. Rakibuhu wuxuu Khandaq geliyaa Start menu-ga, Settings > Apps ayaana ka saara. Zip-ka la qaadan karo waxba ma rakibo: kala bixi, kadibna socodsii Khandaq.exe.",
-  "v0.2.102 release on GitHub, GPL-3.0": "Nooca v0.2.102 ee GitHub, GPL-3.0",
+  "v0.2.104 release on GitHub, GPL-3.0": "Nooca v0.2.104 ee GitHub, GPL-3.0",
   "Download installer (.exe)": "Soo deji rakibaha (.exe)",
   "Portable .zip": ".zip la qaadan karo",
   "Mirror on khandaq.org": "Nuqulka khandaq.org",

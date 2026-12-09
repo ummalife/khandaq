@@ -8,7 +8,7 @@ the clients read.
 
 A case says what the rule finds ("links"). Where a client finds something else today, "now" holds that, per client:
 it is not what the client should do. These values were not tested on a device: Android is its WebAddress before an
-address could start after a quotation mark, iOS is the NSDataDetector of macOS 26, the desktop is a model of
+address could start after any sign, iOS is the NSDataDetector of macOS 26, the desktop is a model of
 khandaq-desktop/src/chatlog/textformatter.cpp.
 """
 import json
@@ -17,12 +17,32 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# An address starts at the start of the text, after white space, after a quotation mark ('"', "'" and Unicode's
-# initial and final quotes, Pi and Pf), after an opening bracket (Unicode's Ps) or after one of these signs.
-SPACES = "\t\n\x0b\f\r" + "".join(c for c in map(chr, range(sys.maxunicode + 1)) if unicodedata.category(c)[0] == "Z")
-QUOTES_AND_OPENINGS = "\"'" + "".join(c for c in map(chr, range(sys.maxunicode + 1))
-                                    if unicodedata.category(c) in ("Pi", "Pf", "Ps"))
-START = re.compile(r"(?:^|[" + re.escape(SPACES + QUOTES_AND_OPENINGS) + r".:;?\-\]<(])(https?://|www\.|pic\.)")
+
+
+def is_glued(char):
+    """A letter, a mark, a digit or a connector (_): what glues a word to a scheme after it."""
+    return unicodedata.category(char)[0] in "LMN" or unicodedata.category(char) == "Pc"
+
+
+def ranges_of(chars):
+    """A character class of chars, the runs of consecutive code points written as ranges."""
+    codes = sorted(ord(c) for c in chars)
+    parts = []
+    first = last = codes[0]
+    for code in codes[1:] + [None]:
+        if code is not None and code == last + 1:
+            last = code
+            continue
+        parts.append(re.escape(chr(first)) if first == last else re.escape(chr(first)) + "-" + re.escape(chr(last)))
+        if code is not None:
+            first = last = code
+    return "".join(parts)
+
+
+# An address starts at the start of the text or after anything but a letter, a mark, a digit or a connector: white
+# space, a sign, a quotation mark, a bracket, an emoji. "lookhttps://" and "2https://" start no address.
+GLUED = ranges_of([c for c in map(chr, range(sys.maxunicode + 1)) if is_glued(c)])
+START = re.compile(r"(?:^|[^" + GLUED + r"])(https?://|www\.|pic\.)")
 # Besides letters, marks, digits and connectors (_), the characters an address is made of. Anything else ends it: a
 # quotation mark, an ellipsis, a dash, an emoji, an Arabic or a Chinese comma.
 SIGNS = "-;/?:@&=+$|.!~*'()[]%#,\u263a"
@@ -149,6 +169,17 @@ NOW = {
     "quote-inside": {"desktop": ["https://example.com/a\"b"]},
     "apostrophe-inside-quoted": {"android": []},
     "after-a-digit": {"ios": ["example.com/page"]},
+    "after-a-comma": {"android": [], "desktop": []},
+    "numbered": {"android": [], "desktop": []},
+    "after-an-exclamation": {"android": [], "desktop": []},
+    "after-an-asterisk": {"android": [], "ios": [PAGE + "*"], "desktop": []},
+    "after-a-slash": {"android": [], "desktop": []},
+    "after-an-equals-sign": {"android": [], "desktop": []},
+    "after-an-emoji": {"android": [], "desktop": []},
+    "after-an-underscore": {"ios": [PAGE + "_"]},
+    "after-a-mark": {"ios": ["example.com/page"]},
+    "archive": {"desktop": []},
+    "archive-in-brackets": {"desktop": []},
 }
 
 
@@ -251,6 +282,21 @@ def cases():
     yield case("apostrophe-inside", look + "https://example.com/it's", ["https://example.com/it's"])
     yield case("apostrophe-inside-quoted", "'https://example.com/it's'", ["https://example.com/it's"])
 
+    # Right after any other sign too, but a letter, a mark, a digit or a connector.
+    yield case("after-a-comma", "see," + PAGE, [PAGE])
+    yield case("numbered", "1)https://example.com/1 2)https://example.com/2",
+               ["https://example.com/1", "https://example.com/2"])
+    yield case("after-an-exclamation", "wow!" + PAGE, [PAGE])
+    yield case("after-an-asterisk", "*" + PAGE + "*", [PAGE])
+    yield case("after-a-slash", "a/" + PAGE, [PAGE])
+    yield case("after-an-equals-sign", "?u=" + PAGE, [PAGE])
+    yield case("after-an-emoji", "\U0001f600" + PAGE, [PAGE])
+    yield case("after-an-underscore", "_" + PAGE + "_", [])
+    yield case("after-a-mark", "e\u0301" + PAGE, [])
+    yield case("archive", look + "https://web.archive.org/web/2020/" + PAGE, ["https://web.archive.org/web/2020/" + PAGE])
+    yield case("archive-in-brackets", "(https://web.archive.org/web/2020/" + PAGE + ")",
+               ["https://web.archive.org/web/2020/" + PAGE])
+
     # Signs of an address stay: inside it, and these at its end too.
     yield case("query", look + "https://example.com/?a=1&b=2", ["https://example.com/?a=1&b=2"])
     yield case("query-with-a-question-mark", look + "https://example.com/?a=1?", ["https://example.com/?a=1"])
@@ -314,7 +360,7 @@ def build():
         raise SystemExit("no such cases: %s" % sorted(set(NOW) - ids))
     return json.dumps({"rule": "docs/LINKS.md section 16", "ending": ENDING,
                        "now": "what a client finds today where it differs; not tested on a device: Android is its "
-                              "WebAddress before an address could start after a quotation mark, iOS is the "
+                              "WebAddress before an address could start after any sign, iOS is the "
                               "NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
                        "cases": out}, indent=1) + "\n"
 

@@ -36,4 +36,91 @@ extension DateFormatter {
                 doesRelativeDateFormatting = true
         }
     }
+
+    /// KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 9): `date` as the formatter writes it, our own words for today and
+    /// yesterday (air_day_today, air_day_yesterday) in place of Foundation's where the locale has no relative words of
+    /// its own (`hasRelativeDays`): Foundation writes them in English, as the root locale does, for Punjabi in Shahmukhi
+    /// (pa_Arab: "today", "yesterday ۲:۰۲"). There the time stays where the locale puts it, and another day is the
+    /// date without words. The words are those of the language of the formatter's locale, the app's (AppLanguage.locale);
+    /// a formatter that is not relative, and a locale with words of its own, write as before.
+    func relativeString(from date: Date, now: Date = Date()) -> String {
+        guard doesRelativeDateFormatting, !DateFormatter.hasRelativeDays(locale) else {
+            return string(from: date)
+        }
+        var calendar: Calendar = self.calendar
+        calendar.timeZone = timeZone
+        var key: String?
+        if calendar.isDate(date, inSameDayAs: now) {
+            key = "air_day_today"
+        }
+        else if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            key = "air_day_yesterday"
+        }
+        // A copy, so that a formatter kept by a screen keeps its settings.
+        guard let plain = copy() as? DateFormatter else {
+            return string(from: date)
+        }
+        plain.doesRelativeDateFormatting = false
+        let written = plain.string(from: date)
+        guard let found = key else {
+            return written
+        }
+        let word = AppStrings.string(found, language: DateFormatter.language(of: locale))
+        guard timeStyle != .none else {
+            return word
+        }
+        plain.timeStyle = .none
+        let day = plain.string(from: date)
+        if !day.isEmpty, let range = written.range(of: day) {
+            return written.replacingCharacters(in: range, with: word)
+        }
+        plain.dateStyle = .none
+        plain.timeStyle = timeStyle
+        return word + " " + plain.string(from: date)
+    }
+
+    /// Whether `locale` has words of its own for today and yesterday in a relative date. A locale whose data has none
+    /// writes those of the root locale, the English "today" and "yesterday", so its words equal English's (case aside);
+    /// English has them. Found by the locale, not by a list of languages: a language added later is covered too.
+    static func hasRelativeDays(_ locale: Locale) -> Bool {
+        let language = NSLocale.components(fromLocaleIdentifier: locale.identifier)[NSLocale.Key.languageCode.rawValue]
+        guard language != AppStrings.english else {
+            return true
+        }
+        relativeDaysLock.lock()
+        defer {
+            relativeDaysLock.unlock()
+        }
+        if let known = relativeDays[locale.identifier] {
+            return known
+        }
+        let words = relativeDayWords(locale)
+        let has = words != relativeDayWords(Locale(identifier: AppStrings.english)) && words != relativeDayWords(Locale(identifier: ""))
+        relativeDays[locale.identifier] = has
+        return has
+    }
+
+    private static let relativeDaysLock = NSLock()
+    private static var relativeDays: [String: Bool] = [:]
+
+    /// The words for today and yesterday a relative formatter of `locale` writes, in lower case.
+    private static func relativeDayWords(_ locale: Locale) -> [String] {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        formatter.doesRelativeDateFormatting = true
+        let now = Date()
+        return [now, now.addingTimeInterval(-86400)].map { formatter.string(from: $0).lowercased() }
+    }
+
+    /// The language of the set `locale` is of, as iOS names it ("pa-Arab" for pa-Arab_US@numbers=arabext); English for
+    /// another (AppStrings.systemLanguage over its language, script and region).
+    private static func language(of locale: Locale) -> String {
+        let components = NSLocale.components(fromLocaleIdentifier: locale.identifier)
+        let tag = [NSLocale.Key.languageCode, .scriptCode, .countryCode].compactMap { components[$0.rawValue] }
+            .joined(separator: "-")
+        return AppStrings.systemLanguage([tag], offered: AppLanguageList.codes)
+    }
 }

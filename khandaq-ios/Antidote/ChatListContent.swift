@@ -100,11 +100,12 @@ enum ChatListContent {
                        kind: .message)
     }
 
-    /// Time for today, a relative date for anything older.
+    /// Time for today, a relative date for anything older (KHANDAQ 09.12.2026: our words for yesterday where the
+    /// language's locale has none, DateFormatter.relativeString).
     static func timeText(for date: Date, timeFormatter: DateFormatter, dateFormatter: DateFormatter) -> String {
         let isToday = (Calendar.current as NSCalendar).compare(Date(), to: date, toUnitGranularity: .day) == .orderedSame
 
-        return isToday ? timeFormatter.string(from: date) : dateFormatter.string(from: date)
+        return isToday ? timeFormatter.string(from: date) : dateFormatter.relativeString(from: date)
     }
 
     /// KHANDAQ (#46): the owner-changeable topic first (an NGC group's name cannot change after creation,

@@ -168,6 +168,60 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertTrue(KQFont.arabicFirst.contains("pa-Arab"))
     }
 
+    /// KHANDAQ (09.12.2026): a relative date in a language whose locale has no words of its own for today and
+    /// yesterday takes our own words (air_day_today, air_day_yesterday), found by the locale and not by a list:
+    /// Foundation writes Punjabi in Shahmukhi's in English, as the root locale does ("today", "yesterday ۲:۰۲"). The
+    /// other 36 languages of the set write Foundation's words as before, in a date, a date with its time, the chat
+    /// list's column and an older day alike.
+    func testTodayAndYesterdayAreOurWordsWhereTheLocaleHasNone() throws {
+        let phone = Locale(identifier: "en_US")
+        let now = Date()
+        let yesterday = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -1, to: now))
+        let older = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -3, to: now))
+        func formatter(_ language: String, time: Bool) -> DateFormatter {
+            let formatter = DateFormatter(type: time ? .relativeDateAndTime : .relativeDate)
+            formatter.locale = AppLanguage.locale(forLanguage: language, system: phone)
+            return formatter
+        }
+        let clock = DateFormatter(type: .time)
+        for language in AppLanguageList.codes where language != "pa-Arab" {
+            XCTAssertTrue(DateFormatter.hasRelativeDays(AppLanguage.locale(forLanguage: language, system: phone)), language)
+            for time in [false, true] {
+                let written = formatter(language, time: time)
+                for date in [now, yesterday, older] {
+                    XCTAssertEqual(written.relativeString(from: date, now: now), written.string(from: date), "\(language) \(time)")
+                }
+            }
+            let column = formatter(language, time: false)
+            XCTAssertEqual(ChatListContent.timeText(for: yesterday, timeFormatter: clock, dateFormatter: column),
+                           column.string(from: yesterday), language)
+        }
+        for (language, word) in [("ar", "أمس"), ("fa", "دیروز"), ("ur", "کل"), ("zh", "昨天"), ("ja", "昨日"), ("ru", "Вчера"),
+                                 ("sd", "ڪل"), ("ug", "تۈنۈگۈن")] {
+            XCTAssertEqual(formatter(language, time: false).relativeString(from: yesterday, now: now), word, language)
+        }
+
+        let punjabi = AppLanguage.locale(forLanguage: "pa-Arab", system: phone)
+        XCTAssertFalse(DateFormatter.hasRelativeDays(punjabi), "Foundation has no words of pa_Arab for today")
+        try withWords(["air_day_today": "اج", "air_day_yesterday": "کل"], for: "pa-Arab") {
+            let day = formatter("pa-Arab", time: false)
+            XCTAssertEqual(day.relativeString(from: now, now: now), "اج")
+            XCTAssertEqual(day.relativeString(from: yesterday, now: now), "کل")
+            XCTAssertEqual(ChatListContent.timeText(for: yesterday, timeFormatter: clock, dateFormatter: day), "کل")
+            let plain = DateFormatter()
+            plain.locale = punjabi
+            plain.dateStyle = .short
+            XCTAssertEqual(day.relativeString(from: older, now: now), plain.string(from: older))
+            XCTAssertTrue(day.doesRelativeDateFormatting, "the formatter keeps its settings")
+            let withTime = formatter("pa-Arab", time: true)
+            let line = withTime.relativeString(from: yesterday, now: now)
+            plain.dateStyle = .none
+            plain.timeStyle = .short
+            XCTAssertTrue(line.contains("کل") && line.contains(plain.string(from: yesterday)), line)
+            XCTAssertFalse(line.lowercased().contains("yesterday"), line)
+        }
+    }
+
     /// The bundle holds the .lproj of exactly the offered languages, each with its words; the extensions hold none of
     /// their own and read the app's, so they speak the same languages.
     func testTheBundleHoldsExactlyTheOfferedLanguages() throws {
@@ -330,8 +384,6 @@ extension XCTestCase {
     /// Runs `body` while German, a language the bundle does not hold, has words of its own for what travels in a message
     /// (AppStrings.setTable): a writer that took its own words would write these, not English.
     func withGermanWords(_ body: () throws -> Void) throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("de-\(UUID().uuidString).lproj")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let words = [
             "chat_forwarded_from_format": "Weitergeleitet von %@", "chat_forwarded_noname": "Weitergeleitet",
             "media_label_photo": "Foto", "media_label_video": "Filmchen", "media_label_audio": "Ton",
@@ -339,14 +391,23 @@ extension XCTestCase {
             "push_album_holds_format": "%1$@ und %2$@", "push_album_title_format": "Fotoalbum: %@",
             "name_fallback_contact": "Kontakt", "name_fallback_member": "Mitglied",
         ]
+        try withWords(words, for: "de") {
+            XCTAssertEqual(AppStrings.string("media_label_photo", language: "de"), "Foto", "the German words are not read")
+            try body()
+        }
+    }
+
+    /// Runs `body` while `language`, which the bundle does not hold, has `words` of its own (AppStrings.setTable).
+    func withWords(_ words: [String: String], for language: String, _ body: () throws -> Void) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("\(language)-\(UUID().uuidString).lproj")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let table = words.map { "\"\($0.key)\" = \"\($0.value)\";" }.joined(separator: "\n") + "\n"
         try table.write(to: folder.appendingPathComponent("Localizable.strings"), atomically: true, encoding: .utf8)
-        AppStrings.setTable(Bundle(path: folder.path), for: "de")
+        AppStrings.setTable(Bundle(path: folder.path), for: language)
         defer {
-            AppStrings.setTable(nil, for: "de")
+            AppStrings.setTable(nil, for: language)
             try? FileManager.default.removeItem(at: folder)
         }
-        XCTAssertEqual(AppStrings.string("media_label_photo", language: "de"), "Foto", "the German words are not read")
         try body()
     }
 }

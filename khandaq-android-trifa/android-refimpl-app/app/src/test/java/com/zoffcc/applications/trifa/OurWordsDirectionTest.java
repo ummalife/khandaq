@@ -76,7 +76,8 @@ public class OurWordsDirectionTest
                     }
                     for (final String text : entry.getValue())
                     {
-                        if (startsLeftToRight(text))
+                        // A reference to another string has no words of its own: the string it names carries the mark.
+                        if (!text.startsWith("@") && startsLeftToRight(text))
                         {
                             expected.add(entry.getKey());
                         }

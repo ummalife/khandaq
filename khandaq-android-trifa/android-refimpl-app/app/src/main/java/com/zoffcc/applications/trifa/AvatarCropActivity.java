@@ -58,7 +58,7 @@ public class AvatarCropActivity extends UCropActivity
             bg.setColor(getResources().getColor(R.color.khandaq_teal));
             confirm.setBackground(bg);
             confirm.setElevation(8 * d);
-            confirm.setContentDescription(getString(android.R.string.ok));
+            confirm.setContentDescription(getString(R.string.error_ok_button));
             final int pad = (int) (16 * d);
             confirm.setPadding(pad, pad, pad, pad);
 

@@ -495,7 +495,7 @@ public class ProfileContentFragment extends Fragment
             logoutRow.setOnClickListener(v -> new ScreenshotGuard.DialogBuilder(requireContext())
                     .setMessage(R.string.profile_logout_confirm)
                     .setPositiveButton(R.string.profile_logout, (d, w) -> performLogout())
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNegativeButton(R.string.cancel, null)
                     .show());
         }
 

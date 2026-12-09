@@ -274,7 +274,7 @@ final class GroupLongSend
             after.run();
             return;
         }
-        sheet.verbThen(activity.getString(android.R.string.ok), false, after);
+        sheet.verbThen(activity.getString(R.string.error_ok_button), false, after);
         sheet.dialog.setOnDismissListener(d -> after.run());
         if (!sheet.show())
         {

@@ -448,7 +448,7 @@ public class ToolbarActionMode implements ActionMode.Callback
                             delete_selected_messages(context, true, false, "deleting Messages ...", which == 0);
                             end.run();
                         }
-                    }).setNegativeButton(android.R.string.cancel, (d, which) -> cancelled.run())
+                    }).setNegativeButton(R.string.cancel, (d, which) -> cancelled.run())
                     .setOnCancelListener(d -> cancelled.run()).show();
         }
         catch (Exception e)

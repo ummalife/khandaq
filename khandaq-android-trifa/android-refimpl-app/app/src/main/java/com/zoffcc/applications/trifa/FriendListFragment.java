@@ -1725,7 +1725,7 @@ public class FriendListFragment extends Fragment
                     OwnLink.of(MainActivity.get_my_toxid(), TRIFAGlobals.global_my_name)));
             new ScreenshotGuard.DialogBuilder(requireContext())
                     .setView(content)
-                    .setPositiveButton(android.R.string.ok, null)
+                    .setPositiveButton(R.string.error_ok_button, null)
                     .show();
         }
         catch (Exception ignored)

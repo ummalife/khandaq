@@ -628,8 +628,8 @@ public class MaintenanceActivity extends KqActivity implements StrongBuilder.Cal
                 new ScreenshotGuard.DialogBuilder(MaintenanceActivity.this)
                         .setTitle(R.string.restore_password_title)
                         .setMessage(R.string.restore_confirm)
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(android.R.string.ok, (d, w) ->
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.error_ok_button, (d, w) ->
                                 PasswordBackupHelper.promptPassphraseForRestore(MaintenanceActivity.this, passphrase ->
                                 {
                                     pendingRestorePassphrase = passphrase;

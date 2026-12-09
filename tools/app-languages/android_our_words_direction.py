@@ -128,7 +128,11 @@ def written_keys(root: Path) -> set:
 
 
 def marked(element) -> bool:
-    """Puts the mark before an item's words when they start left to right; True when it did."""
+    """Puts the mark before an item's words when they start left to right; True when it did. A reference to another
+    string ("@string/...", the words of a library that stand in ours) has no words of its own: the string it names
+    carries the mark."""
+    if element_text(element).startswith("@"):
+        return False
     if starts_left_to_right(element_text(element)):
         element.text = RLM + (element.text or "")
         return True

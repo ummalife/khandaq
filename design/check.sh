@@ -17,6 +17,9 @@ python3 -I "$ROOT/tools/appearance/build_theme_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/build_exchange_vectors.py" --check
 # Video messages (task 26): the circle tag, the kinds, the limits.
 python3 -I "$ROOT/tools/video-messages/build_video_message_vectors.py" --check
+# The file of a circle against sections 2 and 9: the desktop encoder's sample keeps every rule, and one mutation of
+# its headers or its id for each rule breaks that rule alone.
+python3 -I -W error "$ROOT/tools/video-messages/check_circle_file.py" --self-test
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

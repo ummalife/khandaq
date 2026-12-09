@@ -256,6 +256,16 @@ Send, Delete, Cancel, Play, Pause, Download and Open Settings keep the words the
   stays a video; a circle sent to a client without circles is a video there (the old client's behaviour, by reading).
 - Red on the old code or on mutants, then green, with numbers.
 
+A circle's file and the id it is sent with can be checked against section 2 and the tag rule above with
+`python3 -I tools/video-messages/check_circle_file.py FILE --id <64 hex>`. It reads the headers only (the boxes, the
+sample entries, the AAC config, the metadata keys) and names each rule a file breaks: an MP4 that begins with `ftyp`,
+no place, date or device name, H.264 Baseline or Main at level 3.1 at most, 480 by 480 in the sample entry and the track
+header with no turn in its matrix, at most 30 pictures a second (with one of slack; fewer is not checked), AAC-LC with
+one channel at 48 or 44.1 kHz, at most the cap, the tag's length within 100 ms of `mvhd` and its side the file's. With
+`--sender desktop` it checks what section 7 adds for the desktop's own files too (`moov` before `mdat`, no `udta`);
+without it the order of the boxes is told, not checked. `design/check.sh` runs its self-test: a sample of the desktop's
+encoder (`samples/`) keeps every rule, and one mutation of its headers or of its id for each rule breaks that rule alone.
+
 ## 10. Not in v1
 
 Pausing a recording; a seek bar on a circle; telling the sender a circle was played; a push kind of its own; circles

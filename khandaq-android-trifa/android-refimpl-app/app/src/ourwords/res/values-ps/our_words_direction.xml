@@ -40,6 +40,7 @@
     <string name="air_size_mb_format">‏%1$s MB</string>
     <string name="air_size_gb_format">‏%1$s GB</string>
     <string name="air_settings_background_notification_note">‏Khandaq د پیغامونو د ترلاسه کولو لپاره په شالید کې روان پاتې کېږي. تاسو کولی شئ دا خبرتیا پټه کړئ، او اپلیکېشن به کار ته دوام ورکړي.</string>
+    <string name="air_settings_allow_notifications_note">‏Android د Khandaq خبرتیاوې نه ښيي.</string>
     <string name="air_profile_load_failed_kept">‏Khandaq په دې وسیله کې د پروفایل فایل پرانیستی نشو. فایل همداسې ساتل کېږي، او Khandaq اوس بندېږي</string>
     <string name="air_profile_load_failed_parked">‏Khandaq د پروفایل فایل پرانیستی نشو او یوې خوا ته یې کېښود. Khandaq اوس بندېږي او بل ځل له نوي پروفایل سره پیلېږي</string>
     <string name="air_voice_speed_format">‏%1$sx</string>

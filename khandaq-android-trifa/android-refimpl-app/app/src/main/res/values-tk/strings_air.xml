@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Fon bildirişi</string>
     <string name="air_settings_background_notification_note">Habarlary almak üçin Khandaq fonda işlemegini dowam edýär. Bu bildirişi gizläp bilersiňiz, programma bolsa işlemegini dowam eder.</string>
     <string name="air_settings_background_notification_failed">Telefonyň bildiriş sazlamalaryny açyp bolmady. Olar telefonyň sazlamalarynda: “Settings, Apps, Khandaq, Notifications”.</string>
+    <string name="air_settings_allow_notifications">Bildirişlere rugsat ber</string>
+    <string name="air_settings_allow_notifications_note">Android Khandaq bildirişlerini görkezmeýär.</string>
     <string name="air_settings_chat_sounds">Çatdaky sesler</string>
     <string name="air_settings_chat_sounds_note">Açyk çatda habar ibereniňizde ýa-da alanyňyzda ses</string>
     <string name="air_settings_sounds">Sesler</string>

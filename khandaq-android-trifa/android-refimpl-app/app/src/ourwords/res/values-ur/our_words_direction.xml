@@ -53,6 +53,7 @@
     <string name="air_size_kb_format">‏%1$s KB</string>
     <string name="air_size_mb_format">‏%1$s MB</string>
     <string name="air_size_gb_format">‏%1$s GB</string>
+    <string name="air_settings_allow_notifications_note">‏Android، Khandaq کے نوٹیفکیشنز نہیں دکھاتا۔</string>
     <string name="air_profile_load_failed_kept">‏Khandaq اس ڈیوائس پر پروفائل فائل نہیں کھول سکا۔ فائل جیسی ہے ویسی رکھی گئی ہے، اور Khandaq اب بند ہو رہا ہے</string>
     <string name="air_profile_load_failed_parked">‏Khandaq پروفائل فائل نہیں کھول سکا اور اسے الگ رکھ دیا۔ Khandaq اب بند ہو رہا ہے اور اگلی بار نئے پروفائل کے ساتھ شروع ہوگا</string>
     <string name="air_file_stopped_app_closed">‏Khandaq بند ہونے پر ڈاؤن لوڈ رک گیا۔</string>

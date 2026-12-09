@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">ব্যাকগ্রাউন্ড নোটিফিকেশন</string>
     <string name="air_settings_background_notification_note">মেসেজ পেতে Khandaq ব্যাকগ্রাউন্ডে চলতে থাকে। আপনি এই নোটিফিকেশন লুকাতে পারেন, অ্যাপ তবুও কাজ করবে।</string>
     <string name="air_settings_background_notification_failed">ফোন তার নোটিফিকেশন সেটিংস খোলেনি। এগুলো আছে ফোনের “সেটিংস”-এ: “অ্যাপ”, “Khandaq”, “বিজ্ঞপ্তি”।</string>
+    <string name="air_settings_allow_notifications">নোটিফিকেশনের অনুমতি দিন</string>
+    <string name="air_settings_allow_notifications_note">Android, Khandaq-এর নোটিফিকেশন দেখায় না।</string>
     <string name="air_settings_chat_sounds">চ্যাটের সাউন্ড</string>
     <string name="air_settings_chat_sounds_note">খোলা চ্যাটে মেসেজ পাঠালে বা পেলে একটি সাউন্ড</string>
     <string name="air_settings_sounds">সাউন্ড</string>

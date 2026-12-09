@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Achtergrondmelding</string>
     <string name="air_settings_background_notification_note">Khandaq blijft op de achtergrond actief om berichten te ontvangen. Je kunt deze melding verbergen; de app blijft werken.</string>
     <string name="air_settings_background_notification_failed">De telefoon heeft de meldingsinstellingen niet geopend. Je vindt ze in Instellingen van de telefoon: Apps, Khandaq, Meldingen.</string>
+    <string name="air_settings_allow_notifications">Meldingen toestaan</string>
+    <string name="air_settings_allow_notifications_note">Android toont geen meldingen van Khandaq.</string>
     <string name="air_settings_chat_sounds">Geluiden in chat</string>
     <string name="air_settings_chat_sounds_note">Een geluid als je een bericht verstuurt of ontvangt in een open chat</string>
     <string name="air_settings_sounds">Geluiden</string>

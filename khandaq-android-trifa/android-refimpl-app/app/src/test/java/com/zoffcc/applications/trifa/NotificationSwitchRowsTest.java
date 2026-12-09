@@ -21,7 +21,9 @@ public class NotificationSwitchRowsTest
     {
         final String settings = java("SettingsTabFragment.java");
         assertTrue(settings.contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background);"));
+                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, background);"));
+        // KHANDAQ (10.12.2026): Allow notifications first, shown only while Android does not show them
+        // (NotificationPermissionTest).
         final int notify = settings.indexOf("new AirSettingRow(context, getString(R.string.air_settings_notify), false);");
         // KHANDAQ (task 18, A6): Notification content stands where Show message text stood.
         final int preview = settings.indexOf("final AirSettingRow preview = notificationLevelRow(context, prefs);");

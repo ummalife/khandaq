@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Фондогу эскертме</string>
     <string name="air_settings_background_notification_note">Билдирүүлөрдү алуу үчүн Khandaq фондо иштей берет. Бул эскертмени жашырсаңыз болот, колдонмо иштей берет.</string>
     <string name="air_settings_background_notification_failed">Телефон эскертме жөндөөлөрүн ачкан жок. Алар телефондун «Параметрлер» колдонмосунда: «Колдонмолор, Khandaq, Билдирмелер».</string>
+    <string name="air_settings_allow_notifications">Эскертмелерге уруксат берүү</string>
+    <string name="air_settings_allow_notifications_note">Android Khandaq эскертмелерин көрсөтпөйт.</string>
     <string name="air_settings_chat_sounds">Маектеги үндөр</string>
     <string name="air_settings_chat_sounds_note">Ачык маекте билдирүү жөнөткөндө же алганда чыккан үн</string>
     <string name="air_settings_sounds">Үндөр</string>

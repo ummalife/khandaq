@@ -575,6 +575,8 @@
     <string name="air_settings_background_notification">Notificación en segundo plano</string>
     <string name="air_settings_background_notification_note">Khandaq sigue funcionando en segundo plano para recibir mensajes. Puedes ocultar esta notificación y la app seguirá funcionando.</string>
     <string name="air_settings_background_notification_failed">El teléfono no ha abierto la configuración de notificaciones. Está en la Configuración del teléfono: Aplicaciones, Khandaq, Notificaciones.</string>
+    <string name="air_settings_allow_notifications">Permitir notificaciones</string>
+    <string name="air_settings_allow_notifications_note">Android no muestra las notificaciones de Khandaq.</string>
     <string name="air_settings_chat_sounds">Sonidos en el chat</string>
     <string name="air_settings_chat_sounds_note">Un sonido al enviar o recibir un mensaje en un chat abierto</string>
     <string name="air_settings_sounds">Sonidos</string>

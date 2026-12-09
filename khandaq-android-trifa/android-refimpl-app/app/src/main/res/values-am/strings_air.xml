@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">የጀርባ ማሳወቂያ</string>
     <string name="air_settings_background_notification_note">መልእክቶችን ለመቀበል Khandaq በጀርባ መሥራቱን ይቀጥላል። ይህን ማሳወቂያ መደበቅ ይችላሉ፤ መተግበሪያው መሥራቱን ይቀጥላል።</string>
     <string name="air_settings_background_notification_failed">ስልኩ የማሳወቂያ ቅንብሮቹን አልከፈተም። የማሳወቂያ ቅንብሮቹ በስልኩ ቅንብሮች ውስጥ ይገኛሉ፦ «መተግበሪያዎች፣ Khandaq፣ ማሳወቂያዎች»።</string>
+    <string name="air_settings_allow_notifications">ማሳወቂያዎችን ፍቀድ</string>
+    <string name="air_settings_allow_notifications_note">Android የKhandaq ማሳወቂያዎችን አያሳይም።</string>
     <string name="air_settings_chat_sounds">በውይይት ውስጥ ድምፆች</string>
     <string name="air_settings_chat_sounds_note">በተከፈተ ውይይት ውስጥ መልእክት ሲልኩ ወይም ሲቀበሉ የሚሰማ ድምፅ</string>
     <string name="air_settings_sounds">ድምፆች</string>

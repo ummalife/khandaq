@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">بیک گراؤنڈ اطلاع</string>
     <string name="air_settings_background_notification_note">سنیہے لیݨ لئی Khandaq بیک گراؤنڈ وچ چلدا رہندا اے۔ تسیں ایہہ اطلاع لکا سکدے او، تے ایپ کم کردی رہوے گی۔</string>
     <string name="air_settings_background_notification_failed">فون نے اطلاعاں دیاں سیٹنگاں نہیں کھولیاں۔ ایہہ ایتھے نیں: “Settings, Apps, Khandaq, Notifications”۔</string>
+    <string name="air_settings_allow_notifications">اطلاعاں دی اجازت دیو</string>
+    <string name="air_settings_allow_notifications_note">Android، Khandaq دیاں اطلاعاں نہیں وکھاندا۔</string>
     <string name="air_settings_chat_sounds">چیٹ وچ آوازاں</string>
     <string name="air_settings_chat_sounds_note">کھلی چیٹ وچ سنیہا گھلݨ یا آوݨ ویلے اک آواز</string>
     <string name="air_settings_sounds">آوازاں</string>

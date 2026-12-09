@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">پسمنظر جو نوٽيفڪيشن</string>
     <string name="air_settings_background_notification_note">پيغام وصول ڪرڻ لاءِ Khandaq پسمنظر ۾ هلندو رهي ٿو. اوهان هي نوٽيفڪيشن لڪائي سگھو ٿا، ۽ ايپ ڪم ڪندي رهندي.</string>
     <string name="air_settings_background_notification_failed">فون پنهنجون نوٽيفڪيشن سيٽنگون نه کوليون. اهي فون جي “Settings, Apps, Khandaq, Notifications” ۾ آهن.</string>
+    <string name="air_settings_allow_notifications">نوٽيفڪيشن جي اجازت ڏيو</string>
+    <string name="air_settings_allow_notifications_note">Android، Khandaq جا نوٽيفڪيشن نٿو ڏيکاري.</string>
     <string name="air_settings_chat_sounds">چيٽ ۾ آواز</string>
     <string name="air_settings_chat_sounds_note">کليل چيٽ ۾ پيغام موڪلڻ يا وصول ڪرڻ تي آواز</string>
     <string name="air_settings_sounds">آواز</string>

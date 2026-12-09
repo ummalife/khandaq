@@ -57,6 +57,7 @@
     <string name="air_size_mb_format">‏%1$s MB</string>
     <string name="air_size_gb_format">‏%1$s GB</string>
     <string name="air_settings_background_notification_note">‏Khandaq ئۇچۇر تاپشۇرۇۋېلىش ئۈچۈن ئارقا سۇپىدا ئىشلەپ تۇرىدۇ. بۇ ئۇقتۇرۇشنى يوشۇرسىڭىز بولىدۇ، ئەپ ئىشلەۋېرىدۇ.</string>
+    <string name="air_settings_allow_notifications_note">‏Android Khandaq نىڭ ئۇقتۇرۇشلىرىنى كۆرسەتمەيدۇ.</string>
     <string name="air_profile_load_failed_kept">‏Khandaq بۇ ئۈسكۈنىدىكى ئارخىپ ھۆججىتىنى ئاچالمىدى. ھۆججەت ئەسلى ھالىتىدە ساقلاندى، Khandaq ھازىر تاقىلىدۇ</string>
     <string name="air_profile_load_failed_parked">‏Khandaq ئارخىپ ھۆججىتىنى ئاچالمىدى ۋە ئۇنى بىر چەتكە قويدى. Khandaq ھازىر تاقىلىدۇ ۋە كېيىنكى قېتىم يېڭى ئارخىپ بىلەن باشلىنىدۇ</string>
     <string name="air_file_stopped_app_closed">‏Khandaq تاقالغاندا چۈشۈرۈش توختاپ قالدى.</string>

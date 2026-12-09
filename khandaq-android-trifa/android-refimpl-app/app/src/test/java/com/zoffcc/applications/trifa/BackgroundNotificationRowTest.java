@@ -50,7 +50,7 @@ public class BackgroundNotificationRowTest
         // chat (KHANDAQ sounds, 29.11) moved to Sounds (sounds v2, 30.11; docs/SOUNDS.md, rule 9). Notify about new
         // messages and Sound stand around Show message text since task 19C (NOT-05).
         assertTrue(settings.contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background);"));
+                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, background);"));
         // Notifications opens a screen of its own since task 19C (G-28), whose header names it.
         assertTrue(settings.contains("AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);"));
         final String kit = read(JAVA + "AirScreenKit.java");

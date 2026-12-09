@@ -26,6 +26,8 @@ REQUIRED_BOUNDS = {
     "BLUETOOTH": 30,
     "WRITE_EXTERNAL_STORAGE": 28,
     "READ_EXTERNAL_STORAGE": 32,
+    # Android 9 alone asks FingerprintManager (task 18, A5); BiometricManager answers from API 29.
+    "USE_FINGERPRINT": 28,
 }
 
 # Never again, each for a stated reason (see the doc). Re-adding one has to be a deliberate act that

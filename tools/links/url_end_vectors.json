@@ -1,7 +1,7 @@
 {
  "rule": "docs/LINKS.md section 16",
  "ending": ".,:;!?'*|\u263a",
- "now": "what a client finds today where it differs; not tested on a device: the desktop is a model of textformatter.cpp",
+ "now": "what a client finds today where it differs from the rule; none does today",
  "cases": [
   {
    "id": "plain",
@@ -29,30 +29,21 @@
    "text": "look\u00a0https://example.com/page\u00a0now",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "wide-space",
    "text": "look\u3000https://example.com/page\u3000now",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-a-colon",
    "text": "look:https://example.com/page",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-each-sign",
@@ -66,10 +57,7 @@
     "https://example.com/6",
     "https://example.com/7",
     "https://example.com/8"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-a-letter",
@@ -116,12 +104,7 @@
    "text": "look https://example.com/page;",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page;"
-    ]
-   }
+   ]
   },
   {
    "id": "exclamation",
@@ -163,216 +146,126 @@
    "text": "look https://example.com/page\u2026",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u2026"
-    ]
-   }
+   ]
   },
   {
    "id": "dash",
    "text": "look https://example.com/page\u2014then",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u2014then"
-    ]
-   }
+   ]
   },
   {
    "id": "quote",
    "text": "he wrote \"look https://example.com/page\"",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\""
-    ]
-   }
+   ]
   },
   {
    "id": "apostrophe",
    "text": "he wrote 'look https://example.com/page'",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page'"
-    ]
-   }
+   ]
   },
   {
    "id": "guillemets",
    "text": "\u00absee https://example.com/page\u00bb",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u00bb"
-    ]
-   }
+   ]
   },
   {
    "id": "curly-quotes",
    "text": "\u201csee https://example.com/page\u201d",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u201d"
-    ]
-   }
+   ]
   },
   {
    "id": "asterisk",
    "text": "*look https://example.com/page*",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page*"
-    ]
-   }
+   ]
   },
   {
    "id": "bar",
    "text": "look https://example.com/page| next",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page|"
-    ]
-   }
+   ]
   },
   {
    "id": "smiley",
    "text": "look https://example.com/page\u263a",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u263a"
-    ]
-   }
+   ]
   },
   {
    "id": "smiley-inside",
    "text": "look http://\u263a.example.com/\u263a.",
    "links": [
     "http://\u263a.example.com/"
-   ],
-   "now": {
-    "desktop": [
-     "http://\u263a.example.com/\u263a"
-    ]
-   }
+   ]
   },
   {
    "id": "emoji",
    "text": "look https://example.com/page\ud83d\ude00",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\ud83d\ude00"
-    ]
-   }
+   ]
   },
   {
    "id": "arabic-comma",
    "text": "look https://example.com/page\u060c then",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u060c"
-    ]
-   }
+   ]
   },
   {
    "id": "arabic-question-mark",
    "text": "look https://example.com/page\u061f",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u061f"
-    ]
-   }
+   ]
   },
   {
    "id": "arabic-semicolon",
    "text": "look https://example.com/page\u061b",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u061b"
-    ]
-   }
+   ]
   },
   {
    "id": "chinese-enumeration-comma",
    "text": "look https://example.com/page\u3001",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u3001"
-    ]
-   }
+   ]
   },
   {
    "id": "chinese-comma",
    "text": "look https://example.com/page\uff0cthen",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\uff0cthen"
-    ]
-   }
+   ]
   },
   {
    "id": "chinese-full-stop",
    "text": "look https://example.com/page\u3002",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\u3002"
-    ]
-   }
+   ]
   },
   {
    "id": "chinese-exclamation",
    "text": "look https://example.com/page\uff01",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page\uff01"
-    ]
-   }
+   ]
   },
   {
    "id": "in-brackets",
@@ -386,58 +279,35 @@
    "text": "(look https://example.com/page)",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page)"
-    ]
-   }
+   ]
   },
   {
    "id": "in-brackets-with-a-full-stop",
    "text": "(look https://example.com/page).",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page)"
-    ]
-   }
+   ]
   },
   {
    "id": "full-stop-in-brackets",
    "text": "(look https://example.com/page.)",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page.)"
-    ]
-   }
+   ]
   },
   {
    "id": "in-square-brackets",
    "text": "[look https://example.com/page]",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page]"
-    ]
-   }
+   ]
   },
   {
    "id": "in-angle-brackets",
    "text": "<https://example.com/page>",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "paired",
@@ -472,12 +342,7 @@
    "text": "(look https://example.com/Halal_(food))",
    "links": [
     "https://example.com/Halal_(food)"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/Halal_(food))"
-    ]
-   }
+   ]
   },
   {
    "id": "paired-inside",
@@ -512,60 +377,35 @@
    "text": "[look https://example.com/a[0]]",
    "links": [
     "https://example.com/a[0]"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/a[0]]"
-    ]
-   }
+   ]
   },
   {
    "id": "closed-then-opened",
    "text": "look https://example.com/a)(",
    "links": [
     "https://example.com/a"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/a)("
-    ]
-   }
+   ]
   },
   {
    "id": "square-closed-then-opened",
    "text": "look https://example.com/a][",
    "links": [
     "https://example.com/a"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/a]["
-    ]
-   }
+   ]
   },
   {
    "id": "square-opened-at-the-end",
    "text": "look https://example.com/page[",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page["
-    ]
-   }
+   ]
   },
   {
    "id": "opened-at-the-end",
    "text": "look https://example.com/page(",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/page("
-    ]
-   }
+   ]
   },
   {
    "id": "opened-inside",
@@ -614,40 +454,28 @@
    "text": "\u00abhttps://example.com/page\u00bb",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-curly-quotes",
    "text": "\u201chttps://example.com/page\u201d",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-single-curly-quotes",
    "text": "\u2018https://example.com/page\u2019",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-a-low-quote",
    "text": "\u201ehttps://example.com/page\u201c",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-closing-quotes",
@@ -655,10 +483,7 @@
    "links": [
     "https://example.com/page",
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-a-square-bracket",
@@ -679,60 +504,42 @@
    "text": "{https://example.com/page}",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-corner-brackets",
    "text": "\u300chttps://example.com/page\u300d",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-double-angle-brackets",
    "text": "\u300ahttps://example.com/page\u300b",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-a-fullwidth-bracket",
    "text": "\uff08https://example.com/page\uff09",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "arabic-guillemets",
    "text": "\u0642\u0627\u0644 \u00abhttps://example.com/page\u00bb.",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "chinese-quotes",
    "text": "\u8bf7\u770b\u201chttps://example.com/page\u201d\u3002",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "www-after-a-quote",
@@ -751,12 +558,7 @@
    "text": "look https://example.com/a\"b",
    "links": [
     "https://example.com/a"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/a\"b"
-    ]
-   }
+   ]
   },
   {
    "id": "apostrophe-inside",
@@ -777,10 +579,7 @@
    "text": "see,https://example.com/page",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "numbered",
@@ -788,60 +587,42 @@
    "links": [
     "https://example.com/1",
     "https://example.com/2"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-an-exclamation",
    "text": "wow!https://example.com/page",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-an-asterisk",
    "text": "*https://example.com/page*",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-a-slash",
    "text": "a/https://example.com/page",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-an-equals-sign",
    "text": "?u=https://example.com/page",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-an-emoji",
    "text": "\ud83d\ude00https://example.com/page",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "after-an-underscore",
@@ -858,20 +639,14 @@
    "text": "look https://web.archive.org/web/2020/https://example.com/page",
    "links": [
     "https://web.archive.org/web/2020/https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "archive-in-brackets",
    "text": "(https://web.archive.org/web/2020/https://example.com/page)",
    "links": [
     "https://web.archive.org/web/2020/https://example.com/page"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "query",
@@ -976,10 +751,7 @@
    "text": "look https://example.com/?https://example.org/",
    "links": [
     "https://example.com/?https://example.org/"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "joiner",
@@ -1014,24 +786,14 @@
    "text": "look https://example.com/\u062d\u0644\u0627\u0644\u060c \u062b\u0645",
    "links": [
     "https://example.com/\u062d\u0644\u0627\u0644"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/\u062d\u0644\u0627\u0644\u060c"
-    ]
-   }
+   ]
   },
   {
    "id": "chinese",
    "text": "look https://example.com/\u5370\u7ae0\u3002",
    "links": [
     "https://example.com/\u5370\u7ae0"
-   ],
-   "now": {
-    "desktop": [
-     "https://example.com/\u5370\u7ae0\u3002"
-    ]
-   }
+   ]
   },
   {
    "id": "www",
@@ -1045,22 +807,14 @@
    "text": "look pic.twitter.com/abc!",
    "links": [
     "pic.twitter.com/abc"
-   ],
-   "now": {
-    "desktop": []
-   }
+   ]
   },
   {
    "id": "www-page",
    "text": "look www.example.com/page\u2026",
    "links": [
     "www.example.com/page"
-   ],
-   "now": {
-    "desktop": [
-     "www.example.com/page\u2026"
-    ]
-   }
+   ]
   },
   {
    "id": "two",
@@ -1081,12 +835,7 @@
   {
    "id": "one-letter",
    "text": "look https://a",
-   "links": [],
-   "now": {
-    "desktop": [
-     "https://a"
-    ]
-   }
+   "links": []
   },
   {
    "id": "two-letters",
@@ -1103,13 +852,7 @@
   {
    "id": "scheme-and-signs",
    "text": "https://!.. and www...",
-   "links": [],
-   "now": {
-    "desktop": [
-     "https://",
-     "www"
-    ]
-   }
+   "links": []
   }
  ]
 }

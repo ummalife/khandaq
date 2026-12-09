@@ -79,16 +79,13 @@ const QPair<QRegularExpression, QString> REGEX_TO_WRAPPER[] {
 #undef REGEXP_WRAPPER_PAIR
 
 const QString HREF_WRAPPER = QStringLiteral(R"(<a href="%1">%1</a>)");
-const QString WWW_WRAPPER = QStringLiteral(R"(<a href="http://%1">%1</a>)");
 
-const QVector<QRegularExpression> WWW_WORD_PATTERN = {
-        QRegularExpression(QStringLiteral(R"((?<=^|\s)\S*((www\.)\S+))"))
-};
-
+// KHANDAQ (MSG-17): a web address (http://, https://, www., pic.) is found by highlightWebAddresses, where
+// docs/LINKS.md section 16 starts and ends it; these find the other schemes.
 const QVector<QRegularExpression> URI_WORD_PATTERNS = {
     // Note: This does not match only strictly valid URLs, but we broaden search to any string following scheme to
     // allow UTF-8 "IRI"s instead of ASCII-only URLs
-    QRegularExpression(QStringLiteral(R"((?<=^|\s)\S*((((http[s]?)|ftp)://)\S+))")),
+    QRegularExpression(QStringLiteral(R"((?<=^|\s)\S*((ftp://)\S+))")),
     QRegularExpression(QStringLiteral(R"((?<=^|\s)\S*((file|smb)://([\S| ]*)))")),
     QRegularExpression(QStringLiteral(R"((?<=^|\s)\S*(tox:[a-zA-Z\d]{76}))")),
     QRegularExpression(QStringLiteral(R"((?<=^|\s)\S*(mailto:\S+@\S+\.\S+))")),
@@ -215,6 +212,199 @@ bool isTagIntersection(const QString& str)
     }
     return openingTagCount != closingTagCount;
 }
+
+/**
+ * KHANDAQ (MSG-17): a character of the words in the HTML the bubble is made of, and where it stands there. An entity
+ * of QString::toHtmlEscaped is the character it stands for; a tag (a picture of an emoji, a quote's span) is one
+ * U+FFFC, which ends an address and starts none.
+ */
+struct WordsCharacter
+{
+    uint code;
+    int begin;
+    int end;
+};
+
+QVector<WordsCharacter> wordsCharacters(const QString& html)
+{
+    static const struct
+    {
+        QLatin1String name;
+        uint code;
+    } entities[] = {{QLatin1String("&amp;"), '&'},
+                    {QLatin1String("&lt;"), '<'},
+                    {QLatin1String("&gt;"), '>'},
+                    {QLatin1String("&quot;"), '"'}};
+    QVector<WordsCharacter> characters;
+    characters.reserve(html.size());
+    int at = 0;
+    while (at < html.size()) {
+        const QChar character = html.at(at);
+        int end = at + 1;
+        uint code = character.unicode();
+        if (character == QLatin1Char('<')) {
+            const int close = html.indexOf(QLatin1Char('>'), at);
+            end = close < 0 ? html.size() : close + 1;
+            code = 0xFFFC;
+        } else if (character == QLatin1Char('&')) {
+            for (const auto& entity : entities) {
+                if (html.midRef(at, entity.name.size()) == entity.name) {
+                    end = at + entity.name.size();
+                    code = entity.code;
+                    break;
+                }
+            }
+        } else if (character.isHighSurrogate() && at + 1 < html.size() && html.at(at + 1).isLowSurrogate()) {
+            end = at + 2;
+            code = QChar::surrogateToUcs4(character, html.at(at + 1));
+        }
+        characters.append({code, at, end});
+        at = end;
+    }
+    return characters;
+}
+
+/** The signs an address does not end in: at its end they are the sentence's (rule 3). */
+bool isSentenceSign(uint code)
+{
+    return code < 0x80 ? QByteArrayLiteral(".,:;!?'*|").contains(static_cast<char>(code)) : code == 0x263A;
+}
+
+/** A letter, a mark, a digit or a connector (_): what glues a word to a scheme after it (rule 1). */
+bool isGlued(uint code)
+{
+    switch (QChar::category(code)) {
+    case QChar::Letter_Uppercase:
+    case QChar::Letter_Lowercase:
+    case QChar::Letter_Titlecase:
+    case QChar::Letter_Modifier:
+    case QChar::Letter_Other:
+    case QChar::Mark_NonSpacing:
+    case QChar::Mark_SpacingCombining:
+    case QChar::Mark_Enclosing:
+    case QChar::Number_DecimalDigit:
+    case QChar::Number_Letter:
+    case QChar::Number_Other:
+    case QChar::Punctuation_Connector:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/** What an address is made of besides letters, marks, digits and connectors (rule 2). */
+bool isOfAddress(uint code)
+{
+    if (code < 0x80 && QByteArrayLiteral("-;/?:@&=+$|.!~*'()[]%#,").contains(static_cast<char>(code))) {
+        return true;
+    }
+    return code == 0x263A || code == 0x200C || code == 0x200D || isGlued(code);
+}
+
+/**
+ * What an address may follow (rule 1): anything but what glues a word to it, white space, a sign, a
+ * quotation mark, a bracket, an emoji or its picture (a tag).
+ */
+bool mayPrecedeAddress(uint code)
+{
+    return !isGlued(code);
+}
+
+/** The length of the scheme at `at` ("https://", "http://", "www.", "pic."), 0 for none. */
+int schemeAt(const QVector<WordsCharacter>& characters, int at)
+{
+    static const char* const schemes[] = {"https://", "http://", "www.", "pic."};
+    for (const char* const scheme : schemes) {
+        const int length = static_cast<int>(qstrlen(scheme));
+        if (at + length > characters.size()) {
+            continue;
+        }
+        int matched = 0;
+        while (matched < length && characters.at(at + matched).code == static_cast<uint>(scheme[matched])) {
+            ++matched;
+        }
+        if (matched == length) {
+            return length;
+        }
+    }
+    return 0;
+}
+
+/** The end of the address in [start, end) once the signs of the sentence and the brackets it did not open are off. */
+int trimmedAddressEnd(const QVector<WordsCharacter>& characters, int start, int end)
+{
+    auto depth = [](uint code, uint open, uint close) { return code == open ? 1 : code == close ? -1 : 0; };
+    int round = 0;
+    int square = 0;
+    for (int at = start; at < end; ++at) {
+        round += depth(characters.at(at).code, '(', ')');
+        square += depth(characters.at(at).code, '[', ']');
+    }
+    while (end > start) {
+        const uint last = characters.at(end - 1).code;
+        const bool unpaired = last == '(' || last == '[' || (last == ')' && round < 0) || (last == ']' && square < 0);
+        if (!unpaired && !isSentenceSign(last)) {
+            break;
+        }
+        round -= depth(last, '(', ')');
+        square -= depth(last, '[', ']');
+        --end;
+    }
+    return end;
+}
+
+/**
+ * KHANDAQ (MSG-17): wraps each web address of the bubble's HTML in a link where docs/LINKS.md section 16 starts and
+ * ends it (tools/links/url_end_vectors.json), as Android (WebAddress) and iOS find it: "https://example.com/page:"
+ * links "https://example.com/page", "lookhttps://example.com" links nothing, "«https://example.com»" links
+ * "https://example.com". The link opens the address, "http://" before "www." and "pic.".
+ */
+QString highlightWebAddresses(const QString& html)
+{
+    const int minimumRest = 2;
+    const QVector<WordsCharacter> characters = wordsCharacters(html);
+    QString result;
+    int copied = 0;
+    int at = 0;
+    while (at < characters.size()) {
+        int start = -1;
+        int scheme = 0;
+        for (int sign = at; sign < characters.size(); ++sign) {
+            if (sign == 0 && (scheme = schemeAt(characters, 0)) > 0) {
+                start = 0;
+                break;
+            }
+            if (mayPrecedeAddress(characters.at(sign).code) && (scheme = schemeAt(characters, sign + 1)) > 0) {
+                start = sign + 1;
+                break;
+            }
+        }
+        if (start < 0) {
+            break;
+        }
+        int end = start;
+        while (end < characters.size() && isOfAddress(characters.at(end).code)) {
+            ++end;
+        }
+        end = trimmedAddressEnd(characters, start, end);
+        if (end - (start + scheme) < minimumRest) {
+            at = start + scheme;
+            continue;
+        }
+        const int begin = characters.at(start).begin;
+        const int stop = characters.at(end - 1).end;
+        const QString address = html.mid(begin, stop - begin);
+        // "www." and "pic." have no scheme of their own.
+        const bool withoutScheme = characters.at(start).code != 'h';
+        result += html.midRef(copied, begin - copied);
+        result += QStringLiteral("<a href=\"") + (withoutScheme ? QStringLiteral("http://") : QString()) + address
+                  + QStringLiteral("\">") + address + QStringLiteral("</a>");
+        copied = stop;
+        at = end;
+    }
+    result += html.midRef(copied);
+    return result;
+}
 } // namespace
 
 /**
@@ -224,9 +414,7 @@ bool isTagIntersection(const QString& str)
  */
 QString TextFormatter::highlightURI(const QString& message)
 {
-    QString result = highlight(message, URI_WORD_PATTERNS, HREF_WRAPPER);
-    result = highlight(result, WWW_WORD_PATTERN, WWW_WRAPPER);
-    return result;
+    return highlight(highlightWebAddresses(message), URI_WORD_PATTERNS, HREF_WRAPPER);
 }
 
 /**

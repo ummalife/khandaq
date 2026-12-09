@@ -79,6 +79,9 @@ auto_test(audio playoutbuffer "" "")
 # KHANDAQ (calls audio, 30.11.2026): the gate of the microphone threshold: hangover, lookback.
 auto_test(audio voicegate "" "")
 auto_test(chatlog textformatter "" "")
+# KHANDAQ (MSG-17): where a web address in the words ends, against the cases every client reads (docs/LINKS.md 16).
+target_compile_definitions(test_textformatter PRIVATE
+  KHANDAQ_URL_END_VECTORS="${CMAKE_SOURCE_DIR}/../tools/links/url_end_vectors.json")
 auto_test(net bsu "${${PROJECT_NAME}_RESOURCES}" "") # needs nodes list
 # KHANDAQ (0.2.66): the update, with a manifest signed by a throwaway test key.
 auto_test(net sshsig "test/net/update/fixtures.qrc" "")

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ (Figma add-people / forward picker): clean letter-avatar (no border) + name over presence text. -->
+<!-- KHANDAQ (Figma add-people / forward picker): clean letter-avatar (no border) + name over presence text.
+     KHANDAQ (task 16, APP-01): in the roles of the palette in force (FriendSelectSingleAdapter sets the presence). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/outside_friend_info_container"
@@ -52,7 +53,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="example name"
-                android:textColor="@color/tg_chat_title"
+                android:textColor="?attr/kqInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -64,7 +65,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/group_info_member_offline"
-                android:textColor="@color/tg_chat_preview"
+                android:textColor="?attr/kqInk2"
                 android:textSize="14sp" />
 
         </LinearLayout>
@@ -75,6 +76,6 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginLeft="80dp"
-        android:background="@color/md_grey_300_seperator" />
+        android:background="?attr/kqLine" />
 
 </LinearLayout>

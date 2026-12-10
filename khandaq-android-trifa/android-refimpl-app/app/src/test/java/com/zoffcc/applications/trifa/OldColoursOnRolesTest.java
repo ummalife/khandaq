@@ -216,6 +216,45 @@ public class OldColoursOnRolesTest
     }
 
     /**
+     * The screens a person reaches less often: the invite picker of a group, the share screen under its sheet, Network >
+     * Log for support, the fix of a legacy name (docs/NAMES.md 3.5). Their layouts name roles only, their code reads the
+     * roles in the screen's own context.
+     */
+    @Test
+    public void the_less_seen_screens_of_a_profile_take_the_palette_in_force()
+    {
+        for (final String name : new String[]{"layout/friend_select_single_single_list_item_view_custom.xml",
+                                              "layout/activity_share.xml", "layout/activity_network_diagnostics.xml",
+                                              "layout/activity_profile_field_edit.xml"})
+        {
+            final String text = xml(name);
+            final Matcher old = OLD_COLOUR.matcher(text);
+            assertFalse(name + " names " + (old.find() ? old.group() : ""), OLD_COLOUR.matcher(text).find());
+        }
+        final String row = xml("layout/friend_select_single_single_list_item_view_custom.xml");
+        assertTrue(row.contains("android:textColor=\"?attr/kqInk\""));
+        assertTrue(row.contains("android:textColor=\"?attr/kqInk2\""));
+        assertTrue(row.contains("android:background=\"?attr/kqLine\""));
+        final String adapter = read(JAVA + "FriendSelectSingleAdapter.java");
+        assertFalse(adapter, adapter.contains("getResources().getColor("));
+        assertTrue(adapter.contains("AirUi.color(context, online ? R.color.kq_live : R.color.kq_ink_2)"));
+        assertTrue(method("FriendSelectSingleActivity.java", "protected void onCreate(")
+                           .contains("getWindow().setBackgroundDrawable(new ColorDrawable(AirUi.color(this, R.color.kq_bg)));"));
+        for (final String name : new String[]{"layout/activity_share.xml", "layout/activity_network_diagnostics.xml"})
+        {
+            final String text = xml(name);
+            assertTrue(name, text.contains("android:background=\"?attr/kqBg\""));
+            assertTrue(name, text.contains("android:background=\"?attr/kqSurface\""));
+        }
+        final String field = xml("layout/activity_profile_field_edit.xml");
+        assertTrue(field.contains("android:background=\"?attr/kqSurface\""));
+        assertTrue(field.contains("android:backgroundTint=\"?attr/kqSunken\""));
+        assertTrue(field.contains("android:backgroundTint=\"?attr/kqInk\""));
+        assertTrue(field.contains("android:textColor=\"?attr/kqOnInk\""));
+        assertTrue(field.contains("android:tint=\"?attr/kqInk\""));
+    }
+
+    /**
      * The bubble of the old rows (an old conference, a file's frame) is drawn in the fills of the palette in force, a
      * person's own colours included, not in Air's resource.
      */

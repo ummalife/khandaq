@@ -137,7 +137,9 @@ reference is `tools/appearance/exchange.py` (`link_of`, `read_link`), its vector
 `tools/appearance/exchange_vectors.json` ("exports", "links"); this document's reference and `link_vectors.json`
 keep `a` out of their kinds and stop at `unsupported_kind`, where `read_link` goes on, so the clients' link vectors
 do not change. A client that knows `a` gives its body to the same reading; the refusals of the look are `damaged`
-(said as `damaged`) and `newer` (said as `update`). Paths `/<kind>/<anything>` are reserved for short aliases (§12) and
+(said as `damaged`) and `newer` (said as `update`). The invitation page (§11.2) reads a link of `a` as far as
+`exchange.link_payload` (10.12.2026): the envelope, its check, the version and the form of the one field, never the
+look, which only the app reads. Paths `/<kind>/<anything>` are reserved for short aliases (§12) and
 parse as `unsupported_form`.
 
 ## 3. Hosts, schemes and what the operating systems are told
@@ -454,15 +456,21 @@ A name change needs nothing: the name in a link is only a hint.
 |---|---|
 | ok `u` | «Вас пригласили в Khandaq» / “You're invited to Khandaq”, the key label, the buttons below |
 | ok `g` | «Вас пригласили в группу в Khandaq» / “You're invited to a group on Khandaq”, the same |
-| `update` codes | "Update Khandaq to open this link" + the buttons |
+| `unsupported_kind` that `exchange.link_payload` reads (kind `a`, 10.12.2026) | «Оформление для Khandaq» / “An appearance for Khandaq”, a line on what the link carries, no key label and no “invitation” caption; steps: on Android and iPhone or iPad the app opens the link (“Open in Khandaq”), on a computer Copy link and Settings › Appearance › Import appearance › Paste a link › Import (the phones' Import appearance has no paste); the buttons below, but the Google Play addresses carry no referrer and the install press copies nothing |
+| `update` codes (an `a` that `link_payload` refuses as `unsupported_version` too) | "Update Khandaq to open this link" + the buttons |
 | any other refusal | "This link is damaged" + the download section without "Open" |
+
+A link of an appearance is not read further on the page: a look the app refuses (`damaged`, `newer`) is said in
+the app, in its words. An app older than kind `a` (Android before 0.2.106, the desktop before 0.2.107, iOS before
+1.4.38) answers the link with "update" by itself, so the page never asks to update for it.
 
 On a computer the page first tries the installed app (§11.6): "Opening Khandaq" for about two
 seconds, then the table above.
 
 Buttons: **main** = the install/download row of the detected platform (the `#download` rows and
 `detectPlatform` of site.js:98-122, same links, same release stamping); **Open in Khandaq** (Android:
-`android_intent_url`; iOS and desktop: the scheme form); **Other platforms** (the full download list);
+`android_intent_url`; iOS and desktop: the scheme form; for `a`, `appearanceAddresses` of `web/assets/link.js`: the
+intent falls back to the Play listing without a referrer); **Other platforms** (the full download list);
 **Copy link**. Every address is built from fixed strings and the parsed, validated target — never
 from the raw fragment. A download or a store opens only when a button is pressed.
 
@@ -507,7 +515,7 @@ loads; where the page does load, it does what each platform allows:
 
 | Where the page is open | What happens | Why |
 |---|---|---|
-| A computer (Windows, macOS, Linux) in a Chromium browser (Chrome, Edge, Yandex, Opera) or Firefox, not inside another app | On load, once per link, the page puts a hidden frame at the scheme form (`khandaq://u/<body>`, `build_link` of the checked target) and says "Opening Khandaq" with the key label and no buttons. The browser asks "Open Khandaq?" (an installed app registered the scheme, §3) or, with no app, does nothing. If within `OPEN_WAIT_MS` (1800 ms) the page neither loses the focus nor is hidden, it shows the invitation of §11.2. If it does (the prompt or the app came up), it waits until the visitor is back on it, then shows the invitation, whose "Installed already? Open in Khandaq" tries again. | The desktop has no Universal Links (§Decisions), so the scheme is its only door. A frame, not the page itself: an unregistered scheme then fails silently inside the frame in Chromium and Firefox (measured in headless Chrome: "does not have a registered handler", the page stays), and the page is never navigated away. Chromium launches an app scheme without a gesture only once until the next gesture, so "once per link" is also all it would allow. |
+| A computer (Windows, macOS, Linux) in a Chromium browser (Chrome, Edge, Yandex, Opera) or Firefox, not inside another app | On load, once per link, the page puts a hidden frame at the scheme form (`khandaq://u/<body>`, `build_link` of the checked target; `khandaq://a/<body>` for an appearance, whose import preview the desktop opens from it) and says "Opening Khandaq" with the key label and no buttons. The browser asks "Open Khandaq?" (an installed app registered the scheme, §3) or, with no app, does nothing. If within `OPEN_WAIT_MS` (1800 ms) the page neither loses the focus nor is hidden, it shows the invitation of §11.2. If it does (the prompt or the app came up), it waits until the visitor is back on it, then shows the invitation, whose "Installed already? Open in Khandaq" tries again. | The desktop has no Universal Links (§Decisions), so the scheme is its only door. A frame, not the page itself: an unregistered scheme then fails silently inside the frame in Chromium and Firefox (measured in headless Chrome: "does not have a registered handler", the page stays), and the page is never navigated away. Chromium launches an app scheme without a gesture only once until the next gesture, so "once per link" is also all it would allow. |
 | Safari on a Mac | Nothing by itself: the invitation and its button. | Safari may answer an unknown scheme with an alert that the address is invalid. |
 | Android, Chrome or another browser | Nothing by itself. With the app installed and its App Links verified (§3), a tap on `https://khandaq.org/<kind>#<body>` in another app opens the app and the page never loads. The page loads when the app is missing, or the link was typed or opened from within the browser, or the build's certificate is not in `assetlinks.json` (testers' APKs); there "Open in Khandaq" is the `intent:` address with `S.browser_fallback_url` to Play. | Chrome starts no app from an `intent:` address without a user gesture, so firing it on load does nothing in the case that matters; verified App Links do the job before the page exists. |
 | iPhone and iPad | Nothing by itself. Universal Links open the app when a link is tapped in another app: the AASA pattern `"/": "/?"` matches every one-letter path, `/u`, `/g` and `/a` alike, and leaves the fragment and query free (§3). | Safari alerts "the address is invalid" for an unknown scheme, so the page never fires `khandaq://` unasked. A link typed in Safari or opened from a page of khandaq.org itself stays in Safari by Apple's rule; the button is there for it. |

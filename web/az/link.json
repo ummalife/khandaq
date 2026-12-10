@@ -25,6 +25,8 @@
   "inApp": "Bu link {app} daxilində açılıb, orada Khandaq özü açılmaya bilər. Linki brauzerdə açın: tətbiqin menyusundan (üç nöqtə) və ya aşağıdakı düymə ilə.",
   "inAppNoButton": "Bu link {app} daxilində açılıb, orada Khandaq özü açılmaya bilər. Linki tətbiqin menyusundan (üç nöqtə) brauzerdə açın: «Brauzerdə aç».",
   "someApp": "başqa tətbiq",
+  "titleAppearance": "Khandaq üçün görünüş",
+  "leadAppearance": "Bu link Khandaq üçün mövzu, rənglər, divar kağızı və mətn ayarlarını daşıyır. Khandaq görünüşü siz onu tətbiq etməzdən əvvəl göstərir.",
   "stepsPhone": [
    "Khandaq-ı quraşdırın.",
    "Profil yaradın.",
@@ -34,6 +36,15 @@
    "Khandaq-ı quraşdırın: quraşdırma düyməsini basanda link kopyalanır.",
    "Profil yaradın.",
    "Linki «Dəvət linkiniz var?» ekranında yapışdırın və ya bura qayıdıb «Khandaq-da açın» düyməsini basın."
+  ],
+  "stepsAppearancePhone": [
+   "Bu telefonda Khandaq quraşdırılıbsa, «Khandaq-da açın» düyməsinə toxunun: tətbiq görünüşü göstərəcək, «Tətbiq et» isə onu aktivləşdirəcək.",
+   "Burada hələ Khandaq yoxdur? Onu quraşdırın, sonra bu linki yenidən açın."
+  ],
+  "stepsAppearanceCopy": [
+   "«Linki kopyalayın» düyməsini basın.",
+   "Khandaq-da Ayarlar › Görünüş › Görünüşün idxalı bölməsini açın.",
+   "Linki «Linki yapışdır» sahəsinə yapışdırın və «İdxal et» düyməsini basın: tətbiq görünüşü göstərəcək, «Tətbiq et» isə onu aktivləşdirəcək."
   ],
   "pickLabel": "Dil"
  },

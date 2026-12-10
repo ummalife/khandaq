@@ -14,6 +14,10 @@ contract says the page MUST pass tools/links/link_vectors.json under Node, so th
      never shows the name. A builder vector whose name only a NAMES cleaning turns into the hint is
      checked with the hint its expected link carries.
   2. The page helpers that read the visitor's browser: in-app browsers, the iOS version, the language.
+     And a link of an appearance (kind a, 10.12.2026): readAppearanceLink answers every link of
+     tools/appearance/exchange_vectors.json as exchange.link_payload does (the envelope and the form of
+     the payload, not the look, which the app reads), with the canonical link and the addresses its
+     buttons carry, and its limit is that of design/tokens.json.
   3. The page and the script stay inside what section 11.3 allows: one inline script (the shared
      theme bootstrap), the two deferred scripts, no statistics, noindex, no referrer, the shared
      preview, and no way in the published script to write markup, run text as code or navigate on
@@ -25,6 +29,8 @@ contract says the page MUST pass tools/links/link_vectors.json under Node, so th
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
 import re
 import shutil
@@ -32,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import site_minify  # noqa: E402
@@ -41,6 +48,7 @@ WEB = ROOT / "web"
 PAGE = WEB / "link.html"
 SCRIPT = WEB / "assets" / "link.js"
 VECTORS = ROOT / "tools" / "links" / "link_vectors.json"
+APPEARANCE_VECTORS = ROOT / "tools" / "appearance" / "exchange_vectors.json"
 # The language a browser's tags name (docs/APP-LANGUAGES.md, 2.1): the cases the apps read too.
 LANGUAGE_VECTORS = ROOT / "tools" / "app-languages" / "system_language_vectors.json"
 
@@ -72,9 +80,10 @@ const util = require('util');
 const api = require(process.argv[2]);
 const vectors = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const languageVectors = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
+const appearance = JSON.parse(fs.readFileSync(process.argv[5], 'utf8'));
 const failures = [];
 const counts = { parse: 0, find: 0, build: 0, build_hint_from_link: 0, route: 0, pending: 0,
-                 page: 0, display_name_skipped: 0 };
+                 page: 0, appearance: 0, display_name_skipped: 0 };
 
 function same(a, b) {
   return util.isDeepStrictEqual(a, b);
@@ -352,6 +361,41 @@ async function main() {
     counts.page += 1;
   }
 
+  // 10.12.2026: a link of an appearance, read as exchange.link_payload reads it (computed by the reference
+  // for every link of tools/appearance/exchange_vectors.json), and the addresses its buttons carry.
+  if (!api.readAppearanceLink || !api.appearanceAddresses) {
+    failures.push('the page does not read a link of an appearance (readAppearanceLink, appearanceAddresses)');
+  } else {
+    const mine = api.constants.appearance || {};
+    for (const [key, want] of Object.entries(appearance.constants)) {
+      if (mine[key] !== want) {
+        failures.push(`appearance constant ${key}: ${show(mine[key])}, the reference says ${show(want)}`);
+      }
+    }
+    for (const v of appearance.cases) {
+      const got = await api.readAppearanceLink(v.input);
+      const seen = got.ok
+        ? { ok: true, payload: got.payload, canonical: got.canonical, addresses: api.appearanceAddresses(got.body) }
+        : { ok: false, code: got.code, detail: got.detail };
+      if (!same(seen, v.expect)) {
+        failures.push(`appearance ${v.case}: ${show(seen)}, the reference says ${show(v.expect)}`);
+      }
+      counts.appearance += 1;
+    }
+    for (const lang of ['ru', 'en']) {
+      const t = api.text[lang];
+      if (!t.titleAppearance || !t.leadAppearance || !(t.stepsAppearancePhone || []).length ||
+          !(t.stepsAppearanceCopy || []).length) {
+        failures.push(`the page has no ${lang} words for a link of an appearance`);
+      }
+      if (/Update|Обновите/.test([t.titleAppearance, t.leadAppearance].concat(t.stepsAppearancePhone || [],
+          t.stepsAppearanceCopy || []).join(' '))) {
+        failures.push(`the ${lang} words for a link of an appearance ask to update the app`);
+      }
+      counts.page += 1;
+    }
+  }
+
   process.stdout.write(JSON.stringify({ counts, failures }));
 }
 
@@ -361,11 +405,56 @@ main().catch((err) => {
 """
 
 
+def appearance_cases() -> dict:
+    """What the page must answer for a link of an appearance: exchange.link_payload of every link of the
+    appearance vectors, with the canonical link, the body made again and the addresses of its buttons."""
+    sys.path.insert(0, str(ROOT / "tools" / "appearance"))
+    import derive  # noqa: E402
+    import exchange  # noqa: E402
+
+    model = derive.Model.load()
+    play = "https://play.google.com/store/apps/details?id=com.khandaq.messenger"
+    def checked(head: str) -> str:
+        return f"{head}.{hashlib.sha256(f'a#{head}'.encode('ascii')).hexdigest()[:6].upper()}"
+
+    links = json.loads(APPEARANCE_VECTORS.read_text(encoding="utf-8"))["links"]
+    # Refusals the vectors reach only past a wrong check: here with the check right, so the page's own rule
+    # decides them.
+    links += [{"case": "two fields, the check right", "input": "https://khandaq.org/a#" + checked("1.e30.e30")},
+              {"case": "no field, the check right", "input": "https://khandaq.org/a#" + checked("1")},
+              {"case": "a payload whose last bits are not zero, the check right",
+               "input": "https://khandaq.org/a#" + checked("1.e31")},
+              {"case": "a payload of 1501 bytes, the check right",
+               "input": "https://khandaq.org/a#" + checked("1." + base64.urlsafe_b64encode(b"a" * 1501).decode("ascii").rstrip("="))},
+              {"case": "a payload of 1500 bytes, the check right",
+               "input": "https://khandaq.org/a#" + checked("1." + base64.urlsafe_b64encode(b"a" * 1500).decode("ascii").rstrip("="))},
+              {"case": "the scheme form in capitals of its kind", "input": "khandaq://A/" + checked("1.e30")}]
+    cases = []
+    for v in links:
+        read = exchange.link_payload(model, v["input"])
+        if read["ok"]:
+            payload = base64.urlsafe_b64encode(read["payload"]).decode("ascii").rstrip("=")
+            body = checked(f"1.{payload}")
+            expect = {"ok": True, "payload": payload, "canonical": f"https://khandaq.org/a#{body}",
+                      "addresses": {"scheme": f"khandaq://a/{body}",
+                                    "intent": f"intent://a/{body}#Intent;scheme=khandaq;package=com.khandaq.messenger;"
+                                              f"S.browser_fallback_url={quote(play, safe='')};end",
+                                    "play": play}}
+        else:
+            expect = {"ok": False, "code": read["code"], "detail": read["detail"]}
+        cases.append({"case": v["case"], "input": v["input"], "expect": expect})
+    constants = {"kind": exchange.LINK_KIND, "max_version": exchange.LINK_VERSION,
+                 "payload_max_bytes": exchange.limits(model)["link-payload-max-bytes"]}
+    return {"constants": constants, "cases": cases}
+
+
 def run_probe(node: str, script: Path, work: Path) -> tuple[dict, list[str]]:
     probe = work / "probe.cjs"
     probe.write_text(PROBE, encoding="utf-8")
-    done = subprocess.run([node, str(probe), str(script.resolve()), str(VECTORS), str(LANGUAGE_VECTORS)],
-                          capture_output=True, text=True, timeout=120)
+    cases = work / "appearance.json"
+    cases.write_text(json.dumps(appearance_cases()), encoding="utf-8")
+    done = subprocess.run([node, str(probe), str(script.resolve()), str(VECTORS), str(LANGUAGE_VECTORS),
+                           str(cases)], capture_output=True, text=True, timeout=120)
     try:
         report = json.loads(done.stdout)
     except ValueError:
@@ -463,7 +552,8 @@ def main() -> int:
     print(f"ok: link.js answers all {total} link vectors, as written and as published ({c['parse']} parse, "
           f"{c['find']} find, {c['build']} build ({c['build_hint_from_link']} with the hint of the expected "
           f"link), {c['route']} route, {c['pending']} pending; display_name skipped "
-          f"{c['display_name_skipped']} times, the page never shows a name); {c['page']} page-helper cases"
+          f"{c['display_name_skipped']} times, the page never shows a name); {c['appearance']} links of an "
+          f"appearance as exchange.link_payload reads them; {c['page']} page-helper cases"
           + ("" if args.js else "; link.html keeps to section 11.3"))
     return 0
 

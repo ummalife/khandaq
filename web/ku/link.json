@@ -25,6 +25,8 @@
   "inApp": "Ev girêdan di nav {app} de vekirî ye, ku dibe ku Khandaq li wir bi serê xwe venebe. Wê di geroka xwe de vekin: ji menûya sepanê (sê xal) an bi bişkoka li jêr.",
   "inAppNoButton": "Ev girêdan di nav {app} de vekirî ye, ku dibe ku Khandaq li wir bi serê xwe venebe. Wê ji menûya sepanê (sê xal) di geroka xwe de vekin: «Open in browser».",
   "someApp": "sepaneke din",
+  "titleAppearance": "Xuyangek ji bo Khandaq",
+  "leadAppearance": "Ev girêdan ji bo Khandaq temayek, reng, wêneyekî paşxaneyê û mîhengên nivîsê dihewîne. Sepan berî ku hûn wê bisepînin xuyangê nîşan dide.",
   "stepsPhone": [
    "Khandaq saz bikin.",
    "Profîlekê çêkin.",
@@ -34,6 +36,15 @@
    "Khandaq saz bikin: gava hûn li bişkoka sazkirinê bitikînin, girêdan tê kopîkirin.",
    "Profîlekê çêkin.",
    "Girêdanê li ekrana «Girêdaneke vexwendinê heye?» pêve bikin, an vegerin vir û li «Di Khandaq de vekin» bitikînin."
+  ],
+  "stepsAppearancePhone": [
+   "Heke Khandaq li ser vê telefonê hebe, li «Di Khandaq de vekin» bitikînin: sepan xuyangê nîşan dide, û «Bisepînin» wê bi cih dike.",
+   "Khandaq hîn li vir tune? Wê saz bikin, paşê vê girêdanê dîsa vekin."
+  ],
+  "stepsAppearanceCopy": [
+   "Li «Girêdanê kopî bikin» bitikînin.",
+   "Di Khandaq de «Mîheng › Xuyang › Têxistina xuyangê» vekin.",
+   "Girêdanê di qada «Girêdanekê pêve bikin» de pêve bikin û li «Têxin» bitikînin: sepan xuyangê nîşan dide, û «Bisepînin» wê bi cih dike."
   ],
   "pickLabel": "Ziman"
  },

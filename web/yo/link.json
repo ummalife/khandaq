@@ -25,6 +25,8 @@
   "inApp": "Ìjápọ̀ yìí ṣí sílẹ̀ nínú {app}, níbi tí Khandaq lè má ṣí fúnra rẹ̀. Ẹ ṣí i nínú aṣàwákiri yín: láti inú mẹ́nù áàpù náà (àmì mẹ́ta) tàbí pẹ̀lú bọ́tìnì tí ó wà nísàlẹ̀.",
   "inAppNoButton": "Ìjápọ̀ yìí ṣí sílẹ̀ nínú {app}, níbi tí Khandaq lè má ṣí fúnra rẹ̀. Ẹ ṣí i nínú aṣàwákiri yín láti inú mẹ́nù áàpù náà (àmì mẹ́ta): “Open in browser”.",
   "someApp": "áàpù mìíràn",
+  "titleAppearance": "Ìrísí fún Khandaq",
+  "leadAppearance": "Ìjápọ̀ yìí ń gbé àkòrí, àwọn àwọ̀, àwòrán ẹ̀yìn àti ètò ọ̀rọ̀ fún Khandaq. Áàpù náà yóò fi ìrísí náà hàn kí ẹ tó lò ó.",
   "stepsPhone": [
    "Ẹ fi Khandaq sórí ẹ̀rọ.",
    "Ẹ ṣẹ̀dá profáìlì.",
@@ -34,6 +36,15 @@
    "Ẹ fi Khandaq sórí ẹ̀rọ: a ó ṣe ẹ̀dà ìjápọ̀ náà nígbà tí ẹ bá tẹ bọ́tìnì ìfisórí.",
    "Ẹ ṣẹ̀dá profáìlì.",
    "Ẹ lẹ ìjápọ̀ náà sí ojú ìbòjú “Ṣé ẹ ní ìjápọ̀ ìkésíni?”, tàbí kí ẹ padà wá síbí, kí ẹ sì tẹ “Ṣí i nínú Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Tí Khandaq bá wà lórí fóònù yìí, ẹ tẹ “Ṣí i nínú Khandaq”: áàpù náà yóò fi ìrísí náà hàn, “Lò ó” yóò sì mú un ṣiṣẹ́.",
+   "Kò tíì sí Khandaq níbí? Ẹ fi í sórí ẹ̀rọ, lẹ́yìn náà kí ẹ tún ṣí ìjápọ̀ yìí."
+  ],
+  "stepsAppearanceCopy": [
+   "Ẹ tẹ “Ṣe ẹ̀dà ìjápọ̀”.",
+   "Nínú Khandaq, ẹ ṣí “Ètò › Ìrísí › Kó ìrísí wọlé”.",
+   "Ẹ lẹ̀ ìjápọ̀ náà sínú “Lẹ̀ ìjápọ̀”, kí ẹ sì tẹ “Kó wọlé”: áàpù náà yóò fi ìrísí náà hàn, “Lò ó” yóò sì mú un ṣiṣẹ́."
   ],
   "pickLabel": "Èdè"
  },

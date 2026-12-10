@@ -25,6 +25,8 @@
   "inApp": "Wannan mahaɗi a buɗe yake a cikin {app}, inda wataƙila Khandaq ba zai buɗe da kansa ba. Ku buɗe shi a burauzarku: daga menu na manhajar (ɗigo uku) ko da maɓallin da ke ƙasa.",
   "inAppNoButton": "Wannan mahaɗi a buɗe yake a cikin {app}, inda wataƙila Khandaq ba zai buɗe da kansa ba. Ku buɗe shi a burauzarku daga menu na manhajar (ɗigo uku): “Buɗe a burauza” (Open in browser).",
   "someApp": "wata manhaja",
+  "titleAppearance": "Kamanni don Khandaq",
+  "leadAppearance": "Wannan mahaɗi yana ɗauke da yanayi, launuka, hoton bango da saitunan rubutu don Khandaq. Manhajar za ta nuna muku kamannin kafin ku aiwatar da shi.",
   "stepsPhone": [
    "Ku girka Khandaq.",
    "Ku ƙirƙiri bayanan martaba.",
@@ -34,6 +36,15 @@
    "Ku girka Khandaq: ana kwafi mahaɗin idan kun danna maɓallin girkawa.",
    "Ku ƙirƙiri bayanan martaba.",
    "Ku liƙa mahaɗin a shafin “Kuna da mahaɗin gayyata?”, ko ku dawo nan ku danna “Buɗe a Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Idan Khandaq yana kan wannan wayar, ku taɓa “Buɗe a Khandaq”: manhajar za ta nuna kamannin, kuma “Aiwatar” zai sa ya fara aiki.",
+   "Babu Khandaq a nan tukuna? Ku girka shi, sannan ku sake buɗe wannan mahaɗi."
+  ],
+  "stepsAppearanceCopy": [
+   "Ku danna “Kwafi mahaɗi”.",
+   "A Khandaq, ku buɗe “Saituna › Kamanni › Shigar da kamanni”.",
+   "Ku liƙa mahaɗin a cikin “Liƙa mahaɗi” sannan ku danna “Shigarwa”: manhajar za ta nuna kamannin, kuma “Aiwatar” zai sa ya fara aiki."
   ],
   "pickLabel": "Harshe"
  },

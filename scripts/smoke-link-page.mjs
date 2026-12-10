@@ -9,7 +9,8 @@
 // (scripts/version-site-assets.py --out). Routing itself is nginx's and is not exercised here: run
 // nginx -t and a request per path against the real config for that. The page is opened as an iPhone, an
 // Android phone, Windows and macOS, in both themes and both languages, and for a group link, a damaged
-// link, a link of a newer version, browsers inside other apps and a clipboard that refuses.
+// link, a link of a newer version, browsers inside other apps and a clipboard that refuses; and for a link
+// of an appearance (kind a, 10.12.2026) on each platform, in Russian, English, Arabic and Japanese.
 //
 // The run fails on any script error, console error (a CSP refusal is one), failed resource, sideways
 // scroll, a name from the link anywhere on the page, or a button that does not lead where the
@@ -33,6 +34,8 @@ const WEB = path.join(ROOT, "web");
 const SNIPPET = path.join(ROOT, "infra", "nginx", "khandaq-link-security-headers.conf");
 const VECTORS = JSON.parse(readFileSync(path.join(ROOT, "tools", "links", "link_vectors.json"), "utf8"));
 const VECTORS_TEXT = createRequire(import.meta.url)(path.join(WEB, "assets", "link.js")).text;
+const APPEARANCE_LINKS = JSON.parse(readFileSync(path.join(ROOT, "tools", "appearance", "exchange_vectors.json"), "utf8")).links;
+const PLAY_PLAIN = "https://play.google.com/store/apps/details?id=com.khandaq.messenger";
 const DEFAULT_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 const TYPES = {
@@ -203,7 +206,8 @@ async function open(page, agent, theme, lang, link, extra = "", settle = true) {
   await page.send("Emulation.setDeviceMetricsOverride", agent.view);
   await page.send("Emulation.setTouchEmulationEnabled", { enabled: Boolean(agent.touch), maxTouchPoints: agent.touch ? 5 : 1 });
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }, { name: "prefers-reduced-motion", value: "reduce" }] });
-  const override = { userAgent: agent.userAgent, acceptLanguage: lang === "ru" ? "ru-RU,ru" : "en-US,en", platform: agent.platform };
+  const accept = { ru: "ru-RU,ru", en: "en-US,en" }[lang] || lang;
+  const override = { userAgent: agent.userAgent, acceptLanguage: accept, platform: agent.platform };
   if (agent.metadata) {
     override.userAgentMetadata = { brands: [{ brand: "Chromium", version: "131" }], fullVersion: "131.0.0.0", ...agent.metadata };
   }
@@ -224,7 +228,11 @@ async function open(page, agent, theme, lang, link, extra = "", settle = true) {
   }
 }
 
-const OPENING = new RegExp(`^(${["ru", "en"].map((l) => VECTORS_TEXT[l].titleOpening).join("|")})$`);
+// The words of "Opening Khandaq" in every language of the page (Russian and English in the script, the others in
+// their link.json).
+const OPENING_TITLES = VECTORS_TEXT.en && createRequire(import.meta.url)(path.join(WEB, "assets", "link.js")).languages
+  .map((l) => (VECTORS_TEXT[l] ? VECTORS_TEXT[l].titleOpening : JSON.parse(readFileSync(path.join(WEB, l, "link.json"), "utf8")).text.titleOpening));
+const OPENING = new RegExp(`^(${OPENING_TITLES.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`);
 
 // A computer's page first waits to see whether the app took the link (section 11.6); most checks are
 // about what it shows after that.
@@ -246,6 +254,8 @@ function state(page) {
       title: document.title,
       h1: q("[data-inv-title]").textContent,
       label: shown("[data-inv-label]") ? q("[data-inv-label]").textContent : null,
+      caption: shown("[data-inv-caption]"),
+      steps: shown("[data-inv-steps]") ? Array.from(document.querySelectorAll("[data-inv-steps] li"), (li) => li.textContent) : null,
       lead: q("[data-inv-lead]").textContent,
       main: shown("[data-inv-main]") ? q("[data-inv-main]").getAttribute("href") : null,
       mainText: q("[data-inv-main]").textContent,
@@ -380,6 +390,66 @@ async function main() {
     s = await state(page);
     check(s.lead === VECTORS.messages.update.en && !s.open, `the update page: ${s.lead}`);
     await page.shot("update-windows-light-en");
+
+    // A link of an appearance (docs/LINKS.md 11.2): what it carries and how to import it, no key label, no
+    // invitation caption, no referrer to Google Play, no copy on an install press, no word of updating.
+    const appearanceLink = APPEARANCE_LINKS.find((v) => v.case === "a link this version makes").input;
+    const appearanceBody = appearanceLink.split("#")[1];
+    const wordsOf = (lang) => (VECTORS_TEXT[lang] ? VECTORS_TEXT[lang] : JSON.parse(readFileSync(path.join(WEB, lang, "link.json"), "utf8")).text);
+    for (const [platform, agent, theme, lang] of [["android", AGENTS.android, "light", "ru"], ["android", AGENTS.android, "dark", "en"],
+      ["iphone", AGENTS.iphone, "light", "en"], ["iphone", AGENTS.iphone, "dark", "ar"], ["windows", AGENTS.windows, "light", "en"],
+      ["windows", AGENTS.windows, "dark", "ja"], ["macos", AGENTS.macos, "light", "ru"]]) {
+      page.step = `appearance-${platform}-${theme}-${lang}`;
+      const t = wordsOf(lang);
+      await open(page, agent, theme, lang, appearanceLink);
+      s = await state(page);
+      const phone = platform === "android" || platform === "iphone";
+      check(s.h1 === t.titleAppearance && s.lead === t.leadAppearance, `the appearance page says ${s.h1} / ${s.lead}`);
+      check(!s.label && !s.caption, `an appearance shows a key label (${s.label}) or the invitation caption (${s.caption})`);
+      check(JSON.stringify(s.steps) === JSON.stringify(phone ? t.stepsAppearancePhone : t.stepsAppearanceCopy), `the steps are ${JSON.stringify(s.steps)}`);
+      check(!/Update|Обновите/.test(s.h1 + s.lead + (s.steps || []).join(" ")), "the appearance page asks to update the app");
+      check(s.copy, "no Copy link button for an appearance");
+      if (platform === "android") {
+        check(s.open === `intent://a/${appearanceBody}#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=${encodeURIComponent(PLAY_PLAIN)};end`, `the open button leads to ${s.open}`);
+        check(s.main === PLAY_PLAIN, `the main button leads to ${s.main}, with a referrer`);
+      }
+      else {
+        check(s.open === `khandaq://a/${appearanceBody}`, `the open button leads to ${s.open}`);
+        check(EXPECT_MAIN[platform].test(s.main || ""), `the main button leads to ${s.main}`);
+      }
+      const playButtons = await page.evaluate(`Array.from(document.querySelectorAll('[data-dl-list] [data-store="play"]'), (a) => a.href)`);
+      check(playButtons.every((href) => href === PLAY_PLAIN), `a Play button of the list carries ${JSON.stringify(playButtons)}`);
+      check(!s.sideways, "the page scrolls sideways");
+      await page.shot(`appearance-${platform}-${theme}-${lang}`);
+      await page.click(null, "[data-inv-main]");
+      await sleep(300);
+      check((await page.evaluate("window.__copies.length")) === 0, "the install press copied the appearance link");
+    }
+
+    page.step = "appearance-copy-macos";
+    await open(page, AGENTS.macos, "dark", "en", appearanceLink);
+    await page.click(null, "[data-inv-copy]");
+    await sleep(300);
+    s = await state(page);
+    const appearanceCopies = await page.evaluate("window.__copies");
+    check(appearanceCopies.length >= 1 && appearanceCopies[0][1] === appearanceLink, `Copy link copied ${JSON.stringify(appearanceCopies)}`);
+    check(/copied/i.test(s.status), `the status after Copy is ${s.status}`);
+    await page.shot("appearance-copy-macos-dark-en");
+
+    page.step = "appearance-opening-windows";
+    await open(page, AGENTS.windows, "light", "ru", appearanceLink, "", false);
+    s = await state(page);
+    check(s.h1 === VECTORS_TEXT.ru.titleOpening && !s.label && !s.caption, `while opening an appearance the page says ${s.h1}, label ${s.label}`);
+    check(JSON.stringify(await page.evaluate("window.__frames")) === JSON.stringify([`khandaq://a/${appearanceBody}`]), "the appearance was not handed to the app once");
+    await page.shot("appearance-opening-windows-light-ru");
+
+    for (const [name, wanted] of [["a version from the future (its check right)", VECTORS.messages.update.en],
+      ["a payload above its limit", VECTORS.messages.damaged.en], ["a check that does not match", VECTORS.messages.damaged.en]]) {
+      page.step = `appearance-refused-${name}`;
+      await open(page, AGENTS.windows, "light", "en", APPEARANCE_LINKS.find((v) => v.case === name).input);
+      s = await state(page);
+      check(s.lead === wanted && !s.open && !s.copy, `the page for ${name}: ${s.lead}`);
+    }
 
     // hashchange: a new fragment in the same document is read again (a damaged link, then the fixed one).
     page.step = "hashchange";

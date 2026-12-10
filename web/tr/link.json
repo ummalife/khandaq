@@ -25,6 +25,8 @@
   "inApp": "Bu bağlantı {app} içinde açık; burada Khandaq kendiliğinden açılmayabilir. Bağlantıyı tarayıcınızda açın: uygulamanın menüsünden (üç nokta) ya da aşağıdaki düğmeyle.",
   "inAppNoButton": "Bu bağlantı {app} içinde açık; burada Khandaq kendiliğinden açılmayabilir. Bağlantıyı uygulamanın menüsünden (üç nokta) tarayıcınızda açın: “Tarayıcıda aç”.",
   "someApp": "başka bir uygulama",
+  "titleAppearance": "Khandaq için bir görünüm",
+  "leadAppearance": "Bu bağlantı Khandaq için bir tema, renkler, bir duvar kâğıdı ve metin ayarları taşır. Khandaq, görünümü siz uygulamadan önce gösterir.",
   "stepsPhone": [
    "Khandaq’ı kurun.",
    "Bir profil oluşturun.",
@@ -34,6 +36,15 @@
    "Khandaq’ı kurun: kurulum düğmesine bastığınızda bağlantı kopyalanır.",
    "Bir profil oluşturun.",
    "Bağlantıyı “Davet bağlantınız var mı?” ekranına yapıştırın ya da buraya dönüp “Khandaq’ta aç” düğmesine basın."
+  ],
+  "stepsAppearancePhone": [
+   "Khandaq bu telefonda kuruluysa “Khandaq’ta aç” düğmesine dokunun: uygulama görünümü gösterir, “Uygula” düğmesi de onu etkinleştirir.",
+   "Khandaq burada henüz kurulu değil mi? Kurun, ardından bu bağlantıyı yeniden açın."
+  ],
+  "stepsAppearanceCopy": [
+   "“Bağlantıyı kopyala” düğmesine basın.",
+   "Khandaq’ta Ayarlar › Görünüm › Görünümü içe aktar bölümünü açın.",
+   "Bağlantıyı “Bağlantı yapıştır” alanına yapıştırın ve “İçe aktar” düğmesine basın: uygulama görünümü gösterir, “Uygula” düğmesi de onu etkinleştirir."
   ],
   "pickLabel": "Dil"
  },

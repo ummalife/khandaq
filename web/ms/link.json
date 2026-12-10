@@ -25,6 +25,8 @@
   "inApp": "Pautan ini dibuka di dalam {app}, dan di situ Khandaq mungkin tidak terbuka dengan sendirinya. Buka pautan dalam pelayar anda: melalui menu aplikasi itu (tiga titik) atau dengan butang di bawah.",
   "inAppNoButton": "Pautan ini dibuka di dalam {app}, dan di situ Khandaq mungkin tidak terbuka dengan sendirinya. Buka pautan dalam pelayar anda melalui menu aplikasi itu (tiga titik): “Buka dalam pelayar”.",
   "someApp": "aplikasi lain",
+  "titleAppearance": "Penampilan untuk Khandaq",
+  "leadAppearance": "Pautan ini membawa tema, warna, kertas dinding dan tetapan teks untuk Khandaq. Aplikasi memaparkan pratonton penampilan sebelum anda menggunakannya.",
   "stepsPhone": [
    "Pasang Khandaq.",
    "Cipta profil.",
@@ -34,6 +36,15 @@
    "Pasang Khandaq: pautan disalin apabila anda menekan butang pasang.",
    "Cipta profil.",
    "Tampal pautan pada skrin “Ada pautan jemputan?”, atau kembali ke sini dan tekan “Buka dalam Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Jika Khandaq ada pada telefon ini, tekan “Buka dalam Khandaq”: aplikasi memaparkan pratonton penampilan, dan dengan “Guna” penampilan itu mula digunakan.",
+   "Belum ada Khandaq di sini? Pasang dahulu, kemudian buka pautan ini sekali lagi."
+  ],
+  "stepsAppearanceCopy": [
+   "Tekan “Salin pautan”.",
+   "Dalam Khandaq, buka Tetapan › Penampilan › Import penampilan.",
+   "Tampal pautan dalam medan “Tampal pautan” dan tekan “Import”: aplikasi memaparkan pratonton penampilan, dan dengan “Guna” penampilan itu mula digunakan."
   ],
   "pickLabel": "Bahasa"
  },

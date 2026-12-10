@@ -7,7 +7,9 @@
      android_intent_url, route and pending_decision of tools/links/link_vectors_check.py, line for
      line, held to every vector of tools/links/link_vectors.json under Node by
      scripts/check-link-page.py. The SHA-256 of the link check comes from crypto.subtle, so every
-     parse answers with a promise. The name hint is decoded and checked, never shown: showing it
+     parse answers with a promise. A link of an appearance (kind a, which the contract parses as
+     unsupported_kind) is read further by readAppearanceLink, link_payload of
+     tools/appearance/exchange.py: the envelope and the form of its one field, not the look. The name hint is decoded and checked, never shown: showing it
      needs docs/NAMES.md, and the app shows it a moment later anyway.
    - The page: what the parsed link offers. Nothing from the fragment reaches the DOM but the key
      label, six upper-case hex digits, through textContent. Every address a button carries is built
@@ -50,6 +52,10 @@
     u: { maxVersion: 1, idHex: TOX_ID_HEX, nameMaxBytes: 64 },
     g: { maxVersion: 1, idHex: KEY_HEX, nameMaxBytes: 48 }
   };
+  /* A link of an appearance (docs/LINKS.md 2.1, design/DESIGN.md "Export and import, in detail"): one
+     field, the look as canonical unpadded base64url of at most exchange.link-payload-max-bytes of
+     design/tokens.json. The page checks its form; the app reads the look. */
+  var APPEARANCE = { kind: 'a', maxVersion: 1, payloadMaxBytes: 1500 };
 
   /* Every code parseLink can return, and the message key each maps to in the apps. */
   var ERROR_MESSAGES = {
@@ -533,6 +539,67 @@
     });
   }
 
+  /* The kind letter and the body of a link parseLink took apart up to its check (the web or the
+     scheme form): _kind_and_body of tools/appearance/exchange.py. */
+  function kindAndBody(text) {
+    var s = trimAscii(String(text));
+    var colon = s.indexOf(':');
+    var rest = s.slice(colon + 3);
+    var end = firstOf(rest, '/?#');
+    if (s.slice(0, colon).toLowerCase() === 'https') {
+      var pathAndMore = rest.slice(end);
+      return { form: 'web', kind: pathAndMore.charAt(1), body: pathAndMore.slice(pathAndMore.indexOf('#') + 1) };
+    }
+    return { form: 'scheme', kind: rest.slice(0, end).toLowerCase(), body: rest.slice(end + 1) };
+  }
+
+  /* The addresses of a read link of an appearance (its body made again from the checked field): the app
+     scheme, the Android intent whose fallback is the Play listing as it is, and that listing. An
+     appearance is not an invitation: nothing of it goes to Google Play as an install referrer. */
+  function appearanceAddresses(body) {
+    return {
+      scheme: schemeForm(APPEARANCE.kind, body),
+      intent: 'intent://' + APPEARANCE.kind + '/' + body + '#Intent;scheme=' + APP_SCHEME + ';package=' +
+        ANDROID_PACKAGE + ';S.browser_fallback_url=' + quoteAll(PLAY_DETAILS_URL) + ';end',
+      play: PLAY_DETAILS_URL
+    };
+  }
+
+  /* A link of an appearance as far as the page reads it: link_payload of tools/appearance/exchange.py,
+     the envelope and its check, kind a, version 1, one field of canonical base64url within its limit.
+     The look inside is not read: the app reads it as untrusted input and says damaged or update in
+     its own words. Answers with the canonical link and the body made again from the checked field. */
+  function readAppearanceLink(text) {
+    return parseLink(text).then(function (parsed) {
+      if (parsed.ok) {
+        return fail('not_appearance', parsed.kind);
+      }
+      if (parsed.code !== 'unsupported_kind') {
+        return parsed;
+      }
+      var link = kindAndBody(text);
+      if (link.kind !== APPEARANCE.kind) {
+        return fail('unsupported_kind');
+      }
+      var segments = link.body.split('.');
+      if (parseInt(segments[0], 10) > APPEARANCE.maxVersion) {
+        return fail('unsupported_version');
+      }
+      var fields = segments.slice(1, -1);
+      var data = fields.length === 1 ? b64urlDecodeStrict(fields[0]) : null;
+      if (data === null || data.length > APPEARANCE.payloadMaxBytes) {
+        return fail('damaged', 'payload');
+      }
+      var payload = fields[0];
+      return makeBody(APPEARANCE.kind, payload, '').then(function (body) {
+        return {
+          ok: true, kind: APPEARANCE.kind, version: 1, form: link.form, payload: payload, body: body,
+          canonical: webForm(APPEARANCE.kind, body)
+        };
+      });
+    });
+  }
+
   /* ---- find in pasted text ---------------------------------------------------------------------- */
 
   function words(text) {
@@ -834,6 +901,20 @@
         'Создайте профиль.',
         'Вставьте ссылку на экране «Есть ссылка-приглашение?» или вернитесь сюда и нажмите «Открыть в Khandaq».'
       ],
+      titleAppearance: 'Оформление для Khandaq',
+      leadAppearance: 'В этой ссылке тема, цвета, обои и настройки текста для Khandaq. Приложение покажет ' +
+        'оформление, прежде чем вы его примените.',
+      stepsAppearancePhone: [
+        'Если Khandaq есть на этом телефоне, нажмите «Открыть в Khandaq»: приложение покажет оформление, ' +
+          'а «Применить» установит его.',
+        'Khandaq здесь ещё нет? Установите его и снова откройте эту ссылку.'
+      ],
+      stepsAppearanceCopy: [
+        'Нажмите «Скопировать ссылку».',
+        'В Khandaq откройте «Настройки › Оформление › Импорт оформления».',
+        'Вставьте ссылку в поле «Вставить ссылку» и нажмите «Импортировать»: приложение покажет оформление, ' +
+          'а «Применить» установит его.'
+      ],
       openApp: 'Открыть в Khandaq',
       openInstalled: 'Уже установили? Открыть в Khandaq',
       copied: 'Ссылка скопирована.',
@@ -874,6 +955,18 @@
         'Install Khandaq: the link is copied when you press the install button.',
         'Create a profile.',
         'Paste the link on the “Have an invitation link?” screen, or come back here and press “Open in Khandaq”.'
+      ],
+      titleAppearance: 'An appearance for Khandaq',
+      leadAppearance: 'This link carries a theme, colours, a wallpaper and text settings for Khandaq. The app shows ' +
+        'the look before you apply it.',
+      stepsAppearancePhone: [
+        'With Khandaq on this phone, press “Open in Khandaq”: the app shows the look, and “Apply” puts it in place.',
+        'No Khandaq here yet? Install it, then open this link again.'
+      ],
+      stepsAppearanceCopy: [
+        'Press “Copy link”.',
+        'In Khandaq, open Settings › Appearance › Import appearance.',
+        'Paste the link into “Paste a link” and press “Import”: the app shows the look, and “Apply” puts it in place.'
       ],
       openApp: 'Open in Khandaq',
       openInstalled: 'Installed already? Open in Khandaq',
@@ -925,6 +1018,7 @@
     }
 
     var el = {
+      caption: one('[data-inv-caption]'),
       title: one('[data-inv-title]'),
       label: one('[data-inv-label]'),
       lead: one('[data-inv-lead]'),
@@ -1066,7 +1160,8 @@
        first because it finishes inside this handler, before the store or the download takes over. */
     function onInstallPress(event) {
       var anchor = event.currentTarget;
-      if (!current.result || !current.result.ok || !anchor || !anchor.hasAttribute('data-install')) {
+      if (!current.result || !current.result.ok || current.result.kind === APPEARANCE.kind || !anchor ||
+          !anchor.hasAttribute('data-install')) {
         return;
       }
       var value = current.result.canonical;
@@ -1202,7 +1297,7 @@
 
     function stateOf(result) {
       if (result.ok) {
-        return result.kind === 'g' ? 'group' : 'user';
+        return result.kind === APPEARANCE.kind ? 'appearance' : result.kind === 'g' ? 'group' : 'user';
       }
       return ERROR_MESSAGES[result.code] === 'update' ? 'update' : 'damaged';
     }
@@ -1211,6 +1306,9 @@
     function addressesOf(result) {
       if (!result.ok) {
         return Promise.resolve({});
+      }
+      if (result.kind === APPEARANCE.kind) {
+        return Promise.resolve(appearanceAddresses(result.body));
       }
       var target = result.target;
       var ident = result.kind === 'u' ? target.tox_id : target.group_key;
@@ -1248,16 +1346,20 @@
       var result = current.result;
       var addresses = current.addresses;
       var ok = !!(result && result.ok);
+      /* A look, not an invitation: no key label, no "invitation" caption, no copy for a paste after the
+         install; its own steps (docs/LINKS.md 11.2). */
+      var appearance = ok && result.kind === APPEARANCE.kind;
       var row = yourRow();
       var platform = platformOf(row);
+      show(el.caption, !appearance);
 
       /* For a moment after the hand-over: what is happening, the key label, no buttons yet. */
       if (opening && ok) {
         el.title.textContent = t.titleOpening;
         doc.title = t.titleOpening + ': Khandaq';
         el.lead.textContent = t.leadOpening;
-        show(el.label, true);
-        if (el.label) {
+        show(el.label, !appearance);
+        if (el.label && !appearance) {
           el.label.textContent = keyLabelLine(result, t);
         }
         [el.steps, el.main, el.choose, el.open, el.copy, el.field, el.inApp].forEach(function (node) {
@@ -1267,23 +1369,26 @@
       }
 
       var title = {
-        user: t.titleUser, group: t.titleGroup, update: t.titleUpdate, damaged: t.titleDamaged,
-        checking: t.titleChecking, unchecked: t.titleChecking
+        user: t.titleUser, group: t.titleGroup, appearance: t.titleAppearance, update: t.titleUpdate,
+        damaged: t.titleDamaged, checking: t.titleChecking, unchecked: t.titleChecking
       }[state];
       el.title.textContent = title;
       doc.title = title + ': Khandaq';
       el.lead.textContent = {
-        user: t.leadUser, group: t.leadGroup, update: t.leadUpdate, damaged: t.leadDamaged,
-        checking: t.leadChecking, unchecked: t.leadUnchecked
+        user: t.leadUser, group: t.leadGroup, appearance: t.leadAppearance, update: t.leadUpdate,
+        damaged: t.leadDamaged, checking: t.leadChecking, unchecked: t.leadUnchecked
       }[state];
 
-      show(el.label, ok);
-      if (ok && el.label) {
+      show(el.label, ok && !appearance);
+      if (ok && !appearance && el.label) {
         el.label.textContent = keyLabelLine(result, t);
       }
 
       show(el.steps, ok);
-      if (ok) {
+      if (appearance) {
+        /* A phone opens the link itself; a computer's Import appearance takes it pasted. */
+        steps(platform === 'android' || platform === 'ios' ? t.stepsAppearancePhone : t.stepsAppearanceCopy);
+      } else if (ok) {
         steps(platform === 'android' ? t.stepsPhone : t.stepsCopy);
       }
 
@@ -1296,7 +1401,7 @@
       if (row && primary && !choose && el.main) {
         el.main.textContent = label;
         el.main.href = platform === 'android' && ok ? addresses.play : primary.getAttribute('href');
-        if (COPY_PLATFORMS.indexOf(platform) !== -1) {
+        if (COPY_PLATFORMS.indexOf(platform) !== -1 && !appearance) {
           el.main.setAttribute('data-install', '');
         } else {
           el.main.removeAttribute('data-install');
@@ -1407,7 +1512,12 @@
       opening = false;
       var mine = generation;
       say('');
-      parseLink(win.location.href).then(function (result) {
+      var href = win.location.href;
+      parseLink(href).then(function (result) {
+        /* A kind the contract does not know may be an appearance: its own reading decides (an appearance
+           it refuses is damaged or of a newer version; any other kind stays unsupported_kind). */
+        return result.ok || result.code !== 'unsupported_kind' ? result : readAppearanceLink(href);
+      }).then(function (result) {
         return addressesOf(result).then(function (addresses) {
           return { state: stateOf(result), result: result, addresses: addresses };
         });
@@ -1478,6 +1588,9 @@
       kinds: {
         u: { max_version: KINDS.u.maxVersion, id_hex: KINDS.u.idHex, name_max_bytes: KINDS.u.nameMaxBytes },
         g: { max_version: KINDS.g.maxVersion, id_hex: KINDS.g.idHex, name_max_bytes: KINDS.g.nameMaxBytes }
+      },
+      appearance: {
+        kind: APPEARANCE.kind, max_version: APPEARANCE.maxVersion, payload_max_bytes: APPEARANCE.payloadMaxBytes
       }
     },
     messages: ERROR_MESSAGES,
@@ -1488,6 +1601,8 @@
     playStoreUrl: playStoreUrl,
     androidIntentUrl: androidIntentUrl,
     route: route,
+    readAppearanceLink: readAppearanceLink,
+    appearanceAddresses: appearanceAddresses,
     pendingDecision: pendingDecision,
     keyLabel: keyLabel,
     inAppBrowser: inAppBrowser,

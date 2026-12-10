@@ -475,11 +475,11 @@ def _kind_and_body(text):
     return rest[:end].lower(), rest[end + 1:]
 
 
-def read_link(model, text):
-    """A link read for the preview: the envelope and its check by docs/LINKS.md, then kind "a" version 1: one field,
-    canonical unpadded base64url of at most exchange.link-payload-max-bytes, strict UTF-8 JSON, the look. A refusal
-    of the envelope keeps the code of LINKS (damaged, unsupported_version, not_khandaq ...); a look refused for its
-    content is damaged or newer, said with the words of LINKS 4.1 (damaged, update)."""
+def link_payload(model, text):
+    """The first half of read_link, which needs nothing of the look: the envelope and its check by docs/LINKS.md, then
+    kind "a" version 1 with one field, canonical unpadded base64url of at most exchange.link-payload-max-bytes. The
+    bytes of the look, or the refusal read_link gives for the link. The invitation page reads a link this far
+    (docs/LINKS.md 11.2, web/assets/link.js readAppearanceLink): the look itself is the app's to read."""
     parsed = links.parse_link(text)
     if parsed.get("ok"):
         return {"ok": False, "code": "not_appearance", "detail": parsed["kind"]}
@@ -492,16 +492,27 @@ def read_link(model, text):
     if int(segments[0]) > LINK_VERSION:
         return {"ok": False, "code": "unsupported_version", "detail": None}
     fields = segments[1:-1]
+    if len(fields) != 1 or not BASE64URL.fullmatch(fields[0]) or len(fields[0]) % 4 == 1:
+        return {"ok": False, "code": "damaged", "detail": "payload"}
+    payload = fields[0]
+    data = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+    if base64.urlsafe_b64encode(data).decode("ascii").rstrip("=") != payload:
+        return {"ok": False, "code": "damaged", "detail": "payload"}
+    if len(data) > limits(model)["link-payload-max-bytes"]:
+        return {"ok": False, "code": "damaged", "detail": "payload"}
+    return {"ok": True, "payload": data}
+
+
+def read_link(model, text):
+    """A link read for the preview: the envelope and its check by docs/LINKS.md, then kind "a" version 1: one field,
+    canonical unpadded base64url of at most exchange.link-payload-max-bytes (link_payload), strict UTF-8 JSON, the
+    look. A refusal of the envelope keeps the code of LINKS (damaged, unsupported_version, not_khandaq ...); a look
+    refused for its content is damaged or newer, said with the words of LINKS 4.1 (damaged, update)."""
+    first = link_payload(model, text)
+    if not first["ok"]:
+        return first
     try:
-        if len(fields) != 1 or not BASE64URL.fullmatch(fields[0]) or len(fields[0]) % 4 == 1:
-            raise Refused("damaged", "payload")
-        payload = fields[0]
-        data = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
-        if base64.urlsafe_b64encode(data).decode("ascii").rstrip("=") != payload:
-            raise Refused("damaged", "payload")
-        if len(data) > limits(model)["link-payload-max-bytes"]:
-            raise Refused("damaged", "payload")
-        obj = _parse_json(model, data)
+        obj = _parse_json(model, first["payload"])
         if not isinstance(obj, dict):
             raise Refused("damaged", "payload")
         look = look_in(model, obj, has_picture=False)

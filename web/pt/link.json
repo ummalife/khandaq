@@ -25,6 +25,8 @@
   "inApp": "Este link está aberto dentro de {app}, onde o Khandaq pode não abrir sozinho. Abra-o no navegador: pelo menu do app (os três pontos) ou com o botão abaixo.",
   "inAppNoButton": "Este link está aberto dentro de {app}, onde o Khandaq pode não abrir sozinho. Abra-o no navegador pelo menu do app (os três pontos): “Abrir no navegador”.",
   "someApp": "outro app",
+  "titleAppearance": "Uma aparência para o Khandaq",
+  "leadAppearance": "Este link traz um tema, cores, um papel de parede e configurações de texto para o Khandaq. O app mostra como vai ficar antes de você aplicar.",
   "stepsPhone": [
    "Instale o Khandaq.",
    "Crie um perfil.",
@@ -34,6 +36,15 @@
    "Instale o Khandaq: o link é copiado quando você pressiona o botão de instalação.",
    "Crie um perfil.",
    "Cole o link na tela “Tem um link de convite?” ou volte aqui e pressione “Abrir no Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Se o Khandaq estiver neste celular, toque em “Abrir no Khandaq”: o app mostra como vai ficar, e “Aplicar” coloca a aparência em uso.",
+   "Ainda não tem o Khandaq aqui? Instale o app e abra este link de novo."
+  ],
+  "stepsAppearanceCopy": [
+   "Pressione “Copiar link”.",
+   "No Khandaq, abra Configurações › Aparência › Importar aparência.",
+   "Cole o link no campo “Colar um link” e pressione “Importar”: o app mostra como vai ficar, e “Aplicar” coloca a aparência em uso."
   ],
   "pickLabel": "Idioma"
  },

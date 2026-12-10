@@ -25,6 +25,8 @@
   "inApp": "Kiungo hiki kimefunguliwa ndani ya {app}, ambapo huenda Khandaq isifunguke yenyewe. Kifungue kwenye kivinjari chako: kupitia menyu ya programu hiyo (vitone vitatu) au kwa kitufe kilicho hapa chini.",
   "inAppNoButton": "Kiungo hiki kimefunguliwa ndani ya {app}, ambapo huenda Khandaq isifunguke yenyewe. Kifungue kwenye kivinjari chako kupitia menyu ya programu hiyo (vitone vitatu): “Fungua kwenye kivinjari”.",
   "someApp": "programu nyingine",
+  "titleAppearance": "Mwonekano wa Khandaq",
+  "leadAppearance": "Kiungo hiki hubeba mandhari, rangi, mandharinyuma na mipangilio ya maandishi kwa ajili ya Khandaq. Programu hukuonyesha mwonekano kabla hujautumia.",
   "stepsPhone": [
    "Sakinisha Khandaq.",
    "Unda wasifu.",
@@ -34,6 +36,15 @@
    "Sakinisha Khandaq: kiungo kitanakiliwa utakapobonyeza kitufe cha kusakinisha.",
    "Unda wasifu.",
    "Bandika kiungo kwenye skrini ya “Una kiungo cha mwaliko?”, au rudi hapa na ubonyeze “Fungua katika Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Ukiwa na Khandaq kwenye simu hii, bonyeza “Fungua katika Khandaq”: programu itakuonyesha mwonekano, na ukibonyeza “Tumia” mwonekano huo utaanza kutumika.",
+   "Bado huna Khandaq hapa? Isakinishe, kisha ufungue kiungo hiki tena."
+  ],
+  "stepsAppearanceCopy": [
+   "Bonyeza “Nakili kiungo”.",
+   "Katika Khandaq, fungua Mipangilio › Mwonekano › Leta mwonekano.",
+   "Bandika kiungo kwenye sehemu ya “Bandika kiungo” na ubonyeze “Leta”: programu itakuonyesha mwonekano, na ukibonyeza “Tumia” mwonekano huo utaanza kutumika."
   ],
   "pickLabel": "Lugha"
  },

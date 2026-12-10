@@ -1103,6 +1103,10 @@ final class KhandaqCropViewController: TOCropViewController {
         super.viewDidLoad()
         doneButtonTitle = String(localized: "nav_edit_done")
         cancelButtonTitle = String(localized: "alert_cancel")
+        // KHANDAQ (09.12.2026): Cancel in the ink of media screens, fixed-white, as Android's crop bar (#1154). The
+        // library leaves it a system button of no colour of its own, which took the tint every button of the app has,
+        // ink: near black on the bar's dark ground in the light theme of the app.
+        cancelButtonColor = KQColor.fixedWhite
         toolbar.resetButton.accessibilityLabel = String(localized: "media_crop_set_back")
         toolbar.clampButtonTapped = { [weak self] in
             guard let self = self, let sheet = self.aspectRatioSheet() else {

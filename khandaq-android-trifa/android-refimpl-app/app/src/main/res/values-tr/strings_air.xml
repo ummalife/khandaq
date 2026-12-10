@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Arka plan bildirimi</string>
     <string name="air_settings_background_notification_note">Khandaq mesaj alabilmek için arka planda çalışmaya devam eder. Bu bildirimi gizleyebilirsiniz; uygulama çalışmaya devam eder.</string>
     <string name="air_settings_background_notification_failed">Telefonun bildirim ayarları açılamadı. Bu ayarlar telefonun Ayarlar bölümünde: Uygulamalar, Khandaq, Bildirimler.</string>
+    <string name="air_settings_allow_notifications">Bildirimlere izin ver</string>
+    <string name="air_settings_allow_notifications_note">Android, Khandaq bildirimlerini göstermiyor.</string>
     <string name="air_settings_chat_sounds">Sohbet sesleri</string>
     <string name="air_settings_chat_sounds_note">Açık bir sohbette mesaj gönderdiğinizde veya aldığınızda bir ses</string>
     <string name="air_settings_sounds">Sesler</string>

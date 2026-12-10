@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Fon bildirishnomasi</string>
     <string name="air_settings_background_notification_note">Khandaq xabarlarni olish uchun fonda ishlashda davom etadi. Bu bildirishnomani yashirishingiz mumkin, ilova esa ishlashda davom etadi.</string>
     <string name="air_settings_background_notification_failed">Telefon bildirishnoma sozlamalarini ochmadi. Ular telefon Sozlamalarida: Ilovalar, Khandaq, Bildirishnomalar.</string>
+    <string name="air_settings_allow_notifications">Bildirishnomalarga ruxsat berish</string>
+    <string name="air_settings_allow_notifications_note">Android Khandaq bildirishnomalarini koʻrsatmayapti.</string>
     <string name="air_settings_chat_sounds">Chatdagi tovushlar</string>
     <string name="air_settings_chat_sounds_note">Ochiq chatda xabar yuborganingizda yoki olganingizda tovush</string>
     <string name="air_settings_sounds">Tovushlar</string>

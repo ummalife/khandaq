@@ -575,6 +575,8 @@
     <string name="air_settings_background_notification">Obavještenje u pozadini</string>
     <string name="air_settings_background_notification_note">Khandaq radi u pozadini da bi primao poruke. Ovo obavještenje možete sakriti, a aplikacija nastavlja raditi.</string>
     <string name="air_settings_background_notification_failed">Telefon nije otvorio svoje postavke obavještenja. Nalaze se u „Postavke, Aplikacije, Khandaq, Obavještenja“.</string>
+    <string name="air_settings_allow_notifications">Dozvoli obavještenja</string>
+    <string name="air_settings_allow_notifications_note">Android ne prikazuje obavještenja aplikacije Khandaq.</string>
     <string name="air_settings_chat_sounds">Zvukovi u razgovoru</string>
     <string name="air_settings_chat_sounds_note">Zvuk kad pošaljete ili primite poruku u otvorenom razgovoru</string>
     <string name="air_settings_sounds">Zvukovi</string>

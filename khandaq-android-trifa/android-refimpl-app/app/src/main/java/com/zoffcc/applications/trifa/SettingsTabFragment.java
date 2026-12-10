@@ -112,6 +112,12 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 3): Chat wallpaper of Appearance, its value the wallpaper of every chat. */
     @Nullable
     private AirSettingRow wallpaperRow;
+    /**
+     * KHANDAQ (10.12.2026): Allow notifications of Settings > Notifications, shown while Android does not show
+     * Khandaq's notifications (NotificationPermission); null while that section is closed.
+     */
+    @Nullable
+    private AirSettingRow allowNotificationsRow;
     /** KHANDAQ (task 16, stage 5): Export appearance; what came of a file written stands under it. */
     @Nullable
     private AirSettingRow exportAppearanceRow;
@@ -537,6 +543,7 @@ public class SettingsTabFragment extends Fragment
         notificationsPlate = null;
         soundSetRow = null;
         wallpaperRow = null;
+        allowNotificationsRow = null;
         exportAppearanceRow = null;
         importAppearanceRow = null;
     }
@@ -624,6 +631,13 @@ public class SettingsTabFragment extends Fragment
     {
         // KHANDAQ (task 19C, NOT-05): Notify about new messages and Sound, read since the first versions and without a
         // row since the redesign, so a phone that had turned them off had no way to turn them on; the desktop's order.
+        // KHANDAQ (10.12.2026): the way back after a refusal of the permission, or notifications turned off in the
+        // phone's settings: the system's dialog while Android still offers it, else the phone's page of them.
+        final AirSettingRow allow = navigationRow(context, R.string.air_settings_allow_notifications,
+                                                  this::allowNotifications);
+        allow.detail(getString(R.string.air_settings_allow_notifications_note));
+        allowNotificationsRow = allow;
+        showAllowNotifications();
         final AirSettingRow notify = new AirSettingRow(context, getString(R.string.air_settings_notify), false);
         notify.withSwitch(MainActivity.PREF__notification,
                           (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY,
@@ -651,7 +665,7 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background);
+        notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, background);
         AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);
     }
 
@@ -754,6 +768,31 @@ public class SettingsTabFragment extends Fragment
         {
             wallpaperRow.setValue(AirWallpapers.value(context, ProfileAppearance.background()));
         }
+        // Back from the system's dialog or the phone's settings: Allow notifications goes once they are on.
+        showAllowNotifications();
+    }
+
+    /** Allow notifications stands while Android does not show Khandaq's notifications, and goes once it does. */
+    private void showAllowNotifications()
+    {
+        final Context context = getContext();
+        if (allowNotificationsRow != null && context != null)
+        {
+            allowNotificationsRow.setVisibility(NotificationPermission.rowShown(NotificationPermission.enabled(context))
+                                                ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** A tap on Allow notifications; when the phone opens neither, where its page is is said under the plate. */
+    private void allowNotifications()
+    {
+        final Activity activity = getActivity();
+        if (activity == null || NotificationPermission.allow(activity))
+        {
+            return;
+        }
+        AirSheet.sayUnderOrTell(notificationsPlate, activity, getString(R.string.air_settings_allow_notifications),
+                                getString(R.string.air_settings_background_notification_failed), true);
     }
 
     @Override

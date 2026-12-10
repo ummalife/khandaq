@@ -1589,7 +1589,17 @@ public class MainActivity extends KqActivity
         // --------- status spinner ---------
         // get permission ----------
         HelperGeneric.logI(TAG, "M:STARTUP:permissions");
-        MainActivityPermissionsDispatcher.dummyForPermissions001WithPermissionCheck(this);
+        if (Build.VERSION.SDK_INT >= NotificationPermission.FROM_SDK)
+        {
+            // KHANDAQ (10.12.2026): the notifications of Android 13 and later, asked once on this device, never again
+            // after a refusal, however often this screen is made again; the way back is Settings > Notifications.
+            // The storage permissions grant nothing from 33 on (the manifest bounds them at 28 and 32).
+            NotificationPermission.askAtStart(this);
+        }
+        else
+        {
+            MainActivityPermissionsDispatcher.dummyForPermissions001WithPermissionCheck(this);
+        }
         // get permission ----------
         setupBottomNavigation(savedInstanceState);
         apply_main_header_icon_tint(toolbar);
@@ -3173,7 +3183,8 @@ public class MainActivity extends KqActivity
     // ------- for runtime permissions -------
     // ------- for runtime permissions -------
     // ------- for runtime permissions -------
-    @NeedsPermission({Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE})
+    // KHANDAQ (10.12.2026): below Android 13 only; the permission of notifications is NotificationPermission's.
+    @NeedsPermission({Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE})
     void dummyForPermissions001()
     {
     }

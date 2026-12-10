@@ -620,6 +620,8 @@
     <string name="air_settings_background_notification">Фоновое уведомление</string>
     <string name="air_settings_background_notification_note">Khandaq работает в фоне, чтобы получать сообщения. Это уведомление можно скрыть, приложение продолжит работать.</string>
     <string name="air_settings_background_notification_failed">Телефон не открыл настройки уведомлений. Они есть в настройках телефона: «Приложения», «Khandaq», «Уведомления».</string>
+    <string name="air_settings_allow_notifications">Разрешить уведомления</string>
+    <string name="air_settings_allow_notifications_note">Android не показывает уведомления Khandaq.</string>
     <!-- KHANDAQ (sounds, 29.11): docs/SOUNDS.md, rule 8. -->
     <string name="air_settings_chat_sounds">Звуки в чате</string>
     <string name="air_settings_chat_sounds_note">Звук при отправке и получении сообщения в открытом чате</string>

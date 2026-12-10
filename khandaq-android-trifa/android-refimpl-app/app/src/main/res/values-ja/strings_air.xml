@@ -547,6 +547,8 @@
     <string name="air_settings_background_notification">バックグラウンド通知</string>
     <string name="air_settings_background_notification_note">Khandaqはメッセージを受け取るため、バックグラウンドで動作し続けます。この通知は非表示にでき、アプリはそのまま動作します。</string>
     <string name="air_settings_background_notification_failed">スマートフォンが通知設定を開けませんでした。通知設定は「設定 › アプリ › Khandaq › 通知」にあります。</string>
+    <string name="air_settings_allow_notifications">通知を許可</string>
+    <string name="air_settings_allow_notifications_note">AndroidはKhandaqの通知を表示していません。</string>
     <string name="air_settings_chat_sounds">チャット内のサウンド</string>
     <string name="air_settings_chat_sounds_note">開いているチャットでメッセージを送受信したときに鳴るサウンド</string>
     <string name="air_settings_sounds">サウンド</string>

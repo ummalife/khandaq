@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Agahdariya paşxaneyê</string>
     <string name="air_settings_background_notification_note">Khandaq ji bo wergirtina peyaman di paşxaneyê de dixebite. Hûn dikarin vê agahdariyê veşêrin, û sepan dixebite.</string>
     <string name="air_settings_background_notification_failed">Telefonê mîhengên agahdariyên xwe venekir. Ew di «Settings, Apps, Khandaq, Notifications» a telefonê de ne.</string>
+    <string name="air_settings_allow_notifications">Destûrê bidin agahdariyan</string>
+    <string name="air_settings_allow_notifications_note">Android agahdariyên Khandaq nîşan nade.</string>
     <string name="air_settings_chat_sounds">Dengên di sohbetê de</string>
     <string name="air_settings_chat_sounds_note">Dengek gava hûn di sohbeteke vekirî de peyamekê dişînin an distînin</string>
     <string name="air_settings_sounds">Deng</string>

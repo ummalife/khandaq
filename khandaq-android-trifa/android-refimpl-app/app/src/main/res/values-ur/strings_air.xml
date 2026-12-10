@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">بیک گراؤنڈ نوٹیفکیشن</string>
     <string name="air_settings_background_notification_note">پیغامات وصول کرنے کے لیے Khandaq بیک گراؤنڈ میں چلتا رہتا ہے۔ آپ یہ نوٹیفکیشن چھپا سکتے ہیں، اور ایپ کام کرتی رہے گی۔</string>
     <string name="air_settings_background_notification_failed">فون نے اپنی نوٹیفکیشن ترتیبات نہیں کھولیں۔ وہ فون کی “ترتیبات” میں ہیں: “ایپس”، “Khandaq”، “نوٹیفکیشنز”۔</string>
+    <string name="air_settings_allow_notifications">نوٹیفکیشنز کی اجازت دیں</string>
+    <string name="air_settings_allow_notifications_note">Android، Khandaq کے نوٹیفکیشنز نہیں دکھاتا۔</string>
     <string name="air_settings_chat_sounds">چیٹ میں آوازیں</string>
     <string name="air_settings_chat_sounds_note">کھلی چیٹ میں پیغام بھیجنے یا وصول کرنے پر آواز</string>
     <string name="air_settings_sounds">آوازیں</string>

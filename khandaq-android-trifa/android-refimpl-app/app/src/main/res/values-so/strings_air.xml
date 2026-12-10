@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Ogeysiiska gadaasha</string>
     <string name="air_settings_background_notification_note">Khandaq wuxuu gadaasha ka sii shaqeeyaa si uu u helo fariimaha. Waad qarin kartaa ogeysiiskan, app-kuna wuu sii shaqaynayaa.</string>
     <string name="air_settings_background_notification_failed">Taleefanku ma furin dejinta ogeysiisyadiisa. Waxay ku jiraan “Settings, Apps, Khandaq, Notifications”.</string>
+    <string name="air_settings_allow_notifications">Ogolow ogeysiisyada</string>
+    <string name="air_settings_allow_notifications_note">Android ma muujiyo ogeysiisyada Khandaq.</string>
     <string name="air_settings_chat_sounds">Codadka wada-sheekaysiga</string>
     <string name="air_settings_chat_sounds_note">Cod marka aad dirto ama hesho fariin wada-sheekaysi furan</string>
     <string name="air_settings_sounds">Codadka</string>

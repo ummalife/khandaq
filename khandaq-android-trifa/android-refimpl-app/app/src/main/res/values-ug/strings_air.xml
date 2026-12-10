@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">ئارقا سۇپا ئۇقتۇرۇشى</string>
     <string name="air_settings_background_notification_note">Khandaq ئۇچۇر تاپشۇرۇۋېلىش ئۈچۈن ئارقا سۇپىدا ئىشلەپ تۇرىدۇ. بۇ ئۇقتۇرۇشنى يوشۇرسىڭىز بولىدۇ، ئەپ ئىشلەۋېرىدۇ.</string>
     <string name="air_settings_background_notification_failed">تېلېفون ئۇقتۇرۇش تەڭشەكلىرىنى ئاچمىدى. ئۇلار تېلېفوننىڭ «Settings, Apps, Khandaq, Notifications» بۆلىكىدە.</string>
+    <string name="air_settings_allow_notifications">ئۇقتۇرۇشلارغا ئىجازەت بېرىش</string>
+    <string name="air_settings_allow_notifications_note">Android Khandaq نىڭ ئۇقتۇرۇشلىرىنى كۆرسەتمەيدۇ.</string>
     <string name="air_settings_chat_sounds">سۆھبەتتىكى ئاۋازلار</string>
     <string name="air_settings_chat_sounds_note">ئوچۇق سۆھبەتتە ئۇچۇر يوللىغاندا ياكى تاپشۇرۇۋالغاندا ئاۋاز چىقىدۇ</string>
     <string name="air_settings_sounds">ئاۋازلار</string>

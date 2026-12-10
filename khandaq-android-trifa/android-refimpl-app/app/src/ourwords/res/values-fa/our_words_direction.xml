@@ -34,6 +34,7 @@
     <string name="air_nc_copied">‏ID کپی شد</string>
     <string name="air_cmd_id_ok">‏ID درست است</string>
     <string name="air_settings_background_notification_note">‏Khandaq برای دریافت پیام‌ها در پس‌زمینه اجرا می‌ماند. می‌توانید این اعلان را پنهان کنید و برنامه همچنان کار می‌کند.</string>
+    <string name="air_settings_allow_notifications_note">‏Android اعلان‌های Khandaq را نشان نمی‌دهد.</string>
     <string name="air_profile_load_failed_kept">‏Khandaq نتوانست فایل پروفایل را روی این دستگاه باز کند. فایل همان‌طور که هست نگه داشته می‌شود و Khandaq اکنون بسته می‌شود</string>
     <string name="air_profile_load_failed_parked">‏Khandaq نتوانست فایل پروفایل را باز کند و آن را کنار گذاشت. Khandaq اکنون بسته می‌شود و دفعهٔ بعد با یک پروفایل جدید شروع می‌شود</string>
     <string name="air_voice_speed_format">‏%1$sx</string>

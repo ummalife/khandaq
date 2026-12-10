@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Hintergrundbenachrichtigung</string>
     <string name="air_settings_background_notification_note">Khandaq läuft im Hintergrund weiter, um Nachrichten zu empfangen. Sie können diese Benachrichtigung ausblenden, die App funktioniert trotzdem weiter.</string>
     <string name="air_settings_background_notification_failed">Das Smartphone hat seine Benachrichtigungseinstellungen nicht geöffnet. Sie finden sie unter „Einstellungen › Apps › Khandaq › Benachrichtigungen“.</string>
+    <string name="air_settings_allow_notifications">Benachrichtigungen erlauben</string>
+    <string name="air_settings_allow_notifications_note">Android zeigt keine Benachrichtigungen von Khandaq an.</string>
     <string name="air_settings_chat_sounds">Töne im Chat</string>
     <string name="air_settings_chat_sounds_note">Ein Ton, wenn Sie in einem offenen Chat eine Nachricht senden oder empfangen</string>
     <string name="air_settings_sounds">Töne</string>

@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Fon bildirişi</string>
     <string name="air_settings_background_notification_note">Khandaq mesajları almaq üçün fonda işləməyə davam edir. Bu bildirişi gizlədə bilərsiniz, tətbiq işləməyə davam edəcək.</string>
     <string name="air_settings_background_notification_failed">Telefon bildiriş ayarlarını açmadı. Onlar telefonun «Ayarlar» tətbiqindədir: «Tətbiqlər», «Khandaq», «Bildirişlər».</string>
+    <string name="air_settings_allow_notifications">Bildirişlərə icazə ver</string>
+    <string name="air_settings_allow_notifications_note">Android Khandaq bildirişlərini göstərmir.</string>
     <string name="air_settings_chat_sounds">Çatda səslər</string>
     <string name="air_settings_chat_sounds_note">Açıq çatda mesaj göndərəndə və ya alanda səs</string>
     <string name="air_settings_sounds">Səslər</string>

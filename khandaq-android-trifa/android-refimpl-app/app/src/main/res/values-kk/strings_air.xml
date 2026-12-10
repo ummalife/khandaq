@@ -561,6 +561,8 @@
     <string name="air_settings_background_notification">Фондық хабарландыру</string>
     <string name="air_settings_background_notification_note">Хабарларды алу үшін Khandaq фондық режимде жұмыс істей береді. Бұл хабарландыруды жасыруға болады, қолданба жұмысын жалғастырады.</string>
     <string name="air_settings_background_notification_failed">Телефон хабарландыру параметрлерін ашпады. Олар телефонның «Параметрлер» қолданбасында: Қолданбалар, Khandaq, Хабарландырулар.</string>
+    <string name="air_settings_allow_notifications">Хабарландыруларға рұқсат беру</string>
+    <string name="air_settings_allow_notifications_note">Android Khandaq хабарландыруларын көрсетпейді.</string>
     <string name="air_settings_chat_sounds">Чаттағы дыбыстар</string>
     <string name="air_settings_chat_sounds_note">Ашық чатта хабар жібергенде немесе алғанда шығатын дыбыс</string>
     <string name="air_settings_sounds">Дыбыстар</string>

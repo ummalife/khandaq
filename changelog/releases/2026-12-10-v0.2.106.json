@@ -1,37 +1,24 @@
 {
   "version": "0.2.106",
   "date": "2026-12-10",
-  "title": "Export and import of the appearance; the desktop no longer freezes on a change of language; links start and end right; Android asks about notifications once",
-  "summary": "The appearance travels: Settings > Appearance exports it as a file, a QR code or a link, and imports one with a preview first, on Android and the desktop. On the desktop a change of language to Arabic or Persian no longer freezes the window when messages are in transit. Links in messages start and end where they should, and on Android links in captions are underlined like a text's. Android asks about notifications once, offers them again in Settings > Notifications, and asks one question at a time. Android and the desktop get 0.2.106; the iPhone app is not part of this release.",
+  "title": "Android: export and import of the appearance; the notifications question once; links start and end right, underlined in captions",
+  "summary": "Android gets 0.2.106: the appearance travels as a file, a QR code or a link, with a preview before Apply; the app asks about notifications once, offers them again in Settings > Notifications and asks one question at a time; links in messages start where they should, and links in captions are underlined like a text's. The desktop gets its changes of this release in 0.2.107: its Linux build of 0.2.106 did not compile, so no desktop 0.2.106 was released. The iPhone app is not part of this release.",
   "ru": {
-    "title": "Экспорт и импорт оформления; компьютер больше не замирает при смене языка; ссылки начинаются и заканчиваются где нужно; Android спрашивает об уведомлениях один раз",
-    "summary": "Оформление можно перенести: «Настройки > Оформление» экспортирует его файлом, QR-кодом или ссылкой и импортирует с предпросмотром, на Android и компьютере. На компьютере смена языка на арабский или персидский больше не замораживает окно, когда есть сообщения «в пути». Ссылки в сообщениях начинаются и заканчиваются где нужно, а на Android ссылки в подписях подчёркнуты, как в тексте. Android спрашивает об уведомлениях один раз, позволяет включить их позже в «Настройки > Уведомления» и задаёт по одному вопросу за раз. Android и компьютер получают версию 0.2.106; приложение для iPhone в этот выпуск не входит."
+    "title": "Android: экспорт и импорт оформления; вопрос об уведомлениях один раз; ссылки начинаются и заканчиваются где нужно, в подписях подчёркнуты",
+    "summary": "Android получает версию 0.2.106: оформление переносится файлом, QR-кодом или ссылкой, с предпросмотром перед «Применить»; приложение спрашивает об уведомлениях один раз, позволяет включить их позже в «Настройки > Уведомления» и задаёт по одному вопросу за раз; ссылки в сообщениях начинаются где нужно, а ссылки в подписях подчёркнуты, как в тексте. Компьютер получает свои изменения этого выпуска в 0.2.107: его сборка 0.2.106 для Linux не собралась, поэтому версии 0.2.106 для компьютера не было. Приложение для iPhone в этот выпуск не входит."
   },
   "commits": [],
   "changes": [
     {
-      "severity": "important",
-      "title": "Desktop: a change of language no longer freezes the window when a chat has messages in transit",
-      "description": "A change of language from English to Arabic or Persian, in Settings > Language, froze the window for good whenever a contact who was away had messages waiting in the In transit tray: their times take other digits, so the tray made its rows again while the change still held its lock. The change now loads the language first and then lets every part of the window follow it, so the window goes on, and the tray's heading, times and rows come in the new language (#1164).",
-      "ru": {
-        "title": "Компьютер: смена языка больше не замораживает окно, когда в чате есть сообщения «в пути»",
-        "description": "Смена языка с английского на арабский или персидский в «Настройки > Язык» навсегда замораживала окно, если у контакта не в сети были сообщения на панели «В пути»: их время пишется другими цифрами, и панель собирала свои строки заново, пока смена языка ещё держала свою блокировку. Теперь смена сначала загружает язык, а затем каждая часть окна подстраивается под него, так что окно продолжает работать, а заголовок, время и строки панели появляются на новом языке (#1164)."
-      },
-      "platforms": [
-        "desktop"
-      ]
-    },
-    {
       "severity": "medium",
-      "title": "Export and import of the appearance: a file, a QR code or a link",
-      "description": "Settings > Appearance has Export appearance and Import appearance above Restore default appearance. Export takes the theme, light or dark, your colours, the message size, weight and line spacing, the density of the chat list and the chat wallpaper, and saves them as a file, shows them as a QR code or copies them as a link; Include my photo takes a photo wallpaper along in the file when you switch it on. Import reads a file, a scanned code on Android or a pasted link on the desktop, and a link of an appearance opened from anywhere: a preview shows a conversation and the chat list in that look, warns of a colour that would be hard to read, and nothing changes until you choose Apply. The per-chat wallpapers never travel (#1162, #1165).",
+      "title": "Android: export and import of the appearance: a file, a QR code or a link",
+      "description": "Settings > Appearance has Export appearance and Import appearance above Restore default appearance. Export takes the theme, light or dark, your colours, the message size, weight and line spacing, the density of the chat list and the chat wallpaper: Save as a file, Show code (a QR code) or Copy link; Include my photo takes a photo wallpaper along in the file when you switch it on. Import: Choose a file or Scan a code, or open a link of an appearance from anywhere; a preview shows a conversation and the chat list in that look, warns of a colour that would be hard to read, and nothing changes until you tap Apply. The per-chat wallpapers never travel. The desktop gets the same in 0.2.107 (#1165).",
       "ru": {
-        "title": "Экспорт и импорт оформления: файл, QR-код или ссылка",
-        "description": "В «Настройки > Оформление» над «Сбросить оформление» появились «Экспорт оформления» и «Импорт оформления». Экспорт берёт тему, светлый или тёмный режим, ваши цвета, размер, насыщенность и межстрочный интервал сообщений, плотность списка чатов и обои чатов, и сохраняет их в файл, показывает QR-кодом или копирует ссылкой; «Добавить моё фото» кладёт в файл и фото обоев, если вы его включите. Импорт читает файл, отсканированный код на Android или вставленную ссылку на компьютере, а также ссылку на оформление, открытую откуда угодно: предпросмотр показывает переписку и список чатов в этом оформлении, предупреждает о плохо читаемом цвете, и ничего не меняется, пока вы не нажмёте «Применить». Обои отдельных чатов не переносятся (#1162, #1165)."
+        "title": "Android: экспорт и импорт оформления: файл, QR-код или ссылка",
+        "description": "В «Настройки > Оформление» над «Сбросить оформление» появились «Экспорт оформления» и «Импорт оформления». Экспорт берёт тему, светлый или тёмный режим, ваши цвета, размер, насыщенность и межстрочный интервал сообщений, плотность списка чатов и обои чатов: «Сохранить в файл», «Показать код» (QR-код) или «Скопировать ссылку»; «Добавить моё фото» кладёт в файл и фото обоев, если вы его включите. Импорт: «Выбрать файл» или «Сканировать код», а также ссылка на оформление, открытая откуда угодно; предпросмотр показывает переписку и список чатов в этом оформлении, предупреждает о плохо читаемом цвете, и ничего не меняется, пока вы не нажмёте «Применить». Обои отдельных чатов не переносятся. Компьютер получает то же в 0.2.107 (#1165)."
       },
       "platforms": [
-        "android",
-        "desktop"
+        "android"
       ]
     },
     {
@@ -48,15 +35,14 @@
     },
     {
       "severity": "medium",
-      "title": "Links in messages start and end in the right place",
-      "description": "A web address in a message is a link from where it starts to where it ends, by one rule on every device: it starts after a quotation mark, a bracket, a comma or any other sign, as in \"https://x\", (https://x) or see,https://x, and the full stop, comma, semicolon, ellipsis or closing bracket that ends the sentence stays out, while a bracket the address opened stays in, as in Halal_(food). On the desktop an Arabic or Chinese comma ends an address, an address after a colon or a no-break space is a link, and a web archive address is one link; Copy Link copies the same address a click opens (#1172, #1174).",
+      "title": "Android: a web address in a message starts after any sign",
+      "description": "A web address is a link from where it starts, by the rule every device keeps: after a quotation mark, a bracket, a comma or any other sign, as in \"https://x\", (https://x) or see,https://x, where Android took only white space and a few signs before. The full stop, comma or closing bracket that ends the sentence stays out of it, while a bracket the address opened stays in. The desktop gets the same rule in 0.2.107 (#1172).",
       "ru": {
-        "title": "Ссылки в сообщениях начинаются и заканчиваются где нужно",
-        "description": "Веб-адрес в сообщении становится ссылкой от того места, где он начинается, до того, где кончается, по одному правилу на всех устройствах: он начинается после кавычки, скобки, запятой или любого другого знака, как в \"https://x\", (https://x) или см.,https://x, а точка, запятая, точка с запятой, многоточие или закрывающая скобка в конце предложения в ссылку не попадают, тогда как скобка, открытая в самом адресе, остаётся, как в Halal_(food). На компьютере арабская или китайская запятая заканчивает адрес, адрес после двоеточия или неразрывного пробела становится ссылкой, а адрес веб-архива остаётся одной ссылкой; «Копировать ссылку» копирует тот же адрес, который открывает щелчок (#1172, #1174)."
+        "title": "Android: веб-адрес в сообщении начинается после любого знака",
+        "description": "Веб-адрес становится ссылкой с того места, где он начинается, по правилу, общему для всех устройств: после кавычки, скобки, запятой или любого другого знака, как в \"https://x\", (https://x) или см.,https://x, тогда как раньше Android признавал только пробел и несколько знаков. Точка, запятая или закрывающая скобка в конце предложения в ссылку не попадают, а скобка, открытая в самом адресе, остаётся. Компьютер получает то же правило в 0.2.107 (#1172)."
       },
       "platforms": [
-        "android",
-        "desktop"
+        "android"
       ]
     },
     {
@@ -69,30 +55,6 @@
       },
       "platforms": [
         "android"
-      ]
-    },
-    {
-      "severity": "low",
-      "title": "Desktop: how long ago a contact was here takes the right form of its number in every language",
-      "description": "\"5 min ago\", \"2 h ago\" and \"3 d ago\" beside a contact took one form for every number, so Swahili, Hausa, Somali, Pashto and other languages that change the words with the count read wrong. They now take the form of the count, as on the phones, still in the digits of the language (#1175).",
-      "ru": {
-        "title": "Компьютер: сколько времени назад контакт был в сети, пишется в правильной форме числа на всех языках",
-        "description": "«5 мин назад», «2 ч назад» и «3 дн назад» рядом с контактом брали одну форму для любого числа, поэтому суахили, хауса, сомалийский, пушту и другие языки, где слова меняются вместе с числом, читались неверно. Теперь они берут форму числа, как на телефонах, и по-прежнему пишутся цифрами языка (#1175)."
-      },
-      "platforms": [
-        "desktop"
-      ]
-    },
-    {
-      "severity": "low",
-      "title": "Windows: every window has the theme's ground and title bar from its first frame",
-      "description": "In a dark theme the start window could show white for a moment before its first frame, and every window kept a light title bar. On Windows each window now takes the ground of the theme and, in the dark theme, a dark title bar before it is shown; Windows 10 before version 1809 keeps its light title bar (#1176).",
-      "ru": {
-        "title": "Windows: каждое окно с первого кадра в цвете темы и с её строкой заголовка",
-        "description": "В тёмной теме стартовое окно могло на мгновение показать белый фон до первого кадра, а у всех окон оставалась светлая строка заголовка. Теперь на Windows каждое окно ещё до показа получает фон темы, а в тёмной теме и тёмную строку заголовка; Windows 10 до версии 1809 сохраняет светлую строку заголовка (#1176)."
-      },
-      "platforms": [
-        "desktop"
       ]
     },
     {

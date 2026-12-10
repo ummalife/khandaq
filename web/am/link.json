@@ -59,7 +59,7 @@
   "Download for Windows": "ለWindows ያውርዱ",
   "Windows": "Windows",
   "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings > Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.": "Windows 10 እና 11፣ x64። ጫኚው Khandaqን በጀምር ምናሌ ውስጥ ያስቀምጠዋል፤ በቅንብሮች > መተግበሪያዎች ደግሞ ይወገዳል። ተንቀሳቃሹ zip ምንም አይጭንም፦ ፋይሎቹን ከማህደሩ ያውጡ እና Khandaq.exeን ያሂዱ።",
-  "v0.2.106 release on GitHub, GPL-3.0": "v0.2.106 ልቀት በGitHub ላይ፣ GPL-3.0",
+  "v0.2.107 release on GitHub, GPL-3.0": "v0.2.107 ልቀት በGitHub ላይ፣ GPL-3.0",
   "Download installer (.exe)": "ጫኚውን ያውርዱ (.exe)",
   "Portable .zip": "ተንቀሳቃሽ .zip",
   "Mirror on khandaq.org": "ተለዋጭ ማውረጃ በkhandaq.org",

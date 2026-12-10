@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/nl.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valiev</string>
+    <string name="air_demo_self_status">Ik antwoord \'s avonds</string>
+    <string name="air_demo_name_amina">Amina Safina</string>
+    <string name="air_demo_amina_status">In het weekend op pad</string>
+    <string name="air_demo_amina_1">Hoi! Gaan we zaterdag de bergen in?</string>
+    <string name="air_demo_amina_2">Ja, als het weer meezit</string>
+    <string name="air_demo_amina_3">De voorspelling is goed, de hele dag zon</string>
+    <string name="air_demo_amina_4">Dan vertrekken we om 6 uur, ik neem de tent mee</string>
+    <string name="air_demo_amina_5">Top. Ik neem de brander en water mee</string>
+    <string name="air_demo_amina_6">Ik stuur de paklijst vanavond</string>
+    <string name="air_demo_amina_7">Afgesproken</string>
+    <string name="air_demo_amina_8">We zien elkaar om 5:45 op het station</string>
+    <string name="air_demo_name_yusuf">Yusuf Karimov</string>
+    <string name="air_demo_yusuf_1">Ik haal morgen de garagesleutels op</string>
+    <string name="air_demo_yusuf_2">Oké, ik ben na zevenen thuis</string>
+    <string name="air_demo_yusuf_3">Yusuf, geldt de lijst nog? Ik wil na het werk even langs de winkel</string>
+    <string name="air_demo_yusuf_4">En herinner me eraan hoeveel water ik moet meenemen</string>
+    <string name="air_demo_yusuf_5">Ik ben om 19:30 bij je</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Gasanov</string>
+    <string name="air_demo_ibrahim_1">Ik heb je het routeplan gestuurd</string>
+    <string name="air_demo_ibrahim_2">Bedankt, ik kijk ernaar</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Bedankt voor het boek!</string>
+    <string name="air_demo_name_leila">Leila Nasser</string>
+    <string name="air_demo_request_1">Assalamu alaikum! Met Timur, we hebben elkaar zaterdag bij de lezing ontmoet.</string>
+    <string name="air_demo_saved_1">Code van de intercom bij mama: 2741</string>
+    <string name="air_demo_saved_2">Kopen: brood, dadels, thee</string>
+    <string name="air_demo_name_hiking">Wandelclub</string>
+    <string name="air_demo_name_khadija">Khadija Noerieva</string>
+    <string name="air_demo_name_omar">Omar Saidov</string>
+    <string name="air_demo_name_zaynab">Zaynab Alieva</string>
+    <string name="air_demo_name_hamza">Hamza Rasjidov</string>
+    <string name="air_demo_name_maryam">Maryam Chalilova</string>
+    <string name="air_demo_group_1">Wie gaat er zaterdag mee? Schrijf je vóór vanavond in</string>
+    <string name="air_demo_group_ibrahim">Route voor zaterdag: 14 km, aan het begin één steile klim</string>
+    <string name="air_demo_group_omar">Ik heb twee reservebranders als iemand er een nodig heeft</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, mag ik mijn zus meenemen? Ze is 16</string>
+    <string name="air_demo_group_self">Natuurlijk, hoe meer zielen, hoe meer vreugd. We spreken om 5:45 af op het station</string>
+    <string name="air_demo_name_mosque">Mededelingen van de moskee</string>
+    <string name="air_demo_name_imam">Imam Khalid</string>
+    <string name="air_demo_listener_format">Luisteraar %1$d</string>
+    <string name="air_demo_group_2">De vrijdagpreek begint om 13:00</string>
+    <string name="air_demo_group_hamza">Vanaf volgende week beginnen de vrijdaglessen om 19:00</string>
+    <string name="air_demo_contact_format">Contact %1$d</string>
+    <string name="air_demo_bulk_message">Tot ziens</string>
+</resources>

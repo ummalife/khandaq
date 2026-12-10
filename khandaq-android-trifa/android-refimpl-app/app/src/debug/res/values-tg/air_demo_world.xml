@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/tg.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Самир Валиев</string>
+    <string name="air_demo_self_status">Бегоҳ ҷавоб медиҳам</string>
+    <string name="air_demo_name_amina">Амина Сафина</string>
+    <string name="air_demo_amina_status">Рӯзҳои истироҳат дар роҳ</string>
+    <string name="air_demo_amina_1">Салом! Рӯзи шанбе ба кӯҳ меравем?</string>
+    <string name="air_demo_amina_2">Ҳа, агар обу ҳаво хуб бошад</string>
+    <string name="air_demo_amina_3">Пешгӯӣ хуб аст, тамоми рӯз офтобӣ</string>
+    <string name="air_demo_amina_4">Пас соати 6 мебароем, хаймаро ман мегирам</string>
+    <string name="air_demo_amina_5">Олӣ. Оташдон ва обро ман меорам</string>
+    <string name="air_demo_amina_6">Рӯйхати чизҳоро имшаб мефиристам</string>
+    <string name="air_demo_amina_7">Розӣ</string>
+    <string name="air_demo_amina_8">Соати 5:45 дар истгоҳ вомехӯрем</string>
+    <string name="air_demo_name_yusuf">Юсуф Каримов</string>
+    <string name="air_demo_yusuf_1">Калидҳои гаражро пагоҳ мегирам</string>
+    <string name="air_demo_yusuf_2">Хуб, баъд аз ҳафт дар хонаам</string>
+    <string name="air_demo_yusuf_3">Юсуф, рӯйхат ҳанӯз эътибор дорад? Баъди кор ба мағоза даромадан мехоҳам</string>
+    <string name="air_demo_yusuf_4">Боз ёдам деҳ, чӣ қадар об гирам</string>
+    <string name="air_demo_yusuf_5">Соати 19:30 назди шумо мешавам</string>
+    <string name="air_demo_name_ibrahim">Иброҳим Ҳасанов</string>
+    <string name="air_demo_ibrahim_1">Нақшаи роҳро фиристодам</string>
+    <string name="air_demo_ibrahim_2">Ташаккур, нигоҳ мекунам</string>
+    <string name="air_demo_name_long">Максимилиан Александр фон Гогенсоллерн-Зигмаринген</string>
+    <string name="air_demo_long_1">Барои китоб ташаккур!</string>
+    <string name="air_demo_name_leila">Лайло Носир</string>
+    <string name="air_demo_request_1">Ассалому алайкум! Ин Темур, рӯзи шанбе дар лексия шинос шуда будем.</string>
+    <string name="air_demo_saved_1">Рамзи домофони модарам: 2741</string>
+    <string name="air_demo_saved_2">Харидан: нон, хурмо, чой</string>
+    <string name="air_demo_name_hiking">Клуби сайёҳӣ</string>
+    <string name="air_demo_name_khadija">Хадича Нуриева</string>
+    <string name="air_demo_name_omar">Умар Саидов</string>
+    <string name="air_demo_name_zaynab">Зайнаб Алиева</string>
+    <string name="air_demo_name_hamza">Ҳамза Рашидов</string>
+    <string name="air_demo_name_maryam">Марям Халилова</string>
+    <string name="air_demo_group_1">Шанбе кӣ меояд? То бегоҳ номнавис шавед</string>
+    <string name="air_demo_group_ibrahim">Роҳи шанбе: 14 км, дар аввал як баромади нишеб</string>
+    <string name="air_demo_group_omar">Агар касе лозим бошад, ду оташдони иловагӣ дорам</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, хоҳарамро оварам мешавад? Ӯ 16 сола аст</string>
+    <string name="air_demo_group_self">Албатта, ҳар қадар зиёд, ҳамон қадар беҳтар. Соати 5:45 дар истгоҳ вомехӯрем</string>
+    <string name="air_demo_name_mosque">Эълонҳои масҷид</string>
+    <string name="air_demo_name_imam">Имом Холид</string>
+    <string name="air_demo_listener_format">Шунаванда %1$d</string>
+    <string name="air_demo_group_2">Хутбаи ҷумъа соати 13:00 сар мешавад</string>
+    <string name="air_demo_group_hamza">Аз ҳафтаи оянда дарсҳои ҷумъа соати 19:00 сар мешаванд</string>
+    <string name="air_demo_contact_format">Тамос %1$d</string>
+    <string name="air_demo_bulk_message">То дидан</string>
+</resources>

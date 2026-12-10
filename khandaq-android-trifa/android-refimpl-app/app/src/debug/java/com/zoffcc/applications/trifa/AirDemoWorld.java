@@ -67,6 +67,8 @@ final class AirDemoWorld
 
     static final String EXTRA_WORLD = "world";
     static final String EXTRA_LANG = "lang";
+    /** A language tag the world's strings are read in: a language, and a region where its resources need one. */
+    private static final java.util.regex.Pattern LANG_TAG = java.util.regex.Pattern.compile("[a-z]{2,3}(-[A-Z]{2})?");
     static final String EXTRA_OBSERVER = "observer";
     static final String EXTRA_CONTACTS = "contacts";
     static final String EXTRA_THREAD = "thread";
@@ -189,9 +191,11 @@ final class AirDemoWorld
                 Log.w(TAG, "refused: world is store, bulk or clear, not " + world);
                 return;
             }
-            if (!"en".equals(lang) && !"ru".equals(lang))
+            // KHANDAQ (site shots, 09.12.2026): any language of the site whose debug strings
+            // (tools/site-shots/world.py) are here, as a language tag: fr, zh-CN, pa-PK.
+            if (!LANG_TAG.matcher(lang).matches())
             {
-                Log.w(TAG, "refused: lang is en or ru, not " + lang);
+                Log.w(TAG, "refused: lang is a language tag such as en, ru or zh-CN, not " + lang);
                 return;
             }
             if ((TrifaToxService.orma == null) || !TrifaToxService.is_tox_started)

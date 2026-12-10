@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/ja.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">サミール ワリエフ</string>
+    <string name="air_demo_self_status">夜に返信します</string>
+    <string name="air_demo_name_amina">アミナ サフィナ</string>
+    <string name="air_demo_amina_status">週末はトレイルに</string>
+    <string name="air_demo_amina_1">こんにちは！土曜日は山に行く？</string>
+    <string name="air_demo_amina_2">うん、天気がもてばね</string>
+    <string name="air_demo_amina_3">予報はいいよ、一日中晴れ</string>
+    <string name="air_demo_amina_4">じゃあ6時に出発しよう。テントは私が持っていく</string>
+    <string name="air_demo_amina_5">いいね。コンロと水は私が持っていく</string>
+    <string name="air_demo_amina_6">持ち物リストは今夜送るね</string>
+    <string name="air_demo_amina_7">了解</string>
+    <string name="air_demo_amina_8">5:45に駅で集合</string>
+    <string name="air_demo_name_yusuf">ユースフ カリモフ</string>
+    <string name="air_demo_yusuf_1">ガレージの鍵は明日取りに行くよ</string>
+    <string name="air_demo_yusuf_2">わかった、7時以降は家にいる</string>
+    <string name="air_demo_yusuf_3">ユースフ、リストはまだ有効？仕事のあとでお店に寄りたい</string>
+    <string name="air_demo_yusuf_4">あと、水をどれくらい持っていけばいいか教えて</string>
+    <string name="air_demo_yusuf_5">19:30にそっちに行くね</string>
+    <string name="air_demo_name_ibrahim">イブラヒム ガサノフ</string>
+    <string name="air_demo_ibrahim_1">ルートの計画を送ったよ</string>
+    <string name="air_demo_ibrahim_2">ありがとう、見てみる</string>
+    <string name="air_demo_name_long">マクシミリアン アレクサンダー フォン ホーエンツォレルン-ジグマリンゲン</string>
+    <string name="air_demo_long_1">本をありがとう！</string>
+    <string name="air_demo_name_leila">ライラ ナーセル</string>
+    <string name="air_demo_request_1">アッサラーム アライクム！ティムールです。土曜日の講義でお会いしました。</string>
+    <string name="air_demo_saved_1">実家のインターホンの番号: 2741</string>
+    <string name="air_demo_saved_2">買うもの: パン、デーツ、お茶</string>
+    <string name="air_demo_name_hiking">ハイキングクラブ</string>
+    <string name="air_demo_name_khadija">ハディージャ ヌリエワ</string>
+    <string name="air_demo_name_omar">オマル サイドフ</string>
+    <string name="air_demo_name_zaynab">ザイナブ アリエワ</string>
+    <string name="air_demo_name_hamza">ハムザ ラシドフ</string>
+    <string name="air_demo_name_maryam">マルヤム ハリロワ</string>
+    <string name="air_demo_group_1">土曜日に来る人は？今夜までに名前を書いてね</string>
+    <string name="air_demo_group_ibrahim">土曜日のルート: 14 km、最初に急な登りが一つ</string>
+    <string name="air_demo_group_omar">予備のコンロが二つあるので、必要な人はどうぞ</string>
+    <string name="air_demo_group_khadija_format">\@%1$s、妹を連れて行ってもいい？16歳です</string>
+    <string name="air_demo_group_self">もちろん、多いほどいいよ。5:45に駅で集合</string>
+    <string name="air_demo_name_mosque">モスクのお知らせ</string>
+    <string name="air_demo_name_imam">イマーム ハーリド</string>
+    <string name="air_demo_listener_format">リスナー %1$d</string>
+    <string name="air_demo_group_2">金曜の説教は13:00から</string>
+    <string name="air_demo_group_hamza">来週から金曜の勉強会は19:00に始まります</string>
+    <string name="air_demo_contact_format">連絡先 %1$d</string>
+    <string name="air_demo_bulk_message">またね</string>
+</resources>

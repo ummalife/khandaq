@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/ha.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valiev</string>
+    <string name="air_demo_self_status">Ina amsawa da yamma</string>
+    <string name="air_demo_name_amina">Aminatu Safina</string>
+    <string name="air_demo_amina_status">A karshen mako a hanyar tsaunuka</string>
+    <string name="air_demo_amina_1">Sannu! Za mu je duwatsu ranar Asabar?</string>
+    <string name="air_demo_amina_2">Eh, idan yanayi ya yi kyau</string>
+    <string name="air_demo_amina_3">Hasashen yanayi yana da kyau, rana duk yini</string>
+    <string name="air_demo_amina_4">To za mu tashi da karfe 6, ni zan dauki tanti</string>
+    <string name="air_demo_amina_5">Madalla. Ni zan kawo murhu da ruwa</string>
+    <string name="air_demo_amina_6">Zan aiko da jerin kayayyaki da daddare</string>
+    <string name="air_demo_amina_7">Shi ke nan</string>
+    <string name="air_demo_amina_8">Mu hadu a tasha da karfe 5:45</string>
+    <string name="air_demo_name_yusuf">Yusuf Karimov</string>
+    <string name="air_demo_yusuf_1">Gobe zan karbi makullan gareji</string>
+    <string name="air_demo_yusuf_2">To, ina gida bayan karfe bakwai</string>
+    <string name="air_demo_yusuf_3">Yusuf, jerin yana nan har yanzu? Ina so in biya ta kanti bayan aiki</string>
+    <string name="air_demo_yusuf_4">Kuma ka tuna min ruwa nawa zan dauka</string>
+    <string name="air_demo_yusuf_5">Zan iso gidanka da karfe 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Gasanov</string>
+    <string name="air_demo_ibrahim_1">Na aiko maka da tsarin hanya</string>
+    <string name="air_demo_ibrahim_2">Na gode, zan duba</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Na gode da littafin!</string>
+    <string name="air_demo_name_leila">Laila Nasir</string>
+    <string name="air_demo_request_1">Assalamu alaikum! Timur ne, mun hadu a lacca ranar Asabar.</string>
+    <string name="air_demo_saved_1">Lambar kofar gidan mama: 2741</string>
+    <string name="air_demo_saved_2">A saya: burodi, dabino, shayi</string>
+    <string name="air_demo_name_hiking">Kungiyar tattaki</string>
+    <string name="air_demo_name_khadija">Khadija Nurieva</string>
+    <string name="air_demo_name_omar">Umar Saidov</string>
+    <string name="air_demo_name_zaynab">Zainab Alieva</string>
+    <string name="air_demo_name_hamza">Hamza Rashidov</string>
+    <string name="air_demo_name_maryam">Maryam Khalilova</string>
+    <string name="air_demo_group_1">Wa zai zo ranar Asabar? Ku yi rajista kafin dare</string>
+    <string name="air_demo_group_ibrahim">Hanyar Asabar: km 14, hawa daya mai tsauri a farko</string>
+    <string name="air_demo_group_omar">Ina da karin murhu biyu idan wani yana bukata</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, zan iya kawo kanwata? Shekarunta 16</string>
+    <string name="air_demo_group_self">Tabbas, yawan mu shi ne alheri. Mu hadu a tasha da karfe 5:45</string>
+    <string name="air_demo_name_mosque">Sanarwar masallaci</string>
+    <string name="air_demo_name_imam">Liman Khalid</string>
+    <string name="air_demo_listener_format">Mai sauraro %1$d</string>
+    <string name="air_demo_group_2">Hudubar Juma\'a tana farawa da karfe 13:00</string>
+    <string name="air_demo_group_hamza">Daga mako mai zuwa darussan Juma\'a za su fara da karfe 19:00</string>
+    <string name="air_demo_contact_format">Lamba %1$d</string>
+    <string name="air_demo_bulk_message">Sai anjima</string>
+</resources>

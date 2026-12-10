@@ -6,7 +6,8 @@ import android.os.Bundle;
 /**
  * KHANDAQ (redesign, stage 5): seeds or clears the made-up demo world (AirDemoWorld), debug builds only.
  * Started with adb, it hands the request to a background thread and closes at once; logcat tag
- * trifa.AirDemoWorld says "done" or why it refused. Extras: world (store, bulk or clear), lang (en or ru),
+ * trifa.AirDemoWorld says "done" or why it refused. Extras: world (store, bulk or clear), lang (a language tag,
+ * en, ru or any whose src/debug strings tools/site-shots/world.py writes: fr, zh-CN, pa-PK),
  * observer (false leaves out the group where you only read), contacts, thread and group_thread (the sizes of
  * the bulk world), files (true adds three files of members, none of their bytes here, to the group you founded,
  * with the tails of their BEGINs), tail_of (a path: the BEGIN tail a send of that file makes, to logcat).

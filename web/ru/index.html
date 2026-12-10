@@ -73,7 +73,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -275,20 +275,21 @@
                 <li>Человек вставляет ID в&nbsp;строку сверху и&nbsp;отправляет запрос. Когда вы его примете, вы станете контактами.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-ru-360.webp 360w, /assets/shots/search-id-ru-540.webp 540w, /assets/shots/search-id-ru-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-ru-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Поиск на iPhone: по zzqx совпадений нет, подсказка, что ID целиком занимает 76 знаков, и кнопка, которая снова показывает все чаты.">
-                </picture>
-                <figcaption>Одна строка сверху ищет по&nbsp;чатам и&nbsp;принимает ID. Если совпадений нет, она напоминает, что в&nbsp;ID целиком 76&nbsp;знаков.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-ru-360.webp 360w, /assets/shots/favorites-ru-540.webp 540w, /assets/shots/favorites-ru-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-ru-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Список чатов на iPhone с включённым фильтром «Избранные»: Амина и «Походный клуб» сейчас в сети, ниже «Избранное» для себя.">
-                </picture>
-                <figcaption>Фильтры над списком: «Запросы», «В&nbsp;пути», «Избранные». Ниже, в&nbsp;разделе «Для себя», чат «Избранное».</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-ru-400.webp 400w, /assets/shots/profile-ru-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ваш профиль на&nbsp;Android в&nbsp;тёмной теме: имя, статус и&nbsp;QR-код, по&nbsp;которому вас добавляют другие.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-ru-400.webp 400w, /assets/shots/contact-ru-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Новый контакт на&nbsp;Android: вставлен целый ID, контрольная сумма сошлась, и&nbsp;к&nbsp;запросу приложено приветствие.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>ID текстом или QR-кодом.</b> Собеседник вставляет его в&nbsp;«Новый контакт», и&nbsp;приложение сверяет последние четыре символа, прежде чем запрос уйдёт.</figcaption>
               </figure>
             </div>
           </article>
@@ -316,20 +317,21 @@
               </ul>
               <p>Чтобы достучаться до&nbsp;уснувшего телефона, Khandaq держит одну небольшую службу: службу пробуждения на&nbsp;push.khandaq.org. Она посылает сигнал без текста сообщения; телефон просыпается и&nbsp;сам забирает сообщение у&nbsp;отправителя. Что именно она видит, перечислено в&nbsp;<a href="/ru/privacy.html#push">политике конфиденциальности</a>.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-ru-360.webp 360w, /assets/shots/transit-light-ru-540.webp 540w, /assets/shots/transit-light-ru-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-ru-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Верх списка чатов на iPhone: ваша связь «в сети, через ретранслятор», а фильтр «В пути» показывает четыре сообщения, которые ждут Юсуфа, пока он не в сети.">
-                </picture>
-                <figcaption>Ваша собственная связь, сверху: в&nbsp;сети, через ретранслятор. Юсуф не&nbsp;в&nbsp;сети, и&nbsp;четыре сообщения ждут в&nbsp;пути.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-ru-360.webp 360w, /assets/shots/transit-dark-ru-540.webp 540w, /assets/shots/transit-dark-ru-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-ru-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Тот же список в тёмной теме: фильтр «В пути», всё доставлено.">
-                </picture>
-                <figcaption>«В&nbsp;пути» в&nbsp;тёмной теме: всё доставлено.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-ru-1240.webp 1240w, /assets/shots/desk-light-ru-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq на&nbsp;компьютере, тема «Изумруд» с&nbsp;обоями «хатам»: Амина и&nbsp;Омар сейчас в&nbsp;сети, Юсуф не&nbsp;в&nbsp;сети, и&nbsp;два сообщения ему в&nbsp;пути; в&nbsp;чате с&nbsp;Аминой список вещей и&nbsp;видео на&nbsp;1,83&nbsp;ГБ, отправленное целиком за&nbsp;один раз.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-ru-1240.webp 1240w, /assets/shots/desk-dark-ru-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="То же окно в&nbsp;тёмной теме: два сообщения Юсуфу ждут в&nbsp;пути и&nbsp;уйдут сами, как только он появится в&nbsp;сети.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Одно окно, две темы.</b> «Изумруд» с&nbsp;обоями «хатам», светлая и&nbsp;тёмная: кто сейчас в&nbsp;сети и&nbsp;что ждёт в&nbsp;пути для Юсуфа.</figcaption>
               </figure>
             </div>
           </article>
@@ -340,25 +342,61 @@
               <p>Профиль, контакты, история и&nbsp;полученные файлы хранятся в&nbsp;базе данных на&nbsp;вашем устройстве, и&nbsp;её можно закрыть паролем. Копии нигде больше нет.</p>
               <p>У&nbsp;этого две стороны. Забытый пароль не&nbsp;может сбросить никто. А&nbsp;чтобы перейти на&nbsp;новый телефон, профиль экспортируют в&nbsp;файл и&nbsp;импортируют там: переедут ID и&nbsp;контакты, история чатов останется. Профиль работает на&nbsp;одном устройстве за&nbsp;раз.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-ru-360.webp 360w, /assets/shots/settings-light-ru-540.webp 540w, /assets/shots/settings-light-ru-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-ru-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Перенос профиля в настройках iPhone: экспорт и импорт профиля и пояснение, что в файле ваш ID и контакты, а история чатов остаётся на устройстве.">
-                </picture>
-                <figcaption>Перенос профиля в&nbsp;настройках: экспорт и&nbsp;импорт.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-ru-360.webp 360w, /assets/shots/settings-dark-ru-540.webp 540w, /assets/shots/settings-dark-ru-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-ru-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Оформление в настройках iPhone, в тёмной теме: тема как в системе, светлая или тёмная, затем язык и системные сообщения групп.">
-                </picture>
-                <figcaption>Тёмная тема следует системе или вашему выбору.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-ru-400.webp 400w, /assets/shots/themes-ru-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Чат с&nbsp;Аминой на&nbsp;Android в&nbsp;теме «Песок» с&nbsp;обоями «Дюны».">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-ru-400.webp 400w, /assets/shots/lock-ru-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Экран блокировки на&nbsp;Android: PIN, его клавиатура и&nbsp;помощь, если PIN забыт.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Своя блокировка и&nbsp;шесть тем.</b> Khandaq открывается PIN-кодом или паролем, а&nbsp;профиль с&nbsp;историей остаётся на&nbsp;устройстве.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Все шесть экранов сняты в&nbsp;приложении для iPhone; люди на&nbsp;них выдуманы.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-ru-400.webp 400w, /assets/shots/group-ru-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Группа «Походный клуб» на&nbsp;Android: четверо из&nbsp;восьми участников в&nbsp;сети, их сообщения и&nbsp;упоминание вас.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Группы.</b> Кто из&nbsp;участников сейчас в&nbsp;сети, их роли и&nbsp;упоминание, когда пишут вам.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-ru-800.webp 800w, /assets/shots/ipad-ru-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Ваш профиль на&nbsp;iPad в&nbsp;тёмной теме: имя, статус, QR-код и&nbsp;кнопки, чтобы им поделиться.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad в&nbsp;своём размере.</b> В&nbsp;любой ориентации и&nbsp;рядом с&nbsp;другими приложениями.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="Список чатов на&nbsp;Android на&nbsp;шести из&nbsp;37 языков: английском, арабском, китайском, хинди, русском и&nbsp;амхарском.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 языков.</b> Приложение говорит на&nbsp;языке устройства или на&nbsp;том, что вы выберете в&nbsp;настройках.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Экраны сняты в&nbsp;приложениях на&nbsp;Android, iPad и&nbsp;компьютере; люди и&nbsp;их слова выдуманы.</p>
       </div>
     </section>
 

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/tk.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Weliýew</string>
+    <string name="air_demo_self_status">Agşam jogap berýärin</string>
+    <string name="air_demo_name_amina">Amina Safina</string>
+    <string name="air_demo_amina_status">Dynç günleri ýodalarda</string>
+    <string name="air_demo_amina_1">Salam! Şenbe güni daga barýarysmy?</string>
+    <string name="air_demo_amina_2">Hawa, howa gowy bolsa</string>
+    <string name="air_demo_amina_3">Howa maglumaty gowy, bütin gün güneşli</string>
+    <string name="air_demo_amina_4">Onda sagat 6-da çykýarys, çadyry men alaryn</string>
+    <string name="air_demo_amina_5">Ajaýyp. Ojagy we suwy men getirerin</string>
+    <string name="air_demo_amina_6">Zatlaryň sanawyny şu agşam ibererin</string>
+    <string name="air_demo_amina_7">Ylalaşdyk</string>
+    <string name="air_demo_amina_8">5:45-de duralgada duşuşalyň</string>
+    <string name="air_demo_name_yusuf">Ýusup Kerimow</string>
+    <string name="air_demo_yusuf_1">Garažyň açarlaryny ertir alaryn</string>
+    <string name="air_demo_yusuf_2">Bolýar, ýediden soň öýde</string>
+    <string name="air_demo_yusuf_3">Ýusup, sanaw entek güýjündemi? Işden soň dükana sowulmak isleýärin</string>
+    <string name="air_demo_yusuf_4">Näçe suw almalydygyny hem ýatlat</string>
+    <string name="air_demo_yusuf_5">19:30-da siziňkide bolaryn</string>
+    <string name="air_demo_name_ibrahim">Ybraýym Hasanow</string>
+    <string name="air_demo_ibrahim_1">Ugruň meýilnamasyny iberdim</string>
+    <string name="air_demo_ibrahim_2">Sag bol, seredip görerin</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Kitap üçin sag bol!</string>
+    <string name="air_demo_name_leila">Leýla Nasyr</string>
+    <string name="air_demo_request_1">Essalawmaleýkim! Men Teýmur, şenbe güni leksiýada tanyşypdyk.</string>
+    <string name="air_demo_saved_1">Ejemiň domofon kody: 2741</string>
+    <string name="air_demo_saved_2">Satyn almaly: çörek, hurma, çaý</string>
+    <string name="air_demo_name_hiking">Gezelenç kluby</string>
+    <string name="air_demo_name_khadija">Hatyja Nuriýewa</string>
+    <string name="air_demo_name_omar">Omar Saidow</string>
+    <string name="air_demo_name_zaynab">Zeýnep Aliýewa</string>
+    <string name="air_demo_name_hamza">Hamza Reşidow</string>
+    <string name="air_demo_name_maryam">Merýem Halilowa</string>
+    <string name="air_demo_group_1">Şenbe güni kim gelýär? Şu agşama çenli ýazylyň</string>
+    <string name="air_demo_group_ibrahim">Şenbäniň ugry: 14 km, başynda bir dik çykyş</string>
+    <string name="air_demo_group_omar">Kime gerek bolsa, iki sany artykmaç ojagym bar</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, uýamy alyp gelip bilerinmi? Ol 16 ýaşynda</string>
+    <string name="air_demo_group_self">Elbetde, näçe köp bolsa, şonça gowy. 5:45-de duralgada duşuşýarys</string>
+    <string name="air_demo_name_mosque">Metjit bildirişleri</string>
+    <string name="air_demo_name_imam">Imam Halyt</string>
+    <string name="air_demo_listener_format">Diňleýji %1$d</string>
+    <string name="air_demo_group_2">Anna hutbasy 13:00-da başlaýar</string>
+    <string name="air_demo_group_hamza">Indiki hepdeden anna sapaklary 19:00-da başlaýar</string>
+    <string name="air_demo_contact_format">Kontakt %1$d</string>
+    <string name="air_demo_bulk_message">Görşeris</string>
+</resources>

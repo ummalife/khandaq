@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>يلصقه في السطر أعلى الشاشة ويرسل طلبًا. وبمجرد أن تقبله، يصبح كل منكما في جهات اتصال الآخر.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="البحث على iPhone: لا نتائج لـ zzqx، وملاحظة بأن المعرّف الكامل من 76 رمزًا، وزر يعيد عرض كل المحادثات.">
-                </picture>
-                <figcaption>سطر واحد في الأعلى يبحث في محادثاتك ويقبل المعرّف. وإن لم يجد تطابقًا، يذكّرك بأن المعرّف الكامل من 76 رمزًا.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="قائمة المحادثات على iPhone مع تفعيل عامل التصفية «المفضلة»: أمينة و«نادي المشي» متصلون الآن، وفي الأسفل «الرسائل المحفوظة» لك وحدك.">
-                </picture>
-                <figcaption>عوامل تصفية فوق القائمة: «الطلبات» و«في الطريق» و«المفضلة». وفي الأسفل، تحت «لنفسك»، توجد «الرسائل المحفوظة».</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-ar-400.webp 400w, /assets/shots/profile-ar-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="ملفك الشخصي على Android بالسمة الداكنة: الاسم والحالة ورمز QR الذي يمسحه الآخرون لإضافتك.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-ar-400.webp 400w, /assets/shots/contact-ar-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="إضافة جهة اتصال على Android: معرّف كامل لُصق وتأكدت خانة تحققه، وتحية ترافق الطلب.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>معرّفك نصًا أو رمز QR.</b> يلصقه الطرف الآخر في جهة اتصال جديدة، ويتحقق التطبيق من أحرفه الأربعة الأخيرة قبل أن يذهب الطلب.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>للوصول إلى هاتف في وضع السكون، يشغّل Khandaq خدمة صغيرة واحدة هي وسيط الإيقاظ في push.khandaq.org. يرسل إشارة لا تحمل نص الرسالة، فيستيقظ الهاتف ويجلب الرسالة من المرسل. وتذكر <a href="/ar/privacy.html#push">سياسة الخصوصية</a> بدقة ما يراه.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="أعلى قائمة المحادثات على iPhone: حالة اتصالك «متصل، عبر خادم وسيط»، وعامل التصفية «في الطريق» يعرض أربع رسائل بانتظار يوسف غير المتصل.">
-                </picture>
-                <figcaption>اتصالك في الأعلى: متصل، عبر خادم وسيط. يوسف غير متصل، لذا تنتظر أربع رسائل في الطريق.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="قائمة المحادثات نفسها بالسمة الداكنة: عامل التصفية «في الطريق» وقد وصل كل شيء.">
-                </picture>
-                <figcaption>«في الطريق» بالسمة الداكنة: وصل كل شيء.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-ar-1240.webp 1240w, /assets/shots/desk-light-ar-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq على الحاسوب بسمة «زمرد» وخلفية الخاتم: أمينة وعمر متصلان الآن، ويوسف غير متصل وله رسالتان في الطريق، وفي المحادثة مع أمينة قائمة أغراض وفيديو حجمه 1.83 غيغابايت أُرسل دفعة واحدة.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-ar-1240.webp 1240w, /assets/shots/desk-dark-ar-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="النافذة نفسها بالسمة الداكنة: رسالتان إلى يوسف تنتظران في الطريق وتنطلقان وحدهما حين يتصل.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>نافذة واحدة بسمتين.</b> «زمرد» مع خلفية الخاتم، فاتحة وداكنة: من المتصل الآن، وما ينتظر يوسف في الطريق.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>يُحفظ ملفك الشخصي وجهات اتصالك وسجل محادثاتك والملفات التي تستلمها في قاعدة بيانات على جهازك، ويمكنك قفلها بكلمة مرور. ولا توجد نسخة منها في أي مكان آخر.</p>
               <p>لهذا وجهان. كلمة المرور المنسية لا يستطيع أحد إعادة تعيينها. والانتقال إلى هاتف جديد يعني تصدير الملف الشخصي إلى ملف واستيراده هناك: ينتقل المعرّف وجهات الاتصال، ويبقى سجل المحادثات. ويعمل الملف الشخصي على جهاز واحد في كل مرة.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="«نقل الملف الشخصي» في إعدادات iPhone: تصدير الملف الشخصي واستيراده، وملاحظة بأن الملف يحوي معرّفك وجهات اتصالك بينما يبقى سجل المحادثات على الجهاز.">
-                </picture>
-                <figcaption>«نقل الملف الشخصي» في الإعدادات: التصدير والاستيراد.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="«المظهر» في إعدادات iPhone بالسمة الداكنة: السمة تتبع النظام أو تُضبط على فاتحة أو داكنة، ثم اللغة ورسائل النظام في المجموعات.">
-                </picture>
-                <figcaption>تتبع السمة الداكنة النظام أو اختيارك.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-ar-400.webp 400w, /assets/shots/themes-ar-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="المحادثة مع أمينة على Android بسمة «رمل» وخلفية الكثبان.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-ar-400.webp 400w, /assets/shots/lock-ar-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="شاشة القفل على Android: رمز PIN ولوحة أرقامه ومساعدة عند نسيان الرمز.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>قفل خاص به وست سمات.</b> رمز PIN أو كلمة مرور يفتح Khandaq، ويبقى الملف الشخصي بسجله على الجهاز.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">اللقطات الست كلها من تطبيق iPhone، والأشخاص فيها وهميون.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-ar-400.webp 400w, /assets/shots/group-ar-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="مجموعة نادي المشي على Android: أربعة من أعضائها الثمانية متصلون، ورسائلهم وإشارة إليك.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>المجموعات.</b> من المتصل الآن من الأعضاء، وأدوارهم، وإشارة إليك حين يكتب لك أحد.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-ar-800.webp 800w, /assets/shots/ipad-ar-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="ملفك الشخصي على iPad بالسمة الداكنة: الاسم والحالة ورمز QR وأزرار مشاركته.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad بحجمه الكامل.</b> في أي اتجاه، وجنبًا إلى جنب مع تطبيقات أخرى.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="قائمة المحادثات على Android بست من اللغات الـ 37: الإنجليزية والعربية والصينية والهندية والروسية والأمهرية.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 لغة.</b> يتحدث التطبيق لغة جهازك، أو اللغة التي تختارها في الإعدادات.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">الشاشات من التطبيقات على Android وiPad والحاسوب؛ والأشخاص وكلامهم من نسج الخيال.</p>
       </div>
     </section>
 

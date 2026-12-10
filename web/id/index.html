@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>Ia menempelkannya di kolom paling atas dan mengirim permintaan. Setelah Anda menerimanya, Anda berdua menjadi kontak.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Pencarian di iPhone: tidak ada hasil untuk zzqx, catatan bahwa ID lengkap terdiri dari 76 karakter, dan tombol untuk menampilkan semua chat lagi.">
-                </picture>
-                <figcaption>Satu kolom di bagian atas mencari di chat Anda sekaligus menerima ID. Jika tidak ada yang cocok, kolom itu mengingatkan bahwa ID lengkap terdiri dari 76 karakter.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Daftar chat di iPhone dengan filter Favorit aktif: Aminah dan klub pendakian sedang online, dan Pesan Tersimpan berada di bawah, khusus untuk Anda.">
-                </picture>
-                <figcaption>Filter di atas daftar: Permintaan, Dalam pengiriman, Favorit. Di bawahnya, pada Khusus untuk Anda, ada Pesan Tersimpan.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-id-400.webp 400w, /assets/shots/profile-id-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Profil Anda di Android dengan tema gelap: nama, status, dan kode QR yang dipindai orang lain untuk menambahkan Anda.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-id-400.webp 400w, /assets/shots/contact-id-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Menambahkan kontak di Android: ID utuh dengan checksum yang sudah cocok, dan salam yang ikut bersama permintaan.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>ID Anda sebagai teks atau kode QR.</b> Lawan bicara menempelkannya di Kontak baru, dan aplikasi memeriksa empat karakter terakhirnya sebelum permintaan dikirim.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Untuk menjangkau ponsel yang sedang tidur, Khandaq menjalankan satu layanan kecil, yaitu relay sinyal bangun di push.khandaq.org. Layanan ini mengirim sinyal tanpa teks pesan; ponsel terbangun dan mengambil pesan dari pengirimnya. <a href="/id/privacy.html#push">Kebijakan privasi</a> menjelaskan dengan tepat apa saja yang dilihatnya.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Bagian atas daftar chat di iPhone: koneksi Anda sendiri tertulis online, lewat relay, dan filter Dalam pengiriman menampilkan empat pesan yang menunggu Yusuf, yang sedang offline.">
-                </picture>
-                <figcaption>Koneksi Anda sendiri, di bagian atas: online, lewat relay. Yusuf sedang offline, jadi empat pesan menunggu dalam pengiriman.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Daftar chat yang sama dalam tema gelap: filter Dalam pengiriman dengan semua pesan sudah terkirim.">
-                </picture>
-                <figcaption>Dalam pengiriman, tema gelap: semuanya sudah terkirim.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-id-1240.webp 1240w, /assets/shots/desk-light-id-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq di komputer dengan tema Zamrud dan wallpaper khatam: Aminah dan Umar sedang online, Yusuf offline dengan dua pesan di perjalanan, dan obrolan dengan Aminah berisi daftar barang serta video 1,83 GB yang terkirim sekaligus.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-id-1240.webp 1240w, /assets/shots/desk-dark-id-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Jendela yang sama dengan tema gelap: dua pesan untuk Yusuf menunggu di perjalanan dan berangkat sendiri begitu ia online.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Satu jendela, dua tema.</b> Zamrud dengan wallpaper khatam, terang dan gelap: siapa yang sedang online, dan apa yang menunggu di perjalanan untuk Yusuf.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>Profil, kontak, riwayat, dan file yang Anda terima disimpan dalam database di perangkat Anda, dan Anda bisa menguncinya dengan kata sandi. Tidak ada salinannya di tempat lain.</p>
               <p>Hal ini punya dua sisi. Kata sandi yang terlupa tidak bisa direset oleh siapa pun. Selain itu, pindah ke ponsel baru berarti mengekspor profil sebagai file lalu mengimpornya di sana: ID dan kontak ikut pindah, riwayat chat tertinggal. Satu profil hanya berjalan di satu perangkat dalam satu waktu.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Transfer profil di pengaturan iPhone: ekspor dan impor profil, serta catatan bahwa file berisi ID dan kontak Anda, sementara riwayat chat tetap di perangkat.">
-                </picture>
-                <figcaption>Transfer profil di Pengaturan: ekspor dan impor.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Tampilan di pengaturan iPhone, dalam tema gelap: tema mengikuti sistem atau diatur ke terang atau gelap, lalu bahasa dan pesan sistem grup.">
-                </picture>
-                <figcaption>Tema gelap mengikuti sistem atau pilihan Anda.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-id-400.webp 400w, /assets/shots/themes-id-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Obrolan dengan Aminah di Android dengan tema Pasir dan wallpaper bukit pasir.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-id-400.webp 400w, /assets/shots/lock-id-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Layar kunci di Android: PIN, papan angkanya, dan bantuan untuk PIN yang terlupa.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Kunci sendiri dan enam tema.</b> PIN atau kata sandi membuka Khandaq, dan profil beserta riwayatnya tetap di perangkat.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Keenam layar ini diambil dari aplikasi iPhone; orang-orang di dalamnya fiktif.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-id-400.webp 400w, /assets/shots/group-id-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Grup Klub pendaki di Android: empat dari delapan anggotanya online, pesan mereka, dan satu sebutan untuk Anda.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Grup.</b> Anggota mana yang sedang online, peran mereka, dan sebutan saat seseorang menulis untuk Anda.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Profil Anda di iPad dengan tema gelap: nama, status, kode QR, dan tombol untuk membagikannya.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad dengan ukurannya sendiri.</b> Dalam orientasi apa pun dan berdampingan dengan aplikasi lain.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="Daftar obrolan di Android dalam enam dari 37 bahasa: Inggris, Arab, Mandarin, Hindi, Rusia, dan Amhar.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 bahasa.</b> Aplikasi memakai bahasa perangkat Anda, atau bahasa yang Anda pilih di Pengaturan.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Layar ini dari aplikasi di Android, iPad, dan komputer; orang-orang dan kata-kata mereka hanya rekaan.</p>
       </div>
     </section>
 

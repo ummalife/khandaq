@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>Ai e ngjit në rreshtin lart dhe dërgon një kërkesë. Pasi ta pranoni, bëheni kontakte.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Kërkimi në iPhone: asnjë rezultat për zzqx, një shënim që një ID e plotë ka 76 karaktere dhe një buton që i shfaq sërish të gjitha bisedat.">
-                </picture>
-                <figcaption>Një rresht i vetëm lart kërkon në bisedat tuaja dhe pranon edhe një ID. Kur nuk gjen asgjë, ju kujton se një ID e plotë ka 76 karaktere.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Lista e bisedave në iPhone me filtrin Të preferuarat aktiv: Amina dhe Klubi i ecjeve malore janë në linjë tani, ndërsa Mesazhet e ruajtura janë më poshtë, vetëm për ju.">
-                </picture>
-                <figcaption>Filtrat mbi listë: Kërkesat, Në tranzit, Të preferuarat. Më poshtë, te Vetëm për ju, janë Mesazhet e ruajtura.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-sq-400.webp 400w, /assets/shots/profile-sq-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Profili juaj në Android me temën e errët: emri, statusi dhe kodi QR që të tjerët e skanojnë për t'ju shtuar.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-sq-400.webp 400w, /assets/shots/contact-sq-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Shtimi i një kontakti në Android: një ID e plotë me shumën e kontrollit të konfirmuar dhe një përshëndetje që shkon me kërkesën.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>ID-ja juaj si tekst ose kod QR.</b> Personi tjetër e ngjit te Kontakt i ri, dhe aplikacioni kontrollon katër shenjat e fundit para se të shkojë kërkesa.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Për të arritur një telefon në gjumë, Khandaq mban një shërbim të vogël, relenë e zgjimit në push.khandaq.org. Ajo dërgon një sinjal pa tekst mesazhi; telefoni zgjohet dhe e tërheq mesazhin nga dërguesi. <a href="/sq/privacy.html#push">Politika e privatësisë</a> rendit saktësisht se çfarë sheh ajo.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Pjesa e sipërme e listës së bisedave në iPhone: lidhja juaj tregon „në linjë, përmes një releje“, dhe filtri Në tranzit shfaq katër mesazhe që presin Jusufin, i cili është jashtë linje.">
-                </picture>
-                <figcaption>Lidhja juaj, lart: në linjë, përmes një releje. Jusufi është jashtë linje, ndaj katër mesazhe presin në tranzit.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="E njëjta listë bisedash në temën e errët: filtri Në tranzit, me gjithçka të dorëzuar.">
-                </picture>
-                <figcaption>Në tranzit, tema e errët: gjithçka është dorëzuar.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-sq-1240.webp 1240w, /assets/shots/desk-light-sq-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq në kompjuter, me temën Smerald dhe sfondin khatam: Amina dhe Omer janë në linjë tani, Jusuf është jashtë linje me dy mesazhe në rrugë, dhe biseda me Amina ka një listë sendesh dhe një video 1,83 GB të dërguar me një herë.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-sq-1240.webp 1240w, /assets/shots/desk-dark-sq-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="E njëjta dritare me temën e errët: dy mesazhe për Jusuf presin në rrugë dhe nisen vetë sapo ai të jetë në linjë.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Një dritare, dy tema.</b> Smerald me sfondin khatam, e çelët dhe e errët: kush është në linjë tani dhe çfarë pret në rrugë për Jusuf.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>Profili, kontaktet, historiku dhe skedarët e marrë ruhen në një bazë të dhënash në pajisjen tuaj, të cilën mund ta kyçni me fjalëkalim. Askund tjetër nuk ka kopje.</p>
               <p>Kjo ka dy anë. Një fjalëkalim i harruar nuk mund të rivendoset nga askush. Dhe kalimi në një telefon të ri do të thotë ta eksportoni profilin si skedar dhe ta importoni atje: ID-ja dhe kontaktet vijnë me ju, historiku i bisedave mbetet pas. Një profil funksionon vetëm në një pajisje njëherësh.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Transferimi i profilit te cilësimet në iPhone: eksportimi dhe importimi i profilit, si dhe një shënim që skedari përmban ID-në dhe kontaktet tuaja, ndërsa historiku i bisedave mbetet në pajisje.">
-                </picture>
-                <figcaption>Transferimi i profilit te Cilësimet: eksportim dhe importim.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Pamja te cilësimet në iPhone, në temën e errët: tema ndjek sistemin ose caktohet e çelët a e errët, pastaj gjuha dhe mesazhet e sistemit në grupe.">
-                </picture>
-                <figcaption>Tema e errët ndjek sistemin ose zgjedhjen tuaj.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-sq-400.webp 400w, /assets/shots/themes-sq-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Biseda me Amina në Android me temën Rërë dhe sfondin e dunave.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-sq-400.webp 400w, /assets/shots/lock-sq-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ekrani i kyçjes në Android: PIN-i, tastiera dhe ndihmë për një PIN të harruar.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Një kyçje e vetën dhe gjashtë tema.</b> Khandaq-un e hap një PIN ose fjalëkalim, dhe profili me historinë mbetet në pajisje.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Të gjashtë ekranet janë nga aplikacioni për iPhone; personat në to janë të trilluar.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-sq-400.webp 400w, /assets/shots/group-sq-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Grupi Klubi i alpinizmit në Android: katër nga tetë anëtarët në linjë, mesazhet e tyre dhe një përmendje e juaja.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Grupet.</b> Cilët anëtarë janë në linjë tani, rolet e tyre dhe një përmendje kur dikush ju shkruan.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Profili juaj në iPad me temën e errët: emri, statusi, kodi QR dhe butonat për ta ndarë.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad në madhësinë e vet.</b> Në çdo drejtim dhe krah aplikacioneve të tjera.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="Lista e bisedave në Android në gjashtë nga 37 gjuhët: anglisht, arabisht, kinezisht, hindisht, rusisht dhe amharisht.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 gjuhë.</b> Aplikacioni flet gjuhën e pajisjes suaj ose atë që zgjidhni te Cilësimet.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Ekranet janë nga aplikacionet në Android, iPad dhe kompjuter; njerëzit dhe fjalët e tyre janë të trilluara.</p>
       </div>
     </section>
 

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/ku.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samîr Welîyev</string>
+    <string name="air_demo_self_status">Êvarê bersiv didim</string>
+    <string name="air_demo_name_amina">Emîne Sefîna</string>
+    <string name="air_demo_amina_status">Dawiya hefteyê li ser rêyên çiya</string>
+    <string name="air_demo_amina_1">Silav! Şemiyê em diçin çiya?</string>
+    <string name="air_demo_amina_2">Erê, heke hewa baş bimîne</string>
+    <string name="air_demo_amina_3">Pêşbînî baş e, tevahiya rojê tav</string>
+    <string name="air_demo_amina_4">Wê demê em saet 6an derdikevin, kon ez tînim</string>
+    <string name="air_demo_amina_5">Pir baş. Ocax û avê ez tînim</string>
+    <string name="air_demo_amina_6">Lîsteya tiştan îşev dişînim</string>
+    <string name="air_demo_amina_7">Baş e</string>
+    <string name="air_demo_amina_8">Saet 5:45an li îstasyonê em hev bibînin</string>
+    <string name="air_demo_name_yusuf">Yûsif Kerîmov</string>
+    <string name="air_demo_yusuf_1">Sibê ez ê mifteyên garajê bigirim</string>
+    <string name="air_demo_yusuf_2">Baş e, piştî heftan ez li malê me</string>
+    <string name="air_demo_yusuf_3">Yûsif, lîste hîn derbasdar e? Ez dixwazim piştî kar biçim dikanê</string>
+    <string name="air_demo_yusuf_4">Û bîne bîra min ka ez çiqas av bibim</string>
+    <string name="air_demo_yusuf_5">Saet 19:30an ez ê li ba we bim</string>
+    <string name="air_demo_name_ibrahim">Îbrahîm Hesenov</string>
+    <string name="air_demo_ibrahim_1">Plana rêyê min ji te re şand</string>
+    <string name="air_demo_ibrahim_2">Spas, ez ê lê binêrim</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Ji bo pirtûkê spas!</string>
+    <string name="air_demo_name_leila">Leyla Nasir</string>
+    <string name="air_demo_request_1">Selamûn eleykûm! Ez Tîmûr im, em şemiyê li dersê nas bûn.</string>
+    <string name="air_demo_saved_1">Koda zengila derî ya dayikê: 2741</string>
+    <string name="air_demo_saved_2">Bikirin: nan, xurme, çay</string>
+    <string name="air_demo_name_hiking">Klûba meşê</string>
+    <string name="air_demo_name_khadija">Xedîce Nûrîyeva</string>
+    <string name="air_demo_name_omar">Omer Seîdov</string>
+    <string name="air_demo_name_zaynab">Zeyneb Elîyeva</string>
+    <string name="air_demo_name_hamza">Hemze Reşîdov</string>
+    <string name="air_demo_name_maryam">Meryem Xelîlova</string>
+    <string name="air_demo_group_1">Şemiyê kî tê? Heta îşev xwe tomar bikin</string>
+    <string name="air_demo_group_ibrahim">Rêya şemiyê: 14 km, di destpêkê de hilkişînek asê</string>
+    <string name="air_demo_group_omar">Heke kesek hewce bike, du ocaxên min ên zêde hene</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, ez dikarim xwişka xwe bînim? Ew 16 salî ye</string>
+    <string name="air_demo_group_self">Bê guman, çiqas zêde bin ewqas baş e. Saet 5:45an li îstasyonê em hev dibînin</string>
+    <string name="air_demo_name_mosque">Daxuyaniyên mizgeftê</string>
+    <string name="air_demo_name_imam">Îmam Xalid</string>
+    <string name="air_demo_listener_format">Guhdar %1$d</string>
+    <string name="air_demo_group_2">Xutbeya înê saet 13:00an dest pê dike</string>
+    <string name="air_demo_group_hamza">Ji hefteya bê ve dersên înê saet 19:00an dest pê dikin</string>
+    <string name="air_demo_contact_format">Têkilî %1$d</string>
+    <string name="air_demo_bulk_message">Bi xatirê te</string>
+</resources>

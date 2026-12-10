@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>Die persoon plakt je ID in de regel bovenaan en stuurt een verzoek. Zodra jij accepteert, zijn jullie contacten.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Zoeken op iPhone: geen resultaat voor zzqx, een melding dat een volledige ID 76 tekens telt, en een knop die alle chats weer toont.">
-                </picture>
-                <figcaption>Eén regel bovenaan doorzoekt je chats en neemt ook een ID aan. Is er geen resultaat, dan herinnert hij je eraan dat een volledige ID 76 tekens telt.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="De chatlijst op iPhone met het filter Favorieten aan: Amina en de Wandelclub zijn nu online, en Bewaarde berichten staat eronder, alleen voor jou.">
-                </picture>
-                <figcaption>Filters boven de lijst: Verzoeken, Onderweg, Favorieten. Daaronder, bij Alleen voor jou, staat Bewaarde berichten.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-nl-400.webp 400w, /assets/shots/profile-nl-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Je profiel op Android in het donkere thema: de naam, de status en de QR-code die anderen scannen om je toe te voegen.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-nl-400.webp 400w, /assets/shots/contact-nl-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Een contact toevoegen op Android: een hele ID geplakt met een bevestigde controlesom, en een groet die met het verzoek meegaat.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Je ID als tekst of als QR-code.</b> De ander plakt hem in Nieuw contact, en de app controleert de laatste vier tekens voordat het verzoek vertrekt.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Om een telefoon te bereiken die slaapt, draait Khandaq één kleine dienst: de wekdienst op push.khandaq.org. Die stuurt een signaal zonder berichttekst; de telefoon wordt wakker en haalt het bericht op bij de afzender. In het <a href="/nl/privacy.html#push">privacybeleid</a> staat precies wat de dienst ziet.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="De bovenkant van de chatlijst op iPhone: bij je eigen verbinding staat online, via een relay, en het filter Onderweg toont vier berichten die wachten op Yusuf, die offline is.">
-                </picture>
-                <figcaption>Je eigen verbinding, bovenaan: online, via een relay. Yusuf is offline, dus wachten er vier berichten onderweg.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Dezelfde chatlijst in het donkere thema: het filter Onderweg, met alles bezorgd.">
-                </picture>
-                <figcaption>Onderweg, donker thema: alles bezorgd.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-nl-1240.webp 1240w, /assets/shots/desk-light-nl-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq op een computer, in het thema Smaragd met de khatam-achtergrond: Amina en Omar zijn nu online, Yusuf is offline met twee berichten onderweg, en in de chat met Amina staan een paklijst en een video van 1,83 GB die in één keer is verstuurd.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-nl-1240.webp 1240w, /assets/shots/desk-dark-nl-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Hetzelfde venster in het donkere thema: twee berichten voor Yusuf wachten onderweg en vertrekken vanzelf zodra hij online is.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Eén venster, twee thema's.</b> Smaragd met de khatam-achtergrond, licht en donker: wie nu online is en wat er onderweg wacht voor Yusuf.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>Je profiel, contacten, geschiedenis en ontvangen bestanden staan in een database op je apparaat, en die kun je met een wachtwoord vergrendelen. Nergens anders bestaat een kopie.</p>
               <p>Dat heeft twee kanten. Een vergeten wachtwoord kan door niemand worden gereset. En overstappen naar een nieuwe telefoon betekent: het profiel als bestand exporteren en het daar importeren. De ID en de contacten gaan mee, de chatgeschiedenis blijft achter. Een profiel draait op één apparaat tegelijk.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Profieloverdracht in de iPhone-instellingen: het profiel exporteren en importeren, en een melding dat het bestand je ID en contacten bevat, terwijl de chatgeschiedenis op het apparaat blijft.">
-                </picture>
-                <figcaption>Profieloverdracht in Instellingen: exporteren en importeren.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Weergave in de iPhone-instellingen, in het donkere thema: het thema volgt het systeem of staat op licht of donker, daaronder de taal en de systeemberichten in groepen.">
-                </picture>
-                <figcaption>Het donkere thema volgt het systeem of je eigen keuze.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-nl-400.webp 400w, /assets/shots/themes-nl-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="De chat met Amina op Android, in het thema Zand met de duinen-achtergrond.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-nl-400.webp 400w, /assets/shots/lock-nl-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Het vergrendelscherm op Android: de pincode, het toetsenblok en hulp bij een vergeten pincode.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Een eigen slot en zes thema's.</b> Een pincode of wachtwoord opent Khandaq, en het profiel met zijn geschiedenis blijft op het apparaat.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Alle zes schermen komen uit de iPhone-app; de mensen erin zijn verzonnen.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-nl-400.webp 400w, /assets/shots/group-nl-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="De groep Wandelclub op Android: vier van de acht leden online, hun berichten en een vermelding van jou.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Groepen.</b> Welke leden nu online zijn, hun rollen, en een vermelding als iemand jou schrijft.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Je profiel op de iPad in het donkere thema: de naam, de status, de QR-code en de knoppen om hem te delen.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>De iPad op zijn eigen formaat.</b> In elke stand en naast andere apps.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="De chatlijst op Android in zes van de 37 talen: Engels, Arabisch, Chinees, Hindi, Russisch en Amhaars.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 talen.</b> De app spreekt de taal van je apparaat, of die je kiest in Instellingen.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">De schermen komen uit de apps op Android, iPad en een computer; de mensen en hun woorden zijn verzonnen.</p>
       </div>
     </section>
 

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/es.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valiev</string>
+    <string name="air_demo_self_status">Respondo por la tarde</string>
+    <string name="air_demo_name_amina">Amina Safina</string>
+    <string name="air_demo_amina_status">Los fines de semana, en el sendero</string>
+    <string name="air_demo_amina_1">¡Hola! ¿Vamos a la montaña el sábado?</string>
+    <string name="air_demo_amina_2">Sí, si el tiempo aguanta</string>
+    <string name="air_demo_amina_3">El pronóstico es bueno, sol todo el día</string>
+    <string name="air_demo_amina_4">Entonces salimos a las 6, yo llevo la tienda</string>
+    <string name="air_demo_amina_5">Genial. Yo llevo el hornillo y el agua</string>
+    <string name="air_demo_amina_6">Esta noche te mando la lista de cosas</string>
+    <string name="air_demo_amina_7">Hecho</string>
+    <string name="air_demo_amina_8">Nos vemos en la estación a las 5:45</string>
+    <string name="air_demo_name_yusuf">Yusuf Karimov</string>
+    <string name="air_demo_yusuf_1">Mañana recojo las llaves del garaje</string>
+    <string name="air_demo_yusuf_2">Vale, estoy en casa después de las siete</string>
+    <string name="air_demo_yusuf_3">Yusuf, ¿sigue en pie la lista? Quiero pasar por la tienda después del trabajo</string>
+    <string name="air_demo_yusuf_4">Y recuérdame cuánta agua llevar</string>
+    <string name="air_demo_yusuf_5">Estaré en tu casa a las 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Gasánov</string>
+    <string name="air_demo_ibrahim_1">Te mandé el plan de la ruta</string>
+    <string name="air_demo_ibrahim_2">Gracias, le echo un vistazo</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">¡Gracias por el libro!</string>
+    <string name="air_demo_name_leila">Leila Nasser</string>
+    <string name="air_demo_request_1">¡Assalamu alaikum! Soy Timur, nos conocimos en la charla del sábado.</string>
+    <string name="air_demo_saved_1">Código del portero de mamá: 2741</string>
+    <string name="air_demo_saved_2">Comprar: pan, dátiles, té</string>
+    <string name="air_demo_name_hiking">Club de senderismo</string>
+    <string name="air_demo_name_khadija">Jadiya Nurieva</string>
+    <string name="air_demo_name_omar">Omar Saídov</string>
+    <string name="air_demo_name_zaynab">Zaynab Alíeva</string>
+    <string name="air_demo_name_hamza">Hamza Rashídov</string>
+    <string name="air_demo_name_maryam">Maryam Jalílova</string>
+    <string name="air_demo_group_1">¿Quién viene el sábado? Apuntaos antes de esta noche</string>
+    <string name="air_demo_group_ibrahim">Ruta del sábado: 14 km, una subida empinada al principio</string>
+    <string name="air_demo_group_omar">Tengo dos hornillos de repuesto si alguien necesita</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, ¿puedo traer a mi hermana? Tiene 16 años</string>
+    <string name="air_demo_group_self">Claro, cuantos más, mejor. Nos vemos en la estación a las 5:45</string>
+    <string name="air_demo_name_mosque">Avisos de la mezquita</string>
+    <string name="air_demo_name_imam">Imán Jalid</string>
+    <string name="air_demo_listener_format">Oyente %1$d</string>
+    <string name="air_demo_group_2">El sermón del viernes empieza a las 13:00</string>
+    <string name="air_demo_group_hamza">Desde la semana que viene, las clases del viernes empiezan a las 19:00</string>
+    <string name="air_demo_contact_format">Contacto %1$d</string>
+    <string name="air_demo_bulk_message">Nos vemos</string>
+</resources>

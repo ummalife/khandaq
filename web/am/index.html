@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>እሳቸውም ከላይ ባለው መስመር ውስጥ ለጥፈው ጥያቄ ይልካሉ። እርስዎ ሲቀበሉ እውቂያዎች ትሆናላችሁ።</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="በiPhone ላይ ፍለጋ፦ ለzzqx ምንም ተዛማጅ የለም፣ ሙሉ ID 76 ቁምፊዎች መሆኑን የሚገልጽ ማስታወሻ፣ እና ሁሉንም ውይይቶች እንደገና የሚያሳይ አዝራር።">
-                </picture>
-                <figcaption>ከላይ ያለው አንድ መስመር ውይይቶችዎን ይፈልጋል፣ ID ደግሞ ይቀበላል። ምንም ተዛማጅ ካልተገኘ ሙሉ ID 76 ቁምፊዎች መሆኑን ያስታውስዎታል።</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="በiPhone ላይ ያለው የውይይቶች ዝርዝር የ«ተወዳጆች» ማጣሪያ በርቶ፦ አሚና እና «የእግር ጉዞ ክበብ» አሁን መስመር ላይ ናቸው፣ «የተቀመጡ መልእክቶች» ደግሞ ከታች ለእርስዎ ብቻ ይገኛሉ።">
-                </picture>
-                <figcaption>ከዝርዝሩ በላይ ማጣሪያዎች አሉ፦ ጥያቄዎች፣ በመንገድ ላይ፣ ተወዳጆች። ከታች «ለእርስዎ ብቻ» በሚለው ስር «የተቀመጡ መልእክቶች» ይገኛሉ።</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-am-400.webp 400w, /assets/shots/profile-am-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="በAndroid ላይ መገለጫዎ በጨለማ ገጽታ: ስም፣ ሁኔታ እና ሌሎች እርስዎን ለማከል የሚቃኙት QR ኮድ።">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-am-400.webp 400w, /assets/shots/contact-am-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="በAndroid ላይ እውቂያ ማከል: ማረጋገጫ ድምሩ የተረጋገጠ ሙሉ መታወቂያ፣ እና ከጥያቄው ጋር የሚሄድ ሰላምታ።">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>መታወቂያዎ እንደ ጽሑፍ ወይም QR ኮድ።</b> ሌላው ሰው በአዲስ እውቂያ ውስጥ ይለጥፈዋል፣ መተግበሪያውም ጥያቄው ከመሄዱ በፊት የመጨረሻዎቹን አራት ቁምፊዎች ይፈትሻል።</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>በእንቅልፍ ላይ ያለን ስልክ ለመድረስ Khandaq አንድ ትንሽ አገልግሎት ያንቀሳቅሳል፦ push.khandaq.org ላይ ያለውን የማንቂያ አስተላላፊ። ይህ አስተላላፊ የመልእክት ጽሑፍ የሌለበት ምልክት ይልካል፤ ስልኩ ነቅቶ መልእክቱን ከላኪው ያመጣል። ምን እንደሚያይ በትክክል <a href="/am/privacy.html#push">የግላዊነት ፖሊሲው</a> ይዘረዝራል።</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="በiPhone ላይ የውይይቶች ዝርዝር አናት፦ የራስዎ ግንኙነት «መስመር ላይ፣ በአስተላላፊ በኩል» ይላል፣ የ«በመንገድ ላይ» ማጣሪያ ደግሞ ከመስመር ውጭ ለሆነው ዩሱፍ የሚጠብቁ አራት መልእክቶችን ያሳያል።">
-                </picture>
-                <figcaption>ከላይ ያለው የራስዎ ግንኙነት፦ መስመር ላይ፣ በአስተላላፊ በኩል። ዩሱፍ ከመስመር ውጭ ስለሆነ አራት መልእክቶች «በመንገድ ላይ» ይጠብቃሉ።</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="ያው የውይይቶች ዝርዝር በጨለማ ገጽታ፦ የ«በመንገድ ላይ» ማጣሪያ፣ ሁሉም ደርሰዋል።">
-                </picture>
-                <figcaption>«በመንገድ ላይ»፣ ጨለማ ገጽታ፦ ሁሉም ደርሰዋል።</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-am-1240.webp 1240w, /assets/shots/desk-light-am-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq በኮምፒውተር ላይ፣ በኤመራልድ ገጽታ ከኻታም ልጣፍ ጋር: አሚና እና ዑመር አሁን በመስመር ላይ ናቸው፣ ዩሱፍ ከመስመር ውጭ ነው እና ሁለት መልዕክቶች በመንገድ ላይ ናቸው፤ ከአሚና ጋር ባለው ውይይት የዕቃዎች ዝርዝር እና በአንድ ጊዜ የተላከ 1.83 ጊባ ቪዲዮ አለ።">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-am-1240.webp 1240w, /assets/shots/desk-dark-am-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="ያው መስኮት በጨለማ ገጽታ: ለዩሱፍ የተላኩ ሁለት መልዕክቶች በመንገድ ላይ ይጠብቃሉ፣ እሱ መስመር ላይ ሲመጣ በራሳቸው ይሄዳሉ።">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>አንድ መስኮት፣ ሁለት ገጽታዎች።</b> ኤመራልድ ከኻታም ልጣፍ ጋር፣ ብሩህ እና ጨለማ: አሁን በመስመር ላይ ያለው ማን እንደሆነ፣ እና ለዩሱፍ በመንገድ ላይ የሚጠብቀው።</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>መገለጫዎ፣ እውቂያዎችዎ፣ ታሪክዎ እና የተቀበሏቸው ፋይሎች በመሣሪያዎ ላይ ባለ የውሂብ ጎታ ውስጥ ይቀመጣሉ፤ በይለፍ ቃልም ሊቆልፉት ይችላሉ። ሌላ ቦታ ምንም ቅጂ የለም።</p>
               <p>ይህ ሁለት ጎን አለው። የተረሳ የይለፍ ቃልን ማንም ዳግም ሊያስጀምረው አይችልም። ወደ አዲስ ስልክ መዛወር ደግሞ መገለጫውን እንደ ፋይል ወደ ውጭ መላክ እና እዚያ ማስመጣት ማለት ነው፦ ID እና እውቂያዎች አብረው ይዛወራሉ፣ የውይይት ታሪኩ ግን ይቀራል። አንድ መገለጫ በአንድ ጊዜ በአንድ መሣሪያ ላይ ብቻ ይሠራል።</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="በiPhone ቅንብሮች ውስጥ የመገለጫ ዝውውር፦ መገለጫን ወደ ውጭ መላክ እና ማስመጣት፣ እንዲሁም ፋይሉ የእርስዎን ID እና እውቂያዎች እንደሚይዝ፣ የውይይት ታሪኩ ግን በመሣሪያው ላይ እንደሚቀር የሚገልጽ ማስታወሻ።">
-                </picture>
-                <figcaption>በቅንብሮች ውስጥ የመገለጫ ዝውውር፦ ወደ ውጭ መላክ እና ማስመጣት።</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="በiPhone ቅንብሮች ውስጥ ያለው መልክ፣ በጨለማ ገጽታ፦ ገጽታው ስርዓቱን ይከተላል ወይም ብሩህ ወይም ጨለማ ተደርጎ ይዘጋጃል፤ ከዚያም ቋንቋ እና የቡድን የስርዓት መልእክቶች።">
-                </picture>
-                <figcaption>ጨለማው ገጽታ የስርዓቱን ቅንብር ወይም የእርስዎን ምርጫ ይከተላል።</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-am-400.webp 400w, /assets/shots/themes-am-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="በAndroid ላይ ከአሚና ጋር ያለው ውይይት በአሸዋ ገጽታ ከአሸዋ ክምር ልጣፍ ጋር።">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-am-400.webp 400w, /assets/shots/lock-am-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="በAndroid ላይ የመቆለፊያ ማያ ገጽ: PIN፣ የቁጥር ሰሌዳው እና ለተረሳ PIN እገዛ።">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>የራሱ ቁልፍ እና ስድስት ገጽታዎች።</b> Khandaqን PIN ወይም የይለፍ ቃል ይከፍተዋል፣ መገለጫው ከታሪኩ ጋር በመሣሪያው ላይ ይቆያል።</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">ስድስቱም ማያ ገጾች ከiPhone መተግበሪያ የተወሰዱ ናቸው፤ በውስጣቸው ያሉት ሰዎች ምናባዊ ናቸው።</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-am-400.webp 400w, /assets/shots/group-am-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="በAndroid ላይ የየእግር ጉዞ ክለብ ቡድን: ከስምንት አባላቱ አራቱ በመስመር ላይ፣ መልዕክቶቻቸው እና የእርስዎ መጠቀስ።">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>ቡድኖች።</b> ከአባላቱ አሁን በመስመር ላይ ያሉት፣ ሚናዎቻቸው፣ እና አንድ ሰው ሲጽፍልዎ መጠቀስ።</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="በiPad ላይ በጨለማ ገጽታ ያለው መገለጫዎ: ስም፣ ሁኔታ፣ QR ኮድ እና ለማጋራት የሚያገለግሉ አዝራሮች።">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad በራሱ መጠን።</b> በማንኛውም አቅጣጫ እና ከሌሎች መተግበሪያዎች ጎን።</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="በAndroid ላይ የውይይቶች ዝርዝር ከ37 ቋንቋዎች በስድስቱ: እንግሊዝኛ፣ ዓረብኛ፣ ቻይንኛ፣ ሂንዲ፣ ሩሲያኛ እና አማርኛ።">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 ቋንቋዎች።</b> መተግበሪያው የመሣሪያዎን ቋንቋ ወይም በቅንብሮች ውስጥ የመረጡትን ይናገራል።</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">ማያ ገጾቹ በAndroid፣ በiPad እና በኮምፒውተር ላይ ካሉ መተግበሪያዎች ናቸው፤ ሰዎቹ እና ቃሎቻቸው ልብ ወለድ ናቸው።</p>
       </div>
     </section>
 

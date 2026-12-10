@@ -72,6 +72,30 @@ HAND = {
 INDEXED = ("home", "changelog", "privacy")
 LINK_PAGE = "link.html"
 
+# KHANDAQ (site shots, 09.12.2026): the screens of the home page are captured in every language, as
+# web/assets/shots/<scene>-<code>-<width>.webp; the English template names the English ones. A generated page takes
+# its language's in every srcset. A scene of SHOTS_IN_EVERY_LANGUAGE missing in a language is a problem; another
+# scene (the iPad: the App Store version speaks four languages) shows the English one where the language has none.
+# The JPEG of an <img> stays English: only a browser without WebP falls back to it.
+SHOTS = WEB / "assets" / "shots"
+SHOT_IN_SRCSET = re.compile(r"/assets/shots/([a-z0-9-]+?)-en-(\d+)\.webp")
+SHOTS_IN_EVERY_LANGUAGE = ("desk-light", "desk-dark", "contact", "profile", "lock", "themes", "group")
+MISSING_SHOTS: list[str] = []
+
+
+def shots_of(srcset: str, code: str) -> str:
+    """A srcset of the English shots, with the shots of this language where it has them."""
+    def one(m: re.Match) -> str:
+        scene, width = m.group(1), m.group(2)
+        name = f"{scene}-{code}-{width}.webp"
+        if (SHOTS / name).is_file():
+            return f"/assets/shots/{name}"
+        if scene in SHOTS_IN_EVERY_LANGUAGE:
+            MISSING_SHOTS.append(f"{code}: no web/assets/shots/{name}")
+        return m.group(0)
+    return SHOT_IN_SRCSET.sub(one, srcset)
+
+
 HEAD_BEGIN = "<!-- KHANDAQ-LANGS-HEAD-BEGIN: written by scripts/build-site-languages.py, do not edit -->"
 HEAD_END = "<!-- KHANDAQ-LANGS-HEAD-END -->"
 PICK_BEGIN = "<!-- KHANDAQ-LANGS-PICK-BEGIN: written by scripts/build-site-languages.py, do not edit -->"
@@ -496,6 +520,8 @@ class Writer:
             edits["href"] = escape_attr(self.href(el.attr("href")))
         if el.tag == "html":
             edits["lang"] = self.lang["hreflang"]
+        if el.tag == "source" and "/assets/shots/" in (el.attr("srcset") or ""):
+            edits["srcset"] = escape_attr(shots_of(el.attr("srcset"), self.code))
         if el.tag == "link" and el.attr("rel") == "canonical" and url_of(self.group, self.code):
             edits["href"] = SITE + url_of(self.group, self.code)
         if el.tag == "meta" and el.attr("property") == "og:url" and url_of(self.group, self.code):
@@ -924,6 +950,7 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
         ru.get(key, "picker")
 
     # Generated languages.
+    MISSING_SHOTS.clear()
     for lang in GENERATED:
         code = lang["code"]
         if only and code != only:
@@ -974,6 +1001,7 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
         if pattern not in nginx:
             problems.append(f"infra/nginx/khandaq-static-site.locations.conf has no `{pattern}`: "
                             f"the generated languages and nginx's list differ")
+    problems += sorted(set(MISSING_SHOTS))
     problems += [f"ru: missing: {m}" for m in sorted(set(ru.missing))]
     problems += [f"ru: broken: {b}" for b in sorted(set(ru.broken))]
     files[WEB / "sitemap.xml"] = sitemap()

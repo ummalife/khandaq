@@ -412,15 +412,9 @@
    ]
   },
   {
-   "key": "One line at the top searches your chats and takes an ID. With no match, it reminds you that a whole ID is 76 characters.",
+   "key": "<t1>Your ID as text or as a QR code.</t1> The other person pastes it into New contact, and the app checks its last four characters before the request goes.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
-   ]
-  },
-  {
-   "key": "Filters over the list: Requests, In transit, Favorites. Below, under Just for you, is Saved Messages.",
-   "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > figcaption"
    ]
   },
   {
@@ -478,15 +472,9 @@
    ]
   },
   {
-   "key": "Your own link, at the top: online, via a relay. Yusuf is offline, so four messages wait in transit.",
+   "key": "<t1>One window, two themes.</t1> Emerald with the khatam wallpaper, light and dark: who is online now, and what waits in transit for Yusuf.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
-   ]
-  },
-  {
-   "key": "In transit, dark theme: everything delivered.",
-   "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > figcaption"
    ]
   },
   {
@@ -508,19 +496,31 @@
    ]
   },
   {
-   "key": "Profile transfer in Settings: export and import.",
+   "key": "<t1>A lock of its own, and six themes.</t1> A PIN or a password opens Khandaq, and the profile with its history stays on the device.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > figcaption"
    ]
   },
   {
-   "key": "The dark theme follows the system or your choice.",
+   "key": "<t1>Groups.</t1> Who of the members is online now, their roles, and a mention when someone writes to you.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+    "index.html: section#how > div.wrap > div.shots > figure.scene > figcaption"
    ]
   },
   {
-   "key": "All six screens are from the iPhone app; the people in them are made up.",
+   "key": "<t1>iPad at its own size.</t1> In any orientation, and side by side with other apps.",
+   "where": [
+    "index.html: section#how > div.wrap > div.shots > figure.scene > figcaption"
+   ]
+  },
+  {
+   "key": "<t1>37 languages.</t1> The app speaks the language of your device, or the one you choose in Settings.",
+   "where": [
+    "index.html: section#how > div.wrap > div.shots > figure.scene > figcaption"
+   ]
+  },
+  {
+   "key": "The screens are from the apps on Android, iPad and a computer; the people and their words are made up.",
    "where": [
     "index.html: section#how > div.wrap > p.shots-note"
    ]
@@ -1557,39 +1557,57 @@
    ]
   },
   {
-   "key": "Search on iPhone: no match for zzqx, a note that a whole ID is 76 characters, and a button that shows all chats again.",
+   "key": "Your profile on Android, in the dark theme: the name, the status and the QR code that others scan to add you.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
    ]
   },
   {
-   "key": "The chat list on iPhone with the Favorites filter on: Amina and the Hiking club are online now, and Saved Messages sits below, just for you.",
+   "key": "Adding a contact on Android: a whole ID pasted in with its checksum confirmed, and a greeting to go with the request.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
    ]
   },
   {
-   "key": "The top of the chat list on iPhone: your own link reads online, via a relay, and the In transit filter shows four messages waiting for Yusuf, who is offline.",
+   "key": "Khandaq on a computer, in the Emerald theme with the khatam wallpaper: Amina and Omar are online now, Yusuf is offline with two messages in transit, and the chat with Amina holds a packing list and a 1.83 GB video sent in one go.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
    ]
   },
   {
-   "key": "The same chat list in the dark theme: the In transit filter with everything delivered.",
+   "key": "The same window in the dark theme: two messages to Yusuf wait in transit and leave by themselves once he is online.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
    ]
   },
   {
-   "key": "Profile transfer in the iPhone settings: export and import of the profile, and a note that the file holds your ID and contacts while the chat history stays on the device.",
+   "key": "The chat with Amina on Android in the Sand theme with the dunes wallpaper.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
    ]
   },
   {
-   "key": "Appearance in the iPhone settings, in the dark theme: the theme matches the system or is set to light or dark, then the language and group system messages.",
+   "key": "The lock screen on Android: the PIN, its keypad, and help for a forgotten PIN.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
+   ]
+  },
+  {
+   "key": "The Hiking club group on Android: four of its eight members online, their messages and a mention of you.",
+   "where": [
+    "index.html: section#how > div.wrap > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
+   ]
+  },
+  {
+   "key": "Your profile on iPad in the dark theme: the name, the status, the QR code and the buttons to share it.",
+   "where": [
+    "index.html: section#how > div.wrap > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
+   ]
+  },
+  {
+   "key": "The chat list on Android in six of the 37 languages: English, Arabic, Chinese, Hindi, Russian and Amharic.",
+   "where": [
+    "index.html: section#how > div.wrap > div.shots > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
    ]
   },
   {

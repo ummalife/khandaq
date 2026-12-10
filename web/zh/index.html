@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>对方把它粘贴到顶部的输入栏并发送请求。你接受后，你们就成为联系人。</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone 上的搜索：zzqx 没有匹配项，提示完整的 ID 为 76 个字符，并有一个重新显示全部聊天的按钮。">
-                </picture>
-                <figcaption>顶部的一栏既能搜索聊天，也能输入 ID。没有匹配项时，它会提醒你完整的 ID 是 76 个字符。</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone 上开启“收藏”筛选的聊天列表：阿米娜和“徒步俱乐部”当前在线，下方是只属于你自己的“收藏夹”。">
-                </picture>
-                <figcaption>列表上方的筛选：“请求”“传送中”“收藏”。下方“仅自己”分区里是“收藏夹”。</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-zh-400.webp 400w, /assets/shots/profile-zh-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android 上深色主题的个人资料：名字、状态，以及别人扫一扫就能添加你的二维码。">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-zh-400.webp 400w, /assets/shots/contact-zh-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="在 Android 上添加联系人：粘贴完整的 ID 并已核对校验和，附上一句随请求发出的问候。">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>你的 ID 可以是文字，也可以是二维码。</b>对方把它粘贴到“新联系人”里，应用会在请求发出前核对最后四个字符。</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>为了联系上处于休眠状态的手机，Khandaq 运行着一个小型服务：位于 push.khandaq.org 的唤醒中继。它发送的信号不含任何消息文字；手机被唤醒后，会从发送方取回消息。<a href="/zh/privacy.html#push">隐私政策</a>中准确列出了它能看到的内容。</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone 上聊天列表的顶部：你自己的连接显示为“在线，经中继服务器”，“传送中”筛选显示有四条消息在等待离线的优素福。">
-                </picture>
-                <figcaption>顶部显示你自己的连接：在线，经中继服务器。优素福离线，所以有四条消息在传送中等待。</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="深色主题下的同一聊天列表：“传送中”筛选显示全部已送达。">
-                </picture>
-                <figcaption>深色主题下的“传送中”：全部已送达。</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-zh-1240.webp 1240w, /assets/shots/desk-light-zh-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="电脑上的 Khandaq，翡翠主题配哈塔姆壁纸：阿米娜和欧麦尔现在在线，尤素福离线，两条消息在途中；与阿米娜的聊天里有一份装备清单和一段一次发完的 1.83 GB 视频。">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-zh-1240.webp 1240w, /assets/shots/desk-dark-zh-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="同一个窗口的深色主题：发给尤素福的两条消息在途中等待，他一上线就会自动发出。">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>一个窗口，两种主题。</b>带哈塔姆壁纸的翡翠主题，浅色和深色：现在谁在线，以及有什么正在途中等着发给尤素福。</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>你的档案、联系人、聊天记录和收到的文件都保存在你设备上的数据库中，你可以用密码将其锁定。其他任何地方都没有副本。</p>
               <p>这有两面性。忘记的密码谁都无法重置。换新手机时，需要把档案导出为文件，再在新手机上导入：ID 和联系人会一起转过去，聊天记录则留在原处。同一个档案同一时间只能在一台设备上运行。</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone 设置中的“迁移档案”：导出和导入档案，并说明文件包含你的 ID 和联系人，而聊天记录留在设备上。">
-                </picture>
-                <figcaption>“设置”中的“迁移档案”：导出和导入。</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="深色主题下 iPhone 设置中的“外观”：主题可跟随系统，也可设为浅色或深色；下面是语言和群组系统消息。">
-                </picture>
-                <figcaption>深色主题可跟随系统，也可自行选择。</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-zh-400.webp 400w, /assets/shots/themes-zh-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android 上与阿米娜的聊天，沙色主题配沙丘壁纸。">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-zh-400.webp 400w, /assets/shots/lock-zh-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android 上的锁屏：PIN、数字键盘，以及忘记 PIN 时的帮助。">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>自带的锁和六种主题。</b>用 PIN 或密码打开 Khandaq，个人资料和聊天记录都留在设备上。</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">以上六张截图均来自 iPhone 版应用；其中的人物均为虚构。</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-zh-400.webp 400w, /assets/shots/group-zh-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android 上的徒步俱乐部群组：八名成员中四人在线，他们的消息和一条提到你的消息。">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>群组。</b>哪些成员现在在线，他们的角色，以及有人写给你时的提及。</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="iPad 上深色主题的个人资料：名字、状态、二维码，以及分享它的按钮。">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad 按自身尺寸显示。</b>任意方向都能用，也能与其他应用并排。</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="37 种语言中六种语言的 Android 聊天列表：英语、阿拉伯语、中文、印地语、俄语和阿姆哈拉语。">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 种语言。</b>应用使用你设备的语言，或你在设置中选择的语言。</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">截图来自 Android、iPad 和电脑上的应用；其中的人物和对话都是虚构的。</p>
       </div>
     </section>
 

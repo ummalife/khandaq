@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/ar.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">سمير ولييف</string>
+    <string name="air_demo_self_status">أرد في المساء</string>
+    <string name="air_demo_name_amina">أمينة صافي</string>
+    <string name="air_demo_amina_status">في الجبال في عطلة نهاية الأسبوع</string>
+    <string name="air_demo_amina_1">مرحبًا! هل نذهب إلى الجبال يوم السبت؟</string>
+    <string name="air_demo_amina_2">نعم، إن بقي الطقس جيدًا</string>
+    <string name="air_demo_amina_3">التوقعات جيدة، شمس طوال اليوم</string>
+    <string name="air_demo_amina_4">إذن ننطلق في السادسة، سآخذ الخيمة</string>
+    <string name="air_demo_amina_5">رائع. سأحضر الموقد والماء</string>
+    <string name="air_demo_amina_6">سأرسل قائمة الأغراض مساءً</string>
+    <string name="air_demo_amina_7">اتفقنا</string>
+    <string name="air_demo_amina_8">نلتقي عند المحطة في 5:45</string>
+    <string name="air_demo_name_yusuf">يوسف كريم</string>
+    <string name="air_demo_yusuf_1">سآخذ مفاتيح المرآب غدًا</string>
+    <string name="air_demo_yusuf_2">حسنًا، أكون في البيت بعد السابعة</string>
+    <string name="air_demo_yusuf_3">يوسف، هل القائمة ما زالت قائمة؟ أريد المرور على المتجر بعد العمل</string>
+    <string name="air_demo_yusuf_4">وذكّرني كم ماءً نأخذ</string>
+    <string name="air_demo_yusuf_5">سأكون عندك في 19:30</string>
+    <string name="air_demo_name_ibrahim">إبراهيم حسنوف</string>
+    <string name="air_demo_ibrahim_1">أرسلت لك خطة المسار</string>
+    <string name="air_demo_ibrahim_2">شكرًا، سألقي نظرة</string>
+    <string name="air_demo_name_long">عبد الرحمن بن عبد العزيز بن محمد آل الحسيني الهاشمي</string>
+    <string name="air_demo_long_1">شكرًا على الكتاب!</string>
+    <string name="air_demo_name_leila">ليلى ناصر</string>
+    <string name="air_demo_request_1">السلام عليكم! أنا تيمور، تعارفنا في المحاضرة يوم السبت.</string>
+    <string name="air_demo_saved_1">رمز الباب عند أمي: 2741</string>
+    <string name="air_demo_saved_2">شراء: خبز، تمر، شاي</string>
+    <string name="air_demo_name_hiking">نادي المشي</string>
+    <string name="air_demo_name_khadija">خديجة نورييفا</string>
+    <string name="air_demo_name_omar">عمر سعيدوف</string>
+    <string name="air_demo_name_zaynab">زينب علييفا</string>
+    <string name="air_demo_name_hamza">حمزة رشيدوف</string>
+    <string name="air_demo_name_maryam">مريم خليلوفا</string>
+    <string name="air_demo_group_1">من سيأتي يوم السبت؟ سجّلوا قبل المساء</string>
+    <string name="air_demo_group_ibrahim">مسار السبت: 14 كم، مع صعود حاد واحد في البداية</string>
+    <string name="air_demo_group_omar">عندي موقدان إضافيان إن احتاج أحد</string>
+    <string name="air_demo_group_khadija_format">\@%1$s، هل يمكنني إحضار أختي؟ عمرها 16 سنة</string>
+    <string name="air_demo_group_self">بالطبع، كلما زاد العدد كان أفضل. نلتقي عند المحطة الساعة 5:45</string>
+    <string name="air_demo_name_mosque">إعلانات المسجد</string>
+    <string name="air_demo_name_imam">الإمام خالد</string>
+    <string name="air_demo_listener_format">مستمع %1$d</string>
+    <string name="air_demo_group_2">تبدأ خطبة الجمعة الساعة 13:00</string>
+    <string name="air_demo_group_hamza">ابتداءً من الأسبوع القادم تبدأ دروس الجمعة الساعة 19:00</string>
+    <string name="air_demo_contact_format">جهة اتصال %1$d</string>
+    <string name="air_demo_bulk_message">إلى اللقاء</string>
+</resources>

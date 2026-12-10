@@ -31,6 +31,7 @@ import android.text.Selection;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
 import android.util.AttributeSet;
@@ -273,13 +274,36 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
         for (final AutoLinkItem autoLinkItem : autoLinkItems)
         {
-            int currentColor = getColorByMode(autoLinkItem.getAutoLinkMode());
+            final AutoLinkMode mode = autoLinkItem.getAutoLinkMode();
+            int currentColor = getColorByMode(mode);
             // KHANDAQ (01.12.2026, #102): a link is underlined, a mention is not.
-            final boolean underlined =
-                    isUnderLineEnabled && autoLinkItem.getAutoLinkMode() != AutoLinkMode.MODE_MENTION;
+            final boolean underlined = isUnderLineEnabled && mode != AutoLinkMode.MODE_MENTION;
 
             TouchableSpan clickableSpan = new TouchableSpan(currentColor, defaultSelectedColor, underlined)
             {
+                private boolean pressed;
+
+                @Override
+                void setPressed(final boolean isSelected)
+                {
+                    super.setPressed(isSelected);
+                    pressed = isSelected;
+                }
+
+                /**
+                 * KHANDAQ (MSG-17, 10.12.2026): drawn in the inks the view has when it draws, as a link of the system
+                 * is (URLSpan, in the view's link colour), not in those it had when the link was made. The caption of
+                 * a file is set before its entry gives it the inks of its bubble (AirFileEntry), so its links stood in
+                 * the red this view starts with, not underlined, beside the links of a text.
+                 */
+                @Override
+                public void updateDrawState(final TextPaint ds)
+                {
+                    super.updateDrawState(ds);
+                    ds.setColor(pressed ? defaultSelectedColor : getColorByMode(mode));
+                    ds.setUnderlineText(isUnderLineEnabled && mode != AutoLinkMode.MODE_MENTION);
+                }
+
                 @Override
                 public void onClick(View widget)
                 {

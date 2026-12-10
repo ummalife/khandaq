@@ -1363,6 +1363,8 @@ def name_cases():
              ("a HEIF photo (major brand mif1)", with_brand(phone_heic(), b"mif1")),
              ("an AVIF photo (major brand avif)", with_brand(phone_heic(), b"avif")),
              ("an AVIF sequence's still (major brand avis)", with_brand(phone_heic(), b"avis")),
+             ("an MP4 video with a top-level meta of iTunes tags (handler mdir): a video, not a photo",
+              with_brand(phone_mp4(), b"isom") + full(b"meta", 0, hdlr(b"mdir") + box(b"ilst"))),
              ("sound alone (a voice note): no photo or video", sound),
              ("a BMP: section 6 names it", b"BM" + bytes(40))]
     out = []

@@ -835,6 +835,14 @@ def bad_exif(tiff):
     return segment(0xE1, EXIF_ID + tiff)
 
 
+def with_restart_markers(base):
+    """`base` with two restart markers (and bytes around them) at the start of its entropy-coded data: the walk keeps
+    them as part of the scan. The bytes are no longer a picture a decoder draws right; the walk reads no picture."""
+    sos = base.index(b"\xff\xda")
+    data_at = sos + 2 + u16(base, sos + 2)
+    return base[:data_at] + b"\x12\xff\xd0\x34\xff\xd7\x56" + base[data_at:]
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # ISO base media files of the cases: the boxes of an MP4 from a phone, without the codecs (cleaning reads no picture)
 # ---------------------------------------------------------------------------------------------------------------------
@@ -945,6 +953,12 @@ def phone_mp4(version=0, wide=False, large_mdat=False, moov_first=True, extra_tr
         moov_len = len(build(0))
         return ftyp + build(len(ftyp) + moov_len + len(uuid)) + uuid + mdat
     return ftyp + mdat + build(len(ftyp)) + uuid
+
+
+def sample_moved_out(mp4):
+    """`mp4` with the chunk of its track of places (its third stco) moved to byte 4, into its ftyp."""
+    at = [i for i in range(len(mp4) - 3) if mp4[i:i + 4] == b"stco"][2]
+    return mp4[:at + 12] + struct.pack(">I", 4) + mp4[at + 16:]
 
 
 def phone_heic(exif_in_idat=False, xmp=True):
@@ -1160,6 +1174,10 @@ def jpeg_cases():
                    jpeg_with(RESTART_JPEG, after_jfif=EXIF_CAMERA + COMMENT), expect_orientation=6,
                    expect_parts=["SOI", "JFIF", "Exif", "DQT", "DQT", "SOF0", "DHT", "DHT", "DHT", "DHT", "DRI",
                                  "SOS", "EOI"]),
+        strip_case("RST0 and RST7 inside the entropy-coded data stay in the scan; they end nothing",
+                   jpeg_with(with_restart_markers(RESTART_JPEG), after_jfif=EXIF_CAMERA), expect_orientation=6,
+                   expect_parts=["SOI", "JFIF", "Exif", "DQT", "DQT", "SOF0", "DHT", "DHT", "DHT", "DHT", "DRI",
+                                 "SOS", "EOI"]),
         strip_case("a phone's trailer after EOI (a second picture, a motion photo's video) goes",
                    BASE_JPEG + b"\x00\x00\x00\x18ftypmp42" + bytes(16) + b"SEFHtrailer"),
         strip_case("a clean photo is left as it is", BASE_JPEG, expect_parts=["SOI", "JFIF"] + JPEG_FRAME),
@@ -1228,6 +1246,13 @@ def bmff_cases():
                    expect_parts=after_heic[:-2] + ["meta/iprp", "meta/idat", "mdat"]),
         strip_case("a box longer than the file: cannot be cleaned",
                    phone_mp4()[:-10], expect_unreadable=True),
+        strip_case("a udta at the top of the file (the place, the device, the date) becomes free space",
+                   box(b"ftyp", b"isom\x00\x00\x00\x00isom") + udta_camera() + box(b"mdat", VIDEO_SAMPLES[0]),
+                   expect_parts=["ftyp", "free", "mdat"]),
+        strip_case("a fragmented file with a track to drop: cannot be cleaned in place",
+                   phone_mp4() + box(b"moof", full(b"mfhd", 0, struct.pack(">I", 1))), expect_unreadable=True),
+        strip_case("a sample of a track to drop outside the media data: cannot be cleaned",
+                   sample_moved_out(phone_mp4()), expect_unreadable=True),
     ]
 
 
@@ -1244,6 +1269,9 @@ def orientation_cases():
     for what, tiff in [("big-endian, 6", camera_tiff("MM", 6, b"")), ("little-endian, 8", camera_tiff("II", 8, b"")),
                        ("none", camera_tiff("MM", None, b"")), ("9", camera_tiff("MM", 9, b"")),
                        ("the TIFF a client writes for 5", orientation_tiff(5)),
+                       ("little-endian, of type LONG (its first two bytes say 6): not read",
+                        b"II\x2a\x00" + struct.pack("<IH", 8, 1) + struct.pack("<HHII", TAG_ORIENTATION, LONG, 1, 6)
+                        + bytes(4)),
                        ("not a TIFF", b"XX\x00\x2a\x00\x00\x00\x08"), ("too short", b"MM\x00\x2a"),
                        ("a directory past the end", b"MM\x00\x2a\x00\x00\x01\x00")]:
         cases.append({"what": what, "tiffHex": tiff.hex(), "expect": tiff_orientation(tiff)})

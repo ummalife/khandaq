@@ -1,7 +1,7 @@
 {
  "rule": "docs/LINKS.md section 16",
  "ending": ".,:;!?'*|\u263a",
- "now": "what a client finds today where it differs; not tested on a device: Android is its WebAddress before an address could start after a quotation mark, iOS is the NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
+ "now": "what a client finds today where it differs; not tested on a device: Android is its WebAddress before an address could start after any sign, iOS is the NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
  "cases": [
   {
    "id": "plain",
@@ -886,6 +886,127 @@
    ],
    "now": {
     "android": []
+   }
+  },
+  {
+   "id": "after-a-comma",
+   "text": "see,https://example.com/page",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "numbered",
+   "text": "1)https://example.com/1 2)https://example.com/2",
+   "links": [
+    "https://example.com/1",
+    "https://example.com/2"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-an-exclamation",
+   "text": "wow!https://example.com/page",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-an-asterisk",
+   "text": "*https://example.com/page*",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "ios": [
+     "https://example.com/page*"
+    ],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-a-slash",
+   "text": "a/https://example.com/page",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-an-equals-sign",
+   "text": "?u=https://example.com/page",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-an-emoji",
+   "text": "\ud83d\ude00https://example.com/page",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-an-underscore",
+   "text": "_https://example.com/page_",
+   "links": [],
+   "now": {
+    "ios": [
+     "https://example.com/page_"
+    ]
+   }
+  },
+  {
+   "id": "after-a-mark",
+   "text": "e\u0301https://example.com/page",
+   "links": [],
+   "now": {
+    "ios": [
+     "example.com/page"
+    ]
+   }
+  },
+  {
+   "id": "archive",
+   "text": "look https://web.archive.org/web/2020/https://example.com/page",
+   "links": [
+    "https://web.archive.org/web/2020/https://example.com/page"
+   ],
+   "now": {
+    "desktop": []
+   }
+  },
+  {
+   "id": "archive-in-brackets",
+   "text": "(https://web.archive.org/web/2020/https://example.com/page)",
+   "links": [
+    "https://web.archive.org/web/2020/https://example.com/page"
+   ],
+   "now": {
+    "desktop": []
    }
   },
   {

@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>Людина вставляє його в рядок угорі й надсилає запит. Щойно ви його приймете, ви стаєте контактами.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Пошук на iPhone: за запитом zzqx нічого не знайдено, нагадування, що повний ID має 76 символів, і кнопка, яка знову показує всі чати.">
-                </picture>
-                <figcaption>Один рядок угорі і шукає по ваших чатах, і приймає ID. Якщо збігів немає, він нагадує, що повний ID має 76 символів.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Список чатів на iPhone з увімкненим фільтром «Обрані»: Аміна та група «Туристичний клуб» зараз у мережі, а нижче, лише для вас, «Збережені повідомлення».">
-                </picture>
-                <figcaption>Фільтри над списком: «Запити», «У дорозі», «Обрані». Нижче, у розділі «Для себе», розташовані «Збережені повідомлення».</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-uk-400.webp 400w, /assets/shots/profile-uk-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ваш профіль на Android у темній темі: ім'я, статус і QR-код, який інші сканують, щоб додати вас.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-uk-400.webp 400w, /assets/shots/contact-uk-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Додавання контакту на Android: цілий ID з підтвердженою контрольною сумою і привітання до запиту.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Ваш ID текстом або QR-кодом.</b> Співрозмовник вставляє його в Новий контакт, а застосунок перевіряє останні чотири символи, перш ніж запит піде.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Щоб достукатися до телефону, який спить, Khandaq підтримує один невеликий сервіс: ретранслятор пробудження на push.khandaq.org. Він надсилає сигнал, у якому немає тексту повідомлення; телефон прокидається і сам забирає повідомлення у відправника. Що саме бачить ретранслятор, точно перелічено в <a href="/uk/privacy.html#push">політиці конфіденційності</a>.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Верх списку чатів на iPhone: ваше власне з’єднання позначено як «у мережі, через ретранслятор», а фільтр «У дорозі» показує чотири повідомлення, які чекають на Юсуфа, що не в мережі.">
-                </picture>
-                <figcaption>Ваше власне з’єднання, угорі: у мережі, через ретранслятор. Юсуф не в мережі, тому чотири повідомлення чекають у дорозі.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Той самий список чатів у темній темі: фільтр «У дорозі», усе доставлено.">
-                </picture>
-                <figcaption>«У дорозі», темна тема: усе доставлено.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-uk-1240.webp 1240w, /assets/shots/desk-light-uk-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq на комп'ютері, у темі Смарагд зі шпалерами хатам: Аміна та Омар зараз у мережі, Юсуф не в мережі, і два повідомлення до нього в дорозі; у відкритому чаті список речей і відео на 1,83 ГБ, надіслане за один раз.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-uk-1240.webp 1240w, /assets/shots/desk-dark-uk-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Те саме вікно в темній темі: два повідомлення чекають у дорозі й підуть самі, щойно Юсуф з'явиться в мережі.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Одне вікно, дві теми.</b> Смарагд зі шпалерами хатам, світла й темна: хто зараз у мережі і які повідомлення чекають у дорозі.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>Профіль, контакти, історія та отримані файли зберігаються в базі даних на вашому пристрої, і її можна захистити паролем. Копії ніде більше немає.</p>
               <p>У цього дві сторони. Забутий пароль не може скинути ніхто. А щоб перейти на новий телефон, профіль треба експортувати у файл та імпортувати там: ID і контакти переїдуть, а історія чатів залишиться на старому пристрої. Профіль одночасно працює лише на одному пристрої.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Перенесення профілю в налаштуваннях iPhone: експорт та імпорт профілю й примітка, що у файлі ваш ID і контакти, а історія чатів залишається на пристрої.">
-                </picture>
-                <figcaption>Перенесення профілю в налаштуваннях: експорт та імпорт.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Оформлення в налаштуваннях iPhone, темна тема: тема як у системі або світла чи темна, далі мова і системні повідомлення груп.">
-                </picture>
-                <figcaption>Темна тема вмикається слідом за системою або на ваш вибір.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-uk-400.webp 400w, /assets/shots/themes-uk-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Чат на Android у темі «Пісок» зі шпалерами «Дюни».">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-uk-400.webp 400w, /assets/shots/lock-uk-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Екран блокування на Android: PIN, клавіатура і допомога, якщо PIN забуто.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Власне блокування і шість тем.</b> Khandaq відкриває PIN або пароль, а профіль з історією лишається на пристрої.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Усі шість екранів узято із застосунку для iPhone; люди на них вигадані.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-uk-400.webp 400w, /assets/shots/group-uk-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Група Клуб походів на Android: четверо з восьми учасників у мережі, їхні повідомлення і згадка про вас.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Групи.</b> Хто з учасників зараз у мережі, їхні ролі та згадка, коли хтось пише вам.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Ваш профіль на iPad у темній темі: ім'я, статус, QR-код і кнопки, щоб ним поділитися.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad у власному розмірі.</b> У будь-якій орієнтації та поруч з іншими застосунками.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="Список чатів на Android шістьма з 37 мов: англійською, арабською, китайською, гінді, російською та амхарською.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 мов.</b> Застосунок говорить мовою вашого пристрою або тією, яку ви оберете в Налаштуваннях.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Екрани взято із застосунків на Android, iPad і комп'ютері; люди та їхні слова вигадані.</p>
       </div>
     </section>
 

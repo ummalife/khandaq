@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>相手は画面上部の入力欄にIDを貼り付けて、リクエストを送ります。あなたが承認すると、連絡先としてつながります。</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhoneでの検索：「zzqx」に一致する結果はなく、完全なIDは76文字であるという案内と、すべてのチャットを再表示するボタンが表示されています。">
-                </picture>
-                <figcaption>上部の入力欄1つで、チャットの検索もIDの入力もできます。一致するものがない場合は、完全なIDが76文字であることを案内します。</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="「お気に入り」フィルターをオンにしたiPhoneのチャット一覧：アミナと「ハイキングクラブ」が現在オンラインで、その下に自分用の「保存済みメッセージ」があります。">
-                </picture>
-                <figcaption>一覧の上にはフィルター「リクエスト」「送信待ち」「お気に入り」があります。その下の「自分用」には「保存済みメッセージ」があります。</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-ja-400.webp 400w, /assets/shots/profile-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのダークテーマのプロフィール: 名前、ステータス、ほかの人があなたを追加するときに読み取るQRコード。">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-ja-400.webp 400w, /assets/shots/contact-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidで連絡先を追加: チェックサムが確認された完全なIDと、リクエストに添えるあいさつ。">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>IDはテキストでもQRコードでも。</b>相手はそれを新しい連絡先に貼り付け、アプリはリクエストを送る前に最後の4文字を確かめます。</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>スリープ中のスマートフォンに届けるため、Khandaqは小さなサービスを1つだけ運営しています。push.khandaq.orgの起動用リレーです。リレーが送るのはメッセージの文面を含まない信号で、スマートフォンは起動して送信者からメッセージを受け取ります。リレーが何を目にするかは、<a href="/ja/privacy.html#push">プライバシーポリシー</a>に正確に記載しています。</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhoneのチャット一覧の上部：あなた自身の接続状態は「オンライン、リレー経由」で、「送信待ち」フィルターには、オフラインのユスフ宛てに待機中の4件のメッセージが表示されています。">
-                </picture>
-                <figcaption>上部はあなた自身の接続状態で、「オンライン、リレー経由」です。ユスフがオフラインのため、4件のメッセージが送信待ちになっています。</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="ダークテーマで表示した同じチャット一覧：「送信待ち」フィルターで、すべて配信済みです。">
-                </picture>
-                <figcaption>ダークテーマの「送信待ち」：すべて配信済みです。</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-ja-1240.webp 1240w, /assets/shots/desk-light-ja-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="パソコンのKhandaq、ハータムの壁紙のエメラルドテーマ: アミナとオマルはいまオンライン、ユースフはオフラインで2件のメッセージが配送待ち。アミナとのチャットには持ち物リストと、一度で送られた1.83 GBの動画があります。">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-ja-1240.webp 1240w, /assets/shots/desk-dark-ja-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="同じウィンドウのダークテーマ: ユースフあての2件のメッセージが配送待ちで、彼がオンラインになるとひとりでに送られます。">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>1つのウィンドウ、2つのテーマ。</b>ハータムの壁紙のエメラルド、ライトとダーク。いまオンラインなのは誰か、ユースフあてに配送待ちのものは何か。</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>プロファイル、連絡先、履歴、受信したファイルはお使いの端末内のデータベースに保存され、パスワードでロックできます。コピーはほかのどこにもありません。</p>
               <p>その分、注意点もあります。パスワードを忘れても、誰にもリセットできません。また、新しいスマートフォンに移るには、プロファイルをファイルとしてエクスポートし、新しい端末でインポートする必要があります。IDと連絡先は引き継がれますが、チャット履歴は元の端末に残ります。1つのプロファイルを同時に使えるのは1台の端末だけです。</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhoneの設定にあるプロファイルの移行：プロファイルのエクスポートとインポート、そしてファイルにはIDと連絡先が含まれ、チャット履歴は端末に残るという説明。">
-                </picture>
-                <figcaption>設定内のプロファイルの移行：エクスポートとインポート。</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="ダークテーマで表示したiPhoneの設定の「外観」：テーマはシステムに合わせるか、ライトまたはダークに設定でき、その下に言語とグループのシステムメッセージの設定があります。">
-                </picture>
-                <figcaption>ダークテーマは、システムの設定かご自身の選択に従います。</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-ja-400.webp 400w, /assets/shots/themes-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのアミナとのチャット、サンドテーマに砂丘の壁紙。">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-ja-400.webp 400w, /assets/shots/lock-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのロック画面: PIN、テンキー、PINを忘れたときのヘルプ。">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>専用のロックと6つのテーマ。</b>PINかパスワードでKhandaqが開き、プロフィールと履歴は端末に残ります。</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">6枚の画面はすべてiPhoneアプリのものです。登場する人物は架空です。</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-ja-400.webp 400w, /assets/shots/group-ja-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのハイキングクラブグループ: 8人のメンバーのうち4人がオンライン、メンバーのメッセージとあなたへのメンション。">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>グループ。</b>いまオンラインのメンバー、その役割、そして誰かがあなたに書いたときのメンション。</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="iPadのダークテーマのプロフィール: 名前、ステータス、QRコード、そして共有のためのボタン。">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad本来のサイズで。</b>どの向きでも、ほかのアプリと並べても使えます。</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="37言語のうち6言語で表示したAndroidのチャット一覧: 英語、アラビア語、中国語、ヒンディー語、ロシア語、アムハラ語。">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37の言語。</b>アプリは端末の言語か、設定で選んだ言語で表示されます。</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">画面はAndroid、iPad、パソコンのアプリのものです。人物と会話は架空です。</p>
       </div>
     </section>
 

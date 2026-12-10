@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>Yóò lẹ̀ ẹ́ sínú ìlà tó wà lókè, yóò sì fi ìbéèrè ránṣẹ́. Ní kété tí ẹ bá gbà á, ẹ ti di olùbásọ̀rọ̀ ara yín.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Ìwádìí lórí iPhone: kò sí ohun tí ó bá zzqx mu, àkọsílẹ̀ pé ID kíkún ní àmì 76, àti bọ́tìnì tí ó tún ń fi gbogbo ìjíròrò hàn.">
-                </picture>
-                <figcaption>Ìlà kan lókè ń wá inú àwọn ìjíròrò yín, ó sì ń gba ID. Tí kò bá rí ohun tí ó bá a mu, yóò rán yín létí pé ID kíkún ní àmì 76.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Àkójọ ìjíròrò lórí iPhone pẹ̀lú àsẹ́ “Àyànfẹ́” tí a tàn: Aminat àti Ẹgbẹ́ ìrìn-àjò ẹsẹ̀ wà lórí ayélujára báyìí, “Ìfiránṣẹ́ tí a fipamọ́” sì wà nísàlẹ̀, fún yín nìkan.">
-                </picture>
-                <figcaption>Àwọn àsẹ́ lórí àkójọ náà: Ìbéèrè, Lójú ọ̀nà, Àyànfẹ́. Nísàlẹ̀, lábẹ́ “Fún yín nìkan”, ni Ìfiránṣẹ́ tí a fipamọ́ wà.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-yo-400.webp 400w, /assets/shots/profile-yo-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Profaili rẹ lórí Android ní àkòrí òkùnkùn: orúkọ, ipò àti kóòdù QR tí àwọn mìíràn ń ṣàyẹ̀wò láti fi ọ́ kún.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-yo-400.webp 400w, /assets/shots/contact-yo-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Fífi olùbásọ̀rọ̀ kún un lórí Android: ID pípé tí a ti jẹ́rìí àpapọ̀ àyẹ̀wò rẹ̀, àti ìkíni tó ń bá ìbéèrè lọ.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>ID rẹ bí ọ̀rọ̀ tàbí kóòdù QR.</b> Ẹnì kejì á lẹ̀ ẹ́ sínú Olùbásọ̀rọ̀ tuntun, áàpù á sì ṣàyẹ̀wò lẹ́tà mẹ́rin tó kẹ́yìn kí ìbéèrè tó lọ.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Láti dé ọ̀dọ̀ fóònù tí ń sùn, Khandaq ní iṣẹ́ kékeré kan ṣoṣo tí ó ń bójú tó: alárinà ìjí ní push.khandaq.org. Ó ń fi àmì kan ránṣẹ́ tí kò ní ọ̀rọ̀ ìfiránṣẹ́ kankan nínú; fóònù náà yóò jí, yóò sì gba ìfiránṣẹ́ náà láti ọ̀dọ̀ ẹni tí ó fi ránṣẹ́. <a href="/yo/privacy.html#push">Ìlànà àṣírí</a> ṣàlàyé ohun tí ó ń rí gẹ́lẹ́.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Òkè àkójọ ìjíròrò lórí iPhone: ìsopọ̀ tiyín fi hàn pé ó wà lórí ayélujára, nípasẹ̀ alárinà, àsẹ́ “Lójú ọ̀nà” sì fi ìfiránṣẹ́ mẹ́rin hàn tí ń dúró de Yusuf, tí kò sí lórí ayélujára.">
-                </picture>
-                <figcaption>Ìsopọ̀ tiyín, lókè: lórí ayélujára, nípasẹ̀ alárinà. Yusuf kò sí lórí ayélujára, nítorí náà ìfiránṣẹ́ mẹ́rin ń dúró lójú ọ̀nà.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Àkójọ ìjíròrò kan náà nínú àkòrí òkùnkùn: àsẹ́ “Lójú ọ̀nà” níbi tí gbogbo rẹ̀ ti dé.">
-                </picture>
-                <figcaption>Lójú ọ̀nà, àkòrí òkùnkùn: gbogbo rẹ̀ ti dé.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-yo-1240.webp 1240w, /assets/shots/desk-light-yo-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq lórí kọ̀ǹpútà, ní àkòrí Ẹmẹ́rádì pẹ̀lú ògiri khatam: Aminat àti Umar wà lórí ayélujára báyìí, Yusuf kò sí, ìfiránṣẹ́ méjì sì wà lójú ọ̀nà; nínú ìjíròrò pẹ̀lú Aminat àkójọ ẹrù wà àti fídíò 1.83 GB tí a fi ránṣẹ́ lẹ́ẹ̀kan ṣoṣo.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-yo-1240.webp 1240w, /assets/shots/desk-dark-yo-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Fèrèsé kan náà ní àkòrí òkùnkùn: ìfiránṣẹ́ méjì sí Yusuf ń dúró lójú ọ̀nà, wọ́n á sì lọ fúnra wọn ní kété tó bá wà lórí ayélujára.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Fèrèsé kan, àkòrí méjì.</b> Ẹmẹ́rádì pẹ̀lú ògiri khatam, ìmọ́lẹ̀ àti òkùnkùn: ẹni tó wà lórí ayélujára báyìí, àti ohun tó ń dúró lójú ọ̀nà fún Yusuf.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>A ń tọ́jú profáìlì yín, àwọn olùbásọ̀rọ̀, ìtàn àti àwọn fáìlì tí ẹ gbà sínú ibi ìpamọ́ dátà lórí ẹ̀rọ yín, ẹ sì lè fi ọ̀rọ̀ aṣínà tì í. Kò sí ẹ̀dà rẹ̀ níbòmíràn.</p>
               <p>Èyí ní ẹ̀gbẹ́ méjì. Kò sí ẹni tí ó lè tún ọ̀rọ̀ aṣínà tí ẹ gbàgbé ṣètò. Bákan náà, láti kó lọ sí fóònù tuntun, ẹ gbọ́dọ̀ kó profáìlì jáde gẹ́gẹ́ bí fáìlì, kí ẹ sì kó o wọlé síbẹ̀: ID àti àwọn olùbásọ̀rọ̀ yóò tẹ̀lé e, ṣùgbọ́n ìtàn ìjíròrò yóò dúró sẹ́yìn. Profáìlì kan ń ṣiṣẹ́ lórí ẹ̀rọ kan ṣoṣo ní àkókò kan.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Gbígbé profáìlì nínú ètò iPhone: kíkó profáìlì jáde àti kíkó o wọlé, àti àkọsílẹ̀ pé fáìlì náà ní ID yín àti àwọn olùbásọ̀rọ̀ yín nínú, nígbà tí ìtàn ìjíròrò yóò wà lórí ẹ̀rọ náà.">
-                </picture>
-                <figcaption>Gbígbé profáìlì nínú Ètò: kíkó jáde àti kíkó wọlé.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Ìrísí nínú ètò iPhone, nínú àkòrí òkùnkùn: àkòrí ń tẹ̀lé ẹ̀rọ tàbí a ṣètò rẹ̀ sí ìmọ́lẹ̀ tàbí òkùnkùn, lẹ́yìn náà èdè àti àwọn ìfiránṣẹ́ sístẹ́mù nínú ẹgbẹ́.">
-                </picture>
-                <figcaption>Àkòrí òkùnkùn ń tẹ̀lé ẹ̀rọ tàbí ohun tí ẹ yàn.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-yo-400.webp 400w, /assets/shots/themes-yo-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ìjíròrò pẹ̀lú Aminat lórí Android ní àkòrí Iyanrìn pẹ̀lú ògiri òkìtì iyanrìn.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-yo-400.webp 400w, /assets/shots/lock-yo-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ojú-ìwé títìpa lórí Android: PIN, àwọn bọ́tìnnì rẹ̀ àti ìrànlọ́wọ́ fún PIN tí a gbàgbé.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Títìpa tirẹ̀ àti àkòrí mẹ́fà.</b> PIN tàbí ọ̀rọ̀ aṣínà ló ń ṣí Khandaq, profaili àti ìtàn rẹ̀ sì ń wà lórí ẹ̀rọ.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Gbogbo àwòrán ìbòjú mẹ́fà wá láti inú áàpù iPhone; àròsọ ni àwọn ènìyàn inú wọn.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-yo-400.webp 400w, /assets/shots/group-yo-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ẹgbẹ́ Ẹgbẹ́ arìnrìn-àjò lórí Android: mẹ́rin nínú ọmọ ẹgbẹ́ mẹ́jọ wà lórí ayélujára, ìfiránṣẹ́ wọn àti ìdárúkọ rẹ.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Ẹgbẹ́.</b> Àwọn ọmọ ẹgbẹ́ tó wà lórí ayélujára báyìí, ipa wọn, àti ìdárúkọ nígbà tí ẹnìkan bá kọ̀wé sí ọ.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Profaili rẹ lórí iPad ní àkòrí òkùnkùn: orúkọ, ipò, kóòdù QR àti àwọn bọ́tìnnì láti pín in.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad ní ìwọ̀n tirẹ̀.</b> Ní ìdojúkọ èyíkéyìí àti lẹ́gbẹ̀ẹ́ àwọn áàpù mìíràn.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="Àkójọ ìjíròrò lórí Android ní mẹ́fà nínú èdè 37: Gẹ̀ẹ́sì, Lárúbáwá, Ṣáínà, Híńdì, Rọ́ṣíà àti Amhariki.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Èdè 37.</b> Áàpù náà ń sọ èdè ẹ̀rọ rẹ, tàbí èyí tí o yàn nínú Ètò.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Àwọn ojú-ìwé wọ̀nyí wá láti inú áàpù lórí Android, iPad àti kọ̀ǹpútà; àwọn ènìyàn àti ọ̀rọ̀ wọn jẹ́ àròsọ.</p>
       </div>
     </section>
 

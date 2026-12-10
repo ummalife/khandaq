@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/ug.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">سەمىر ۋەلىيېف</string>
+    <string name="air_demo_self_status">كەچتە جاۋاب بېرىمەن</string>
+    <string name="air_demo_name_amina">ئامىنە سافىنا</string>
+    <string name="air_demo_amina_status">دەم ئېلىش كۈنلىرى تاغ يوللىرىدا</string>
+    <string name="air_demo_amina_1">ئەسسالامۇ ئەلەيكۇم! شەنبە كۈنى تاغقا بارامدۇق؟</string>
+    <string name="air_demo_amina_2">ھەئە، ھاۋا ياخشى بولسا</string>
+    <string name="air_demo_amina_3">ھاۋا مەلۇماتى ياخشى، كۈن بويى ئاپتاپ</string>
+    <string name="air_demo_amina_4">ئۇنداقتا سائەت 6 دە يولغا چىقىمىز، چېدىرنى مەن ئالىمەن</string>
+    <string name="air_demo_amina_5">ناھايىتى ياخشى. ئوچاق بىلەن سۇنى مەن ئېلىپ كېلىمەن</string>
+    <string name="air_demo_amina_6">نەرسىلەر تىزىملىكىنى بۈگۈن كەچتە ئەۋەتىمەن</string>
+    <string name="air_demo_amina_7">بولىدۇ</string>
+    <string name="air_demo_amina_8">سائەت 5:45 تە بېكەتتە كۆرۈشەيلى</string>
+    <string name="air_demo_name_yusuf">يۈسۈپ كەرىموف</string>
+    <string name="air_demo_yusuf_1">ماشىنا ئىسكىلاتىنىڭ ئاچقۇچلىرىنى ئەتە ئالىمەن</string>
+    <string name="air_demo_yusuf_2">بولىدۇ، يەتتىدىن كېيىن ئۆيدە</string>
+    <string name="air_demo_yusuf_3">يۈسۈپ، تىزىملىك تېخىچە كۈچكە ئىگىمۇ؟ ئىشتىن كېيىن دۇكانغا كىرمەكچى</string>
+    <string name="air_demo_yusuf_4">يەنە قانچىلىك سۇ ئېلىشنى ئېسىمگە سالغىن</string>
+    <string name="air_demo_yusuf_5">سائەت 19:30 دا سىلەرنىڭكىدە بولىمەن</string>
+    <string name="air_demo_name_ibrahim">ئىبراھىم ھەسەنوف</string>
+    <string name="air_demo_ibrahim_1">يول پىلانىنى ئەۋەتتىم</string>
+    <string name="air_demo_ibrahim_2">رەھمەت، كۆرۈپ باقاي</string>
+    <string name="air_demo_name_long">ماكسىمىلىيان ئالېكساندىر فون خوخېنزوللېرن-زىگمارىنگېن</string>
+    <string name="air_demo_long_1">كىتاب ئۈچۈن رەھمەت!</string>
+    <string name="air_demo_name_leila">لەيلا ناسىر</string>
+    <string name="air_demo_request_1">ئەسسالامۇ ئەلەيكۇم! مەن تۆمۈر، شەنبە كۈنى لېكسىيەدە تونۇشقان ئىدۇق.</string>
+    <string name="air_demo_saved_1">ئانامنىڭ ئۆيىنىڭ ئىشىك كودى: 2741</string>
+    <string name="air_demo_saved_2">سېتىۋېلىش: نان، خورما، چاي</string>
+    <string name="air_demo_name_hiking">ساياھەت كۇلۇبى</string>
+    <string name="air_demo_name_khadija">خەدىچە نۇرىيېۋا</string>
+    <string name="air_demo_name_omar">ئۆمەر سەئىدوف</string>
+    <string name="air_demo_name_zaynab">زەينەپ ئەلىيېۋا</string>
+    <string name="air_demo_name_hamza">ھەمزە رەشىدوف</string>
+    <string name="air_demo_name_maryam">مەريەم خەلىلوۋا</string>
+    <string name="air_demo_group_1">شەنبە كۈنى كىم بارىدۇ؟ بۈگۈن كەچكىچە تىزىملىتىڭلار</string>
+    <string name="air_demo_group_ibrahim">شەنبە يولى: 14 كىلومېتىر، بېشىدا بىر تىك يانتۇ</string>
+    <string name="air_demo_group_omar">كىمگە كېرەك بولسا، ئىككى زاپاس ئوچىقىم بار</string>
+    <string name="air_demo_group_khadija_format">\@%1$s، سىڭلىمنى ئېلىپ كەلسەم بولامدۇ؟ ئۇ 16 ياشتا</string>
+    <string name="air_demo_group_self">ئەلۋەتتە، قانچە كۆپ بولسا شۇنچە ياخشى. سائەت 5:45 تە بېكەتتە كۆرۈشىمىز</string>
+    <string name="air_demo_name_mosque">مەسچىت ئۇقتۇرۇشلىرى</string>
+    <string name="air_demo_name_imam">ئىمام خالىد</string>
+    <string name="air_demo_listener_format">ئاڭلىغۇچى %1$d</string>
+    <string name="air_demo_group_2">جۈمە خۇتبىسى سائەت 13:00 دە باشلىنىدۇ</string>
+    <string name="air_demo_group_hamza">كېلەر ھەپتىدىن باشلاپ جۈمە دەرسلىرى سائەت 19:00 دە باشلىنىدۇ</string>
+    <string name="air_demo_contact_format">ئالاقىداش %1$d</string>
+    <string name="air_demo_bulk_message">كۆرۈشكۈچە</string>
+</resources>

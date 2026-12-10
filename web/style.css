@@ -79,6 +79,10 @@
   --site-id: 500 clamp(16px, 1vw + 8px, 23px)/1.55 var(--kq-font-mono);
   --site-underline: 0.22em;
   --site-shot: 300px;
+  --site-scene-pad: clamp(20px, 4.4vw, 64px);
+  --site-scene-radius: 28px;
+  --site-scene-tile: 64px;
+  --site-scene-drop: 12%;
   --site-air: 700px;
   --site-air-height: clamp(440px, 62vh, 560px);
   --site-air-short: 300px;
@@ -100,6 +104,8 @@
     --site-lead: 400 18px/27px var(--kq-font-text);
     --site-read: 400 16px/24px var(--kq-font-text);
     --site-shot: 240px;
+    --site-scene-radius: 20px;
+    --site-scene-tile: 40px;
   }
 }
 
@@ -1476,54 +1482,186 @@ pre code {
   max-width: var(--site-measure);
 }
 
-/* Screens: one frame for every shot, on one ground. */
+/* Screens: real captures of the apps, with their made-up people, in device frames on the ground of the theme
+   they show. A scene lays its devices on one grid of twenty columns, so they overlap in flow and mirror right to
+   left by themselves; the front one stands lower than the back one. */
 .shots {
-  display: flex;
-  gap: var(--kq-space-16);
-  align-items: flex-start;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.shot {
   display: grid;
-  gap: var(--kq-space-10);
-  flex: 0 1 var(--site-shot);
+  gap: var(--kq-space-16);
   min-width: 0;
+  margin: 0;
 }
 
-.shot picture {
-  padding: var(--kq-space-10);
-  border-radius: calc(var(--kq-radius-sheet) + var(--kq-space-10));
-  background: var(--kq-sunken);
+.scene {
+  display: grid;
+  gap: var(--kq-space-16);
+  min-width: 0;
+  margin: 0;
 }
 
-.shot img {
-  width: 100%;
-  height: auto;
-  border-radius: var(--kq-radius-sheet);
+.scene-ground {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--site-scene-pad);
+  border-radius: var(--site-scene-radius);
+  background: linear-gradient(160deg, var(--kq-bubble-own-plate), var(--kq-bubble-own));
 }
 
-.shot figcaption {
-  color: var(--kq-ink-2);
-  font: var(--site-small);
+/* The app's own khatam, the wallpaper the shots show, drawn in the colour of a seen mark. */
+.scene-ground::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--kq-mark-seen);
+  -webkit-mask: url("assets/shots/khatam.svg") 0 0 / var(--site-scene-tile) repeat;
+  mask: url("assets/shots/khatam.svg") 0 0 / var(--site-scene-tile) repeat;
 }
 
-.shots-note {
-  margin-top: var(--kq-space-16);
-  color: var(--kq-ink-2);
-  font: var(--site-small);
+.scene-ground.is-night {
+  background: linear-gradient(160deg, var(--kq-lock-top), var(--kq-lock-bottom));
 }
 
-@media (min-width: 761px) {
-  .shots .shot:nth-child(2) {
-    margin-top: var(--kq-space-48);
+/* On the dark side of the site the night ground would melt into the page: it lifts to the raised surfaces. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scene-ground.is-night {
+    background: linear-gradient(160deg, var(--kq-raised), var(--kq-sunken));
   }
 }
 
+:root[data-theme="dark"] .scene-ground.is-night {
+  background: linear-gradient(160deg, var(--kq-raised), var(--kq-sunken));
+}
+
+.scene-ground.is-plain {
+  background: linear-gradient(160deg, var(--kq-sunken), var(--kq-selected));
+}
+
+.scene-ground.is-plain::before {
+  background: var(--kq-line-strong);
+}
+
+.scene-set {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  align-items: start;
+  container-type: inline-size;
+}
+
+.device {
+  display: block;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.device img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.device.is-window {
+  overflow: hidden;
+  border-radius: var(--kq-radius-card);
+  box-shadow: 0 0 0 var(--kq-stroke-hairline) var(--kq-line-strong), var(--kq-elevation-dialog);
+}
+
+/* A phone's bezel and corners grow with it: --share is its width in hundredths of the scene. */
+.device.is-phone {
+  --site-phone-bezel: calc(var(--share) * 0.034cqi);
+  --site-phone-radius: calc(var(--share) * 0.16cqi);
+  padding: var(--site-phone-bezel);
+  border-radius: var(--site-phone-radius);
+  background: var(--kq-fixed-black);
+  box-shadow: 0 0 0 var(--kq-stroke-hairline) var(--kq-line-strong), var(--kq-elevation-dialog);
+}
+
+.device.is-phone img {
+  border-radius: calc(var(--site-phone-radius) - var(--site-phone-bezel));
+}
+
+.device.is-tablet {
+  --site-tablet-bezel: calc(var(--share) * 0.016cqi);
+  --site-tablet-radius: calc(var(--share) * 0.04cqi);
+  padding: var(--site-tablet-bezel);
+  border-radius: var(--site-tablet-radius);
+  background: var(--kq-fixed-black);
+  box-shadow: 0 0 0 var(--kq-stroke-hairline) var(--kq-line-strong), var(--kq-elevation-dialog);
+}
+
+.device.is-tablet img {
+  border-radius: calc(var(--site-tablet-radius) - var(--site-tablet-bezel));
+}
+
+/* Two windows: the back one at the start, the front one lower at the end. */
+.scene.is-windows .device.is-back {
+  grid-column: 1 / 16;
+  margin-block-end: 24%;
+}
+
+.scene.is-windows .device.is-front {
+  grid-column: 10 / 21;
+  align-self: end;
+}
+
+/* A window with a phone in front of its end corner. */
+.scene.is-window-phone .device.is-back {
+  grid-column: 1 / 17;
+  margin-block-end: var(--site-scene-drop);
+}
+
+.scene.is-window-phone .device.is-front {
+  --share: 25;
+  grid-column: 16 / 21;
+  align-self: end;
+}
+
+/* Two phones side by side, the front one lower. */
+.scene.is-phones .device.is-back {
+  --share: 50;
+  grid-column: 1 / 11;
+  margin-block-end: var(--site-scene-drop);
+}
+
+.scene.is-phones .device.is-front {
+  --share: 50;
+  grid-column: 10 / 20;
+  align-self: end;
+}
+
+/* One device alone: a phone in the middle, a tablet or a picture across. */
+.scene.is-single .device.is-phone {
+  --share: 56;
+  grid-column: 5 / 17;
+}
+
+.scene.is-single .device.is-tablet {
+  --share: 70;
+  grid-column: 4 / 18;
+}
+
+.scene.is-single .device.is-flat {
+  grid-column: 1 / 21;
+}
+
+/* What else is new, after the chapters: one scene a tile. */
+.shots.is-rail {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--site-col-gap);
+  align-items: start;
+  margin-top: var(--site-chapter-gap);
+}
+
+/* The chat list in six scripts is one wide picture: it takes the whole row under the other two. */
+.shots.is-rail .scene:has(.device.is-flat) {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 760px) {
-  .shots {
+  .shots.is-rail {
+    display: flex;
+    gap: var(--kq-space-16);
     margin-inline: calc(-1 * var(--site-gutter));
     padding-inline: var(--site-gutter);
     overflow-x: auto;
@@ -1531,9 +1669,39 @@ pre code {
     scroll-padding-inline: var(--site-gutter);
   }
 
-  .shot {
-    flex: 0 0 var(--site-shot);
+  .shots.is-rail .scene {
+    flex: 0 0 84%;
     scroll-snap-align: start;
+  }
+}
+
+.scene figcaption {
+  max-width: var(--site-measure);
+  color: var(--kq-ink-2);
+  font: var(--site-small);
+}
+
+.scene figcaption b {
+  color: var(--kq-ink);
+  font-weight: 600;
+}
+
+.shots-note {
+  margin-top: var(--kq-space-24);
+  color: var(--kq-ink-2);
+  font: var(--site-small);
+}
+
+/* A wide scene takes the whole chapter, under its words. */
+@media (min-width: 1101px) {
+  .chapter:has(> .shots.is-wide),
+  .chapter.is-flipped:has(> .shots.is-wide) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--site-head-gap);
+  }
+
+  .chapter.is-flipped:has(> .shots.is-wide) .chapter-text {
+    order: 0;
   }
 }
 

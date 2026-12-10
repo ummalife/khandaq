@@ -104,6 +104,8 @@ class RoundTrip(unittest.TestCase):
             english = english.replace('content="ru_RU"', 'content="en_US"')
             english = re.sub(r'\n *<div lang="ru" class="nf">.*?</div>', "\n", english, flags=re.S)
             made = made.replace("khandaq.org/changelog.html", "khandaq.org/changelog")
+            # The screens of the language (class Shots).
+            made = re.sub(r"(/assets/shots/[a-z0-9-]+?)-tr-(\d+\.webp)", r"\1-en-\2", made)
             # Entities and the characters they stand for are the same text.
             lines = lambda text: [line for line in html.unescape(text).splitlines() if line.strip()]  # noqa: E731
             self.assertEqual(lines(made), lines(english), rel)
@@ -121,6 +123,43 @@ class RoundTrip(unittest.TestCase):
                          ["/de/", "/de/changelog.html", "/de/downloads/", "/de/privacy.html"])
         self.assertIn('<a class="brand" href="/de/">', made)
         self.assertNotIn("Такой страницы", made)
+
+
+class Shots(unittest.TestCase):
+    """The screens of a generated page are those of its language (site shots, 09.12.2026)."""
+
+    PAGE = ('<picture><source type="image/webp" srcset="/assets/shots/lock-en-400.webp 400w, '
+            '/assets/shots/ipad-en-800.webp 800w"><img src="/assets/shots/lock-en-400.jpg" alt=""></picture>')
+
+    def setUp(self):
+        import tempfile
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.kept = bs.SHOTS
+        bs.SHOTS = Path(self.folder.name)
+        self.addCleanup(setattr, bs, "SHOTS", self.kept)
+        bs.MISSING_SHOTS.clear()
+        for name in ("lock-de-400.webp", "ipad-ru-800.webp"):
+            (bs.SHOTS / name).write_bytes(b"")
+
+    def write(self, code):
+        page = bs.Page("t.html", self.PAGE)
+        return bs.Writer(page, bs.BY_CODE[code], Identity(), "home").element(page.tree)
+
+    def test_a_language_takes_its_own_screens_and_the_english_jpeg(self):
+        made = self.write("de")
+        self.assertIn("/assets/shots/lock-de-400.webp 400w", made)
+        self.assertIn('src="/assets/shots/lock-en-400.jpg"', made)
+        self.assertEqual(bs.MISSING_SHOTS, [])
+
+    def test_the_ipad_falls_back_to_english_where_the_language_has_none(self):
+        self.assertIn("/assets/shots/ipad-en-800.webp 800w", self.write("de"))
+        self.assertEqual(bs.MISSING_SHOTS, [])
+
+    def test_a_screen_every_language_needs_is_named_when_missing(self):
+        made = self.write("fr")
+        self.assertIn("/assets/shots/lock-en-400.webp", made)
+        self.assertEqual(bs.MISSING_SHOTS, ["fr: no web/assets/shots/lock-fr-400.webp"])
 
 
 class Translations(unittest.TestCase):

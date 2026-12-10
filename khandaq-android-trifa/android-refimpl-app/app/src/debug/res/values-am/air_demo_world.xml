@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/am.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">ሳሚር ቫሊየቭ</string>
+    <string name="air_demo_self_status">ማታ እመልሳለሁ</string>
+    <string name="air_demo_name_amina">አሚና ሳፊና</string>
+    <string name="air_demo_amina_status">ቅዳሜና እሁድ በተራራ መንገድ ላይ</string>
+    <string name="air_demo_amina_1">ሰላም! ቅዳሜ ወደ ተራራ እንሄዳለን?</string>
+    <string name="air_demo_amina_2">አዎ፣ አየሩ ጥሩ ከሆነ</string>
+    <string name="air_demo_amina_3">ትንበያው ጥሩ ነው፣ ቀኑን ሙሉ ፀሐያማ</string>
+    <string name="air_demo_amina_4">እንግዲያው በ6 ሰዓት እንነሳለን፣ ድንኳኑን እኔ እይዛለሁ</string>
+    <string name="air_demo_amina_5">በጣም ጥሩ። ምድጃውንና ውሃውን እኔ አመጣለሁ</string>
+    <string name="air_demo_amina_6">የዕቃዎቹን ዝርዝር ዛሬ ማታ እልካለሁ</string>
+    <string name="air_demo_amina_7">ተስማምተናል</string>
+    <string name="air_demo_amina_8">በ5:45 ጣቢያው ላይ እንገናኝ</string>
+    <string name="air_demo_name_yusuf">ዩሱፍ ከሪሞቭ</string>
+    <string name="air_demo_yusuf_1">ነገ የጋራዡን ቁልፎች እወስዳለሁ</string>
+    <string name="air_demo_yusuf_2">እሺ፣ ከሰባት በኋላ ቤት ነኝ</string>
+    <string name="air_demo_yusuf_3">ዩሱፍ፣ ዝርዝሩ አሁንም አለ? ከሥራ በኋላ ሱቅ ማለፍ እፈልጋለሁ</string>
+    <string name="air_demo_yusuf_4">ምን ያህል ውሃ እንደምይዝም አስታውሰኝ</string>
+    <string name="air_demo_yusuf_5">በ19:30 እናንተ ጋ እደርሳለሁ</string>
+    <string name="air_demo_name_ibrahim">ኢብራሂም ጋሳኖቭ</string>
+    <string name="air_demo_ibrahim_1">የመንገዱን ዕቅድ ልኬልሃለሁ</string>
+    <string name="air_demo_ibrahim_2">አመሰግናለሁ፣ አየዋለሁ</string>
+    <string name="air_demo_name_long">ማክሲሚሊያን አሌክሳንደር ፎን ሆሄንዞለርን-ዚግማሪንገን</string>
+    <string name="air_demo_long_1">ስለ መጽሐፉ አመሰግናለሁ!</string>
+    <string name="air_demo_name_leila">ለይላ ናስር</string>
+    <string name="air_demo_request_1">አሰላሙ ዐለይኩም! ቲሙር ነኝ፣ ቅዳሜ በትምህርቱ ላይ ተዋውቀናል።</string>
+    <string name="air_demo_saved_1">የእናቴ ቤት በር ኮድ: 2741</string>
+    <string name="air_demo_saved_2">የሚገዛ: ዳቦ፣ ተምር፣ ሻይ</string>
+    <string name="air_demo_name_hiking">የእግር ጉዞ ክለብ</string>
+    <string name="air_demo_name_khadija">ኸዲጃ ኑሪየቫ</string>
+    <string name="air_demo_name_omar">ዑመር ሳዒዶቭ</string>
+    <string name="air_demo_name_zaynab">ዘይነብ አሊየቫ</string>
+    <string name="air_demo_name_hamza">ሐምዛ ራሺዶቭ</string>
+    <string name="air_demo_name_maryam">መርየም ኻሊሎቫ</string>
+    <string name="air_demo_group_1">ቅዳሜ ማን ይመጣል? እስከ ዛሬ ማታ ተመዝገቡ</string>
+    <string name="air_demo_group_ibrahim">የቅዳሜ መንገድ: 14 ኪ.ሜ፣ በመጀመሪያው አንድ ቁልቁለታማ ዳገት</string>
+    <string name="air_demo_group_omar">የሚያስፈልገው ካለ ሁለት ትርፍ ምድጃዎች አሉኝ</string>
+    <string name="air_demo_group_khadija_format">\@%1$s፣ እህቴን ይዤ መምጣት እችላለሁ? 16 ዓመቷ ነው</string>
+    <string name="air_demo_group_self">በእርግጥ፣ በበዛን ቁጥር የተሻለ ነው። በ5:45 ጣቢያው ላይ እንገናኛለን</string>
+    <string name="air_demo_name_mosque">የመስጊድ ማስታወቂያዎች</string>
+    <string name="air_demo_name_imam">ኢማም ኻሊድ</string>
+    <string name="air_demo_listener_format">አድማጭ %1$d</string>
+    <string name="air_demo_group_2">የጁምዓ ኹጥባ በ13:00 ይጀምራል</string>
+    <string name="air_demo_group_hamza">ከሚቀጥለው ሳምንት ጀምሮ የጁምዓ ትምህርቶች በ19:00 ይጀምራሉ</string>
+    <string name="air_demo_contact_format">እውቂያ %1$d</string>
+    <string name="air_demo_bulk_message">እንገናኛለን</string>
+</resources>

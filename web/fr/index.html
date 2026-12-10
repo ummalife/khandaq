@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>Elle colle l’ID dans la ligne en haut de l’écran et envoie une demande. Dès que vous acceptez, vous êtes dans les contacts l’un de l’autre.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Recherche sur iPhone&nbsp;: aucun résultat pour zzqx, un rappel qu’un ID complet fait 76 caractères et un bouton qui réaffiche toutes les conversations.">
-                </picture>
-                <figcaption>Une seule ligne, en haut, cherche dans vos conversations et accepte un ID. S’il n’y a aucun résultat, elle vous rappelle qu’un ID complet fait 76 caractères.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="La liste des conversations sur iPhone avec le filtre Favoris activé&nbsp;: Amina et le club de randonnée sont en ligne en ce moment, et «&nbsp;Messages enregistrés&nbsp;» se trouve plus bas, rien que pour vous.">
-                </picture>
-                <figcaption>Des filtres au-dessus de la liste&nbsp;: Demandes, En transit, Favoris. Plus bas, sous «&nbsp;Rien que pour vous&nbsp;», se trouve «&nbsp;Messages enregistrés&nbsp;».</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-fr-400.webp 400w, /assets/shots/profile-fr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Votre profil sur Android, en thème sombre : le nom, le statut et le code QR que les autres scannent pour vous ajouter.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-fr-400.webp 400w, /assets/shots/contact-fr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ajouter un contact sur Android : un ID entier collé, sa somme de contrôle confirmée, et un message de salutation joint à la demande.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Votre ID en texte ou en code QR.</b> L'autre personne le colle dans Nouveau contact, et l'app vérifie ses quatre derniers caractères avant que la demande parte.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Pour joindre un téléphone en veille, Khandaq fait tourner un seul petit service, le relais de réveil push.khandaq.org. Il envoie un signal qui ne contient aucun texte de message&nbsp;; le téléphone se réveille et va chercher le message chez l’expéditeur. La <a href="/fr/privacy.html#push">politique de confidentialité</a> détaille exactement ce que ce relais voit.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Le haut de la liste des conversations sur iPhone&nbsp;: votre propre connexion indique «&nbsp;en ligne, via un relais&nbsp;», et le filtre «&nbsp;En transit&nbsp;» montre quatre messages qui attendent Youssouf, hors ligne.">
-                </picture>
-                <figcaption>Votre propre connexion, en haut&nbsp;: en ligne, via un relais. Youssouf est hors ligne, donc quatre messages attendent en transit.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="La même liste de conversations en thème sombre&nbsp;: le filtre «&nbsp;En transit&nbsp;», avec tout distribué.">
-                </picture>
-                <figcaption>En transit, thème sombre&nbsp;: tout est distribué.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-fr-1240.webp 1240w, /assets/shots/desk-light-fr-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq sur un ordinateur, en thème Émeraude avec le fond khatam : Amina et Omar sont en ligne, Youssef est hors ligne avec deux messages en route, et la discussion avec Amina contient une liste d'affaires et une vidéo de 1,83 Go envoyée d'un seul coup.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-fr-1240.webp 1240w, /assets/shots/desk-dark-fr-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="La même fenêtre en thème sombre : deux messages pour Youssef attendent en route et partiront d'eux-mêmes dès qu'il sera en ligne.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Une fenêtre, deux thèmes.</b> Émeraude avec le fond khatam, clair et sombre : qui est en ligne maintenant, et ce qui attend en route pour Youssef.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>Votre profil, vos contacts, votre historique et les fichiers reçus sont conservés dans une base de données sur votre appareil, que vous pouvez verrouiller par un mot de passe. Il n’en existe aucune copie ailleurs.</p>
               <p>Cela a deux conséquences. Un mot de passe oublié ne peut être réinitialisé par personne. Et pour passer à un nouveau téléphone, il faut exporter le profil dans un fichier et l’importer sur le nouveau&nbsp;: l’ID et les contacts suivent, l’historique des conversations, non. Un profil ne fonctionne que sur un appareil à la fois.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Le transfert de profil dans les réglages, sur iPhone&nbsp;: export et import du profil, et une note précisant que le fichier contient votre ID et vos contacts, tandis que l’historique des conversations reste sur l’appareil.">
-                </picture>
-                <figcaption>Transfert du profil dans les Réglages&nbsp;: export et import.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="L’apparence dans les réglages, sur iPhone, en thème sombre&nbsp;: le thème suit le système ou est réglé sur clair ou sombre, puis viennent la langue et les messages système des groupes.">
-                </picture>
-                <figcaption>Le thème sombre suit le système ou votre choix.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-fr-400.webp 400w, /assets/shots/themes-fr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="La discussion avec Amina sur Android, en thème Sable avec le fond des dunes.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-fr-400.webp 400w, /assets/shots/lock-fr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="L'écran de verrouillage sur Android : le code PIN, son clavier, et de l'aide en cas de code oublié.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Un verrou à elle, et six thèmes.</b> Un code PIN ou un mot de passe ouvre Khandaq, et le profil avec son historique reste sur l'appareil.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Les six écrans proviennent de l’application iPhone&nbsp;; les personnes qui y figurent sont fictives.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-fr-400.webp 400w, /assets/shots/group-fr-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Le groupe Club de randonnée sur Android : quatre de ses huit membres en ligne, leurs messages et une mention de vous.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Groupes.</b> Qui parmi les membres est en ligne, leurs rôles, et une mention quand quelqu'un vous écrit.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Votre profil sur iPad, en thème sombre : le nom, le statut, le code QR et les boutons pour le partager.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>L'iPad à sa propre taille.</b> Dans toutes les orientations, et à côté d'autres apps.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="La liste des discussions sur Android dans six des 37 langues : anglais, arabe, chinois, hindi, russe et amharique.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 langues.</b> L'app parle la langue de votre appareil, ou celle que vous choisissez dans les Réglages.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Les écrans viennent des apps sur Android, iPad et ordinateur ; les personnes et leurs mots sont inventés.</p>
       </div>
     </section>
 

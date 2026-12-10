@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/so.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samiir Waliyev</string>
+    <string name="air_demo_self_status">Fiidkii ayaan jawaabaa</string>
+    <string name="air_demo_name_amina">Aamina Safiina</string>
+    <string name="air_demo_amina_status">Dhammaadka toddobaadka waddada buuraha</string>
+    <string name="air_demo_amina_1">Haye! Sabtida buurta ma aadaynaa?</string>
+    <string name="air_demo_amina_2">Haa, haddii cimiladu wanaagsanaato</string>
+    <string name="air_demo_amina_3">Saadaashu waa fiican tahay, qorrax maalinta oo dhan</string>
+    <string name="air_demo_amina_4">Markaa waxaan ka ambabaxaynaa 6, teendhada anaa qaadanaya</string>
+    <string name="air_demo_amina_5">Fiican. Shoolada iyo biyaha anaa keenaya</string>
+    <string name="air_demo_amina_6">Liiska alaabta caawa ayaan soo diri doonaa</string>
+    <string name="air_demo_amina_7">Waa la isku raacay</string>
+    <string name="air_demo_amina_8">Ku kulanno saldhigga 5:45</string>
+    <string name="air_demo_name_yusuf">Yuusuf Kariimov</string>
+    <string name="air_demo_yusuf_1">Berri ayaan qaadan doonaa furayaasha garaashka</string>
+    <string name="air_demo_yusuf_2">Hagaag, guriga ayaan joogaa toddobada kaddib</string>
+    <string name="air_demo_yusuf_3">Yuusuf, liisku weli ma jiraa? Waxaan rabaa inaan dukaanka maro shaqada kaddib</string>
+    <string name="air_demo_yusuf_4">Oo i xasuusi intee biyo ah oo aan qaato</string>
+    <string name="air_demo_yusuf_5">Waxaan kuu imanayaa 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibraahim Xasanov</string>
+    <string name="air_demo_ibrahim_1">Waxaan kuu soo diray qorshaha waddada</string>
+    <string name="air_demo_ibrahim_2">Mahadsanid, waan eegi doonaa</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Mahadsanid buugga!</string>
+    <string name="air_demo_name_leila">Leyla Naasir</string>
+    <string name="air_demo_request_1">Assalaamu calaykum! Waa Taymuur, waxaan ku kulannay muxaadarada Sabtida.</string>
+    <string name="air_demo_saved_1">Koodhka albaabka hooyo: 2741</string>
+    <string name="air_demo_saved_2">Iibso: rooti, timir, shaah</string>
+    <string name="air_demo_name_hiking">Naadiga socodka</string>
+    <string name="air_demo_name_khadija">Khadiija Nuuriyeva</string>
+    <string name="air_demo_name_omar">Cumar Saciidov</string>
+    <string name="air_demo_name_zaynab">Seynab Caliyeva</string>
+    <string name="air_demo_name_hamza">Xamsa Rashiidov</string>
+    <string name="air_demo_name_maryam">Maryan Khaliilova</string>
+    <string name="air_demo_group_1">Yaa imanaya Sabtida? Is diiwaangeliya caawa ka hor</string>
+    <string name="air_demo_group_ibrahim">Waddada Sabtida: 14 km, hal kor u fuulis adag bilowga</string>
+    <string name="air_demo_group_omar">Waxaan hayaa laba shoolo oo dheeraad ah haddii qof u baahdo</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, ma keeni karaa walaashay? Waa 16 jir</string>
+    <string name="air_demo_group_self">Haa dabcan, intii badan baa fiican. Ku kulanno saldhigga 5:45</string>
+    <string name="air_demo_name_mosque">Ogeysiisyada masjidka</string>
+    <string name="air_demo_name_imam">Imaam Khaalid</string>
+    <string name="air_demo_listener_format">Dhegeyste %1$d</string>
+    <string name="air_demo_group_2">Khudbadda Jimcaha waxay bilaabataa 13:00</string>
+    <string name="air_demo_group_hamza">Laga bilaabo toddobaadka soo socda casharrada Jimcaha waxay bilaabanayaan 19:00</string>
+    <string name="air_demo_contact_format">Xiriir %1$d</string>
+    <string name="air_demo_bulk_message">Nabadeey</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/bs.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valić</string>
+    <string name="air_demo_self_status">Odgovaram uveče</string>
+    <string name="air_demo_name_amina">Amina Safić</string>
+    <string name="air_demo_amina_status">Vikendom na stazi</string>
+    <string name="air_demo_amina_1">Selam! Idemo li u subotu na planinu?</string>
+    <string name="air_demo_amina_2">Da, ako vrijeme bude lijepo</string>
+    <string name="air_demo_amina_3">Prognoza je dobra, sunce cijeli dan</string>
+    <string name="air_demo_amina_4">Onda krećemo u 6, ja ću ponijeti šator</string>
+    <string name="air_demo_amina_5">Super. Ja donosim kuhalo i vodu</string>
+    <string name="air_demo_amina_6">Spisak stvari šaljem večeras</string>
+    <string name="air_demo_amina_7">Dogovoreno</string>
+    <string name="air_demo_amina_8">Vidimo se na stanici u 5:45</string>
+    <string name="air_demo_name_yusuf">Jusuf Kerimović</string>
+    <string name="air_demo_yusuf_1">Sutra uzimam ključeve od garaže</string>
+    <string name="air_demo_yusuf_2">Dobro, kući sam poslije sedam</string>
+    <string name="air_demo_yusuf_3">Jusufe, važi li još spisak? Htio bih svratiti u radnju poslije posla</string>
+    <string name="air_demo_yusuf_4">I podsjeti me koliko vode da ponesem</string>
+    <string name="air_demo_yusuf_5">Kod tebe sam u 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Hasanović</string>
+    <string name="air_demo_ibrahim_1">Poslao sam ti plan rute</string>
+    <string name="air_demo_ibrahim_2">Hvala, pogledat ću</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Hvala na knjizi!</string>
+    <string name="air_demo_name_leila">Lejla Nasir</string>
+    <string name="air_demo_request_1">Esselamu alejkum! Ovdje Timur, upoznali smo se na predavanju u subotu.</string>
+    <string name="air_demo_saved_1">Šifra interfona kod mame: 2741</string>
+    <string name="air_demo_saved_2">Kupiti: hljeb, hurme, čaj</string>
+    <string name="air_demo_name_hiking">Planinarski klub</string>
+    <string name="air_demo_name_khadija">Hatidža Nurić</string>
+    <string name="air_demo_name_omar">Omer Saidović</string>
+    <string name="air_demo_name_zaynab">Zejneba Alić</string>
+    <string name="air_demo_name_hamza">Hamza Rašidović</string>
+    <string name="air_demo_name_maryam">Merjem Halilović</string>
+    <string name="air_demo_group_1">Ko ide u subotu? Prijavite se do večeras</string>
+    <string name="air_demo_group_ibrahim">Ruta za subotu: 14 km, na početku jedan strm uspon</string>
+    <string name="air_demo_group_omar">Imam dva rezervna kuhala ako kome treba</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, mogu li povesti sestru? Ima 16 godina</string>
+    <string name="air_demo_group_self">Naravno, što više to bolje. Nalazimo se na stanici u 5:45</string>
+    <string name="air_demo_name_mosque">Obavještenja džamije</string>
+    <string name="air_demo_name_imam">Imam Halid</string>
+    <string name="air_demo_listener_format">Slušalac %1$d</string>
+    <string name="air_demo_group_2">Džuma-hutba počinje u 13:00</string>
+    <string name="air_demo_group_hamza">Od sljedeće sedmice petkom predavanja počinju u 19:00</string>
+    <string name="air_demo_contact_format">Kontakt %1$d</string>
+    <string name="air_demo_bulk_message">Vidimo se</string>
+</resources>

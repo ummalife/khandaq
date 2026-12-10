@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/sd.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">سمير وليف</string>
+    <string name="air_demo_self_status">شام جو جواب ڏيان ٿو</string>
+    <string name="air_demo_name_amina">امينه صفينه</string>
+    <string name="air_demo_amina_status">هفتي جي آخر ۾ جبلن جي رستن تي</string>
+    <string name="air_demo_amina_1">السلام عليڪم! ڇا ڇنڇر تي جبلن ڏانهن هلون پيا؟</string>
+    <string name="air_demo_amina_2">ها، جيڪڏهن موسم سٺو رهيو</string>
+    <string name="air_demo_amina_3">اڳڪٿي سٺي آهي، سڄو ڏينهن اُس</string>
+    <string name="air_demo_amina_4">پوءِ 6 وڳي نڪرنداسين، تنبو آئون آڻيندس</string>
+    <string name="air_demo_amina_5">ڏاڍو سٺو. چلهه ۽ پاڻي آئون آڻينديس</string>
+    <string name="air_demo_amina_6">سامان جي فهرست اڄ رات موڪليندس</string>
+    <string name="air_demo_amina_7">ٺيڪ آهي</string>
+    <string name="air_demo_amina_8">5:45 تي اسٽيشن تي ملون ٿا</string>
+    <string name="air_demo_name_yusuf">يوسف ڪريموف</string>
+    <string name="air_demo_yusuf_1">گيراج جون چاٻيون سڀاڻي وٺندس</string>
+    <string name="air_demo_yusuf_2">ٺيڪ آهي، ستين وڳي کان پوءِ گهر آهيان</string>
+    <string name="air_demo_yusuf_3">يوسف، ڇا فهرست اڃا پڪي آهي؟ ڪم کان پوءِ دڪان تي وڃڻ چاهيان ٿو</string>
+    <string name="air_demo_yusuf_4">۽ ياد ڏيارجانءِ ته ڪيترو پاڻي کڻان</string>
+    <string name="air_demo_yusuf_5">آئون 19:30 وڳي توهان وٽ پهچندس</string>
+    <string name="air_demo_name_ibrahim">ابراهيم گسانوف</string>
+    <string name="air_demo_ibrahim_1">رستي جو منصوبو موڪلي ڇڏيو اٿم</string>
+    <string name="air_demo_ibrahim_2">مهرباني، ڏسي وٺندس</string>
+    <string name="air_demo_name_long">ميڪسيميليان اليگزينڊر فان هوهنزولرن-زگمارنگن</string>
+    <string name="air_demo_long_1">ڪتاب لاءِ مهرباني!</string>
+    <string name="air_demo_name_leila">ليلا ناصر</string>
+    <string name="air_demo_request_1">السلام عليڪم! آئون تيمور آهيان، ڇنڇر تي ليڪچر ۾ اسان جي ملاقات ٿي هئي.</string>
+    <string name="air_demo_saved_1">امڙ جي گهر جو انٽرڪام ڪوڊ: 2741</string>
+    <string name="air_demo_saved_2">خريد ڪرڻو آهي: ماني، کارڪون، چانهه</string>
+    <string name="air_demo_name_hiking">هائڪنگ ڪلب</string>
+    <string name="air_demo_name_khadija">خديجه نوريوا</string>
+    <string name="air_demo_name_omar">عمر سعيدوف</string>
+    <string name="air_demo_name_zaynab">زينب عليوا</string>
+    <string name="air_demo_name_hamza">حمزه رشيدوف</string>
+    <string name="air_demo_name_maryam">مريم خليلوا</string>
+    <string name="air_demo_group_1">ڇنڇر تي ڪير اچي رهيو آهي؟ اڄ رات تائين نالو لکرايو</string>
+    <string name="air_demo_group_ibrahim">ڇنڇر جو رستو: 14 ڪلوميٽر، شروع ۾ هڪ سڌي چاڙهي</string>
+    <string name="air_demo_group_omar">جيڪڏهن ڪنهن کي گهرجي ته مون وٽ ٻه اضافي چلهه آهن</string>
+    <string name="air_demo_group_khadija_format">\@%1$s، ڇا آئون پنهنجي ڀيڻ کي آڻي سگهان ٿي؟ هوءَ 16 سالن جي آهي</string>
+    <string name="air_demo_group_self">ضرور، جيترا وڌيڪ اوترو سٺو. 5:45 تي اسٽيشن تي ملون ٿا</string>
+    <string name="air_demo_name_mosque">مسجد جا اعلان</string>
+    <string name="air_demo_name_imam">امام خالد</string>
+    <string name="air_demo_listener_format">ٻڌندڙ %1$d</string>
+    <string name="air_demo_group_2">جمعي جو خطبو 13:00 وڳي شروع ٿيندو</string>
+    <string name="air_demo_group_hamza">ايندڙ هفتي کان جمعي جا درس 19:00 وڳي شروع ٿيندا</string>
+    <string name="air_demo_contact_format">رابطو %1$d</string>
+    <string name="air_demo_bulk_message">وري ملنداسين</string>
+</resources>

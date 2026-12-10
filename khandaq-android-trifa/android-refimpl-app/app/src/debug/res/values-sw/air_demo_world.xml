@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/sw.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valiev</string>
+    <string name="air_demo_self_status">Najibu jioni</string>
+    <string name="air_demo_name_amina">Amina Safina</string>
+    <string name="air_demo_amina_status">Wikendi njiani milimani</string>
+    <string name="air_demo_amina_1">Habari! Tunaenda milimani Jumamosi?</string>
+    <string name="air_demo_amina_2">Ndiyo, hali ya hewa ikiwa nzuri</string>
+    <string name="air_demo_amina_3">Utabiri ni mzuri, jua siku nzima</string>
+    <string name="air_demo_amina_4">Basi tunaondoka saa 6, nitachukua hema</string>
+    <string name="air_demo_amina_5">Vizuri. Nitaleta jiko na maji</string>
+    <string name="air_demo_amina_6">Nitatuma orodha ya vitu leo usiku</string>
+    <string name="air_demo_amina_7">Sawa</string>
+    <string name="air_demo_amina_8">Tukutane stesheni saa 5:45</string>
+    <string name="air_demo_name_yusuf">Yusuf Karimov</string>
+    <string name="air_demo_yusuf_1">Kesho nitachukua funguo za gereji</string>
+    <string name="air_demo_yusuf_2">Sawa, niko nyumbani baada ya saa saba</string>
+    <string name="air_demo_yusuf_3">Yusuf, orodha bado ipo? Nataka kupita dukani baada ya kazi</string>
+    <string name="air_demo_yusuf_4">Na unikumbushe maji kiasi gani nibebe</string>
+    <string name="air_demo_yusuf_5">Nitakuwa kwako saa 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Gasanov</string>
+    <string name="air_demo_ibrahim_1">Nimekutumia mpango wa njia</string>
+    <string name="air_demo_ibrahim_2">Asante, nitaiangalia</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Asante kwa kitabu!</string>
+    <string name="air_demo_name_leila">Leila Nasser</string>
+    <string name="air_demo_request_1">Assalaamu alaykum! Ni Timur, tulikutana kwenye mhadhara Jumamosi.</string>
+    <string name="air_demo_saved_1">Namba ya kengele ya mama: 2741</string>
+    <string name="air_demo_saved_2">Nunua: mkate, tende, chai</string>
+    <string name="air_demo_name_hiking">Klabu ya matembezi</string>
+    <string name="air_demo_name_khadija">Khadija Nurieva</string>
+    <string name="air_demo_name_omar">Omar Saidov</string>
+    <string name="air_demo_name_zaynab">Zaynab Alieva</string>
+    <string name="air_demo_name_hamza">Hamza Rashidov</string>
+    <string name="air_demo_name_maryam">Maryam Khalilova</string>
+    <string name="air_demo_group_1">Nani anakuja Jumamosi? Jiandikisheni kabla ya leo usiku</string>
+    <string name="air_demo_group_ibrahim">Njia ya Jumamosi: km 14, mpando mmoja mkali mwanzoni</string>
+    <string name="air_demo_group_omar">Nina majiko mawili ya ziada kama mtu anahitaji</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, naweza kumleta dada yangu? Ana miaka 16</string>
+    <string name="air_demo_group_self">Bila shaka, wengi wape. Tukutane stesheni saa 5:45</string>
+    <string name="air_demo_name_mosque">Matangazo ya msikiti</string>
+    <string name="air_demo_name_imam">Imamu Khalid</string>
+    <string name="air_demo_listener_format">Msikilizaji %1$d</string>
+    <string name="air_demo_group_2">Hotuba ya Ijumaa inaanza saa 13:00</string>
+    <string name="air_demo_group_hamza">Kuanzia wiki ijayo masomo ya Ijumaa yanaanza saa 19:00</string>
+    <string name="air_demo_contact_format">Mwasiliani %1$d</string>
+    <string name="air_demo_bulk_message">Tutaonana</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/zh.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">萨米尔 瓦利耶夫</string>
+    <string name="air_demo_self_status">晚上回复</string>
+    <string name="air_demo_name_amina">阿米娜 萨菲娜</string>
+    <string name="air_demo_amina_status">周末在山里</string>
+    <string name="air_demo_amina_1">你好！周六去爬山吗？</string>
+    <string name="air_demo_amina_2">去，只要天气不变</string>
+    <string name="air_demo_amina_3">天气预报不错，全天晴</string>
+    <string name="air_demo_amina_4">那我们6点出发，我带帐篷</string>
+    <string name="air_demo_amina_5">好的，我带炉子和水</string>
+    <string name="air_demo_amina_6">晚上我把装备清单发给你</string>
+    <string name="air_demo_amina_7">一言为定</string>
+    <string name="air_demo_amina_8">5:45在车站见</string>
+    <string name="air_demo_name_yusuf">尤素福 卡里莫夫</string>
+    <string name="air_demo_yusuf_1">我明天去拿车库钥匙</string>
+    <string name="air_demo_yusuf_2">好，我七点后在家</string>
+    <string name="air_demo_yusuf_3">尤素福，清单还算数吗？我下班后想去趟商店</string>
+    <string name="air_demo_yusuf_4">再提醒我一下要带多少水</string>
+    <string name="air_demo_yusuf_5">我19:30到你那儿</string>
+    <string name="air_demo_name_ibrahim">易卜拉欣 加萨诺夫</string>
+    <string name="air_demo_ibrahim_1">路线图发你了</string>
+    <string name="air_demo_ibrahim_2">谢谢，我看看</string>
+    <string name="air_demo_name_long">马克西米利安 亚历山大 冯 霍亨索伦 西格马林根</string>
+    <string name="air_demo_long_1">谢谢你的书！</string>
+    <string name="air_demo_name_leila">莱拉 纳赛尔</string>
+    <string name="air_demo_request_1">你好！我是帖木儿，我们周六在讲座上认识的。</string>
+    <string name="air_demo_saved_1">妈妈家门禁密码：2741</string>
+    <string name="air_demo_saved_2">要买：面包、椰枣、茶</string>
+    <string name="air_demo_name_hiking">徒步俱乐部</string>
+    <string name="air_demo_name_khadija">赫蒂彻 努里耶娃</string>
+    <string name="air_demo_name_omar">欧麦尔 赛义多夫</string>
+    <string name="air_demo_name_zaynab">宰娜卜 阿利耶娃</string>
+    <string name="air_demo_name_hamza">哈姆扎 拉希多夫</string>
+    <string name="air_demo_name_maryam">麦尔彦 哈利洛娃</string>
+    <string name="air_demo_group_1">周六谁去？今晚前报名</string>
+    <string name="air_demo_group_ibrahim">周六的路线：14 公里，开头有一段陡坡</string>
+    <string name="air_demo_group_omar">我多带了两个炉头，谁需要可以用</string>
+    <string name="air_demo_group_khadija_format">\@%1$s，我可以带妹妹一起去吗？她 16 岁</string>
+    <string name="air_demo_group_self">当然，人越多越好。5:45 在车站集合</string>
+    <string name="air_demo_name_mosque">清真寺公告</string>
+    <string name="air_demo_name_imam">哈立德伊玛目</string>
+    <string name="air_demo_listener_format">听众 %1$d</string>
+    <string name="air_demo_group_2">周五讲道13:00开始</string>
+    <string name="air_demo_group_hamza">从下周起，周五课程改为 19:00 开始</string>
+    <string name="air_demo_contact_format">联系人 %1$d</string>
+    <string name="air_demo_bulk_message">回头见</string>
+</resources>

@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>Ona ga zalijepi u polje na vrhu i pošalje zahtjev. Kad ga prihvatite, postajete kontakti.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Pretraga na iPhoneu: nema rezultata za zzqx, napomena da cijeli ID ima 76 znakova i dugme koje ponovo prikazuje sve razgovore.">
-                </picture>
-                <figcaption>Jedno polje na vrhu pretražuje vaše razgovore i prima ID. Kad nema rezultata, podsjeća vas da cijeli ID ima 76 znakova.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Spisak razgovora na iPhoneu s uključenim filterom „Omiljeni“: Amina i Planinarski klub su sada na mreži, a „Sačuvane poruke“ su ispod, samo za vas.">
-                </picture>
-                <figcaption>Filteri iznad spiska: „Zahtjevi“, „U tranzitu“, „Omiljeni“. Ispod, pod „Samo za vas“, nalaze se „Sačuvane poruke“.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-bs-400.webp 400w, /assets/shots/profile-bs-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Vaš profil na Androidu u tamnoj temi: ime, status i QR kod koji drugi skeniraju da vas dodaju.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-bs-400.webp 400w, /assets/shots/contact-bs-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Dodavanje kontakta na Androidu: cijeli ID s potvrđenim kontrolnim zbirom i pozdrav koji ide uz zahtjev.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Vaš ID kao tekst ili QR kod.</b> Druga osoba ga zalijepi u Novi kontakt, a aplikacija provjeri posljednja četiri znaka prije nego što zahtjev ode.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Da bi došao do telefona koji spava, Khandaq održava jedan mali servis: relej za buđenje na push.khandaq.org. On šalje signal bez teksta poruke; telefon se budi i preuzima poruku od pošiljaoca. U <a href="/bs/privacy.html#push">politici privatnosti</a> tačno je navedeno šta relej vidi.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Vrh spiska razgovora na iPhoneu: vaša veza je „na mreži, preko releja“, a filter „U tranzitu“ prikazuje četiri poruke koje čekaju Jusufa, koji je van mreže.">
-                </picture>
-                <figcaption>Vaša veza, na vrhu: na mreži, preko releja. Jusuf je van mreže, pa četiri poruke čekaju u tranzitu.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Isti spisak razgovora u tamnoj temi: filter „U tranzitu“, sve je isporučeno.">
-                </picture>
-                <figcaption>„U tranzitu“, tamna tema: sve je isporučeno.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-bs-1240.webp 1240w, /assets/shots/desk-light-bs-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Khandaq na računaru, u temi Smaragd s pozadinom hatam: Amina i Omer su sada na mreži, Jusuf nije, i dvije poruke za njega su na putu; u otvorenom razgovoru su spisak stvari i video od 1,83 GB poslan odjednom.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-bs-1240.webp 1240w, /assets/shots/desk-dark-bs-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Isti prozor u tamnoj temi: dvije poruke čekaju na putu i otići će same čim Jusuf bude na mreži.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Jedan prozor, dvije teme.</b> Smaragd s pozadinom hatam, svijetla i tamna: ko je sada na mreži i šta čeka na putu.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>Vaš profil, kontakti, historija i primljene datoteke čuvaju se u bazi podataka na vašem uređaju, koju možete zaključati lozinkom. Nigdje drugdje nema kopije.</p>
               <p>To ima dvije strane. Zaboravljenu lozinku niko ne može resetovati. A prelazak na novi telefon znači da profil izvezete kao datoteku i tamo ga uvezete: ID i kontakti idu s vama, a historija razgovora ostaje. Profil u isto vrijeme radi samo na jednom uređaju.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Prenos profila u postavkama na iPhoneu: izvoz i uvoz profila i napomena da datoteka sadrži vaš ID i kontakte, dok historija razgovora ostaje na uređaju.">
-                </picture>
-                <figcaption>Prenos profila u postavkama: izvoz i uvoz.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Izgled u postavkama na iPhoneu, u tamnoj temi: tema prati sistem ili je postavljena na svijetlu ili tamnu, a zatim jezik i sistemske poruke u grupama.">
-                </picture>
-                <figcaption>Tamna tema prati sistem ili vaš izbor.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-bs-400.webp 400w, /assets/shots/themes-bs-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Razgovor na Androidu u temi Pijesak s pozadinom dina.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-bs-400.webp 400w, /assets/shots/lock-bs-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ekran zaključavanja na Androidu: PIN, tastatura i pomoć za zaboravljeni PIN.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Vlastito zaključavanje i šest tema.</b> Khandaq otvara PIN ili lozinka, a profil s historijom ostaje na uređaju.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Svih šest ekrana je iz aplikacije za iPhone; osobe na njima su izmišljene.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-bs-400.webp 400w, /assets/shots/group-bs-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Grupa Planinarski klub na Androidu: četiri od osam članova na mreži, njihove poruke i spominjanje vas.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Grupe.</b> Ko je od članova sada na mreži, njihove uloge i spominjanje kad vam neko piše.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="Vaš profil na iPadu u tamnoj temi: ime, status, QR kod i dugmad za dijeljenje.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad u vlastitoj veličini.</b> U bilo kojoj orijentaciji i uz druge aplikacije.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="Lista razgovora na Androidu na šest od 37 jezika: engleskom, arapskom, kineskom, hindiju, ruskom i amharskom.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 jezika.</b> Aplikacija govori jezikom vašeg uređaja ili onim koji odaberete u Postavkama.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Ekrani su iz aplikacija na Androidu, iPadu i računaru; ljudi i njihove riječi su izmišljeni.</p>
       </div>
     </section>
 

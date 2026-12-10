@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/ps.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">سمیر ولیف</string>
+    <string name="air_demo_self_status">ماښام ځواب ورکوم</string>
+    <string name="air_demo_name_amina">امینه صفینه</string>
+    <string name="air_demo_amina_status">د اونۍ په پای کې د غره په لار</string>
+    <string name="air_demo_amina_1">السلام علیکم! ایا د خالي په ورځ غرونو ته ځو؟</string>
+    <string name="air_demo_amina_2">هو، که هوا ښه پاتې شي</string>
+    <string name="air_demo_amina_3">وړاندوینه ښه ده، ټوله ورځ لمر</string>
+    <string name="air_demo_amina_4">نو په 6 بجو ځو، خیمه زه راوړم</string>
+    <string name="air_demo_amina_5">ډېر ښه. منقل او اوبه زه راوړم</string>
+    <string name="air_demo_amina_6">د سامانونو لېست به نن شپه درولېږم</string>
+    <string name="air_demo_amina_7">سمه ده</string>
+    <string name="air_demo_amina_8">په 5:45 په سټیشن کې سره ګورو</string>
+    <string name="air_demo_name_yusuf">یوسف کریموف</string>
+    <string name="air_demo_yusuf_1">د ګراج کلیانې به سبا واخلم</string>
+    <string name="air_demo_yusuf_2">سمه ده، له اوو بجو وروسته په کور یم</string>
+    <string name="air_demo_yusuf_3">یوسفه، لېست لا هم دی؟ غواړم له کار وروسته دوکان ته ورشم</string>
+    <string name="air_demo_yusuf_4">او را یاد کړه چې څومره اوبه واخلم</string>
+    <string name="air_demo_yusuf_5">په 19:30 به تاسو ته درشم</string>
+    <string name="air_demo_name_ibrahim">ابراهیم ګاسانوف</string>
+    <string name="air_demo_ibrahim_1">د لارې پلان مې درولېږه</string>
+    <string name="air_demo_ibrahim_2">مننه، ګورم یې</string>
+    <string name="air_demo_name_long">ماکسیمیلیان الکساندر فون هوهنزولرن-زیګمارینګن</string>
+    <string name="air_demo_long_1">د کتاب لپاره مننه!</string>
+    <string name="air_demo_name_leila">لیلا ناصر</string>
+    <string name="air_demo_request_1">السلام علیکم! زه تیمور یم، د خالي په ورځ په لکچر کې سره اشنا شوو.</string>
+    <string name="air_demo_saved_1">د مور د کور د دروازې کوډ: 2741</string>
+    <string name="air_demo_saved_2">پېرل: ډوډۍ، خرما، چای</string>
+    <string name="air_demo_name_hiking">د غرنۍ تګ کلب</string>
+    <string name="air_demo_name_khadija">خدیجه نوریوا</string>
+    <string name="air_demo_name_omar">عمر سعیدوف</string>
+    <string name="air_demo_name_zaynab">زینب علیوا</string>
+    <string name="air_demo_name_hamza">حمزه رشیدوف</string>
+    <string name="air_demo_name_maryam">مریم خلیلوا</string>
+    <string name="air_demo_group_1">د خالي په ورځ څوک راځي؟ تر نن شپې پورې نوم ولیکئ</string>
+    <string name="air_demo_group_ibrahim">د خالي ورځې لار: 14 کیلومتره، په پیل کې یوه سخته ختنه</string>
+    <string name="air_demo_group_omar">که چا ته اړتیا وي، دوه اضافي منقلونه لرم</string>
+    <string name="air_demo_group_khadija_format">\@%1$s، ایا خپله خور راوستلی شم؟ هغه 16 کلنه ده</string>
+    <string name="air_demo_group_self">هو خامخا، څومره چې ډېر وو هومره ښه. په 5:45 په سټیشن کې سره ګورو</string>
+    <string name="air_demo_name_mosque">د جومات اعلانونه</string>
+    <string name="air_demo_name_imam">امام خالد</string>
+    <string name="air_demo_listener_format">اورېدونکی %1$d</string>
+    <string name="air_demo_group_2">د جمعې خطبه په 13:00 پیلېږي</string>
+    <string name="air_demo_group_hamza">له راتلونکې اونۍ د جمعې درسونه په 19:00 پیلېږي</string>
+    <string name="air_demo_contact_format">اړیکه %1$d</string>
+    <string name="air_demo_bulk_message">بیا به سره وینو</string>
+</resources>

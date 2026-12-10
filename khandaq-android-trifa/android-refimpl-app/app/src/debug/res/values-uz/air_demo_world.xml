@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/uz.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valiyev</string>
+    <string name="air_demo_self_status">Kechqurun javob beraman</string>
+    <string name="air_demo_name_amina">Amina Safina</string>
+    <string name="air_demo_amina_status">Dam olish kunlari soʻqmoqlarda</string>
+    <string name="air_demo_amina_1">Salom! Shanba kuni toqqa boramizmi?</string>
+    <string name="air_demo_amina_2">Ha, havo yaxshi boʻlsa</string>
+    <string name="air_demo_amina_3">Ob-havo yaxshi, kun boʻyi quyosh</string>
+    <string name="air_demo_amina_4">Unda soat 6 da chiqamiz, chodirni men olaman</string>
+    <string name="air_demo_amina_5">Zoʻr. Oʻchoq va suvni men olib kelaman</string>
+    <string name="air_demo_amina_6">Narsalar roʻyxatini bugun kechqurun yuboraman</string>
+    <string name="air_demo_amina_7">Kelishdik</string>
+    <string name="air_demo_amina_8">5:45 da bekatda uchrashamiz</string>
+    <string name="air_demo_name_yusuf">Yusuf Karimov</string>
+    <string name="air_demo_yusuf_1">Garaj kalitlarini ertaga olaman</string>
+    <string name="air_demo_yusuf_2">Xoʻp, yettidan keyin uydaman</string>
+    <string name="air_demo_yusuf_3">Yusuf, roʻyxat oʻz kuchidami? Ishdan keyin doʻkonga kirmoqchiman</string>
+    <string name="air_demo_yusuf_4">Yana qancha suv olishni eslatib qoʻy</string>
+    <string name="air_demo_yusuf_5">19:30 da sizning oldingizda boʻlaman</string>
+    <string name="air_demo_name_ibrahim">Ibrohim Hasanov</string>
+    <string name="air_demo_ibrahim_1">Yoʻnalish rejasini yubordim</string>
+    <string name="air_demo_ibrahim_2">Rahmat, koʻrib chiqaman</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Kitob uchun rahmat!</string>
+    <string name="air_demo_name_leila">Laylo Nosir</string>
+    <string name="air_demo_request_1">Assalomu alaykum! Men Temurman, shanba kuni maʼruzada tanishgandik.</string>
+    <string name="air_demo_saved_1">Onamning domofon kodi: 2741</string>
+    <string name="air_demo_saved_2">Olish kerak: non, xurmo, choy</string>
+    <string name="air_demo_name_hiking">Sayohat klubi</string>
+    <string name="air_demo_name_khadija">Xadicha Nuriyeva</string>
+    <string name="air_demo_name_omar">Umar Saidov</string>
+    <string name="air_demo_name_zaynab">Zaynab Aliyeva</string>
+    <string name="air_demo_name_hamza">Hamza Rashidov</string>
+    <string name="air_demo_name_maryam">Maryam Xalilova</string>
+    <string name="air_demo_group_1">Shanba kuni kim boradi? Bugun kechgacha yoziling</string>
+    <string name="air_demo_group_ibrahim">Shanba yoʻnalishi: 14 km, boshida bitta tik koʻtarilish</string>
+    <string name="air_demo_group_omar">Kimga kerak boʻlsa, ikkita ortiqcha oʻchoq bor</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, singlimni olib kelsam boʻladimi? U 16 yoshda</string>
+    <string name="air_demo_group_self">Albatta, qancha koʻp boʻlsa, shuncha yaxshi. 5:45 da bekatda uchrashamiz</string>
+    <string name="air_demo_name_mosque">Masjid eʼlonlari</string>
+    <string name="air_demo_name_imam">Imom Xolid</string>
+    <string name="air_demo_listener_format">Tinglovchi %1$d</string>
+    <string name="air_demo_group_2">Juma xutbasi 13:00 da boshlanadi</string>
+    <string name="air_demo_group_hamza">Keyingi haftadan juma darslari 19:00 da boshlanadi</string>
+    <string name="air_demo_contact_format">Kontakt %1$d</string>
+    <string name="air_demo_bulk_message">Koʻrishguncha</string>
+</resources>

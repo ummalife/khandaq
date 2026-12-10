@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/yo.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valiev</string>
+    <string name="air_demo_self_status">Mo ń fèsì ní ìrọ̀lẹ́</string>
+    <string name="air_demo_name_amina">Aminat Safina</string>
+    <string name="air_demo_amina_status">Ní òpin ọ̀sẹ̀ lójú ọ̀nà òkè</string>
+    <string name="air_demo_amina_1">Báwo ni! Ṣé a ń lọ sí orí òkè ní ọjọ́ Sátidé?</string>
+    <string name="air_demo_amina_2">Bẹ́ẹ̀ ni, tí ojú ọjọ́ bá dára</string>
+    <string name="air_demo_amina_3">Àsọtẹ́lẹ̀ dára, oòrùn ní gbogbo ọjọ́</string>
+    <string name="air_demo_amina_4">Nígbà náà a ó kúrò ní aago 6, èmi yóò mú àgọ́</string>
+    <string name="air_demo_amina_5">Ó dáa. Èmi yóò mú sítóòfù àti omi wá</string>
+    <string name="air_demo_amina_6">Màá fi àkójọ ẹrù ránṣẹ́ lálẹ́ yìí</string>
+    <string name="air_demo_amina_7">Ó dáa bẹ́ẹ̀</string>
+    <string name="air_demo_amina_8">Ká pàdé ní ibùdókọ̀ ní aago 5:45</string>
+    <string name="air_demo_name_yusuf">Yusuf Karimov</string>
+    <string name="air_demo_yusuf_1">Màá gba kọ́kọ́rọ́ gáréèjì lọ́la</string>
+    <string name="air_demo_yusuf_2">Ó dáa, mo wà nílé lẹ́yìn aago méje</string>
+    <string name="air_demo_yusuf_3">Yusuf, ṣé àkójọ náà ṣì wà? Mo fẹ́ yà sí ṣọ́ọ̀bù lẹ́yìn iṣẹ́</string>
+    <string name="air_demo_yusuf_4">Kí o sì rán mi létí iye omi tí màá mú</string>
+    <string name="air_demo_yusuf_5">Màá dé ọ̀dọ̀ rẹ ní aago 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Gasanov</string>
+    <string name="air_demo_ibrahim_1">Mo ti fi ètò ọ̀nà ránṣẹ́ sí ọ</string>
+    <string name="air_demo_ibrahim_2">Ẹ ṣé, màá wò ó</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Ẹ ṣé fún ìwé náà!</string>
+    <string name="air_demo_name_leila">Laila Nasir</string>
+    <string name="air_demo_request_1">Assalamu alaikum! Timur ni, a pàdé níbi ìdánilẹ́kọ̀ọ́ ní ọjọ́ Sátidé.</string>
+    <string name="air_demo_saved_1">Kóòdù ilẹ̀kùn ilé màmá: 2741</string>
+    <string name="air_demo_saved_2">Ra: búrẹ́dì, dábínù, tíì</string>
+    <string name="air_demo_name_hiking">Ẹgbẹ́ arìnrìn-àjò</string>
+    <string name="air_demo_name_khadija">Khadijat Nurieva</string>
+    <string name="air_demo_name_omar">Umar Saidov</string>
+    <string name="air_demo_name_zaynab">Zainab Alieva</string>
+    <string name="air_demo_name_hamza">Hamza Rashidov</string>
+    <string name="air_demo_name_maryam">Mariam Khalilova</string>
+    <string name="air_demo_group_1">Ta ló ń bọ̀ ní Sátidé? Ẹ forúkọ sílẹ̀ kí ilẹ̀ tó ṣú</string>
+    <string name="air_demo_group_ibrahim">Ọ̀nà Sátidé: km 14, òkè gíga kan ní ìbẹ̀rẹ̀</string>
+    <string name="air_demo_group_omar">Mo ní sítóòfù méjì àfikún tí ẹnikẹ́ni bá nílò</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, ṣé mo lè mú àbúrò mi obìnrin wá? Ó jẹ́ ọmọ ọdún 16</string>
+    <string name="air_demo_group_self">Dájúdájú, bí a bá ṣe pọ̀ tó ló dára tó. Ká pàdé ní ibùdókọ̀ ní aago 5:45</string>
+    <string name="air_demo_name_mosque">Ìkéde mọ́ṣáláṣí</string>
+    <string name="air_demo_name_imam">Ìmáàmù Khalid</string>
+    <string name="air_demo_listener_format">Olùgbọ́ %1$d</string>
+    <string name="air_demo_group_2">Ìwàásù Jímọ̀ọ́ ń bẹ̀rẹ̀ ní aago 13:00</string>
+    <string name="air_demo_group_hamza">Láti ọ̀sẹ̀ tó ń bọ̀, ẹ̀kọ́ Jímọ̀ọ́ yóò bẹ̀rẹ̀ ní aago 19:00</string>
+    <string name="air_demo_contact_format">Olùbásọ̀rọ̀ %1$d</string>
+    <string name="air_demo_bulk_message">Ó dìgbà</string>
+</resources>

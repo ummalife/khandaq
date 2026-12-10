@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/ms.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Valiev</string>
+    <string name="air_demo_self_status">Membalas pada waktu malam</string>
+    <string name="air_demo_name_amina">Aminah Safina</string>
+    <string name="air_demo_amina_status">Hujung minggu di denai</string>
+    <string name="air_demo_amina_1">Hai! Kita jadi ke gunung hari Sabtu?</string>
+    <string name="air_demo_amina_2">Jadi, kalau cuaca baik</string>
+    <string name="air_demo_amina_3">Ramalan cuaca baik, cerah sepanjang hari</string>
+    <string name="air_demo_amina_4">Kalau begitu kita bertolak pukul 6, saya bawa khemah</string>
+    <string name="air_demo_amina_5">Bagus. Saya bawa dapur dan air</string>
+    <string name="air_demo_amina_6">Senarai barang saya hantar malam ini</string>
+    <string name="air_demo_amina_7">Setuju</string>
+    <string name="air_demo_amina_8">Jumpa di stesen pukul 5:45</string>
+    <string name="air_demo_name_yusuf">Yusuf Karimov</string>
+    <string name="air_demo_yusuf_1">Esok saya ambil kunci garaj</string>
+    <string name="air_demo_yusuf_2">Baik, saya di rumah selepas pukul tujuh</string>
+    <string name="air_demo_yusuf_3">Yusuf, senarai itu masih jadi? Saya nak singgah kedai lepas kerja</string>
+    <string name="air_demo_yusuf_4">Dan ingatkan saya berapa banyak air perlu dibawa</string>
+    <string name="air_demo_yusuf_5">Saya sampai rumah awak pukul 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Hasanov</string>
+    <string name="air_demo_ibrahim_1">Saya dah hantar pelan laluan</string>
+    <string name="air_demo_ibrahim_2">Terima kasih, nanti saya tengok</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Terima kasih atas buku itu!</string>
+    <string name="air_demo_name_leila">Laila Nasir</string>
+    <string name="air_demo_request_1">Assalamualaikum! Ini Timur, kita berjumpa di kuliah hari Sabtu.</string>
+    <string name="air_demo_saved_1">Kod interkom rumah mak: 2741</string>
+    <string name="air_demo_saved_2">Beli: roti, kurma, teh</string>
+    <string name="air_demo_name_hiking">Kelab mendaki</string>
+    <string name="air_demo_name_khadija">Khadijah Nurieva</string>
+    <string name="air_demo_name_omar">Umar Saidov</string>
+    <string name="air_demo_name_zaynab">Zainab Alieva</string>
+    <string name="air_demo_name_hamza">Hamzah Rashidov</string>
+    <string name="air_demo_name_maryam">Maryam Khalilova</string>
+    <string name="air_demo_group_1">Siapa ikut hari Sabtu? Daftar sebelum malam ini</string>
+    <string name="air_demo_group_ibrahim">Laluan hari Sabtu: 14 km, satu pendakian curam di awal</string>
+    <string name="air_demo_group_omar">Saya ada dua dapur ganti kalau sesiapa perlu</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, boleh saya bawa adik perempuan saya? Dia 16 tahun</string>
+    <string name="air_demo_group_self">Tentu, lagi ramai lagi bagus. Kita jumpa di stesen pukul 5:45</string>
+    <string name="air_demo_name_mosque">Pengumuman masjid</string>
+    <string name="air_demo_name_imam">Imam Khalid</string>
+    <string name="air_demo_listener_format">Pendengar %1$d</string>
+    <string name="air_demo_group_2">Khutbah Jumaat bermula pukul 13:00</string>
+    <string name="air_demo_group_hamza">Mulai minggu depan kelas Jumaat bermula pukul 19:00</string>
+    <string name="air_demo_contact_format">Kenalan %1$d</string>
+    <string name="air_demo_bulk_message">Jumpa lagi</string>
+</resources>

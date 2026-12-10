@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/pnb.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">سمیر ولیئف</string>
+    <string name="air_demo_self_status">شام نوں جواب دیندا آں</string>
+    <string name="air_demo_name_amina">امینہ صفینہ</string>
+    <string name="air_demo_amina_status">ہفتے دے اخیر تے پہاڑی راہواں تے</string>
+    <string name="air_demo_amina_1">السلام علیکم! کیہ اسیں چھنچھر نوں پہاڑاں تے جا رہے آں؟</string>
+    <string name="air_demo_amina_2">ہاں جی، جے موسم ٹھیک رہیا</string>
+    <string name="air_demo_amina_3">پیشگوئی چنگی اے، سارا دن دھپ</string>
+    <string name="air_demo_amina_4">فیر اسیں 6 وجے نکلاں گے، تمبو میں لے آواں گا</string>
+    <string name="air_demo_amina_5">بہت ودھیا۔ چلھا تے پانی میں لیاواں گی</string>
+    <string name="air_demo_amina_6">سامان دی لسٹ اج رات گھل دیاں گی</string>
+    <string name="air_demo_amina_7">پکی گل</string>
+    <string name="air_demo_amina_8">5:45 تے اسٹیشن تے ملدے آں</string>
+    <string name="air_demo_name_yusuf">یوسف کریموف</string>
+    <string name="air_demo_yusuf_1">گیراج دیاں چابیاں کل لے لواں گا</string>
+    <string name="air_demo_yusuf_2">ٹھیک اے، ست وجے توں بعد گھر آں</string>
+    <string name="air_demo_yusuf_3">یوسف، کیہ لسٹ ہن وی پکی اے؟ کم توں بعد دکان جانا چاہندا آں</string>
+    <string name="air_demo_yusuf_4">تے یاد کرا دینا کہ کنا پانی لینا اے</string>
+    <string name="air_demo_yusuf_5">میں 19:30 وجے تہاڈے ول اپڑاں گا</string>
+    <string name="air_demo_name_ibrahim">ابراہیم گسانوف</string>
+    <string name="air_demo_ibrahim_1">راہ دا منصوبہ گھل دتا اے</string>
+    <string name="air_demo_ibrahim_2">شکریہ، ویکھ لواں گا</string>
+    <string name="air_demo_name_long">میکسیمیلیان الیگزینڈر فان ہوہنزولرن-زگمارنگن</string>
+    <string name="air_demo_long_1">کتاب دا شکریہ!</string>
+    <string name="air_demo_name_leila">لیلیٰ ناصر</string>
+    <string name="air_demo_request_1">السلام علیکم! میں تیمور آں، چھنچھر نوں لیکچر وچ ساڈی ملاقات ہوئی سی۔</string>
+    <string name="air_demo_saved_1">امی دے گھر دا انٹرکام کوڈ: 2741</string>
+    <string name="air_demo_saved_2">خریدنا اے: روٹی، کھجور، چاہ</string>
+    <string name="air_demo_name_hiking">ہائیکنگ کلب</string>
+    <string name="air_demo_name_khadija">خدیجہ نوریوا</string>
+    <string name="air_demo_name_omar">عمر سعیدوف</string>
+    <string name="air_demo_name_zaynab">زینب علیوا</string>
+    <string name="air_demo_name_hamza">حمزہ رشیدوف</string>
+    <string name="air_demo_name_maryam">مریم خلیلوا</string>
+    <string name="air_demo_group_1">چھنچھر نوں کون آ رہیا اے؟ اج رات تک ناں لکھوا دیو</string>
+    <string name="air_demo_group_ibrahim">چھنچھر دا راہ: 14 کلومیٹر، شروع وچ اک اچی چڑھائی</string>
+    <string name="air_demo_group_omar">کسے نوں لوڑ ہووے تے میرے کول دو وادھو چلھے نیں</string>
+    <string name="air_demo_group_khadija_format">\@%1$s، کیہ میں اپنی بھین نوں لیا سکدی آں؟ اوہ 16 سال دی اے</string>
+    <string name="air_demo_group_self">ضرور، جنے ودھ اونا چنگا۔ 5:45 تے اسٹیشن تے ملدے آں</string>
+    <string name="air_demo_name_mosque">مسیت دے اعلان</string>
+    <string name="air_demo_name_imam">امام خالد</string>
+    <string name="air_demo_listener_format">سنن والا %1$d</string>
+    <string name="air_demo_group_2">جمعے دا خطبہ 13:00 وجے شروع ہووے گا</string>
+    <string name="air_demo_group_hamza">اگلے ہفتے توں جمعے دے درس 19:00 وجے شروع ہون گے</string>
+    <string name="air_demo_contact_format">رابطہ %1$d</string>
+    <string name="air_demo_bulk_message">فیر ملاں گے</string>
+</resources>

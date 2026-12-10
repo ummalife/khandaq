@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/tr.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Veliyev</string>
+    <string name="air_demo_self_status">Akşam cevap veririm</string>
+    <string name="air_demo_name_amina">Amine Safina</string>
+    <string name="air_demo_amina_status">Hafta sonları patikalarda</string>
+    <string name="air_demo_amina_1">Selam! Cumartesi dağa gidiyor muyuz?</string>
+    <string name="air_demo_amina_2">Evet, hava güzel olursa</string>
+    <string name="air_demo_amina_3">Hava tahmini iyi, bütün gün güneşli</string>
+    <string name="air_demo_amina_4">O zaman 6\'da çıkıyoruz, çadırı ben alırım</string>
+    <string name="air_demo_amina_5">Harika. Ocağı ve suyu ben getiririm</string>
+    <string name="air_demo_amina_6">Eşya listesini bu akşam gönderirim</string>
+    <string name="air_demo_amina_7">Anlaştık</string>
+    <string name="air_demo_amina_8">5:45\'te istasyonda buluşalım</string>
+    <string name="air_demo_name_yusuf">Yusuf Kerimov</string>
+    <string name="air_demo_yusuf_1">Garaj anahtarlarını yarın alırım</string>
+    <string name="air_demo_yusuf_2">Tamam, yediden sonra evdeyim</string>
+    <string name="air_demo_yusuf_3">Yusuf, liste hâlâ geçerli mi? İşten sonra markete uğramak istiyorum</string>
+    <string name="air_demo_yusuf_4">Bir de ne kadar su alayım, hatırlatır mısın</string>
+    <string name="air_demo_yusuf_5">19:30\'da sendeyim</string>
+    <string name="air_demo_name_ibrahim">İbrahim Hasanov</string>
+    <string name="air_demo_ibrahim_1">Rota planını gönderdim</string>
+    <string name="air_demo_ibrahim_2">Teşekkürler, bakarım</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Kitap için teşekkürler!</string>
+    <string name="air_demo_name_leila">Leyla Nasır</string>
+    <string name="air_demo_request_1">Esselamu aleyküm! Ben Timur, cumartesi derste tanışmıştık.</string>
+    <string name="air_demo_saved_1">Annemin kapı şifresi: 2741</string>
+    <string name="air_demo_saved_2">Alınacaklar: ekmek, hurma, çay</string>
+    <string name="air_demo_name_hiking">Yürüyüş kulübü</string>
+    <string name="air_demo_name_khadija">Hatice Nuriyeva</string>
+    <string name="air_demo_name_omar">Ömer Saidov</string>
+    <string name="air_demo_name_zaynab">Zeynep Aliyeva</string>
+    <string name="air_demo_name_hamza">Hamza Reşidov</string>
+    <string name="air_demo_name_maryam">Meryem Halilova</string>
+    <string name="air_demo_group_1">Cumartesi kim geliyor? Bu akşama kadar yazılın</string>
+    <string name="air_demo_group_ibrahim">Cumartesi rotası: 14 km, başta bir dik tırmanış</string>
+    <string name="air_demo_group_omar">İsteyen olursa iki yedek ocağım var</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, kız kardeşimi getirebilir miyim? 16 yaşında</string>
+    <string name="air_demo_group_self">Elbette, ne kadar çok o kadar iyi. 5:45\'te istasyonda buluşuyoruz</string>
+    <string name="air_demo_name_mosque">Cami duyuruları</string>
+    <string name="air_demo_name_imam">İmam Halid</string>
+    <string name="air_demo_listener_format">Dinleyici %1$d</string>
+    <string name="air_demo_group_2">Cuma hutbesi 13:00\'te başlıyor</string>
+    <string name="air_demo_group_hamza">Gelecek haftadan itibaren cuma dersleri 19:00\'da başlıyor</string>
+    <string name="air_demo_contact_format">Kişi %1$d</string>
+    <string name="air_demo_bulk_message">Görüşürüz</string>
+</resources>

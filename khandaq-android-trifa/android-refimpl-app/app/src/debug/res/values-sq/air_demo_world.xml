@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/site-shots/world.py from tools/site-shots/world/sq.json, do not edit:
+     the made-up demo world of AirDemoWorld in this language, debug builds only (see values/). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="air_demo_name_self">Samir Vali</string>
+    <string name="air_demo_self_status">Përgjigjem në mbrëmje</string>
+    <string name="air_demo_name_amina">Amina Safa</string>
+    <string name="air_demo_amina_status">Fundjavave në shteg</string>
+    <string name="air_demo_amina_1">Përshëndetje! A shkojmë në mal të shtunën?</string>
+    <string name="air_demo_amina_2">Po, nëse koha mban</string>
+    <string name="air_demo_amina_3">Parashikimi është i mirë, diell gjithë ditën</string>
+    <string name="air_demo_amina_4">Atëherë nisemi në 6, unë marr çadrën</string>
+    <string name="air_demo_amina_5">Shkëlqyeshëm. Unë sjell sobën dhe ujin</string>
+    <string name="air_demo_amina_6">Listën e sendeve e dërgoj sonte</string>
+    <string name="air_demo_amina_7">Në rregull</string>
+    <string name="air_demo_amina_8">Takohemi në stacion në 5:45</string>
+    <string name="air_demo_name_yusuf">Jusuf Kerimi</string>
+    <string name="air_demo_yusuf_1">Nesër i marr çelësat e garazhit</string>
+    <string name="air_demo_yusuf_2">Mirë, jam në shtëpi pas orës shtatë</string>
+    <string name="air_demo_yusuf_3">Jusuf, a vlen ende lista? Dua të kaloj nga dyqani pas punës</string>
+    <string name="air_demo_yusuf_4">Dhe më kujto sa ujë të marr</string>
+    <string name="air_demo_yusuf_5">Jam te ju në 19:30</string>
+    <string name="air_demo_name_ibrahim">Ibrahim Hasani</string>
+    <string name="air_demo_ibrahim_1">Ta dërgova planin e rrugës</string>
+    <string name="air_demo_ibrahim_2">Faleminderit, do ta shoh</string>
+    <string name="air_demo_name_long">Maximilian Alexander von Hohenzollern-Sigmaringen</string>
+    <string name="air_demo_long_1">Faleminderit për librin!</string>
+    <string name="air_demo_name_leila">Lejla Nasir</string>
+    <string name="air_demo_request_1">Es-selamu alejkum! Jam Timuri, u njohëm në ligjëratën e së shtunës.</string>
+    <string name="air_demo_saved_1">Kodi i interfonit te mamaja: 2741</string>
+    <string name="air_demo_saved_2">Për të blerë: bukë, hurma, çaj</string>
+    <string name="air_demo_name_hiking">Klubi i alpinizmit</string>
+    <string name="air_demo_name_khadija">Hatixhe Nuri</string>
+    <string name="air_demo_name_omar">Omer Saidi</string>
+    <string name="air_demo_name_zaynab">Zejnepe Aliu</string>
+    <string name="air_demo_name_hamza">Hamza Rashiti</string>
+    <string name="air_demo_name_maryam">Merjeme Halili</string>
+    <string name="air_demo_group_1">Kush vjen të shtunën? Regjistrohuni deri sonte</string>
+    <string name="air_demo_group_ibrahim">Rruga për të shtunën: 14 km, një ngjitje e pjerrët në fillim</string>
+    <string name="air_demo_group_omar">Kam dy soba rezervë nëse i duhen dikujt</string>
+    <string name="air_demo_group_khadija_format">\@%1$s, a mund ta sjell motrën time? Është 16 vjeçe</string>
+    <string name="air_demo_group_self">Sigurisht, sa më shumë aq më mirë. Takohemi në stacion në 5:45</string>
+    <string name="air_demo_name_mosque">Njoftimet e xhamisë</string>
+    <string name="air_demo_name_imam">Imam Halid</string>
+    <string name="air_demo_listener_format">Dëgjues %1$d</string>
+    <string name="air_demo_group_2">Hutbja e xhumasë fillon në 13:00</string>
+    <string name="air_demo_group_hamza">Nga java e ardhshme mësimet e xhumasë fillojnë në 19:00</string>
+    <string name="air_demo_contact_format">Kontakti %1$d</string>
+    <string name="air_demo_bulk_message">Shihemi</string>
+</resources>

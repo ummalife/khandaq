@@ -74,7 +74,7 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
-  <link rel="stylesheet" href="/style.css?v=91c7173521">
+  <link rel="stylesheet" href="/style.css?v=ad4d0920fe">
   <script src="/assets/site.js?v=2a6c24dd28" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -276,20 +276,21 @@
                 <li>O kişi ID’nizi en üstteki satıra yapıştırır ve istek gönderir. Siz kabul edince birbirinizin kişileri olursunuz.</li>
               </ol>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone’da arama: zzqx için eşleşme yok, tam bir ID’nin 76 karakter olduğunu hatırlatan bir not ve tüm sohbetleri yeniden gösteren bir düğme.">
-                </picture>
-                <figcaption>En üstteki tek satır hem sohbetlerinizde arama yapar hem de ID girmenize yarar. Eşleşme yoksa tam bir ID’nin 76 karakter olduğunu hatırlatır.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone’da Favoriler filtresi açıkken sohbet listesi: Amine ve Yürüyüş kulübü şu an çevrimiçi; altta da yalnızca size özel Kayıtlı Mesajlar duruyor.">
-                </picture>
-                <figcaption>Listenin üstündeki filtreler: İstekler, Yolda, Favoriler. Aşağıda, “Sadece sizin için” başlığının altında Kayıtlı Mesajlar yer alır.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-plain">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/profile-tr-400.webp 400w, /assets/shots/profile-tr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android'de koyu temada profiliniz: ad, durum ve başkalarının sizi eklemek için taradığı QR kodu.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/contact-tr-400.webp 400w, /assets/shots/contact-tr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android'de kişi ekleme: sağlaması doğrulanmış tam bir kimlik ve istekle gidecek bir selam.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Kimliğiniz metin ya da QR kodu olarak.</b> Karşınızdaki kişi onu Yeni kişi alanına yapıştırır, uygulama da istek gitmeden önce son dört karakteri denetler.</figcaption>
               </figure>
             </div>
           </article>
@@ -317,20 +318,21 @@
               </ul>
               <p>Uyku modundaki bir telefona ulaşmak için Khandaq tek bir küçük hizmet çalıştırır: push.khandaq.org adresindeki uyandırma aktarıcısı. Bu hizmet, içinde mesaj metni olmayan bir sinyal gönderir; telefon uyanır ve mesajı göndericiden alır. Hizmetin tam olarak neleri gördüğü <a href="/tr/privacy.html#push">gizlilik politikasında</a> listelenmiştir.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone’da sohbet listesinin üst kısmı: kendi bağlantınızın durumu “çevrimiçi, aktarıcı üzerinden”; Yolda filtresinde, çevrimdışı olan Yusuf’u bekleyen dört mesaj görünüyor.">
-                </picture>
-                <figcaption>En üstte kendi bağlantınız: çevrimiçi, aktarıcı üzerinden. Yusuf çevrimdışı, bu yüzden dört mesaj yolda bekliyor.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Aynı sohbet listesi koyu temada: Yolda filtresinde her şey iletilmiş.">
-                </picture>
-                <figcaption>Yolda, koyu tema: her şey iletildi.</figcaption>
+            <div class="shots is-wide">
+              <figure class="scene is-windows">
+                <div class="scene-ground">
+                  <div class="scene-set">
+                    <picture class="device is-window is-back">
+                      <source type="image/webp" srcset="/assets/shots/desk-light-tr-1240.webp 1240w, /assets/shots/desk-light-tr-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
+                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Bilgisayarda Khandaq, khatam duvar kağıtlı Zümrüt temada: Amine ve Ömer şu an çevrimiçi, Yusuf çevrimdışı ve iki mesajı yolda; Amine ile sohbette bir eşya listesi ve tek seferde gönderilmiş 1,83 GB'lık bir video var.">
+                    </picture>
+                    <picture class="device is-window is-front">
+                      <source type="image/webp" srcset="/assets/shots/desk-dark-tr-1240.webp 1240w, /assets/shots/desk-dark-tr-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
+                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="Aynı pencere koyu temada: Yusuf'a giden iki mesaj yolda bekliyor ve o çevrimiçi olunca kendiliğinden gidecek.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Tek pencere, iki tema.</b> Khatam duvar kağıdıyla Zümrüt, açık ve koyu: şu an kim çevrimiçi ve Yusuf için yolda neler bekliyor.</figcaption>
               </figure>
             </div>
           </article>
@@ -341,25 +343,61 @@
               <p>Profiliniz, kişileriniz, sohbet geçmişiniz ve aldığınız dosyalar cihazınızdaki bir veritabanında tutulur; bu veritabanını bir parolayla kilitleyebilirsiniz. Başka hiçbir yerde kopyası yoktur.</p>
               <p>Bunun iki yönü var. Unutulan bir parolayı hiç kimse sıfırlayamaz. Yeni bir telefona geçmek de profili bir dosya olarak dışa aktarıp orada içe aktarmak demektir: ID ve kişiler taşınır, sohbet geçmişi geride kalır. Bir profil aynı anda tek bir cihazda çalışır.</p>
             </div>
-            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="iPhone ayarlarında profil aktarımı: profili dışa ve içe aktarma ile dosyanın ID’nizi ve kişilerinizi içerdiğini, sohbet geçmişinin ise cihazda kaldığını belirten bir not.">
-                </picture>
-                <figcaption>Ayarlar’da profil aktarımı: dışa ve içe aktarma.</figcaption>
-              </figure>
-              <figure class="shot">
-                <picture>
-                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
-                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Koyu temada iPhone ayarlarındaki Görünüm bölümü: tema sisteme uyar ya da açık veya koyu olarak ayarlanır; ardından dil ve grup sistem mesajları gelir.">
-                </picture>
-                <figcaption>Koyu tema sisteme ya da sizin seçiminize uyar.</figcaption>
+            <div class="shots">
+              <figure class="scene is-phones">
+                <div class="scene-ground is-night">
+                  <div class="scene-set">
+                    <picture class="device is-phone is-back">
+                      <source type="image/webp" srcset="/assets/shots/themes-tr-400.webp 400w, /assets/shots/themes-tr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android'de Amine ile sohbet, kum temasında ve kumul duvar kağıdıyla.">
+                    </picture>
+                    <picture class="device is-phone is-front">
+                      <source type="image/webp" srcset="/assets/shots/lock-tr-400.webp 400w, /assets/shots/lock-tr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android'de kilit ekranı: PIN, tuş takımı ve unutulan PIN için yardım.">
+                    </picture>
+                  </div>
+                </div>
+                <figcaption><b>Kendine ait bir kilit ve altı tema.</b> Khandaq'ı bir PIN ya da parola açar; profil ve geçmişi cihazda kalır.</figcaption>
               </figure>
             </div>
           </article>
         </div>
-        <p class="shots-note">Altı ekranın tamamı iPhone uygulamasından alınmıştır; içindeki kişiler hayalidir.</p>
+        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
+          <figure class="scene is-single">
+            <div class="scene-ground">
+              <div class="scene-set">
+                    <picture class="device is-phone">
+                      <source type="image/webp" srcset="/assets/shots/group-tr-400.webp 400w, /assets/shots/group-tr-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
+                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android'de Yürüyüş kulübü grubu: sekiz üyesinden dördü çevrimiçi, mesajları ve sizden bir anma.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>Gruplar.</b> Üyelerden kimin şu an çevrimiçi olduğu, rolleri ve biri size yazdığında bir anma.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-tablet">
+                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
+                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="iPad'de koyu temada profiliniz: ad, durum, QR kodu ve onu paylaşma düğmeleri.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>iPad'in kendi boyutunda.</b> Her yönde ve diğer uygulamalarla yan yana.</figcaption>
+          </figure>
+          <figure class="scene is-single">
+            <div class="scene-ground is-plain">
+              <div class="scene-set">
+                    <picture class="device is-flat">
+                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
+                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="Android'de sohbet listesi, 37 dilden altısında: İngilizce, Arapça, Çince, Hintçe, Rusça ve Amharca.">
+                    </picture>
+              </div>
+            </div>
+            <figcaption><b>37 dil.</b> Uygulama cihazınızın dilini ya da Ayarlar'da seçtiğiniz dili konuşur.</figcaption>
+          </figure>
+        </div>
+        <p class="shots-note">Ekranlar Android, iPad ve bilgisayardaki uygulamalardan; içlerindeki kişiler ve sözleri hayalidir.</p>
       </div>
     </section>
 

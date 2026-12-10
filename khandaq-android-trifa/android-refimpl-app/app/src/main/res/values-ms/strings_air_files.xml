@@ -61,4 +61,6 @@
     <string name="air_file_long_send_personal">Hantar dalam sembang peribadi</string>
     <string name="air_file_long_send_personal_limit_format">Sembang peribadi menerima fail sehingga %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s disekat pada peranti ini: fail tidak dihantar.</string>
+    <string name="air_play_next_voice">Mesej suara seterusnya</string>
+    <string name="air_play_next_circle">Mesej video seterusnya</string>
 </resources>

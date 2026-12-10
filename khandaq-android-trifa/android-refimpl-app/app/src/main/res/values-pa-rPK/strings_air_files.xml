@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">نجی چیٹ وچ گھلو</string>
     <string name="air_file_long_send_personal_limit_format">نجی چیٹ وچ %1$s تک دیاں فائلاں جا سکدیاں نیں۔</string>
     <string name="air_file_long_send_blocked_format">%1$s ایس ڈیوائس اُتے بلاک اے: فائلاں نہیں گھلیاں گئیاں۔</string>
+    <string name="air_play_next_voice">اگلا آواز سنیہا</string>
+    <string name="air_play_next_circle">اگلا ویڈیو سنیہا</string>
 </resources>

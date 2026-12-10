@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">In einem persönlichen Chat senden</string>
     <string name="air_file_long_send_personal_limit_format">Ein persönlicher Chat nimmt Dateien bis %1$s an.</string>
     <string name="air_file_long_send_blocked_format">%1$s ist auf diesem Gerät blockiert: Die Dateien wurden nicht gesendet.</string>
+    <string name="air_play_next_voice">Nächste Sprachnachricht</string>
+    <string name="air_play_next_circle">Nächste Videonachricht</string>
 </resources>

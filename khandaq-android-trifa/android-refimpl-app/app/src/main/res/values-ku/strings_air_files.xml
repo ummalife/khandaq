@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">Di sohbeteke kesane de bişînin</string>
     <string name="air_file_long_send_personal_limit_format">Sohbeteke kesane pelan heta %1$s digire.</string>
     <string name="air_file_long_send_blocked_format">%1$s li ser vê amûrê astengkirî ye: pel nehatin şandin.</string>
+    <string name="air_play_next_voice">Peyama dengî ya din</string>
+    <string name="air_play_next_circle">Peyama vîdyoyî ya din</string>
 </resources>

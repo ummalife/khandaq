@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">Dërgo në një bisedë personale</string>
     <string name="air_file_long_send_personal_limit_format">Në një bisedë personale mund të dërgoni skedarë deri në %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s është bllokuar në këtë pajisje: skedarët nuk u dërguan.</string>
+    <string name="air_play_next_voice">Mesazhi zanor tjetër</string>
+    <string name="air_play_next_circle">Mesazhi video tjetër</string>
 </resources>

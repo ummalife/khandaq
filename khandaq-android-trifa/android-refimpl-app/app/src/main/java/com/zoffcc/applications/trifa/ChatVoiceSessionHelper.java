@@ -41,12 +41,16 @@ public final class ChatVoiceSessionHelper
         // KHANDAQ: playback is global now — pause it (keeps the resume position) before recording.
         ChatVoicePlaybackManager.pause();
         stopAllVisibleVoicePlayback();
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md): a recording ends the chain: nothing waited for starts after it.
+        PlayNextChain.cancel();
     }
 
     /** Call before starting voice message playback. */
     public static void onVoicePlaybackStarting()
     {
         cancelActiveVoiceRecording();
+        // KHANDAQ (task 29): a note the person starts ends any wait of the chain; the chain goes on from this one.
+        PlayNextChain.cancel();
     }
 
     public static void stopAllVisibleVoicePlayback()

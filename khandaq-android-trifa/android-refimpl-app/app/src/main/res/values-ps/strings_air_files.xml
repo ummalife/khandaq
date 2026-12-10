@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">په شخصي چټ کې یې ولېږئ</string>
     <string name="air_file_long_send_personal_limit_format">شخصي چټ تر %1$s پورې فایلونه مني.</string>
     <string name="air_file_long_send_blocked_format">پر %1$s په دې وسیله کې بندیز لګېدلی: فایلونه ونه لېږل شول.</string>
+    <string name="air_play_next_voice">بل غږیز پیغام</string>
+    <string name="air_play_next_circle">بل ویډیويي پیغام</string>
 </resources>

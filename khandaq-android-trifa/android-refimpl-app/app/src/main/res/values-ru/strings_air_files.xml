@@ -80,4 +80,6 @@
     <string name="air_file_long_send_personal">Отправить в личный чат</string>
     <string name="air_file_long_send_personal_limit_format">В личный чат можно отправить файл до %1$s.</string>
     <string name="air_file_long_send_blocked_format">Контакт %1$s заблокирован на этом устройстве: файлы не отправлены.</string>
+    <string name="air_play_next_voice">Следующее голосовое сообщение</string>
+    <string name="air_play_next_circle">Следующее видеосообщение</string>
 </resources>

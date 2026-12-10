@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">ارسال در گفت‌وگوی شخصی</string>
     <string name="air_file_long_send_personal_limit_format">در گفت‌وگوی شخصی می‌توان فایل تا %1$s فرستاد.</string>
     <string name="air_file_long_send_blocked_format">%1$s روی این دستگاه مسدود است: فایل‌ها ارسال نشدند.</string>
+    <string name="air_play_next_voice">پیام صوتی بعدی</string>
+    <string name="air_play_next_circle">پیام ویدیویی بعدی</string>
 </resources>

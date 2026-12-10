@@ -75,9 +75,19 @@ final class CirclePlayback
     /** The players made and not released yet: one at most (CirclePlaybackTest). */
     @VisibleForTesting
     static int livePlayers;
+    /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md): the circle the chain plays next (PlayNextChain), with sound once at least
+     * half of it is on screen, until {@link #nextUntil} (uptime); none: NO_NEXT.
+     */
+    private static final long NO_NEXT = Long.MIN_VALUE;
+    private static long nextRow = NO_NEXT;
+    private static boolean nextGroup;
+    private static long nextUntil;
 
     private static final Runnable TICK = CirclePlayback::tick;
     private static final Runnable UPDATE = CirclePlayback::update;
+    /** The time for the next circle to come on screen is up (task 29); not UPDATE, which soon() takes back. */
+    private static final Runnable NEXT_TIME_UP = CirclePlayback::update;
 
     private static final RecyclerView.OnScrollListener SCROLL = new RecyclerView.OnScrollListener()
     {
@@ -198,10 +208,97 @@ final class CirclePlayback
         return isPlaying(tile) && sound;
     }
 
-    /** Leaving the conversation, or a recording starts: everything stops. */
+    /** Leaving the conversation, or a recording starts: everything stops, and no next one starts (task 29). */
     static void stopAll()
     {
         stop();
+        PlayNextChain.cancel();
+    }
+
+    /**
+     * KHANDAQ (task 29): the chain plays this circle next, with sound as a tap plays it, once at least half of it is on
+     * screen within {@code withinMs} (the log may be on its way to it); else the chain ends at it.
+     */
+    static void playWhenShown(final boolean group, final long rowId, final long withinMs)
+    {
+        nextGroup = group;
+        nextRow = rowId;
+        nextUntil = android.os.SystemClock.uptimeMillis() + withinMs;
+        soon();
+        MAIN.removeCallbacks(NEXT_TIME_UP);
+        MAIN.postDelayed(NEXT_TIME_UP, withinMs + 1L);
+    }
+
+    /** No circle waits to be played next. */
+    static void forgetNext()
+    {
+        nextRow = NO_NEXT;
+        MAIN.removeCallbacks(NEXT_TIME_UP);
+        PlaybackFocus.settle();
+    }
+
+    /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md): a voice note starts: a circle that plays with sound stops and shrinks back,
+     * one sound at a time, as a circle's tap pauses a voice note.
+     */
+    static void stopSound()
+    {
+        if (playing != null && sound)
+        {
+            stop();
+            soon();
+        }
+    }
+
+    /** A circle plays with sound now, not paused (PlaybackFocus). */
+    static boolean soundPlays()
+    {
+        return playing != null && player != null && sound && !paused;
+    }
+
+    /** The audio focus went (PlaybackFocus): the circle that plays with sound pauses, as a second tap pauses it. */
+    static void pauseSound()
+    {
+        if (soundPlays())
+        {
+            paused = true;
+            player.pause();
+        }
+    }
+
+    @VisibleForTesting
+    static boolean waitsForNext()
+    {
+        return nextRow != NO_NEXT;
+    }
+
+    /** The circle the chain plays next is at least half on screen: it plays with sound; true when it did. */
+    private static boolean playNextIfShown()
+    {
+        if (nextRow == NO_NEXT)
+        {
+            return false;
+        }
+        if (android.os.SystemClock.uptimeMillis() > nextUntil)
+        {
+            nextRow = NO_NEXT;
+            PlaybackFocus.settle();
+            return false;
+        }
+        for (final CircleTileView t : TILES)
+        {
+            final CircleTileView.Binding b = t.binding();
+            if (b == null || b.rowId != nextRow || b.group != nextGroup || !b.here || !t.isAttachedToWindow()
+                || !keepsSound(shown(t)))
+            {
+                continue;
+            }
+            nextRow = NO_NEXT;
+            stop();
+            open(t, true);
+            return true;
+        }
+        return false;
     }
 
     private static void soon()
@@ -213,6 +310,10 @@ final class CirclePlayback
     /** What plays follows what is on screen. */
     static void update()
     {
+        if (playNextIfShown())
+        {
+            return;
+        }
         final CircleTileView now = playing;
         if (now != null && sound)
         {
@@ -265,17 +366,22 @@ final class CirclePlayback
                 paused = false;
                 player.play();
                 MAIN.post(TICK);
+                // KHANDAQ (task 29): on again, it holds the audio focus again (PlaybackFocus).
+                PlaybackFocus.take();
             }
             else
             {
                 paused = true;
                 player.pause();
+                PlaybackFocus.settle();
             }
             return;
         }
         stop();
-        // A voice note that plays stops: one sound at a time.
+        // A voice note that plays stops: one sound at a time. KHANDAQ (task 29): and no next one the chain waits for
+        // starts after this tap.
         ChatVoicePlaybackManager.pause();
+        PlayNextChain.cancel();
         open(tile, true);
     }
 
@@ -379,6 +485,8 @@ final class CirclePlayback
         {
             tile.setGrown(true, true);
             MAIN.post(TICK);
+            // KHANDAQ (task 29, docs/PLAY-NEXT.md section 9): with sound it holds the audio focus (PlaybackFocus).
+            PlaybackFocus.take();
         }
     }
 
@@ -386,6 +494,7 @@ final class CirclePlayback
     static void ended(final CircleTileView tile, final boolean withSound)
     {
         final CircleTileView.Binding b = tile.binding();
+        final boolean chained = withSound && b != null;
         if (b != null && !b.ours && clearsDot(withSound, true))
         {
             CircleRows.markPlayed(tile.getContext(), b.group, b.rowId);
@@ -400,6 +509,11 @@ final class CirclePlayback
         }
         stop();
         soon();
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md): played with sound to its end, the next one may start (PlayNextChain).
+        if (chained)
+        {
+            PlayNextChain.circleEnded(b.group, b.rowId);
+        }
     }
 
     private static void tick()
@@ -447,6 +561,10 @@ final class CirclePlayback
             {
                 tile.setGrown(false, true);
             }
+        }
+        if (wasSound)
+        {
+            PlaybackFocus.settle();
         }
     }
 

@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">Жеке маекке жөнөтүү</string>
     <string name="air_file_long_send_personal_limit_format">Жеке маекке жөнөтүлө турган файлдын эң чоң өлчөмү: %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s бул түзмөктө бөгөттөлгөн: файлдар жөнөтүлгөн жок.</string>
+    <string name="air_play_next_voice">Кийинки үн билдирүү</string>
+    <string name="air_play_next_circle">Кийинки видео билдирүү</string>
 </resources>

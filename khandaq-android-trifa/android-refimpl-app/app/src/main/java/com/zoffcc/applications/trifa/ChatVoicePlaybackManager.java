@@ -50,6 +50,12 @@ public final class ChatVoicePlaybackManager
 
     private static final ConcurrentHashMap<String, Integer> savedPosMs = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Integer> durationsMs = new ConcurrentHashMap<>();
+    /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md): what the last seek by hand left of a file to play, while it counts: an end
+     * reached right after a seek to the end is the hand's, and the next voice note or circle does not start
+     * (PlayNext.goesOn). Forgotten once the file starts again from its beginning and at its end.
+     */
+    private static final ConcurrentHashMap<String, Long> handSeekLeftMs = new ConcurrentHashMap<>();
     private static final CopyOnWriteArrayList<WeakReference<Listener>> listeners = new CopyOnWriteArrayList<>();
 
     private static final Handler ui = new Handler(Looper.getMainLooper());
@@ -78,6 +84,17 @@ public final class ChatVoicePlaybackManager
         {
             return;
         }
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md): a start or a resume opens the chain from this note, and a circle that
+        // plays with sound stops: one sound at a time.
+        PlayNextChain.voiceStarts();
+        if (Looper.myLooper() == Looper.getMainLooper())
+        {
+            CirclePlayback.stopSound();
+        }
+        else
+        {
+            ui.post(CirclePlayback::stopSound);
+        }
         try
         {
             if (path.equals(activePath) && mp != null && prepared)
@@ -87,6 +104,7 @@ public final class ChatVoicePlaybackManager
                     mp.start();
                 }
                 applySpeed();
+                PlaybackFocus.take();
                 startTicker();
                 notifyTick();
                 return;
@@ -120,12 +138,14 @@ public final class ChatVoicePlaybackManager
                 public void onCompletion(MediaPlayer player)
                 {
                     // finished: forget the resume position so the next play starts from 0
+                    final Long seekLeft;
                     synchronized (ChatVoicePlaybackManager.class)
                     {
                         if (activePath != null)
                         {
                             savedPosMs.remove(activePath);
                         }
+                        seekLeft = handSeekLeftMs.remove(path);
                         try
                         {
                             player.seekTo(0);
@@ -135,6 +155,10 @@ public final class ChatVoicePlaybackManager
                         }
                     }
                     notifyTickOnUi();
+                    // KHANDAQ (task 29): it reached the end of its file by playing; the next one may start
+                    // (PlayNextChain), once the bubbles heard that this one is at rest; else the focus goes.
+                    ui.post(() -> PlayNextChain.voiceEnded(path, seekLeft));
+                    PlaybackFocus.settle();
                 }
             });
             mp.setOnErrorListener(new MediaPlayer.OnErrorListener()
@@ -187,13 +211,23 @@ public final class ChatVoicePlaybackManager
                     {
                         mp.seekTo(from);
                     }
+                    else
+                    {
+                        handSeekLeftMs.remove(path);
+                    }
                 }
                 catch (Exception ignored)
                 {
                 }
             }
+            else
+            {
+                // KHANDAQ (task 29): from its beginning, no seek by hand counts any more.
+                handSeekLeftMs.remove(path);
+            }
             mp.start();
             applySpeed();
+            PlaybackFocus.take();
             startTicker();
             notifyTick();
         }
@@ -218,6 +252,7 @@ public final class ChatVoicePlaybackManager
         {
         }
         notifyTickOnUi();
+        PlaybackFocus.settle();
     }
 
     /**
@@ -233,6 +268,15 @@ public final class ChatVoicePlaybackManager
         final Integer known = durationsMs.get(path);
         final int at = MediaSeek.clamp(ms, (known != null) ? known : 0);
         savedPosMs.put(path, at);
+        // KHANDAQ (task 29): what this seek by hand left to play, when the length is known.
+        if (known != null && known > 0)
+        {
+            handSeekLeftMs.put(path, (long) (known - at));
+        }
+        else
+        {
+            handSeekLeftMs.remove(path);
+        }
         if (path.equals(activePath) && mp != null && prepared)
         {
             try
@@ -267,8 +311,10 @@ public final class ChatVoicePlaybackManager
         if (path != null)
         {
             savedPosMs.remove(path);
+            handSeekLeftMs.remove(path);
         }
         notifyTickOnUi();
+        PlaybackFocus.settle();
     }
 
     // KHANDAQ (#2 fix): fully stop and release the global player. Called when the app is swiped
@@ -293,6 +339,7 @@ public final class ChatVoicePlaybackManager
         activePath = null;
         activeVfs = false;
         prepared = false;
+        PlaybackFocus.settle();
     }
 
     // ---------------------------------------------------------------- speed

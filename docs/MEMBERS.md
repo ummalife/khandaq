@@ -1,16 +1,18 @@
-# How many are in a group: one rule for every Khandaq client (v1)
+# How many are in a group: one rule for every Khandaq client (v2)
 
 Version 1, 01.12.2026 (inbox #105), written against master `007466de` after one public group read 128 members on an iPhone,
-194 on Windows and 225 on Android. The rule, its cases and a reference implementation live in
-[`tools/members/`](../tools/members/):
+194 on Windows and 225 on Android. Version 2, 10.12.2026: automated test clients are left out of the lists and the numbers
+on every client, as Android left them out alone (section "Automated test clients"). The rule, its cases and a reference
+implementation live in [`tools/members/`](../tools/members/):
 
 | File | What |
 |---|---|
 | `docs/MEMBERS.md` | this document |
 | `tools/members/member_vectors.json` | 36 cases: what a client knows of a group, and what its header, hint, heading, note and list say |
 | `tools/members/build_member_vectors.py` | the reference implementation and the cases; writes the vectors, `--check` compares them |
+| `tools/groups/group_settings_v2_vectors.json`, `members` | 11 cases of version 2: test clients among the members, by this reference (`tools/groups/build_group_settings_v2.py`, next to the cases of a test client's name) |
 
-The tests of the three clients read `member_vectors.json`. Where this document and the reference disagree, the reference
+The tests of the three clients read `member_vectors.json` and, since version 2, the `members` cases. Where this document and the reference disagree, the reference
 plus the vectors win and the document gets fixed.
 
 ## Why the numbers differed
@@ -37,6 +39,9 @@ go.
 - **gone**: a key that said it is leaving, left, or was removed, and is not back yet (below). Never counted, never listed,
   though toxcore may still list it.
 - **own previous**: a key you had in the group before. Never counted, never listed.
+- **test client**: a member, not you and not a contact (the group exchange links no contact to them), whose name is one of
+  an automated test client (docs/GROUP-SETTINGS.md, section 7, rule 6): the name toxcore gives while it lists them, else
+  the one kept. Never counted, never listed, though toxcore may list it.
 - Keys are compared without regard to letter case. A key is one member, live first.
 - **recent**: seen within 30 days (30 * 86 400 000 ms, the last millisecond included) or in the future (a clock moved
   back). With no date it is not recent. A live member is always recent.
@@ -134,7 +139,27 @@ screen in place of any count. The list of an invite-only group is headed "Member
 gets a message now": nobody gets one then. A public group's list keeps its heading. The note over the list says what the
 line under the field says of our node.
 
+## Automated test clients
+
+A public group holds headless TRIfA and CI clients that come and go by the dozen; they are no people, and they made the
+numbers of a public group that nobody could read. Since version 2 every client leaves them out, as Android did alone:
+
+1. A test client is left out as a gone key is: not in `online`, `total`, `recipients`, the heading's count or either part of
+   the list, and toxcore's peer count less those it lists.
+2. Nor in the member search of the dossier or in the list of @mentions. A mention of one typed by hand stays a mention.
+3. Their messages and files stay in the group's log, as any member's; Hide their messages (GRP-09) hides them.
+4. Their name in the group's chat (an author, a mention) opens their menu, which offers **What is this bot?**, and so does
+   their own page (**Key and link**) (docs/GROUP-SETTINGS.md, section 7, rules 5 and 6): there is no row of theirs to
+   open it from in the dossier.
+5. The rule is read anew at each look: a test client whose name changes, or who becomes a contact, is a member again; a
+   member who takes such a name is one no more.
+
+The `members` cases of `tools/groups/group_settings_v2_vectors.json` say which keys are left out (`testClients`) and what
+the header, the hint, the heading, the note and the list say then; they are this document's cases with names and the
+contacts (`contacts`, keys linked to a contact) added.
+
 ## Unchanged
 
-The list of groups, who may write, mentions, invitations, what goes over the wire, what is stored.
+The list of groups, who may write, mentions (but the list of @mentions, above), invitations, what goes over the wire,
+what is stored.
 The words exist in English here; every client has them in its own translation files, with its language's plural forms.

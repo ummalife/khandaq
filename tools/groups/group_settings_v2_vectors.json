@@ -39,12 +39,67 @@
   "mute",
   "unmute",
   "hide",
+  "details",
   "show",
+  "details",
+  "botInfo",
   "makeModerator",
   "makeMember",
   "makeObserver",
   "remove"
  ],
+ "leave_events": [
+  "leave",
+  "delete",
+  "joinAgain"
+ ],
+ "choices": [
+  "keep",
+  "delete",
+  "cancel"
+ ],
+ "words": {
+  "write": "Write privately",
+  "open": "Open the conversation",
+  "add": "Add to contacts",
+  "copyId": "Copy ID",
+  "mute": "Mute in this group",
+  "unmute": "Unmute in this group",
+  "hide": "Hide their messages",
+  "show": "Show their messages",
+  "details": "Key and link",
+  "botInfo": "What is this bot?",
+  "makeModerator": "Make moderator",
+  "makeMember": "Make member",
+  "makeObserver": "Make observer",
+  "remove": "Remove from the group",
+  "notHere": "%1 is not in the group now",
+  "botTitle": "Automated client",
+  "botBody": "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1",
+  "joinWithPassword": "Join with a password",
+  "passwordField": "Group password",
+  "passwordPlaceholder": "If the founder set one",
+  "enterPassword": "Enter password",
+  "invalidPassword": "Invalid group password.",
+  "askInviter": "If the group does not open, ask %1 to invite you again.",
+  "askMember": "If the group does not open, ask a member to invite you again.",
+  "passwordSet": "Set",
+  "passwordNone": "None",
+  "passwordRemove": "Remove the password",
+  "passwordNote": "New members will need the password. Those already in the group stay in it.",
+  "full": "The group is full: new members cannot join until the limit is raised.",
+  "leaveTitle": "Leave %1?",
+  "leaveMessageOpen": "The members see that you left. To come back you need an invitation or the group key.",
+  "leaveMessageInviteOnly": "The members see that you left. To come back you need a new invitation.",
+  "leaveKeep": "Leave and keep the history",
+  "leaveDelete": "Leave and delete the history",
+  "cancel": "Cancel",
+  "leaveNote": "Its messages stop coming. You choose whether its history stays on this device.",
+  "leftBar": "You left this group.",
+  "deleteTitle": "Delete %1?",
+  "deleteMessage": "The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.",
+  "delete": "Delete"
+ },
  "cases": {
   "invitation": [
    {
@@ -1480,12 +1535,14 @@
     "name": "m1 a member listed, we a member",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "member"
     },
@@ -1493,19 +1550,22 @@
      "write",
      "add",
      "mute",
-     "hide"
+     "hide",
+     "details"
     ]
    },
    {
     "name": "m2 a contact with an ID, we the founder",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": true,
      "id": true,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "founder"
     },
@@ -1515,6 +1575,7 @@
      "copyId",
      "mute",
      "hide",
+     "details",
      "makeModerator",
      "makeObserver",
      "remove"
@@ -1524,12 +1585,14 @@
     "name": "m3 a contact whose ID is not known: no Copy ID",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": true,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "member"
     },
@@ -1537,38 +1600,44 @@
      "write",
      "open",
      "mute",
-     "hide"
+     "hide",
+     "details"
     ]
    },
    {
     "name": "m4 a member toxcore does not list, we the founder: what a key allows",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": false,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "founder"
     },
     "expect": [
      "add",
      "mute",
-     "hide"
+     "hide",
+     "details"
     ]
    },
    {
     "name": "m5 a contact not listed, muted and hidden",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": false,
      "key": true,
      "contact": true,
      "id": true,
      "muted": true,
      "hidden": true,
+     "name": "Amina",
      "role": "member",
      "selfRole": "moderator"
     },
@@ -1576,19 +1645,22 @@
      "open",
      "copyId",
      "unmute",
-     "show"
+     "show",
+     "details"
     ]
    },
    {
     "name": "m6 ourselves",
     "member": {
      "self": true,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "founder"
     },
@@ -1598,12 +1670,14 @@
     "name": "m7 a moderator, we a moderator",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "moderator",
      "selfRole": "moderator"
     },
@@ -1611,19 +1685,22 @@
      "write",
      "add",
      "mute",
-     "hide"
+     "hide",
+     "details"
     ]
    },
    {
     "name": "m8 an observer, we a moderator",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "observer",
      "selfRole": "moderator"
     },
@@ -1632,6 +1709,7 @@
      "add",
      "mute",
      "hide",
+     "details",
      "makeMember",
      "remove"
     ]
@@ -1640,12 +1718,14 @@
     "name": "m9 a member, we a moderator",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "moderator"
     },
@@ -1654,6 +1734,7 @@
      "add",
      "mute",
      "hide",
+     "details",
      "makeObserver",
      "remove"
     ]
@@ -1662,12 +1743,14 @@
     "name": "m10 the founder, we a moderator",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "founder",
      "selfRole": "moderator"
     },
@@ -1675,19 +1758,22 @@
      "write",
      "add",
      "mute",
-     "hide"
+     "hide",
+     "details"
     ]
    },
    {
     "name": "m11 a moderator, we the founder",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "moderator",
      "selfRole": "founder"
     },
@@ -1696,6 +1782,7 @@
      "add",
      "mute",
      "hide",
+     "details",
      "makeMember",
      "makeObserver",
      "remove"
@@ -1705,12 +1792,14 @@
     "name": "m12 an observer, we the founder",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "observer",
      "selfRole": "founder"
     },
@@ -1719,6 +1808,7 @@
      "add",
      "mute",
      "hide",
+     "details",
      "makeModerator",
      "makeMember",
      "remove"
@@ -1728,12 +1818,14 @@
     "name": "m13 a row without a key, not listed: nothing",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": false,
      "key": false,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "founder"
     },
@@ -1743,31 +1835,36 @@
     "name": "m14 we an observer: no Write privately",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "observer"
     },
     "expect": [
      "add",
      "mute",
-     "hide"
+     "hide",
+     "details"
     ]
    },
    {
     "name": "m15 a member muted, we the founder",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": false,
      "muted": true,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "founder"
     },
@@ -1776,6 +1873,7 @@
      "add",
      "unmute",
      "hide",
+     "details",
      "makeModerator",
      "makeObserver",
      "remove"
@@ -1785,31 +1883,36 @@
     "name": "m16 a moderator not listed, we the founder",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": false,
      "key": true,
      "contact": false,
      "id": false,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "moderator",
      "selfRole": "founder"
     },
     "expect": [
      "add",
      "mute",
-     "hide"
+     "hide",
+     "details"
     ]
    },
    {
     "name": "m17 an ID known from the exchange, not a contact: no Copy ID",
     "member": {
      "self": false,
+     "groupLeft": false,
      "listed": true,
      "key": true,
      "contact": false,
      "id": true,
      "muted": false,
      "hidden": false,
+     "name": "Amina",
      "role": "member",
      "selfRole": "member"
     },
@@ -1817,7 +1920,1203 @@
      "write",
      "add",
      "mute",
-     "hide"
+     "hide",
+     "details"
+    ]
+   },
+   {
+    "name": "m18 an automated test client, we a moderator",
+    "member": {
+     "self": false,
+     "groupLeft": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "name": "tt2 15",
+     "role": "member",
+     "selfRole": "moderator"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide",
+     "details",
+     "botInfo",
+     "makeObserver",
+     "remove"
+    ]
+   },
+   {
+    "name": "m19 a test client's name on a contact: no bot",
+    "member": {
+     "self": false,
+     "groupLeft": false,
+     "listed": true,
+     "key": true,
+     "contact": true,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "name": "TrifaMaterial 2",
+     "role": "member",
+     "selfRole": "member"
+    },
+    "expect": [
+     "write",
+     "open",
+     "mute",
+     "hide",
+     "details"
+    ]
+   },
+   {
+    "name": "m20 a test client not listed",
+    "member": {
+     "self": false,
+     "groupLeft": false,
+     "listed": false,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "name": "venom-ngc 3",
+     "role": "member",
+     "selfRole": "founder"
+    },
+    "expect": [
+     "add",
+     "mute",
+     "hide",
+     "details",
+     "botInfo"
+    ]
+   },
+   {
+    "name": "m21 a member of a group we left: nothing",
+    "member": {
+     "self": false,
+     "groupLeft": true,
+     "listed": false,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "name": "Amina",
+     "role": "member",
+     "selfRole": "founder"
+    },
+    "expect": []
+   }
+  ],
+  "bot": [
+   {
+    "name": "b1 tt2 and a number",
+    "text": "tt2 15",
+    "expect": true
+   },
+   {
+    "name": "b2 uh2, any case, white space between",
+    "text": "UH2 \t 7",
+    "expect": true
+   },
+   {
+    "name": "b3 spaces around are trimmed",
+    "text": "  tt2 3  ",
+    "expect": true
+   },
+   {
+    "name": "b4 tt2 without a number",
+    "text": "tt2 x",
+    "expect": false
+   },
+   {
+    "name": "b5 tt2 joined to its number",
+    "text": "tt215",
+    "expect": false
+   },
+   {
+    "name": "b6 Arabic-Indic digits are no digits here",
+    "text": "tt2 ١٢",
+    "expect": false
+   },
+   {
+    "name": "b7 TrifaMaterial anywhere",
+    "text": "my TrifaMaterial 5",
+    "expect": true
+   },
+   {
+    "name": "b8 TrifaMaterial in its own case only",
+    "text": "trifamaterial 5",
+    "expect": false
+   },
+   {
+    "name": "b9 envsh anywhere",
+    "text": "box envsh",
+    "expect": true
+   },
+   {
+    "name": "b10 zzzzzoffline at the start",
+    "text": "zzzzzoffline_1",
+    "expect": true
+   },
+   {
+    "name": "b11 zzzzzoffline in its own case only",
+    "text": "ZZZZZoffline",
+    "expect": false
+   },
+   {
+    "name": "b12 0seid0 and a dash",
+    "text": "0seid0-abc",
+    "expect": true
+   },
+   {
+    "name": "b13 0SEID0 and an underscore",
+    "text": "0SEID0_x",
+    "expect": true
+   },
+   {
+    "name": "b14 0seid0 alone",
+    "text": "0seid0",
+    "expect": false
+   },
+   {
+    "name": "b15 venom-ngc",
+    "text": "venom-ngc",
+    "expect": true
+   },
+   {
+    "name": "b16 Venom-NGC and more",
+    "text": "Venom-NGC-test 2",
+    "expect": true
+   },
+   {
+    "name": "b17 a random name of TRIfA is no match",
+    "text": "Cameron Willis",
+    "expect": false
+   },
+   {
+    "name": "b18 a person",
+    "text": "Amina",
+    "expect": false
+   },
+   {
+    "name": "b19 a no-break space is not trimmed",
+    "text": " tt2 1",
+    "expect": false
+   }
+  ],
+  "members": [
+   {
+    "name": "t1 public, four online, one a test client",
+    "privacy": "public",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0202020202020202020202020202020202020202020202020202020202020202",
+      "name": "Ann",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0303030303030303030303030303030303030303030303030303030303030303",
+      "name": "Bob",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0404040404040404040404040404040404040404040404040404040404040404",
+      "name": "Cal",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "tt2 15",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [],
+    "expect": {
+     "testClients": [
+      "0505050505050505050505050505050505050505050505050505050505050505"
+     ],
+     "header": {
+      "kind": "online",
+      "online": 3
+     },
+     "hint": {
+      "kind": "open",
+      "online": 3
+     },
+     "heading": {
+      "kind": "seen",
+      "count": 4
+     },
+     "note": {
+      "kind": "online",
+      "online": 3
+     },
+     "current": [
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0303030303030303030303030303030303030303030303030303030303030303",
+      "0404040404040404040404040404040404040404040404040404040404040404",
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t2 invite-only, a test client seen two days ago is no member",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0202020202020202020202020202020202020202020202020202020202020202",
+      "name": "Ann",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [
+     {
+      "key": "0606060606060606060606060606060606060606060606060606060606060606",
+      "name": "Eve",
+      "role": "member",
+      "lastSeen": 1764432000000
+     },
+     {
+      "key": "0707070707070707070707070707070707070707070707070707070707070707",
+      "name": "uh2 4",
+      "role": "member",
+      "lastSeen": 1764432000000
+     }
+    ],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [],
+    "expect": {
+     "testClients": [
+      "0707070707070707070707070707070707070707070707070707070707070707"
+     ],
+     "header": {
+      "kind": "members_online",
+      "members": 3,
+      "online": 1
+     },
+     "hint": {
+      "kind": "some",
+      "online": 1,
+      "of": 2
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "online_of",
+      "online": 1,
+      "of": 2
+     },
+     "current": [
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0101010101010101010101010101010101010101010101010101010101010101",
+      "0606060606060606060606060606060606060606060606060606060606060606"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t3 a test client who is a contact is a member",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0202020202020202020202020202020202020202020202020202020202020202",
+      "name": "Ann",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "tt2 15",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [
+     "0505050505050505050505050505050505050505050505050505050505050505"
+    ],
+    "expect": {
+     "testClients": [],
+     "header": {
+      "kind": "members_online",
+      "members": 3,
+      "online": 2
+     },
+     "hint": {
+      "kind": "all",
+      "online": 2
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "online_of",
+      "online": 2,
+      "of": 2
+     },
+     "current": [
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0101010101010101010101010101010101010101010101010101010101010101",
+      "0505050505050505050505050505050505050505050505050505050505050505"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t4 our own name is a test client's, toxcore lists us too: we stay",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "tt2 1",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0101010101010101010101010101010101010101010101010101010101010101",
+      "name": "tt2 1",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0202020202020202020202020202020202020202020202020202020202020202",
+      "name": "Ann",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [
+     {
+      "key": "0101010101010101010101010101010101010101010101010101010101010101",
+      "name": "tt2 1",
+      "role": "member",
+      "lastSeen": 1764518400000
+     }
+    ],
+    "gone": [],
+    "ownPrevious": [],
+    "peerCount": 2,
+    "contacts": [],
+    "expect": {
+     "testClients": [],
+     "header": {
+      "kind": "members_online",
+      "members": 2,
+      "online": 1
+     },
+     "hint": {
+      "kind": "one_other"
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "online_of",
+      "online": 1,
+      "of": 1
+     },
+     "current": [
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t5 toxcore's count less the test clients it lists",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0202020202020202020202020202020202020202020202020202020202020202",
+      "name": "Ann",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0303030303030303030303030303030303030303030303030303030303030303",
+      "name": "Bob",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0404040404040404040404040404040404040404040404040404040404040404",
+      "name": "Cal",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "tt2 1",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0606060606060606060606060606060606060606060606060606060606060606",
+      "name": "venom-ngc 2",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [],
+    "gone": [],
+    "ownPrevious": [],
+    "peerCount": 8,
+    "contacts": [],
+    "expect": {
+     "testClients": [
+      "0505050505050505050505050505050505050505050505050505050505050505",
+      "0606060606060606060606060606060606060606060606060606060606060606"
+     ],
+     "header": {
+      "kind": "members_online",
+      "members": 6,
+      "online": 3
+     },
+     "hint": {
+      "kind": "some",
+      "online": 3,
+      "of": 5
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "online_of",
+      "online": 3,
+      "of": 5
+     },
+     "current": [
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0303030303030303030303030303030303030303030303030303030303030303",
+      "0404040404040404040404040404040404040404040404040404040404040404",
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t6 listed under a person's name, kept under a test client's: a member",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0202020202020202020202020202020202020202020202020202020202020202",
+      "name": "Ann",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "Dan",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "tt2 15",
+      "role": "member",
+      "lastSeen": 1764518400000
+     }
+    ],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [],
+    "expect": {
+     "testClients": [],
+     "header": {
+      "kind": "members_online",
+      "members": 3,
+      "online": 2
+     },
+     "hint": {
+      "kind": "all",
+      "online": 2
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "online_of",
+      "online": 2,
+      "of": 2
+     },
+     "current": [
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0505050505050505050505050505050505050505050505050505050505050505",
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t7 listed under a test client's name, kept under a person's: left out",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0202020202020202020202020202020202020202020202020202020202020202",
+      "name": "Ann",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "tt2 15",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "Dan",
+      "role": "member",
+      "lastSeen": 1764518400000
+     }
+    ],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [],
+    "expect": {
+     "testClients": [
+      "0505050505050505050505050505050505050505050505050505050505050505"
+     ],
+     "header": {
+      "kind": "members_online",
+      "members": 2,
+      "online": 1
+     },
+     "hint": {
+      "kind": "one_other"
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "online_of",
+      "online": 1,
+      "of": 1
+     },
+     "current": [
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t8 public, only test clients online: nobody",
+    "privacy": "public",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "tt2 15",
+      "role": "member",
+      "online": true
+     },
+     {
+      "key": "0606060606060606060606060606060606060606060606060606060606060606",
+      "name": "envsh 3",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [],
+    "expect": {
+     "testClients": [
+      "0505050505050505050505050505050505050505050505050505050505050505",
+      "0606060606060606060606060606060606060606060606060606060606060606"
+     ],
+     "header": {
+      "kind": "only_you"
+     },
+     "hint": {
+      "kind": "nobody"
+     },
+     "heading": {
+      "kind": "seen",
+      "count": 1
+     },
+     "note": {
+      "kind": "hint"
+     },
+     "current": [
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t9 invite-only, the only other one a test client: alone",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "0seid0-x",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [],
+    "expect": {
+     "testClients": [
+      "0505050505050505050505050505050505050505050505050505050505050505"
+     ],
+     "header": {
+      "kind": "members_only_you",
+      "members": 1
+     },
+     "hint": {
+      "kind": "alone"
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "hint"
+     },
+     "current": [
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t10 a test client a contact in another letter case",
+    "privacy": "private",
+    "connected": true,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+      "name": "TrifaMaterial 2",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [
+     "abababababababababababababababababababababababababababababababab"
+    ],
+    "expect": {
+     "testClients": [],
+     "header": {
+      "kind": "members_online",
+      "members": 2,
+      "online": 1
+     },
+     "hint": {
+      "kind": "one_other"
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "online_of",
+      "online": 1,
+      "of": 1
+     },
+     "current": [
+      "0101010101010101010101010101010101010101010101010101010101010101",
+      "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+     ],
+     "old": []
+    }
+   },
+   {
+    "name": "t11 a test client not connected, kept and recent",
+    "privacy": "private",
+    "connected": false,
+    "now": 1764604800000,
+    "self": {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member"
+    },
+    "live": [
+     {
+      "key": "0505050505050505050505050505050505050505050505050505050505050505",
+      "name": "tt2 1",
+      "role": "member",
+      "online": true
+     }
+    ],
+    "known": [
+     {
+      "key": "0606060606060606060606060606060606060606060606060606060606060606",
+      "name": "Eve",
+      "role": "member",
+      "lastSeen": 1764518400000
+     },
+     {
+      "key": "0707070707070707070707070707070707070707070707070707070707070707",
+      "name": "zzzzzoffline_2",
+      "role": "member",
+      "lastSeen": 1764518400000
+     }
+    ],
+    "gone": [],
+    "ownPrevious": [],
+    "contacts": [],
+    "expect": {
+     "testClients": [
+      "0505050505050505050505050505050505050505050505050505050505050505",
+      "0707070707070707070707070707070707070707070707070707070707070707"
+     ],
+     "header": {
+      "kind": "members_offline",
+      "members": 2
+     },
+     "hint": {
+      "kind": "offline"
+     },
+     "heading": {
+      "kind": "members"
+     },
+     "note": {
+      "kind": "hint"
+     },
+     "current": [
+      "0606060606060606060606060606060606060606060606060606060606060606",
+      "0101010101010101010101010101010101010101010101010101010101010101"
+     ],
+     "old": []
+    }
+   }
+  ],
+  "leave": [
+   {
+    "name": "l1 leave and keep the history of a public group",
+    "privacy": "open",
+    "history": 3,
+    "steps": [
+     {
+      "event": "leave",
+      "choice": "keep"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "leaveTitle",
+       "message": "leaveMessageOpen",
+       "actions": [
+        "leaveKeep",
+        "leaveDelete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": true,
+      "history": 3,
+      "field": "leftBar",
+      "dossier": "delete"
+     }
+    ]
+   },
+   {
+    "name": "l2 leave and delete the history of a group by invitation only",
+    "privacy": "inviteOnly",
+    "history": 3,
+    "steps": [
+     {
+      "event": "leave",
+      "choice": "delete"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "leaveTitle",
+       "message": "leaveMessageInviteOnly",
+       "actions": [
+        "leaveKeep",
+        "leaveDelete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": false,
+      "history": 0,
+      "field": null,
+      "dossier": null
+     }
+    ]
+   },
+   {
+    "name": "l3 Cancel changes nothing",
+    "privacy": "open",
+    "history": 3,
+    "steps": [
+     {
+      "event": "leave",
+      "choice": "cancel"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "leaveTitle",
+       "message": "leaveMessageOpen",
+       "actions": [
+        "leaveKeep",
+        "leaveDelete",
+        "cancel"
+       ]
+      },
+      "leaves": false,
+      "member": true,
+      "row": true,
+      "history": 3,
+      "field": "write",
+      "dossier": "leave"
+     }
+    ]
+   },
+   {
+    "name": "l4 kept, then Delete: nothing more to leave",
+    "privacy": "inviteOnly",
+    "history": 2,
+    "steps": [
+     {
+      "event": "leave",
+      "choice": "keep"
+     },
+     {
+      "event": "delete",
+      "choice": "delete"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "leaveTitle",
+       "message": "leaveMessageInviteOnly",
+       "actions": [
+        "leaveKeep",
+        "leaveDelete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": true,
+      "history": 2,
+      "field": "leftBar",
+      "dossier": "delete"
+     },
+     {
+      "ask": {
+       "title": "deleteTitle",
+       "message": "deleteMessage",
+       "actions": [
+        "delete",
+        "cancel"
+       ]
+      },
+      "leaves": false,
+      "member": false,
+      "row": false,
+      "history": 0,
+      "field": null,
+      "dossier": null
+     }
+    ]
+   },
+   {
+    "name": "l5 kept, then joined again: the same chat with its history",
+    "privacy": "open",
+    "history": 4,
+    "steps": [
+     {
+      "event": "leave",
+      "choice": "keep"
+     },
+     {
+      "event": "joinAgain"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "leaveTitle",
+       "message": "leaveMessageOpen",
+       "actions": [
+        "leaveKeep",
+        "leaveDelete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": true,
+      "history": 4,
+      "field": "leftBar",
+      "dossier": "delete"
+     },
+     {
+      "ask": null,
+      "leaves": false,
+      "member": true,
+      "row": true,
+      "history": 4,
+      "field": "write",
+      "dossier": "leave"
+     }
+    ]
+   },
+   {
+    "name": "l6 Delete of a group we are in leaves it first",
+    "privacy": "open",
+    "history": 5,
+    "steps": [
+     {
+      "event": "delete",
+      "choice": "delete"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "deleteTitle",
+       "message": "deleteMessage",
+       "actions": [
+        "delete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": false,
+      "history": 0,
+      "field": null,
+      "dossier": null
+     }
+    ]
+   },
+   {
+    "name": "l7 deleted, then joined again: a new chat",
+    "privacy": "open",
+    "history": 5,
+    "steps": [
+     {
+      "event": "delete",
+      "choice": "delete"
+     },
+     {
+      "event": "joinAgain"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "deleteTitle",
+       "message": "deleteMessage",
+       "actions": [
+        "delete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": false,
+      "history": 0,
+      "field": null,
+      "dossier": null
+     },
+     {
+      "ask": null,
+      "leaves": false,
+      "member": true,
+      "row": true,
+      "history": 0,
+      "field": "write",
+      "dossier": "leave"
+     }
+    ]
+   },
+   {
+    "name": "l8 left with the history deleted, then joined again: a new chat",
+    "privacy": "inviteOnly",
+    "history": 1,
+    "steps": [
+     {
+      "event": "leave",
+      "choice": "delete"
+     },
+     {
+      "event": "joinAgain"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "leaveTitle",
+       "message": "leaveMessageInviteOnly",
+       "actions": [
+        "leaveKeep",
+        "leaveDelete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": false,
+      "history": 0,
+      "field": null,
+      "dossier": null
+     },
+     {
+      "ask": null,
+      "leaves": false,
+      "member": true,
+      "row": true,
+      "history": 0,
+      "field": "write",
+      "dossier": "leave"
+     }
+    ]
+   },
+   {
+    "name": "l9 Cancel of Delete changes nothing",
+    "privacy": "open",
+    "history": 2,
+    "steps": [
+     {
+      "event": "leave",
+      "choice": "keep"
+     },
+     {
+      "event": "delete",
+      "choice": "cancel"
+     }
+    ],
+    "expect": [
+     {
+      "ask": {
+       "title": "leaveTitle",
+       "message": "leaveMessageOpen",
+       "actions": [
+        "leaveKeep",
+        "leaveDelete",
+        "cancel"
+       ]
+      },
+      "leaves": true,
+      "member": false,
+      "row": true,
+      "history": 2,
+      "field": "leftBar",
+      "dossier": "delete"
+     },
+     {
+      "ask": {
+       "title": "deleteTitle",
+       "message": "deleteMessage",
+       "actions": [
+        "delete",
+        "cancel"
+       ]
+      },
+      "leaves": false,
+      "member": false,
+      "row": true,
+      "history": 2,
+      "field": "leftBar",
+      "dossier": "delete"
+     }
     ]
    }
   ]

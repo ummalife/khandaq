@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The cases version 2 of docs/GROUP-SETTINGS.md adds: an invitation to a group with a password (section 4, rule 9,
-GRP-10), what a member and the founder see of the password and the member limit (section 6), and the member menu
-(section 7), as a reference implementation, the cases, and group_settings_v2_vectors.json, which the tests of the
-clients read. The cases of version 1 stay in group_settings_vectors.json, checked by group_settings_vectors_check.py,
+GRP-10), what a member and the founder see of the password and the member limit (section 6), the member menu (section
+7) and leaving a group with its history (section 8), as a reference implementation, the cases, and
+group_settings_v2_vectors.json, which the tests of the clients read. The cases of version 1 stay in group_settings_vectors.json, checked by group_settings_vectors_check.py,
 whose rules for a password and for a run of refusals this reference takes from there.
 
     python3 -I build_group_settings_v2.py [--check] [FILE]     FILE: group_settings_v2_vectors.json next to this script
@@ -10,12 +10,19 @@ whose rules for a password and for a run of refusals this reference takes from t
 "invitation" cases run the steps of one group taken by an invitation and say, after each, what the client does, with
 which password, whether the person is told, what is offered, the wait before toxcore is asked again, the password held
 and the line of rule 9.4. "view" cases say the rows of section 6 a member or the founder sees. "menu" cases say the
-items of section 7, in order.
+items of section 7, in order, and "bot" cases whether a name is one of an automated test client (section 7, rule 6).
+"members" cases are cases of docs/MEMBERS.md with test clients among the members: which keys are left out as test clients
+(MEMBERS.md, "Automated test clients"), and what the header, the hint, the heading, the note and the list say then, by
+the reference of tools/members/build_member_vectors.py.
+"leave" cases run Leave the group, Delete and a join again over one group and say, after each, the question asked, whether
+the client leaves the group in toxcore then, and what stays: the row, the history, the field, and the dossier's last
+action. "words" are the English words of the keys the cases use.
 
 What a case comes to is written by hand and must be what the reference says.
 """
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,21 +30,53 @@ RULE = "docs/GROUP-SETTINGS.md"
 ROLES = ("founder", "moderator", "member", "observer")
 EVENTS = ("invited", "join", "refused", "enter", "synced", "left")
 ACTIONS = ("card", "take", "takeByItself", "leave", "joinById", "refuseTooLong", "refuseEmpty")
-ITEMS = ("write", "open", "add", "copyId", "mute", "unmute", "hide", "show", "makeModerator", "makeMember",
-         "makeObserver", "remove")
+ITEMS = ("write", "open", "add", "copyId", "mute", "unmute", "hide", "details", "show", "details", "botInfo", "makeModerator",
+         "makeMember", "makeObserver", "remove")
+LEAVE_EVENTS = ("leave", "delete", "joinAgain")
+CHOICES = ("keep", "delete", "cancel")
+# The English words of every key the cases use; each client has them in its own translation files, through the TM.
+WORDS = {
+    "write": "Write privately", "open": "Open the conversation", "add": "Add to contacts", "copyId": "Copy ID",
+    "mute": "Mute in this group", "unmute": "Unmute in this group", "hide": "Hide their messages",
+    "show": "Show their messages", "details": "Key and link", "botInfo": "What is this bot?",
+    "makeModerator": "Make moderator", "makeMember": "Make member", "makeObserver": "Make observer",
+    "remove": "Remove from the group", "notHere": "%1 is not in the group now",
+    "botTitle": "Automated client",
+    "botBody": "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come "
+               "from RandomNameGenerator in TRIfA. Its key in this group: %1",
+    "joinWithPassword": "Join with a password", "passwordField": "Group password",
+    "passwordPlaceholder": "If the founder set one", "enterPassword": "Enter password",
+    "invalidPassword": "Invalid group password.",
+    "askInviter": "If the group does not open, ask %1 to invite you again.",
+    "askMember": "If the group does not open, ask a member to invite you again.",
+    "passwordSet": "Set", "passwordNone": "None", "passwordRemove": "Remove the password",
+    "passwordNote": "New members will need the password. Those already in the group stay in it.",
+    "full": "The group is full: new members cannot join until the limit is raised.",
+    "leaveTitle": "Leave %1?",
+    "leaveMessageOpen": "The members see that you left. To come back you need an invitation or the group key.",
+    "leaveMessageInviteOnly": "The members see that you left. To come back you need a new invitation.",
+    "leaveKeep": "Leave and keep the history", "leaveDelete": "Leave and delete the history", "cancel": "Cancel",
+    "leaveNote": "Its messages stop coming. You choose whether its history stays on this device.",
+    "leftBar": "You left this group.",
+    "deleteTitle": "Delete %1?",
+    "deleteMessage": "The group, its messages and its files are deleted from this device. If you are still in the "
+                     "group, you leave it.",
+    "delete": "Delete",
+}
 
 
-def version_one():
-    """The reference of version 1 (trim, the password as typed, the waits), loaded from its file: -I keeps this
-    script's folder off sys.path."""
-    path = Path(__file__).with_name("group_settings_vectors_check.py")
-    spec = importlib.util.spec_from_file_location("group_settings_vectors_check", path)
+def load(path, name):
+    """A reference of another contract, loaded from its file: -I keeps this script's folder off sys.path."""
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-V1 = version_one()
+HERE = Path(__file__).resolve().parent
+# Version 1 (trim, the password as typed, the waits) and docs/MEMBERS.md (the counts and the list).
+V1 = load(HERE / "group_settings_vectors_check.py", "group_settings_vectors_check")
+MEMBERS = load(HERE.parent / "members" / "build_member_vectors.py", "build_member_vectors")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -158,9 +197,47 @@ def can_remove(target, actor):
     return actor == "moderator" and target in ("member", "observer")
 
 
+def java_trim(text):
+    """Android's String.trim(): every character up to U+0020 off both ends, and nothing else."""
+    start, end = 0, len(text)
+    while start < end and text[start] <= " ":
+        start += 1
+    while end > start and text[end - 1] <= " ":
+        end -= 1
+    return text[start:end]
+
+
+def bot_name(name):
+    """Section 7, rule 6: a name of an automated test client (Android's HelperGroup.is_automated_test_name): ASCII
+    letters, digits and white space in the patterns, case taken into account where the rule says so."""
+    n = java_trim(name)
+    flags = re.IGNORECASE | re.ASCII
+    return bool(re.fullmatch(r"(tt2|uh2)\s+\d+", n, flags)
+                or "TrifaMaterial" in n or "envsh" in n or n.startswith("zzzzzoffline")
+                or re.fullmatch(r"0seid0[-_].*", n, flags)
+                or re.fullmatch(r"venom-ngc.*", n, flags))
+
+
+def test_clients(case):
+    """docs/MEMBERS.md, "Automated test clients": the keys of a group that are test clients. A member's name is
+    toxcore's while it lists them, else the one kept; ours never makes us one, nor does a contact's."""
+    you = case["self"]["key"].upper()
+    contacts = {k.upper() for k in case["contacts"]}
+    names = {one["key"].upper(): one["name"] for one in case["known"]}
+    names.update({one["key"].upper(): one["name"] for one in case["live"]})
+    return sorted(k for k, n in names.items() if k != you and k not in contacts and bot_name(n))
+
+
+def members_view(case):
+    """A test client is left out as a gone key is: never counted, never listed, out of toxcore's count."""
+    left_out = test_clients(case)
+    view = MEMBERS.reference(dict(case, gone=list(case["gone"]) + left_out))
+    return {"testClients": left_out, **view}
+
+
 def menu(member):
     """Section 7, rule 2: the items of a member's menu, in order."""
-    if member["self"]:
+    if member["self"] or member["groupLeft"]:
         return []
     listed, key, contact = member["listed"], member["key"], member["contact"]
     items = []
@@ -175,6 +252,9 @@ def menu(member):
     if key:
         items.append("unmute" if member["muted"] else "mute")
         items.append("show" if member["hidden"] else "hide")
+        items.append("details")
+    if bot_name(member["name"]) and not contact:
+        items.append("botInfo")
     if listed:
         for item, role in (("makeModerator", "moderator"), ("makeMember", "member"), ("makeObserver", "observer")):
             if can_set(role, member["role"], member["selfRole"]):
@@ -182,6 +262,43 @@ def menu(member):
         if can_remove(member["role"], member["selfRole"]):
             items.append("remove")
     return items
+
+
+def leave(case):
+    """Section 8: Leave the group, Delete and a join again over one group, step by step."""
+    privacy = case["privacy"]
+    member, row, history = True, True, case["history"]
+    views = []
+    for step in case["steps"]:
+        event = step["event"]
+        ask, leaves = None, False
+        if event == "leave":
+            # 8.1: offered while we are a member only.
+            if not member:
+                raise ValueError("%s: Leave the group is not offered to a group we left" % case["name"])
+            ask = {"title": "leaveTitle",
+                   "message": "leaveMessageOpen" if privacy == "open" else "leaveMessageInviteOnly",
+                   "actions": ["leaveKeep", "leaveDelete", "cancel"]}
+            if step["choice"] != "cancel":
+                leaves, member = True, False
+                if step["choice"] == "delete":
+                    row, history = False, 0
+        elif event == "delete":
+            # 8.5: the group is left first while we are a member, then everything of it goes.
+            ask = {"title": "deleteTitle", "message": "deleteMessage", "actions": ["delete", "cancel"]}
+            if step["choice"] == "delete":
+                leaves = member
+                member, row, history = False, False, 0
+        elif event == "joinAgain":
+            # 8.4: the same chat, its history kept; a group deleted comes back as a new one.
+            member, row = True, True
+        if not row:
+            field, dossier = None, None
+        else:
+            field, dossier = ("write", "leave") if member else ("leftBar", "delete")
+        views.append({"ask": ask, "leaves": leaves, "member": member, "row": row, "history": history,
+                      "field": field, "dossier": dossier})
+    return views
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -323,45 +440,144 @@ def view_cases():
 
 
 def menu_cases():
-    base = {"self": False, "listed": True, "key": True, "contact": False, "id": False, "muted": False,
-            "hidden": False, "role": "member", "selfRole": "member"}
+    base = {"self": False, "groupLeft": False, "listed": True, "key": True, "contact": False, "id": False,
+            "muted": False, "hidden": False, "name": "Amina", "role": "member", "selfRole": "member"}
 
-    def case(name, expect, **fields):
-        return {"name": name, "member": dict(base, **fields), "expect": expect}
+    def case(title, expect, **fields):
+        return {"name": title, "member": dict(base, **fields), "expect": expect}
 
-    yield case("m1 a member listed, we a member", ["write", "add", "mute", "hide"])
+    yield case("m1 a member listed, we a member", ["write", "add", "mute", "hide", "details"])
     yield case("m2 a contact with an ID, we the founder",
-               ["write", "open", "copyId", "mute", "hide", "makeModerator", "makeObserver", "remove"],
+               ["write", "open", "copyId", "mute", "hide", "details", "makeModerator", "makeObserver", "remove"],
                contact=True, id=True, selfRole="founder")
-    yield case("m3 a contact whose ID is not known: no Copy ID", ["write", "open", "mute", "hide"], contact=True)
-    yield case("m4 a member toxcore does not list, we the founder: what a key allows", ["add", "mute", "hide"],
+    yield case("m3 a contact whose ID is not known: no Copy ID", ["write", "open", "mute", "hide", "details"], contact=True)
+    yield case("m4 a member toxcore does not list, we the founder: what a key allows", ["add", "mute", "hide", "details"],
                listed=False, selfRole="founder")
-    yield case("m5 a contact not listed, muted and hidden", ["open", "copyId", "unmute", "show"],
+    yield case("m5 a contact not listed, muted and hidden", ["open", "copyId", "unmute", "show", "details"],
                listed=False, contact=True, id=True, muted=True, hidden=True, selfRole="moderator")
     yield case("m6 ourselves", [], self=True, selfRole="founder")
-    yield case("m7 a moderator, we a moderator", ["write", "add", "mute", "hide"], role="moderator",
+    yield case("m7 a moderator, we a moderator", ["write", "add", "mute", "hide", "details"], role="moderator",
                selfRole="moderator")
-    yield case("m8 an observer, we a moderator", ["write", "add", "mute", "hide", "makeMember", "remove"],
+    yield case("m8 an observer, we a moderator", ["write", "add", "mute", "hide", "details", "makeMember", "remove"],
                role="observer", selfRole="moderator")
-    yield case("m9 a member, we a moderator", ["write", "add", "mute", "hide", "makeObserver", "remove"],
+    yield case("m9 a member, we a moderator", ["write", "add", "mute", "hide", "details", "makeObserver", "remove"],
                selfRole="moderator")
-    yield case("m10 the founder, we a moderator", ["write", "add", "mute", "hide"], role="founder",
+    yield case("m10 the founder, we a moderator", ["write", "add", "mute", "hide", "details"], role="founder",
                selfRole="moderator")
     yield case("m11 a moderator, we the founder",
-               ["write", "add", "mute", "hide", "makeMember", "makeObserver", "remove"], role="moderator",
+               ["write", "add", "mute", "hide", "details", "makeMember", "makeObserver", "remove"], role="moderator",
                selfRole="founder")
     yield case("m12 an observer, we the founder",
-               ["write", "add", "mute", "hide", "makeModerator", "makeMember", "remove"], role="observer",
+               ["write", "add", "mute", "hide", "details", "makeModerator", "makeMember", "remove"], role="observer",
                selfRole="founder")
     yield case("m13 a row without a key, not listed: nothing", [], listed=False, key=False, selfRole="founder")
-    yield case("m14 we an observer: no Write privately", ["add", "mute", "hide"], selfRole="observer")
+    yield case("m14 we an observer: no Write privately", ["add", "mute", "hide", "details"], selfRole="observer")
     yield case("m15 a member muted, we the founder",
-               ["write", "add", "unmute", "hide", "makeModerator", "makeObserver", "remove"], muted=True,
+               ["write", "add", "unmute", "hide", "details", "makeModerator", "makeObserver", "remove"], muted=True,
                selfRole="founder")
-    yield case("m16 a moderator not listed, we the founder", ["add", "mute", "hide"], listed=False,
+    yield case("m16 a moderator not listed, we the founder", ["add", "mute", "hide", "details"], listed=False,
                role="moderator", selfRole="founder")
-    yield case("m17 an ID known from the exchange, not a contact: no Copy ID", ["write", "add", "mute", "hide"],
+    yield case("m17 an ID known from the exchange, not a contact: no Copy ID", ["write", "add", "mute", "hide", "details"],
                id=True)
+    yield case("m18 an automated test client, we a moderator",
+               ["write", "add", "mute", "hide", "details", "botInfo", "makeObserver", "remove"], name="tt2 15",
+               selfRole="moderator")
+    yield case("m19 a test client's name on a contact: no bot", ["write", "open", "mute", "hide", "details"],
+               name="TrifaMaterial 2", contact=True)
+    yield case("m20 a test client not listed", ["add", "mute", "hide", "details", "botInfo"], name="venom-ngc 3",
+               listed=False, selfRole="founder")
+    yield case("m21 a member of a group we left: nothing", [], groupLeft=True, listed=False, selfRole="founder")
+
+
+def bot_cases():
+    names = [("b1 tt2 and a number", "tt2 15", True), ("b2 uh2, any case, white space between", "UH2 \t 7", True),
+             ("b3 spaces around are trimmed", "  tt2 3  ", True), ("b4 tt2 without a number", "tt2 x", False),
+             ("b5 tt2 joined to its number", "tt215", False),
+             ("b6 Arabic-Indic digits are no digits here", "tt2 \u0661\u0662", False),
+             ("b7 TrifaMaterial anywhere", "my TrifaMaterial 5", True),
+             ("b8 TrifaMaterial in its own case only", "trifamaterial 5", False), ("b9 envsh anywhere", "box envsh", True),
+             ("b10 zzzzzoffline at the start", "zzzzzoffline_1", True),
+             ("b11 zzzzzoffline in its own case only", "ZZZZZoffline", False), ("b12 0seid0 and a dash", "0seid0-abc", True),
+             ("b13 0SEID0 and an underscore", "0SEID0_x", True), ("b14 0seid0 alone", "0seid0", False),
+             ("b15 venom-ngc", "venom-ngc", True), ("b16 Venom-NGC and more", "Venom-NGC-test 2", True),
+             ("b17 a random name of TRIfA is no match", "Cameron Willis", False), ("b18 a person", "Amina", False),
+             ("b19 a no-break space is not trimmed", "\u00a0tt2 1", False)]
+    for name, text, expect in names:
+        yield {"name": name, "text": text, "expect": expect}
+
+
+def members_cases():
+    K, peer, known = MEMBERS.key, MEMBERS.peer, MEMBERS.known
+
+    def case(title, contacts=(), self_name=None, **fields):
+        c = MEMBERS.case(title, **fields)
+        del c["expect"]
+        if self_name is not None:
+            c["self"]["name"] = self_name
+        c["contacts"] = list(contacts)
+        c["expect"] = members_view(c)
+        return c
+
+    people = [peer(2, "Ann"), peer(3, "Bob"), peer(4, "Cal")]
+    yield case("t1 public, four online, one a test client", public=True, live=people + [peer(5, "tt2 15")])
+    yield case("t2 invite-only, a test client seen two days ago is no member", live=people[:1],
+               known_=[known(6, "Eve", 2), known(7, "uh2 4", 2)])
+    yield case("t3 a test client who is a contact is a member", live=people[:1] + [peer(5, "tt2 15")],
+               contacts=[K(5)])
+    yield case("t4 our own name is a test client's, toxcore lists us too: we stay",
+               live=[peer(1, "tt2 1")] + people[:1], known_=[known(1, "tt2 1", 1)], self_name="tt2 1", peer_count=2)
+    yield case("t5 toxcore's count less the test clients it lists", live=people + [peer(5, "tt2 1"),
+                                                                               peer(6, "venom-ngc 2")],
+               peer_count=8)
+    yield case("t6 listed under a person's name, kept under a test client's: a member",
+               live=people[:1] + [peer(5, "Dan")], known_=[known(5, "tt2 15", 1)])
+    yield case("t7 listed under a test client's name, kept under a person's: left out",
+               live=people[:1] + [peer(5, "tt2 15")], known_=[known(5, "Dan", 1)])
+    yield case("t8 public, only test clients online: nobody", public=True,
+               live=[peer(5, "tt2 15"), peer(6, "envsh 3")])
+    yield case("t9 invite-only, the only other one a test client: alone", live=[peer(5, "0seid0-x")])
+    yield case("t10 a test client a contact in another letter case", live=[peer(0xAB, "TrifaMaterial 2")],
+               contacts=[K(0xAB).lower()])
+    yield case("t11 a test client not connected, kept and recent", connected=False, live=[peer(5, "tt2 1")],
+               known_=[known(6, "Eve", 1), known(7, "zzzzzoffline_2", 1)])
+
+
+def leave_cases():
+    def view(member=True, row=True, history=0, ask=None, leaves=False):
+        field, dossier = (None, None) if not row else (("write", "leave") if member else ("leftBar", "delete"))
+        return {"ask": ask, "leaves": leaves, "member": member, "row": row, "history": history, "field": field,
+                "dossier": dossier}
+
+    def asked(privacy):
+        return {"title": "leaveTitle", "message": "leaveMessageOpen" if privacy == "open" else "leaveMessageInviteOnly",
+                "actions": ["leaveKeep", "leaveDelete", "cancel"]}
+
+    deleting = {"title": "deleteTitle", "message": "deleteMessage", "actions": ["delete", "cancel"]}
+    yield {"name": "l1 leave and keep the history of a public group", "privacy": "open", "history": 3,
+           "steps": [step("leave", choice="keep")],
+           "expect": [view(False, True, 3, asked("open"), True)]}
+    yield {"name": "l2 leave and delete the history of a group by invitation only", "privacy": "inviteOnly",
+           "history": 3, "steps": [step("leave", choice="delete")],
+           "expect": [view(False, False, 0, asked("inviteOnly"), True)]}
+    yield {"name": "l3 Cancel changes nothing", "privacy": "open", "history": 3,
+           "steps": [step("leave", choice="cancel")], "expect": [view(True, True, 3, asked("open"))]}
+    yield {"name": "l4 kept, then Delete: nothing more to leave", "privacy": "inviteOnly", "history": 2,
+           "steps": [step("leave", choice="keep"), step("delete", choice="delete")],
+           "expect": [view(False, True, 2, asked("inviteOnly"), True), view(False, False, 0, deleting)]}
+    yield {"name": "l5 kept, then joined again: the same chat with its history", "privacy": "open", "history": 4,
+           "steps": [step("leave", choice="keep"), step("joinAgain")],
+           "expect": [view(False, True, 4, asked("open"), True), view(True, True, 4)]}
+    yield {"name": "l6 Delete of a group we are in leaves it first", "privacy": "open", "history": 5,
+           "steps": [step("delete", choice="delete")], "expect": [view(False, False, 0, deleting, True)]}
+    yield {"name": "l7 deleted, then joined again: a new chat", "privacy": "open", "history": 5,
+           "steps": [step("delete", choice="delete"), step("joinAgain")],
+           "expect": [view(False, False, 0, deleting, True), view(True, True, 0)]}
+    yield {"name": "l8 left with the history deleted, then joined again: a new chat", "privacy": "inviteOnly",
+           "history": 1, "steps": [step("leave", choice="delete"), step("joinAgain")],
+           "expect": [view(False, False, 0, asked("inviteOnly"), True), view(True, True, 0)]}
+    yield {"name": "l9 Cancel of Delete changes nothing", "privacy": "open", "history": 2,
+           "steps": [step("leave", choice="keep"), step("delete", choice="cancel")],
+           "expect": [view(False, True, 2, asked("open"), True), view(False, True, 2, deleting)]}
 
 
 def wrong_cases(cases):
@@ -390,6 +606,30 @@ def wrong_cases(cases):
         got = menu(member)
         if got != case["expect"]:
             yield "%s: the reference says %s" % (case["name"], json.dumps(got))
+    for case in cases["members"]:
+        got = members_view(case)
+        if got != case["expect"]:
+            yield "%s: the reference says %s" % (case["name"], json.dumps(got))
+    for case in cases["bot"]:
+        if bot_name(case["text"]) != case["expect"]:
+            yield "%s: the reference says %s" % (case["name"], bot_name(case["text"]))
+    for case in cases["leave"]:
+        if any(s["event"] not in LEAVE_EVENTS or s.get("choice", "keep") not in CHOICES for s in case["steps"]):
+            yield "%s: an unknown event or choice" % case["name"]
+            continue
+        try:
+            views = leave(case)
+        except ValueError as error:
+            yield str(error)
+            continue
+        for index, (got, expected) in enumerate(zip(views, case["expect"])):
+            if got != expected:
+                yield "%s, step %d: the reference says %s" % (case["name"], index + 1, json.dumps(got))
+    used = {item for case in cases["menu"] for item in case["expect"]}
+    used |= {key for case in cases["leave"] for view in case["expect"] if view["ask"]
+             for key in [view["ask"]["title"], view["ask"]["message"], *view["ask"]["actions"]]}
+    if not used <= set(WORDS):
+        yield "words missing for %s" % sorted(used - set(WORDS))
     names = [case["name"] for group in cases.values() for case in group]
     if len(set(names)) != len(names):
         yield "two cases have one name"
@@ -399,14 +639,16 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [
         str(Path(__file__).with_name("group_settings_v2_vectors.json"))]
-    cases = {"invitation": list(invitation_cases()), "view": list(view_cases()), "menu": list(menu_cases())}
+    cases = {"invitation": list(invitation_cases()), "view": list(view_cases()), "menu": list(menu_cases()),
+             "bot": list(bot_cases()), "members": list(members_cases()), "leave": list(leave_cases())}
     wrong = list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
     text = json.dumps({"rule": RULE, "contract_version": 2, "password_limit_bytes": V1.PASSWORD_LIMIT_BYTES,
                        "retry_seconds": list(V1.RETRY_SECONDS), "roles": list(ROLES), "events": list(EVENTS),
-                       "actions": list(ACTIONS), "items": list(ITEMS), "cases": cases},
+                       "actions": list(ACTIONS), "items": list(ITEMS), "leave_events": list(LEAVE_EVENTS),
+                       "choices": list(CHOICES), "words": WORDS, "cases": cases},
                       ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:
@@ -417,7 +659,8 @@ def main(argv):
         else:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
-    print("%d invitation, %d view, %d menu cases" % tuple(len(cases[k]) for k in ("invitation", "view", "menu")))
+    print("%d invitation, %d view, %d menu, %d bot, %d members, %d leave cases" % tuple(
+        len(cases[k]) for k in ("invitation", "view", "menu", "bot", "members", "leave")))
     return 0
 
 

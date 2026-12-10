@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import UserNotifications
 import XCTest
 @testable import Antidote
 
@@ -780,6 +781,97 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertEqual(UpdateFlow.step(UpdateDecision(.badge, "busy", kind: UpdatePolicy.regular), mainVisible: false,
                                        continued: false, presented: .nothing, windowOpen: false), .nothing,
                        "a busy offer waits only while the main screen is in front")
+    }
+
+    // MARK: - One question a visit (KHANDAQ 10.12.2026, docs/PARITY.md SYS-06)
+
+    func testTheWindowDoesNotFollowTheSystemsQuestionOfNotificationsInItsVisit() {
+        let prompt = UpdateDecision(.prompt, "prompt", kind: UpdatePolicy.regular)
+        XCTAssertEqual(UpdateFlow.step(prompt, mainVisible: true, continued: false, presented: .nothing,
+                                       windowOpen: false, systemQuestion: true), .nothing,
+                       "the system's alert is not presented by the app: the window would come right after it")
+        XCTAssertEqual(UpdateFlow.step(prompt, mainVisible: true, continued: false, presented: .nothing,
+                                       windowOpen: false, systemQuestion: false), .window)
+        let required = UpdateDecision(.required, "required", kind: UpdatePolicy.regular)
+        XCTAssertEqual(UpdateFlow.step(required, mainVisible: true, continued: false, presented: .nothing,
+                                       windowOpen: false, systemQuestion: true), .required,
+                       "the required screen still covers any screen")
+    }
+
+    func testTheSystemsQuestionHoldsTheWindowUntilTheNextReturnFromTheBackground() {
+        let flow = UpdateFlow(check: check())
+        XCTAssertFalse(flow.systemQuestionThisVisit)
+        flow.systemQuestionCame()
+        XCTAssertTrue(flow.systemQuestionThisVisit, "answered or not, the rest of this visit")
+        flow.mainDisappeared()
+        XCTAssertTrue(flow.systemQuestionThisVisit, "a chat and back is the same visit")
+        flow.background()
+        XCTAssertFalse(flow.systemQuestionThisVisit, "the next return is a new visit")
+    }
+
+    func testTheSystemAsksOnlyWhileItHasNoAnswerAndTheMarkComesBeforeTheRequest() {
+        let flow = UpdateFlow(check: check())
+        let statuses: [(UNAuthorizationStatus, Bool)] = [(.notDetermined, true), (.authorized, false), (.denied, false),
+                                                         (.provisional, false), (.ephemeral, false)]
+        for (status, shows) in statuses {
+            flow.background()
+            let asked = expectation(description: "asked, status \(status.rawValue)")
+            var markedBeforeTheRequest: Bool?
+            NotificationCoordinator.whenTheSystemAsks(status: { done in
+                done(status)
+            }, flow: {
+                flow
+            }, ask: {
+                markedBeforeTheRequest = flow.systemQuestionThisVisit
+                asked.fulfill()
+            })
+            wait(for: [asked], timeout: 10)
+            XCTAssertEqual(markedBeforeTheRequest, shows, "status \(status.rawValue)")
+            XCTAssertEqual(flow.systemQuestionThisVisit, shows, "status \(status.rawValue)")
+        }
+    }
+
+    func testBothRequestsOfTheAppGoThroughTheMarkAndTheBackgroundEndsTheVisit() throws {
+        let app = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent("Antidote")
+        func source(_ name: String) throws -> String {
+            return try String(contentsOf: app.appendingPathComponent(name), encoding: .utf8)
+        }
+        func part(_ text: String, from start: String, to end: String) -> String {
+            guard let from = text.range(of: start), let to = text.range(of: end, range: from.upperBound..<text.endIndex)
+            else {
+                return ""
+            }
+            return String(text[from.lowerBound..<to.upperBound])
+        }
+        let delegate = try source("AppDelegate.swift")
+        let firebase = part(delegate, from: "func configureFirebaseAndNotifications(",
+                            to: "application.registerForRemoteNotifications()")
+        let mark = try XCTUnwrap(firebase.range(of: "NotificationCoordinator.whenTheSystemAsks {"))
+        let request = try XCTUnwrap(firebase.range(of: "requestAuthorization("))
+        XCTAssertLessThan(mark.lowerBound, request.lowerBound)
+        XCTAssertTrue(part(delegate, from: "func sceneDidEnterBackground(", to: "}").contains(
+            "UpdateFlow.shared.background()"))
+
+        let coordinator = try source("NotificationCoordinator.swift")
+        let ask = part(coordinator, from: "static func askForNotifications(", to: "{ _, _ in }")
+        let wrapped = try XCTUnwrap(ask.range(of: "whenTheSystemAsks {"))
+        let legacy = try XCTUnwrap(ask.range(of: "registerUserNotificationSettings("))
+        let modern = try XCTUnwrap(ask.range(of: "requestAuthorization("))
+        XCTAssertLessThan(wrapped.lowerBound, legacy.lowerBound)
+        XCTAssertLessThan(wrapped.lowerBound, modern.lowerBound)
+
+        // No other request of the app: each goes through the mark.
+        var requests = 0
+        let files = try XCTUnwrap(FileManager.default.subpaths(atPath: app.path)).filter { $0.hasSuffix(".swift") }
+        for name in files {
+            requests += try source(name).components(separatedBy: "requestAuthorization(").count - 1
+        }
+        XCTAssertEqual(requests, 2)
+
+        XCTAssertTrue(try source("UpdateFlow.swift").contains("systemQuestion: systemQuestionThisVisit)"))
     }
 
     func testUpdateOnTestFlightFallsBackToTheAppStorePageAndSaysWhenNeitherOpens() {

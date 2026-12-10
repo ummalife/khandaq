@@ -357,12 +357,40 @@ extension NotificationCoordinator {
      it, and the category stays.
      */
     static func askForNotifications(_ application: UIApplication) {
-        guard LockSession.spacesOn else {
-            application.registerUserNotificationSettings(UIUserNotificationSettings(types: [.alert, .badge, .sound],
-                                                                                    categories: nil))
-            return
+        whenTheSystemAsks {
+            guard LockSession.spacesOn else {
+                application.registerUserNotificationSettings(UIUserNotificationSettings(types: [.alert, .badge, .sound],
+                                                                                        categories: nil))
+                return
+            }
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
         }
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
+    }
+
+    /**
+     KHANDAQ (10.12.2026, docs/PARITY.md SYS-06): one question a visit. iOS shows its question of notifications only
+     while it has no answer (.notDetermined), so only at a first start; then the window of a new version waits for the
+     next return from the background (UpdateFlow.systemQuestionCame), since it does not see a system alert. `ask` makes
+     the request on the main thread, after the mark. The tests give their own status and flow.
+     */
+    static func whenTheSystemAsks(status: @escaping (@escaping (UNAuthorizationStatus) -> Void) -> Void
+                                      = NotificationCoordinator.authorizationStatus,
+                                  flow: @escaping () -> UpdateFlow = { UpdateFlow.shared },
+                                  ask: @escaping () -> Void) {
+        status { value in
+            DispatchQueue.main.async {
+                if value == .notDetermined {
+                    flow().systemQuestionCame()
+                }
+                ask()
+            }
+        }
+    }
+
+    static func authorizationStatus(_ done: @escaping (UNAuthorizationStatus) -> Void) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            done(settings.authorizationStatus)
+        }
     }
 }
 

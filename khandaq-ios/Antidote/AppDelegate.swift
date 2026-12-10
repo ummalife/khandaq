@@ -503,10 +503,13 @@ private extension AppDelegate {
             UNUserNotificationCenter.current().delegate = self
 
             let authOptions: UNAuthorizationOptions = [.alert, .badge, .sound]
-            UNUserNotificationCenter.current().requestAuthorization(
-                options: authOptions,
-                completionHandler: { _, _ in }
-            )
+            // KHANDAQ (10.12.2026, SYS-06): the window of a new version does not follow the system's question.
+            NotificationCoordinator.whenTheSystemAsks {
+                UNUserNotificationCenter.current().requestAuthorization(
+                    options: authOptions,
+                    completionHandler: { _, _ in }
+                )
+            }
         } else {
             let settings: UIUserNotificationSettings =
                 UIUserNotificationSettings(types: [.alert, .badge, .sound], categories: nil)
@@ -633,6 +636,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         hasEnteredBackground = true
+        // KHANDAQ (10.12.2026, SYS-06): the next return is a new visit of the window of a new version.
+        UpdateFlow.shared.background()
         AppDelegate.shared.applicationDidEnterBackground(UIApplication.shared)
     }
 

@@ -12,8 +12,11 @@ import UIKit
  The window (AirUpdateWindowController) shows over the main screen only (ChatListController, between its
  viewDidAppear and viewWillDisappear), at most once a run, with nothing presented over the app (a link's card, a
  sheet or an alert: it looks again every 2 s), and not during a call, a voice recording, a file transfer, the PIN
- screen or before a profile is open. The required screen (AirUpdateRequiredController) covers any screen when nothing
- else is presented, never the PIN screen or the first launch; Continue for now on it holds until the app starts again.
+ screen or before a profile is open. Nor in a visit where the system asked about notifications (KHANDAQ 10.12.2026,
+ docs/PARITY.md SYS-06, one question a visit): that alert is not presented by the app, so the window would follow it;
+ it waits for the next return from the background. The required screen (AirUpdateRequiredController) covers any
+ screen when nothing else is presented, never the PIN screen or the first launch; Continue for now on it holds until
+ the app starts again.
  The dot on Settings is any decision but none. A check that the person asked for shows its window over the screen in
  front, busy or not (Update waits for it).
 
@@ -40,6 +43,9 @@ final class UpdateFlow {
     /// Continue for now on the required screen, until the app starts again.
     private var continued = false
     private var pollItem: DispatchWorkItem?
+    /// The system asked about notifications in this visit (NotificationCoordinator.whenTheSystemAsks): the window of
+    /// a new version waits for the next return from the background.
+    private(set) var systemQuestionThisVisit = false
 
     init(check: UpdateCheck) {
         self.check = check
@@ -126,6 +132,16 @@ final class UpdateFlow {
         }
         check.foreground()
         evaluate()
+    }
+
+    /// The system's question of notifications comes up now (it does only while iOS has no answer).
+    func systemQuestionCame() {
+        systemQuestionThisVisit = true
+    }
+
+    /// The scene went to the background (SceneDelegate.sceneDidEnterBackground): the next return is a new visit.
+    func background() {
+        systemQuestionThisVisit = false
     }
 
     /// The main screen is in front (ChatListController.viewDidAppear).
@@ -234,9 +250,11 @@ final class UpdateFlow {
      What a decision for the screen in front comes to. The required screen covers any screen, unless Continue for now
      was pressed in this run; the window of an offer shows over the main screen alone, once; while the copy is busy
      both wait (the window only while the main screen is in front), and so they do while something else is presented.
+     The window does not come in a visit where the system asked about notifications (systemQuestion): one question a
+     visit; the required screen still covers any screen.
      */
     static func step(_ decision: UpdateDecision, mainVisible: Bool, continued: Bool, presented: Presented,
-                     windowOpen: Bool) -> Step {
+                     windowOpen: Bool, systemQuestion: Bool = false) -> Step {
         if decision.action == .required {
             if continued {
                 return .nothing
@@ -253,7 +271,7 @@ final class UpdateFlow {
         if decision.why == "busy" || decision.why == "required-busy" {
             return mainVisible || (decision.why == "required-busy" && !continued) ? .wait : .nothing
         }
-        guard decision.action == .prompt, mainVisible, !windowOpen else {
+        guard decision.action == .prompt, mainVisible, !windowOpen, !systemQuestion else {
             return .nothing
         }
         return presented == .nothing ? .window : .wait
@@ -282,7 +300,7 @@ final class UpdateFlow {
             presented = root.presentedViewController == nil ? .nothing : .other
         }
         switch UpdateFlow.step(decision, mainVisible: mainVisible, continued: continued, presented: presented,
-                               windowOpen: windowCard != nil) {
+                               windowOpen: windowCard != nil, systemQuestion: systemQuestionThisVisit) {
             case .nothing:
                 return
             case .required:

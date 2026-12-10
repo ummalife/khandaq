@@ -395,7 +395,14 @@ teardown on the others; this is said in the limits (8).
   at least 1 h. That leaves 20 quick tries in a day, then one an hour.
 - **Erase after 10 in a row**: only when the person turned it on (a device-wide setting, off by default). It erases
   every space, the vault and the keys, because the lock screen cannot know whose PIN was being guessed. When it is on,
-  the lock says from n = 7 how many tries remain.
+  the lock says from n = 7 how many tries remain, and keeps saying it through the whole wait that follows (7.3).
+- **What counts** (10.12.2026, the same on every client): a wrong PIN, a wrong password of the lock, a wrong profile
+  password typed under Forgot PIN (11), which opens the main space and so is a guess like any other, and a recovery
+  key that is well formed (its check byte right) and opens no slot. Each is one wrong try of this counter, with its
+  delay and its place in the budget. A text whose check byte is wrong is a slip of the keys, not a guess: "This is not a
+  recovery key. Check its 28 characters." and nothing counted. Android counted all of these; the desktop the profile
+  password and the recovery key (`LockSession::attemptPassword`, `attemptRecovery`); iOS neither
+  (`AirLockRecovery.useProfilePassword`, `LockSession.recover` count only a right one).
 - **Clocks.** The waits and the budget count the device's running time, never the wall clock. With the counter the
   client keeps the boot id, the monotonic time at which this boot's count began, the running time then and the
   running time written last; it writes at every try, each time the lock screen is shown or leaves the screen, and
@@ -433,6 +440,12 @@ The wordmark, the cells or the field, the keypad, "Forgot PIN?", the biometric b
 either space (9.1), and the wait when there is one. No name, avatar, count, space or last chat, because the screen
 cannot know whose it will be.
 
+Its words, the same on every client (10.12.2026): the prompt "Enter your PIN", or "Enter your password" for a lock
+that takes one; "Forgot PIN?" or "Forgot password?"; the wait "Too many tries. Try again in %1."; from the seventh
+wrong try with erasing on "Tries left before everything on this device is erased: %1."; under Forgot "Use a recovery
+key" and "Use the profile password". Android said "Enter the PIN" and "Enter the password", iOS "Enter your PIN to
+unlock"; iOS says "Forgot PIN?" for a password too until I1.
+
 **Appearance (agreed with task 16).** The lock screen, and every screen shown before a profile opens (the sign-in
 screen of the desktop, the import and the first start included), follows the system's light or dark mode in the
 default Khandaq palette, the lock ground of the call screens as today on both phones. No space's theme, colours,
@@ -463,6 +476,21 @@ setting and changing it) take the system's mode, the default palette and the sys
 The same shake (not with reduced motion), the same words, the same haptic (Android `REJECT` from API 30, else a
 `KEYBOARD_TAP` pattern; iOS `UINotificationFeedbackGenerator` `.error`), the same delay rule, never before 600 ms after
 the last key. A right PIN of either space takes the same transition.
+
+The words, on every client (10.12.2026): **"Wrong PIN."**, and **"Wrong password."** for a lock that takes a password
+and for a wrong profile password under Forgot PIN, nothing more: the cells are empty again under the prompt, and a
+wait says its own "Try again in". Android had these words; iOS said "Incorrect PIN", the desktop "Wrong PIN. Try
+again." and "Wrong password. Try again.". Both are in the translation memory in all 37 languages. The same words
+where Settings asks for the current PIN before a change.
+
+**Tries left** (decision of main, 10.12.2026). With Erase after 10 wrong tries on, from the seventh wrong try in a row
+"Tries left before everything on this device is erased: %1." follows the refusal as a sentence of its own, "Wrong
+PIN. Tries left before everything on this device is erased: 3.", and stays when the wait takes the refusal's place:
+"Too many tries. Try again in 4:59. Tries left before everything on this device is erased: 3." for the whole wait,
+until the next try (one line or two, as the client lays out its words; a screen reader hears both sentences with each
+change). Every try from the seventh comes with a wait (section 6), so the count is never seen without one. Before
+this, Android put the count with the refusal and dropped it as the wait began, the desktop showed it for about a
+second, and iOS (I1) kept it.
 
 ### 7.4 Keyboard, accessibility, languages
 
@@ -761,9 +789,11 @@ the window opens at the lock screen.
 
 ### 13.2 Where they go
 
-One entry on every client: **Settings > Privacy > Lock** (F15), a screen with the rows of 13.1 and 13.3, in the order
-of the twelve sections of the settings ([PARITY-settings.md](PARITY-settings.md), section 4). Settings > Privacy also
-carries Block screenshots (9.7). The profile password stays in You > Password and PIN.
+One entry on every client: **Settings > Privacy > Lock** (F15), a row with no value at its end that opens a screen
+of its own (on the desktop a page in the pane of Settings, with Back, as Your colours opens), with the rows of 13.1
+and 13.3 in the order of the table below; Privacy itself follows "One order, one set of names" of
+[PARITY-settings.md](PARITY-settings.md). Settings > Privacy also carries Block screenshots (9.7). The profile
+password stays in You > Password and PIN.
 
 - Android: the PIN rows of `ProfileDetailsActivity` (App lock, Lock timeout) move to the Lock screen; the profile
   password stays where it is. The notification level in the notification settings. Done in A4
@@ -774,12 +804,58 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   on the app switcher), with Change the PIN of I3; Lock by hand in the chat list header beside Settings, shown while a
   lock is on; during a call the PIN waits for the call's end, and the app switcher still sees the cover (9.7).
 - Desktop: Settings > Privacy > Lock; the password stays on the "You" page (`airyou.cpp`). The level in the notification
-  settings. "Open the profile only with the PIN" (level 2, 5.6) is a row of a lock that is set.
+  settings. "Open the profile only with the PIN" (level 2, 5.6) is a row of a lock that is set. Until the contract of
+  10.12.2026 the rows stood in Privacy itself, after Hidden in groups, with no screen of their own.
 - Themes are per space, and the lock screen follows the system in the default palette (7.1). Task 16 stores every
   appearance setting in the profile's store (Android `TRIFADatabaseGlobalsNew`, iOS `ProfileSettings`, the desktop's
   `Settings::savePersonal`), never in Android's default `SharedPreferences`, iOS `UserDefaults` or the desktop's
   `khandaq.ini`. The Lock screen sits in Privacy, apart from task 16's appearance screen, and the lock adds no
   appearance setting of its own.
+
+**The Lock screen, row by row, on every client** (contract of 10.12.2026, item X-2 of the parity wave; approved by
+main the same day, decision X-7). One order and one set of words; a row a platform cannot have is left out and
+the rest keep their order. Every word in it is in the translation memory in all 37 languages but those marked new
+and the desktop's choices of row 2, "After %1 minute", "After %1 minutes" and "After %1 hour" (its number a placeholder).
+A phone row opens a sheet or a list; a desktop row holds its control at its end (a switch, a menu, a button with the
+verb: Change, Make, Create and Import, Delete, Erase everything). No heading over the first group: a heading "PIN" is
+wrong for a lock that takes a password, and the screen is called Lock.
+
+| # | Row | Line under it, choices | Shown | Today |
+|---|---|---|---|---|
+| 1 | App lock (switch) | "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below." | always; main space | Android: "Ask for a PIN" under it and the sentence under the group, the heading "PIN" over it; iOS: "Ask for a PIN" with no line, "Khandaq asks for the PIN when you come back to it." under the group, the heading "PIN"; desktop: "Lock" |
+| 2 | Lock timeout | Immediately, After 1 minute, After 5 minutes, After 15 minutes, After 30 minutes, After 1 hour (13.1); a phone's list of them ends with "Counted from the moment you leave Khandaq." | a lock is set | iOS: "At once"; desktop: "Lock after" with "Immediately", "1 minute", "5 minutes" and so on |
+| 3 | PIN or password | 4 digits, 6 digits, Password | set; main space | iOS: none (SEC-01, item I1) |
+| 4 | Change the PIN; Change the lock password, when the lock takes a password | | set | iOS: Change the PIN only (I1) |
+| 5 | Unlock with biometrics (Android), Unlock with Face ID or Unlock with Touch ID (iOS), Unlock with Touch ID (macOS) and Unlock with Windows Hello (Windows, new) when they come (SEC-03); in the second space Unlock this space with biometrics | "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it."; in the second space the warning of 9.1 | set, where the system has them | Android: after Erase after 10 wrong tries; desktop: none yet (O2, O3) |
+| 6 | Open the profile only with the PIN | the phones: "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN."; the desktop: "... The profile's password is not kept in this computer's system credential store.", or "Set a password for the profile first, in My profile, Password." | set; main space | Android: last of the group; desktop: after PIN or password |
+| | the note under the group | what the lock keeps out of the recent apps (Android) or the app switcher (iOS); none on the desktop | set | the same |
+| 7 | New recovery key | "Any earlier key will open nothing." | set | Android, desktop: in the first group |
+| 8 | Erase after 10 wrong tries (switch, off by default) | "After ten wrong tries in a row, everything Khandaq keeps on this device is erased." ("this computer" on the desktop: new) | set; main space | iOS: none (I1); desktop: "... every profile on this computer is erased." |
+| 9 | Create a second space; in the second space Delete this space, in the danger style | Create: "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen."; Delete: "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked." | set, the spaces switch on (SEC-04); Delete in the second space only | Android: "Its own PIN, ID, chats and settings" and "Its chats, contacts, files and settings on this phone"; desktop: "Second space" with its own sentence, and Delete's question as its line |
+| 10 | Erase everything, in the danger style | "Every profile on this device goes, with its chats, contacts, files and settings, and the lock." ("this computer" on the desktop) | always; main space | Android: "This erases the lock and everything Khandaq keeps on this device. This cannot be undone.", before Create a second space |
+
+Rows 1 to 6 are one group, 7 and 8 the next (what a forgotten or guessed PIN leads to), 9 and 10 one group each, Erase
+everything last as every destructive row of Settings is. The question each row asks is not part of this table.
+
+**Setting and changing the lock, the words** (10.12.2026, main's word on the contract of that day). A phone asks in
+steps with the keypad or the field, the desktop in a dialog with its fields; the title of a step or of the dialog, and
+the label of a field, are these words, Android's set, which has a PIN and a password in every place and is in the
+translation memory in all 37 languages:
+
+| Where | PIN | Password | Today |
+|---|---|---|---|
+| A new lock, the title | Set a PIN | Set a password | iOS "Set PIN"; the desktop "Turn on the lock" (its verb stays Turn on) |
+| Under it | "Choose a PIN of %1 digits. Later you can make it %2 digits or a password." | | iOS "After five wrong tries in a row, entry waits, longer each time." |
+| A change, the new one | New PIN | New password | the same |
+| The repetition | Repeat the PIN | Repeat the password | iOS "Confirm PIN"; the desktop "The same again" for both |
+| The two differ | "The PINs do not match. Set it again." | "The passwords do not match. Set it again." | iOS "PINs did not match. Try again"; the desktop "The two do not match." for both |
+| Before a change, the one in force | Enter the current PIN | Enter the current password | iOS "Enter your password" for the password; the desktop "Current PIN" and "Current password" |
+| A new one refused (7.2) | "This PIN cannot be used. Choose another." | "This password cannot be used. Choose another." | the same |
+
+Android's `air_pin_set_note`, the words of the PIN record before the vault ("A PIN cannot be recovered. If you forget
+it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this
+phone."), shows no more: with the vault on, `PinActivity` shows it whenever a lock is set in another format than 6
+digits, while a recovery key and the profile password now pass a forgotten PIN (11).
 
 ### 13.3 Making, changing, deleting
 

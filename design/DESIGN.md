@@ -196,6 +196,16 @@ around: the rest of its colour dialog and its file dialog (Windows and Linux), t
 (Services, Hide, Quit), the menu of a scroll bar, Step up and Step down of a spin box, Insert Unicode control
 character.
 
+**The buttons of a dialog or a sheet, on every client** (decision X-8 of 10.12.2026). The button that acts is its verb
+in `ink`: `on-ink` on the ink plate (`kq-btn-ink`) where the platform draws a dialog's buttons as plates (the
+desktop's `AirDialog`, the phones' own sheets), `ink` text where it draws text buttons (an Android `AlertDialog`, an
+iOS alert). A destructive verb (delete, erase, remove, block, leave) is in `danger` (`kq-btn-danger`), and the focus
+starts on Cancel then. Cancel is a plain button, apart from the verb; a further way on (Call without video) is a plain
+button between them. Never the system's blue tint, nor the old teal of `colorAccent`: the teal is `mark-seen` and
+means only a message that was seen. Where the system draws an alert itself and colours its destructive action (UIKit's
+`.destructive`), that red stands for `danger`, as UIKit gives an app no other colour for one action of an alert.
+Before this decision the desktop had it, iOS showed the system's blue and Android `colorAccent` (`khandaq_teal`).
+
 ## Screen decisions
 
 Screens are being rebuilt in stages (`design/redesign/02-plan.md`, section 4). Stage 1, the system and
@@ -393,7 +403,7 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   `ChatReactionPopup`, and the tests that pin it), on Android `AirTranscript.setMarkIcon` (which
   `AirMessagePopup` draws with) and `AirAdapter`, and `msg_status_read` behind `MessageStatusHelper`, on the
   desktop `AirStyle::seenColor` (`airlabel.cpp`, `airlistview.cpp`). `khandaq_teal` itself stays: buttons, PIN
-  dots and badges use it. Saved Messages carry none.
+  dots and badges use it, but never a dialog's buttons (X-8, "Components"). Saved Messages carry none.
 
 #### Text and its meta
 
@@ -1061,33 +1071,43 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   language named in itself. A new language rebuilds the interface and comes back to the list.
 - **Appearance:** the mode as a segment, Match system, Light and Dark, in this order and under these
   names on every client (Android said "As in system" until 04.12.2026; the segment was named Theme until the
-  themes came, "Themes on the clients"), the system by default; then
-  the rows of task 16 above a live preview of a conversation: the message size, on the desktop the
-  interface size and the message font, the chat list Regular or Compact ("Font settings" below); later
-  the themes and the background. A new theme rebuilds the interface under a cross-fade of the whole
+  themes came, "Themes on the clients"), the system by default; then, in this order on every client
+  (10.12.2026, PARITY-settings.md "One order, one set of names"): Theme (the cards, Black background in the
+  dark theme, Your colours, Chat wallpaper), Message size over its preview (XS to XL, Exact size, Heavier
+  text), Interface size (XS to XL, Exact size), Font per script, Line spacing with Default, Chat list
+  Regular or Compact ("Font settings" below), Export appearance and Import appearance, Restore default
+  appearance. A new theme rebuilds the interface under a cross-fade of the whole
   window and comes back to Appearance, not to the start of Settings.
 - **Chats:** group system messages, "Who joined, left or changed their name"; Hide emoji of living
-  beings; text formatting, Plain, Keep the marks or Hide the marks; colored names in groups. On the
+  beings; text formatting, Off, Keep the marks or Hide the marks; colored names in groups. On the
   desktop also smileys as pictures, their set and their size: a phone always draws colour emoji, so
   the pictures stay with the desktop (PARITY).
 - **The segment** is a sunken track with the chosen option raised and outlined by a hairline. When the
   options no longer fit on one line (a long translation, the accessibility text sizes) they stand one
   under another at full width.
-- **Notifications:** Notify about new messages and Sound, then Show message text, with what it means:
-  "Message text and file names show on the lock screen. Turned off, a notification says only "New
-  message"." On iOS the first two show what the system allows and open its page of the settings: the
-  system owns an app's notifications there (task 19C, NOT-05). On the desktop Show message text became
-  Notification content, the four levels of DESIGN-spaces.md 9.2 (task 18, D6); the phones follow.
+- **Notifications:** Notify about new messages, then Notification content (Off, No text, No sender
+  name, Normal: the four levels of DESIGN-spaces.md 9.2, which took the place of Show message text on
+  every client in task 18), then Sound and Sound while Busy, then Groups with Only when someone mentions
+  you (10.12.2026: this was "Notify about new messages and Sound, then Show message text", iOS's order;
+  PARITY.md NOT-05, Android and the desktop had the text before Sound, and the contract keeps Sound beside
+  Sound while Busy). On iOS Notify about new messages and Sound show what the system allows and open its
+  page of the settings: the system owns an app's notifications there (task 19C, NOT-05).
 - **Profile transfer:** Export profile and Import profile with what the file carries: "The profile file
   holds your ID and contacts. Chat history stays on this device." Import asks first, because it logs
   out of this profile, which then waits for its password.
 - **Data and storage:** Download attachments as three choices with "Files that do not download by
-  themselves wait for Accept in the chat"; on the desktop also its size limit and Save files to (task
-  19, 04.12.2026: they stood under Network).
-- **Calls:** the call settings of each platform; on iOS the call audio engine, which stood under Network.
-- **Network:** Use UDP (the network restarts after a question, as before) and Network connections;
-  Connect through your own proxy, a SOCKS5 proxy at an IP address and a port (task 19C on iOS, as on
-  Android and the desktop); Restore default network settings in the danger style. The longer background mode, still only in
+  themselves wait for Accept in the chat": Never, Wi-Fi only and Always on the phones, Never, Small files
+  and Always on the desktop (LARGE-FILES.md section 2, 10.12.2026); on the desktop also its size limit and
+  Save files to (task 19, 04.12.2026: they stood under Network).
+- **Calls:** the call settings of each platform in the order of DESIGN-call-quality.md section 3, under
+  Call sound and Call video where a client groups them: Audio quality, High, Medium or Low, Echo
+  cancellation, Noise reduction, Automatic microphone level, Camera resolution; on iOS the call audio
+  engine, which stood under Network.
+- **Network:** Connection, the state of the network, opening its screen (10.12.2026); Use UDP (the network
+  restarts after a question, as before); Connect through your own proxy, at an IP address and a port (task
+  19C on iOS, as on Android and the desktop), with Proxy type, SOCKS5 or HTTP, the address and the port
+  under it while it is on (HTTP on every client, 10.12.2026; Android with its native library); Log for support (it was Network connections on iOS, Technical log on the desktop) and Copy
+  diagnostics; Restore default network settings in the danger style. The longer background mode, still only in
   debug builds, says its cost in one phrase: "Messages get more time to go out after you leave the
   app, but the notification server learns which network this device is on."
 - **Help:** FAQ, the questions and answers; Report a problem, a mail to support with the system and the
@@ -1219,7 +1239,8 @@ where they apply.
   together (a page's title and its link) go as one message, and a text longer than a message goes in
   parts ended between words.
 - **Password and PIN** is drawn as the screens of Settings: PIN (Ask for a PIN, when it locks, counted
-  from leaving Khandaq, and Face ID or Touch ID instead of it), Profile password and Profile transfer,
+  from leaving Khandaq, and Face ID or Touch ID instead of it; since task 18 the lock is Settings >
+  Privacy > Lock, with the rows and words of DESIGN-spaces.md 13.2), Profile password and Profile transfer,
   each section saying what cannot be recovered where it applies. For a profile with the device key the
   password row reads Set a password, which seals the save and the history key with the new password
   and removes the key; its Export asks for a password first, because the file would open nowhere else.
@@ -3023,7 +3044,7 @@ direction of a paragraph by its first strong letter (as now); the digits of the 
 | Setting | Choices | Default |
 | --- | --- | --- |
 | Message size | XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; a fine slider 80 to 200 % in steps of 5 % | M |
-| Interface size | the same presets; fine 85 to 150 % | M |
+| Interface size | the same presets; fine 85 to 150 % on the phones, 85 to 200 % on the desktop (10.12.2026, PARITY-settings.md "Interface size") | M |
 | Weight | Regular or Heavier (400 to 500, 500 to 600, 600 stays) | Regular; the system's bold text turns Heavier on |
 | Line spacing | Compact 1.25, Normal 1.375 (today's body), Relaxed 1.5; other roles in proportion | Normal |
 | Font per script | Latin and Cyrillic: Plex or System; Arabic: Plex, Naskh or System | Plex |

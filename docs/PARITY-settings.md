@@ -39,49 +39,302 @@ So the same kind of setting lives in different places: pins and favourites belon
 to the profile on the desktop; on the desktop the proxy belongs to the profile and UDP to the computer. Task 16 moves
 the appearance into the profile's own storage (APP-07); nothing else travels today.
 
-## One order, one set of names (proposal)
+## One order, one set of names (contract)
 
-The desktop's order today, with two sections added where the phones keep rows under Network and Advanced, and Help
-split from About. A row a platform cannot have is left out there; the order of the rest stays.
+**Contract, 10 December 2026** (item X-2 of the parity wave of that day; the owner: every divergence between iOS,
+Android, macOS, Windows and Linux goes). It replaces the proposal of 3 December, which task 19C followed for the
+sections; what it left differed row by row (the parity audit of 10.12.2026, section 5.1). Main approved it the same
+day (decision X-7); Proxy type on every client is main's decision of that day, and the desktop's 175 and 200 % and
+Android's older download switches are kept until the owner decides (asked 10.12.2026). The desktop follows it in item
+K5, iOS in I4 and, for the lock, I1, Android in A4 (items of the parity wave, not the steps of task 18 that have the
+same names). The lock's own screen is in [DESIGN-spaces.md](DESIGN-spaces.md) 13.2, its lock screen in 7.1 and 7.3;
+the words of the chat list's menu (Leave the group, Remove contact) belong to the contract of the menus (item X-1,
+[MESSAGE-MENU.md](MESSAGE-MENU.md)).
 
-| # | Section | ru | ar | zh | Rows, in order | Android now | iOS now | Desktop now |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Appearance | Оформление | المظهر | 外观 | Theme, then the rows of task 16. Language is a row of the list itself, right after Appearance, in no section (04.12.2026) | 1st (Theme, Language, Hide emoji of living beings) | 1st, a screen (Theme; Language, Group system messages); Language also on the root | 1st (Theme, Language, Interface size, Chat list, Conversations) |
-| 2 | Notifications | Уведомления | الإشعارات | 通知 | Notify about new messages, Show message text, Sound; Groups: Only when someone mentions you. Desktop: System notifications, Open the window on a new message. Android: Background notification | 2nd (Notification preview, Background notification) | 3rd, a screen (Show message text; Sounds below it) | 2nd (all of them) |
-| 3 | Sounds | Звуки | الأصوات | 声音 | Sound set, Vibration (Android), Sounds in chat | 3rd | a part of Notifications | 3rd |
-| 4 | Privacy | Приватность | الخصوصية | 隐私 | Send read receipts, Show that I'm typing, Keep chat history, Incognito keyboard (Android), Block screenshots (SEC-02, task 18's: docs/DESIGN-spaces.md 9.7); Blocked, Hidden in groups; Lock, task 18's, which lives here on every client, Settings > Privacy > Lock (docs/DESIGN-spaces.md 13.2, F15) | 4th (receipts, typing, Blocked); keyboard and screenshots in Advanced | 4th, a screen (receipts, typing, Blocked) | 4th (typing first, then receipts, history, Blocked, Hidden) |
-| 5 | Chats | Чаты | الدردشات | 聊天 | Group system messages, Status changes in chats, Hide emoji of living beings, Text formatting, the smileys (pictures, set, size). The message text size stays in Appearance, with its preview (task 16) | new: rows in Appearance and Advanced > Chats | new: a row in Appearance | new: Appearance > Conversations |
-| 6 | Data and storage | Данные и память | البيانات والتخزين | 数据和存储 | Download attachments, Size limit, Save files to (desktop), Sharing from other apps and Open files in other apps (Android) | new: under Network and Advanced > Files | new: under Network | new: under Network |
-| 7 | Calls | Звонки | المكالمات | 通话 | Audio quality, Echo cancellation, Noise reduction, Automatic microphone level, Camera resolution; the desktop's devices, volume, gain, threshold and tests; Android's Screen off at your ear and camera details | Advanced > Call sound, Call video | Network > Calls | 5th |
-| 8 | Profile transfer | Перенос профиля | نقل الملف الشخصي | 迁移档案 | Export profile, Import profile (a `.tox` file or an encrypted backup), Keep the profile next to the app (desktop) | 5th | 5th | 6th |
-| 9 | Network | Сеть | الشبكة | 网络 | Connection (the state, its screen), Use UDP, Use IPv6, Find contacts on the local network, Proxy, Log for support, Copy diagnostics, Restore default network settings | 6th (Connection, Attachment download, Advanced) | 6th (UDP, Network connections, Download attachments, Calls, Restore) | 7th |
-| 10 | Startup and window (desktop); Startup and background (Android) | Запуск и окно; Запуск и фон | التشغيل والنافذة؛ التشغيل والخلفية | 启动与窗口；启动与后台 | Desktop as now, Away when idle at its end. Android: Start after a restart, Work in the background. iOS has neither | Advanced > System | none | 8th |
-| 11 | Help | Помощь | المساعدة | 帮助 | FAQ, Report a problem, Copy diagnostics (Android: Send crash report) | About > FAQ; Support rows inside About | FAQ on the root | none; Report a problem in About |
-| 12 | About | О приложении | حول التطبيق | 关于 | Version, Build, toxcore, Qt (desktop), Check for updates (task 15), Website, Owner and developer, Licences | 7th, with a row About inside it | About on the root | 9th |
+Read from `master` at `ed6dea667`. Every word chosen here among the clients' wordings is already in the translation
+memory (`tools/app-languages/tm/`) in all 37 languages, so a client that takes it reuses the translations; the few
+new texts are named. `python3 tools/settings/check_settings_words.py` says, client by client, which rows still say
+other words; `--check` fails while any does.
 
-The section names of the three clients agree today in all four languages but for two: Profile transfer in Chinese
-(Android 转移档案, iOS and desktop 迁移档案) and FAQ in Russian (Android "FAQ", iOS "Вопросы и ответы"). The names of
-rows that differ for the same thing:
+### Rules
 
-| Thing | Android | iOS | Desktop | Proposal |
+1. **Sections.** Twelve, in this order, under these names, each a screen of its own (on the desktop a page beside
+   the list of sections), with Language a row of the list right after Appearance and in no section (04.12.2026). A
+   section a platform cannot have is left out there (iOS has no Startup).
+2. **Rows.** In each section the rows come in the order of its table below. A row a platform cannot have is left out
+   there and the rest keep their order. A row of one platform stands where its table puts it, marked with the
+   platform.
+3. **Words.** The same thing has the same words everywhere: the row, the line under it, its choices and their order,
+   its default. A line may name its platform where the platforms differ ("this device" or "this phone" on a phone,
+   "this computer" on the desktop) and the system's own names (Face ID, Touch ID, Windows Hello, Bold Text).
+4. **How a row is drawn** is the platform's: a phone row opens a screen, a sheet or a list of choices; a desktop row
+   holds its control at its end (a switch, a menu, a button with the verb). That is not a difference. A desktop menu
+   of choices carries no line under them; a phone's list of choices may.
+5. **Headings.** A group of rows has a heading only where its table gives one.
+6. **A row that waits for a feature** (marked with its PARITY row) takes these words and this place when it comes.
+
+### The sections
+
+| # | Section | ru | ar | zh |
 |---|---|---|---|---|
-| The text in a notification | Notification content: Off, No text, No sender name, Normal (task 18, A6) | Show message text | Notification content: Off, No text, No sender name, Normal (task 18, D6) | Notification content, the four levels of DESIGN-spaces.md 9.2 |
-| Group system messages | Show who joins and leaves | Group system messages | Group system messages | Group system messages |
-| Automatic downloads | Attachment download: Never, Wi-Fi only, Wi-Fi & mobile data | Download attachments: Never, Using Wi-Fi, Always | Download attachments: Always, Small files, Never | Download attachments: Never, Wi-Fi only (phones), Always; a size limit on every client |
-| Echo | none | Echo and volume correction | Echo cancellation | Echo cancellation |
-| Quality of the sound of a call | Call sound quality: Low, Normal, High | none | Audio quality: High, Medium, Low, Very low | Audio quality, from High down |
-| The state of the network | Connection | Network connections | the state on the page | Connection |
-| Reset | none | Restore default settings | Restore default network settings | Restore default network settings |
-| Moving the profile | Export profile, Import profile | Export profile, Import profile | Export, Import | Export profile, Import profile |
-| Licences | Open source licenses | Acknowledgements | License | Licences |
-| The section About and its row | About, About | About | About | About Khandaq for the row of Android |
-| The theme of the system (task 16) | Match system (task 16, its commit 2a) | Match system | Match system | Match system, task 16 (its commit 2a) |
-| Leaving a group from the list | Leave | (in the dossier) Leave the group | Quit group | Leave the group |
-| Removing a contact from the list | Delete | Remove contact | Remove friend | Remove contact |
+| 1 | Appearance | Оформление | المظهر | 外观 |
+| | Language (a row of the list) | Язык | اللغة | 语言 |
+| 2 | Notifications | Уведомления | الإشعارات | 通知 |
+| 3 | Sounds | Звуки | الأصوات | 声音 |
+| 4 | Privacy | Приватность | الخصوصية | 隐私 |
+| 5 | Chats | Чаты | الدردشات | 聊天 |
+| 6 | Data and storage | Данные и память | البيانات والتخزين | 数据和存储 |
+| 7 | Calls | Звонки | المكالمات | 通话 |
+| 8 | Profile transfer | Перенос профиля | نقل الملف الشخصي | 迁移档案 |
+| 9 | Network | Сеть | الشبكة | 网络 |
+| 10 | Startup (desktop, Android) | Запуск | التشغيل | 启动 |
+| 11 | Help | Помощь | المساعدة | 帮助 |
+| 12 | About | О приложении | حول التطبيق | 关于 |
 
-Android lays all sections out on one long page; iOS opens a screen for each, as design/DESIGN.md ("Settings on the
-phone") says, and the desktop shows one section at a time beside a list of them. With twelve sections a page of all
-of them grows long; the proposal is a screen per section on Android too (G-28).
+All three clients show these sections in this order today (SET-06). The rows below are what differs.
+
+### Appearance
+
+| # | Row (heading in bold) | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | Mode | Match system, Light, Dark; Match system by default | the same |
+| 2 | **Theme**: the theme cards; Black background in the dark theme; Your colours (On while they are the theme); Chat wallpaper (its name) | | the same |
+| 3 | **Message size**: the preview; XS, S, M, L, XL; Exact size, 80 to 200 % in 5 % steps; Heavier text | Heavier text: the line of its system ("Differences that stay") | the desktop: no line under Heavier text, and Line spacing and Default in this group |
+| 4 | **Interface size**: XS, S, M, L, XL; Exact size, 5 % steps: 85 to 150 % on the phones, 85 to 200 % on the desktop | the desktop: "Takes effect after Khandaq restarts." while the size chosen is not the one in force | the desktop: a menu of 100, 110, 125, 150, 175 and 200 % under the theme (decision below); Android names the second row "Exact interface size" |
+| 5 | **Font per script**: Latin and Cyrillic: Plex, System; Arabic: Plex, Naskh, System | Plex by default | the same |
+| 6 | **Line spacing**: Compact, Normal, Relaxed; Default | Normal by default; Default puts the message size, Heavier text, the line spacing and the faces back | the desktop: in the Message size group, before Font per script |
+| 7 | Chat list | Regular, Compact | the desktop: under Interface size, after the theme |
+| 8 | Export appearance; Import appearance | | the same |
+| 9 | Restore default appearance, in the danger style | | the same |
+
+**Exact size** is the row's name under both headings; the screen reader hears "Exact interface size" under Interface
+size (iOS's way: the heading says which size it is).
+
+**Interface size (approved, 10.12.2026).** The phones offer XS to XL and an exact size of 85 to 150 % in 5 % steps
+(`type-scale.interface` of `design/system/tokens.json`, design/DESIGN.md "Font settings"); the desktop 100, 110, 125,
+150, 175 and 200 % (`InterfaceScale::percents`). The contract: the five presets and Exact size on every client, drawn
+as that client draws Message size, in the same steps; the desktop's range goes on to 200 %. Its 175 and 200 % came in
+0.2.60 for people to whom everything was too small on Windows, and they are kept until the owner decides (asked
+10.12.2026). A phone's system text size multiplies the interface size (up to 2 on Android, 3.12 on iOS); on a computer
+Qt 5 reads no text size of the system (an assumption for Windows' Make text bigger and GNOME's text scaling, not
+checked), so there the interface size is the one way to larger words. A size kept today keeps its value: 100 is M, 125
+is XL, 110, 150, 175 and 200 are exact sizes. The desktop's size stays a setting of the computer, read before a
+profile opens (APP-06), and takes effect after a restart, as Qt 5 takes its scale factor only before the application
+object exists. `tokens.json` gets the desktop's upper end, and its vectors a case at 200 %, with K5.
+
+### Notifications
+
+| # | Row | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | Allow notifications (Android, only while Android does not show Khandaq's notifications, NOT-10) | "Android does not show notifications from Khandaq." | the same |
+| 2 | Notify about new messages | iOS: the system's On or Off, a tap opens its page, and under the row "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings." | the same |
+| 3 | Notification content | Off, No text, No sender name, Normal; Normal by default, Off in a second space; the note "No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile."; iOS also says what a push does at Off | the same, on iOS after Sound |
+| 4 | System notifications; Open the window on a new message (desktop, NOT-07) | | the same |
+| 5 | Sound | iOS: the system's On or Off, a tap opens its page | iOS: the second row, before Notification content |
+| 6 | Sound while Busy | "While your status is Busy (My profile, Status) messages come without a sound, unless this is on." | the desktop has no line |
+| 7 | **Groups**: Only when someone mentions you | "Other group messages are counted without a sound or a notification." | the desktop; the phones with GRP-08 |
+| 8 | Background notification (Android, NOT-08) | its line | the same |
+
+**The order (decision X-7, approved by main).** PARITY.md NOT-05 and this document said Notify about new messages,
+then the text of a notification, then Sound; design/DESIGN.md "Settings on the phone" said Notify about new messages
+and Sound, then the text, which is iOS's screen. The contract takes the first: Android and the desktop have it, and it
+keeps Sound beside Sound while Busy. iOS moves Sound under Notification content; the note on the system stays under
+Notify about new messages, and Sound opens the same page of iOS. No client says Show message text any more:
+Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on all three.
+
+### Sounds
+
+| # | Row | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | Sound set | Drops, Clicks, Wood, Paper, Bubbles; Drops by default; "Tap a set to hear its notification"; Android also offers the phone's own sound ("Set in phone settings: %1") | the same |
+| 2 | Vibration (Android, NOT-06) | Always, Only in silent mode, Never | the same |
+| 3 | Sounds in chat | "A sound when you send or receive a message in an open chat" | the same |
+
+### Privacy
+
+| # | Row | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | Send read receipts | "Turned off, others don't see that you have read their messages." | the desktop: "do not" |
+| 2 | Show that I'm typing | | the same |
+| 3 | Keep chat history (desktop, PRV-03) | its line | the same |
+| 4 | Incognito keyboard (Android, PRV-04) | its line | the same |
+| 5 | Block screenshots (Android, Windows, macOS, SEC-02) | what its system keeps out | the same |
+| 6 | Lock: opens the Lock screen (DESIGN-spaces.md 13.2), no value at its end | | Android: before Incognito keyboard; the desktop: its rows stand in Privacy itself, under Hidden in groups |
+| 7 | Blocked: opens the list of blocked keys | None, or how many; "Requests from blocked keys are not shown. The list is kept on this device only." | the desktop: the list stands in Privacy itself, not behind a row |
+| 8 | Hidden in groups (desktop; the phones with GRP-09): opens the list of hidden members | None, or how many; "Their messages are not shown in any group. The list is kept on this device only." | the desktop: the list stands in Privacy itself |
+
+### Chats
+
+| # | Row | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | Group system messages | "Who joined, left or changed their name"; off by default | Android: "In group conversations, a line says when someone joins, leaves or changes their name." |
+| 2 | Hide emoji of living beings | its line; iOS adds that the system's emoji keyboard cannot be filtered | the same |
+| 3 | Text formatting (the phones with X-6) | Off, Keep the marks, Hide the marks; Keep the marks by default | the desktop |
+| 4 | Colored names in groups (the phones with X-6) | | the desktop |
+| 5 | Check spelling (desktop, where the build has it, G-34) | | the same |
+| 6 | Smileys as pictures, their set and their size (desktop) | | the same |
+
+### Data and storage
+
+| # | Row | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | Download attachments | the phones: Never, Wi-Fi only, Always, Always by default; the desktop: Never, Small files, Always, Small files by default ([LARGE-FILES.md](LARGE-FILES.md) section 2); "Files that do not download by themselves wait for Accept in the chat." | Android: "Attachment download", "Wi-Fi & mobile data" for Always, no line; iOS: "Using Wi-Fi"; the desktop: Always, Small files, Never |
+| 2 | Size limit (desktop) | 1 to 4000 MB, 200 at first | the same |
+| 3 | Save files to (desktop); the line on group files | | the same |
+| 4 | Accept pictures automatically, Accept videos automatically, Accept all files automatically (Android) | | kept until the owner decides (asked 10.12.2026); the proposal is to remove them, as Download attachments is the one rule and they only narrow it for a person's file (LARGE-FILES.md section 2) |
+| 5 | Sharing from other apps; Open files in other apps (Android, SET-12) | | the same |
+
+### Calls
+
+The rows and their order are those of [DESIGN-call-quality.md](DESIGN-call-quality.md) section 3; a platform's own
+rows follow the shared ones of their group.
+
+| # | Row | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | **Call sound**: Audio quality | High, Medium, Low, High by default; "Higher quality sounds clearer and uses more data. Applies from the next call." | the desktop: "High (64 kbps)", "Medium (32 kbps)", "Low (16 kbps)", under "Audio Settings", and qTox's words in a tooltip in place of the line |
+| 2 | Echo cancellation (iOS: Echo and noise reduction, one switch, CALL-05) | its line, ending "Applies from the next call." where the switch is read as a call starts | the desktop: its line is a tooltip |
+| 3 | Noise reduction | the same | Android: "Reduce background noise", its line without the sentence; the desktop: a tooltip |
+| 4 | Automatic microphone level | the same | Android and iOS: the line without the sentence; the desktop: a tooltip |
+| 5 | The desktop's microphone, speaker, levels and tests (CALL-06); Android's Screen off at your ear (CALL-07) | | Android: Screen off at your ear first |
+| 6 | **Call video**: Camera resolution | Standard, HD on the phones, the camera's modes on the desktop; Standard by default | the desktop: "Resolution" under "Video Settings" |
+| 7 | The desktop's camera; Android's camera and encoder rows | | the same |
+
+iOS draws its four rows without these two headings: its two lists of choices stand under their own names.
+
+**When a change takes effect** ([DESIGN-call-quality.md](DESIGN-call-quality.md) section 3: the row says so under
+it). A line ends with "Applies from the next call." where its setting is read as a call starts: Audio quality on every
+client (the desktop passes the rate to `toxav_call` and `toxav_answer`, `coreav.cpp`), and the three switches on the
+phones. The desktop's three switches take effect at once, in a call too (`OpenAL::setEchoCancellation`,
+`setNoiseReduction`, `setAutoMicLevel`): their lines carry no such sentence, which would be untrue there. Every line is
+shown under its row, as on the phones; the desktop showed them only as tooltips.
+
+### Profile transfer
+
+| # | Row | Line under it | Today |
+|---|---|---|---|
+| 1 | Export profile | | the desktop: "Export" |
+| 2 | Import profile | | the desktop: "Import" |
+| | the note | "The profile file holds your ID and contacts. Chat history stays on this device."; Android, which also writes the encrypted backup (PRF-02), adds "An encrypted backup carries the whole profile with its chats and files." | Android: "An encrypted backup carries the whole profile with its chats and files. A plain .tox file, the one Import takes, carries only the Tox ID and contacts, without chat history.", whose second sentence is no longer so: Import profile takes the backup too |
+| 3 | Keep the profile next to the app (desktop, PRF-04) | its line | the same |
+
+### Network
+
+| # | Row | Choices, line under it | Today |
+|---|---|---|---|
+| 1 | Connection: the state as its value, opens the screen of the network (the state, Internet, Link, Connect again, Log for support, Copy diagnostics) | | Android; iOS has that screen (`AirNetworkController`, from the chat list and My profile) and no row in Settings; the desktop draws the screen's state at the top of its Network page, as its pages have the room |
+| 2 | Use UDP (Android with NET-03) | | the same |
+| 3 | Use IPv6; Find contacts on the local network (desktop; the phones with NET-04) | | the same |
+| 4 | Direct connections only; Connect through Tor (Android) | their lines | the same |
+| 5 | Connect through your own proxy; Proxy type; Proxy address; Proxy port, the type, the address and the port shown while it is on | Proxy type: SOCKS5, HTTP, SOCKS5 by default; its line, which names no type | Android and iOS: SOCKS5 only, named in their lines; Android shows the address and the port always; iOS opens a page of its own with them and Save; the desktop: "Proxy" with None, SOCKS5 and HTTP |
+| 6 | Log for support; Copy diagnostics | "Technical details of the connection, if support asks for them."; the desktop, whose log is the whole app's: "Technical details of the app and its connection, if support asks for them.", with Save the log and Copy the log | iOS: "Network connections", after Use UDP; the desktop: "Technical log" |
+| 7 | Restore default network settings, in the danger style | | the same |
+
+**The proxy.** One layout, Android's and the desktop's: the rows on the Network screen, not a page of their own; iOS
+moves them there, its Save becoming the moment the field is left, with the question of a restart it asks now (main,
+10.12.2026). **Proxy type, SOCKS5 or HTTP, on every client** (main's decision, 10.12.2026): the desktop has had both;
+toxcore takes either (`TOX_PROXY_TYPE_SOCKS5`, `TOX_PROXY_TYPE_HTTP`, an HTTP proxy that answers CONNECT). iOS passes
+the type through objcTox, which has `OCTToxProxyTypeHTTP`. Android's native layer sets SOCKS5 whenever a proxy is on
+(`jni-c-toxcore.c`, `create_tox`), so HTTP there needs the type passed down and a rebuild of the native library, as
+NET-03 and NET-04 wait for; until then Android's Proxy type offers SOCKS5 alone. Neither type takes a password, as
+toxcore has none to give. The lines of the proxy drop "SOCKS5", which the type now says: Android "Khandaq connects
+through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy
+must not ask for a password. Applies the next time Khandaq starts." and "The port the proxy app shows, from 1 to
+65535."; iOS "Khandaq connects through the proxy at this address, and then only by relays: UDP does not go through it.
+The proxy must not ask for a password. The network restarts to apply it." Tor through Orbot stays SOCKS5, Orbot's.
+
+### Startup, Help
+
+As they are: Startup on the desktop and Android (iOS starts no app by itself), and Help with FAQ, Report a problem,
+Send logs by mail (Android, SET-13) and Copy diagnostics on every client.
+
+### About
+
+| # | Row | Line under it | Today |
+|---|---|---|---|
+| 1 | Version | | iOS: "Khandaq Version" |
+| 2 | Build | | iOS: "Khandaq Build" |
+| 3 | Website | khandaq.org | the desktop: in a group of links after the people |
+| 4 | Owner and developer: Isa Dagestani | 1sa.me | the desktop: a line after the update rows |
+| 5 | Check for updates: checks at once ([UPDATES.md](UPDATES.md)), what it found as its line, and Update once a newer version is found (desktop) | | the desktop: a button "Check now" |
+| 6 | Check for updates automatically, on by default | | the desktop: a switch named "Check for updates", before Check now |
+| 7 | Toxcore version; Qt version (desktop) | | iOS: "Toxcore Version"; the desktop: after Build |
+| 8 | Licenses; What is Tox? (Android, SET-14); Khandaq is based on qTox and the qTox contributors (desktop) | | the same |
+
+The order is that of both phones; only the desktop moves.
+
+### The words chosen, and why
+
+Where the clients had different words for the same thing; "kept" means two clients or a contract already had it.
+
+| Thing | Android | iOS | Desktop | Contract | Why |
+|---|---|---|---|---|---|
+| Notifications, the order | Notify, content, Sound | Notify, Sound, content | Notify, content, Sound | Notify, content, Sound | two clients and NOT-05; Sound beside Sound while Busy |
+| Appearance, the order | the phones' | the phones' | Interface size and Chat list first | the phones' | two clients; design/DESIGN.md "Font settings" |
+| Interface size | XS to XL, 85 to 150 % | XS to XL, 85 to 150 % | 100 to 200 %, six steps | XS to XL; 85 to 150 % on the phones, 85 to 200 % on the desktop | the presets of the phones; the desktop's larger sizes kept until the owner decides |
+| The second row of a size | Exact interface size | Exact size | Exact size | Exact size | two clients; the heading says which |
+| Download attachments | Attachment download | Download attachments | Download attachments | Download attachments | two clients and LARGE-FILES.md |
+| Its choices | Never, Wi-Fi only, Wi-Fi & mobile data | Never, Using Wi-Fi, Always | Always, Small files, Never | Never, Wi-Fi only (phones), Small files (desktop), Always | LARGE-FILES.md section 2; from least to most, as two clients order them |
+| Group system messages, its line | In group conversations, a line says when someone joins, leaves or changes their name. | Who joined, left or changed their name | the same as iOS | Who joined, left or changed their name | two clients; design/DESIGN.md "Settings on the phone" |
+| Send read receipts, its line | don't | don't | do not | don't | two clients |
+| Audio quality | High, Medium, Low | High, Medium, Low | High (64 kbps), Medium (32 kbps), Low (16 kbps) | High, Medium, Low | two clients; the rates are in DESIGN-call-quality.md, not in the choice |
+| Noise | Reduce background noise | (in Echo and noise reduction) | Noise reduction | Noise reduction | DESIGN-call-quality.md section 3 |
+| The groups of Calls | Call sound, Call video | none | Audio Settings, Video Settings | Call sound, Call video | the sentence case of the app; the desktop's were qTox's |
+| Moving the profile | Export profile, Import profile | Export profile, Import profile | Export, Import | Export profile, Import profile | two clients |
+| The log | Log for support | Network connections | Technical log | Log for support | Android, and iOS's own screen of the network; says whom it is for |
+| The proxy | Connect through your own proxy, SOCKS5 | the same | Proxy: None, SOCKS5, HTTP | Connect through your own proxy, then Proxy type: SOCKS5, HTTP | the switch of two clients; HTTP on every client by main's decision |
+| Setting a PIN | Set a PIN, Repeat the PIN, "The PINs do not match. Set it again." | Set PIN, Confirm PIN, "PINs did not match. Try again" | Turn on the lock, The same again, "The two do not match." | Android's, for a PIN and for a password (DESIGN-spaces.md 13.2) | Android has the whole set in both formats, in the TM |
+| Updates | Check for updates; Check for updates automatically | the same | Check now; Check for updates (the switch) | Check for updates; Check for updates automatically | two clients and UPDATES.md section 8 |
+| Versions | Version, Build, Toxcore version | Khandaq Version, Khandaq Build, Toxcore Version | Version, Build, Toxcore version | Version, Build, Toxcore version | two clients; sentence case |
+| The lock's words | DESIGN-spaces.md 13.2 and 7.3 | | | | |
+
+### What each client changes
+
+- **Desktop (K5):** Appearance: Interface size with XS to XL and Exact size, 85 to 200 %, after Message size; Line spacing and Default after Font per script; Chat list after them. Notifications:
+  the line under Sound while Busy. Privacy: the Lock as a row that opens its page (DESIGN-spaces.md 13.2), its rows
+  in their order and words; Blocked and Hidden in groups as rows that open their lists, with None or how many;
+  "don't" in the line of Send read receipts. Data and storage: Never, Small files, Always. Calls: High, Medium, Low;
+  the groups Call sound and Call video, Camera resolution; every line shown under its row, Audio quality's the
+  phones' with "Applies from the next call.". Profile transfer: Export profile, Import profile. Network: Log for
+  support; the proxy as a switch with Proxy type, the address and the port under it. About: the phones' order,
+  Check for updates for Check now, Check for updates automatically for the switch. The lock screen: "Wrong PIN." and
+  "Wrong password.", and Tries left kept with the wait for the whole wait (DESIGN-spaces.md 7.3; it shows for about
+  a second). Setting a PIN: the words of DESIGN-spaces.md 13.2 (Set a PIN, Repeat the PIN or the password, the two
+  sentences of a mismatch, Enter the current PIN or password).
+- **iOS (I4, and I1 for the lock):** Notifications: Sound after Notification content. Data and storage: Wi-Fi only.
+  Network: Connection at the top, Log for support for Network connections, after the proxy, whose rows stand on the
+  Network screen. About: Version, Build, Toxcore version. The Lock screen and the lock screen: DESIGN-spaces.md 13.2,
+  7.1 and 7.3 (App lock, Immediately, no heading PIN, PIN or password, Erase after 10 wrong tries, Change the lock
+  password, Forgot password?, Enter your PIN, Wrong PIN., Tries left through the wait), and a wrong profile password
+  under Forgot PIN counted as a wrong try (DESIGN-spaces.md 6; Android and the desktop count it, iOS does not yet),
+  and so a recovery key that is well formed and opens nothing. Setting a PIN: Set a PIN for Set PIN, Repeat the PIN
+  for Confirm PIN, "The PINs do not match. Set it again.", Enter the current password for a lock that takes one, and
+  the note of a new lock (DESIGN-spaces.md 13.2). Calls: "Applies from the next call." at the end of the line of
+  Automatic microphone level. Network: Proxy type, SOCKS5 or HTTP (`OCTToxProxyTypeHTTP`), the line of the proxy
+  without "SOCKS5".
+- **Android (A4):** Appearance: Exact size. Privacy: Lock after Block screenshots. Chats: the line of Group system
+  messages. Data and storage: Download attachments, Always, and its line; the three older switches kept until the
+  owner decides (asked 10.12.2026). Calls: Noise reduction; Screen off at your ear after Automatic microphone level.
+  Profile transfer: its note. Network: the address and the port of the proxy only while it is on. The Lock screen and
+  the lock screen: DESIGN-spaces.md 13.2, 7.1 and 7.3 (no line under App lock but its sentence, Biometrics and Open
+  the profile only with the PIN after Change the PIN, Erase everything last, Enter your PIN, Tries left kept with the
+  wait: it is dropped as the wait begins). Setting a PIN: `air_pin_set_note`, the words of the PIN record before the
+  vault ("A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared"), no longer
+  shows: with the vault on, `PinActivity` shows it whenever a lock is set in another format than 6 digits, and a
+  recovery key and the profile password now pass a forgotten PIN (DESIGN-spaces.md 11); that step says the note of its
+  own step instead. Calls: "Applies from the next call." at the end of the lines of Noise reduction and Automatic
+  microphone level. Network: Proxy type, SOCKS5 alone until the native library takes HTTP, and the lines of the proxy
+  without "SOCKS5".
+
+New texts, through the TM (`check_settings_words.py --tm` lists them): Android's note of Profile transfer, two
+sentences the TM holds, joined; on the desktop "After ten wrong tries in a row, everything Khandaq keeps on this
+computer is erased." (Android's sentence with "computer"), "After %1 minute", "After %1 minutes" and "After %1 hour"
+(the phones' words, with the number a placeholder the desktop writes in the app's numerals); "Proxy type" on every
+client, with SOCKS5 and HTTP the same in every language; the lines of the proxy without "SOCKS5" on the phones; the
+lines of the call switches with "Applies from the next call." on the phones. Every other word is in the TM in all 37
+languages; for ru, ar and zh some are only in the client files, which the TM is seeded from.
+
+Android lays its sections out as screens since task 19C (G-28), as iOS does; the desktop shows one at a time beside
+the list of them.
 
 ## Matrix
 
@@ -211,15 +464,16 @@ Gaps found in the sections other tasks own; not closed here.
   Android, under Network > Advanced; Interface size and Message font on the desktop; none on iOS (APP-06). Chat list
   Regular or Compact on the desktop, iOS and Android (05.12.2026), Compact for a new profile; Android's old compact
   list switch (`compact_friendlist`) was never read and is not carried over. Smileys as pictures, their set and size,
-  Colored names in groups and Text formatting (Plain, Keep the marks, Hide the marks) on the desktop only; with Group
+  Colored names in groups and Text formatting (Off, Keep the marks, Hide the marks) on the desktop only; with Group
   system messages and Hide emoji of living beings they move from Appearance to Chats (agreed with task 16).
 - **Task 18, the lock.** Lock after: Android offers Immediately, 1, 5 and 30 minutes, 1 minute by default; iOS At
   once, 30 seconds, 1, 2 and 5 minutes, At once by default (SEC-07 asks for at once, 1, 5, 15, 30 minutes and 1 hour).
   Face ID and Touch ID on iOS only. The desktop has the profile password and Log in automatically, no PIN. iOS shows
   Export profile again inside Password and PIN. The lock lives in Settings > Privacy > Lock on every client
-  (docs/DESIGN-spaces.md 13.2, F15), and Block screenshots (SEC-02) belongs to task 18 (9.7).
+  (docs/DESIGN-spaces.md 13.2, F15), and Block screenshots (SEC-02) belongs to task 18 (9.7). Its rows, their order
+  and their words on every client: DESIGN-spaces.md 13.2 (10.12.2026).
 - **Task 15, updates.** The phones: Check for updates and Check for updates automatically; the desktop: Check for
-  updates as the switch, Check now as the button, and Update.
+  updates as the switch, Check now as the button, and Update. The contract above takes the phones' words.
 - **Task 14, files.** The automatic limit: 200 MiB fixed on the phones, 1 to 4000 MB on the desktop; pictures up to
   12 MB on Android's older switch; a folder per contact on the desktop only; iOS's rule leaves group files out.
 - **Task 19A, chat screens.** Voice note speed is the same everywhere (1, 1.25, 1.5, 2). Push to talk, Ctrl+P (Cmd+P)
@@ -234,6 +488,22 @@ incognito keyboard, Screen off at your ear, Set in phone settings in Sound set a
 job as Echo cancellation); the desktop's system or own notifications, tray, windows, devices, Qt version, profile
 file, automatic login and Keep the profile next to the app. Debug builds keep their own rows (Android's network and
 experimental groups, iOS's Debugging); a release build shows none of them.
+
+Lines that say what a system or an engine does, and so differ in their words (the contract of 10.12.2026):
+
+- **Heavier text:** iOS "Bold Text in the system turns it on too." (the system's Bold Text turns the switch on);
+  Android "Bold text in the system makes it heavier too." (Android 12 and later make every face heavier and leave the
+  switch as it is); none on the desktop, as Windows, macOS and the Linux desktops offer no bold text of the system (an
+  assumption for the Linux desktops, not checked on each).
+- **The switches of a call:** the line under Echo cancellation, Noise reduction and Automatic microphone level says
+  what that client's engine does (Android AECM, RNNoise and its own level; iOS Apple's voice processing, one switch
+  for echo and noise; the desktop SpeexDSP), DESIGN-call-quality.md section 3.
+- **The lock:** the line under Open the profile only with the PIN (a copy of the phone's data on the phones, the
+  system's credential store on the desktop), what the lock keeps out of the recent apps (Android) or the app switcher
+  (iOS), and the name of the biometrics (DESIGN-spaces.md 13.2).
+- **The log:** the desktop's log is the whole app's, so its line says "the app and its connection".
+- **Download attachments:** Wi-Fi only on the phones, Small files and the size limit on the desktop (LARGE-FILES.md
+  section 2: a computer has no metered network to guard).
 
 ## Waves
 

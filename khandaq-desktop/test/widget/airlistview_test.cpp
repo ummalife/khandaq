@@ -177,6 +177,7 @@ private slots:
     void whileChoosingTheRowsHaveNoActions();
     void aScreenReaderHearsWhatIsChosen();
     void aPressThatChoosesKeepsTheKeysInTheList();
+    void homeAndEndGoToTheFirstAndTheLastRow();
     void choiceShots();
 };
 
@@ -1219,6 +1220,33 @@ void TestAirListView::aPressThatChoosesKeepsTheKeysInTheList()
     QTRY_VERIFY(list->hasFocus());
     QTest::keyClick(list, Qt::Key_Escape);
     QVERIFY(!list->isChoosing());
+}
+
+/** Home and End take the cursor to the first and the last row, whatever conversation is open. */
+void TestAirListView::homeAndEndGoToTheFirstAndTheLastRow()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&list));
+    list.setSnapshot(chatsToChoose(), QString());
+    list.setOpenEntry(book);
+    list.setFocus(Qt::TabFocusReason);
+    const auto cursorOn = [&list](const QString& entryId) {
+        AirListView::SpokenLine line;
+        return list.spokenLine(QStringLiteral("entry:") + entryId, &line) && line.cursor;
+    };
+    const QStringList rows = inListOrder(list, {saved, amina, book, omar, zaid});
+    QCOMPARE(rows.size(), 5);
+    QTest::keyClick(&list, Qt::Key_Home);
+    QVERIFY(cursorOn(rows.first()));
+    QTest::keyClick(&list, Qt::Key_End);
+    QVERIFY(cursorOn(rows.last()));
+    QTest::keyClick(&list, Qt::Key_Home);
+    QVERIFY(cursorOn(rows.first()));
+    // From there the arrows go on from the cursor.
+    QTest::keyClick(&list, Qt::Key_Down);
+    QVERIFY(cursorOn(rows.at(1)));
 }
 
 /**

@@ -253,7 +253,11 @@ private:
     int choiceIndent() const;
     /** Rows to open, and the request cards too when cards is true. */
     bool isNavigable(const Line& line, bool cards) const;
-    void moveCursorAmong(int step, bool cards);
+    /**
+     * The cursor goes step rows on from where it stands (the open conversation when it stands
+     * nowhere); fromEdge: to the first row (step 1) or the last (step -1) wherever it stands.
+     */
+    void moveCursorAmong(int step, bool cards, bool fromEdge = false);
     void activateLine(int lineIndex);
     /** A button of a request card: Accept (Join) or Decline. */
     void pressRequest(const Line& line, Spot spot);

@@ -24,6 +24,12 @@ import androidx.core.content.ContextCompat;
  * does not show Khandaq's notifications: a tap shows the dialog while Android still offers it, else opens the phone's
  * page of Khandaq's notifications. The device's flag (Spaces.devicePreferences), not a profile's: a new profile or the
  * second space does not ask again. Nothing here logs more than the step.
+ *
+ * KHANDAQ (10.12.2026, one question a visit): the system's dialog counts as the main screen's question of its visit.
+ * Android brings the main screen back when the dialog closes, and that return used to ask the battery question at once
+ * (AirBatteryQuestion), or show the window of a new version (UpdateFlow): two questions in a row. Each return of the
+ * main screen asks holdsOthersAtReturn once; while the dialog is due at this start, asked for, or answered since the
+ * last return, the others wait for the next return.
  */
 final class NotificationPermission
 {
@@ -43,6 +49,19 @@ final class NotificationPermission
         /** The phone's page of Khandaq's notifications: refused for good, or off by the person there. */
         SETTINGS
     }
+
+    /** The system's dialog and the visit of the main screen it belongs to. Main thread. */
+    enum Visit
+    {
+        /** No dialog of this visit. */
+        NONE,
+        /** Asked for, not answered yet: it is coming over this return, or it is up. */
+        ASKED,
+        /** Answered: the next return of the main screen is the one the dialog's closing brings. */
+        ANSWERED
+    }
+
+    private static Visit visit = Visit.NONE;
 
     private NotificationPermission()
     {
@@ -108,8 +127,60 @@ final class NotificationPermission
     private static void request(@NonNull final Activity activity)
     {
         markAsked(activity);
+        visit = Visit.ASKED;
         ActivityCompat.requestPermissions(activity, new String[]{Manifest.permission.POST_NOTIFICATIONS},
                                           REQUEST_CODE);
+    }
+
+    /**
+     * Whether a return of the main screen keeps its other questions back: the dialog is due at this start (the
+     * database opens after the first return of a cold start), or the dialog belongs to this visit.
+     */
+    static boolean holdsAtReturn(final boolean dueAtStart, @NonNull final Visit state)
+    {
+        return dueAtStart || state != Visit.NONE;
+    }
+
+    /**
+     * What the next return finds: the dialog's own return comes after its answer; a dialog asked for over this return
+     * makes the next one its own, so an answer that never came (the process went) holds one return, not every one.
+     */
+    @NonNull
+    static Visit afterReturn(@NonNull final Visit state)
+    {
+        return state == Visit.ASKED ? Visit.ANSWERED : Visit.NONE;
+    }
+
+    /**
+     * A return of the main screen (MainActivity.onResume, once): true when the battery question and the window of a
+     * new version wait for the next return, because the system's dialog came, or comes, with this one.
+     */
+    static boolean holdsOthersAtReturn(@NonNull final Activity activity)
+    {
+        final boolean due = asksAtStart(Build.VERSION.SDK_INT, granted(activity), asked(activity),
+                                        refusedBefore(activity));
+        final boolean hold = holdsAtReturn(due, visit);
+        visit = afterReturn(visit);
+        if (hold)
+        {
+            Log.i(TAG, "return: the other questions wait");
+        }
+        return hold;
+    }
+
+    /** MainActivity.onRequestPermissionsResult: the dialog was answered (any other request code is not ours). */
+    static void onResult(final int requestCode)
+    {
+        if (requestCode == REQUEST_CODE)
+        {
+            visit = Visit.ANSWERED;
+        }
+    }
+
+    /** The tests: a new process. */
+    static void forgetVisit()
+    {
+        visit = Visit.NONE;
     }
 
     /**

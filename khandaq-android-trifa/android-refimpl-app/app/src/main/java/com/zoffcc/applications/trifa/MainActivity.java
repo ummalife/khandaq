@@ -3194,6 +3194,8 @@ public class MainActivity extends KqActivity
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults)
     {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // KHANDAQ (10.12.2026): the dialog of notifications was answered; the return it brings asks nothing else.
+        NotificationPermission.onResult(requestCode);
         // NOTE: delegate the permission handling to generated method
         MainActivityPermissionsDispatcher.onRequestPermissionsResult(this, requestCode, grantResults);
     }
@@ -3929,10 +3931,15 @@ public class MainActivity extends KqActivity
                     // KHANDAQ (links, task 11): the card of a link that came before the profile or the unlock
                     // (docs/LINKS.md §8); after the ID page of a first launch, when Air resumes again.
                     final boolean linkCard = !idPageNext && LinkRouter.deliverPending(MainActivity.this);
+                    // KHANDAQ (10.12.2026): one question a visit. The system's dialog of notifications is due at
+                    // this start, or came with this visit (its closing brings this return): the others wait.
+                    final boolean notificationDialog = NotificationPermission.holdsOthersAtReturn(MainActivity.this);
                     // KHANDAQ (redesign stage 5): the battery question, once, never over the first launch.
-                    AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext || linkCard, commandWanted);
+                    AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext || linkCard || notificationDialog,
+                                                    commandWanted);
                     // KHANDAQ (task 15): the window of a new version, never over any of these.
-                    UpdateFlow.mainReady(MainActivity.this, idPageNext || linkCard || AirBatteryQuestion.showing());
+                    UpdateFlow.mainReady(MainActivity.this, idPageNext || linkCard || notificationDialog
+                                                            || AirBatteryQuestion.showing());
                     if (is_tox_started)
                     {
                         resume_stalled_incoming_filetransfers();

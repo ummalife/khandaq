@@ -89,10 +89,12 @@ public class LinkWiringTest
         assertTrue(deliver > 0 && deliver < done);
         assertTrue(main.lastIndexOf("void onCreateContinue(", deliver) > main.lastIndexOf("void onResume(", deliver));
         // Warm: after the ID page of a first launch, never over it; and the battery question not over the card.
-        assertTrue(main.contains(bare("final boolean linkCard = !idPageNext && LinkRouter.deliverPending(MainActivity.this);"
-                                      + " // KHANDAQ (redesign stage 5): the battery question, once, never over the"
-                                      + " first launch. AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext"
-                                      + " || linkCard, commandWanted);")));
+        // KHANDAQ (10.12.2026): nor in the visit of the dialog of notifications (OneQuestionAVisitTest).
+        final int linkCard = main.indexOf(bare("final boolean linkCard = !idPageNext &&"
+                                               + " LinkRouter.deliverPending(MainActivity.this);"));
+        final int battery = main.indexOf(bare("AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext"
+                                              + " || linkCard || notificationDialog, commandWanted);"));
+        assertTrue(linkCard > 0 && battery > linkCard);
         assertEquals(2, count(main, "LinkRouter.deliverPending("));
         assertFalse(main.contains("ToxLink"));
     }

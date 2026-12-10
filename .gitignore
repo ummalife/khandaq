@@ -182,6 +182,9 @@ docs/**
 # KHANDAQ (app languages, task 25): every language of the site in every client, with tools/app-languages/ (the
 # checker, the glossary and the exceptions); it travels with the code, like the other contracts.
 !docs/APP-LANGUAGES.md
+# KHANDAQ (parity GRP-08, GRP-09): Only when someone mentions you and Hide their messages in every client, with
+# tools/groups/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/DESIGN-group-mentions-hidden.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

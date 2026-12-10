@@ -71,6 +71,7 @@ A compact UTF-8 JSON object, at most **900 bytes**. Receivers ignore fields they
 | `g` | string, group events only | the group's name as the sender sees it (first 48 characters) |
 | `gid` | string, group events only | the group's chat id, 64 uppercase hex |
 | `gp` | string, a group text without `h` only | the sender's public key in that group, 64 uppercase hex (a text that waits, see "Group message wakes") |
+| `m` | int, a group text only | `1` when the text's mention block lists the key of the woken contact's member in that group; absent otherwise. With Only when someone mentions you on, the receiver alerts for a group preview only with it (docs/DESIGN-group-mentions-hidden.md section 4) |
 | `ts` | int | sender's clock, unix seconds |
 | `h` | string, optional | event key, for de-duplication on the recipient (below) |
 
@@ -259,7 +260,9 @@ key in that group). For friend F the set lists every group with a known own peer
   `OCTChat.groupNotificationsSilent`);
 * a group in which this device muted F's member, that is, the hash of the muted member's key in that
   group is in F's stored 190/02 set (Android `group_notification_silent_peer`, iOS
-  `OCTGroupPeer.peerNotificationsSilent`).
+  `OCTGroupPeer.peerNotificationsSilent`);
+* a group in which this device hides F's member's messages (GRP-09, docs/DESIGN-group-mentions-hidden.md
+  section 3.3), found the same way.
 
 More than 64 groups: the first 64. The set replaces the one stored for that friend.
 
@@ -268,8 +271,8 @@ More than 64 groups: the first 64. The set replaces the one stored for that frie
 * to a friend with 190/02: when the friend comes online, and to every online friend after a group is
   joined or created;
 * to a friend right after a 190/02 from that friend is stored, since the second exception needs it;
-* to every online friend a little after a group is muted, unmuted or left, or a member is muted or
-  unmuted.
+* to every online friend a little after a group is muted, unmuted or left, or a member is muted,
+  unmuted, hidden or shown again.
 
 | Platform | Where a friend's set is kept |
 |---|---|

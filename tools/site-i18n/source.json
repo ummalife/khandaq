@@ -572,6 +572,20 @@
    ]
   },
   {
+   "key": "Settings › Appearance › Export appearance puts your theme, colours, wallpaper for all chats and text settings into a file, a QR code or a link for another device, which shows the look before you apply it. A photo wallpaper goes along only in the file, and only with Include my photo turned on.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
+   ],
+   "note": "Settings › Appearance › Export appearance and Include my photo are the app's own labels: use the app's words in your language. The other device shows a preview of the look, and nothing changes there until the person presses Apply."
+  },
+  {
+   "key": "iPhone and iPad have it from version {0}.",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
+   ],
+   "note": "A note under the export and import of the appearance: the iPhone and iPad app has it from that version on. Keep it a sentence of its own."
+  },
+  {
    "key": "A lock with a PIN",
    "where": [
     "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
@@ -1236,6 +1250,13 @@
    "where": [
     "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
    ]
+  },
+  {
+   "key": "On Android, while Khandaq’s notifications are off, Settings › Notifications in the app has Allow notifications: it asks again or opens the phone’s page for them.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ],
+   "note": "Settings › Notifications and Allow notifications are the app's own labels: use the app's words. A tap on Allow notifications shows the system's question of notifications again, or opens the phone's settings page of Khandaq's notifications."
   },
   {
    "key": "Do voice and video calls work between Android and iPhone?",
@@ -1912,6 +1933,13 @@
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]
+  },
+  {
+   "key": "<t1>A link of an appearance.</t1> From Android {0}, the desktop app {1} and iOS {2}, Settings › Appearance › Export appearance gives a link that starts with <t2>khandaq.org/a#</t2>, its QR code, or a file. The link and the code carry only the look of the app: the theme, the colours, the wallpaper (never a photo), the text settings and the density of the chat list, with no ID, no name and nothing of your chats. The file carries the same, and the photo of your wallpaper only if you turn on Include my photo. Khandaq sends none of them anywhere: they go only where you take them.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ],
+   "note": "Privacy policy, section Invitation links: a link of an appearance is not an invitation. Keep every fact exactly: what the link, the code and the file carry and do not carry. Settings › Appearance › Export appearance and Include my photo are the app's own labels."
   },
   {
    "key": "Device permissions",

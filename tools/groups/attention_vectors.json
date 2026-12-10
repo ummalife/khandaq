@@ -1,0 +1,925 @@
+{
+ "rule": "docs/DESIGN-group-mentions-hidden.md",
+ "kinds": [
+  "text",
+  "file",
+  "private",
+  "reactionToOurs"
+ ],
+ "mutes": [
+  "no",
+  "time",
+  "forever",
+  "member"
+ ],
+ "alerts": [
+  "notification",
+  "messageIn",
+  "none"
+ ],
+ "cases": {
+  "arrival": [
+   {
+    "name": "a1 text, switch off",
+    "event": {
+     "kind": "text"
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "notification",
+     "badge": true
+    }
+   },
+   {
+    "name": "a2 text, switch on, no mention: counted, quiet",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a3 text, switch on, mentions us",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "mentionsUs": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": true,
+     "alert": "notification",
+     "badge": true
+    }
+   },
+   {
+    "name": "a4 text in Khandaq Community, switch on, mentions us",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "mentionsUs": true,
+     "community": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": true,
+     "alert": "notification",
+     "badge": true
+    }
+   },
+   {
+    "name": "a5 text in Khandaq Community, switch on, no mention",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "community": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a6 private to us, switch on",
+    "event": {
+     "kind": "private",
+     "mentionsOnly": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "notification",
+     "badge": true
+    }
+   },
+   {
+    "name": "a7 reaction to ours, switch on",
+    "event": {
+     "kind": "reactionToOurs",
+     "mentionsOnly": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "notification",
+     "badge": true
+    }
+   },
+   {
+    "name": "a8 file, switch on: files never mention",
+    "event": {
+     "kind": "file",
+     "mentionsOnly": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false,
+     "byItself": true
+    }
+   },
+   {
+    "name": "a9 file, switch off",
+    "event": {
+     "kind": "file"
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "notification",
+     "badge": true,
+     "byItself": true
+    }
+   },
+   {
+    "name": "a10 text, switch on, chat on the screen: message_in as before",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "onScreen": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "messageIn",
+     "badge": false
+    }
+   },
+   {
+    "name": "a11 group muted for a time, switch on, mentions us: the mention breaks the mute",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "mentionsUs": true,
+     "muted": "time"
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": true,
+     "alert": "notification",
+     "badge": true
+    }
+   },
+   {
+    "name": "a12 group muted for good, switch off, no mention",
+    "event": {
+     "kind": "text",
+     "muted": "forever"
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a13 Khandaq Community muted, mentions us: still quiet",
+    "event": {
+     "kind": "text",
+     "mentionsUs": true,
+     "muted": "forever",
+     "community": true,
+     "mentionsOnly": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": true,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a14 member muted, switch on, mentions us",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "mentionsUs": true,
+     "muted": "member"
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": true,
+     "alert": "notification",
+     "badge": true
+    }
+   },
+   {
+    "name": "a15 notifications off, switch on, mentions us: no alert, the badge counts",
+    "event": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "mentionsUs": true,
+     "notifications": false
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": true,
+     "alert": "none",
+     "badge": true
+    }
+   },
+   {
+    "name": "a16 hidden author, text that mentions us",
+    "event": {
+     "kind": "text",
+     "mentionsUs": true,
+     "hidden": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": false,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a17 hidden author, private to us",
+    "event": {
+     "kind": "private",
+     "hidden": true,
+     "mentionsOnly": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": false,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a18 hidden author, file: waits for a tap",
+    "event": {
+     "kind": "file",
+     "hidden": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": false,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false,
+     "byItself": false
+    }
+   },
+   {
+    "name": "a19 hidden author, reaction to ours",
+    "event": {
+     "kind": "reactionToOurs",
+     "hidden": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": false,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a20 hidden author, chat on the screen: no message_in",
+    "event": {
+     "kind": "text",
+     "hidden": true,
+     "onScreen": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": false,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a21 file in Khandaq Community waits for a tap",
+    "event": {
+     "kind": "file",
+     "community": true
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "notification",
+     "badge": true,
+     "byItself": false
+    }
+   },
+   {
+    "name": "a22 private to us, group muted: quiet",
+    "event": {
+     "kind": "private",
+     "muted": "time"
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": true,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   },
+   {
+    "name": "a23 reaction to ours, group muted",
+    "event": {
+     "kind": "reactionToOurs",
+     "muted": "forever"
+    },
+    "expect": {
+     "stored": true,
+     "shown": true,
+     "unread": false,
+     "mentionMark": false,
+     "alert": "none",
+     "badge": false
+    }
+   }
+  ],
+  "log": [
+   {
+    "name": "l1 hide takes their messages out of the log and the row; show brings them back read",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_B"
+     },
+     {
+      "id": "m2",
+      "author": "K_C",
+      "unread": true
+     },
+     {
+      "id": "m3",
+      "author": "K_B",
+      "unread": true,
+      "mentionsUs": true
+     },
+     {
+      "id": "m4",
+      "author": "K_B",
+      "unread": true
+     }
+    ],
+    "steps": [
+     {
+      "do": "hide",
+      "key": "K_B",
+      "then": {
+       "shown": [
+        "m2"
+       ],
+       "reactions": [],
+       "unread": 1,
+       "mentions": [],
+       "lastLine": "m2"
+      }
+     },
+     {
+      "do": "show",
+      "key": "K_B",
+      "then": {
+       "shown": [
+        "m1",
+        "m2",
+        "m3",
+        "m4"
+       ],
+       "reactions": [],
+       "unread": 1,
+       "mentions": [],
+       "lastLine": "m4"
+      }
+     }
+    ]
+   },
+   {
+    "name": "l2 what comes while hidden is kept read and shows after Show",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_C"
+     }
+    ],
+    "hidden": [
+     "K_B"
+    ],
+    "steps": [
+     {
+      "do": "arrive",
+      "message": {
+       "id": "m2",
+       "author": "K_B",
+       "mentionsUs": true
+      },
+      "then": {
+       "shown": [
+        "m1"
+       ],
+       "reactions": [],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": "m1"
+      }
+     },
+     {
+      "do": "arrive",
+      "message": {
+       "id": "m3",
+       "author": "K_C"
+      },
+      "then": {
+       "shown": [
+        "m1",
+        "m3"
+       ],
+       "reactions": [],
+       "unread": 1,
+       "mentions": [],
+       "lastLine": "m3"
+      }
+     },
+     {
+      "do": "show",
+      "key": "K_B",
+      "then": {
+       "shown": [
+        "m1",
+        "m2",
+        "m3"
+       ],
+       "reactions": [],
+       "unread": 1,
+       "mentions": [],
+       "lastLine": "m3"
+      }
+     }
+    ]
+   },
+   {
+    "name": "l3 their reactions are kept and not shown; a deletion of theirs applies",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_B"
+     },
+     {
+      "id": "m3",
+      "author": "K_C"
+     }
+    ],
+    "reactions": [
+     [
+      "m1",
+      "K_C",
+      "👍"
+     ]
+    ],
+    "hidden": [
+     "K_B"
+    ],
+    "steps": [
+     {
+      "do": "react",
+      "on": "m1",
+      "by": "K_B",
+      "emoji": "❤️",
+      "then": {
+       "shown": [
+        "m1",
+        "m3"
+       ],
+       "reactions": [
+        [
+         "m1",
+         "K_C",
+         "👍"
+        ]
+       ],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": "m3"
+      }
+     },
+     {
+      "do": "delete",
+      "id": "m2",
+      "then": {
+       "shown": [
+        "m1",
+        "m3"
+       ],
+       "reactions": [
+        [
+         "m1",
+         "K_C",
+         "👍"
+        ]
+       ],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": "m3"
+      }
+     },
+     {
+      "do": "show",
+      "key": "K_B",
+      "then": {
+       "shown": [
+        "m1",
+        "m3"
+       ],
+       "reactions": [
+        [
+         "m1",
+         "K_C",
+         "👍"
+        ],
+        [
+         "m1",
+         "K_B",
+         "❤️"
+        ]
+       ],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": "m3"
+      }
+     }
+    ]
+   },
+   {
+    "name": "l4 others' reactions on a hidden message come back with it; a row of only them shows nothing",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_B",
+      "unread": true
+     }
+    ],
+    "reactions": [
+     [
+      "m1",
+      "K_C",
+      "😂"
+     ]
+    ],
+    "steps": [
+     {
+      "do": "hide",
+      "key": "K_B",
+      "then": {
+       "shown": [],
+       "reactions": [],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": null
+      }
+     },
+     {
+      "do": "show",
+      "key": "K_B",
+      "then": {
+       "shown": [
+        "m1"
+       ],
+       "reactions": [
+        [
+         "m1",
+         "K_C",
+         "😂"
+        ]
+       ],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": "m1"
+      }
+     }
+    ]
+   },
+   {
+    "name": "l5 a key hidden is that member alone",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_B",
+      "unread": true
+     },
+     {
+      "id": "m2",
+      "author": "K_C",
+      "unread": true,
+      "mentionsUs": true
+     }
+    ],
+    "steps": [
+     {
+      "do": "hide",
+      "key": "K_C",
+      "then": {
+       "shown": [
+        "m1"
+       ],
+       "reactions": [],
+       "unread": 1,
+       "mentions": [],
+       "lastLine": "m1"
+      }
+     },
+     {
+      "do": "hide",
+      "key": "K_B",
+      "then": {
+       "shown": [],
+       "reactions": [],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": null
+      }
+     },
+     {
+      "do": "show",
+      "key": "K_C",
+      "then": {
+       "shown": [
+        "m2"
+       ],
+       "reactions": [],
+       "unread": 0,
+       "mentions": [],
+       "lastLine": "m2"
+      }
+     }
+    ]
+   }
+  ],
+  "preview": [
+   {
+    "name": "p text, switch off",
+    "preview": {
+     "kind": "text",
+     "mentionsOnly": false
+    },
+    "alerts": true
+   },
+   {
+    "name": "p text, switch on, no m",
+    "preview": {
+     "kind": "text",
+     "mentionsOnly": true
+    },
+    "alerts": false
+   },
+   {
+    "name": "p voice, switch off",
+    "preview": {
+     "kind": "voice",
+     "mentionsOnly": false
+    },
+    "alerts": true
+   },
+   {
+    "name": "p voice, switch on, no m",
+    "preview": {
+     "kind": "voice",
+     "mentionsOnly": true
+    },
+    "alerts": false
+   },
+   {
+    "name": "p video, switch off",
+    "preview": {
+     "kind": "video",
+     "mentionsOnly": false
+    },
+    "alerts": true
+   },
+   {
+    "name": "p video, switch on, no m",
+    "preview": {
+     "kind": "video",
+     "mentionsOnly": true
+    },
+    "alerts": false
+   },
+   {
+    "name": "p photo, switch off",
+    "preview": {
+     "kind": "photo",
+     "mentionsOnly": false
+    },
+    "alerts": true
+   },
+   {
+    "name": "p photo, switch on, no m",
+    "preview": {
+     "kind": "photo",
+     "mentionsOnly": true
+    },
+    "alerts": false
+   },
+   {
+    "name": "p file, switch off",
+    "preview": {
+     "kind": "file",
+     "mentionsOnly": false
+    },
+    "alerts": true
+   },
+   {
+    "name": "p file, switch on, no m",
+    "preview": {
+     "kind": "file",
+     "mentionsOnly": true
+    },
+    "alerts": false
+   },
+   {
+    "name": "p reaction, switch off",
+    "preview": {
+     "kind": "reaction",
+     "mentionsOnly": false
+    },
+    "alerts": true
+   },
+   {
+    "name": "p reaction, switch on, no m",
+    "preview": {
+     "kind": "reaction",
+     "mentionsOnly": true
+    },
+    "alerts": true
+   },
+   {
+    "name": "p text, switch on, m 1",
+    "preview": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "m": 1
+    },
+    "alerts": true
+   },
+   {
+    "name": "p text, switch on, m 0 is no mention",
+    "preview": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "m": 0
+    },
+    "alerts": false
+   },
+   {
+    "name": "p text, muted, m 1",
+    "preview": {
+     "kind": "text",
+     "mentionsOnly": true,
+     "m": 1,
+     "muted": true
+    },
+    "alerts": false
+   }
+  ],
+  "sender": [
+   {
+    "name": "s1 the block lists the woken member",
+    "kind": "text",
+    "block": [
+     "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2",
+     "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1"
+    ],
+    "member": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+    "m": 1
+   },
+   {
+    "name": "s2 the block lists the member in lowercase",
+    "kind": "text",
+    "block": [
+     "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    ],
+    "member": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+    "m": 1
+   },
+   {
+    "name": "s3 another member only",
+    "kind": "text",
+    "block": [
+     "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2"
+    ],
+    "member": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+    "m": null
+   },
+   {
+    "name": "s4 no block (a handle typed, no key)",
+    "kind": "text",
+    "block": [],
+    "member": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+    "m": null
+   },
+   {
+    "name": "s5 a file never",
+    "kind": "file",
+    "block": [
+     "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1"
+    ],
+    "member": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+    "m": null
+   }
+  ],
+  "wakes": [
+   {
+    "name": "w1 hidden and muted members leave their group out",
+    "groups": [
+     {
+      "chat": "G1"
+     },
+     {
+      "chat": "G2",
+      "friendMemberHidden": true
+     },
+     {
+      "chat": "G3",
+      "friendMemberMuted": true
+     },
+     {
+      "chat": "G4",
+      "muted": true
+     },
+     {
+      "chat": "G5"
+     }
+    ],
+    "listed": [
+     "G1",
+     "G5"
+    ]
+   },
+   {
+    "name": "w2 nothing hidden",
+    "groups": [
+     {
+      "chat": "G1"
+     },
+     {
+      "chat": "G2"
+     }
+    ],
+    "listed": [
+     "G1",
+     "G2"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,170 @@
+# Groups: notify only on mentions (GRP-08), hide a member's messages (GRP-09)
+
+Version 1, 10.12.2026, written against master `8a066f6fd` from what the desktop does (Settings > Notifications
+"Only when someone mentions you", `airsettingspage.cpp`, `Air::groupEntryNotifies`, `Widget::newGroupMessageAlert`;
+the member menu of the group dossier "Hide their messages", `AirGroupDossier::memberHideRequested`, Settings > Privacy
+"Hidden in groups", `AirHiddenMembers`), with the coordinator's decisions of 10.12 where the desktop is not what a
+person expects (section 3.1). Both features are per device and never travel: nothing here is sent to anyone, but the
+one field `m` of a push preview (section 4).
+
+| File | What |
+|---|---|
+| `docs/DESIGN-group-mentions-hidden.md` | this document |
+| `tools/groups/build_attention_vectors.py` | the reference (Python, standard library) and the cases |
+| `tools/groups/attention_vectors.json` | the vectors the clients' tests read; `python3 -I tools/groups/build_attention_vectors.py --check` checks them |
+
+The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
+document gets fixed.
+
+## 1. Words
+
+- **Mentions us:** a message of a group whose mention block lists our key in this group
+  (`DESIGN-group-contacts-private-mentions.md` §3), or that the client's own mention test marks as ours as it does
+  today (our handle in the group, docs/NAMES.md §4; the desktop and the phones also match our name). It is the same
+  test that lets a mention through a muted group (docs/SOUNDS.md, rule 11) and that colours the message. A reply to a
+  message of ours is no mention here (it is one for the `@` mark of the chat list, DESIGN-chatlist-badges.md §2.2,
+  which this document does not change).
+- **Private to us:** an NGC private message a member sent us in the group (`DESIGN-group-contacts-private-mentions.md`
+  §2).
+- **A reaction to ours:** a member's reaction to a message of ours in the group.
+- **On the screen:** the group's log is on the screen as design/DESIGN.md says ("Unread messages.", MSG-16).
+- **Hidden member:** a key on this profile's list of hidden members (section 3). A member's key is theirs in one
+  group only, so hiding is in effect per group.
+
+## 2. Only when someone mentions you (GRP-08)
+
+1. **Where.** Settings > Notifications, under a title **Groups**, one switch **Only when someone mentions you** with
+   the line under it **Other group messages are counted without a sound or a notification.** It is off by default.
+   While **Notify about new messages** is off (or the notification level is Off, DESIGN-spaces.md 9.2) the switch is
+   shown disabled with the value it keeps.
+2. **Stored** on this device, one switch for all groups, never sent:
+   - Android: the app's preferences (one set per space, so per profile), key `khandaq_group_mentions_only`, boolean,
+     default `false`;
+   - iOS: `UserDefaults` under `user-info/group-mentions-only`, default `false`, and in the push extension's shared
+     record (as the sound set, docs/SOUNDS.md rule 14), since the extension decides on a push alone;
+   - the desktop: `GUI/groupAlwaysNotify` of the settings file, kept inverted (`true` = the switch off) so that files
+     of older builds keep their meaning; it is the computer's, for every profile on it.
+3. **With the switch on**, a text, file, voice message, video message or album that comes to a group and does not
+   mention us is counted unread as any other (the chat list's count, the unread line of the log), but makes no sound,
+   no vibration, no system notification, no in-app band, no tray or taskbar mark and no flash. It does not count for
+   the burst clock of docs/SOUNDS.md rule 4. Files never mention anyone, so a file alone is always quiet; the caption
+   of an album is a text and mentions as one.
+4. **What still notifies** with the switch on, by the rules that hold without it (mutes, levels, the chat on the
+   screen):
+   - a message that mentions us, in every group, Khandaq Community included (in Khandaq Community a mention still
+     does not break a mute, `KhandaqCommunity.mentionBreaksMute`);
+   - a message private to us;
+   - a reaction to ours.
+5. **The chat on the screen** is unchanged: a message of its group plays `message_in` as before (docs/SOUNDS.md
+   rule 7) and posts nothing; it is read where it lands.
+6. **The mutes win.** A group muted for a time or for good stays quiet as docs/SOUNDS.md rule 11 says, with the
+   switch on or off; a member muted in the group ("Mute in this group") stays quiet too.
+7. **History.** A row the group's history brings (sync, relay, a new member's session) never notifies on the desktop
+   and iOS; Android notifies a few within its budget (`NgcHistorySyncBudget`). With the switch on such a row
+   notifies on Android only when it mentions us.
+8. **The app icon's badge.** With the switch on, a group adds to the badge only through what would notify (its unread
+   mentions of us, messages private to us and new reactions to ours); its other unread messages count in the chat
+   list only. iOS counts its badge so. Android has no count of its own: the launcher's dot and number come from the
+   notifications posted, so they follow rule 3 by themselves. The desktop marks its tray and taskbar only with a
+   notification, so it follows rule 3 too.
+9. **Turning it on or off** changes nothing already posted and nothing already counted; it holds from the next
+   message.
+
+## 3. Hide their messages (GRP-09)
+
+### 3.1 What the desktop did and why it changes
+
+The desktop put the member's key on qTox's `blackList` (Privacy/blackList of the profile's settings) and dropped
+everything of that key as it came: never stored, so "Show their messages" brought nothing back, while their messages
+of before stayed in the log. A person who hides someone expects their messages, old ones included, to go from the
+log, and Show to bring them all back. Decision of 10.12 (coordinator): hiding is a filter of what is **shown**, not a
+drop of what comes. The desktop moves to it (section 6).
+
+### 3.2 Where
+
+1. **Hide.** The member menu (the sheet or menu of a member's row in the group's dossier) offers **Hide their
+   messages** for any member but ourselves, also one who left (the desktop: a key not listed now). On a hidden member
+   it reads **Show their messages**. A toast says **%1: messages hidden on this device** or **%1: messages shown
+   again** (%1 the member's name, isolated as docs/NAMES.md says).
+2. **The list.** Settings > Privacy > **Hidden in groups**, after Blocked: its value is how many (or **None**), and the
+   screen lists each hidden member (their name as this device knows it, the group's name where the client keeps it,
+   the start of the key) with **Show their messages**; a tap shows them again at once, with the toast **Messages shown
+   again**. Under the list: **Their messages are not shown in any group. The list is kept on this device only.** With
+   nobody hidden: **Members whose messages you hide from a group's dossier appear here.**
+3. **Stored** with the profile on this device, never sent, not in the profile file (PRF-01):
+   - Android: the profile's database, `TRIFADatabaseGlobalsNew` row `group_hidden_members`, one line per member,
+     `<group chat id, lowercase hex>:<member key, uppercase hex>`; the encrypted backup and the full export carry it
+     with the database;
+   - iOS: chosen by its port and written here by it;
+   - the desktop: the profile's settings, Privacy/blackList (member keys, one per line), as today.
+
+### 3.3 While a member is hidden
+
+Everything of theirs that comes is **kept** as it would be, and **not shown**:
+
+1. **Their messages** (texts, files, voice messages, video messages, albums, messages private to us, live or brought
+   by the history) are stored, are not in the group's log, its search, its files and media, or the private
+   conversation with them, and are not the last line of the chat list's row (the row shows the newest message it
+   shows). Messages of others stay whole, a reply quoting theirs included.
+2. **Nothing counts.** Hiding marks their unread messages in that group read and takes the marks they made (the
+   mentions of us in their messages, their new reactions to ours, DESIGN-chatlist-badges.md §2.1 rule 5 and §2.2
+   rule 3); what they send while hidden is stored read and makes no mark. So Show adds nothing to the unread count.
+3. **Nothing notifies:** no sound, no `message_in`, no notification, no band, no badge, with GRP-08 on or off.
+4. **Their edits, deletions and reactions** apply to what is stored as they would; their reactions are not shown on
+   any message and do not count in its reactions.
+5. **Their files do not download by themselves.** A file of theirs is kept as an entry that waits for a tap, as a
+   file of Khandaq Community does (docs/LARGE-FILES.md section 2), whatever its size and the download setting; after
+   Show it stands not downloaded until tapped. A voice message of theirs waits too.
+6. **Their voice** in a group call is not played.
+7. **Unchanged:** they stay in the member list with their role and presence; their joins, leaves and name changes
+   make the group's lines as before; they can be mentioned; delivery receipts go to them and theirs count as for
+   anyone, so nothing tells them they are hidden. An offer of theirs to become a contact through the group is not
+   taken (as from a blocked key).
+8. **Pushes.** A friend whose member is hidden in a group is not woken by us for it and we are not woken by it: the
+   group leaves our 190/03 set for that friend as for a member muted there (docs/PUSH_PREVIEWS.md "Group message
+   wakes"), sent again a little after a hide or a show.
+9. **Not toxcore's ignore.** No client calls `tox_group_set_ignore`: it is per peer number, lost on a restart and
+   would drop what this section keeps.
+
+### 3.4 Show their messages
+
+Taking the key off the list shows at once, in their places, everything of theirs that is stored: what came before
+the hide and what came while hidden; their reactions show again. Files that waited stand not downloaded. Nothing that
+was marked read becomes unread again.
+
+## 4. Push previews (the phones)
+
+1. **The sender** of a group text that wakes a contact (docs/PUSH_PREVIEWS.md "Group message wakes") puts `"m": 1`
+   in that contact's sealed preview when the text's mention block lists the key of the contact's member in the group
+   (the key the 190/03 match gave). Nothing else sets it: no `m` for a file, a voice or video message, a photo, or a
+   text that names the member only by handle or name. A preview stays at most 900 bytes; `m` is counted in that.
+2. **The receiver** with GRP-08 on: a group preview of kind `text`, `voice`, `video`, `photo` or `file` without
+   `"m": 1` (an older sender never sets it) does not alert: Android posts nothing and wakes Tox as every wake does;
+   iOS delivers it passive and without a sound. A group `reaction` preview alerts as before. When Tox then brings the
+   message, the rules of section 2 decide.
+3. GRP-09 needs no field: section 3.3 rule 8 keeps the hidden member's device from waking us.
+
+## 5. Cases
+
+`tools/groups/attention_vectors.json`, made by `tools/groups/build_attention_vectors.py` (23 arrival, 5 log, 15
+preview, 5 sender and 2 wakes cases):
+
+- `arrival`: one event coming to a group (its kind, whether it mentions us, the switch, the notification switch, the
+  group's mute, Khandaq Community, the author hidden, the chat on the screen) and what it comes to: stored, shown,
+  unread, the `@` mark, the alert (`notification`, `message_in` or `none`), the icon badge, and for a file whether it
+  comes by itself;
+- `log`: the messages and reactions a group holds and the hidden keys, before and after Show: the ids shown, the
+  reactions shown, the unread count and the last line of the row;
+- `preview`: a push preview with or without `m` under the switch;
+- `sender`: whether a sender sets `m` for a woken member;
+- `wakes`: which of our groups the 190/03 set for a friend lists.
+
+## 6. Status and next steps
+
+| Client | GRP-08 | GRP-09 |
+|---|---|---|
+| Desktop | as this document (rules 2.1 to 2.9 are its behaviour) | drops on arrival: moves to section 3 (store and filter the log, the row, the counts and marks; files wait for a tap; Show brings back) |
+| Android | this wave | this wave |
+| iOS | this wave | this wave |
+
+docs/PARITY.md GRP-08 and GRP-09 follow each client's commit.

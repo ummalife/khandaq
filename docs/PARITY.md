@@ -93,8 +93,8 @@ and `?`.
 | GRP-05 | Password, member limit, who may write, topic lock | part | yes | yes | yes | yes | [GROUP-SETTINGS.md](GROUP-SETTINGS.md). Wave 1: Android asks again without end after a wrong password. |
 | GRP-06 | Clear the history of a group, remove service messages | yes | yes | yes | yes | yes | On the desktop the files of a cleared history stay on the disk. |
 | GRP-07 | History while you were away | yes | yes | yes | yes | yes | |
-| GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |
-| GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
+| GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Contract: docs/DESIGN-group-mentions-hidden.md section 2 (the desktop's behaviour; push previews carry `m`, section 4). Next: Android and iOS (wave of 10.12). |
+| GRP-09 | Hide the messages of a member | no | no | part | part | part | Contract: docs/DESIGN-group-mentions-hidden.md section 3: hiding filters what is shown and keeps what comes. The desktop drops what comes from a hidden key (never stored, so Show brings nothing back) and leaves their earlier messages in the log: it moves to section 3. Next: Android and iOS (wave of 10.12), then the desktop. |
 | GRP-10 | Accept an invitation to a group with a password | no | no | no | no | no | Wave 2. Every client answers an invitation without a password. |
 | GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | yes | yes | yes | yes | Every client reads the 36 cases of tools/members. |
 | GRP-12 | No "Get it now" strip in a group (task 17, owner 03.12.2026) | yes | yes | yes | yes | yes | The tiles of the members online under the header of a group go, with what fed them; the header keeps its counts, and who gets a message now is said in the dossier (GRP-14). |

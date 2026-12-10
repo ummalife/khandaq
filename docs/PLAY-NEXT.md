@@ -230,6 +230,13 @@ Taken for v1 where the owner's words do not settle it; the owner may change them
 | P9 | A played mark for voice notes | none added (none of the clients has one); circles keep theirs | a mark of its own, with a chain of only those not heard yet (P1) |
 | P10 | Another app's sound on Android | a voice note or a circle with sound takes transient audio focus and pauses on its loss, which ends the chain (section 9) | plays on over it as today, and a chain cannot tell |
 
+The decisions were approved whole by the coordinator on 10.12.2026.
+
+**Next step (v2, not now):** a small player over the log, and the system's Now Playing with controls on the lock
+screen. With them the chain can go on after the person leaves the chat, the app goes to the background or the screen
+locks, as in the common messengers: P5 then takes its other way, and the player and the lock screen are where it is
+paused and stopped.
+
 ## 12. Tests every client adds
 
 - The vectors whole, through the client's own code: `ends`, `next`, `wait`, `follow`, `speed`, by the tests the glue
@@ -244,5 +251,5 @@ Taken for v1 where the owner's words do not settle it; the owner may change them
 ## 13. Not in v1
 
 A player bar over the log for a note that plays off the screen; lock-screen and Now Playing controls; a chain that goes
-on behind the app or in another chat; a played mark for voice notes; a speed for circles; fetching a next one that waits
-for a tap.
+on behind the app or in another chat (these three are the next step, section 11); a played mark for voice notes; a speed
+for circles; fetching a next one that waits for a tap.

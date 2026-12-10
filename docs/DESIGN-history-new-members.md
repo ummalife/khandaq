@@ -234,6 +234,14 @@ The values are 500 and 7; the words around them are written for those values (Ru
     section 3 says. For both it keeps, with each group row it stores from now on, whether it came live from its
     author's peer or was its own, the group message id and the author's key; a row stored before keeps no mark and is
     never served (F-6). It does not sign: its own texts go as `01 02` only, as the phones' unsigned copy.
+38. **The 130 minutes are public groups only, both ways** (rules 5 and 14; found 11.12.2026: Android served them in
+    private groups on its own paths). Outside a new member's session, a member sends `01 02`, `02 02` and `01 03` only
+    in a group whose privacy toxcore reports as public: as the answer to `01 01`, and on every path that serves by
+    itself (a member who joins or comes back, the group connecting or opened, a reconnect, the network coming back, a
+    resync after a message or a file that did not get through). A privacy it cannot read counts as not public. A
+    member that gets `01 02`, `02 02` or `01 03` in a group that is not public drops it without a word, unless it
+    comes from the server of its open session (rule 27), which serves a private group whose founder made it Visible
+    (rule 14). A `01 01` in a group that is not public is dropped as before, and nobody sends one there.
 
 ## 8. Tests and vectors
 

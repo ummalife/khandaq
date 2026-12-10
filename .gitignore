@@ -197,6 +197,9 @@ docs/**
 # KHANDAQ (task 29, 10.12.2026): voice notes and circles that play one after another in every client, with
 # tools/play-next/ (the reference and the vectors); it travels with the code, like the other contracts.
 !docs/PLAY-NEXT.md
+# KHANDAQ (photo metadata, 10.12.2026): what a photo or a video sent as media keeps and loses in every client, with
+# tools/media-metadata/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/MEDIA-METADATA.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

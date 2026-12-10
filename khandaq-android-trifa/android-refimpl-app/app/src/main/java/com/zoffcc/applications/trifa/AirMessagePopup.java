@@ -268,7 +268,7 @@ final class AirMessagePopup
         facts.isText = isText;
         facts.hasText = held.text != null && !held.text.trim().isEmpty();
         // KHANDAQ (owner task 1, copy link): the link held down in the row, else the first of the words.
-        held.link = held.serviceLine ? null : AirMessageLinks.linkToCopy(held.text, !isText, pressedLink(held.row));
+        held.link = held.serviceLine ? null : AirMessageLinks.linkToCopy(held.text, pressedLink(held.row));
         facts.hasLink = held.link != null;
         facts.canPin = pinnable && held.chatKey != null && held.id > 0L;
         facts.pinned = facts.canPin && MessagePins.isPinned(MessagePins.prefs(context), held.chatKey, held.id);

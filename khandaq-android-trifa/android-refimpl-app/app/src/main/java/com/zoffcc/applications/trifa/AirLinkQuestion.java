@@ -6,6 +6,8 @@ import android.net.Uri;
 import android.util.Log;
 
 import androidx.core.text.BidiFormatter;
+
+import com.luseen.autolinklibrary.AutoLinkMode;
 import androidx.core.text.TextDirectionHeuristicsCompat;
 
 import org.khandaq.messenger.R;
@@ -41,6 +43,27 @@ final class AirLinkQuestion
     {
         final String upper = id == null ? "" : id.trim().toUpperCase(Locale.ROOT).replace(" ", "");
         return upper.startsWith("TOX:") ? upper.substring(4) : upper;
+    }
+
+    /**
+     * What a tap on a link of the words opens (EmojiTextViewLinks): a web address, an e-mail address or a tox: ID,
+     * each after its question; a hashtag or a mention is a word.
+     */
+    static void open(final Context context, final AutoLinkMode mode, final String matched)
+    {
+        final String link = matched.replaceFirst("^\\s", "");
+        if (mode == AutoLinkMode.MODE_URL)
+        {
+            openLink(context, link);
+        }
+        else if (mode == AutoLinkMode.MODE_EMAIL)
+        {
+            writeEmail(context, link);
+        }
+        else if (mode == AutoLinkMode.MODE_CUSTOM)
+        {
+            requestContact(context, link);
+        }
     }
 
     static void openLink(final Context context, final String link)

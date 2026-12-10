@@ -616,5 +616,6 @@ one, so that an address in quotes, in brackets or in a numbered list stays a lin
 Android (`WebAddress`), iOS (`WebAddress`, `ChatMessageLinks`) and the desktop (`TextFormatter::highlightURI`, on the
 words as the bubble escapes them) do this. iOS keeps its data detector for what this section does not look for, an
 e-mail address and a domain without a scheme, and cuts their end by rules 3 and 4; the desktop keeps its patterns for
-the other schemes (`ftp://`, `mailto:`, `tox:`). A caption on Android is linked by the system (`Linkify`), which ends an
-address by rules of its own; Copy Link copies it up to where this section ends it.
+the other schemes (`ftp://`, `mailto:`, `tox:`). A caption on Android is linked as a text is
+(`ChatCaptionHelper.show_caption`), since 9 December 2026; the system linked it before (`Linkify`), by rules of its own,
+a domain without a scheme too.

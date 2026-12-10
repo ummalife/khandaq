@@ -5,6 +5,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 
 import com.zoffcc.applications.sorm.GroupMessage;
@@ -20,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_TEXT_SIZE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TOXURL_PATTERN;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
 
@@ -427,7 +429,16 @@ public class ChatCaptionHelper
             tv.setVisibility(View.GONE);
             return;
         }
-        tv.setText(caption);
+        // KHANDAQ (MSG-17): the links of a caption are those of a text (docs/LINKS.md section 16): a web address where
+        // WebAddress starts and ends it, an e-mail address and a tox: ID, each opened after the question a text asks
+        // (AirLinkQuestion). Its view linked web addresses itself before (android:autoLink="web"), by Linkify's rules:
+        // a sign of the sentence was taken in, a bracket the address opened was left out, a domain without a scheme was
+        // a link, and a tap opened it without asking.
+        tv.setCustomRegex(TOXURL_PATTERN);
+        tv.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_CUSTOM);
+        final Context context = tv.getContext();
+        tv.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
+        tv.setAutoLinkText(caption);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, MESSAGE_TEXT_SIZE[PREF__global_font_size]);
         // KHANDAQ (#emoji-caption): render the caption with the app's Google-sprite emoji (ft_caption_text
         // is now an EmojiTextViewLinks, not a plain TextView that fell back to the device font) and boost a

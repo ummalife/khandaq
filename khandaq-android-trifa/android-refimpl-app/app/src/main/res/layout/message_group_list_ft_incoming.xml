@@ -194,7 +194,6 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/kq_space_6"
-                                android:autoLink="web"
                                 android:textAlignment="textStart"
                                 android:textAppearance="@style/TextAppearance.KQ.Body"
                                 android:textColor="?attr/kqBubbleOtherInk"

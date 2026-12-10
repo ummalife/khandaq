@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T19:21:06Z",
+  "generated_at": "2026-12-10T07:16:33Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,81 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.106",
+      "date": "2026-12-10",
+      "title": "Export and import of the appearance; the desktop no longer freezes on a change of language; links start and end right; Android asks about notifications once",
+      "summary": "The appearance travels: Settings > Appearance exports it as a file, a QR code or a link, and imports one with a preview first, on Android and the desktop. On the desktop a change of language to Arabic or Persian no longer freezes the window when messages are in transit. Links in messages start and end where they should, and on Android links in captions are underlined like a text's. Android asks about notifications once, offers them again in Settings > Notifications, and asks one question at a time. Android and the desktop get 0.2.106; the iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Desktop: a change of language no longer freezes the window when a chat has messages in transit",
+          "description": "A change of language from English to Arabic or Persian, in Settings > Language, froze the window for good whenever a contact who was away had messages waiting in the In transit tray: their times take other digits, so the tray made its rows again while the change still held its lock. The change now loads the language first and then lets every part of the window follow it, so the window goes on, and the tray's heading, times and rows come in the new language (#1164).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Export and import of the appearance: a file, a QR code or a link",
+          "description": "Settings > Appearance has Export appearance and Import appearance above Restore default appearance. Export takes the theme, light or dark, your colours, the message size, weight and line spacing, the density of the chat list and the chat wallpaper, and saves them as a file, shows them as a QR code or copies them as a link; Include my photo takes a photo wallpaper along in the file when you switch it on. Import reads a file, a scanned code on Android or a pasted link on the desktop, and a link of an appearance opened from anywhere: a preview shows a conversation and the chat list in that look, warns of a colour that would be hard to read, and nothing changes until you choose Apply. The per-chat wallpapers never travel (#1162, #1165).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: the notifications question once, and one question at a time",
+          "description": "On Android 13 and later the app asked for notifications each time its main screen was made again, so after a refusal the question came back with every change of theme, language or text size. It now asks once on this phone, on the first main screen after a profile opens, and never someone who allowed them. While Android does not show Khandaq's notifications, Settings > Notifications starts with Allow notifications: a tap asks again while Android still offers the question, else opens the phone's page of Khandaq's notifications. The battery question and the window of a new version wait for the next return to the main screen instead of coming right after the notifications question (#1166, #1186).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Links in messages start and end in the right place",
+          "description": "A web address in a message is a link from where it starts to where it ends, by one rule on every device: it starts after a quotation mark, a bracket, a comma or any other sign, as in \"https://x\", (https://x) or see,https://x, and the full stop, comma, semicolon, ellipsis or closing bracket that ends the sentence stays out, while a bracket the address opened stays in, as in Halal_(food). On the desktop an Arabic or Chinese comma ends an address, an address after a colon or a no-break space is a link, and a web archive address is one link; Copy Link copies the same address a click opens (#1172, #1174).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: links in the caption of a photo or a file are links as in a text, underlined",
+          "description": "A caption linked web addresses by rules of its own: an address took the full stop, comma or bracket at the end of the words, lost a bracket it opened, a domain without https:// was a link, and a tap opened it without the question a text asks. A caption now links as a text does: in the link colour of its bubble, underlined, by the same rule, with the same question before a link opens; a domain without https:// is no link there, as in a text, and Copy Link copies what a tap opens (#1178, #1183).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: how long ago a contact was here takes the right form of its number in every language",
+          "description": "\"5 min ago\", \"2 h ago\" and \"3 d ago\" beside a contact took one form for every number, so Swahili, Hausa, Somali, Pashto and other languages that change the words with the count read wrong. They now take the form of the count, as on the phones, still in the digits of the language (#1175).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Windows: every window has the theme's ground and title bar from its first frame",
+          "description": "In a dark theme the start window could show white for a moment before its first frame, and every window kept a light title bar. On Windows each window now takes the ground of the theme and, in the dark theme, a dark title bar before it is shown; Windows 10 before version 1809 keeps its light title bar (#1176).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a file to a chat the app cannot reach says it did not go, and its caption stays with it",
+          "description": "A photo with a caption sent to a chat whose contact the app's network does not hold went nowhere without a word, and its caption went alone as a text. It now says \"The file was not sent. Try again\", as a copy that failed does, and the caption is not sent without its file. A contact who is only offline is not this case: a file to them waits in transit as before (#1180).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.105",
       "date": "2026-12-09",

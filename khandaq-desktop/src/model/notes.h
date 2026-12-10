@@ -27,6 +27,7 @@
 
 #include <map>
 #include <memory>
+#include <vector>
 
 class FriendList;
 class GroupList;
@@ -86,6 +87,11 @@ public:
      * Returns false when there is no such note, also when it is deleted already.
      */
     bool removeNote(ChatLogIdx idx);
+    /**
+     * KHANDAQ (parity CNT-07, 10.12.2026): where the log shows every note, in its order: Delete of
+     * Saved Messages chosen in the chat list takes them all (MESSAGE-MENU.md 5.1).
+     */
+    std::vector<ChatLogIdx> noteIndexes() const;
     /**
      * KHANDAQ (beta feedback 2026-11-22): the text the field takes to edit the note the log shows
      * at idx, as it would be typed: its words, after the action prefix for an action. Empty when

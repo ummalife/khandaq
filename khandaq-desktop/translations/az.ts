@@ -6932,6 +6932,31 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
         <translation>Bu fayldakı fotonu açmaq mümkün olmadı.</translation>
     </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a chat of the list: starts choosing chats with it, to delete them together; a click chooses more, Esc ends</comment>
+        <translation>Seç</translation>
+    </message>
+    <message>
+        <source>Selected: %1</source>
+        <comment>over the chat list while chats are chosen: how many are chosen</comment>
+        <translation>Seçilən: %1</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>a button over the chat list while chats are chosen: asks, then deletes them</comment>
+        <translation>Sil</translation>
+    </message>
+    <message>
+        <source>Delete selected chats (%1)?</source>
+        <comment>question before the chats chosen in the list are deleted: %1 how many</comment>
+        <translation>Seçdiyiniz çatlar (%1) silinsin?</translation>
+    </message>
+    <message>
+        <source>The conversations will be deleted from this device, and you will leave the selected groups.</source>
+        <comment>what deleting the chats chosen in the list does</comment>
+        <translation>Yazışmalar bu cihazdan silinəcək, seçdiyiniz qrupları isə tərk edəcəksiniz.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

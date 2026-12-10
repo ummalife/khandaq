@@ -226,6 +226,9 @@ A long press on a phone, a right click on a computer, on a row of the chat list.
 - Leave the group, Delete and Remove contact stand last, after a separator, in the danger colour where the platform
   colours a menu item; each asks once, with the question the same action asks in the dossier or the swipe of the row
   today. What leaving keeps of a group is docs/GROUP-SETTINGS.md section 8's (Leave a group), not this document's.
+- Select (CNT-07, main 10.12.2026): the chats chosen are the rows the list shows; a row that leaves the list (deleted,
+  left, out of the filter or the search, a contact with no conversation now) leaves the choice, and taking away the
+  last chat chosen, or the last row chosen leaving the list, ends the choice, on every client.
 
 ### 5.2 Words
 

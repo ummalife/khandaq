@@ -6900,6 +6900,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
         <translation>A kò lè ṣí fọ́tò inú fáìlì yìí.</translation>
     </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a chat of the list: starts choosing chats with it, to delete them together; a click chooses more, Esc ends</comment>
+        <translation>Yàn</translation>
+    </message>
+    <message>
+        <source>Selected: %1</source>
+        <comment>over the chat list while chats are chosen: how many are chosen</comment>
+        <translation>A ti yàn: %1</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>a button over the chat list while chats are chosen: asks, then deletes them</comment>
+        <translation>Pa rẹ́</translation>
+    </message>
+    <message>
+        <source>Delete selected chats (%1)?</source>
+        <comment>question before the chats chosen in the list are deleted: %1 how many</comment>
+        <translation>Pa àwọn ìjíròrò tí ẹ yàn rẹ́ (%1)?</translation>
+    </message>
+    <message>
+        <source>The conversations will be deleted from this device, and you will leave the selected groups.</source>
+        <comment>what deleting the chats chosen in the list does</comment>
+        <translation>A ó pa àwọn ìjíròrò náà rẹ́ lórí ẹ̀rọ yìí, ẹ ó sì fi àwọn ẹgbẹ́ tí ẹ yàn sílẹ̀.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

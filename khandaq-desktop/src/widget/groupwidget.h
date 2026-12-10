@@ -52,10 +52,12 @@ public:
     /**
      * The group's menu at globalPos. leadingActions, owned by the caller, stand first: the Air list
      * puts its favourite toggle there. Without offersGroupId the menu does not copy the group's
-     * id: a group by invitation only does not share its key.
+     * id: a group by invitation only does not share its key. KHANDAQ (parity CNT-07):
+     * afterWallpaper, owned by the caller too, stand right after Wallpaper: the Air list puts
+     * Select there (MESSAGE-MENU.md 5.1).
      */
     void showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions = {},
-                         bool offersGroupId = true);
+                         bool offersGroupId = true, const QList<QAction*>& afterWallpaper = {});
     /**
      * KHANDAQ (inbox #13, 27.11): asked as the menu opens whether it offers Rename: while our role
      * may change the name (GroupChatForm::offersRename). Without it, the menu offers Rename.

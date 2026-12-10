@@ -1465,6 +1465,12 @@ enum class Text
     EditCopy,
     EditPaste,
     EditSelectAll,
+    // KHANDAQ (parity CNT-07, 10.12.2026): several chats chosen in the list and deleted together.
+    ChatSelect,
+    ChatsSelected,
+    ChatsDelete,
+    ChatsDeleteTitle,
+    ChatsDeleteMessage,
 };
 
 /** The translation context of every Air string. */

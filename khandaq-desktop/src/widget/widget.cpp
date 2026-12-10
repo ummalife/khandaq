@@ -7373,6 +7373,9 @@ void Widget::setupAir()
     connect(airController, &AirController::requestDeclined, this, &Widget::declineAirRequest);
     connect(airController, &AirController::backgroundMenuRequested, this,
             &Widget::showAirBackgroundMenu);
+    // KHANDAQ (parity CNT-07, 10.12.2026): Delete over the chats chosen in the list.
+    connect(airController, &AirController::chosenChatsDeleteRequested, this,
+            &Widget::askDeleteChosenChats);
     connect(airBand, &AirBand::profileRequested, this, &Widget::showProfile);
     // The line under your name opens the state of the network, in Settings.
     connect(airBand, &AirBand::networkRequested, this, [this] {
@@ -7823,8 +7826,15 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
         QMenu menu(this);
         QAction* const pinAction =
             menu.addAction(AirStrings::text(pinned ? Text::ChatUnpin : Text::ChatPin));
-        if (menu.exec(globalPos) == pinAction) {
+        // KHANDAQ (parity CNT-07, 10.12.2026): and Select (MESSAGE-MENU.md 5.1).
+        QAction* const selectAction = airList && airList->canChoose(entryId)
+                                          ? menu.addAction(AirStrings::text(Text::ChatSelect))
+                                          : nullptr;
+        QAction* const chosen = menu.exec(globalPos);
+        if (chosen && chosen == pinAction) {
             setChatPinned(entryId, !pinned);
+        } else if (chosen && chosen == selectAction) {
+            airList->startChoice(entryId);
         }
         return;
     }
@@ -7846,6 +7856,17 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
     // KHANDAQ (sounds v2, 30.11.2026): Mute notifications, a submenu (docs/SOUNDS.md, rules 11
     // and 15).
     QMenu muteMenu(AirStrings::text(Text::MuteNotifications));
+    // KHANDAQ (parity CNT-07, 10.12.2026): Select, as on iOS: choosing chats to delete starts with
+    // this one, right after Wallpaper (MESSAGE-MENU.md 5.1). A contact with no conversation has
+    // none (Air::isChoosable).
+    QAction selectAction(AirStrings::text(Text::ChatSelect));
+    connect(&selectAction, &QAction::triggered, this, [this, entryId] {
+        if (airList) {
+            airList->startChoice(entryId);
+        }
+    });
+    const QList<QAction*> afterWallpaper =
+        airList && airList->canChoose(entryId) ? QList<QAction*>{&selectAction} : QList<QAction*>{};
     // The chat's own menu, as on the old list, after Telegram's first two: Pin, Mute notifications,
     // then the favourite and the rest.
     const auto leadingFor = [this, &favoriteAction, &pinAction,
@@ -7863,7 +7884,7 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
     };
     if (auto* friendWidget = qobject_cast<FriendWidget*>(widget)) {
         const ToxPk friendPk = friendWidget->getFriend()->getPublicKey();
-        friendWidget->showContextMenu(globalPos, leadingFor(friendPk, true));
+        friendWidget->showContextMenu(globalPos, leadingFor(friendPk, true), afterWallpaper);
     } else if (auto* groupWidget = qobject_cast<GroupWidget*>(widget)) {
         // A group by invitation only shares no key, as its dossier shows none.
         const int groupNumber = static_cast<int>(groupWidget->getGroup()->getId());
@@ -7873,7 +7894,7 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
         // Khandaq Community is pinned by the product: no Pin or Unpin for it.
         const bool community = Air::Community::isCommunity(groupId.getByteArray());
         groupWidget->showContextMenu(globalPos, leadingFor(ToxPk(groupId.getByteArray()), !community),
-                                     sharesKey);
+                                     sharesKey, afterWallpaper);
     }
 }
 
@@ -7908,6 +7929,88 @@ void Widget::unpinGoneChat(const QString& entryId)
         settings.setPinnedChats(pins);
         settings.savePersonal();
     }
+}
+
+void Widget::askDeleteChosenChats(const QStringList& entryIds)
+{
+    using AirStrings::Text;
+    if (entryIds.isEmpty()) {
+        return;
+    }
+    // The words of iOS (E21): the count in the question, what happens in one sentence, the verb.
+    AirDialog::confirm(
+        this, AirStrings::text(Text::ChatsDeleteTitle).arg(AirStrings::appNumber(entryIds.size())),
+        AirStrings::text(Text::ChatsDeleteMessage), AirStrings::text(Text::Delete),
+        AirDialog::Verb::Danger, [this, entryIds] {
+            deleteChosenChats(entryIds);
+            if (airList) {
+                airList->endChoice();
+            }
+        });
+}
+
+void Widget::deleteChosenChats(const QStringList& entryIds)
+{
+    bool failed = false;
+    for (const QString& entryId : entryIds) {
+        // A chat gone while the question was open is simply not found.
+        const Air::ForwardRoute route = Air::forwardRoute(entryId);
+        switch (route.kind) {
+        case Air::ForwardRoute::Kind::Friend:
+            failed = !deleteFriendConversation(ToxPk(route.key)) || failed;
+            break;
+        case Air::ForwardRoute::Kind::Group:
+            // The chat and its history go, left first (MESSAGE-MENU.md 5.1, Delete).
+            leaveGroup(GroupId(QByteArray::fromHex(route.key.toLatin1())));
+            break;
+        case Air::ForwardRoute::Kind::Saved:
+            // Every note goes (MESSAGE-MENU.md 5.1, Delete); the row stays, as Saved Messages does.
+            if (notesForm) {
+                notesForm->deleteAllNotes();
+            }
+            break;
+        case Air::ForwardRoute::Kind::None:
+            break;
+        }
+    }
+    settings.savePersonal();
+    if (failed) {
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorClearHistoryTitle),
+                          AirStrings::text(AirStrings::Text::TryAgain));
+    }
+}
+
+bool Widget::deleteFriendConversation(const ToxPk& friendPk)
+{
+    Friend* const frnd = friendList->findFriend(friendPk);
+    const std::shared_ptr<ChatHistory> chatLog = friendChatLogs.value(friendPk);
+    if (!frnd || !chatLog) {
+        return true;
+    }
+    // As Clear history in the dossier: the log takes what waits for the person with it.
+    if (!chatLog->clearHistory()) {
+        return false;
+    }
+    const QString entryId = AirSource::friendEntryId(friendPk);
+    unpinGoneChat(entryId);
+    if (settings.isFavoriteChat(entryId)) {
+        settings.setFavoriteChat(entryId, false);
+    }
+    // KHANDAQ (a chat's own sound, 30.11.2026, as iOS's ChatNotifications.chatWillBeDeleted): its
+    // sound goes with it.
+    if (airLocal) {
+        airLocal->setChatSound(friendPk, QString());
+    }
+    // What was unread went with it, and the row's mark with the flag (AirSource::unreadFor).
+    if (FriendWidget* const widget = friendWidgets.value(friendPk)) {
+        widget->resetEventFlags();
+        widget->updateStatusLight();
+    }
+    // The row stands among the contacts with no conversation, by name, as on iOS.
+    if (settings.getFriendActivity(friendPk).isValid()) {
+        moveFriendActivity(*frnd, QDateTime());
+    }
+    return true;
 }
 
 GenericChatForm* Widget::formOfEntry(const QString& entryId) const
@@ -8527,6 +8630,41 @@ void Widget::runShotScript(const QString& path)
                 // focuslist: the list takes the keyboard as Tab gives it, cursor and all.
                 activateWindow();
                 airList->setFocus(Qt::TabFocusReason);
+            } else if (command == QStringLiteral("rowmenu")) {
+                // KHANDAQ (parity CNT-07): rowmenu <title>: the menu of the row of the chat with that
+                // title, as a right click opens it; the next lines run in its loop (grabpopup, key).
+                const QString entryId = entryByTitle(rest);
+                AirListView::SpokenLine row;
+                if (!airList->spokenLine(QStringLiteral("entry:") + entryId, &row)) {
+                    qWarning() << "No row for a menu:" << rest;
+                } else {
+                    const QPoint at = airList->viewport()->mapToGlobal(row.rect.center());
+                    QTimer::singleShot(0, this, [this, entryId, at] { showAirEntryMenu(entryId, at); });
+                }
+            } else if (command == QStringLiteral("listclick")) {
+                // KHANDAQ (parity CNT-07): listclick <title>[|ctrl|shift]: a click on the row of the
+                // chat with that title, with the key held, as the mouse gives it.
+                const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());
+                const QString held = rest.section('|', 1).trimmed();
+                const Qt::KeyboardModifiers modifiers =
+                    held == QStringLiteral("ctrl")    ? Qt::ControlModifier
+                    : held == QStringLiteral("shift") ? Qt::ShiftModifier
+                                                      : Qt::NoModifier;
+                AirListView::SpokenLine row;
+                if (!airList->spokenLine(QStringLiteral("entry:") + entryId, &row)) {
+                    qWarning() << "No row to click:" << rest;
+                } else {
+                    activateWindow();
+                    airList->setFocus(Qt::MouseFocusReason);
+                    const QPoint at = row.rect.center();
+                    QMouseEvent press(QEvent::MouseButtonPress, at, airList->viewport()->mapToGlobal(at),
+                                      Qt::LeftButton, Qt::LeftButton, modifiers);
+                    QCoreApplication::sendEvent(airList->viewport(), &press);
+                    QMouseEvent release(QEvent::MouseButtonRelease, at,
+                                        airList->viewport()->mapToGlobal(at), Qt::LeftButton,
+                                        Qt::NoButton, modifiers);
+                    QCoreApplication::sendEvent(airList->viewport(), &release);
+                }
             } else if (command == QStringLiteral("card")) {
                 // card accept|decline <words>: answers the request or invitation card whose
                 // message, group name or key starts with the words, as its button does.

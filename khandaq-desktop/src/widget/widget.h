@@ -850,6 +850,25 @@ private:
     /** KHANDAQ (wave 1, 30.11.2026): a chat that is gone leaves the pins. */
     void unpinGoneChat(const QString& entryId);
     /**
+     * KHANDAQ (parity CNT-07, 10.12.2026): Delete over the chats chosen in the list, as iOS asks it
+     * ("Delete selected chats (N)?"); Delete in the question deletes them (deleteChosenChats) and
+     * ends the choice, Cancel leaves it as it was.
+     */
+    void askDeleteChosenChats(const QStringList& entryIds);
+    /**
+     * The chats chosen, deleted the way iOS deletes them (ChatListContent.removeChats): a group is
+     * left without a question of its own, its history with it (leaveGroup); a conversation with a
+     * person goes (deleteFriendConversation) and the contact stays.
+     */
+    void deleteChosenChats(const QStringList& entryIds);
+    /**
+     * The conversation with a person goes from this device as iOS deletes a chat: its history and
+     * what still waits for them, as Clear history takes them, and what was the chat's own here (its
+     * place among the pins, the favourites and by its last activity, its sound, its unread mark).
+     * The contact stays, a row with no conversation. False when the history could not be cleared.
+     */
+    bool deleteFriendConversation(const ToxPk& friendPk);
+    /**
      * KHANDAQ (wave 1, 30.11.2026): Forward on messages of the form from (spec-wave1 B, item 6).
      * KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md): the chats they go to are chosen in the
      * picker (AirChatPicker), several at once, with a comment; Send goes through sendForward.

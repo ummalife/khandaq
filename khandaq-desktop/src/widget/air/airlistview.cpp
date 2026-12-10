@@ -29,8 +29,10 @@
 #include <QAccessible>
 #include <QContextMenuEvent>
 #include <QCursor>
+#include <QHBoxLayout>
 #include <QHelpEvent>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLinearGradient>
 #include <QMouseEvent>
 #include <QPainter>
@@ -114,6 +116,29 @@ int balancedWidth(const QFontMetrics& metrics, int width, int flags, const QStri
 
 /** The ground of the request cards stays lit this long after the Requests filter, then fades. */
 constexpr int glowHoldMs = 900;
+
+/**
+ * KHANDAQ (parity CNT-07, 10.12.2026): over the rows while chats are chosen, where iOS puts its bar
+ * (ChatListController, select mode): how many are chosen, Delete and Cancel, on the ground of the
+ * list with a hairline under it, as the bar under chosen messages has it (AirSelectionBar).
+ */
+class ChoiceHead : public QWidget
+{
+public:
+    explicit ChoiceHead(QWidget* parent)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("chatChoiceHead"));
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), air().color(Color::Surface));
+        painter.fillRect(QRect(0, height() - 1, width(), 1), air().color(Color::Line));
+    }
+};
 
 /**
  * The words that open a card: the message of a request, the name of the group of an invitation,
@@ -302,6 +327,27 @@ AirListView::AirListView(QWidget* parent)
     connect(emptyAction, &AirButton::clicked, this,
             [this] { emit emptyActionTriggered(snapshot.emptyState); });
 
+    choiceHead = new ChoiceHead(this);
+    auto* const headLine = new QHBoxLayout(choiceHead);
+    headLine->setContentsMargins(Space::s16, Space::s10, Space::s16, Space::s10);
+    headLine->setSpacing(Space::s8);
+    choiceCount = new QLabel(choiceHead);
+    choiceCount->setObjectName(QStringLiteral("chatChoiceCount"));
+    headLine->addWidget(choiceCount, 1);
+    choiceDelete = new AirButton(AirButton::Kind::Danger, choiceHead);
+    choiceDelete->setObjectName(QStringLiteral("chatChoiceDelete"));
+    headLine->addWidget(choiceDelete);
+    choiceCancel = new AirButton(AirButton::Kind::Quiet, choiceHead);
+    choiceCancel->setObjectName(QStringLiteral("chatChoiceCancel"));
+    headLine->addWidget(choiceCancel);
+    choiceHead->hide();
+    connect(choiceDelete, &AirButton::clicked, this, [this] {
+        if (choice.count() > 0) {
+            emit deleteChosenRequested(chosenEntries());
+        }
+    });
+    connect(choiceCancel, &AirButton::clicked, this, &AirListView::endChoice);
+
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirListView::restyle);
     restyle();
     // Rows, cards and headings as elements of their own for a screen reader.
@@ -350,6 +396,7 @@ void AirListView::setSnapshot(const Air::Snapshot& next, const QString& nextQuer
         shownRows = true;
     }
     relayout(animate, firstLoad);
+    keepChoice();
 }
 
 void AirListView::showEvent(QShowEvent* event)
@@ -650,7 +697,7 @@ void AirListView::onFrame()
             running = true;
         }
     }
-    if (glow.running(time)) {
+    if (glow.running(time) || choiceShift.running(time)) {
         running = true;
     }
     QVector<Line> remaining;
@@ -693,9 +740,13 @@ void AirListView::hoverAt(const QPoint& viewportPos)
     }
     hovered = hit;
     // Request cards are not clickable as a whole, only their buttons are.
-    const bool clickable =
+    bool clickable =
         hit.spot != Spot::None
         && !(hit.spot == Spot::Row && lines[hit.line].row.type == Air::Row::Type::Request);
+    // While choosing, a click chooses: a row that cannot be chosen answers none.
+    if (clickable && choice.isActive() && hit.spot == Spot::Row) {
+        clickable = isChoosableLine(lines[hit.line]);
+    }
     viewport()->setCursor(clickable ? Qt::PointingHandCursor : Qt::ArrowCursor);
     viewport()->update();
 }
@@ -716,6 +767,13 @@ void AirListView::restyle()
 {
     // AirStyle::changed also fires when the language changes, so the words are set here too.
     setAccessibleName(AirStrings::text(Text::ChatList));
+    choiceCount->setFont(air().font(TextRole::Label));
+    AirPaint::textColor(choiceCount, air().color(Color::Ink));
+    choiceCount->setText(
+        AirStrings::text(Text::ChatsSelected).arg(AirStrings::appNumber(choice.count())));
+    choiceDelete->setText(AirStrings::text(Text::ChatsDelete));
+    choiceCancel->setText(AirStrings::text(Text::Cancel));
+    choiceHead->update();
     tileCache.clear();
     if (!lines.isEmpty() || snapshot.emptyState != Air::EmptyState::None) {
         relayout(false, false);
@@ -726,6 +784,9 @@ void AirListView::restyle()
 void AirListView::resizeEvent(QResizeEvent* event)
 {
     QAbstractScrollArea::resizeEvent(event);
+    if (choice.isActive()) {
+        choiceHead->setGeometry(0, 0, width(), choiceHead->height());
+    }
     // Request cards wrap their text, so their height follows the width.
     bool hasCards = false;
     for (const Line& line : lines) {
@@ -813,6 +874,10 @@ AirListView::Hit AirListView::hitAt(const QPoint& pos) const
         hit.line = i;
         hit.spot = Spot::Row;
         if (line.row.type == Air::Row::Type::Entry) {
+            // While choosing, the whole row chooses: its actions are not there.
+            if (choice.isActive()) {
+                break;
+            }
             if (favoriteRect(row).contains(pos)) {
                 hit.spot = Spot::Favorite;
             } else if (menuRect(row).contains(pos)) {
@@ -851,6 +916,16 @@ void AirListView::mousePressEvent(QMouseEvent* event)
         pressed = hitAt(event->pos());
         cursorVisible = false;
         viewport()->update();
+        // KHANDAQ (parity CNT-07): a press that chooses is taken here, so the keys stay with the list
+        // (Esc, Delete, Space): passed on, it reached the window, which gives them to the message
+        // field (Widget::event). A press that opens a chat still goes there, as before.
+        const bool chooses = event->modifiers().testFlag(Qt::ControlModifier)
+                             || event->modifiers().testFlag(Qt::ShiftModifier);
+        if (pressed.line >= 0 && lines[pressed.line].row.type == Air::Row::Type::Entry
+            && (choice.isActive() || (chooses && isChoosableLine(lines[pressed.line])))) {
+            event->accept();
+            return;
+        }
     }
     QAbstractScrollArea::mousePressEvent(event);
 }
@@ -872,7 +947,10 @@ void AirListView::mouseReleaseEvent(QMouseEvent* event)
     switch (hit.spot) {
     case Spot::Row:
         cursorId = line.id;
-        activateLine(hit.line);
+        // KHANDAQ (parity CNT-07): Ctrl or Shift, or a choice going on, choose instead of opening.
+        if (!chooseByClick(line, event->modifiers())) {
+            activateLine(hit.line);
+        }
         break;
     case Spot::Favorite:
         emit favoriteToggled(line.row.item.entry.id, !line.row.item.entry.isFavorite);
@@ -895,6 +973,11 @@ void AirListView::mouseReleaseEvent(QMouseEvent* event)
 
 void AirListView::contextMenuEvent(QContextMenuEvent* event)
 {
+    // While choosing, the rows have no menu, as on iOS: the head over them has the actions.
+    if (choice.isActive()) {
+        event->accept();
+        return;
+    }
     // Mouse menus arrive through the viewport and keyboard ones on the list itself: the global
     // position means the same in both.
     const Hit hit = event->reason() == QContextMenuEvent::Keyboard
@@ -968,11 +1051,29 @@ void AirListView::keyPressEvent(QKeyEvent* event)
     const bool onCard = index >= 0 && lines[index].row.type == Air::Row::Type::Request;
     switch (event->key()) {
     case Qt::Key_Down:
-        moveCursorAmong(1, true);
+    case Qt::Key_Up: {
+        const int step = event->key() == Qt::Key_Down ? 1 : -1;
+        // KHANDAQ (parity CNT-07): Shift with the arrows chooses the rows the cursor passes.
+        if (event->modifiers().testFlag(Qt::ShiftModifier)) {
+            chooseByKey(step);
+        } else {
+            moveCursorAmong(step, true);
+        }
         return;
-    case Qt::Key_Up:
-        moveCursorAmong(-1, true);
-        return;
+    }
+    case Qt::Key_Escape:
+        if (choice.isActive()) {
+            endChoice();
+            return;
+        }
+        break;
+    case Qt::Key_Delete:
+    case Qt::Key_Backspace:
+        if (choice.isActive()) {
+            emit deleteChosenRequested(chosenEntries());
+            return;
+        }
+        break;
     case Qt::Key_Home:
         cursorId.clear();
         moveCursorAmong(1, true);
@@ -998,6 +1099,13 @@ void AirListView::keyPressEvent(QKeyEvent* event)
     case Qt::Key_Space:
         if (onCard) {
             pressRequest(lines[index], cursorSpot);
+            return;
+        }
+        // While choosing, the keys choose the row under the cursor, as a click does.
+        if (choice.isActive()) {
+            if (index >= 0) {
+                chooseByClick(lines[index], Qt::NoModifier);
+            }
             return;
         }
         activateCursor();
@@ -1185,6 +1293,8 @@ bool AirListView::spokenLine(const QString& id, SpokenLine* spoken) const
     case Air::Row::Type::Entry:
         item.name = AirStrings::spokenRow(line.row.item.entry);
         item.open = line.row.item.entry.id == openEntry;
+        item.choosable = choice.isActive() && isChoosableLine(line);
+        item.chosen = item.choosable && choice.contains(line.row.item.entry.id);
         break;
     case Air::Row::Type::Message:
         item.name = AirStrings::spokenMessageHit(line.row.item.message);
@@ -1203,7 +1313,10 @@ void AirListView::pressSpoken(const QString& id, SpokenPress press)
     const int index = lineIndexOf(id);
     switch (press) {
     case SpokenPress::Line:
-        activateLine(index);
+        // While choosing, the press chooses, as a click does.
+        if (!chooseByClick(lines[index], Qt::NoModifier)) {
+            activateLine(index);
+        }
         break;
     case SpokenPress::Accept:
         pressRequest(lines[index], Spot::Accept);
@@ -1268,6 +1381,160 @@ QString AirListView::entryNextTo(const QString& entryId, bool forward) const
     }
     const int count = order.size();
     return order[(position + (forward ? 1 : count - 1)) % count];
+}
+
+// ---- choosing chats (parity CNT-07) ----
+
+void AirListView::startChoice(const QString& entryId)
+{
+    if (!canChoose(entryId)) {
+        return;
+    }
+    const bool was = choice.isActive();
+    choice.start(entryId);
+    choiceDidChange(was);
+}
+
+void AirListView::endChoice()
+{
+    if (!choice.isActive()) {
+        return;
+    }
+    choice.end();
+    choiceDidChange(true);
+}
+
+bool AirListView::isChoosing() const
+{
+    return choice.isActive();
+}
+
+QStringList AirListView::chosenEntries() const
+{
+    return choice.inOrder(choosableIds());
+}
+
+bool AirListView::canChoose(const QString& entryId) const
+{
+    const int index = lineIndexOf(QStringLiteral("entry:") + entryId);
+    return index >= 0 && isChoosableLine(lines[index]);
+}
+
+bool AirListView::isChoosableLine(const Line& line) const
+{
+    return !line.leaving && line.row.type == Air::Row::Type::Entry
+           && Air::isChoosable(line.row.item.entry);
+}
+
+QStringList AirListView::choosableIds() const
+{
+    QStringList ids;
+    for (const Line& line : lines) {
+        if (isChoosableLine(line)) {
+            ids.append(line.row.item.entry.id);
+        }
+    }
+    return ids;
+}
+
+bool AirListView::chooseByClick(const Line& line, Qt::KeyboardModifiers modifiers)
+{
+    const bool control = modifiers.testFlag(Qt::ControlModifier);
+    const bool shift = modifiers.testFlag(Qt::ShiftModifier);
+    const bool was = choice.isActive();
+    if (!was && !control && !shift) {
+        return false;
+    }
+    if (!isChoosableLine(line)) {
+        // While choosing, a row that cannot be chosen does nothing; else Ctrl or Shift opens it as
+        // a plain click does.
+        return was;
+    }
+    const QString entryId = line.row.item.entry.id;
+    if (shift) {
+        choice.extend(entryId, choosableIds());
+    } else {
+        choice.toggle(entryId);
+    }
+    choiceDidChange(was);
+    return true;
+}
+
+void AirListView::chooseByKey(int step)
+{
+    const QString fromId = cursorId.isEmpty() ? QStringLiteral("entry:") + openEntry : cursorId;
+    const int from = lineIndexOf(fromId);
+    const QString fromEntry =
+        from >= 0 && isChoosableLine(lines[from]) ? lines[from].row.item.entry.id : QString();
+    moveCursorAmong(step, false);
+    const int to = lineIndexOf(cursorId);
+    if (to < 0 || !isChoosableLine(lines[to])) {
+        return;
+    }
+    const bool was = choice.isActive();
+    // With nothing chosen yet, the run starts on the row the cursor left.
+    if (!was && !fromEntry.isEmpty()) {
+        choice.start(fromEntry);
+    }
+    choice.extend(lines[to].row.item.entry.id, choosableIds());
+    choiceDidChange(was);
+}
+
+void AirListView::keepChoice()
+{
+    if (!choice.isActive()) {
+        return;
+    }
+    const int before = choice.count();
+    choice.keep(choosableIds());
+    if (!choice.isActive() || choice.count() != before) {
+        choiceDidChange(true);
+    }
+}
+
+void AirListView::choiceDidChange(bool wasActive)
+{
+    const bool active = choice.isActive();
+    if (active != wasActive) {
+        // The rows make room for the marks, or close it again; with less motion they stand there.
+        if (air().reducedMotion()) {
+            choiceShift.jump(active ? 1 : 0);
+        } else {
+            choiceShift.animate(active ? 1 : 0, now(), air().duration(Motion::state),
+                                air().easeStandard());
+        }
+        placeChoiceHead();
+        startFrames();
+        // Esc ends the choice in the list, wherever the focus was when Select started it: once the
+        // menu that started it has closed and given the focus back where it was.
+        if (active) {
+            QTimer::singleShot(0, this, [this] {
+                if (choice.isActive() && !hasFocus()) {
+                    setFocus(Qt::OtherFocusReason);
+                }
+            });
+        }
+    }
+    choiceCount->setText(
+        AirStrings::text(Text::ChatsSelected).arg(AirStrings::appNumber(choice.count())));
+    refreshHover();
+    viewport()->update();
+    announceLines();
+    emit choiceChanged();
+}
+
+void AirListView::placeChoiceHead()
+{
+    const bool shown = choice.isActive();
+    const int height = shown ? choiceHead->sizeHint().height() : 0;
+    choiceHead->setGeometry(0, 0, width(), height);
+    choiceHead->setVisible(shown);
+    setViewportMargins(0, height, 0, 0);
+}
+
+int AirListView::choiceIndent() const
+{
+    return qRound(choiceShift.at(now()) * (Size::mark + Space::s12));
 }
 
 // ---- painting ----
@@ -1543,9 +1810,12 @@ void AirListView::paintEntry(QPainter& painter, const Line& line, const QRect& r
     const bool isHovered = !line.leaving && index >= 0 && hovered.line == index;
     const bool isCursor = cursorVisible && cursorId == line.id && (hasFocus() || !query.isEmpty());
     const bool isOpen = entry.id == openEntry;
+    // KHANDAQ (parity CNT-07): while choosing, the ground of a row says it is chosen, not open.
+    const bool choosing = choice.isActive();
+    const bool chosen = choosing && choice.contains(entry.id);
 
     QColor fill = air().color(Color::Surface);
-    if (isOpen) {
+    if (choosing ? chosen : isOpen) {
         fill = air().color(Color::Selected);
     } else if (isHovered || isCursor) {
         fill = air().color(Color::Sunken);
@@ -1556,13 +1826,37 @@ void AirListView::paintEntry(QPainter& painter, const Line& line, const QRect& r
                             Radius::control);
     }
 
+    // The mark of a row that can be chosen stands at its start, the tile moving aside for it, and
+    // looks as the marks beside chosen messages do (AirSelectionGutter).
+    const int indent = choiceIndent();
+    const qreal markShown = choiceShift.at(now());
+    if (markShown > 0.0 && Air::isChoosable(entry)) {
+        const QRectF mark(visual(QRect(row.left() + Space::s16,
+                                       row.top() + (row.height() - Size::mark) / 2, Size::mark,
+                                       Size::mark)));
+        painter.save();
+        painter.setOpacity(painter.opacity() * markShown);
+        if (chosen) {
+            AirPaint::box(painter, mark, Radius::small, air().color(Color::Ink), QColor());
+            const int icon = Size::iconSmall;
+            painter.drawPixmap(QPointF(mark.center().x() - icon / 2.0,
+                                       mark.center().y() - icon / 2.0),
+                               air().icon(QStringLiteral("check"), air().color(Color::OnInk), icon,
+                                          devicePixelRatioF()));
+        } else {
+            AirPaint::box(painter, mark, Radius::small, air().color(Color::Surface),
+                          air().color(Color::LineStrong));
+        }
+        painter.restore();
+    }
+
     const int tileSize = compact ? Size::tileCompact : Size::tileDesk;
-    const QRect tile = visual(QRect(row.left() + Space::s16,
+    const QRect tile = visual(QRect(row.left() + Space::s16 + indent,
                                     row.top() + (row.height() - tileSize) / 2, tileSize, tileSize));
     const bool pending = entry.reach.kind == Air::Reach::Kind::Pending;
     paintTile(painter, tile, entry.title, entry.tone, entry.kind, pending, entry.photoKey);
 
-    const int textLeft = row.left() + Space::s16 + tileSize + Space::s12;
+    const int textLeft = row.left() + Space::s16 + indent + tileSize + Space::s12;
     const int textRight = row.right() - Space::s16 + 1;
     const int bodyHeight = air().lineHeight(TextRole::Body);
     const int labelHeight = air().lineHeight(TextRole::Label);
@@ -1686,7 +1980,7 @@ void AirListView::paintEntry(QPainter& painter, const Line& line, const QRect& r
                               .elidedText(flatText(entry.preview), Qt::ElideRight, previewWidth));
     }
 
-    if (isHovered) {
+    if (isHovered && !choosing) {
         // The two row actions cover the end of the row while the pointer is on it.
         const QRect favorite = favoriteRect(row);
         const QRect menu = menuRect(row);

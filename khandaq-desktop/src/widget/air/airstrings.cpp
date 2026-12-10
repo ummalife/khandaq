@@ -1547,6 +1547,11 @@ const Source sources[] = {
     {Text::EditCopy, QT_TRANSLATE_NOOP3("Air", "Copy", "the Edit menu of macOS: copies what is selected")},
     {Text::EditPaste, QT_TRANSLATE_NOOP3("Air", "Paste", "the Edit menu of macOS: puts the clipboard into the field that has the focus")},
     {Text::EditSelectAll, QT_TRANSLATE_NOOP3("Air", "Select All", "the Edit menu of macOS: selects everything in the field or the conversation that has the focus")},
+    {Text::ChatSelect, QT_TRANSLATE_NOOP3("Air", "Select", "menu action on a chat of the list: starts choosing chats with it, to delete them together; a click chooses more, Esc ends")},
+    {Text::ChatsSelected, QT_TRANSLATE_NOOP3("Air", "Selected: %1", "over the chat list while chats are chosen: how many are chosen")},
+    {Text::ChatsDelete, QT_TRANSLATE_NOOP3("Air", "Delete", "a button over the chat list while chats are chosen: asks, then deletes them")},
+    {Text::ChatsDeleteTitle, QT_TRANSLATE_NOOP3("Air", "Delete selected chats (%1)?", "question before the chats chosen in the list are deleted: %1 how many")},
+    {Text::ChatsDeleteMessage, QT_TRANSLATE_NOOP3("Air", "The conversations will be deleted from this device, and you will leave the selected groups.", "what deleting the chats chosen in the list does")},
 };
 // clang-format on
 

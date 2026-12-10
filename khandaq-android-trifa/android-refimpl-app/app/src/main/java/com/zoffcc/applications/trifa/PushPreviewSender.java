@@ -10,6 +10,7 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.KhandaqPush;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -23,6 +24,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+
+import androidx.annotation.Nullable;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
@@ -317,7 +320,31 @@ final class PushPreviewSender
         final String ownPeerKey = HelperGroup.tox_group_self_get_public_key__wrapper(groupNumber);
         final PushPreviewPayload payload = PushPreviewPayload.groupText(previewText(text), messageId, ownPeerKey,
                                                                         ownName(), System.currentTimeMillis() / 1000L);
-        wakeGroupMembers(groupIdentifier, ownPeerKey, payload, payload.eventKey);
+        wakeGroupMembers(groupIdentifier, ownPeerKey, payload, payload.eventKey, mentionedKeys(text));
+    }
+
+    /**
+     * KHANDAQ (parity GRP-08, docs/DESIGN-group-mentions-hidden.md section 4): the member keys the mention block of a
+     * group text lists, whose contacts' previews carry "m": 1.
+     */
+    static List<String> mentionedKeys(final String rawText)
+    {
+        final List<String> keys = new ArrayList<>();
+        try
+        {
+            for (final GroupMentionHelper.MentionEntry entry : GroupMentionHelper.parse(rawText).mentions)
+            {
+                if ((entry != null) && (entry.pubkey != null))
+                {
+                    keys.add(entry.pubkey);
+                }
+            }
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "mentionedKeys:EE:" + e.getClass().getSimpleName());
+        }
+        return keys;
     }
 
     /**
@@ -343,7 +370,7 @@ final class PushPreviewSender
         {
             return;
         }
-        wakeGroupMembers(groupIdentifier, ownPeerKey, payload, "gw:" + UUID.randomUUID());
+        wakeGroupMembers(groupIdentifier, ownPeerKey, payload, "gw:" + UUID.randomUUID(), mentionedKeys(text));
     }
 
     /**
@@ -377,7 +404,7 @@ final class PushPreviewSender
                                     .inAlbum(album, MediaAlbumSend.captionOf(album.albumId))
                 : PushPreviewPayload.groupFile(messageKind(g), shownFileName(g.file_name), g.msg_id_hash, ownName(),
                                                System.currentTimeMillis() / 1000L);
-        wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey);
+        wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey, null);
     }
 
     /**
@@ -388,7 +415,8 @@ final class PushPreviewSender
      * the event key, or for a text without one a value of its own.
      */
     private static void wakeGroupMembers(final String groupIdentifier, final String ownPeerKey,
-                                         final PushPreviewPayload message, final String pidSource)
+                                         final PushPreviewPayload message, final String pidSource,
+                                         @Nullable final List<String> mentioned)
     {
         if ((ownPeerKey == null) || (pidSource == null))
         {
@@ -444,10 +472,15 @@ final class PushPreviewSender
                 final Set<String> connectedNow = new HashSet<>();
                 liveMembers(HelperGroup.tox_group_by_groupid__wrapper(groupIdentifier), new HashSet<String>(),
                             connectedNow);
+                // KHANDAQ (parity GRP-08): "m": 1 for the contact whose member the text mentions; a file and a text
+                // without the member in its block say nothing (docs/DESIGN-group-mentions-hidden.md section 4 rule 1).
+                // One thread seals them in turn, so the one payload carries each contact's own.
                 for (final Map.Entry<String, String> wake : away.entrySet())
                 {
                     if (!connectedNow.contains(wake.getValue()) && isOffline(wake.getKey()))
                     {
+                        payload.mention = GroupAttention.senderMentions(mentioned != null, mentioned, wake.getValue())
+                                          ? Integer.valueOf(1) : null;
                         sendOneWake(wake.getKey(), payload, pidSource);
                     }
                 }

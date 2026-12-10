@@ -192,6 +192,10 @@
     <string name="air_blocked_section_note">Дархостҳо аз калидҳои манъшуда нишон дода намешаванд. Рӯйхат танҳо дар ҳамин дастгоҳ нигоҳ дошта мешавад.</string>
     <string name="air_blocked_empty">Калидҳое, ки шумо аз маълумотномаи мухотаб манъ мекунед, дар ин ҷо пайдо мешаванд.</string>
     <string name="air_blocked_note">Дархостҳо аз ин калидҳо нишон дода намешаванд. Аз манъ баровардан мухотабро барнамегардонад: барои ин дархости нав лозим аст.</string>
+    <string name="air_hidden_title">Пинҳоншудагон дар гурӯҳҳо</string>
+    <string name="air_hidden_section_note">Паёмҳои ин аъзоён дар ҳеҷ гурӯҳ нишон дода намешаванд. Рӯйхат танҳо дар ҳамин дастгоҳ нигоҳ дошта мешавад.</string>
+    <string name="air_hidden_empty">Аъзоёне, ки шумо паёмҳояшонро аз маълумотномаи гурӯҳ пинҳон мекунед, дар ин ҷо пайдо мешаванд.</string>
+    <string name="air_hidden_shown">Паёмҳо боз нишон дода мешаванд</string>
     <string name="air_blocked_unblock">Аз манъ баровардан</string>
     <string name="air_blocked_unblocked">Калид аз манъ бароварда шуд</string>
     <string name="air_settings_appearance">Намуди зоҳирӣ</string>
@@ -400,6 +404,10 @@
     <string name="air_group_member_unmute">Фаъол кардани огоҳиномаҳои ӯ дар ин гурӯҳ</string>
     <string name="air_group_member_muted_format">Огоҳиномаҳои %1$s дар ин гурӯҳ бесадо шуданд</string>
     <string name="air_group_member_unmuted_format">Огоҳиномаҳои %1$s боз фаъол шуданд</string>
+    <string name="air_group_member_hide">Пинҳон кардани паёмҳои ӯ</string>
+    <string name="air_group_member_show">Нишон додани паёмҳои ӯ</string>
+    <string name="air_group_member_hidden_format">%1$s: паёмҳо дар ин дастгоҳ пинҳон шуданд</string>
+    <string name="air_group_member_shown_format">%1$s: паёмҳо боз нишон дода мешаванд</string>
     <string name="air_group_make_moderator">Модератор таъин кардан</string>
     <string name="air_group_make_user">Аъзо таъин кардан</string>
     <string name="air_group_make_observer">Тамошобин таъин кардан</string>
@@ -544,6 +552,9 @@
     <string name="air_settings_notification_sound">Садо</string>
     <string name="air_settings_busy_sound">Садо дар ҳолати «Банд»</string>
     <string name="air_settings_busy_sound_note">Вақте ки ҳолати шумо «Банд» аст (Профили ман, Ҳолат), паёмҳо бе садо меоянд, магар ин ки ин фаъол бошад.</string>
+    <string name="air_settings_groups_title">Гурӯҳҳо</string>
+    <string name="air_settings_mentions_only">Танҳо вақте ки касе шуморо ёдовар шавад</string>
+    <string name="air_settings_mentions_only_note">Дигар паёмҳои гурӯҳ бе садо ва огоҳинома ҳисоб карда мешаванд.</string>
     <string name="air_settings_background_notification">Огоҳиномаи заминавӣ</string>
     <string name="air_settings_background_notification_note">Khandaq барои гирифтани паёмҳо дар замина кор мекунад. Шумо метавонед ин огоҳиномаро пинҳон кунед ва барнома кор карданро идома медиҳад.</string>
     <string name="air_settings_background_notification_failed">Телефон танзимоти огоҳиномаҳои онро накушод. Онҳо дар танзимоти телефон ҳастанд: «Settings, Apps, Khandaq, Notifications».</string>

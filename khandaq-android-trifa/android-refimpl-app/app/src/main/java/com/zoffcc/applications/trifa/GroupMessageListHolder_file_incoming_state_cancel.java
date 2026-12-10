@@ -172,9 +172,9 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
     public void bindMessageList(GroupMessage m)
     {
         AirFileEntry.setCopyActions(itemView, null);
-        // KHANDAQ (#192): reaction chips under the bubble
+        // KHANDAQ (#192): reaction chips under the bubble; KHANDAQ (parity GRP-09): not those of members hidden here
         final GroupMessage m_react = m;
-        ChatReactionsUiHelper.bind_reactions_row(itemView, m_react.reactions,
+        ChatReactionsUiHelper.bind_reactions_row(itemView, GroupHiddenMembers.shownReactions(m_react),
                 emoji -> HelperMessageReaction.toggleOwnGroupReaction(m_react, emoji));
 
         message_ = m;

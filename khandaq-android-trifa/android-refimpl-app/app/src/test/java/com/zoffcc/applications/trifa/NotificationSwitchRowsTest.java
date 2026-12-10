@@ -39,8 +39,12 @@ public class NotificationSwitchRowsTest
     public void each_switch_shows_and_writes_its_own_key_through_the_preference()
     {
         final String settings = java("SettingsTabFragment.java");
-        assertTrue(settings.contains("notify.withSwitch(MainActivity.PREF__notification, (button, checked) -> "
-                                     + "NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY, checked));"));
+        // KHANDAQ (parity GRP-08): and Only when someone mentions you is enabled or not with it.
+        assertTrue(settings.contains("notify.withSwitch(MainActivity.PREF__notification, (button, checked) -> { "
+                                     + "NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY, checked); "
+                                     + "showMentionsOnlyEnabled(); });"));
+        assertTrue(settings.contains("mentionsOnly.withSwitch(GroupAttention.mentionsOnly, (button, checked) -> "
+                                     + "NotificationPreference.set(prefs, GroupAttention.PREF_MENTIONS_ONLY, checked));"));
         assertTrue(settings.contains("NotificationPreference.setLevel(prefs, levels[which]);"));
         assertTrue(settings.contains("sound.withSwitch(MainActivity.PREF__notification_sound, (button, checked) -> "
                                      + "NotificationPreference.set(prefs, NotificationPreference.KEY_SOUND, checked));"));

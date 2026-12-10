@@ -125,6 +125,8 @@ final class GroupMemberActions
         // here; an unknown role offers no role or removal action at all.
         final int peer_role = AirGroupPanel.roleOf(group_id, group_num, peer_pubkey);
         final boolean muted = group_notification_silent_peer_get(group_id, peer_pubkey);
+        // KHANDAQ (parity GRP-09): Hide their messages, or Show them for a member hidden here.
+        final boolean hidden = GroupHiddenMembers.isHidden(group_id, peer_pubkey);
         final boolean probable_bot = is_likely_automated_test_peer(display_name, peer_pubkey);
 
         final AirSheet sheet = AirSheet.create(context, display_name, null);
@@ -134,7 +136,7 @@ final class GroupMemberActions
         }
         final LinearLayout plate = AirScreenKit.plate(sheet.context);
         for (final AirGroupMemberChoices.Choice choice : AirGroupMemberChoices.sheet(is_friend, copyable, muted,
-                                                                                    peer_role, self_role,
+                                                                                    hidden, peer_role, self_role,
                                                                                     probable_bot))
         {
             final AirSettingRow row = new AirSettingRow(sheet.context, context.getString(choiceLabel(choice)), false);
@@ -183,6 +185,10 @@ final class GroupMemberActions
                 return R.string.air_group_member_mute;
             case UNMUTE:
                 return R.string.air_group_member_unmute;
+            case HIDE:
+                return R.string.air_group_member_hide;
+            case SHOW:
+                return R.string.air_group_member_show;
             case DETAILS:
                 return R.string.air_group_member_details;
             case BOT_INFO:
@@ -236,6 +242,21 @@ final class GroupMemberActions
                           null);
                     break;
                 }
+                case HIDE:
+                case SHOW:
+                {
+                    // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): on this device only.
+                    final boolean hide = choice == AirGroupMemberChoices.Choice.HIDE;
+                    setMemberHidden(group_id, peer_pubkey, hide);
+                    toast(context, context.getString(hide ? R.string.air_group_member_hidden_format
+                                                          : R.string.air_group_member_shown_format,
+                                                     NameRules.isolate(display_name)), null);
+                    if (after != null)
+                    {
+                        after.run();
+                    }
+                    break;
+                }
                 case DETAILS:
                     open_group_peer_info_activity(context, peer_pubkey, group_id);
                     break;
@@ -279,6 +300,19 @@ final class GroupMemberActions
         // KHANDAQ (0.2.69, group message wakes): the friend whose member this is gets a 190/03 set without the group,
         // or with it again, so that its messages there wake us only while the member is not muted here.
         PushPreviewPeers.wakeSetsChanged();
+        update_group_in_groupmessagelist(group_id);
+    }
+
+    /**
+     * KHANDAQ (parity GRP-09): the member's messages in this group are shown, or kept and not shown, on this device;
+     * GroupHiddenMembers.afterChange does the rest (their unread read, their marks, the wake sets, the row and the log).
+     */
+    static void setMemberHidden(final String group_id, final String peer_pubkey, final boolean hidden)
+    {
+        if (GroupHiddenMembers.setHidden(group_id, peer_pubkey, hidden))
+        {
+            GroupHiddenMembers.afterChange(group_id, peer_pubkey, hidden);
+        }
         update_group_in_groupmessagelist(group_id);
     }
 

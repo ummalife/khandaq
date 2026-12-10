@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">درخواست‌های کلیدهای مسدودشده نشان داده نمی‌شوند. این فهرست فقط روی این دستگاه نگه داشته می‌شود.</string>
     <string name="air_blocked_empty">کلیدهایی که از پروندهٔ یک مخاطب مسدود می‌کنید اینجا نشان داده می‌شوند.</string>
     <string name="air_blocked_note">درخواست‌های این کلیدها نشان داده نمی‌شوند. رفع مسدودی، مخاطب را برنمی‌گرداند: برای آن درخواست جدیدی لازم است.</string>
+    <string name="air_hidden_title">پنهان در گروه‌ها</string>
+    <string name="air_hidden_section_note">پیام‌های آن‌ها در هیچ گروهی نشان داده نمی‌شود. این فهرست فقط روی این دستگاه نگه داشته می‌شود.</string>
+    <string name="air_hidden_empty">اعضایی که پیام‌هایشان را از پروندهٔ یک گروه پنهان می‌کنید اینجا نشان داده می‌شوند.</string>
+    <string name="air_hidden_shown">پیام‌ها دوباره نمایش داده می‌شوند</string>
     <string name="air_blocked_unblock">رفع مسدودی</string>
     <string name="air_blocked_unblocked">مسدودی کلید برداشته شد</string>
     <string name="air_settings_appearance">ظاهر</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">لغو بی‌صدا برای اعلان‌های او در این گروه</string>
     <string name="air_group_member_muted_format">اعلان‌های %1$s در این گروه بی‌صدا شد</string>
     <string name="air_group_member_unmuted_format">اعلان‌های %1$s دیگر بی‌صدا نیست</string>
+    <string name="air_group_member_hide">پنهان کردن پیام‌های او</string>
+    <string name="air_group_member_show">نمایش پیام‌های او</string>
+    <string name="air_group_member_hidden_format">%1$s: پیام‌ها روی این دستگاه پنهان شدند</string>
+    <string name="air_group_member_shown_format">%1$s: پیام‌ها دوباره نمایش داده می‌شوند</string>
     <string name="air_group_make_moderator">تعیین به‌عنوان مدیر</string>
     <string name="air_group_make_user">تعیین به‌عنوان عضو</string>
     <string name="air_group_make_observer">تعیین به‌عنوان تماشاگر</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">صدا</string>
     <string name="air_settings_busy_sound">صدا در وضعیت «مشغول»</string>
     <string name="air_settings_busy_sound_note">وقتی وضعیت شما «مشغول» است («پروفایل من»، «وضعیت»)، پیام‌ها بدون صدا می‌آیند، مگر این‌که این گزینه روشن باشد.</string>
+    <string name="air_settings_groups_title">گروه‌ها</string>
+    <string name="air_settings_mentions_only">فقط وقتی کسی به شما اشاره کند</string>
+    <string name="air_settings_mentions_only_note">پیام‌های دیگر گروه بدون صدا یا اعلان شمرده می‌شوند.</string>
     <string name="air_settings_background_notification">اعلان پس‌زمینه</string>
     <string name="air_settings_background_notification_note">Khandaq برای دریافت پیام‌ها در پس‌زمینه اجرا می‌ماند. می‌توانید این اعلان را پنهان کنید و برنامه همچنان کار می‌کند.</string>
     <string name="air_settings_background_notification_failed">گوشی تنظیمات اعلان خود را باز نکرد. این تنظیمات در «تنظیمات» گوشی هستند: «برنامه‌ها»، «Khandaq»، «اعلان‌ها».</string>

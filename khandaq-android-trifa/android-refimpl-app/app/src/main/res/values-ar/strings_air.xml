@@ -249,6 +249,10 @@
     <string name="air_blocked_section_note">لا تظهر الطلبات من المفاتيح المحظورة. تُحفظ القائمة على هذا الجهاز فقط.</string>
     <string name="air_blocked_empty">ستظهر هنا المفاتيح التي تحظرها من ملف جهة الاتصال.</string>
     <string name="air_blocked_note">لا تظهر الطلبات من هذه المفاتيح. إلغاء الحظر لا يعيد جهة الاتصال: يلزم لذلك طلب جديد.</string>
+    <string name="air_hidden_title">المخفيون في المجموعات</string>
+    <string name="air_hidden_section_note">لا تظهر رسائلهم في أي مجموعة. تُحفظ القائمة على هذا الجهاز فقط.</string>
+    <string name="air_hidden_empty">سيظهر هنا الأعضاء الذين تخفي رسائلهم من ملف المجموعة.</string>
+    <string name="air_hidden_shown">الرسائل ظاهرة مجددًا</string>
     <string name="air_blocked_unblock">إلغاء الحظر</string>
     <string name="air_blocked_unblocked">أُلغي حظر المفتاح</string>
     <string name="air_settings_appearance">المظهر</string>
@@ -483,6 +487,10 @@
     <string name="air_group_member_unmute">إلغاء الكتم في هذه المجموعة</string>
     <string name="air_group_member_muted_format">كُتم %1$s في هذه المجموعة</string>
     <string name="air_group_member_unmuted_format">أُلغي كتم %1$s</string>
+    <string name="air_group_member_hide">إخفاء رسائله</string>
+    <string name="air_group_member_show">إظهار رسائله</string>
+    <string name="air_group_member_hidden_format">%1$s: الرسائل مخفية على هذا الجهاز</string>
+    <string name="air_group_member_shown_format">%1$s: الرسائل ظاهرة مجددًا</string>
     <string name="air_group_make_moderator">تعيين مشرفًا</string>
     <string name="air_group_make_user">جعله عضوًا</string>
     <string name="air_group_make_observer">جعله مراقبًا</string>
@@ -645,6 +653,9 @@
     <!-- KHANDAQ (task 19C, NOT-09): Settings, Notifications, as on the desktop. -->
     <string name="air_settings_busy_sound">الصوت في حالة «مشغول»</string>
     <string name="air_settings_busy_sound_note">عندما تكون حالتك «مشغول» (ملفي الشخصي، الحالة) تصل الرسائل بلا صوت، ما لم يكن هذا مفعّلًا.</string>
+    <string name="air_settings_groups_title">المجموعات</string>
+    <string name="air_settings_mentions_only">فقط عند الإشارة إليك</string>
+    <string name="air_settings_mentions_only_note">تُحتسب رسائل المجموعات الأخرى دون صوت أو إشعار.</string>
     <string name="air_settings_background_notification">إشعار الخلفية</string>
     <string name="air_settings_background_notification_note">يعمل Khandaq في الخلفية لاستقبال الرسائل. يمكنك إخفاء هذا الإشعار، وسيواصل التطبيق العمل.</string>
     <string name="air_settings_background_notification_failed">لم يفتح الهاتف إعدادات الإشعارات. تجدها في إعدادات الهاتف: «التطبيقات» ثم «Khandaq» ثم «الإشعارات».</string>

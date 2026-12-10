@@ -48,6 +48,42 @@ final class GroupMessageWakes
     }
 
     /**
+     * KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 8): the members hidden here join the members
+     * muted here ({@code mutedMembers}: chat id, lowercase, to member keys), so that {@link #wakeSet} leaves their group
+     * out of their contact's set as it does for a muted member.
+     */
+    static void addHiddenMembers(final Map<String, Set<String>> mutedMembers,
+                                 final Collection<GroupHiddenMembers.Entry> hidden)
+    {
+        if ((mutedMembers == null) || (hidden == null))
+        {
+            return;
+        }
+        for (final GroupHiddenMembers.Entry entry : hidden)
+        {
+            mutedMembers.computeIfAbsent(entry.groupId.toLowerCase(Locale.ROOT), id -> new HashSet<>())
+                        .add(entry.memberKey);
+        }
+    }
+
+    /**
+     * KHANDAQ (parity GRP-09): whether a friend's 190/02 set ({@code friendPresence}) says that the friend is one of
+     * {@code memberKeys} in the group {@code chatIdHex}: the presence hash of one of them is in it. A push of that friend
+     * about that group comes from a member hidden here.
+     */
+    static boolean presenceNamesOneOf(final String chatIdHex, final Collection<String> memberKeys,
+                                      final Collection<String> friendPresence)
+    {
+        final byte[] chatId = (chatIdHex == null) ? null
+                                                  : PushPreviewCrypto.unhex(chatIdHex, PushPreviewCrypto.CHAT_ID_BYTES);
+        if ((chatId == null) || (memberKeys == null) || memberKeys.isEmpty())
+        {
+            return false;
+        }
+        return mutesMemberOf(chatId, new HashSet<>(memberKeys), lowerCase(friendPresence));
+    }
+
+    /**
      * The 190/03 set for one friend: the presence hash of each of our groups with a known own key, except a group
      * muted here and a group in which we muted the friend's own member. Only the friend's 190/02 set
      * ({@code friendPresence}) tells which member is the friend's: the presence hash of a member muted here is in it.

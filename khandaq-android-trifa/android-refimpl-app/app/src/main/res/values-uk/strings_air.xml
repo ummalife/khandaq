@@ -222,6 +222,10 @@
     <string name="air_blocked_section_note">Запити із заблокованих ключів не показуються. Список зберігається лише на цьому пристрої.</string>
     <string name="air_blocked_empty">Тут з’являються ключі, які ви заблокували в картці контакту.</string>
     <string name="air_blocked_note">Запити з цих ключів не показуються. Розблокування не повертає контакт: для цього потрібен новий запит.</string>
+    <string name="air_hidden_title">Приховані в групах</string>
+    <string name="air_hidden_section_note">Їхні повідомлення не показуються в жодній групі. Список зберігається лише на цьому пристрої.</string>
+    <string name="air_hidden_empty">Тут з’являються учасники, чиї повідомлення ви приховали в картці групи.</string>
+    <string name="air_hidden_shown">Повідомлення знову видно</string>
     <string name="air_blocked_unblock">Розблокувати</string>
     <string name="air_blocked_unblocked">Ключ розблоковано</string>
     <string name="air_settings_appearance">Оформлення</string>
@@ -439,6 +443,10 @@
     <string name="air_group_member_unmute">Увімкнути сповіщення в цій групі</string>
     <string name="air_group_member_muted_format">%1$s: сповіщення в цій групі вимкнено</string>
     <string name="air_group_member_unmuted_format">%1$s: сповіщення ввімкнено</string>
+    <string name="air_group_member_hide">Приховати повідомлення учасника</string>
+    <string name="air_group_member_show">Показувати повідомлення учасника</string>
+    <string name="air_group_member_hidden_format">%1$s: повідомлення приховано на цьому пристрої</string>
+    <string name="air_group_member_shown_format">%1$s: повідомлення знову видно</string>
     <string name="air_group_make_moderator">Зробити модератором</string>
     <string name="air_group_make_user">Зробити учасником</string>
     <string name="air_group_make_observer">Зробити спостерігачем</string>
@@ -586,6 +594,9 @@
     <string name="air_settings_notification_sound">Звук</string>
     <string name="air_settings_busy_sound">Звук у статусі «Не турбувати»</string>
     <string name="air_settings_busy_sound_note">Коли ваш статус «Не турбувати» («Мій профіль, Статус»), повідомлення надходять без звуку, якщо це не ввімкнено.</string>
+    <string name="air_settings_groups_title">Групи</string>
+    <string name="air_settings_mentions_only">Лише коли вас згадують</string>
+    <string name="air_settings_mentions_only_note">Інші повідомлення групи рахуються без звуку й сповіщення.</string>
     <string name="air_settings_background_notification">Фонове сповіщення</string>
     <string name="air_settings_background_notification_note">Khandaq працює у фоні, щоб отримувати повідомлення. Це сповіщення можна приховати, і застосунок далі працюватиме.</string>
     <string name="air_settings_background_notification_failed">Телефон не відкрив налаштування сповіщень. Вони є в налаштуваннях телефона: «Налаштування, Додатки, Khandaq, Сповіщення».</string>

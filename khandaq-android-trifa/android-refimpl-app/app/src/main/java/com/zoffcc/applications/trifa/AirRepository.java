@@ -1325,7 +1325,8 @@ final class AirRepository
             for (final GroupMessage message : TrifaToxService.orma.selectFromGroupMessage().textLike(pattern)
                     .orderBySent_timestampDesc().limit(MESSAGE_HITS_MAX).toList())
             {
-                if (TextUtils.isEmpty(message.group_identifier))
+                // KHANDAQ (parity GRP-09): a message of a member hidden here is not found either.
+                if (TextUtils.isEmpty(message.group_identifier) || GroupHiddenMembers.hides(message))
                 {
                     continue;
                 }

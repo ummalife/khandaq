@@ -47,7 +47,8 @@ public class GroupMessageWakeWiringTest
         assertEquals(1, count(group, "PushPreviewSender.wakeForWaitingGroupText("));
         final String waiting = bare(body(code("PushPreviewSender.java"), "static void wakeForWaitingGroupText("));
         assertTrue(waiting.contains("PushPreviewPayload.waitingGroupText(previewText(text),ownPeerKey,"));
-        assertTrue(waiting.contains("wakeGroupMembers(groupIdentifier,ownPeerKey,payload,\"gw:\"+UUID.randomUUID());"));
+        assertTrue(waiting.contains("wakeGroupMembers(groupIdentifier,ownPeerKey,payload,\"gw:\"+UUID.randomUUID(),"
+                                    + "mentionedKeys(text));"));
         for (final String other : new String[]{"GroupMessageListActivity.java", "MediaSendPreviewHelper.java"})
         {
             assertEquals(other, 0, count(code(other), "tox_group_send_message("));
@@ -104,7 +105,10 @@ public class GroupMessageWakeWiringTest
         // Offline, with its K and its push address known; then its member and itself asked again, and one wake.
         assertTrue(members.contains("if(isOffline(contact)&&(keyFor(contact)!=null)"
                                     + "&&(HelperFriend.wake_url_for_friend(contact)!=null))"));
+        // KHANDAQ (parity GRP-08): with "m": 1 for the contact whose member the text's mention block names.
         assertTrue(members.contains("if(!connectedNow.contains(wake.getValue())&&isOffline(wake.getKey())){"
+                                    + "payload.mention=GroupAttention.senderMentions(mentioned!=null,mentioned,"
+                                    + "wake.getValue())?Integer.valueOf(1):null;"
                                     + "sendOneWake(wake.getKey(),payload,pidSource);}"));
         assertTrue(members.contains("},GROUP_MESSAGE_WAKE_DELAY_MS);"));
         // The members it knows: those toxcore lists now and the saved ones, less those that left.

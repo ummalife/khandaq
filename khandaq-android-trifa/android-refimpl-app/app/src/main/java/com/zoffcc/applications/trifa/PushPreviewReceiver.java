@@ -65,7 +65,12 @@ public final class PushPreviewReceiver
         /** That chat is muted on this device. */
         MUTED,
         /** New-message notifications are off. */
-        NOTIFICATIONS_OFF
+        NOTIFICATIONS_OFF,
+        /**
+         * KHANDAQ (parity GRP-08): a group preview that does not say it mentions us, with Only when someone mentions you
+         * on (docs/DESIGN-group-mentions-hidden.md section 4). Tox is woken all the same; the message decides.
+         */
+        NOT_A_MENTION
     }
 
     private PushPreviewReceiver()
@@ -176,6 +181,22 @@ public final class PushPreviewReceiver
         if (isChatOpen(chatKey, p.groupId != null))
         {
             return Outcome.CHAT_OPEN;
+        }
+        // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 3): the contact is a member hidden
+        // here in that group, as its 190/02 set tells. Only while the profile's database is open: a process the push
+        // started knows nobody hidden, and the 190/03 set already keeps the member's messages from waking us.
+        if ((p.groupId != null)
+            && GroupMessageWakes.presenceNamesOneOf(p.groupId, GroupHiddenMembers.keysIn(p.groupId),
+                                                    PushPreviewStore.presenceOf(context, senderKey)))
+        {
+            return Outcome.MUTED;
+        }
+        if ((p.groupId != null)
+            && !GroupAttention.previewAlerts(p.kind, p.mention,
+                                             NotificationPreference.readOr(settings, GroupAttention.PREF_MENTIONS_ONLY,
+                                                                           false)))
+        {
+            return Outcome.NOT_A_MENTION;
         }
 
         final NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);

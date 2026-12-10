@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">بلاک شدہ کلیدوں کی درخواستیں نہیں دکھائی جاتیں۔ یہ فہرست صرف اس ڈیوائس پر رکھی جاتی ہے۔</string>
     <string name="air_blocked_empty">جن کلیدوں کو آپ کسی رابطے کے تفصیلی پینل سے بلاک کرتے ہیں وہ یہاں نظر آتی ہیں۔</string>
     <string name="air_blocked_note">ان کلیدوں کی درخواستیں نہیں دکھائی جاتیں۔ ان بلاک کرنے سے رابطہ واپس نہیں آتا: اس کے لیے نئی درخواست درکار ہے۔</string>
+    <string name="air_hidden_title">گروپس میں چھپائے گئے</string>
+    <string name="air_hidden_section_note">ان اراکین کے پیغامات کسی گروپ میں نہیں دکھائے جاتے۔ یہ فہرست صرف اس ڈیوائس پر رکھی جاتی ہے۔</string>
+    <string name="air_hidden_empty">جن اراکین کے پیغامات آپ کسی گروپ کے تفصیلی پینل سے چھپاتے ہیں وہ یہاں نظر آتے ہیں۔</string>
+    <string name="air_hidden_shown">پیغامات دوبارہ نظر آنے لگے</string>
     <string name="air_blocked_unblock">ان بلاک کریں</string>
     <string name="air_blocked_unblocked">کلید ان بلاک ہو گئی</string>
     <string name="air_settings_appearance">ظاہری شکل</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">اس گروپ میں رکن کے نوٹیفکیشنز کی خاموشی ختم کریں</string>
     <string name="air_group_member_muted_format">اس گروپ میں %1$s کے نوٹیفکیشنز خاموش کر دیے گئے</string>
     <string name="air_group_member_unmuted_format">%1$s کے نوٹیفکیشنز کی خاموشی ختم کر دی گئی</string>
+    <string name="air_group_member_hide">ان کے پیغامات چھپائیں</string>
+    <string name="air_group_member_show">ان کے پیغامات دکھائیں</string>
+    <string name="air_group_member_hidden_format">%1$s: پیغامات اس ڈیوائس پر چھپا دیے گئے</string>
+    <string name="air_group_member_shown_format">%1$s: پیغامات دوبارہ نظر آ رہے ہیں</string>
     <string name="air_group_make_moderator">ماڈریٹر بنائیں</string>
     <string name="air_group_make_user">رکن بنائیں</string>
     <string name="air_group_make_observer">مبصر بنائیں</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">آواز</string>
     <string name="air_settings_busy_sound">“مصروف” اسٹیٹس میں آواز</string>
     <string name="air_settings_busy_sound_note">جب آپ کا اسٹیٹس “مصروف” ہو (“میرا پروفائل”، “اسٹیٹس”) تو پیغامات بغیر آواز کے آتے ہیں، جب تک یہ آن نہ ہو۔</string>
+    <string name="air_settings_groups_title">گروپس</string>
+    <string name="air_settings_mentions_only">صرف جب کوئی آپ کا ذکر کرے</string>
+    <string name="air_settings_mentions_only_note">گروپ کے دوسرے پیغامات آواز یا نوٹیفکیشن کے بغیر گنے جاتے ہیں۔</string>
     <string name="air_settings_background_notification">بیک گراؤنڈ نوٹیفکیشن</string>
     <string name="air_settings_background_notification_note">پیغامات وصول کرنے کے لیے Khandaq بیک گراؤنڈ میں چلتا رہتا ہے۔ آپ یہ نوٹیفکیشن چھپا سکتے ہیں، اور ایپ کام کرتی رہے گی۔</string>
     <string name="air_settings_background_notification_failed">فون نے اپنی نوٹیفکیشن ترتیبات نہیں کھولیں۔ وہ فون کی “ترتیبات” میں ہیں: “ایپس”، “Khandaq”، “نوٹیفکیشنز”۔</string>

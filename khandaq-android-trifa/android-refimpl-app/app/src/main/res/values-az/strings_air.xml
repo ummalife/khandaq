@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Bloklanmış açarlardan gələn sorğular göstərilmir. Siyahı yalnız bu cihazda saxlanılır.</string>
     <string name="air_blocked_empty">Kontaktın kartından blokladığınız açarlar burada görünür.</string>
     <string name="air_blocked_note">Bu açarlardan gələn sorğular göstərilmir. Blokdan çıxarmaq kontaktı geri qaytarmır: bunun üçün yeni sorğu lazımdır.</string>
+    <string name="air_hidden_title">Qruplarda gizlədilənlər</string>
+    <string name="air_hidden_section_note">Bu üzvlərin mesajları heç bir qrupda göstərilmir. Siyahı yalnız bu cihazda saxlanılır.</string>
+    <string name="air_hidden_empty">Mesajlarını qrupun kartından gizlətdiyiniz üzvlər burada görünür.</string>
+    <string name="air_hidden_shown">Mesajlar yenidən göstərilir</string>
     <string name="air_blocked_unblock">Blokdan çıxar</string>
     <string name="air_blocked_unblocked">Açar blokdan çıxarıldı</string>
     <string name="air_settings_appearance">Görünüş</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Bu qrupda bildirişləri aç</string>
     <string name="air_group_member_muted_format">%1$s bu qrupda səssiz edildi</string>
     <string name="air_group_member_unmuted_format">%1$s üçün bildirişlər açıldı</string>
+    <string name="air_group_member_hide">Onun mesajlarını gizlət</string>
+    <string name="air_group_member_show">Onun mesajlarını göstər</string>
+    <string name="air_group_member_hidden_format">%1$s: mesajlar bu cihazda gizlədildi</string>
+    <string name="air_group_member_shown_format">%1$s: mesajlar yenidən göstərilir</string>
     <string name="air_group_make_moderator">Moderator et</string>
     <string name="air_group_make_user">Üzv et</string>
     <string name="air_group_make_observer">Müşahidəçi et</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Səs</string>
     <string name="air_settings_busy_sound">«Məşğul» statusunda səs</string>
     <string name="air_settings_busy_sound_note">Statusunuz «Məşğul» olanda («Profilim», «Status») mesajlar səssiz gəlir, əgər bu ayar aktiv deyilsə.</string>
+    <string name="air_settings_groups_title">Qruplar</string>
+    <string name="air_settings_mentions_only">Yalnız kimsə sizi qeyd edəndə</string>
+    <string name="air_settings_mentions_only_note">Digər qrup mesajları səssiz və bildirişsiz sayılır.</string>
     <string name="air_settings_background_notification">Fon bildirişi</string>
     <string name="air_settings_background_notification_note">Khandaq mesajları almaq üçün fonda işləməyə davam edir. Bu bildirişi gizlədə bilərsiniz, tətbiq işləməyə davam edəcək.</string>
     <string name="air_settings_background_notification_failed">Telefon bildiriş ayarlarını açmadı. Onlar telefonun «Ayarlar» tətbiqindədir: «Tətbiqlər», «Khandaq», «Bildirişlər».</string>

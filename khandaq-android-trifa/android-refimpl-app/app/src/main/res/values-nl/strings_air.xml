@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Verzoeken van geblokkeerde sleutels worden niet getoond. De lijst wordt alleen op dit apparaat bewaard.</string>
     <string name="air_blocked_empty">Sleutels die je blokkeert vanuit het dossier van een contact, verschijnen hier.</string>
     <string name="air_blocked_note">Verzoeken van deze sleutels worden niet getoond. Deblokkeren brengt het contact niet terug: daarvoor is een nieuw verzoek nodig.</string>
+    <string name="air_hidden_title">Verborgen in groepen</string>
+    <string name="air_hidden_section_note">Hun berichten worden in geen enkele groep getoond. De lijst wordt alleen op dit apparaat bewaard.</string>
+    <string name="air_hidden_empty">Leden van wie je de berichten verbergt via het dossier van een groep, verschijnen hier.</string>
+    <string name="air_hidden_shown">Berichten weer zichtbaar</string>
     <string name="air_blocked_unblock">Deblokkeren</string>
     <string name="air_blocked_unblocked">Sleutel gedeblokkeerd</string>
     <string name="air_settings_appearance">Weergave</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Dempen opheffen in deze groep</string>
     <string name="air_group_member_muted_format">%1$s gedempt in deze groep</string>
     <string name="air_group_member_unmuted_format">%1$s niet meer gedempt</string>
+    <string name="air_group_member_hide">Berichten verbergen</string>
+    <string name="air_group_member_show">Berichten tonen</string>
+    <string name="air_group_member_hidden_format">%1$s: berichten verborgen op dit apparaat</string>
+    <string name="air_group_member_shown_format">%1$s: berichten weer zichtbaar</string>
     <string name="air_group_make_moderator">Moderator maken</string>
     <string name="air_group_make_user">Lid maken</string>
     <string name="air_group_make_observer">Waarnemer maken</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Geluid</string>
     <string name="air_settings_busy_sound">Geluid bij Bezet</string>
     <string name="air_settings_busy_sound_note">Als je status “Bezet” is (Mijn profiel, Status), komen berichten zonder geluid binnen, tenzij dit aan staat.</string>
+    <string name="air_settings_groups_title">Groepen</string>
+    <string name="air_settings_mentions_only">Alleen als iemand je vermeldt</string>
+    <string name="air_settings_mentions_only_note">Andere groepsberichten worden geteld zonder geluid of melding.</string>
     <string name="air_settings_background_notification">Achtergrondmelding</string>
     <string name="air_settings_background_notification_note">Khandaq blijft op de achtergrond actief om berichten te ontvangen. Je kunt deze melding verbergen; de app blijft werken.</string>
     <string name="air_settings_background_notification_failed">De telefoon heeft de meldingsinstellingen niet geopend. Je vindt ze in Instellingen van de telefoon: Apps, Khandaq, Meldingen.</string>

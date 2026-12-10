@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Бөгөттөлгөн ачкычтардан келген сурамдар көрсөтүлбөйт. Тизме ушул түзмөктө гана сакталат.</string>
     <string name="air_blocked_empty">Контакттын маалымат барагынан бөгөттөгөн ачкычтарыңыз бул жерде көрүнөт.</string>
     <string name="air_blocked_note">Бул ачкычтардан келген сурамдар көрсөтүлбөйт. Бөгөттөн чыгаруу контактты кайтарбайт: ал үчүн жаңы сурам керек.</string>
+    <string name="air_hidden_title">Топтордо жашырылгандар</string>
+    <string name="air_hidden_section_note">Бул мүчөлөрдүн билдирүүлөрү эч бир топто көрсөтүлбөйт. Тизме ушул түзмөктө гана сакталат.</string>
+    <string name="air_hidden_empty">Топтун маалымат барагынан билдирүүлөрүн жашырган мүчөлөр бул жерде көрүнөт.</string>
+    <string name="air_hidden_shown">Билдирүүлөр кайра көрсөтүлөт</string>
     <string name="air_blocked_unblock">Бөгөттөн чыгаруу</string>
     <string name="air_blocked_unblocked">Ачкыч бөгөттөн чыгарылды</string>
     <string name="air_settings_appearance">Көрүнүш</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Бул топто эскертмелерин күйгүзүү</string>
     <string name="air_group_member_muted_format">%1$s: бул топто эскертмелери өчүрүлдү</string>
     <string name="air_group_member_unmuted_format">%1$s: эскертмелери күйгүзүлдү</string>
+    <string name="air_group_member_hide">Анын билдирүүлөрүн жашыруу</string>
+    <string name="air_group_member_show">Анын билдирүүлөрүн көрсөтүү</string>
+    <string name="air_group_member_hidden_format">%1$s: билдирүүлөр бул түзмөктө жашырылды</string>
+    <string name="air_group_member_shown_format">%1$s: билдирүүлөр кайра көрсөтүлөт</string>
     <string name="air_group_make_moderator">Модератор кылуу</string>
     <string name="air_group_make_user">Мүчө кылуу</string>
     <string name="air_group_make_observer">Байкоочу кылуу</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Үн</string>
     <string name="air_settings_busy_sound">«Бош эмес» абалында үн</string>
     <string name="air_settings_busy_sound_note">Абалыңыз «Бош эмес» болгондо («Менин профилим», «Абал») билдирүүлөр үнсүз келет, эгер бул күйүк болбосо.</string>
+    <string name="air_settings_groups_title">Топтор</string>
+    <string name="air_settings_mentions_only">Бирөө сизди эскергенде гана</string>
+    <string name="air_settings_mentions_only_note">Топтун башка билдирүүлөрү үнсүз жана эскертмесиз эсептелет.</string>
     <string name="air_settings_background_notification">Фондогу эскертме</string>
     <string name="air_settings_background_notification_note">Билдирүүлөрдү алуу үчүн Khandaq фондо иштей берет. Бул эскертмени жашырсаңыз болот, колдонмо иштей берет.</string>
     <string name="air_settings_background_notification_failed">Телефон эскертме жөндөөлөрүн ачкан жок. Алар телефондун «Параметрлер» колдонмосунда: «Колдонмолор, Khandaq, Билдирмелер».</string>

@@ -51,6 +51,11 @@ final class PushPreviewPayload
     long ts;
     String eventKey;
     /**
+     * KHANDAQ (parity GRP-08, docs/DESIGN-group-mentions-hidden.md section 4): m, 1 when the group text's mention block
+     * lists the woken member, set per contact by the sender; null when absent (an older sender never sets it).
+     */
+    Integer mention;
+    /**
      * KHANDAQ (owner task 4): the wake of a media album, carried by its item 0 (DESIGN-media-albums.md, 5.6): al its id
      * (16 lowercase hex), an how many items, av how many videos, ac its caption (first 140 characters, cut as b is).
      * Optional fields an old receiver ignores; albumId null for any other event.
@@ -383,6 +388,10 @@ final class PushPreviewPayload
         appendString(json, "gp", groupPeerKey);
         json.append(",\"ts\":").append(ts);
         appendString(json, "h", eventKey);
+        if (mention != null)
+        {
+            json.append(",\"m\":").append((int) mention);
+        }
         if (albumId != null)
         {
             appendString(json, "al", albumId);
@@ -506,6 +515,9 @@ final class PushPreviewPayload
         final Object ts = fields.get("ts");
         p.ts = (ts instanceof Long) ? (Long) ts : 0L;
         p.eventKey = string(fields, "h");
+        final Object m = fields.get("m");
+        // Only 1 is a mention; any other number says none, and a field of no group event is dropped.
+        p.mention = ((m instanceof Long) && (p.groupId != null)) ? (((Long) m == 1L) ? 1 : 0) : null;
         // KHANDAQ (owner task 4): an album's fields, all of them sound or none.
         final String al = string(fields, "al");
         final Object an = fields.get("an");

@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Engellenen anahtarlardan gelen istekler gösterilmez. Liste yalnızca bu cihazda tutulur.</string>
     <string name="air_blocked_empty">Bir kişinin kartından engellediğiniz anahtarlar burada görünür.</string>
     <string name="air_blocked_note">Bu anahtarlardan gelen istekler gösterilmez. Engeli kaldırmak kişiyi geri getirmez: bunun için yeni bir istek gerekir.</string>
+    <string name="air_hidden_title">Gruplarda gizlenenler</string>
+    <string name="air_hidden_section_note">Bu kişilerin mesajları hiçbir grupta gösterilmez. Liste yalnızca bu cihazda tutulur.</string>
+    <string name="air_hidden_empty">Bir grubun kartından mesajlarını gizlediğiniz üyeler burada görünür.</string>
+    <string name="air_hidden_shown">Mesajlar yeniden gösteriliyor</string>
     <string name="air_blocked_unblock">Engeli kaldır</string>
     <string name="air_blocked_unblocked">Anahtarın engeli kaldırıldı</string>
     <string name="air_settings_appearance">Görünüm</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Bu grupta bildirimleri aç</string>
     <string name="air_group_member_muted_format">%1$s bu grupta sessize alındı</string>
     <string name="air_group_member_unmuted_format">%1$s için bildirimler açıldı</string>
+    <string name="air_group_member_hide">Mesajlarını gizle</string>
+    <string name="air_group_member_show">Mesajlarını göster</string>
+    <string name="air_group_member_hidden_format">%1$s: mesajlar bu cihazda gizlendi</string>
+    <string name="air_group_member_shown_format">%1$s: mesajlar yeniden gösteriliyor</string>
     <string name="air_group_make_moderator">Moderatör yap</string>
     <string name="air_group_make_user">Üye yap</string>
     <string name="air_group_make_observer">Gözlemci yap</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Ses</string>
     <string name="air_settings_busy_sound">Meşgulken ses</string>
     <string name="air_settings_busy_sound_note">Durumunuz “Meşgul” iken (“Profilim”, “Durum”) mesajlar sessiz gelir; bu ayar açıksa sesli gelir.</string>
+    <string name="air_settings_groups_title">Gruplar</string>
+    <string name="air_settings_mentions_only">Yalnızca biri sizden bahsettiğinde</string>
+    <string name="air_settings_mentions_only_note">Diğer grup mesajları ses ya da bildirim olmadan sayılır.</string>
     <string name="air_settings_background_notification">Arka plan bildirimi</string>
     <string name="air_settings_background_notification_note">Khandaq mesaj alabilmek için arka planda çalışmaya devam eder. Bu bildirimi gizleyebilirsiniz; uygulama çalışmaya devam eder.</string>
     <string name="air_settings_background_notification_failed">Telefonun bildirim ayarları açılamadı. Bu ayarlar telefonun Ayarlar bölümünde: Uygulamalar, Khandaq, Bildirimler.</string>

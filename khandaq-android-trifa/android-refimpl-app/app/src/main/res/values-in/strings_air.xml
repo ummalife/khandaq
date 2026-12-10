@@ -192,6 +192,10 @@
     <string name="air_blocked_section_note">Permintaan dari kunci yang diblokir tidak ditampilkan. Daftar ini hanya disimpan di perangkat ini.</string>
     <string name="air_blocked_empty">Kunci yang Anda blokir dari info kontak muncul di sini.</string>
     <string name="air_blocked_note">Permintaan dari kunci ini tidak ditampilkan. Membuka blokir tidak mengembalikan kontak: untuk itu perlu permintaan baru.</string>
+    <string name="air_hidden_title">Disembunyikan di grup</string>
+    <string name="air_hidden_section_note">Pesan mereka tidak ditampilkan di grup mana pun. Daftar ini hanya disimpan di perangkat ini.</string>
+    <string name="air_hidden_empty">Anggota yang pesannya Anda sembunyikan dari info grup muncul di sini.</string>
+    <string name="air_hidden_shown">Pesan ditampilkan lagi</string>
     <string name="air_blocked_unblock">Buka blokir</string>
     <string name="air_blocked_unblocked">Blokir kunci dibuka</string>
     <string name="air_settings_appearance">Tampilan</string>
@@ -400,6 +404,10 @@
     <string name="air_group_member_unmute">Bunyikan notifikasi di grup ini</string>
     <string name="air_group_member_muted_format">Notifikasi dari %1$s dibisukan di grup ini</string>
     <string name="air_group_member_unmuted_format">Notifikasi dari %1$s dibunyikan lagi</string>
+    <string name="air_group_member_hide">Sembunyikan pesannya</string>
+    <string name="air_group_member_show">Tampilkan pesannya</string>
+    <string name="air_group_member_hidden_format">%1$s: pesan disembunyikan di perangkat ini</string>
+    <string name="air_group_member_shown_format">%1$s: pesan ditampilkan lagi</string>
     <string name="air_group_make_moderator">Jadikan moderator</string>
     <string name="air_group_make_user">Jadikan anggota</string>
     <string name="air_group_make_observer">Jadikan pengamat</string>
@@ -544,6 +552,9 @@
     <string name="air_settings_notification_sound">Suara</string>
     <string name="air_settings_busy_sound">Suara saat Sibuk</string>
     <string name="air_settings_busy_sound_note">Selama status Anda “Sibuk” (Profil saya, Status), pesan masuk tanpa suara, kecuali opsi ini aktif.</string>
+    <string name="air_settings_groups_title">Grup</string>
+    <string name="air_settings_mentions_only">Hanya saat seseorang menyebut Anda</string>
+    <string name="air_settings_mentions_only_note">Pesan grup lainnya dihitung tanpa suara atau notifikasi.</string>
     <string name="air_settings_background_notification">Notifikasi latar belakang</string>
     <string name="air_settings_background_notification_note">Khandaq tetap berjalan di latar belakang untuk menerima pesan. Anda bisa menyembunyikan notifikasi ini, dan aplikasi tetap bekerja.</string>
     <string name="air_settings_background_notification_failed">Ponsel tidak membuka pengaturan notifikasinya. Pengaturan itu ada di Setelan ponsel: Aplikasi, Khandaq, Notifikasi.</string>

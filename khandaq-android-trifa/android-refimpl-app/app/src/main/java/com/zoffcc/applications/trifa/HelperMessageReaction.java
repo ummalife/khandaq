@@ -1046,6 +1046,12 @@ public class HelperMessageReaction
             {
                 return;
             }
+            // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 4): a reaction of a member hidden
+            // here is kept and not told; Only when someone mentions you lets a reaction to ours through (GRP-08).
+            if (GroupHiddenMembers.isHidden(groupIdentifier, senderPubkey))
+            {
+                return;
+            }
             String peername = null;
             try
             {

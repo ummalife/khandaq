@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Daxwazên ji kilîlên astengkirî nayên nîşandan. Lîste tenê li ser vê amûrê tê hilanîn.</string>
     <string name="air_blocked_empty">Kilîlên ku hûn ji rûpela têkiliyekê asteng dikin li vir xuya dibin.</string>
     <string name="air_blocked_note">Daxwazên ji van kilîlan nayên nîşandan. Rakirina astengiyê têkiliyê venagerîne: ji bo wê daxwazeke nû pêwîst e.</string>
+    <string name="air_hidden_title">Di koman de veşartî</string>
+    <string name="air_hidden_section_note">Peyamên wan di tu komê de nayên nîşandan. Lîste tenê li ser vê amûrê tê hilanîn.</string>
+    <string name="air_hidden_empty">Endamên ku hûn peyamên wan ji rûpela komekê vedişêrin li vir xuya dibin.</string>
+    <string name="air_hidden_shown">Peyam dîsa tên nîşandan</string>
     <string name="air_blocked_unblock">Astengiyê rakin</string>
     <string name="air_blocked_unblocked">Astengiya kilîlê hate rakirin</string>
     <string name="air_settings_appearance">Xuyang</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Bêdengiya agahdariyan rakin</string>
     <string name="air_group_member_muted_format">Agahdariyên %1$s di vê komê de hatin bêdengkirin</string>
     <string name="air_group_member_unmuted_format">Agahdariyên %1$s dîsa vekirî ne</string>
+    <string name="air_group_member_hide">Peyamên wan veşêrin</string>
+    <string name="air_group_member_show">Peyamên wan nîşan bidin</string>
+    <string name="air_group_member_hidden_format">%1$s: peyam li ser vê amûrê hatin veşartin</string>
+    <string name="air_group_member_shown_format">%1$s: peyam dîsa tên nîşandan</string>
     <string name="air_group_make_moderator">Bikin serperişt</string>
     <string name="air_group_make_user">Bikin endam</string>
     <string name="air_group_make_observer">Bikin temaşevan</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Deng</string>
     <string name="air_settings_busy_sound">Deng dema «Mijûl»</string>
     <string name="air_settings_busy_sound_note">Dema rewşa we «Mijûl» be («Profîla min, Rewş»), peyam bê deng tên, heke ev vekirî nebe.</string>
+    <string name="air_settings_groups_title">Kom</string>
+    <string name="air_settings_mentions_only">Tenê gava kesek behsa we dike</string>
+    <string name="air_settings_mentions_only_note">Peyamên din ên komê bê deng û agahdarî tên hejmartin.</string>
     <string name="air_settings_background_notification">Agahdariya paşxaneyê</string>
     <string name="air_settings_background_notification_note">Khandaq ji bo wergirtina peyaman di paşxaneyê de dixebite. Hûn dikarin vê agahdariyê veşêrin, û sepan dixebite.</string>
     <string name="air_settings_background_notification_failed">Telefonê mîhengên agahdariyên xwe venekir. Ew di «Settings, Apps, Khandaq, Notifications» a telefonê de ne.</string>

@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Codsiyada ka yimaada furayaasha la xannibay lama muujiyo. Liiska waxaa lagu hayaa qalabkan oo keliya.</string>
     <string name="air_blocked_empty">Furayaasha aad ka xannibto kaarka xiriirka halkan ayay ka muuqdaan.</string>
     <string name="air_blocked_note">Codsiyada furayaashan ka yimaada lama muujiyo. Ka qaadista xannibaaddu xiriirka dib uma soo celiso: taasi waxay u baahan tahay codsi cusub.</string>
+    <string name="air_hidden_title">Kuwa kooxaha laga qariyay</string>
+    <string name="air_hidden_section_note">Fariimahoodu kooxna kuma muuqdaan. Liiska waxaa lagu hayaa qalabkan oo keliya.</string>
+    <string name="air_hidden_empty">Xubnaha aad fariimahooda ka qariso kaarka kooxda halkan ayay ka muuqdaan.</string>
+    <string name="air_hidden_shown">Fariimaha mar kale ayaa la muujiyay</string>
     <string name="air_blocked_unblock">Ka qaad xannibaadda</string>
     <string name="air_blocked_unblocked">Xannibaaddii furaha waa laga qaaday</string>
     <string name="air_settings_appearance">Qaabka muuqaalka</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Shid ogeysiisyadiisa kooxdan</string>
     <string name="air_group_member_muted_format">Ogeysiisyada %1$s ee kooxdan waa la aamusiyay</string>
     <string name="air_group_member_unmuted_format">Ogeysiisyada %1$s waa la shiday</string>
+    <string name="air_group_member_hide">Qari fariimaha xubintan</string>
+    <string name="air_group_member_show">Muuji fariimaha xubintan</string>
+    <string name="air_group_member_hidden_format">%1$s: fariimaha waa laga qariyay qalabkan</string>
+    <string name="air_group_member_shown_format">%1$s: fariimaha mar kale ayaa la muujiyay</string>
     <string name="air_group_make_moderator">Ka dhig maamule</string>
     <string name="air_group_make_user">Ka dhig xubin</string>
     <string name="air_group_make_observer">Ka dhig daawade</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Codka</string>
     <string name="air_settings_busy_sound">Cod marka aad “Mashquul” tahay</string>
     <string name="air_settings_busy_sound_note">Marka xaaladdaadu tahay “Mashquul” (Profile-kayga, Xaaladda), fariimuhu cod la\'aan ayay yimaadaan, haddii aanu kani shidnayn.</string>
+    <string name="air_settings_groups_title">Kooxaha</string>
+    <string name="air_settings_mentions_only">Keliya marka qof ku xuso</string>
+    <string name="air_settings_mentions_only_note">Fariimaha kale ee kooxaha waa la tiriyaa iyadoo aan cod ama ogeysiis lahayn.</string>
     <string name="air_settings_background_notification">Ogeysiiska gadaasha</string>
     <string name="air_settings_background_notification_note">Khandaq wuxuu gadaasha ka sii shaqeeyaa si uu u helo fariimaha. Waad qarin kartaa ogeysiiskan, app-kuna wuu sii shaqaynayaa.</string>
     <string name="air_settings_background_notification_failed">Taleefanku ma furin dejinta ogeysiisyadiisa. Waxay ku jiraan “Settings, Apps, Khandaq, Notifications”.</string>

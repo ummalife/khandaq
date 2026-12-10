@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">بلاک کیتیاں کنجیاں توں آئیاں درخواستاں نہیں وکھائیاں جاندیاں۔ ایہہ لسٹ صرف ایس ڈیوائس اُتے رکھی جاندی اے۔</string>
     <string name="air_blocked_empty">جیہڑیاں کنجیاں تسیں کسے رابطے دے ویروے وچوں بلاک کرو گے، اوہ ایتھے آوݨ گیاں۔</string>
     <string name="air_blocked_note">ایہناں کنجیاں توں آئیاں درخواستاں نہیں وکھائیاں جاندیاں۔ ان بلاک کرن نال رابطہ واپس نہیں آوندا: ایہدے لئی نویں درخواست لوڑیندی اے۔</string>
+    <string name="air_hidden_title">گروپاں وچ لکے</string>
+    <string name="air_hidden_section_note">اوہناں دے سنیہے کسے گروپ وچ نہیں وکھائے جاندے۔ ایہہ لسٹ صرف ایس ڈیوائس اُتے رکھی جاندی اے۔</string>
+    <string name="air_hidden_empty">جنہاں ممبراں دے سنیہے تسیں کسے گروپ دے ویروے وچوں لکاؤ گے، اوہ ایتھے آوݨ گے۔</string>
+    <string name="air_hidden_shown">سنیہے فیر دسدے نیں</string>
     <string name="air_blocked_unblock">ان بلاک کرو</string>
     <string name="air_blocked_unblocked">کنجی ان بلاک ہو گئی</string>
     <string name="air_settings_appearance">روپ</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">ایس گروپ وچ اطلاعاں چالو کرو</string>
     <string name="air_group_member_muted_format">ایس گروپ وچ %1$s دیاں اطلاعاں بند</string>
     <string name="air_group_member_unmuted_format">%1$s دیاں اطلاعاں فیر چالو</string>
+    <string name="air_group_member_hide">اوہناں دے سنیہے لکاؤ</string>
+    <string name="air_group_member_show">اوہناں دے سنیہے وکھاؤ</string>
+    <string name="air_group_member_hidden_format">%1$s: ایس ڈیوائس اُتے سنیہے لکے ہوئے</string>
+    <string name="air_group_member_shown_format">%1$s: سنیہے فیر دسدے نیں</string>
     <string name="air_group_make_moderator">موڈریٹر بݨاؤ</string>
     <string name="air_group_make_user">ممبر بݨاؤ</string>
     <string name="air_group_make_observer">ویکھݨ والا بݨاؤ</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">آواز</string>
     <string name="air_settings_busy_sound">“مصروف” ہوݨ ویلے آواز</string>
     <string name="air_settings_busy_sound_note">جدوں تہاڈی حالت “مصروف” ہووے (“میرا پروفائل، حالت”)، سنیہے بغیر آواز دے آوندے نیں، جے ایہہ چالو نہ ہووے۔</string>
+    <string name="air_settings_groups_title">گروپ</string>
+    <string name="air_settings_mentions_only">صرف جدوں کوئی تہاڈا ذکر کرے</string>
+    <string name="air_settings_mentions_only_note">گروپ دے باقی سنیہے بغیر آواز یا اطلاع دے گݨے جاندے نیں۔</string>
     <string name="air_settings_background_notification">بیک گراؤنڈ اطلاع</string>
     <string name="air_settings_background_notification_note">سنیہے لیݨ لئی Khandaq بیک گراؤنڈ وچ چلدا رہندا اے۔ تسیں ایہہ اطلاع لکا سکدے او، تے ایپ کم کردی رہوے گی۔</string>
     <string name="air_settings_background_notification_failed">فون نے اطلاعاں دیاں سیٹنگاں نہیں کھولیاں۔ ایہہ ایتھے نیں: “Settings, Apps, Khandaq, Notifications”۔</string>

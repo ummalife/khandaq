@@ -10366,7 +10366,14 @@ public class MainActivity extends KqActivity
             // (GroupContactExchange, packets 01 61 and 01 62). Exactly 54 bytes; anything else is dropped there.
             if (GroupContactPackets.isContactPacket(data, length))
             {
-                GroupContactExchange.onPacket(group_number, peer_id, data, length);
+                // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7): an offer of a member hidden
+                // here is not taken, as one of a blocked key.
+                if (!GroupHiddenMembers.isHidden(HelperGroup.tox_group_by_groupnum__wrapper(group_number),
+                                                 HelperGroup.tox_group_peer_get_public_key__wrapper(group_number,
+                                                                                                    peer_id)))
+                {
+                    GroupContactExchange.onPacket(group_number, peer_id, data, length);
+                }
                 return;
             }
 

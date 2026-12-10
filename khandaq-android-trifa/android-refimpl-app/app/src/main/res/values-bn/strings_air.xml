@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">ব্লক করা পাবলিক কি থেকে আসা অনুরোধ দেখানো হয় না। তালিকাটি শুধু এই ডিভাইসেই রাখা হয়।</string>
     <string name="air_blocked_empty">কন্টাক্টের তথ্য প্যানেল থেকে যে পাবলিক কি ব্লক করবেন, তা এখানে দেখা যাবে।</string>
     <string name="air_blocked_note">এই কিগুলো থেকে আসা অনুরোধ দেখানো হয় না। আনব্লক করলে কন্টাক্ট ফিরে আসে না: এর জন্য নতুন অনুরোধ লাগবে।</string>
+    <string name="air_hidden_title">গ্রুপে লুকানো</string>
+    <string name="air_hidden_section_note">এই সদস্যদের মেসেজ কোনো গ্রুপে দেখানো হয় না। তালিকাটি শুধু এই ডিভাইসেই রাখা হয়।</string>
+    <string name="air_hidden_empty">গ্রুপের তথ্য প্যানেল থেকে যে সদস্যদের মেসেজ লুকাবেন, তাঁরা এখানে দেখা যাবেন।</string>
+    <string name="air_hidden_shown">মেসেজ আবার দেখা যাচ্ছে</string>
     <string name="air_blocked_unblock">আনব্লক করুন</string>
     <string name="air_blocked_unblocked">পাবলিক কি আনব্লক হয়েছে</string>
     <string name="air_settings_appearance">চেহারা</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">এই গ্রুপে সদস্যের নোটিফিকেশন চালু করুন</string>
     <string name="air_group_member_muted_format">এই গ্রুপে %1$s-এর নোটিফিকেশন মিউট করা হয়েছে</string>
     <string name="air_group_member_unmuted_format">%1$s-এর নোটিফিকেশন আবার চালু করা হয়েছে</string>
+    <string name="air_group_member_hide">তাঁর মেসেজ লুকান</string>
+    <string name="air_group_member_show">তাঁর মেসেজ দেখান</string>
+    <string name="air_group_member_hidden_format">%1$s: এই ডিভাইসে মেসেজ লুকানো</string>
+    <string name="air_group_member_shown_format">%1$s: মেসেজ আবার দেখা যাচ্ছে</string>
     <string name="air_group_make_moderator">মডারেটর করুন</string>
     <string name="air_group_make_user">সদস্য করুন</string>
     <string name="air_group_make_observer">পর্যবেক্ষক করুন</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">সাউন্ড</string>
     <string name="air_settings_busy_sound">“ব্যস্ত” থাকাকালীন সাউন্ড</string>
     <string name="air_settings_busy_sound_note">আপনার স্ট্যাটাস “ব্যস্ত” থাকলে (আমার প্রোফাইল, স্ট্যাটাস) মেসেজ সাউন্ড ছাড়াই আসে, যদি না এটি চালু থাকে।</string>
+    <string name="air_settings_groups_title">গ্রুপ</string>
+    <string name="air_settings_mentions_only">শুধু কেউ আপনাকে উল্লেখ করলে</string>
+    <string name="air_settings_mentions_only_note">গ্রুপের অন্যান্য মেসেজ সাউন্ড বা নোটিফিকেশন ছাড়াই গোনা হয়।</string>
     <string name="air_settings_background_notification">ব্যাকগ্রাউন্ড নোটিফিকেশন</string>
     <string name="air_settings_background_notification_note">মেসেজ পেতে Khandaq ব্যাকগ্রাউন্ডে চলতে থাকে। আপনি এই নোটিফিকেশন লুকাতে পারেন, অ্যাপ তবুও কাজ করবে।</string>
     <string name="air_settings_background_notification_failed">ফোন তার নোটিফিকেশন সেটিংস খোলেনি। এগুলো আছে ফোনের “সেটিংস”-এ: “অ্যাপ”, “Khandaq”, “বিজ্ঞপ্তি”।</string>

@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Kërkesat nga çelësat e bllokuar nuk shfaqen. Lista ruhet vetëm në këtë pajisje.</string>
     <string name="air_blocked_empty">Këtu shfaqen çelësat që bllokoni nga kartela e një kontakti.</string>
     <string name="air_blocked_note">Kërkesat nga këta çelësa nuk shfaqen. Zhbllokimi nuk e rikthen kontaktin: për këtë duhet një kërkesë e re.</string>
+    <string name="air_hidden_title">Të fshehur në grupe</string>
+    <string name="air_hidden_section_note">Mesazhet e tyre nuk shfaqen në asnjë grup. Lista ruhet vetëm në këtë pajisje.</string>
+    <string name="air_hidden_empty">Këtu shfaqen anëtarët, mesazhet e të cilëve i fshihni nga kartela e një grupi.</string>
+    <string name="air_hidden_shown">Mesazhet shfaqen sërish</string>
     <string name="air_blocked_unblock">Zhblloko</string>
     <string name="air_blocked_unblocked">Çelësi u zhbllokua</string>
     <string name="air_settings_appearance">Pamja</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Hiq heshtjen e njoftimeve në këtë grup</string>
     <string name="air_group_member_muted_format">%1$s: njoftimet në heshtje në këtë grup</string>
     <string name="air_group_member_unmuted_format">%1$s: njoftimet u aktivizuan sërish</string>
+    <string name="air_group_member_hide">Fshih mesazhet e këtij anëtari</string>
+    <string name="air_group_member_show">Shfaq mesazhet e këtij anëtari</string>
+    <string name="air_group_member_hidden_format">%1$s: mesazhet u fshehën në këtë pajisje</string>
+    <string name="air_group_member_shown_format">%1$s: mesazhet shfaqen sërish</string>
     <string name="air_group_make_moderator">Bëje moderator</string>
     <string name="air_group_make_user">Bëje anëtar</string>
     <string name="air_group_make_observer">Bëje vëzhgues</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Tingulli</string>
     <string name="air_settings_busy_sound">Tingull në „Mos shqetëso“</string>
     <string name="air_settings_busy_sound_note">Kur statusi juaj është „Mos shqetëso“ („Profili im“, „Statusi“), mesazhet vijnë pa tingull, përveç nëse ky opsion është aktiv.</string>
+    <string name="air_settings_groups_title">Grupet</string>
+    <string name="air_settings_mentions_only">Vetëm kur dikush ju përmend</string>
+    <string name="air_settings_mentions_only_note">Mesazhet e tjera të grupit numërohen pa tingull dhe pa njoftim.</string>
     <string name="air_settings_background_notification">Njoftimi në sfond</string>
     <string name="air_settings_background_notification_note">Khandaq vazhdon të punojë në sfond për të marrë mesazhe. Mund ta fshihni këtë njoftim dhe aplikacioni vazhdon të punojë.</string>
     <string name="air_settings_background_notification_failed">Telefoni nuk i hapi cilësimet e njoftimeve. Ato gjenden te cilësimet e telefonit: „Aplikacionet, Khandaq, Njoftimet“.</string>

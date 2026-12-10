@@ -192,6 +192,10 @@
     <string name="air_blocked_section_note">A kò ní fi ìbéèrè láti àwọn kọ́kọ́rọ́ tí a dènà hàn. Lórí ẹ̀rọ yìí nìkan ni a ń tọ́jú àkójọ náà.</string>
     <string name="air_blocked_empty">Àwọn kọ́kọ́rọ́ tí ẹ dènà láti inú àlàyé olùbásọ̀rọ̀ yóò hàn níbí.</string>
     <string name="air_blocked_note">A kò ní fi ìbéèrè láti àwọn kọ́kọ́rọ́ wọ̀nyí hàn. Ṣíṣí ìdènà kò mú olùbásọ̀rọ̀ náà padà: ìyẹn nílò ìbéèrè tuntun.</string>
+    <string name="air_hidden_title">Àwọn tí a fi pamọ́ nínú ẹgbẹ́</string>
+    <string name="air_hidden_section_note">A kò fi ìfiránṣẹ́ wọn hàn nínú ẹgbẹ́ kankan. Lórí ẹ̀rọ yìí nìkan ni a ń tọ́jú àkójọ náà.</string>
+    <string name="air_hidden_empty">Àwọn ọmọ ẹgbẹ́ tí ẹ fi ìfiránṣẹ́ wọn pamọ́ láti inú àlàyé ẹgbẹ́ yóò hàn níbí.</string>
+    <string name="air_hidden_shown">Àwọn ìfiránṣẹ́ ti ń hàn padà</string>
     <string name="air_blocked_unblock">Ṣí ìdènà</string>
     <string name="air_blocked_unblocked">A ti ṣí ìdènà kọ́kọ́rọ́ náà</string>
     <string name="air_settings_appearance">Ìrísí</string>
@@ -400,6 +404,10 @@
     <string name="air_group_member_unmute">Tan ìfitónilétí nínú ẹgbẹ́ yìí</string>
     <string name="air_group_member_muted_format">A ti mú %1$s dákẹ́ nínú ẹgbẹ́ yìí</string>
     <string name="air_group_member_unmuted_format">Ìfitónilétí %1$s ti padà</string>
+    <string name="air_group_member_hide">Fi ìfiránṣẹ́ wọn pamọ́</string>
+    <string name="air_group_member_show">Fi ìfiránṣẹ́ wọn hàn</string>
+    <string name="air_group_member_hidden_format">%1$s: a fi àwọn ìfiránṣẹ́ pamọ́ lórí ẹ̀rọ yìí</string>
+    <string name="air_group_member_shown_format">%1$s: àwọn ìfiránṣẹ́ ti ń hàn padà</string>
     <string name="air_group_make_moderator">Sọ di olùṣàkóso</string>
     <string name="air_group_make_user">Sọ di ọmọ ẹgbẹ́</string>
     <string name="air_group_make_observer">Sọ di olùwòran</string>
@@ -544,6 +552,9 @@
     <string name="air_settings_notification_sound">Ìró</string>
     <string name="air_settings_busy_sound">Ìró nígbà “Ọwọ́ dí”</string>
     <string name="air_settings_busy_sound_note">Nígbà tí ipò yín bá jẹ́ “Ọwọ́ dí” (“Profáìlì mi”, “Ipò”), àwọn ìfiránṣẹ́ máa ń dé láìsí ìró, àyàfi tí èyí bá wà ní títàn.</string>
+    <string name="air_settings_groups_title">Àwọn ẹgbẹ́</string>
+    <string name="air_settings_mentions_only">Kìkì nígbà tí ẹnìkan bá dárúkọ yín</string>
+    <string name="air_settings_mentions_only_note">A ń ka àwọn ìfiránṣẹ́ ẹgbẹ́ mìíràn láìsí ìró tàbí ìfitónilétí.</string>
     <string name="air_settings_background_notification">Ìfitónilétí abẹ́lẹ̀</string>
     <string name="air_settings_background_notification_note">Khandaq ń ṣiṣẹ́ lábẹ́lẹ̀ láti gba àwọn ìfiránṣẹ́. Ẹ lè fi ìfitónilétí yìí pamọ́, áàpù náà yóò sì máa ṣiṣẹ́.</string>
     <string name="air_settings_background_notification_failed">Fóònù náà kò ṣí ètò ìfitónilétí rẹ̀. Wọ́n wà nínú ètò fóònù: “Settings, Apps, Khandaq, Notifications”.</string>

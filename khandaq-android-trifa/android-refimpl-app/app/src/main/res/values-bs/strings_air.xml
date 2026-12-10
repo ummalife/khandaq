@@ -212,6 +212,10 @@
     <string name="air_blocked_section_note">Zahtjevi s blokiranih ključeva se ne prikazuju. Spisak se čuva samo na ovom uređaju.</string>
     <string name="air_blocked_empty">Ovdje se pojavljuju ključevi koje blokirate iz dosijea kontakta.</string>
     <string name="air_blocked_note">Zahtjevi s ovih ključeva se ne prikazuju. Deblokiranje ne vraća kontakt: za to je potreban novi zahtjev.</string>
+    <string name="air_hidden_title">Skriveni u grupama</string>
+    <string name="air_hidden_section_note">Poruke ovih članova ne prikazuju se ni u jednoj grupi. Spisak se čuva samo na ovom uređaju.</string>
+    <string name="air_hidden_empty">Ovdje se pojavljuju članovi čije poruke sakrijete iz dosijea grupe.</string>
+    <string name="air_hidden_shown">Poruke su ponovo vidljive</string>
     <string name="air_blocked_unblock">Deblokiraj</string>
     <string name="air_blocked_unblocked">Ključ je deblokiran</string>
     <string name="air_settings_appearance">Izgled</string>
@@ -426,6 +430,10 @@
     <string name="air_group_member_unmute">Uključi obavještenja u ovoj grupi</string>
     <string name="air_group_member_muted_format">%1$s: utišano u ovoj grupi</string>
     <string name="air_group_member_unmuted_format">%1$s: obavještenja su ponovo uključena</string>
+    <string name="air_group_member_hide">Sakrij poruke člana</string>
+    <string name="air_group_member_show">Prikaži poruke člana</string>
+    <string name="air_group_member_hidden_format">%1$s: poruke su skrivene na ovom uređaju</string>
+    <string name="air_group_member_shown_format">%1$s: poruke su ponovo vidljive</string>
     <string name="air_group_make_moderator">Postavi za moderatora</string>
     <string name="air_group_make_user">Postavi za člana</string>
     <string name="air_group_make_observer">Postavi za posmatrača</string>
@@ -572,6 +580,9 @@
     <string name="air_settings_notification_sound">Zvuk</string>
     <string name="air_settings_busy_sound">Zvuk u statusu „Ne ometaj“</string>
     <string name="air_settings_busy_sound_note">Dok je vaš status „Ne ometaj“ („Moj profil, Status“), poruke stižu bez zvuka, osim ako je ovo uključeno.</string>
+    <string name="air_settings_groups_title">Grupe</string>
+    <string name="air_settings_mentions_only">Samo kad vas neko spomene</string>
+    <string name="air_settings_mentions_only_note">Ostale grupne poruke se broje bez zvuka i obavještenja.</string>
     <string name="air_settings_background_notification">Obavještenje u pozadini</string>
     <string name="air_settings_background_notification_note">Khandaq radi u pozadini da bi primao poruke. Ovo obavještenje možete sakriti, a aplikacija nastavlja raditi.</string>
     <string name="air_settings_background_notification_failed">Telefon nije otvorio svoje postavke obavještenja. Nalaze se u „Postavke, Aplikacije, Khandaq, Obavještenja“.</string>

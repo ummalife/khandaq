@@ -229,6 +229,10 @@
     <string name="air_blocked_section_note">Запросы с заблокированных ключей не показываются. Список хранится только на этом устройстве.</string>
     <string name="air_blocked_empty">Здесь появятся ключи, которые вы заблокируете из досье контакта.</string>
     <string name="air_blocked_note">Запросы с этих ключей не показываются. Разблокировка не возвращает контакт: для этого нужен новый запрос.</string>
+    <string name="air_hidden_title">Скрытые в группах</string>
+    <string name="air_hidden_section_note">Их сообщения не показываются ни в одной группе. Список хранится только на этом устройстве.</string>
+    <string name="air_hidden_empty">Здесь появятся участники, чьи сообщения вы скроете в досье группы.</string>
+    <string name="air_hidden_shown">Сообщения снова видны</string>
     <string name="air_blocked_unblock">Разблокировать</string>
     <string name="air_blocked_unblocked">Ключ разблокирован</string>
     <string name="air_settings_appearance">Оформление</string>
@@ -457,6 +461,10 @@
     <string name="air_group_member_unmute">Со звуком в этой группе</string>
     <string name="air_group_member_muted_format">%1$s: без звука в этой группе</string>
     <string name="air_group_member_unmuted_format">%1$s: снова со звуком</string>
+    <string name="air_group_member_hide">Скрывать сообщения</string>
+    <string name="air_group_member_show">Показывать сообщения</string>
+    <string name="air_group_member_hidden_format">%1$s: сообщения скрыты на этом устройстве</string>
+    <string name="air_group_member_shown_format">%1$s: сообщения снова видны</string>
     <string name="air_group_make_moderator">Назначить модератором</string>
     <string name="air_group_make_user">Сделать участником</string>
     <string name="air_group_make_observer">Сделать наблюдателем</string>
@@ -617,6 +625,9 @@
     <!-- KHANDAQ (task 19C, NOT-09): Settings, Notifications, as on the desktop. -->
     <string name="air_settings_busy_sound">Звук в статусе «Занят»</string>
     <string name="air_settings_busy_sound_note">Пока у вас статус «Занят» (Мой профиль, Статус), сообщения приходят без звука, если это выключено.</string>
+    <string name="air_settings_groups_title">Группы</string>
+    <string name="air_settings_mentions_only">Только когда вас упоминают</string>
+    <string name="air_settings_mentions_only_note">Остальные сообщения групп считаются без звука и уведомлений.</string>
     <string name="air_settings_background_notification">Фоновое уведомление</string>
     <string name="air_settings_background_notification_note">Khandaq работает в фоне, чтобы получать сообщения. Это уведомление можно скрыть, приложение продолжит работать.</string>
     <string name="air_settings_background_notification_failed">Телефон не открыл настройки уведомлений. Они есть в настройках телефона: «Приложения», «Khandaq», «Уведомления».</string>

@@ -273,6 +273,9 @@ final class ChatListUiHelper
      */
     private static volatile long group_last_msg_generation = 0L;
 
+    /** How far back the row looks for a message to show when the newest 20 are all of hidden members. */
+    private static final int HIDDEN_RUN_READ = 1000;
+
     private static GroupLastMsg cached_group_last_msg(final String group_identifier)
     {
         if (TextUtils.isEmpty(group_identifier))
@@ -293,9 +296,18 @@ final class ChatListUiHelper
         GroupLastMsg v = GROUP_LAST_MSG_EMPTY;
         try
         {
-            final List<GroupMessage> messages = orma.selectFromGroupMessage().
+            // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the row shows the newest message
+            // the log shows, never one of a member hidden here; a run of theirs longer than the first read is read on.
+            final java.util.Set<String> hidden = GroupHiddenMembers.keysIn(lower);
+            List<GroupMessage> messages = GroupHiddenMembers.shown(orma.selectFromGroupMessage().
                     group_identifierEq(lower).
-                    orderByRcvd_timestampDesc().limit(20).toList();
+                    orderByRcvd_timestampDesc().limit(20).toList(), hidden);
+            if (messages.isEmpty() && !hidden.isEmpty())
+            {
+                messages = GroupHiddenMembers.shown(orma.selectFromGroupMessage().
+                        group_identifierEq(lower).
+                        orderByRcvd_timestampDesc().limit(HIDDEN_RUN_READ).toList(), hidden);
+            }
             if (!messages.isEmpty())
             {
                 GroupMessage latest = messages.get(0);

@@ -404,6 +404,45 @@ public class OutgoingFilePreparationTest
         assertFalse(later.captionGoes());
     }
 
+    @Test
+    public void a_file_that_could_not_go_at_all_takes_its_caption_with_it()
+    {
+        // KHANDAQ (10.12.2026): a photo with a caption to a chat that names no friend of toxcore went nowhere, and
+        // its caption went alone, as a text: the Send had begun no copy, so it counted as one that needed none.
+        final Registry registry = new Registry();
+        final Batch alone = registry.openBatch();
+        registry.refuseFile();
+        registry.closeBatch(alone);
+        assertFalse(alone.captionGoes());
+
+        // Another file of the same Send was queued: the caption follows that one.
+        final Batch mixed = registry.openBatch();
+        registry.refuseFile();
+        final Job queued = registry.begin(7L, 10L);
+        registry.closeBatch(mixed);
+        queued.markQueued();
+        assertTrue(mixed.captionGoes());
+
+        // Outside a Send there is none to count it in.
+        final Batch closed = registry.openBatch();
+        registry.closeBatch(closed);
+        registry.refuseFile();
+        assertTrue(closed.captionGoes());
+    }
+
+    @Test
+    public void a_chat_without_a_friend_number_says_the_file_did_not_go() throws IOException
+    {
+        // The branch of add_attachment that finds no friend number: the file counts as refused in its Send, and the
+        // person is told, as for a copy that failed (end_prepared_outgoing_file).
+        final String source = read(JAVA + "MessageListActivity.java");
+        final int at = source.indexOf("HelperGeneric.logI(TAG, \"add_outgoing_file:no friendnum pubkey=\" + chatPubkey);");
+        assertTrue("the branch without a friend number", at > 0);
+        final String branch = source.substring(at, source.indexOf("return;", at));
+        assertTrue(branch, branch.contains("OutgoingFilePreparation.ACTIVE.refuseFile();"));
+        assertTrue(branch, branch.contains("AirComposerNotice.say(c.getString(R.string.air_file_prepare_failed), true);"));
+    }
+
     // ---- the order of the entries ----
 
     @Test
@@ -430,5 +469,21 @@ public class OutgoingFilePreparationTest
         assertFalse(throttle.due(1000L + PROGRESS_INTERVAL_MS - 1L));
         assertTrue(throttle.due(1000L + PROGRESS_INTERVAL_MS));
         assertFalse(throttle.due(1000L + PROGRESS_INTERVAL_MS + 1L));
+    }
+
+    private static final String JAVA = "java/com/zoffcc/applications/trifa/";
+
+    private static String read(final String path) throws IOException
+    {
+        // Gradle runs unit tests from the module directory; an IDE may use the project root.
+        for (final String root : new String[]{"src/main/", "app/src/main/"})
+        {
+            final File file = new File(root + path);
+            if (file.isFile())
+            {
+                return new String(Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            }
+        }
+        throw new AssertionError(path + " not found from " + new File("").getAbsolutePath());
     }
 }

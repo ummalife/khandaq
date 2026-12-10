@@ -276,6 +276,19 @@ final class OutgoingFilePreparation
                 openBatch = null;
             }
         }
+
+        /**
+         * A file of the Send being dispatched could not go at all, before any copy (its chat names no friend of
+         * toxcore): it counts in its Send as one that failed, so the caption written for it does not go alone.
+         */
+        void refuseFile()
+        {
+            final Batch batch = openBatch;
+            if (batch != null)
+            {
+                batch.fileAdded();
+            }
+        }
     }
 
     /** The files of one Send, for the caption that follows them. */
@@ -296,8 +309,9 @@ final class OutgoingFilePreparation
 
         /**
          * Whether the caption goes, asked once the copies of its Send have ended. It goes when one of their
-         * files was queued; when every one of them was cancelled or failed, it is dropped with them. A Send
-         * whose files needed no copy (Saved Messages, a file refused at once) sends it as before.
+         * files was queued; when every one of them was cancelled or failed, or could not go at all
+         * ({@link Registry#refuseFile}), it is dropped with them. A Send whose files needed no copy (Saved
+         * Messages, a file refused at once and said so) sends it as before.
          */
         boolean captionGoes()
         {

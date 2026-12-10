@@ -278,6 +278,8 @@ jobs:
         run: python3 -I tools/resume-position/build_resume_vectors.py --check
       - name: Web address vectors match their reference (docs/LINKS.md section 16)
         run: python3 -I tools/links/build_url_end_vectors.py --check
+      - name: Text formatting vectors match their reference (docs/TEXT-FORMATTING.md)
+        run: python3 -I tools/text-formatting/build_format_vectors.py --check
       - name: Update vectors match their reference, and the signature vectors verify (docs/UPDATES.md)
         run: |
           set -euo pipefail

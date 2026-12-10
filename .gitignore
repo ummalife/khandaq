@@ -191,6 +191,9 @@ docs/**
 # KHANDAQ (parity X-9, 10.12.2026): the clock of a message's time and the one rule of an edit, with
 # tools/message-time-edit/ (the reference and the vectors); it travels with the code.
 !docs/MESSAGE-TIME-AND-EDITS.md
+# KHANDAQ (parity X-6, MSG-32): text formatting and Colored names in groups in every client, with
+# tools/text-formatting/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/TEXT-FORMATTING.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>yanzu-yanzu</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>minti %1 da suka wuce</translation>
+        <translation>
+            <numerusform>minti %n da ya wuce</numerusform>
+            <numerusform>minti %n da suka wuce</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>awa %1 da suka wuce</translation>
+        <translation>
+            <numerusform>awa %n da ta wuce</numerusform>
+            <numerusform>awa %n da suka wuce</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>kwana %1 da suka wuce</translation>
+        <translation>
+            <numerusform>kwana %n da ya wuce</numerusform>
+            <numerusform>kwana %n da suka wuce</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

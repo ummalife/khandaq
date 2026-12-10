@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>hace un momento</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>hace %1 min</translation>
+        <translation>
+            <numerusform>hace %n min</numerusform>
+            <numerusform>hace %n min</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>hace %1 h</translation>
+        <translation>
+            <numerusform>hace %n h</numerusform>
+            <numerusform>hace %n h</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>hace %1 d</translation>
+        <translation>
+            <numerusform>hace %n d</numerusform>
+            <numerusform>hace %n d</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>hozirgina</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 daq. oldin</translation>
+        <translation>
+            <numerusform>%n daq. oldin</numerusform>
+            <numerusform>%n daq. oldin</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 soat oldin</translation>
+        <translation>
+            <numerusform>%n soat oldin</numerusform>
+            <numerusform>%n soat oldin</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 kun oldin</translation>
+        <translation>
+            <numerusform>%n kun oldin</numerusform>
+            <numerusform>%n kun oldin</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

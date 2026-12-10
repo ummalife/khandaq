@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>indicə</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 dəq əvvəl</translation>
+        <translation>
+            <numerusform>%n dəq əvvəl</numerusform>
+            <numerusform>%n dəq əvvəl</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 saat əvvəl</translation>
+        <translation>
+            <numerusform>%n saat əvvəl</numerusform>
+            <numerusform>%n saat əvvəl</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 gün əvvəl</translation>
+        <translation>
+            <numerusform>%n gün əvvəl</numerusform>
+            <numerusform>%n gün əvvəl</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

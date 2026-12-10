@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>gerade eben</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>vor %1 Min.</translation>
+        <translation>
+            <numerusform>vor %n Min.</numerusform>
+            <numerusform>vor %n Min.</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>vor %1 Std.</translation>
+        <translation>
+            <numerusform>vor %n Std.</numerusform>
+            <numerusform>vor %n Std.</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>vor %1 Tg.</translation>
+        <translation>
+            <numerusform>vor %n Tg.</numerusform>
+            <numerusform>vor %n Tg.</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

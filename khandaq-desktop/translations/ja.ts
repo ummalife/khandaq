@@ -578,20 +578,26 @@
         <comment>contact last seen</comment>
         <translation>たった今</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1分前</translation>
+        <translation>
+            <numerusform>%n分前</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1時間前</translation>
+        <translation>
+            <numerusform>%n時間前</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1日前</translation>
+        <translation>
+            <numerusform>%n日前</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

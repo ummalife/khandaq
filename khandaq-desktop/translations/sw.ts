@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>sasa hivi</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>dak. %1 zilizopita</translation>
+        <translation>
+            <numerusform>dak. %n iliyopita</numerusform>
+            <numerusform>dak. %n zilizopita</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>saa %1 zilizopita</translation>
+        <translation>
+            <numerusform>saa %n iliyopita</numerusform>
+            <numerusform>saa %n zilizopita</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>siku %1 zilizopita</translation>
+        <translation>
+            <numerusform>siku %n iliyopita</numerusform>
+            <numerusform>siku %n zilizopita</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

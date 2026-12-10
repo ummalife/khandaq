@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>ýaňy</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 min öň</translation>
+        <translation>
+            <numerusform>%n min öň</numerusform>
+            <numerusform>%n min öň</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 sag öň</translation>
+        <translation>
+            <numerusform>%n sag öň</numerusform>
+            <numerusform>%n sag öň</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 gün öň</translation>
+        <translation>
+            <numerusform>%n gün öň</numerusform>
+            <numerusform>%n gün öň</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

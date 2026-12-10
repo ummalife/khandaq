@@ -2859,9 +2859,17 @@
    "one": "{n} tîp kêm e",
    "other": "{n} tîp kêm in"
   },
+  "{n} d ago": {
+   "one": "{n} roj berê",
+   "other": "{n} roj berê"
+  },
   "{n} h": {
    "one": "{n} saet",
    "other": "{n} saet"
+  },
+  "{n} h ago": {
+   "one": "{n} saet berê",
+   "other": "{n} saet berê"
   },
   "{n} invitation(s) sent": {
    "one": "{n} vexwendin hate şandin",
@@ -2886,6 +2894,10 @@
   "{n} min": {
    "one": "{n} deq",
    "other": "{n} deq"
+  },
+  "{n} min ago": {
+   "one": "{n} deq berê",
+   "other": "{n} deq berê"
   },
   "{n} more file(s)": {
    "one": "{n} pelê din",

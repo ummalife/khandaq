@@ -2811,8 +2811,14 @@
   "{n} character(s) missing": {
    "other": "あと{n}文字"
   },
+  "{n} d ago": {
+   "other": "{n}日前"
+  },
   "{n} h": {
    "other": "{n}時間"
+  },
+  "{n} h ago": {
+   "other": "{n}時間前"
   },
   "{n} invitation(s) sent": {
    "other": "{n}件の招待を送信しました"
@@ -2831,6 +2837,9 @@
   },
   "{n} min": {
    "other": "{n}分"
+  },
+  "{n} min ago": {
+   "other": "{n}分前"
   },
   "{n} more file(s)": {
    "other": "ほかに{n}件のファイル"

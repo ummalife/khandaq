@@ -603,20 +603,41 @@
         <comment>contact last seen</comment>
         <translation>الآن</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>منذ %1 د</translation>
+        <translation>
+            <numerusform>منذ %n د</numerusform>
+            <numerusform>منذ %n د</numerusform>
+            <numerusform>منذ %n د</numerusform>
+            <numerusform>منذ %n د</numerusform>
+            <numerusform>منذ %n د</numerusform>
+            <numerusform>منذ %n د</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>منذ %1 س</translation>
+        <translation>
+            <numerusform>منذ %n س</numerusform>
+            <numerusform>منذ %n س</numerusform>
+            <numerusform>منذ %n س</numerusform>
+            <numerusform>منذ %n س</numerusform>
+            <numerusform>منذ %n س</numerusform>
+            <numerusform>منذ %n س</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>منذ %1 ي</translation>
+        <translation>
+            <numerusform>منذ %n ي</numerusform>
+            <numerusform>منذ %n ي</numerusform>
+            <numerusform>منذ %n ي</numerusform>
+            <numerusform>منذ %n ي</numerusform>
+            <numerusform>منذ %n ي</numerusform>
+            <numerusform>منذ %n ي</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

@@ -2802,8 +2802,14 @@
   "{n} character(s) missing": {
    "other": "àmì {n} ló kù"
   },
+  "{n} d ago": {
+   "other": "ọjọ́ {n} sẹ́yìn"
+  },
   "{n} h": {
    "other": "wákàtí {n}"
+  },
+  "{n} h ago": {
+   "other": "wákàtí {n} sẹ́yìn"
   },
   "{n} invitation(s) sent": {
    "other": "A ti fi ìkésíni {n} ránṣẹ́"
@@ -2822,6 +2828,9 @@
   },
   "{n} min": {
    "other": "ìṣẹ́jú {n}"
+  },
+  "{n} min ago": {
+   "other": "ìṣẹ́jú {n} sẹ́yìn"
   },
   "{n} more file(s)": {
    "other": "Fáìlì {n} mìíràn"

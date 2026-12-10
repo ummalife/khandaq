@@ -2832,8 +2832,14 @@
   "{n} character(s) missing": {
    "other": "还差 {n} 个字符"
   },
+  "{n} d ago": {
+   "other": "{n} 天前"
+  },
   "{n} h": {
    "other": "{n} 小时"
+  },
+  "{n} h ago": {
+   "other": "{n} 小时前"
   },
   "{n} invitation(s) sent": {
    "other": "已发送 {n} 份邀请"
@@ -2852,6 +2858,9 @@
   },
   "{n} min": {
    "other": "{n} 分钟"
+  },
+  "{n} min ago": {
+   "other": "{n} 分钟前"
   },
   "{n} more file(s)": {
    "other": "还有 {n} 个文件"

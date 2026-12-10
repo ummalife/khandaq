@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>sapo</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 min më parë</translation>
+        <translation>
+            <numerusform>%n min më parë</numerusform>
+            <numerusform>%n min më parë</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 orë më parë</translation>
+        <translation>
+            <numerusform>%n orë më parë</numerusform>
+            <numerusform>%n orë më parë</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 ditë më parë</translation>
+        <translation>
+            <numerusform>%n ditë më parë</numerusform>
+            <numerusform>%n ditë më parë</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

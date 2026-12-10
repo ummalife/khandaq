@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>жаңы эле</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 мүн. мурун</translation>
+        <translation>
+            <numerusform>%n мүн. мурун</numerusform>
+            <numerusform>%n мүн. мурун</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 саат мурун</translation>
+        <translation>
+            <numerusform>%n саат мурун</numerusform>
+            <numerusform>%n саат мурун</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 күн мурун</translation>
+        <translation>
+            <numerusform>%n күн мурун</numerusform>
+            <numerusform>%n күн мурун</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

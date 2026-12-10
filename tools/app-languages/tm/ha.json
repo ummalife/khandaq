@@ -2853,9 +2853,17 @@
    "one": "saura harafi {n}",
    "other": "saura haruffa {n}"
   },
+  "{n} d ago": {
+   "one": "kwana {n} da ya wuce",
+   "other": "kwana {n} da suka wuce"
+  },
   "{n} h": {
    "one": "awa {n}",
    "other": "awa {n}"
+  },
+  "{n} h ago": {
+   "one": "awa {n} da ta wuce",
+   "other": "awa {n} da suka wuce"
   },
   "{n} invitation(s) sent": {
    "one": "An aika gayyata {n}",
@@ -2880,6 +2888,10 @@
   "{n} min": {
    "one": "minti {n}",
    "other": "minti {n}"
+  },
+  "{n} min ago": {
+   "one": "minti {n} da ya wuce",
+   "other": "minti {n} da suka wuce"
   },
   "{n} more file(s)": {
    "one": "Ƙarin fayil {n}",

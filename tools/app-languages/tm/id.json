@@ -2853,8 +2853,14 @@
   "{n} character(s) missing": {
    "other": "kurang {n} karakter"
   },
+  "{n} d ago": {
+   "other": "{n} hr lalu"
+  },
   "{n} h": {
    "other": "{n} jam"
+  },
+  "{n} h ago": {
+   "other": "{n} jam lalu"
   },
   "{n} invitation(s) sent": {
    "other": "{n} undangan terkirim"
@@ -2873,6 +2879,9 @@
   },
   "{n} min": {
    "other": "{n} mnt"
+  },
+  "{n} min ago": {
+   "other": "{n} mnt lalu"
   },
   "{n} more file(s)": {
    "other": "{n} file lainnya"

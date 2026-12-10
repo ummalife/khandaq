@@ -578,20 +578,26 @@
         <comment>contact last seen</comment>
         <translation>ní báyìí</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>ìṣẹ́jú %1 sẹ́yìn</translation>
+        <translation>
+            <numerusform>ìṣẹ́jú %n sẹ́yìn</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>wákàtí %1 sẹ́yìn</translation>
+        <translation>
+            <numerusform>wákàtí %n sẹ́yìn</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>ọjọ́ %1 sẹ́yìn</translation>
+        <translation>
+            <numerusform>ọjọ́ %n sẹ́yìn</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

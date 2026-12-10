@@ -2856,9 +2856,17 @@
    "one": "{n} nyşan ýetmeýär",
    "other": "{n} nyşan ýetmeýär"
   },
+  "{n} d ago": {
+   "one": "{n} gün öň",
+   "other": "{n} gün öň"
+  },
   "{n} h": {
    "one": "{n} sag",
    "other": "{n} sag"
+  },
+  "{n} h ago": {
+   "one": "{n} sag öň",
+   "other": "{n} sag öň"
   },
   "{n} invitation(s) sent": {
    "one": "{n} çakylyk iberildi",
@@ -2883,6 +2891,10 @@
   "{n} min": {
    "one": "{n} minut",
    "other": "{n} minut"
+  },
+  "{n} min ago": {
+   "one": "{n} min öň",
+   "other": "{n} min öň"
   },
   "{n} more file(s)": {
    "one": "Ýene {n} faýl",

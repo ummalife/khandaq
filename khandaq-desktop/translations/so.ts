@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>hadda uun</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 daqiiqo ka hor</translation>
+        <translation>
+            <numerusform>%n daqiiqo ka hor</numerusform>
+            <numerusform>%n daqiiqo ka hor</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 saacadood ka hor</translation>
+        <translation>
+            <numerusform>%n saacad ka hor</numerusform>
+            <numerusform>%n saacadood ka hor</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 maalmood ka hor</translation>
+        <translation>
+            <numerusform>%n maalin ka hor</numerusform>
+            <numerusform>%n maalmood ka hor</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

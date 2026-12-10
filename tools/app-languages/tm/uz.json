@@ -2865,9 +2865,17 @@
    "one": "{n} ta belgi yetishmaydi",
    "other": "{n} ta belgi yetishmaydi"
   },
+  "{n} d ago": {
+   "one": "{n} kun oldin",
+   "other": "{n} kun oldin"
+  },
   "{n} h": {
    "one": "{n} soat",
    "other": "{n} soat"
+  },
+  "{n} h ago": {
+   "one": "{n} soat oldin",
+   "other": "{n} soat oldin"
   },
   "{n} invitation(s) sent": {
    "one": "{n} ta taklif yuborildi",
@@ -2892,6 +2900,10 @@
   "{n} min": {
    "one": "{n} daq.",
    "other": "{n} daq."
+  },
+  "{n} min ago": {
+   "one": "{n} daq. oldin",
+   "other": "{n} daq. oldin"
   },
   "{n} more file(s)": {
    "one": "Yana {n} ta fayl",

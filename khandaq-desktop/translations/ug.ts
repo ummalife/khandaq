@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>ھازىرلا</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 مىنۇت بۇرۇن</translation>
+        <translation>
+            <numerusform>%n مىنۇت بۇرۇن</numerusform>
+            <numerusform>%n مىنۇت بۇرۇن</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 سائەت بۇرۇن</translation>
+        <translation>
+            <numerusform>%n سائەت بۇرۇن</numerusform>
+            <numerusform>%n سائەت بۇرۇن</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 كۈن بۇرۇن</translation>
+        <translation>
+            <numerusform>%n كۈن بۇرۇن</numerusform>
+            <numerusform>%n كۈن بۇرۇن</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

@@ -166,9 +166,11 @@ const Source sources[] = {
     {Text::ReachGroupOnline, QT_TRANSLATE_NOOP3("Air", "%1 online", "group reach mark: %1 members online")},
     {Text::ReachGroupNone, QT_TRANSLATE_NOOP3("Air", "nobody online", "group reach mark")},
     {Text::ReachJustNow, QT_TRANSLATE_NOOP3("Air", "just now", "contact last seen")},
-    {Text::ReachMinutes, QT_TRANSLATE_NOOP3("Air", "%1 min ago", "contact last seen")},
-    {Text::ReachHours, QT_TRANSLATE_NOOP3("Air", "%1 h ago", "contact last seen")},
-    {Text::ReachDays, QT_TRANSLATE_NOOP3("Air", "%1 d ago", "contact last seen")},
+    // KHANDAQ (task 25): counts, so a language whose words change with the number says so ("dak. 1 iliyopita",
+    // "dak. 5 zilizopita"), as the phones' plurals do.
+    {Text::ReachMinutes, QT_TRANSLATE_N_NOOP3("Air", "%n min ago", "contact last seen"), true},
+    {Text::ReachHours, QT_TRANSLATE_N_NOOP3("Air", "%n h ago", "contact last seen"), true},
+    {Text::ReachDays, QT_TRANSLATE_N_NOOP3("Air", "%n d ago", "contact last seen"), true},
     {Text::ReachLongAgo, QT_TRANSLATE_NOOP3("Air", "a while ago", "contact last seen a week or more ago")},
     {Text::DeliveryTransit, QT_TRANSLATE_NOOP3("Air", "in transit", "state of our last message")},
     {Text::DeliverySent, QT_TRANSLATE_NOOP3("Air", "sent", "state of our last message")},
@@ -1947,11 +1949,11 @@ QString reachText(const Air::Reach& reach)
     case Air::AwayWords::Unit::JustNow:
         return text(Text::ReachJustNow);
     case Air::AwayWords::Unit::Minutes:
-        return text(Text::ReachMinutes).arg(appNumber(words.amount));
+        return text(Text::ReachMinutes, static_cast<int>(words.amount));
     case Air::AwayWords::Unit::Hours:
-        return text(Text::ReachHours).arg(appNumber(words.amount));
+        return text(Text::ReachHours, static_cast<int>(words.amount));
     case Air::AwayWords::Unit::Days:
-        return text(Text::ReachDays).arg(appNumber(words.amount));
+        return text(Text::ReachDays, static_cast<int>(words.amount));
     case Air::AwayWords::Unit::LongAgo:
         break;
     }

@@ -2804,8 +2804,14 @@
   "{n} character(s) missing": {
    "other": "kurang {n} aksara"
   },
+  "{n} d ago": {
+   "other": "{n} hari lalu"
+  },
   "{n} h": {
    "other": "{n} jam"
+  },
+  "{n} h ago": {
+   "other": "{n} jam lalu"
   },
   "{n} invitation(s) sent": {
    "other": "{n} jemputan dihantar"
@@ -2824,6 +2830,9 @@
   },
   "{n} min": {
    "other": "{n} minit"
+  },
+  "{n} min ago": {
+   "other": "{n} min lalu"
   },
   "{n} more file(s)": {
    "other": "{n} fail lagi"

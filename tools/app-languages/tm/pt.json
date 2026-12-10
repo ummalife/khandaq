@@ -2931,10 +2931,20 @@
    "one": "falta {n} caractere",
    "other": "faltam {n} caracteres"
   },
+  "{n} d ago": {
+   "many": "há {n} d",
+   "one": "há {n} d",
+   "other": "há {n} d"
+  },
   "{n} h": {
    "many": "{n} h",
    "one": "{n} h",
    "other": "{n} h"
+  },
+  "{n} h ago": {
+   "many": "há {n} h",
+   "one": "há {n} h",
+   "other": "há {n} h"
   },
   "{n} invitation(s) sent": {
    "many": "{n} convites enviados",
@@ -2965,6 +2975,11 @@
    "many": "{n} min",
    "one": "{n} min",
    "other": "{n} min"
+  },
+  "{n} min ago": {
+   "many": "há {n} min",
+   "one": "há {n} min",
+   "other": "há {n} min"
   },
   "{n} more file(s)": {
    "many": "Mais {n} arquivos",

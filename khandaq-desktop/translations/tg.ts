@@ -583,20 +583,29 @@
         <comment>contact last seen</comment>
         <translation>ҳозир</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 дақ. пеш</translation>
+        <translation>
+            <numerusform>%n дақ. пеш</numerusform>
+            <numerusform>%n дақ. пеш</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 соат пеш</translation>
+        <translation>
+            <numerusform>%n соат пеш</numerusform>
+            <numerusform>%n соат пеш</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 рӯз пеш</translation>
+        <translation>
+            <numerusform>%n рӯз пеш</numerusform>
+            <numerusform>%n рӯз пеш</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

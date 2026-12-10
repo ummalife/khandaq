@@ -578,20 +578,26 @@
         <comment>contact last seen</comment>
         <translation>لحظاتی پیش</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 دقیقه پیش</translation>
+        <translation>
+            <numerusform>%n دقیقه پیش</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 ساعت پیش</translation>
+        <translation>
+            <numerusform>%n ساعت پیش</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 روز پیش</translation>
+        <translation>
+            <numerusform>%n روز پیش</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

@@ -578,20 +578,26 @@
         <comment>contact last seen</comment>
         <translation>baru saja</translation>
     </message>
-    <message>
-        <source>%1 min ago</source>
+    <message numerus="yes">
+        <source>%n min ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 mnt lalu</translation>
+        <translation>
+            <numerusform>%n mnt lalu</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 h ago</source>
+    <message numerus="yes">
+        <source>%n h ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 jam lalu</translation>
+        <translation>
+            <numerusform>%n jam lalu</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 d ago</source>
+    <message numerus="yes">
+        <source>%n d ago</source>
         <comment>contact last seen</comment>
-        <translation>%1 hr lalu</translation>
+        <translation>
+            <numerusform>%n hr lalu</numerusform>
+        </translation>
     </message>
     <message>
         <source>a while ago</source>

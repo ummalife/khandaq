@@ -28,7 +28,7 @@
 /**
  * KHANDAQ (parity 28.11.2026, inbox #34): the first picture of a video, which its entry shows as
  * the phones do, read with the FFmpeg the client links for calls and voice notes. The builds read
- * MP4 and MOV files (the MOV demuxer) in H.264, and in H.265 on macOS and Linux; any other video
+ * MP4 and MOV files (the MOV demuxer) in H.264 and H.265 (on Windows since MED-04); any other video
  * has no picture, and its entry stays the line of a file.
  */
 namespace AirVideoFrame {

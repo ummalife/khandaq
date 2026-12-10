@@ -10,11 +10,14 @@
      libx264 (Main, two B pictures, a key picture every three seconds) and aac from generated colours
      and tones: each second its own colour, blue (#2E86AB), sand (#F6C85F), red (#C0392B), green
      (#27AE60), white, black; the sound two channels at 44.1 kHz, 440 Hz on the left and 880 Hz on the
-     right. The viewer's seeks land on the colour of their second. -->
+     right. The viewer's seeks land on the colour of their second.
+     KHANDAQ (MED-04, step b): the same six seconds in H.265 (hvc1), as iOS sends a video, made by macOS's avconvert
+     (PresetHEVC1920x1080, which keeps the size) and remuxed by FFmpeg without its creation times. -->
 <qresource prefix="/videos">
     <file>video-halves.mp4</file>
     <file>video-turned.mp4</file>
     <file>circle-two-seconds.mp4</file>
     <file>video-six-seconds.mp4</file>
+    <file>video-six-seconds-h265.mp4</file>
 </qresource>
 </RCC>

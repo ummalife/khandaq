@@ -14,7 +14,9 @@
 # Only what the messenger uses on Windows: the DirectShow and VfW cameras and the GDI screen capture
 # (src/video/cameradevice.cpp; gdigrab brings the BMP decoder with it), the MOV demuxer and AAC
 # decoder for voice messages, the H.264, MJPEG and raw decoders and the H.264/MJPEG demuxers and
-# parsers the 4.4.8 build had, and swscale. No encoders, muxers, network, protocols, filters,
+# parsers the 4.4.8 build had, and swscale. KHANDAQ (MED-04, 10.12.2026): the H.265 decoder and parser
+# too, as the macOS and Linux builds have them, so the viewer of the app plays the H.265 videos iOS
+# sends (src/widget/air/airvideoplayer.cpp) instead of the system's player. No encoders, muxers, network, protocols, filters,
 # hardware decoders, IAMF or zlib, and on Windows no library FFmpeg would otherwise pick up from the
 # image by itself (--disable-autodetect). configure leaves out a component whose dependency it cannot
 # find without failing, so the build checks the result before compiling anything.
@@ -86,14 +88,14 @@ LDFLAGS="${CROSS_LDFLAG}" \
           --disable-everything --disable-avfilter --disable-swresample --disable-iamf \
           "${PLATFORM_FLAGS[@]}" \
           --enable-demuxer=h264,mjpeg,mov \
-          --enable-parser=aac,h264,mjpeg \
-          --enable-decoder=aac,h264,mjpeg,rawvideo \
+          --enable-parser=aac,h264,hevc,mjpeg \
+          --enable-decoder=aac,h264,hevc,mjpeg,rawvideo \
           --enable-encoder=aac
 
 # KHANDAQ (0.2.60): the native AAC encoder codes the voice messages the desktop records; the app
 # writes their M4A boxes itself (src/model/air/airvoiceencoder.cpp), so no muxer is built.
 for define in HAVE_THREADS CONFIG_MOV_DEMUXER CONFIG_AAC_DECODER CONFIG_AAC_ENCODER \
-              CONFIG_H264_DECODER \
+              CONFIG_H264_DECODER CONFIG_HEVC_DECODER CONFIG_HEVC_PARSER \
               CONFIG_MJPEG_DECODER CONFIG_RAWVIDEO_DECODER CONFIG_SWSCALE CONFIG_AVDEVICE \
               "${PLATFORM_DEFINES[@]}"; do
     if ! grep -qxF "#define ${define} 1" config.h config_components.h; then

@@ -39,6 +39,8 @@ const QString circle = QStringLiteral(":/videos/circle-two-seconds.mp4");
  * three; the sound 440 Hz on the left and 880 Hz on the right, at 44.1 kHz.
  */
 const QString seconds = QStringLiteral(":/videos/video-six-seconds.mp4");
+/** KHANDAQ (MED-04, step b): the same six seconds in H.265, as iOS sends a video. */
+const QString secondsH265 = QStringLiteral(":/videos/video-six-seconds-h265.mp4");
 
 /** The second of the six-second fixture a picture shows, by its colour; -1 for none of them. */
 int secondOf(const QImage& image)
@@ -132,6 +134,7 @@ private slots:
     void aSeekBeforeTheFirstPictureWasTaken();
     void theSoundOfAVideoIsReadInItsTwoChannelsFromAnyPlace();
     void aVideoWithoutASoundHasNone();
+    void aVideoInH265IsReadByEveryBuild();
 };
 
 void TestAirVideoFrame::init()
@@ -481,6 +484,38 @@ void TestAirVideoFrame::aVideoWithoutASoundHasNone()
     const QString cut = written(dir, QStringLiteral("cut.mp4"), fixture(seconds).left(300));
     QVERIFY(!cut.isEmpty());
     QVERIFY(!stream.open(cut, AirVoiceDecoder::Source::VideoSound));
+}
+
+/**
+ * KHANDAQ (MED-04, step b): a video in H.265, as iOS sends one, is read by every build: its first
+ * picture, every picture in its order with the colour of its second, a seek, and its sound. Windows
+ * had no H.265 decoder, so such a video went to the system's player there.
+ */
+void TestAirVideoFrame::aVideoInH265IsReadByEveryBuild()
+{
+    const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(secondsH265, QSize(320, 180));
+    QCOMPARE(first.shape, QSize(320, 180));
+    QCOMPARE(secondOf(first.image), 0);
+    AirVideoFrame::Reader reader;
+    QVERIFY(reader.open(secondsH265, QSize(320, 180), 0));
+    QImage picture;
+    qint64 ms = -1;
+    bool ended = false;
+    int count = 0;
+    while (reader.next(&picture, &ms, &ended)) {
+        QCOMPARE(ms, qint64{count} * 100);
+        QCOMPARE(secondOf(picture), count / 10);
+        ++count;
+    }
+    QVERIFY(ended);
+    QCOMPARE(count, 60);
+    QVERIFY(reader.seek(4300, true));
+    QVERIFY(reader.next(&picture, &ms, &ended));
+    QCOMPARE(ms, qint64{4300});
+    QCOMPARE(secondOf(picture), 4);
+    AirVoiceDecoder::Stream sound;
+    QVERIFY(sound.open(secondsH265, AirVoiceDecoder::Source::VideoSound));
+    QCOMPARE(sound.channels(), 2);
 }
 
 QTEST_GUILESS_MAIN(TestAirVideoFrame)

@@ -199,8 +199,8 @@ Measured on the build scripts at `59aaee991`, and again at `256da196c`:
   (`video/camerasource.cpp`: AVFoundation, DirectShow, V4L2), the microphone from OpenAL.
 - macOS releases (`scripts/build-macos-deps.sh`; `buildscripts/build_ffmpeg.sh` is the qTox CI path on macOS, which
   the monorepo does not run): encoders `aac, libx264`; muxers none; VideoToolbox off on purpose.
-- Windows (`buildscripts/build_ffmpeg.sh`): encoders `aac` only; muxers none; decoders `aac, h264, mjpeg, rawvideo`;
-  demuxers `h264, mjpeg, mov`. x264 (build 165) is in the image for toxav, and `libx264-165.dll` ships.
+- Windows (`buildscripts/build_ffmpeg.sh`): encoders `aac` only; muxers none; decoders `aac, h264, mjpeg, rawvideo`
+  (and `hevc` since MED-04, 10.12.2026); demuxers `h264, mjpeg, mov`. x264 (build 165) is in the image for toxav, and `libx264-165.dll` ships.
 - Linux (`buildscripts/build_ffmpeg_linux.sh`): encoders `aac, libx264`; muxers none; decoders as above with `hevc`;
   demuxer `mov`.
 - About 40 FFmpeg advisories are waived in `security-waivers.json` on the fact that no muxer is built.

@@ -1,0 +1,73 @@
+{
+  "version": "0.2.107",
+  "date": "2026-12-10",
+  "title": "Desktop: no freeze on a change of language; export and import of the appearance; links start and end right",
+  "summary": "The desktop gets what 0.2.106 brought, and skips 0.2.106 itself: its Linux build stopped on a missing header, fixed here. A change of language to Arabic or Persian no longer freezes the window when messages are in transit; the appearance travels as a file, a QR code or a link, with a preview before Apply, as on Android; links in messages start and end where they should; how long ago a contact was here takes the right form of its number in every language; on Windows every window has the theme's ground and title bar from its first frame. Android stays at 0.2.106; the iPhone app is not part of this release.",
+  "ru": {
+    "title": "Компьютер: нет заморозки при смене языка; экспорт и импорт оформления; ссылки начинаются и заканчиваются где нужно",
+    "summary": "Компьютер получает то, что принесла 0.2.106, минуя саму 0.2.106: её сборка для Linux остановилась на недостающем заголовочном файле, здесь это исправлено. Смена языка на арабский или персидский больше не замораживает окно, когда есть сообщения «в пути»; оформление переносится файлом, QR-кодом или ссылкой, с предпросмотром перед «Применить», как на Android; ссылки в сообщениях начинаются и заканчиваются где нужно; время, когда контакт был в сети, пишется в правильной форме числа на всех языках; на Windows каждое окно с первого кадра в цвете темы и с её строкой заголовка. Android остаётся на 0.2.106; приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Desktop: a change of language no longer freezes the window when a chat has messages in transit",
+      "description": "A change of language from English to Arabic or Persian, in Settings > Language, froze the window for good whenever a contact who was away had messages waiting in the In transit tray: their times take other digits, so the tray made its rows again while the change still held its lock. The change now loads the language first and then lets every part of the window follow it, so the window goes on, and the tray's heading, times and rows come in the new language (#1164).",
+      "ru": {
+        "title": "Компьютер: смена языка больше не замораживает окно, когда в чате есть сообщения «в пути»",
+        "description": "Смена языка с английского на арабский или персидский в «Настройки > Язык» навсегда замораживала окно, если у контакта не в сети были сообщения на панели «В пути»: их время пишется другими цифрами, и панель собирала свои строки заново, пока смена языка ещё держала свою блокировку. Теперь смена сначала загружает язык, а затем каждая часть окна подстраивается под него, так что окно продолжает работать, а заголовок, время и строки панели появляются на новом языке (#1164)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: export and import of the appearance: a file, a QR code or a link",
+      "description": "Settings > Appearance has Export appearance and Import appearance above Restore default appearance, as on Android since 0.2.106. Export takes the theme, light or dark, your colours, the message size, weight and line spacing, the density of the chat list and the chat wallpaper: Save as a file, Show code (a QR code) or Copy link; Include my photo takes a photo wallpaper along in the file when you switch it on. Import: Choose a file or paste a link, or open a link of an appearance from anywhere; a preview shows a conversation and the chat list in that look, warns of a colour that would be hard to read, and nothing changes until you choose Apply. The size of the interface stays this computer's, and the per-chat wallpapers never travel (#1162).",
+      "ru": {
+        "title": "Компьютер: экспорт и импорт оформления: файл, QR-код или ссылка",
+        "description": "В «Настройки > Оформление» над «Сбросить оформление» появились «Экспорт оформления» и «Импорт оформления», как на Android с 0.2.106. Экспорт берёт тему, светлый или тёмный режим, ваши цвета, размер, насыщенность и межстрочный интервал сообщений, плотность списка чатов и обои чатов: «Сохранить в файл», «Показать код» (QR-код) или «Скопировать ссылку»; «Добавить моё фото» кладёт в файл и фото обоев, если вы его включите. Импорт: «Выбрать файл» или вставленная ссылка, а также ссылка на оформление, открытая откуда угодно; предпросмотр показывает переписку и список чатов в этом оформлении, предупреждает о плохо читаемом цвете, и ничего не меняется, пока вы не выберете «Применить». Размер интерфейса остаётся своим для этого компьютера, а обои отдельных чатов не переносятся (#1162)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: links in messages start and end in the right place",
+      "description": "A web address in a message is a link from where it starts to where it ends, by the rule every device keeps: it starts after a quotation mark, a bracket, a comma or any other sign, and the full stop, comma, semicolon, ellipsis or closing bracket that ends the sentence stays out, while a bracket the address opened stays in, as in Halal_(food). An Arabic or Chinese comma ends an address, an address after a colon or a no-break space is a link, and a web archive address is one link; Copy Link copies the same address a click opens (#1174).",
+      "ru": {
+        "title": "Компьютер: ссылки в сообщениях начинаются и заканчиваются где нужно",
+        "description": "Веб-адрес в сообщении становится ссылкой от того места, где он начинается, до того, где кончается, по правилу, общему для всех устройств: он начинается после кавычки, скобки, запятой или любого другого знака, а точка, запятая, точка с запятой, многоточие или закрывающая скобка в конце предложения в ссылку не попадают, тогда как скобка, открытая в самом адресе, остаётся, как в Halal_(food). Арабская или китайская запятая заканчивает адрес, адрес после двоеточия или неразрывного пробела становится ссылкой, а адрес веб-архива остаётся одной ссылкой; «Копировать ссылку» копирует тот же адрес, который открывает щелчок (#1174)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: how long ago a contact was here takes the right form of its number in every language",
+      "description": "\"5 min ago\", \"2 h ago\" and \"3 d ago\" beside a contact took one form for every number, so Swahili, Hausa, Somali, Pashto and other languages that change the words with the count read wrong. They now take the form of the count, as on the phones, still in the digits of the language (#1175).",
+      "ru": {
+        "title": "Компьютер: сколько времени назад контакт был в сети, пишется в правильной форме числа на всех языках",
+        "description": "«5 мин назад», «2 ч назад» и «3 дн назад» рядом с контактом брали одну форму для любого числа, поэтому суахили, хауса, сомалийский, пушту и другие языки, где слова меняются вместе с числом, читались неверно. Теперь они берут форму числа, как на телефонах, и по-прежнему пишутся цифрами языка (#1175)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Windows: every window has the theme's ground and title bar from its first frame",
+      "description": "In a dark theme the start window could show white for a moment before its first frame, and every window kept a light title bar. On Windows each window now takes the ground of the theme and, in the dark theme, a dark title bar before it is shown; Windows 10 before version 1809 keeps its light title bar (#1176).",
+      "ru": {
+        "title": "Windows: каждое окно с первого кадра в цвете темы и с её строкой заголовка",
+        "description": "В тёмной теме стартовое окно могло на мгновение показать белый фон до первого кадра, а у всех окон оставалась светлая строка заголовка. Теперь на Windows каждое окно ещё до показа получает фон темы, а в тёмной теме и тёмную строку заголовка; Windows 10 до версии 1809 сохраняет светлую строку заголовка (#1176)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    }
+  ]
+}

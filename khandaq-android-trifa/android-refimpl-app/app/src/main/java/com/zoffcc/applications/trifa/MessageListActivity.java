@@ -2841,6 +2841,19 @@ public class MessageListActivity extends KqActivity
     {
         HelperGeneric.logI(TAG, "add_attachment:001");
 
+        // KHANDAQ (10.12.2026): a person chosen outside their conversation (a share, Send in a personal chat of a
+        // group's send) whom toxcore does not hold has no friend number, and the file cannot go. It went nowhere
+        // without a word, or could go into Saved Messages while that chat stood open behind (add_outgoing_file takes
+        // the chat on screen for a send that names no friend). It counts as refused in its Send and is said under the
+        // field of the conversation that opens next, in the words of the branch below.
+        if (!activity_friend_num && (friendnum_local < 0))
+        {
+            HelperGeneric.logI(TAG, "add_attachment:no friendnum");
+            OutgoingFilePreparation.ACTIVE.refuseFile();
+            AirComposerNotice.sayOnReturn(c.getString(R.string.air_file_prepare_failed), true);
+            return;
+        }
+
         try
         {
             String fileName = null;
@@ -3485,6 +3498,12 @@ public class MessageListActivity extends KqActivity
         if (friendnum < 0)
         {
             HelperGeneric.logI(TAG, "add_outgoing_file:no friendnum");
+            // KHANDAQ (10.12.2026): a voice message or a video message recorded in a chat whose contact toxcore does
+            // not hold went nowhere without a word, and its recording was deleted. It is said, as a file of the send
+            // screen is (add_attachment). No Send of the preview reaches this with no friend: add_attachment and the
+            // forward refuse such a file before, so no caption is counted here (a recording runs on a thread of its
+            // own, beside whatever Send the main thread may have open).
+            AirComposerNotice.say(c.getString(R.string.air_file_prepare_failed), true);
             return -1L;
         }
 

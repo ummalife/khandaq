@@ -58,7 +58,6 @@ import androidx.annotation.Px;
 import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
 
 import static com.zoffcc.applications.trifa.ConferenceMessageListFragment.conf_search_messages_text;
 import static com.zoffcc.applications.trifa.HelperConference.insert_into_conference_message_db;
@@ -72,7 +71,6 @@ import static com.zoffcc.applications.trifa.MainActivity.PREF__X_battery_saving_
 import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_incognito_keyboard;
 import static com.zoffcc.applications.trifa.MainActivity.SelectFriendSingleActivity_ID;
-import static com.zoffcc.applications.trifa.MainActivity.context_s;
 import static com.zoffcc.applications.trifa.MainActivity.lookup_peer_listnum_pubkey;
 import static com.zoffcc.applications.trifa.MainActivity.main_handler_s;
 import static com.zoffcc.applications.trifa.MainActivity.selected_conference_messages;
@@ -325,8 +323,7 @@ public class ConferenceMessageListActivity extends KqActivity
 
         final Drawable d1 = new IconicsDrawable(getBaseContext()).
                 icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                color(getResources().
-                        getColor(R.color.icon_colors)).
+                color(AirUi.color(ConferenceMessageListActivity.this, R.color.kq_ink_2)).
                 sizeDp(80);
 
         insert_emoji.setImageDrawable(d1);
@@ -341,8 +338,9 @@ public class ConferenceMessageListActivity extends KqActivity
         });
 
         // final Drawable add_attachement_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_attachment).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(80);
+        // KHANDAQ (task 16, APP-01): the composer's glyphs in the second ink of the palette in force.
         final Drawable send_message_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_send).color(
-                getResources().getColor(R.color.icon_colors)).sizeDp(80);
+                AirUi.color(this, R.color.kq_ink_2)).sizeDp(80);
 
         if (PREF__use_incognito_keyboard)
         {
@@ -568,8 +566,7 @@ public class ConferenceMessageListActivity extends KqActivity
             {
                 final Drawable d1 = new IconicsDrawable(getBaseContext()).
                         icon(FontAwesome.Icon.faw_keyboard).
-                        color(getResources().
-                                getColor(R.color.icon_colors)).
+                        color(AirUi.color(ConferenceMessageListActivity.this, R.color.kq_ink_2)).
                         sizeDp(80);
 
                 insert_emoji.setImageDrawable(d1);
@@ -589,8 +586,7 @@ public class ConferenceMessageListActivity extends KqActivity
             {
                 final Drawable d1 = new IconicsDrawable(getBaseContext()).
                         icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                        color(getResources().
-                                getColor(R.color.icon_colors)).
+                        color(AirUi.color(ConferenceMessageListActivity.this, R.color.kq_ink_2)).
                         sizeDp(80);
 
                 insert_emoji.setImageDrawable(d1);
@@ -1144,18 +1140,18 @@ public class ConferenceMessageListActivity extends KqActivity
 
                                         try
                                         {
-                                            int badge_color = R.color.md_green_700;
-                                            if (offline)
-                                            {
-                                                badge_color = R.color.md_red_700;
-                                            }
+                                            // KHANDAQ (task 16, APP-01): online in live, offline in danger, of the
+                                            // palette in force.
+                                            final int badge_color = AirUi.color(ConferenceMessageListActivity.this,
+                                                                                offline ? R.color.kq_danger_fill
+                                                                                        : R.color.kq_live_fill);
 
                                             new_item = new ConferenceCustomDrawerPeerItem(have_avatar_for_pubkey,
                                                                                           peer_pubkey).
                                                     withIdentifier(peernum).
                                                     withName(name3).
                                                     withBadge("" + peernum).withBadgeStyle(
-                                                    new BadgeStyle().withTextColor(Color.WHITE).withColorRes(
+                                                    new BadgeStyle().withTextColor(Color.WHITE).withColor(
                                                             badge_color)).
                                                     withOnDrawerItemClickListener(new Drawer.OnDrawerItemClickListener()
                                                     {
@@ -1309,8 +1305,8 @@ public class ConferenceMessageListActivity extends KqActivity
         {
             do_fade_anim_on_fab(MainActivity.conference_message_list_fragment.unread_messages_notice_button, false,
                                 this.getClass().getName());
-            MainActivity.conference_message_list_fragment.unread_messages_notice_button.setSupportBackgroundTintList(
-                    (ContextCompat.getColorStateList(context_s, R.color.message_list_scroll_to_bottom_fab_bg_normal)));
+            // KHANDAQ (task 16, APP-01): quiet again, in the palette in force (ConferenceMessageListFragment).
+            MainActivity.conference_message_list_fragment.tint_jump_button(false);
         }
         catch (Exception ignored)
         {

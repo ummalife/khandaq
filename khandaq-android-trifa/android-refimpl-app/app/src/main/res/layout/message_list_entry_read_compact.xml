@@ -69,7 +69,7 @@
                             android:gravity="start"
                             android:maxLength="20"
                             android:text="@string/layout___peer_name"
-                            android:textColor="@color/tg_chat_preview"
+                            android:textColor="?attr/kqInk2"
                             android:textSize="9sp"
                             android:visibility="gone" />
 
@@ -94,7 +94,7 @@
                         android:padding="0dp"
                         android:text="02:09"
                         android:textAlignment="gravity"
-                        android:textColor="@color/tg_bubble_time_incoming"
+                        android:textColor="?attr/kqBubbleOtherMeta"
                         android:textSize="@dimen/tg_bubble_time_size"
                         android:visibility="gone" />
 
@@ -115,7 +115,7 @@
                         android:src="@drawable/user_pratikshya"
                         app:civ_border_color="#30000000"
                         app:civ_border_width="0dp"
-                        app:civ_fill_color="@color/md_grey_400" />
+                        app:civ_fill_color="?attr/kqSunken" />
 
                     <ImageView
                         android:id="@+id/img_corner"
@@ -177,7 +177,7 @@
                     android:layout_marginRight="10dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="100"
-                    android:background="@color/tg_date_separator_line" />
+                    android:background="?attr/kqLine" />
 
                 <TextView
                     android:id="@+id/message_text_date_string"
@@ -194,7 +194,7 @@
                     android:paddingRight="@dimen/padding_small"
                     android:paddingBottom="2dp"
                     android:text="2017-05-14"
-                    android:textColor="@color/message_text_date_string_color"
+                    android:textColor="?attr/kqInk2"
                     android:textSize="@dimen/text_small" />
 
                 <ImageView
@@ -206,7 +206,7 @@
                     android:layout_marginRight="10dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="100"
-                    android:background="@color/tg_date_separator_line" />
+                    android:background="?attr/kqLine" />
 
             </LinearLayout>
         </RelativeLayout>

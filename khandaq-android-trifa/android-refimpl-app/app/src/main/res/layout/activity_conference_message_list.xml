@@ -4,16 +4,21 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/kqSurface"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
     tools:context="com.zoffcc.applications.trifa.ConferenceMessageListActivity">
+
+    <!-- KHANDAQ (task 16, APP-01): the old conference screen in the roles of the palette in force: the header and the
+         page on the surface, the composer as a conversation's; its log on the wallpaper of every chat
+         (conference_message_list_layout.xml, ConferenceMessageListFragment). -->
 
     <androidx.appcompat.widget.Toolbar xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto"
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/tg_chat_header_bg"
+        android:background="?attr/kqSurface"
         android:minHeight="?attr/actionBarSize"
         app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar">
 
@@ -78,7 +83,7 @@
                     android:layout_gravity="center_vertical"
                     android:padding="8dp"
                     android:text="@string/layout___name"
-                    android:textColor="@color/md_black_1000"
+                    android:textColor="?attr/kqInk"
                     android:textSize="15sp" />
 
                 <TextView
@@ -119,7 +124,7 @@
                     android:cursorVisible="true"
                     android:singleLine="true"
                     android:text=""
-                    android:textColor="@android:color/primary_text_light"
+                    android:textColor="?attr/kqInk2"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -179,8 +184,8 @@
                     android:paddingBottom="@dimen/chat_input_field_padding_v"
                     android:singleLine="false"
                     android:text=""
-                    android:textColor="@color/tg_chat_input_text"
-                    android:textColorHint="@color/tg_chat_input_hint"
+                    android:textColor="?attr/kqInk"
+                    android:textColorHint="?attr/kqInk3"
                     android:textSize="@dimen/chat_input_text_size" />
 
                 </FrameLayout>

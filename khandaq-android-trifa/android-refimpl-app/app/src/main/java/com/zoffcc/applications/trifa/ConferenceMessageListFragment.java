@@ -24,6 +24,7 @@ import org.khandaq.messenger.R;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -38,7 +39,6 @@ import com.zoffcc.applications.sorm.ConferenceMessage;
 import java.util.ArrayList;
 import java.util.List;
 
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -49,7 +49,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.get_sqlite_search_stri
 import static com.zoffcc.applications.trifa.MainActivity.PREF__message_paging_num_msgs_per_page;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__conference_show_system_messages;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
-import static com.zoffcc.applications.trifa.MainActivity.context_s;
 import static com.zoffcc.applications.trifa.MainActivity.main_handler_s;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_PAGING_LAST_PAGE_MARGIN;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_PAGING_SHOW_NEWER_HASH;
@@ -79,14 +78,16 @@ public class ConferenceMessageListFragment extends Fragment
     {
         // Log.i(TAG, "onCreateView");
         View view = inflater.inflate(R.layout.conference_message_list_layout, container, false);
+        // KHANDAQ (task 16, APP-01, APP-03): the log of an old conference stands on the ground of a conversation and the
+        // wallpaper of every chat over it, as Saved Messages: an old conference has no wallpaper of its own.
+        KqWallpaper.under(view, null);
 
         reset_paging();
 
         unread_messages_notice_button = view.findViewById(R.id.unread_messages_notice_button);
         unread_messages_notice_button.setAnimation(null);
         unread_messages_notice_button.setVisibility(View.INVISIBLE);
-        unread_messages_notice_button.setSupportBackgroundTintList(
-                (ContextCompat.getColorStateList(context_s, R.color.message_list_scroll_to_bottom_fab_bg_normal)));
+        tint_jump_button(false);
 
         ConferenceMessageListActivity mla = (ConferenceMessageListActivity) (getActivity());
         if (mla != null)
@@ -256,9 +257,7 @@ public class ConferenceMessageListFragment extends Fragment
                         try
                         {
                             do_fade_anim_on_fab(unread_messages_notice_button, false, this.getClass().getName());
-                            unread_messages_notice_button.setSupportBackgroundTintList(
-                                    (ContextCompat.getColorStateList(context_s,
-                                                                     R.color.message_list_scroll_to_bottom_fab_bg_normal)));
+                            tint_jump_button(false);
                         }
                         catch (Exception ignored)
                         {
@@ -321,6 +320,25 @@ public class ConferenceMessageListFragment extends Fragment
     }
 
     @SuppressLint("WrongThread")
+    /**
+     * KHANDAQ (task 16, APP-01): the jump to the latest as in a conversation (MessageListFragment.tint_jump_button):
+     * raised and quiet while nothing new is below, the ink plate once new messages came in under the view; in the
+     * palette in force of the button's own context.
+     */
+    void tint_jump_button(final boolean new_messages)
+    {
+        final FloatingActionButton button = unread_messages_notice_button;
+        if (button == null)
+        {
+            return;
+        }
+        final Context c = button.getContext();
+        button.setSupportBackgroundTintList(
+                ColorStateList.valueOf(AirUi.color(c, new_messages ? R.color.kq_ink : R.color.kq_raised)));
+        button.setSupportImageTintList(
+                ColorStateList.valueOf(AirUi.color(c, new_messages ? R.color.kq_on_ink : R.color.kq_ink_2)));
+    }
+
     @Override
     public void onResume()
     {
@@ -328,6 +346,11 @@ public class ConferenceMessageListFragment extends Fragment
 
         Log.i(TAG, "onResume");
         super.onResume();
+        // KHANDAQ (task 16, APP-03): a wallpaper applied while the screen was away is drawn when it comes back.
+        if (getView() != null)
+        {
+            KqWallpaper.under(getView(), null);
+        }
 
         if (!is_data_loaded)
         {
@@ -419,10 +442,8 @@ public class ConferenceMessageListFragment extends Fragment
                         {
                             if (is_real_new_message)
                             {
-                                // set color of FAB to "red"-ish color, to indicate that there are also new messages/FTs
-                                unread_messages_notice_button.setSupportBackgroundTintList(
-                                        (ContextCompat.getColorStateList(context_s,
-                                                                         R.color.message_list_scroll_to_bottom_fab_bg_new_message)));
+                                // KHANDAQ (task 16, APP-01): new messages below, as in a conversation: the ink plate.
+                                tint_jump_button(true);
                             }
                         }
                         catch (Exception ignored)

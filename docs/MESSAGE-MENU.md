@@ -1,0 +1,304 @@
+# The menu of a message, the line under it, the attach menu and the menu of a chat's row
+
+Version 1, 10.12.2026, written against master `ed6dea667` from what the three clients do (the parity audit of
+10.12.2026, section 5.2, every claim checked again at the file and line given here), with one choice wherever they
+differ (section 8 lists the choices the owner's words do not settle). It takes the place of the lists of items in
+design/DESIGN.md ("Menu of a message", wave 1, and "Desktop wave 1: pinned chats and the message menu"), which keep how
+the menu looks and moves. Nothing here is sent to anyone or stored: it says what each menu offers, in which order and
+in which words.
+
+| File | What |
+|---|---|
+| `docs/MESSAGE-MENU.md` | this document |
+| `tools/message-menu/build_message_menu_vectors.py` | the reference (Python, standard library) and the cases |
+| `tools/message-menu/message_menu_vectors.json` | the vectors the clients' tests read; `python3 -I tools/message-menu/build_message_menu_vectors.py --check` checks them |
+
+The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
+document gets fixed. Paths:
+A = `khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`,
+I = `khandaq-ios/Antidote/`, D = `khandaq-desktop/src/`.
+
+## 1. Words
+
+- **Ours:** we wrote it, on this device or another of ours. Every message of Saved Messages is ours.
+- **Words:** what Copy takes: the visible words of a text (no reply header, no mention markup, no removed emoji,
+  docs/DESIGN-emoji.md), the caption of a photo, a video or a file (shown under it as one message, MSG-20), the caption
+  of an album. A text whose words are all taken away has none.
+- **Link:** a link of the words as docs/LINKS.md section 16 finds it (Copy Link takes the one pressed, else the first).
+- **Here:** all the bytes of a photo, a video, a voice note or a file are on this device: one of ours (unless deleted
+  from the disk), one of theirs once it came whole. A file still coming, one offered and not taken, one that stopped,
+  one deleted from the disk and a file of Khandaq Community that waits for its tap (MED-11) are not here. An album is
+  here when every item of it is (DESIGN-forward-multi.md section 3). A text is always here.
+- **In transit:** a message of ours that has not left yet (it waits for the person, or for the group, or is leaving).
+- **Editable:** the edit rules of the client say an edit of it would be taken now: a text of ours, not a location
+  and not a private message of a group, with the id the others find it by (a msgV3 hash between two people, the
+  group's message id in a group), within 48 hours of its sending (Saved Messages: at any age); or the caption of a
+  photo, a video, a file or an album of ours under the same rules (task 24, MSG-27).
+- **May write:** a reply can be written: the chat takes our messages now (a group where we may only read does not),
+  or the message is answered somewhere else (a private message of a group is answered in the private chat with its
+  author, where we may write privately).
+- **Translates:** the device has a translator for text: iOS 17.4 and later (`Translation`), Android with an app for
+  `ACTION_TRANSLATE` or, failing that, for `ACTION_PROCESS_TEXT`; never the desktop (MSG-01).
+
+## 2. The menu of a message
+
+A long press on a phone, a right click on a computer, on a text, a photo, a video, a voice note, a file or an album,
+in a chat with a person, in a group and in Saved Messages. A call line and a service line (a line nobody wrote) are
+not covered here (section 9).
+
+### 2.1 The items, in this order
+
+An item that does not apply is left out; the others keep this order. Never shown greyed out.
+
+| # | Item | Offered when |
+|---|---|---|
+| 1 | Reply | we may write |
+| 2 | Edit | ours and editable (a text, or the caption of a photo, a video, a file or an album) |
+| 3 | Pin, or Unpin for a pinned message | always |
+| 4 | Copy Text, or Copy caption for an album | it has words |
+| 5 | Copy Link | right under 4, when its words have a link |
+| 6 | Copy Photo | a photo without words, here |
+| 7 | Translate | under 4 and 5, when it has words and the device translates |
+| 8 | Forward | a text with words; a photo, a video, a voice note, a file or an album that is here |
+| 9 | Download all | an album with an item offered and not taken, or one whose download stopped |
+| 10 | Save all | an album with an item here (ours too) |
+| 11 | Send again | an album of ours with an item that failed |
+| 12 | Cancel sending | an album of ours with an item still going or waiting to go |
+| 13 | Delete | always, in transit too |
+| 14 | Report | someone else's message in a group |
+| 15 | Select | always |
+
+The quick reactions stand over the menu in a chat with a person, in a group and in Saved Messages, where a reaction
+stays on this device (MSG-07 says which messages take one).
+
+### 2.2 What each item MUST do
+
+- **Reply** starts a reply in the field, or opens the private chat for a private message of a group. Where we may not
+  write, Reply is not in the menu (it is not offered to be refused on the tap).
+- **Edit** puts the words in the field (DESIGN.md, "Edits"). It is in the menu only when the message is editable:
+  never offered to be refused on the tap. A note of Saved Messages is editable at any age.
+- **Pin / Unpin** as design/DESIGN.md "Pinned messages" says (on this device only, several in a chat).
+- **Copy Text** copies the words (the part chosen in the transcript, where a client lets a part be chosen); **Copy
+  caption** the caption of an album. A photo, a video or a file with a caption offers Copy Text wherever its menu is
+  opened, on the picture or on its words: it is one message.
+- **Copy Link** copies the link pressed when it is one of the words, else the first (docs/LINKS.md section 16).
+- **Copy Photo** copies the picture. A photo with words offers Copy Text, not Copy Photo; a photo not here offers
+  neither.
+- **Translate** hands the words to the device's translator (on Android, when it has none, to an app that takes text,
+  chosen by the person).
+- **Forward** opens the picker of DESIGN-forward-multi.md. For something not here Forward is not in the menu; the
+  words "Files that are not on this device yet can't be forwarded" stay for the Forward of the Select bar
+  (DESIGN-forward-multi.md section 3).
+- **Download all**, **Save all**, **Send again** act on the items of the album that they name
+  (DESIGN-media-albums.md 1.4). Until the decision X-5 is in every client, a client that holds files of Khandaq
+  Community until their tap offers **Show all** in the place of Download all for those.
+- **Cancel sending** stops every item of ours that still goes or waits to go, as the Cancel of one of them does.
+- **Delete** asks once, as today (Delete for Everyone where every message is ours and has its id, else for me). It is
+  offered in transit too: a text that waits goes from the log and from the tray and is not sent, and the delete
+  packet goes when it had left once, as the tray's Cancel does (DESIGN.md, "In transit"); a file of ours on its way is
+  cancelled and goes; a file of theirs not here is declined, or stopped, and goes.
+- **Report** as MSG-10.
+- **Select** starts the choice of several messages with this one.
+
+### 2.3 Albums
+
+An album has one menu whatever item of it is pressed (DESIGN-media-albums.md 1.4): its items keep the order of 2.1,
+the album's own items (9 to 12) after Forward and before Delete. Reply and the reactions go on item 0, Edit on its
+caption, Forward and Delete on the whole album. The album's own items do not depend on Reply.
+
+### 2.4 Saved Messages
+
+As a chat with a person, with every message ours: Reply, Edit at any age, Pin, the copies, Forward, Delete, Select,
+and the reactions. No Report, no line under the menu (section 3).
+
+## 3. The line under the menu
+
+### 3.1 When
+
+Only under the menu of a message of ours in a chat with a person, not failed. None for a message of theirs, in a
+group, in Saved Messages, and for one that failed (its row has Retry). Texts and files alike.
+
+### 3.2 What it says
+
+The line starts with the mark the message wears in the log (DESIGN.md, Bubbles, "Marks"), in the same colour, and its
+words say the same thing:
+
+| The mark in the log | The line |
+|---|---|
+| amber clock, waits for the person (transit) | clock, "sending" |
+| faint clock, leaving now (sending) | clock, "sending" |
+| one check, left this device, no receipt yet (sent) | one check, "sent" |
+| two checks, the person's device confirmed it (delivered) | two checks, "delivered at 15:32", "delivered yesterday at 15:32", "delivered 12 Nov at 15:32"; "delivered" when its time was not kept |
+| two checks in `mark-seen` (seen) | two checks in `mark-seen`, "today at 15:32", "yesterday at 15:32", "12 Nov at 15:32"; "read" when its time was not kept |
+
+Never "seen" in the words: a message is read.
+
+### 3.3 Which time
+
+- **Read:** when the first seen that covered the message reached us (kept next to the seen watermark, as today).
+- **Delivered:** when its receipt reached us; for a file, when its transfer ended (the person has it whole).
+- A time this device did not keep (a message from before the client kept it) gives the word alone, never a guess.
+
+### 3.4 How the day and the time are written
+
+- **The day** by the device's clock and time zone: the same calendar day is "today", the day before "yesterday" (also
+  across 1 January), another day of the same year its day and month, another year its day, month and year. The day
+  and the month are written as the app's language writes a short date in words, by the locale's own pattern for
+  a day and a short month (the skeleton `dMMM`, with the year `yMMMd`): "12 Nov", "Nov 12", "12 нояб.",
+  "11月12日". Never all in figures ("12.11.25").
+- **The time** as the same client writes the time of a message in its bubble, so the line and the bubble over it
+  agree (section 9 names how the clients' bubbles differ today).
+- **Digits** of the app's language (CNT-10).
+
+### 3.5 Words
+
+| Key in the vectors | English | Android | iOS | Desktop (`AirStrings::Text`) |
+|---|---|---|---|---|
+| `sending` | sending | `air_delivery_sending` | `chat_menu_sending` | `FooterSending` |
+| `sent` | sent | `air_delivery_sent` (to use) | `chat_menu_sent` | new: `FooterSent` |
+| `deliveredToday` | delivered at %1 | `air_msg_delivered_today` | `chat_menu_delivered_at` | `FooterDeliveredToday` |
+| `deliveredYesterday` | delivered yesterday at %1 | `air_msg_delivered_yesterday` | `chat_menu_delivered_on` with "yesterday at %1" | `FooterDeliveredYesterday` |
+| `deliveredOn` | delivered %1 at %2 | `air_msg_delivered_on` | `chat_menu_delivered_on` with "%1 at %2" | `FooterDeliveredOn` |
+| `delivered` | delivered | `air_delivery_delivered` | `chat_menu_delivered` | `FooterDelivered` |
+| `readToday` | today at %1 | `air_msg_read_today` | `chat_menu_today_at` | `FooterReadToday` |
+| `readYesterday` | yesterday at %1 | `air_msg_read_yesterday` | `chat_menu_yesterday_at` | `FooterReadYesterday` |
+| `readOn` | %1 at %2 | `air_msg_read_on` | `chat_menu_day_at` | `FooterReadOn` |
+| `read` | read | new: in the place of `air_delivery_seen` | `chat_menu_read` | `FooterRead` |
+
+Every text above is in the translation memory already (tools/app-languages/tm), so the new keys take its
+translations in every language offered.
+
+## 4. The attach menu
+
+### 4.1 The items, in this order
+
+| # | Item | Where | What it does |
+|---|---|---|---|
+| 1 | Gallery | the phones | the photos and videos of the device, several at once (an album, up to 20) |
+| 2 | Camera | where the device has a camera the app can use | takes a photo or records a video |
+| 3 | Video | Android only, right after Camera | records a video: Android's system camera is asked for one kind at a time (`ACTION_IMAGE_CAPTURE`, `ACTION_VIDEO_CAPTURE`), so its Camera takes a photo and Video a video |
+| 4 | File | everywhere | any file, an audio file too, several at once |
+| 5 | Location | where the client sends a location (the phones; the desktop after MED-08) | the place where the device is, once |
+| 6 | Screenshot | the computer (MED-10) | a picture of the screen |
+
+- In a group, a line over the items says the group's limit before a file is chosen ("A group takes files up to",
+  DESIGN.md:980), disabled, as all three clients do.
+- No "Audio" item: File takes an audio file as it takes any file (iOS's Audio was the document picker limited to
+  audio, I ChatInputViewManager.swift:629-633).
+- The same items in a chat with a person, in a group and in Saved Messages. The form is the platform's: the menu
+  over the paperclip on iOS (`AttachmentMenuController`, in a group too, not the system's action sheet), the sheet
+  with the recent photos on Android, the menu of the paperclip on the desktop.
+
+### 4.2 Words
+
+Gallery, Camera, Video, File, Location, Screenshot (nouns, as the phones say them). All but Screenshot are in the
+translation memory; Screenshot is the one new word, in every language offered. The desktop's "Send files" and "Send a
+screenshot" become File and Screenshot, iOS's "Photo Library" and "Share location" of a group Gallery and Location.
+
+## 5. The menu of a chat's row
+
+A long press on a phone, a right click on a computer, on a row of the chat list.
+
+### 5.1 The items, in this order
+
+| # | Item | Person | Group | Khandaq Community | Saved Messages |
+|---|---|---|---|---|---|
+| 1 | Pin, or Unpin when pinned | yes | yes | no (pinned by the product) | yes |
+| 2 | Mute notifications (submenu, docs/SOUNDS.md rule 11) | yes | while a member | while a member | no |
+| 3 | Add to favorites, or Remove from favorites | yes | yes | yes | no |
+| 4 | Wallpaper | yes | while a member | while a member | no |
+| 5 | Info (opens the chat with its dossier) | yes | yes | yes | no |
+| 6 | Select (starts choosing several chats, CNT-07) | yes | yes | yes | yes |
+| 7 | Rename | yes (the name this device gives them) | while a member whose role may change the name | no | no |
+| 8 | the desktop's own items (5.3) | | | | |
+| 9 | Leave the group | no | while a member | while a member | no |
+| 10 | Delete | yes: the conversation goes from this device, the contact stays | yes: the chat and its history go from this device, left first while a member | yes, as a group | yes: every note goes |
+| 11 | Remove contact | yes: the contact and the conversation go | no | no | no |
+
+- A contact with no conversation yet (a row iOS lists, DESIGN.md "One list") has Rename and Remove contact.
+- Leave the group, Delete and Remove contact stand last, after a separator, in the danger colour where the platform
+  colours a menu item; each asks once, with the question the same action asks in the dossier or the swipe of the row
+  today. What leaving keeps of a group is GROUP-SETTINGS.md's, not this document's (section 9).
+
+### 5.2 Words
+
+Pin, Unpin, Mute notifications, Add to favorites, Remove from favorites, Wallpaper, Info, Select, Rename, Leave the
+group, Delete, Remove contact. All are in the translation memory. Android's "Delete" of a contact (which removed the
+contact) becomes Remove contact and its "Leave" Leave the group; the desktop's "Show details" becomes Info.
+
+### 5.3 The desktop's own items
+
+A computer keeps, between Rename and Leave the group, what only it has: Invite to group (a person), Copy Group ID (a
+group that shares its key), Auto accept files from this friend (a person, PARITY-settings.md CNT-13), Open chat in new
+window and Remove chat from this window (windows, which a phone has not). Whether the phones get the first three or
+the desktop drops them is open (section 8).
+
+## 6. Cases
+
+`tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (30 menu,
+23 footer, 9 attach and 10 row cases):
+
+- `menu`: what a client knows of a message (`chat`: person, group or saved; `kind`: text, photo, file for a video, a
+  voice note or any other file, album; `ours`, `words`, `link`, `here`, `editable`, `canWrite`, `pinned`,
+  `translates`, `inTransit`, and for an album `waiting`, `savable`, `failed`, `going`) and the items of its menu with
+  `reactions`. A fact left out is false, `canWrite` true; `inTransit` changes nothing and is there to say so.
+- `footer`: the mark of a message in the log (`transit`, `sending`, `sent`, `delivered`, `seen`, `failed` or
+  `none`), the chat, ours, the kind, `readAtMs` and `deliveredAtMs` (0 for not kept), `nowMs` and `zone` (minutes east
+  of UTC; a test sets a fixed zone, `GMT+03:00` for 180) and the line: `state`, the `mark` it starts with, the key of
+  its `words` (section 3.5), the `day` and the `local` date and time ("2026-12-10 14:05") the words write.
+- `attach`: `device` (phone or computer), `chat`, `camera`, `cameraOneKind` (Android), `location`; the items and
+  `groupLimit`.
+- `row`: `kind` (person, contact, group, community, saved), `pinned`, `favorite`, `joined`, `renames`; the items,
+  the desktop's own items of 5.3 left out.
+
+A client's test reads every case of a kind it implements and asks its own model (Android `AirMessageMenu`, iOS
+`ChatMessageMenu`, the desktop `Air::messageActions`, and the models of the footer, the attach menu and the row menu)
+with the facts mapped to its own.
+
+## 7. What changes in each client
+
+| Client | Menu of a message | Line under it | Attach menu | Row menu |
+|---|---|---|---|---|
+| Android | Edit only when editable: `HelperMessageEdit.isOwnSingleTextSelection` offers it on every text of ours and refuses on the tap (A HelperMessageEdit.java:500-513); Copy Photo (MSG-06, A AirMessageMenu.java:110-122 has none); Cancel sending in the menu of an album of ours still going (A AirMessageMenu.java:127-138 has none) | "sent" with its one check for `SENT` (A AirMessageMenu.java:214-217 says "sending"); "read" for a read without a time (A AirMessagePopup.java:828 says "seen"); a file's delivered time (A AirMessagePopup.java:212-214 gives one only to a text); the day by the locale's pattern, not "d MMM" and "dd.MM.yy" (A AirMessageMenu.java:304-315) | Gallery first: Gallery, Camera, Video, File, Location (A res/layout/bottomsheet_attach.xml:125-312 has Camera, Video, Gallery, File, Location) | Wallpaper after Add to favorites; Add to favorites before Info; Select (CNT-07); Delete of a person's conversation and Remove contact for what "Delete" did; Leave the group for "Leave"; Saved Messages: Select and Delete (A FriendListHolder.java:678-899, GroupListHolder.java:344-414, AirFragment.java:1826-1845, res/menu/) |
+| iOS | Forward only when here: `canForward` is true by default and the picker refuses with a toast (I ChatMessageMenu.swift:133, ForwardPicker.swift:944-947); no Reply where we may only read (I ChatGroupController+MessageTools.swift:131-136 offers it, `startReply` then does nothing); Translate of an album's caption (I ChatMessageMenu.swift:164-171 has none); album items in the order Download all (Show all), Save all, Send again, then Cancel sending (I ChatMessageMenu.swift:192-205 has Save all, Show all, Download all, Send again) | as this document (I ChatMessageMenu.swift:599-629); the day by `dMMM` / `dMMMy` as it does | a group gets the private chat's menu with the group's limit line (I ChatGroupInputViewManager.swift:169-208 is the system sheet: Camera, Photo Library, File, Share location); no Audio; Camera after Gallery as now (I ChatInputViewManager.swift:127-164) | Wallpaper after Add to favorites, not before Mute (I AirListDataSource.swift:1431); Info for a person; Leave the group as an item of its own; Delete of a group asks one question (I ChatListContent.swift:186-203 asks Clear chat history or Leave group) |
+| Desktop | Saved Messages: Reply and the reactions (D widget/form/genericchatform.cpp:259 `takesReplies` false for Notes, :1222-1226 `canReactTo` false, not overridden by `NotesForm`); Delete in transit and of a file not here (D model/air/airmessagemenu.cpp:61-63 asks `ready`); a photo with a caption gives Copy Text (and Copy Link, Edit), not Copy Photo, wherever it is clicked (D widget/form/genericchatformmenu.cpp:387-397 sets words only for a text); an album: its items after Forward, in the order of 2.1, and not only with Reply (D widget/form/genericchatformmenu.cpp:994-1083 adds them inside the case of Reply, so Saved Messages and a group where we may only read get none); Forward of an album only when every item is here (it asks the first item) | "sent" for a message that left (D model/air/airmessagemenu.cpp:99-118 has no Sent: "sending" until the receipt); the mark of the log: two checks for delivered, two in `mark-seen` for read (D widget/air/airstrings.cpp:2280-2293 draws one check for delivered) | File and Screenshot as words (D widget/form/genericchatform.cpp:363-379) | Info in the place of Show details, for a group too; Wallpaper after Add to favorites as now; Select (CNT-07); Delete for a person and a group (a group's Leave the group asks today whether to delete its history and takes it off the list, D widget/widget.cpp:6010-6028); D widget/groupwidget.cpp:87-152, friendwidget.cpp:108-200, widget.cpp:7816-7880; Saved Messages: Select and Delete |
+
+docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
+
+## 8. Choices made here that the owner's words do not settle
+
+1. **The line says "sent"** for a message with one check (iOS's way), not "sending" (Android's and the desktop's):
+   the line starts with the mark of the log and must not say less than the mark beside it. The parity audit had
+   proposed the other way round.
+2. **Edit is offered only when editable** (iOS and the desktop), not on every text of ours with a refusal on the tap
+   (Android since the testers' QA of 02.10, where a missing Edit looked like a missing feature).
+3. **Delete is offered in transit and on a file not here** (the phones), not hidden (the desktop).
+4. **A photo with a caption copies its words, not the picture** (iOS's rule); Copy Photo is for a photo without words.
+5. **No Audio in the attach menu** (File takes audio); **Video stays on Android only**, after Camera, because its
+   system camera takes one kind at a time. A camera of Khandaq's own on Android (CameraX, which the video messages
+   use) would make one Camera item there too: a later step.
+6. **The row menu's order**: Pin, Mute notifications, Add to favorites, Wallpaper (the desktop's order, which keeps
+   Pin and Mute first as wave 1 asks), then Info, Select, Rename, then the destructive items; Delete and Remove
+   contact both for a person (iOS), Leave the group and Delete both for a group (Android).
+7. **The desktop's own row items** (5.3): kept on the desktop for now; Invite to group, Copy Group ID and Auto accept
+   files (CNT-13) are for main or the owner: the phones get them or the desktop drops them.
+8. **The album's own items**: Download all, Save all, Send again (Android's order), then Cancel sending (the desktop's
+   item, new on the phones).
+
+## 9. Found on the way, outside this contract
+
+- **The time of a message** is written three ways: iOS by the locale (`timeStyle = .short`, 12 hours in en-US), Android
+  always in 24 hours (`HH:mm`, A ChatListUiHelper.java:433, A MainActivity.java:478), the desktop by its Timestamp
+  format setting (default `hh:mm:ss`, D persistence/settings.cpp:336). The line under the menu follows the bubble
+  (3.4); one rule for the bubble, the list and the line (the device's 12- or 24-hour choice) is a contract of its own.
+- **When a text of ours becomes editable** differs: the desktop only once it was delivered (D
+  widget/form/genericchatform.cpp:1325), Android once it left with its msgV3 hash (A HelperMessageEdit.java:574-583),
+  iOS by its stored hash and age (I ChatMessageEditor.swift:17-25). This document takes "editable" from each client's
+  rules; one rule for it belongs with MSG-03.
+- **Leaving a group** keeps its history on Android (A GroupListHolder.java:429-433) and asks about it on the desktop
+  (D widget/widget.cpp:6010-6028), while iOS leaves and removes it (I ChatListContent.swift:195-199): for
+  GROUP-SETTINGS.md (X-3).
+- **A call line** opens the menu of a message on Android, without Pin and the copies (A AirMessagePopup.java:176-200);
+  the clients were not compared on calls and service lines here.
+- **A private message of a group** shows no reactions on iOS (`showsReactions: !message.groupPrivateMessage`, I
+  ChatGroupController+MessageTools.swift:763); not compared on the others.

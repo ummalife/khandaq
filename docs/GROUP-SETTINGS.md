@@ -2,8 +2,8 @@
 
 Version 2, 10.12.2026, written against master `ed6dea667` (#1195). It adds an invitation to a group with a password
 (section 4, rule 9: GRP-10 of docs/PARITY.md), what a member and the founder see of the password and the member limit
-(section 6, which makes rule 2 of section 1 a MUST), and the member menu, with the members toxcore does not list now
-(section 7). Version 1, 01.12.2026, was written against master `007466de` after reading what Android, iOS and the
+(section 6, which makes rule 2 of section 1 a MUST), the member menu, with the members toxcore does not list now
+(section 7), and leaving a group, with its history kept or deleted as the person chooses (section 8). Version 1, 01.12.2026, was written against master `007466de` after reading what Android, iOS and the
 desktop do with the settings of a group, and what toxcore (NGC) does with them. It covers the password, the member
 limit, who can write, the topic lock, and what a client does when the members of a group do not let it in. The
 privacy of a group (who can join) has its own rules in design/DESIGN.md.
@@ -13,7 +13,7 @@ privacy of a group (who can join) has its own rules in design/DESIGN.md.
 | `docs/GROUP-SETTINGS.md` | this document |
 | `tools/groups/group_settings_vectors.json` | the 73 vectors of version 1: 41 member limits as typed, 7 full groups, 17 passwords, 8 runs of refusals |
 | `tools/groups/group_settings_vectors_check.py` | their reference (Python, standard library); `python3 -I tools/groups/group_settings_vectors_check.py` checks every vector |
-| `tools/groups/group_settings_v2_vectors.json` | the 44 vectors of version 2: 16 invitations step by step (section 4, rules 8 and 9), 11 views of the password and the limit (section 6), 17 member menus (section 7) |
+| `tools/groups/group_settings_v2_vectors.json` | the 87 vectors of version 2: 16 invitations step by step (section 4, rules 8 and 9), 11 views of the password and the limit (section 6), 21 member menus, 19 names of test clients and 11 counts with test clients among the members (section 7 and docs/MEMBERS.md), 9 runs of leaving (section 8); and `words`, the English words of the keys they use |
 | `tools/groups/build_group_settings_v2.py` | their reference, which takes the password and the waits from the one of version 1, and their cases; `python3 -I tools/groups/build_group_settings_v2.py --check` checks the file against it |
 
 The words MUST / SHOULD are used as usual. Where this contract and the vectors disagree, the vectors
@@ -132,9 +132,9 @@ refused by nobody.
 
 | | Rules | Vectors run by |
 |---|---|---|
-| Desktop | `src/model/air/airgroupsettings.*`, `src/core/core.cpp` (`joinGroupchat`, `rejoinWithPassword`, `onGroupJoinFail`, the request for an invitation), `src/widget/air/airgroupsetup.*`, `src/widget/air/airgroupdossier.cpp` (`showMemberMenu`), `src/model/air/airgroup.cpp` (`memberActions`) | `test/model/airgroupsettings_test.cpp` (version 1) |
-| Android | `AirGroupSettingsModel`, `GroupInfoActivity`, `MainActivity.join_group_invite`, `HelperGroup` (refusals, the request for an invitation), `AirGroupMemberChoices`, `GroupMemberActions`, `AirGroupModel` (roles) | none yet |
-| iOS | `GroupInfoController`, `AirListDataSource.joinGroup`, `ActiveSessionCoordinator` (the invitation alert, refusals), objcTox `OCTSubmanagerGroupsImpl` (accept, refusals, the request for an invitation), `AirGroupMemberSheet` in `AirGroupDossier.swift`, `AirGroupModel` (roles) | none yet |
+| Desktop | `src/model/air/airgroupsettings.*`, `src/core/core.cpp` (`joinGroupchat`, `rejoinWithPassword`, `onGroupJoinFail`, the request for an invitation), `src/widget/air/airgroupsetup.*`, `src/widget/air/airgroupdossier.cpp` (`showMemberMenu`, Leave the group), `src/model/air/airgroup.cpp` (`memberActions`), `src/widget/widget.cpp` (`leaveGroup`, `removeGroup`) | `test/model/airgroupsettings_test.cpp` (version 1) |
+| Android | `AirGroupSettingsModel`, `GroupInfoActivity`, `MainActivity.join_group_invite`, `HelperGroup` (refusals, the request for an invitation), `AirGroupMemberChoices`, `GroupMemberActions`, `GroupPeerInfoActivity`, `AirGroupModel` (roles), `GroupListHolder` (leave, delete) | none yet |
+| iOS | `GroupInfoController`, `AirListDataSource.joinGroup`, `ActiveSessionCoordinator` (the invitation alert, refusals), objcTox `OCTSubmanagerGroupsImpl` (accept, refusals, the request for an invitation), `AirGroupMemberSheet` and `leave` in `AirGroupDossier.swift`, `AirGroupModel` (roles), `ChatListContent` (the row's Delete) | none yet |
 
 ## 6. What a member and the founder see
 
@@ -174,7 +174,8 @@ group now; the clients also show the members they have seen (docs/MEMBERS.md), w
 then. What needs one (a private message, a change of role, a removal) is not offered for them; what
 their key allows is.
 
-1. Our own row, and a key this device had in the group before (a join again), open nothing.
+1. Our own row, a key this device had in the group before (a join again), and every row of a group we
+   left (section 8) open nothing.
 2. The items, in this order, each only while its condition holds:
 
    | Item | Words | Offered when |
@@ -185,6 +186,8 @@ their key allows is.
    | `copyId` | Copy ID | the member is a contact and an ID of theirs is known (DESIGN-contact-ids.md §2) |
    | `mute` / `unmute` | Mute in this group / Unmute in this group | their key is known; kept by their key, listed or not |
    | `hide` / `show` | Hide their messages / Show their messages | their key is known (docs/DESIGN-group-mentions-hidden.md §3.2) |
+   | `details` | Key and link | their key is known, listed or not: the member's own page (5) |
+   | `botInfo` | What is this bot? | their name is one of an automated test client (6), and they are not a contact |
    | `makeModerator`, `makeMember`, `makeObserver` | Make moderator, Make member, Make observer | toxcore lists the member, and rule 3 allows it |
    | `remove` | Remove from the group, in the danger colour | toxcore lists the member, and rule 3 allows it |
 
@@ -197,26 +200,90 @@ their key allows is.
 4. An item acts on the member the row names when it is chosen: it finds their peer number again by their
    key, as toxcore gives a freed number to the next member who joins. When toxcore does not list them
    then, nothing is done, and a toast says **"%1 is not in the group now"**.
+5. **Key and link** opens the member's own page (Android's `GroupPeerInfoActivity`, which iOS and the
+   desktop take as it is, the coordinator's decision of 10.12.2026), titled **Group member**: their
+   name; their role, presence and "muted" in one line, as their row in the dossier says them; **Link**,
+   while toxcore lists them online, in the words of a contact's dossier (**"Direct, with no relay."**
+   or **"Via a relay. It passes on encrypted messages and cannot see what they say."**); **Key in this
+   group** in groups of four with its sentence and **Copy key** (DESIGN-contact-ids.md §2); and the
+   items of rule 2 but Key and link, in their order and on their conditions (Write privately may be a
+   field with Send on the page, as Android has it). It follows the member while it is open.
+6. A name is one of an **automated test client** (Android's `HelperGroup.is_automated_test_name`, the
+   `bot` cases) when, with the characters up to U+0020 taken off both ends, it is `tt2` or `uh2` (any
+   case), white space and ASCII digits; or holds `TrifaMaterial` or `envsh`; or starts with
+   `zzzzzoffline`; or starts with `0seid0` (any case) and a hyphen or an underscore; or starts with
+   `venom-ngc` (any case). **What is this bot?** opens, from below on the phones, **Automated client**
+   with **"Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron
+   Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1"** (%1 their key; Android
+   said "ID: %1", which a key is not) and **Copy key**. A test client who is not a contact has no row in the
+   dossier's member list and is in none of its numbers (docs/MEMBERS.md, "Automated test clients", the coordinator's
+   decision of 10.12.2026): their menu opens from their name in the group's chat (an author, a mention), and their own
+   page (5) offers What is this bot? as its menu does.
 
-The items are the `menu` cases.
+The items are the `menu` cases; the names, the `bot` cases; the counts with test clients among the members, the
+`members` cases.
 
-## 8. What each client changes, and what is open
+## 8. Leaving a group, and its history
 
-| Client | §4 rule 9 (GRP-10) | §6 | §7 |
-|---|---|---|---|
-| Desktop | Join with a password on the invitation card; Enter password for a group begun by an invitation (`canRejoinByChatId` refuses it now: it never synced, and was no join by its ID); the line of 9.4; an invitation taken by itself while that join waits, past the 10 minutes of the request | the password and the limit before Who can write; Set or None for the founder too | Write privately not for an observer; the toast of rule 4 for a member gone when the item runs (it says that the group did not take the change) |
-| Android | all of it: `join_group_invite` takes every invitation with no password, and a refusal is told nowhere (GRP-05) | both rows for a member; for the founder Set or None and the password, which needs `tox_group_get_password_size` and `tox_group_get_password` in `jni-c-toxcore.c` (a build of the native library); no number for a limit toxcore does not know (it shows `DEFAULT_GROUP_PEER_LIMIT`) | for a member not listed no private message, role or Remove; Remove after the roles; the words Write privately and Open the conversation; Copy ID for a contact only; Write privately not for an observer; the toast of rule 4 for a member gone when the item runs (it says that the change failed) |
-| iOS | all of it: `AirListDataSource.joinGroup` and the invitation alert take every invitation with no password, and a refusal for the password is an alert without Enter password; and as 9.4 says, no answer to the request for an invitation of a group by invitation only (objcTox `handleFriendGroupInviteRequestFromFriendNumber` answers it for any group) | both rows for a member; no number for a limit toxcore does not know (it shows `kOCTDefaultGroupPeerLimit`) | the row of a member not listed opens the menu of what their key allows; Mute kept by the key (objcTox keeps it by the peer number); Write privately not for an observer |
+Android kept the history of a group it left, the group staying in the list marked as left; the desktop
+asked in the menu of its row (Also remove chat history, off) and then took the group off the list either
+way, and removed the history from its dossier; iOS removed it. One rule: the person chooses, in the
+question of leaving, and a history kept stays in sight.
+
+1. **Leave the group** (the group's dossier, the menu of its row), while we are a member, asks once,
+   from below on the phones:
+   - **"Leave %1?"**, %1 the group's name isolated as docs/NAMES.md says;
+   - **"The members see that you left. To come back you need an invitation or the group key."**, or
+     for a group by invitation only **"The members see that you left. To come back you need a new
+     invitation."**;
+   - **Leave and keep the history** and **Leave and delete the history**, in the danger colour, then
+     **Cancel**, which Enter, Esc and a tap outside choose.
+2. **Leave and keep the history.** The client leaves as now (the leave notice, then `tox_group_leave`)
+   and the group stays in the chat list as one we left: its history, files included, stays as it was
+   and can be read, searched and forwarded; nothing comes and nothing goes; the field gives way to
+   **"You left this group."**; its row offers what a group we are not a member of offers
+   (docs/MESSAGE-MENU.md, the menu of a chat's row), and its dossier shows its name, its key and the
+   members this device saw last, whose rows open nothing (section 7, rule 1), with **Delete** in place
+   of Leave the group.
+3. **Leave and delete the history.** As 2, then the group goes from this device as Delete (5) takes it.
+4. A group we left with its history that we join again (an invitation taken, a join by its ID) is the
+   same chat: its history stays, what comes is added to it, and we are a member again. A group whose
+   history went comes back as a new chat.
+5. **Delete** of a group (the menu of its row, the dossier of a group we left) asks once **"Delete
+   %1?"** with **"The group, its messages and its files are deleted from this device. If you are still
+   in the group, you leave it."** and **Delete** in the danger colour, then Cancel. While we are a
+   member the group is left first, as 2 does; then its chat, its history and its files go from this
+   device. Several chats deleted at once (CNT-07) go so under their one question.
+6. Under Leave the group in the dossier: **"Its messages stop coming. You choose whether its history
+   stays on this device."**
+7. What else a group takes with it when it is left (its mute, its wallpaper, our invitations to it
+   that wait, the place it was read at) goes as the other contracts say, whichever history was chosen;
+   Khandaq Community left is never joined by itself again, either way.
+
+The questions and what stays after each step are the `leave` cases: `ask` is the question (`title`,
+`message` and `actions` are keys of `words`), `leaves` whether the client leaves the group in toxcore
+then, and `row`, `history` (how many messages stay), `field` (`write`, `leftBar` or none) and
+`dossier` (its last action: `leave`, `delete` or none) what stays.
+
+## 9. What each client changes, and what was decided
+
+| Client | §4 rule 9 (GRP-10) | §6 | §7 | §8 |
+|---|---|---|---|---|
+| Desktop | Join with a password on the invitation card; Enter password for a group begun by an invitation (`canRejoinByChatId` refuses it now: it never synced, and was no join by its ID); the line of 9.4; an invitation taken by itself while that join waits, past the 10 minutes of the request | the password and the limit before Who can write; Set or None for the founder too | Write privately not for an observer; the toast of rule 4 for a member gone when the item runs (it says that the group did not take the change); Key and link and its page; What is this bot?; test clients out of the member list, its search, the @mention list and the numbers (MEMBERS.md) | the question of rule 1 in the dossier and the row (the row asks with a check box, `RemoveChatDialog`, and the dossier removes the history, `Widget::leaveGroup`); a group left with its history stays in the list (`Widget::discardGroup` takes every group off it); Delete of a group (MESSAGE-MENU.md) |
+| Android | all of it: `join_group_invite` takes every invitation with no password, and a refusal is told nowhere (GRP-05) | both rows for a member; for the founder Set or None and the password, which needs `tox_group_get_password_size` and `tox_group_get_password` in `jni-c-toxcore.c` (a build of the native library); no number for a limit toxcore does not know (it shows `DEFAULT_GROUP_PEER_LIMIT`) | for a member not listed no private message, role or Remove; Remove after the roles; the words Write privately and Open the conversation; Copy ID for a contact only; Write privately not for an observer; the toast of rule 4 for a member gone when the item runs (it says that the change failed); Key and link and What is this bot? before the roles; "Its key in this group" in the bot's words; What is this bot? on the member's own page (`GroupPeerInfoActivity`, which a name in the chat opens: with test clients out of the dossier, nothing reaches it now); a test client by the contact the group exchange links (`GroupContactExchange.contactOfMember`), not by the friend list, where a key in a group never is | the question of rule 1 (it leaves and keeps, `GroupListHolder.leave_group`); the field of a group left says "You left this group." |
+| iOS | all of it: `AirListDataSource.joinGroup` and the invitation alert take every invitation with no password, and a refusal for the password is an alert without Enter password; and as 9.4 says, no answer to the request for an invitation of a group by invitation only (objcTox `handleFriendGroupInviteRequestFromFriendNumber` answers it for any group) | both rows for a member; no number for a limit toxcore does not know (it shows `kOCTDefaultGroupPeerLimit`) | the row of a member not listed opens the menu of what their key allows; Mute kept by the key (objcTox keeps it by the peer number); Write privately not for an observer; Key and link and its page; What is this bot?; test clients out of the member list, its search, the @mention list and the numbers (MEMBERS.md) | the question of rule 1 (the dossier leaves and removes the chat, `AirGroupDossier.leave`; the row's Delete asks Clear chat history or Leave group); a group left with its history stays in the list |
 
 Every client runs the vectors of both versions in its tests; Hide and Show come with GRP-09
 (docs/DESIGN-group-mentions-hidden.md).
 
-Open, for the coordinator:
+Decided by the coordinator (10.12.2026):
 
-- Android's member sheet has two more items, **Key and link** (the member's own screen) and **What is
-  this bot?** (an automated test client in a public group). They stay last on Android until it is
-  decided whether the other clients get them or Android drops them; the `menu` cases leave them out.
-- Rule 9.4 asks the person to ask the inviter. A client could instead answer the request for an
-  invitation (packet 184) of a group by invitation only from a contact it invited into that group
-  itself, lately, who is not in it; that widens the rule of the audit of 20.08.2026, and is not in this
-  version.
+- Android's **Key and link** and **What is this bot?** go to iOS and the desktop (section 7, rules 5
+  and 6); nothing is taken off Android.
+- No client answers the request for an invitation (packet 184) of a group by invitation only, not even
+  from a contact it invited into it itself: the rule of the audit of 20.08.2026 stays as it is, and
+  section 4, rule 9.4 asks the person to ask the inviter.
+
+- Automated test clients are left out of the member lists and the numbers on every client, as Android
+  left them out alone (`HelperGroup.should_hide_peer_from_member_lists`); What is this bot? is reached
+  from their name in the chat and from their own page. The rule is docs/MEMBERS.md's (version 2).

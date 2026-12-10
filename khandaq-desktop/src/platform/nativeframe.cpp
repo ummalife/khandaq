@@ -19,6 +19,10 @@
 
 #include "nativeframe.h"
 
+// askTitle walks a braced list, which needs this header: the libstdc++ of the Linux builder (GCC 13)
+// does not bring it in through <functional>.
+#include <initializer_list>
+
 namespace {
 // DWMWA_USE_IMMERSIVE_DARK_MODE: 20 since Windows 10 version 2004 (build 19041), 19 on the builds
 // 17763 to 18363; MinGW's headers have neither.

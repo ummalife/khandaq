@@ -23,6 +23,11 @@ public final class AirDemoWorldActivity extends Activity
         {
             AirDemoCircles.request(this);
         }
+        // KHANDAQ (MSG-17): the extra "captions" adds a photo of Amina's with a caption of links (AirDemoCaptions).
+        else if (getIntent() != null && getIntent().getBooleanExtra(AirDemoCaptions.EXTRA, false))
+        {
+            AirDemoCaptions.request(this);
+        }
         else
         {
             AirDemoWorld.request(this, getIntent());

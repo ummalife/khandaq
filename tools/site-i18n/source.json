@@ -553,13 +553,6 @@
    "note": "Settings › Language is a path of the app's menus: use the app's own words for Settings and Language in your language, with › between them."
   },
   {
-   "key": "The App Store version for iPhone and iPad: English, Russian, Arabic and Chinese.",
-   "where": [
-    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
-   ],
-   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own."
-  },
-  {
    "key": "Themes, colours and wallpapers",
    "where": [
     "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
@@ -606,13 +599,6 @@
    "note": "A note under the lock: on Android and the desktop the lock can be a password instead of a PIN."
   },
   {
-   "key": "The App Store version for iPhone and iPad has a 4-digit PIN without Forgot PIN?, a recovery key or the choice to open the profile only with the PIN.",
-   "where": [
-    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
-   ],
-   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'Forgot PIN?' is the label of the app's button: use the app's words."
-  },
-  {
    "key": "What others see",
    "where": [
     "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
@@ -633,13 +619,6 @@
    ]
   },
   {
-   "key": "The App Store version for iPhone and iPad shows or hides the text of a message.",
-   "where": [
-    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
-   ],
-   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own."
-  },
-  {
    "key": "Round video messages",
    "where": [
     "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
@@ -650,13 +629,6 @@
    "where": [
     "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
    ]
-  },
-  {
-   "key": "The App Store version for iPhone and iPad does not record them and shows them as ordinary videos.",
-   "where": [
-    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd.small"
-   ],
-   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'them' are round video messages."
   },
   {
    "key": "Files up to 2 GB",
@@ -1293,13 +1265,6 @@
    "where": [
     "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
    ]
-  },
-  {
-   "key": "The App Store version for iPhone and iPad does not have Forgot PIN? or a recovery key.",
-   "where": [
-    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p.small"
-   ],
-   "note": "A note under a feature that says what the iPhone and iPad app on the App Store has today. The site removes it when the App Store version catches up, so keep it a sentence of its own. 'Forgot PIN?' is the label of the app's button: use the app's words."
   },
   {
    "key": "How do I move my profile to a new phone?",

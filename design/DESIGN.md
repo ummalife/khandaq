@@ -972,6 +972,21 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   and KB, MB with one decimal, GB with two; an amount that rounds up to 1000 takes the next unit.
 - **Photos and videos** show inline in a box that takes its size before the image loads, so the row
   sizes itself once; a caption sent with the photo stands under it in the same bubble.
+- **A video plays in the app** (MED-04), in the viewer a tap or a click on it opens, at once and with its sound. The
+  rules of its bar are one on every client (Android `MediaSeek`, iOS `MediaSeek`, the desktop `Air::VoiceSeek` and
+  `Air::VideoPlayback`): the arrows and a screen reader move it 5 s; a bar let go leaves a paused video paused there,
+  and one that played plays on from there; at its end it stands there, paused, and Play goes from the start (a place
+  within 0.4 s of the end counts as the end); the time says where it is of its length, "0:42 / 3:15", and "--:--"
+  while the length is not known. The phones show it in the player of their toolkit (AVPlayerViewController, Media3's
+  PlayerView); the desktop has a player of its own (10.12.2026), with the FFmpeg and the OpenAL it has for circles
+  and calls: the picture as large as fits on black, and on a `media-shade` plate at its bottom Play or Pause, the time
+  (as wide as its widest, so the bar never moves), the bar (white on `media-control`, the voice note's knob, from the
+  start edge), Mute and a
+  volume bar of its own (the samples scaled, never the output's volume of calls), and More with Open in another app;
+  Space, Left and Right, Up and Down (a tenth of the volume), M and Esc; the controls rest after 3 s of a video that
+  plays untouched. One the viewer of an album is paged to stands as its first picture with the play mark until it is
+  started, and the arrows page past it as past a photo; Page Up and Page Down page always. A video the build does not
+  read (another codec, H.265 on Windows) still opens in the system's player.
 - **A voice note** is a player: a round Play button, Pause while it plays, as in Telegram (the screen
   reader says Listen and Pause), the wave, and the length in tabular figures (the time played while it
   plays). One not fetched yet shows its size and waits for Accept like any file. The wave is the same

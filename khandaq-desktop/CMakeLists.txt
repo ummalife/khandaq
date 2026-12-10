@@ -464,6 +464,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airvideoframe.h
   src/model/air/airvideomessage.cpp
   src/model/air/airvideomessage.h
+  # KHANDAQ (MED-04): the video viewer's rules apart from its widgets.
+  src/model/air/airvideoplayback.cpp
+  src/model/air/airvideoplayback.h
   src/model/air/airvoicedecoder.cpp
   src/model/air/airvoicedecoder.h
   src/model/air/airvoiceencoder.cpp
@@ -703,6 +706,11 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airpushtotalk.h
   src/widget/air/aircircleplayer.cpp
   src/widget/air/aircircleplayer.h
+  # KHANDAQ (MED-04): a video plays in the viewer of the app.
+  src/widget/air/airvideocontrols.cpp
+  src/widget/air/airvideocontrols.h
+  src/widget/air/airvideoplayer.cpp
+  src/widget/air/airvideoplayer.h
   src/widget/air/aircirclerecorder.cpp
   src/widget/air/aircirclerecorder.h
   src/widget/air/aircirclerecording.cpp

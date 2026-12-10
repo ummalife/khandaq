@@ -2236,6 +2236,15 @@ void FileTransferWidget::open()
             viewer->setNote(0, AirStrings::text(Text::HistoryPreviewOnly));
         }
         viewer->show();
+    } else if (videoFormat(fileInfo.filePath) && ImageViewerWidget::playsHere(fileInfo.filePath)) {
+        // KHANDAQ (MED-04, 10.12.2026): a video this build reads plays in the viewer of the app,
+        // at once, with its controls; any other still plays in the system's player.
+        auto* const viewer =
+            new ImageViewerWidget(QStringList{fileInfo.filePath}, 0, QString());
+        if (previewOnly) {
+            viewer->setNote(0, AirStrings::text(Text::HistoryPreviewOnly));
+        }
+        viewer->show();
     } else {
         messageBoxManager.confirmExecutableOpen(QFileInfo(fileInfo.filePath));
     }

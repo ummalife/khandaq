@@ -167,6 +167,7 @@
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airupdateband.h"
 #include "src/widget/air/airupdateflow.h"
+#include "src/widget/air/airvideoplayer.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
@@ -474,6 +475,8 @@ void Widget::init()
     AirVoiceRecorder::instance().setAudio(&audio);
     // KHANDAQ (task 26): video messages play their sound through the same output.
     AirCirclePlayer::instance().setAudio(&audio);
+    // KHANDAQ (MED-04): and the videos of the viewer.
+    AirVideoPlayer::instance().setAudio(&audio);
     // KHANDAQ (task 26, desktop recording): and are recorded from the microphone and the camera of
     // calls. Switch camera turns to the next camera that is not a screen; once the recording
     // ends, the camera of Settings is the one calls open again.
@@ -1277,6 +1280,9 @@ Widget::~Widget()
     // KHANDAQ (task 26): and a circle; its marks are of the local store, which goes with the window.
     AirCirclePlayer::instance().setAudio(nullptr);
     AirCirclePlayer::instance().stopAll();
+    // KHANDAQ (MED-04): a video of the viewer stops with it.
+    AirVideoPlayer::instance().close();
+    AirVideoPlayer::instance().setAudio(nullptr);
     AirCircleRecorder::instance().setAudio(nullptr);
     AirCircleRecorder::instance().setCamera(AirCircleRecorder::Camera());
     AirCirclePlayer::instance().setPlayedMarks(AirCirclePlayer::PlayedMarks());
@@ -8801,6 +8807,10 @@ void Widget::runShotScript(const QString& path)
                 const char* method = "sendLocalFiles";
                 if (entryId.startsWith(QStringLiteral("f:"))) {
                     form = chatForms.value(ToxPk(entryId.mid(2)));
+                } else if (entryId == AirSource::savedEntryId()) {
+                    // KHANDAQ (MED-04): into Saved Messages, as a file chosen there is.
+                    form = notesForm;
+                    method = "onPasteFiles";
                 } else if (entryId.startsWith(QStringLiteral("c:"))) {
                     form = groupChatForms
                                .value(GroupId(QByteArray::fromHex(entryId.mid(2).toLatin1())))
@@ -9011,6 +9021,70 @@ void Widget::runShotScript(const QString& path)
                 QWidget* const popup = QApplication::activePopupWidget();
                 if (!popup || !popup->grab().save(rest)) {
                     qWarning() << "No menu to save:" << rest;
+                }
+            } else if (command == QStringLiteral("openfile")) {
+                // openfile <file name>: KHANDAQ (MED-04) Open of the entry of that file in the
+                // transcript on screen, as a click on its picture does. One * stands for any
+                // words, as for the copy a send makes (video_ and eight hex digits, MED-25).
+                const QString head = rest.section(QLatin1Char('*'), 0, 0);
+                const QString tail = rest.contains(QLatin1Char('*'))
+                                         ? rest.section(QLatin1Char('*'), 1)
+                                         : QString();
+                FileTransferWidget* entry = nullptr;
+                for (QWidget* const candidate : QApplication::allWidgets()) {
+                    auto* const shown = qobject_cast<FileTransferWidget*>(candidate);
+                    const QString name = shown ? shown->file().fileName : QString();
+                    const bool matches = rest.contains(QLatin1Char('*'))
+                                             ? name.startsWith(head) && name.endsWith(tail)
+                                                   && name.size() >= head.size() + tail.size()
+                                             : name == rest;
+                    if (shown && matches) {
+                        entry = shown;
+                    }
+                }
+                if (entry) {
+                    entry->perform(Air::FileAction::Open);
+                } else {
+                    qWarning() << "No entry of a file to open";
+                }
+            } else if (command == QStringLiteral("window")) {
+                // window <object name> grab <file.png> | key <key> | click <button name>: KHANDAQ
+                // (MED-04) a window of its own that shows now, such as the viewer of a picture or a
+                // video: its picture, a key to the widget with its focus, or a click on a button.
+                const QString name = rest.section(' ', 0, 0);
+                const QString verb = rest.section(' ', 1, 1);
+                const QString what = rest.section(' ', 2);
+                QWidget* window = nullptr;
+                for (QWidget* const candidate : QApplication::topLevelWidgets()) {
+                    if (candidate->isVisible() && candidate->objectName() == name) {
+                        window = candidate;
+                    }
+                }
+                QAbstractButton* const button =
+                    window && verb == QStringLiteral("click")
+                        ? window->findChild<QAbstractButton*>(what)
+                        : nullptr;
+                const QKeySequence sequence = QKeySequence::fromString(what);
+                if (!window) {
+                    qWarning() << "No window" << name;
+                } else if (verb == QStringLiteral("grab")) {
+                    if (!window->grab().save(what)) {
+                        qWarning() << "Screenshot not saved:" << what;
+                    }
+                } else if (verb == QStringLiteral("key") && !sequence.isEmpty()) {
+                    const int code = sequence[0];
+                    const auto key = static_cast<Qt::Key>(code & ~Qt::KeyboardModifierMask);
+                    const auto modifiers =
+                        static_cast<Qt::KeyboardModifiers>(code & Qt::KeyboardModifierMask);
+                    QWidget* const focus = window->focusWidget() ? window->focusWidget() : window;
+                    QKeyEvent press(QEvent::KeyPress, key, modifiers);
+                    QCoreApplication::sendEvent(focus, &press);
+                    QKeyEvent release(QEvent::KeyRelease, key, modifiers);
+                    QCoreApplication::sendEvent(focus, &release);
+                } else if (button) {
+                    QTimer::singleShot(0, button, &QAbstractButton::click);
+                } else {
+                    qWarning() << "Nothing to do in the window:" << line;
                 }
             } else if (command == QStringLiteral("lock")) {
                 // KHANDAQ (task 18, D8): Lock, as the menu, the tray and the shortcut take it.

@@ -43,6 +43,7 @@
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airvideoplayer.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imageviewerwidget.h"
 #include "src/widget/tool/imessageboxmanager.h"
@@ -438,11 +439,19 @@ void TestChatPreviewClick::aClickOnAVideoOpensIt()
     const QPoint at = pictureShown();
     QVERIFY(view->viewport()->rect().contains(at));
 
+    // KHANDAQ (MED-04, 10.12.2026): it plays in the viewer of the app, at once; nothing goes to the
+    // system's player.
     click(at);
-    QTRY_COMPARE(messages.opened, QStringList{path});
+    QTRY_VERIFY(viewer());
+    QCOMPARE(viewer()->shownPath(), path);
+    QTRY_VERIFY(AirVideoPlayer::instance().isReady());
+    QCOMPARE(AirVideoPlayer::instance().path(), path);
+    QVERIFY(AirVideoPlayer::instance().isPlaying());
     QTest::qWait(100);
-    QCOMPARE(messages.opened, QStringList{path});
-    QVERIFY(!viewer());
+    QVERIFY(messages.opened.isEmpty());
+    // It stops with the viewer.
+    viewer()->close();
+    QTRY_VERIFY(AirVideoPlayer::instance().path().isEmpty());
 }
 
 void TestChatPreviewClick::aDragFromAPhotoSelectsAndOpensNothing()
@@ -708,8 +717,9 @@ void TestChatPreviewClick::theViewerOfAnAlbumSavesTheItemShown()
 /**
  * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.3): in the viewer of an album a video
  * shows, over its first picture, the mark of a video in the middle and its length at the top start
- * corner, as its cell does and in the same words; a photo shows neither. A click on the middle
- * still plays the video, as the system plays it: the marks take no click.
+ * corner, as its cell does and in the same words; a photo shows neither. The marks take no click.
+ * KHANDAQ (MED-04, 10.12.2026): a video paged to shows them until it is started (a click on the
+ * middle or Space plays it in the app); one the viewer opens on plays at once, with its controls.
  */
 void TestChatPreviewClick::theViewerOfAnAlbumMarksAVideoAndSaysItsLength()
 {
@@ -722,8 +732,9 @@ void TestChatPreviewClick::theViewerOfAnAlbumMarksAVideoAndSaysItsLength()
     const qint64 lengthMs = Air::videoLengthMs(clip);
     QVERIFY(lengthMs > 0);
 
-    auto* const shown = new ImageViewerWidget({still, clip}, 1, QString());
+    auto* const shown = new ImageViewerWidget({still, clip}, 0, QString());
     QVERIFY(QTest::qWaitForWindowExposed(shown));
+    QTest::keyClick(shown, Qt::Key_Right);
     QCOMPARE(shown->shownPath(), clip);
     QCOMPARE(shown->shownVideoLength(), AirStrings::durationText(lengthMs / 1000));
     QWidget* const marks = shown->findChild<QWidget*>(QStringLiteral("videoMarks"));

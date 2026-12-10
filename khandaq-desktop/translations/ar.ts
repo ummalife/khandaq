@@ -7185,6 +7185,46 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end</comment>
         <translation>رسالة الفيديو التالية</translation>
     </message>
+    <message>
+        <source>Play</source>
+        <comment>the viewer of a video: the button that plays it</comment>
+        <translation>تشغيل</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>the viewer of a video: the button that pauses it</comment>
+        <translation>إيقاف مؤقت</translation>
+    </message>
+    <message>
+        <source>Mute the sound</source>
+        <comment>the viewer of a video: the button that turns its sound off</comment>
+        <translation>كتم الصوت</translation>
+    </message>
+    <message>
+        <source>Unmute the sound</source>
+        <comment>the viewer of a video: the button that turns its sound back on</comment>
+        <translation>إلغاء كتم الصوت</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <comment>the viewer of a video: the slider of its loudness</comment>
+        <translation>الصوت</translation>
+    </message>
+    <message>
+        <source>Playback position</source>
+        <comment>the viewer of a video: what a screen reader calls the bar of where it stands</comment>
+        <translation>موضع التشغيل</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>the viewer of a video: the button of its menu</comment>
+        <translation>المزيد</translation>
+    </message>
+    <message>
+        <source>Open in another app</source>
+        <comment>the viewer of a video: its menu, plays the file in the player of the system</comment>
+        <translation>فتح في تطبيق آخر</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

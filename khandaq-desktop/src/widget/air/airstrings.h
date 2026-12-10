@@ -654,6 +654,15 @@ enum class Text
     VideoMessageFrom,
     VideoMessageNotPlayed,
     VideoMessagePlay,
+    // KHANDAQ (MED-04): the controls of a video in the viewer, the phones' words.
+    VideoPlay,
+    VideoPause,
+    VideoMute,
+    VideoUnmute,
+    VideoVolume,
+    VideoPosition,
+    VideoMore,
+    VideoOpenElsewhere,
     // KHANDAQ (task 26, desktop): recording a video message with the button of the field.
     RecordVideo,
     RecordSwitchToVideo,

@@ -5,10 +5,16 @@
      KHANDAQ (task 26): a test circle of 480x480 at 30 frames a second, two seconds long, made with
      FFmpeg's libx264 and aac from generated colours and a tone (lavfi color and sine): a second of
      blue (#2E86AB), then a second of sand (#F6C85F), with a 440 Hz tone in AAC-LC, one channel at
-     48 kHz, as docs/VIDEO-MESSAGES.md section 2 writes a circle. -->
+     48 kHz, as docs/VIDEO-MESSAGES.md section 2 writes a circle.
+     KHANDAQ (MED-04): a video of 320x180 at 10 frames a second, six seconds long, made with FFmpeg's
+     libx264 (Main, two B pictures, a key picture every three seconds) and aac from generated colours
+     and tones: each second its own colour, blue (#2E86AB), sand (#F6C85F), red (#C0392B), green
+     (#27AE60), white, black; the sound two channels at 44.1 kHz, 440 Hz on the left and 880 Hz on the
+     right. The viewer's seeks land on the colour of their second. -->
 <qresource prefix="/videos">
     <file>video-halves.mp4</file>
     <file>video-turned.mp4</file>
     <file>circle-two-seconds.mp4</file>
+    <file>video-six-seconds.mp4</file>
 </qresource>
 </RCC>

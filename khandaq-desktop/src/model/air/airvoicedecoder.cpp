@@ -62,6 +62,8 @@ constexpr int ioBufferSize = 32 * 1024;
  */
 constexpr int highestFileSampleRate = 192000;
 constexpr int mostFileStreams = 8;
+/** KHANDAQ (MED-04): the tracks of a video, as its pictures are read (AirVideoFrame). */
+constexpr int mostVideoStreams = 16;
 /**
  * How far before the frame asked for a seek starts the decoder, in ms: an AAC frame is shaped by
  * the one before it, so a frame decoded right after a seek is not what a reading from the start
@@ -373,7 +375,7 @@ bool Stream::open(const QString& path_, Source source_)
     outChannels = 1;
     length = -1;
     originSample = 0;
-    if (source == Source::VoiceNote ? !canDecode() : !canReadAudioFile(path)) {
+    if (source == Source::AudioFile ? !canReadAudioFile(path) : !canDecode()) {
         return false;
     }
     if (!start()) {
@@ -437,20 +439,34 @@ bool Stream::start()
     now.format->format_whitelist = av_strdup(kind ? kind->formats : voiceFormats);
     now.format->codec_whitelist = av_strdup(kind ? kind->codecs : voiceCodecs);
     now.format->protocol_whitelist = av_strdup("none");
-    now.format->max_streams = kind ? mostFileStreams : 4;
+    // KHANDAQ (MED-04): a phone writes a few tracks of its own beside the picture and the sound.
+    now.format->max_streams =
+        kind ? mostFileStreams : (source == Source::VideoSound ? mostVideoStreams : 4);
     if (!now.format->format_whitelist || !now.format->codec_whitelist
         || !now.format->protocol_whitelist) {
         return false;
     }
     const auto demuxer = av_find_input_format(kind ? kind->demuxer : "mov");
     // On failure avformat_open_input frees the context and clears the pointer.
-    if (!demuxer || avformat_open_input(&now.format, nullptr, demuxer, nullptr) < 0
-        || avformat_find_stream_info(now.format, nullptr) < 0) {
+    if (!demuxer || avformat_open_input(&now.format, nullptr, demuxer, nullptr) < 0) {
+        return false;
+    }
+    // KHANDAQ (MED-04): the boxes of a video name its tracks and their codecs, so nothing is decoded
+    // to learn them, as its pictures are read (AirVideoFrame): its picture has no decoder here.
+    if (source != Source::VideoSound && avformat_find_stream_info(now.format, nullptr) < 0) {
         return false;
     }
     now.index = av_find_best_stream(now.format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
     if (now.index < 0) {
         return false;
+    }
+    if (source == Source::VideoSound) {
+        // The picture and the other tracks of the video are not read at all.
+        for (unsigned int i = 0; i < now.format->nb_streams; ++i) {
+            if (static_cast<int>(i) != now.index) {
+                now.format->streams[i]->discard = AVDISCARD_ALL;
+            }
+        }
     }
     const AVCodecParameters* const parameters = now.format->streams[now.index]->codecpar;
     if (kind ? !carries(*kind, parameters->codec_id) : parameters->codec_id != AV_CODEC_ID_AAC) {
@@ -520,7 +536,7 @@ bool Stream::decodeNext(std::vector<int16_t>* out, qint64* startSample, bool* en
 #endif
         if (rate == 0) {
             rate = frame->sample_rate;
-            outChannels = source == Source::AudioFile && channels == 2 ? 2 : 1;
+            outChannels = source != Source::VoiceNote && channels == 2 ? 2 : 1;
         }
         // One rate and one layout for the whole file, as the phones record a note.
         const int highest = source == Source::VoiceNote ? highestSampleRate : highestFileSampleRate;

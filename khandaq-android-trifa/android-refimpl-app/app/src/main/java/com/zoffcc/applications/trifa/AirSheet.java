@@ -42,6 +42,10 @@ final class AirSheet
     private final LinearLayout content;
     /** A sheet with fields ({@link #withKeyboard}): it takes the keyboard down as it closes. */
     private boolean fields;
+    /** A verb in the danger colour, which cannot be taken back: the focus starts on Cancel (X-8). */
+    private boolean danger;
+    @Nullable
+    private TextView cancelButton;
 
     /** The sheet over {@code context}'s activity, not shown yet; null when the activity is gone. */
     @Nullable
@@ -163,6 +167,7 @@ final class AirSheet
         final TextView button = AirScreenKit.button(context, label, !danger);
         if (danger)
         {
+            this.danger = true;
             // A verb that waits for something typed reads as waiting, not as red on grey.
             button.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
                                                    new int[]{AirUi.color(context, R.color.kq_ink_3),
@@ -203,6 +208,7 @@ final class AirSheet
                 dismissThen(onCancel);
             }
         });
+        cancelButton = cancel;
         return add(cancel, R.dimen.kq_space_12);
     }
 
@@ -284,7 +290,11 @@ final class AirSheet
         behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
     }
 
-    /** Shows the sheet whole ({@link #openWhole}); false when its activity went in the meantime. */
+    /**
+     * Shows the sheet whole ({@link #openWhole}); false when its activity went in the meantime. With a verb that cannot
+     * be taken back the focus starts on Cancel (X-8, {@link AirUi#startOnCancel}); a sheet with a field keeps it for
+     * typing.
+     */
     boolean show()
     {
         openWhole(dialog);
@@ -299,6 +309,10 @@ final class AirSheet
         try
         {
             dialog.show();
+            if (danger && !fields)
+            {
+                AirUi.startOnCancel(cancelButton);
+            }
             return true;
         }
         catch (Exception e)

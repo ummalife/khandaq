@@ -138,7 +138,7 @@
     }
    },
    {
-    "name": "m04 a text of ours still in transit: Delete is offered, Edit is not",
+    "name": "m04 a text of ours that left and waits for its receipt: Delete is offered, Edit is not (X-9 3.1)",
     "facts": {
      "editable": false,
      "inTransit": true,
@@ -721,6 +721,29 @@
     "expect": {
      "items": [
       "reply",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m31 a text of ours that never left: Edit changes it in place, Delete stops it (X-9 3.1)",
+    "facts": {
+     "editable": true,
+     "inTransit": true,
+     "chat": "person",
+     "kind": "text",
+     "ours": true,
+     "words": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "edit",
       "pin",
       "copyText",
       "forward",

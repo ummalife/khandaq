@@ -1,0 +1,543 @@
+{
+ "rule": "docs/MESSAGE-TIME-AND-EDITS.md",
+ "cycles": [
+  "h23",
+  "h12"
+ ],
+ "states": {
+  "person": [
+   "queued",
+   "left",
+   "delivered",
+   "read",
+   "failed"
+  ],
+  "group": [
+   "queued",
+   "sent",
+   "failed"
+  ],
+  "saved": [
+   "saved"
+  ]
+ },
+ "hows": [
+  "local",
+  "inPlace",
+  "packet"
+ ],
+ "windowMs": 172800000,
+ "cases": {
+  "cycle": [
+   {
+    "name": "c1 the system says 24 hours in a region of 12",
+    "facts": {
+     "setting": "24",
+     "regionDefault": "h12"
+    },
+    "expect": "h23"
+   },
+   {
+    "name": "c2 the system says 12 hours in a region of 24",
+    "facts": {
+     "setting": "12",
+     "regionDefault": "h23"
+    },
+    "expect": "h12"
+   },
+   {
+    "name": "c3 automatic in a region of 12 (en-US)",
+    "facts": {
+     "setting": "auto",
+     "regionDefault": "h12"
+    },
+    "expect": "h12"
+   },
+   {
+    "name": "c4 automatic in a region of 24 (ru-RU)",
+    "facts": {
+     "setting": "auto",
+     "regionDefault": "h23"
+    },
+    "expect": "h23"
+   }
+  ],
+  "clock": [
+   {
+    "name": "k h23 15:32:07, the seconds never written",
+    "facts": {
+     "cycle": "h23",
+     "hour": 15,
+     "minute": 32,
+     "second": 7
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 15,
+     "minute": 32,
+     "dayPeriod": null
+    }
+   },
+   {
+    "name": "k h23 09:05:00",
+    "facts": {
+     "cycle": "h23",
+     "hour": 9,
+     "minute": 5,
+     "second": 0
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 9,
+     "minute": 5,
+     "dayPeriod": null
+    }
+   },
+   {
+    "name": "k h23 00:30:59, half past midnight",
+    "facts": {
+     "cycle": "h23",
+     "hour": 0,
+     "minute": 30,
+     "second": 59
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 0,
+     "minute": 30,
+     "dayPeriod": null
+    }
+   },
+   {
+    "name": "k h23 12:30:00, half past noon",
+    "facts": {
+     "cycle": "h23",
+     "hour": 12,
+     "minute": 30,
+     "second": 0
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 12,
+     "minute": 30,
+     "dayPeriod": null
+    }
+   },
+   {
+    "name": "k h23 23:59:59",
+    "facts": {
+     "cycle": "h23",
+     "hour": 23,
+     "minute": 59,
+     "second": 59
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 23,
+     "minute": 59,
+     "dayPeriod": null
+    }
+   },
+   {
+    "name": "k h12 15:32:07, the seconds never written",
+    "facts": {
+     "cycle": "h12",
+     "hour": 15,
+     "minute": 32,
+     "second": 7
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 3,
+     "minute": 32,
+     "dayPeriod": "pm"
+    }
+   },
+   {
+    "name": "k h12 09:05:00",
+    "facts": {
+     "cycle": "h12",
+     "hour": 9,
+     "minute": 5,
+     "second": 0
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 9,
+     "minute": 5,
+     "dayPeriod": "am"
+    }
+   },
+   {
+    "name": "k h12 00:30:59, half past midnight",
+    "facts": {
+     "cycle": "h12",
+     "hour": 0,
+     "minute": 30,
+     "second": 59
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 12,
+     "minute": 30,
+     "dayPeriod": "am"
+    }
+   },
+   {
+    "name": "k h12 12:30:00, half past noon",
+    "facts": {
+     "cycle": "h12",
+     "hour": 12,
+     "minute": 30,
+     "second": 0
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 12,
+     "minute": 30,
+     "dayPeriod": "pm"
+    }
+   },
+   {
+    "name": "k h12 23:59:59",
+    "facts": {
+     "cycle": "h12",
+     "hour": 23,
+     "minute": 59,
+     "second": 59
+    },
+    "expect": {
+     "seconds": false,
+     "hour": 11,
+     "minute": 59,
+     "dayPeriod": "pm"
+    }
+   }
+  ],
+  "edit": [
+   {
+    "name": "e01 a note of Saved Messages a year old",
+    "facts": {
+     "chat": "saved",
+     "kind": "text",
+     "state": "saved",
+     "ageMs": 34560000000
+    },
+    "expect": {
+     "editable": true,
+     "how": "local"
+    }
+   },
+   {
+    "name": "e02 a text of ours delivered an hour ago",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "delivered",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": true,
+     "how": "packet"
+    }
+   },
+   {
+    "name": "e03 a text of ours read, a minute before the 48 hours end",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "read",
+     "ageMs": 172740000
+    },
+    "expect": {
+     "editable": true,
+     "how": "packet"
+    }
+   },
+   {
+    "name": "e04 a text of ours delivered 48 hours ago",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "delivered",
+     "ageMs": 172800000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e05 a text of ours that never left: changed in place",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "queued",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": true,
+     "how": "inPlace"
+    }
+   },
+   {
+    "name": "e06 a text of ours that has waited five days: still in place",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "queued",
+     "ageMs": 432000000
+    },
+    "expect": {
+     "editable": true,
+     "how": "inPlace"
+    }
+   },
+   {
+    "name": "e07 a text of ours that left and has no receipt yet",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "left",
+     "ageMs": 60000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e08 a text of ours the network refused",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "failed",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e09 a text of theirs",
+    "facts": {
+     "chat": "person",
+     "ours": false,
+     "kind": "text",
+     "state": "delivered",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e10 a location of ours",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "location",
+     "state": "delivered",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e11 a long text of ours that went in pieces under one id",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "delivered",
+     "chunked": true,
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e12 a text whose words cannot be told from the markup before them",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "delivered",
+     "wordsApart": false,
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e13 a text of ours in a group, with its message id",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "text",
+     "state": "sent",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": true,
+     "how": "packet"
+    }
+   },
+   {
+    "name": "e14 a text of ours waiting for its group: changed in place",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "text",
+     "state": "queued",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": true,
+     "how": "inPlace"
+    }
+   },
+   {
+    "name": "e15 a text of ours in a group 48 hours old",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "text",
+     "state": "sent",
+     "ageMs": 172800000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e16 a private message of ours in a group",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "text",
+     "state": "sent",
+     "groupPrivate": true,
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e17 a location of ours in a group",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "location",
+     "state": "sent",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e18 a location in Saved Messages",
+    "facts": {
+     "chat": "saved",
+     "kind": "location",
+     "state": "saved",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e19 the caption of a photo of ours, delivered (MSG-27)",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "caption",
+     "state": "delivered",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": true,
+     "how": "packet"
+    }
+   },
+   {
+    "name": "e20 a call line of ours",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "call",
+     "state": "delivered",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e21 a text of a group member",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "text",
+     "state": "sent",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e22 a text of ours in a group the network refused",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "text",
+     "state": "failed",
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "e23 a long note of Saved Messages",
+    "facts": {
+     "chat": "saved",
+     "kind": "text",
+     "state": "saved",
+     "chunked": true,
+     "ageMs": 3600000
+    },
+    "expect": {
+     "editable": true,
+     "how": "local"
+    }
+   }
+  ]
+ }
+}

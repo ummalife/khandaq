@@ -188,6 +188,9 @@ docs/**
 # KHANDAQ (parity X-1, 10.12.2026): the menu of a message, the line under it, the attach menu and the menu of a chat's
 # row in every client, with tools/message-menu/ (the reference and the vectors); it travels with the code.
 !docs/MESSAGE-MENU.md
+# KHANDAQ (parity X-9, 10.12.2026): the clock of a message's time and the one rule of an edit, with
+# tools/message-time-edit/ (the reference and the vectors); it travels with the code.
+!docs/MESSAGE-TIME-AND-EDITS.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

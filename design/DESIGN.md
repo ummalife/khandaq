@@ -2060,7 +2060,9 @@ in 0.2.67 on the clients named in each rule.
   with the picker and the crop of You. The photo becomes the avatar once the profile exists, so it is
   kept with the profile (on the desktop, encrypted with it); on Android a profile wiped before that
   deletes the waiting photo.
-- **Edits.** Your own texts can be edited from the long-press menu of a group too, as with one person
+- **Edits.** (When a text may be edited, on every client: docs/MESSAGE-TIME-AND-EDITS.md section 3, since
+  10.12.2026, which wins where this differs.) Your own texts can be edited from the long-press menu of a group too,
+  as with one person
   (iOS; Android had it). An edit carries at most 1300 bytes of UTF-8, so that it fits one Tox custom
   packet of 1373 bytes after its header (40 bytes between two people, 16 in a group). Android counts
   what is left in the field and refuses past it; iOS brings the editor back with the words and "Too

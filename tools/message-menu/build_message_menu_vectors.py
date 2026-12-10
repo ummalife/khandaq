@@ -211,11 +211,12 @@ def menu_cases():
                link=True, translates=True, **text_theirs)
     yield case("m03 a text of ours the edit rules refuse (past 48 hours): no Edit",
                ["reply", "pin", "copyText", "forward", "delete", "select"], editable=False, **text_ours)
-    yield case("m04 a text of ours still in transit: Delete is offered, Edit is not",
+    yield case("m04 a text of ours that left and waits for its receipt: Delete is offered, Edit is not (X-9 3.1)",
                ["reply", "pin", "copyText", "forward", "delete", "select"], editable=False, inTransit=True, **text_ours)
     yield case("m05 a pinned text offers Unpin in the place of Pin",
                ["reply", "unpin", "copyText", "forward", "delete", "select"], pinned=True, **text_theirs)
-    yield case("m06 a photo of theirs without words, here", ["reply", "pin", "copyPhoto", "forward", "delete", "select"],
+    yield case("m06 a photo of theirs without words, here",
+               ["reply", "pin", "copyPhoto", "forward", "delete", "select"],
                chat="person", kind="photo", ours=False, here=True)
     yield case("m07 a photo of theirs without words, not here: no Copy Photo, no Forward",
                ["reply", "pin", "delete", "select"], chat="person", kind="photo", ours=False, here=False)
@@ -247,7 +248,8 @@ def menu_cases():
     yield case("m18 a note of Saved Messages: Reply and the reactions too",
                ["reply", "edit", "pin", "copyText", "forward", "delete", "select"],
                chat="saved", kind="text", words=True, editable=True)
-    yield case("m19 a photo without words in Saved Messages", ["reply", "pin", "copyPhoto", "forward", "delete", "select"],
+    yield case("m19 a photo without words in Saved Messages",
+               ["reply", "pin", "copyPhoto", "forward", "delete", "select"],
                chat="saved", kind="photo", here=True)
     yield case("m20 an album of theirs, every item here, its caption with a link, on a device that translates",
                ["reply", "pin", "copyCaption", "copyLink", "translate", "forward", "saveAll", "delete", "select"],
@@ -270,7 +272,8 @@ def menu_cases():
     yield case("m25 an album of theirs in a group where we may only read",
                ["pin", "forward", "saveAll", "delete", "report", "select"],
                chat="group", kind="album", ours=False, here=True, canWrite=False, album={"savable": True})
-    yield case("m26 a text with no words to show (only marks a client takes away)", ["reply", "pin", "delete", "select"],
+    yield case("m26 a text with no words to show (only marks a client takes away)",
+               ["reply", "pin", "delete", "select"],
                chat="person", kind="text", ours=False, words=False)
     yield case("m27 a pinned photo of ours with a caption past the edit rules",
                ["reply", "unpin", "copyText", "forward", "delete", "select"],
@@ -283,6 +286,9 @@ def menu_cases():
     yield case("m30 a text of ours in a group the edit rules refuse (a private message of the group is one)",
                ["reply", "pin", "copyText", "forward", "delete", "select"],
                chat="group", kind="text", ours=True, words=True, editable=False)
+    yield case("m31 a text of ours that never left: Edit changes it in place, Delete stops it (X-9 3.1)",
+               ["reply", "edit", "pin", "copyText", "forward", "delete", "select"],
+               editable=True, inTransit=True, **text_ours)
 
 
 def footer_cases():
@@ -333,7 +339,8 @@ def footer_cases():
                deliveredAtMs=at(2026, 12, 10, 14, 0, moscow))
     yield case("f13 not sent: no line, the row has Retry", {}, mark="failed")
     yield case("f14 a message of theirs: no line", {}, mark="none", ours=False)
-    yield case("f15 a group: no line", {}, chat="group", mark="delivered", deliveredAtMs=at(2026, 12, 10, 14, 5, moscow))
+    yield case("f15 a group: no line", {}, chat="group", mark="delivered",
+               deliveredAtMs=at(2026, 12, 10, 14, 5, moscow))
     yield case("f16 Saved Messages: no line", {}, chat="saved", mark="none")
     yield case("f17 just after midnight on 1 January: the last minutes of 31 December are yesterday",
                {"state": "read", "mark": "seen", "words": "readYesterday", "day": "yesterday",

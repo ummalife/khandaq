@@ -1012,7 +1012,7 @@ final class MediaAlbumUi
             super(context);
             // The progress is drawn over the cells (dispatchDraw).
             setWillNotDraw(false);
-            progressPaint.setColor(ContextCompat.getColor(context, R.color.kq_fixed_white));
+            progressPaint.setColor(AirUi.color(context, R.color.kq_fixed_white));
             progressPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12,
                                                                 context.getResources().getDisplayMetrics()));
         }
@@ -1331,7 +1331,7 @@ final class MediaAlbumUi
             length = new TextView(context);
             // KHANDAQ (#102): the plate over a picture, as the length of a video on its own has it.
             length.setTextAppearance(R.style.TextAppearance_KQ_Caption);
-            length.setTextColor(ContextCompat.getColor(context, R.color.kq_fixed_white));
+            length.setTextColor(AirUi.color(context, R.color.kq_fixed_white));
             length.setFontFeatureSettings("tnum");
             length.setSingleLine(true);
             // "1:02:03" reads the same in every language.

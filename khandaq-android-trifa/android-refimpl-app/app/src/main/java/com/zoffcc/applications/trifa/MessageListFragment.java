@@ -24,6 +24,7 @@ import org.khandaq.messenger.R;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -38,7 +39,6 @@ import com.zoffcc.applications.sorm.Message;
 import java.util.ArrayList;
 import java.util.List;
 
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -1360,11 +1360,12 @@ public class MessageListFragment extends Fragment
         {
             return;
         }
+        // KHANDAQ (task 16, APP-01): in the palette in force (AirUi.color); a token's resource is Air's in every theme.
         final Context c = button.getContext();
         button.setSupportBackgroundTintList(
-                ContextCompat.getColorStateList(c, new_messages ? R.color.kq_ink : R.color.kq_raised));
+                ColorStateList.valueOf(AirUi.color(c, new_messages ? R.color.kq_ink : R.color.kq_raised)));
         button.setSupportImageTintList(
-                ContextCompat.getColorStateList(c, new_messages ? R.color.kq_on_ink : R.color.kq_ink_2));
+                ColorStateList.valueOf(AirUi.color(c, new_messages ? R.color.kq_on_ink : R.color.kq_ink_2)));
     }
 
     public void scrollToReplyTarget(final MessageReplyHelper.ReplyMeta replyMeta)

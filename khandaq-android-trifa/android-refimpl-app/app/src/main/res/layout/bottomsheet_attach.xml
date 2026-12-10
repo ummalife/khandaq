@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 16, APP-01): the attach sheet in the roles of the palette in force: raised ground, ink words, ink
+     chips with on-ink glyphs (MessageListActivity, GroupMessageListActivity). The handle and Send keep the shapes they
+     share with the onboarding and take the roles as a tint. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -13,7 +16,8 @@
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="14dp"
-        android:background="@drawable/bg_onboarding_dot_track" />
+        android:background="@drawable/bg_onboarding_dot_track"
+        android:backgroundTint="?attr/kqLineStrong" />
 
     <TextView
         android:id="@+id/attach_sheet_title"
@@ -22,7 +26,7 @@
         android:layout_marginStart="22dp"
         android:layout_marginBottom="16dp"
         android:text="@string/attach_option_title"
-        android:textColor="@color/onboarding_title"
+        android:textColor="?attr/kqInk"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -100,6 +104,7 @@
             android:layout_marginEnd="14dp"
             android:layout_marginBottom="26dp"
             android:background="@drawable/bg_onboarding_btn"
+            android:backgroundTint="?attr/kqInk"
             android:elevation="6dp"
             android:minWidth="0dp"
             android:minHeight="0dp"
@@ -107,7 +112,7 @@
             android:paddingEnd="20dp"
             android:stateListAnimator="@null"
             android:textAllCaps="false"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/kqOnInk"
             android:textSize="15sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -152,7 +157,7 @@
                 android:paddingStart="2dp"
                 android:paddingEnd="2dp"
                 android:text="@string/attach_chip_camera"
-                android:textColor="@color/onboarding_title"
+                android:textColor="?attr/kqInk"
                 android:textSize="13sp"
                 app:autoSizeMaxTextSize="13sp"
                 app:autoSizeMinTextSize="9sp"
@@ -191,7 +196,7 @@
                 android:paddingStart="2dp"
                 android:paddingEnd="2dp"
                 android:text="@string/attach_chip_video"
-                android:textColor="@color/onboarding_title"
+                android:textColor="?attr/kqInk"
                 android:textSize="13sp"
                 app:autoSizeMaxTextSize="13sp"
                 app:autoSizeMinTextSize="9sp"
@@ -230,7 +235,7 @@
                 android:paddingStart="2dp"
                 android:paddingEnd="2dp"
                 android:text="@string/attach_option_gallery"
-                android:textColor="@color/onboarding_title"
+                android:textColor="?attr/kqInk"
                 android:textSize="13sp"
                 app:autoSizeMaxTextSize="13sp"
                 app:autoSizeMinTextSize="9sp"
@@ -270,7 +275,7 @@
                 android:paddingStart="2dp"
                 android:paddingEnd="2dp"
                 android:text="@string/attach_option_file"
-                android:textColor="@color/onboarding_title"
+                android:textColor="?attr/kqInk"
                 android:textSize="13sp"
                 app:autoSizeMaxTextSize="13sp"
                 app:autoSizeMinTextSize="9sp"
@@ -310,7 +315,7 @@
                 android:paddingStart="2dp"
                 android:paddingEnd="2dp"
                 android:text="@string/attach_location"
-                android:textColor="@color/onboarding_title"
+                android:textColor="?attr/kqInk"
                 android:textSize="13sp"
                 app:autoSizeMaxTextSize="13sp"
                 app:autoSizeMinTextSize="9sp"

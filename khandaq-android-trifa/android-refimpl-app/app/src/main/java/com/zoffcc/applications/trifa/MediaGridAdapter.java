@@ -9,7 +9,6 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -100,11 +99,13 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
         if (videoBadgeIcon == null)
         {
             final Context ctx = h.itemView.getContext().getApplicationContext();
-            final int teal = ContextCompat.getColor(ctx, R.color.khandaq_teal);
+            // KHANDAQ (task 16, APP-01): the chosen mark in the accent of the palette in force, read in the sheet's
+            // own (the activity's) context; the application's holds no palette.
+            final int accent = AirUi.color(h.itemView.getContext(), R.color.kq_accent);
             videoBadgeIcon = new IconicsDrawable(ctx).icon(GoogleMaterial.Icon.gmd_videocam)
                     .color(Color.WHITE).sizeDp(16);
             selectCheckedIcon = new IconicsDrawable(ctx).icon(GoogleMaterial.Icon.gmd_check_circle)
-                    .color(teal).sizeDp(24);
+                    .color(accent).sizeDp(24);
             selectUncheckedIcon = new IconicsDrawable(ctx).icon(GoogleMaterial.Icon.gmd_radio_button_unchecked)
                     .color(Color.WHITE).sizeDp(24);
         }

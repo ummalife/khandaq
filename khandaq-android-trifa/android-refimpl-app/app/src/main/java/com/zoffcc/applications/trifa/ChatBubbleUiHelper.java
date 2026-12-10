@@ -87,14 +87,14 @@ final class ChatBubbleUiHelper
         if (outgoing)
         {
             shape.setCornerRadii(new float[]{radius, radius, radius, radius, tail, tail, radius, radius});
-            shape.setColor(ContextCompat.getColor(context, R.color.kq_bubble_own));
+            shape.setColor(AirUi.color(context, R.color.kq_bubble_own));
         }
         else
         {
             shape.setCornerRadii(new float[]{radius, radius, radius, radius, radius, radius, tail, tail});
-            shape.setColor(ContextCompat.getColor(context, R.color.kq_bubble_other));
-            final int stroke = ContextCompat.getColor(context, R.color.kq_line);
-            if (Color.alpha(stroke) > 0 && stroke != ContextCompat.getColor(context, R.color.kq_bubble_other))
+            shape.setColor(AirUi.color(context, R.color.kq_bubble_other));
+            final int stroke = AirUi.color(context, R.color.kq_line);
+            if (Color.alpha(stroke) > 0 && stroke != AirUi.color(context, R.color.kq_bubble_other))
             {
                 shape.setStroke((int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f,
                         context.getResources().getDisplayMetrics()), stroke);
@@ -348,13 +348,13 @@ final class ChatBubbleUiHelper
             return;
         }
         final Context context = textView.getContext();
-        final int textColor = ContextCompat.getColor(context,
+        final int textColor = AirUi.color(context,
                 outgoing ? R.color.kq_bubble_own_ink : R.color.kq_bubble_other_ink);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 context.getResources().getDimension(R.dimen.tg_bubble_text_size));
         textView.setTextColor(textColor);
         force_spannable_text_color(textView, textColor);
-        final int linkColor = ContextCompat.getColor(context,
+        final int linkColor = AirUi.color(context,
                 outgoing ? R.color.kq_bubble_own_link : R.color.kq_bubble_other_link);
         textView.setMentionModeColor(linkColor);
         textView.setHashtagModeColor(linkColor);
@@ -531,7 +531,7 @@ final class ChatBubbleUiHelper
     {
         if (peerPubkey == null || peerPubkey.compareTo("-1") == 0)
         {
-            return ContextCompat.getColor(context, R.color.kq_ink_2);
+            return AirUi.color(context, R.color.kq_ink_2);
         }
         return ChatColors.get_shade(
                 ChatColors.PeerAvatarColors[hash_to_bucket(peerPubkey, ChatColors.get_size())],
@@ -616,7 +616,7 @@ final class ChatBubbleUiHelper
         final Context context = timeView.getContext();
         timeView.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 context.getResources().getDimension(R.dimen.tg_bubble_time_size));
-        timeView.setTextColor(ContextCompat.getColor(context,
+        timeView.setTextColor(AirUi.color(context,
                 outgoing ? R.color.kq_bubble_own_meta : R.color.kq_bubble_other_meta));
         if (inlineInBubble)
         {
@@ -642,7 +642,7 @@ final class ChatBubbleUiHelper
         {
             return;
         }
-        emojiBar.setBackgroundColor(ContextCompat.getColor(emojiBar.getContext(), R.color.kq_surface));
+        emojiBar.setBackgroundColor(AirUi.color(emojiBar.getContext(), R.color.kq_surface));
     }
 
     static void apply_chat_input_field_theme(final TextView field)
@@ -652,8 +652,8 @@ final class ChatBubbleUiHelper
             return;
         }
         final Context context = field.getContext();
-        field.setTextColor(ContextCompat.getColor(context, R.color.kq_ink));
-        field.setHintTextColor(ContextCompat.getColor(context, R.color.kq_ink_3));
+        field.setTextColor(AirUi.color(context, R.color.kq_ink));
+        field.setHintTextColor(AirUi.color(context, R.color.kq_ink_3));
         field.setBackgroundResource(android.R.color.transparent);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP)
         {
@@ -678,9 +678,9 @@ final class ChatBubbleUiHelper
         }
 
         // Task 16: the roles of the Air header (AirChatPanel.styleHeader), not the green bar of before.
-        final int bg = ContextCompat.getColor(context, R.color.kq_surface);
-        final int titleColor = ContextCompat.getColor(context, R.color.kq_ink);
-        final int iconColor = ContextCompat.getColor(context, R.color.kq_ink);
+        final int bg = AirUi.color(context, R.color.kq_surface);
+        final int titleColor = AirUi.color(context, R.color.kq_ink);
+        final int iconColor = AirUi.color(context, R.color.kq_ink);
 
         if (toolbar != null)
         {
@@ -1408,16 +1408,16 @@ final class ChatBubbleUiHelper
         quoteBlock.setVisibility(View.VISIBLE);
         if (quoteBar != null)
         {
-            quoteBar.setBackgroundColor(ContextCompat.getColor(context, R.color.kq_line_strong));
+            quoteBar.setBackgroundColor(AirUi.color(context, R.color.kq_line_strong));
         }
         // Task 16: on Android 8 and 9 the runs another of our faces draws carry a span of it (KqType).
         quoteName.setText(KqType.scripted(context, MessageReplyHelper.shownAuthor(context, replyMeta), KqType.SEMIBOLD));
-        quoteName.setTextColor(ContextCompat.getColor(context, R.color.kq_ink));
+        quoteName.setTextColor(AirUi.color(context, R.color.kq_ink));
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said.
         quoteText.setText(replyMeta.targetDeleted ? context.getString(R.string.chat_reply_deleted)
                           : KqType.scripted(context, MessageReplyHelper.quoteForDisplay(context, replyMeta.previewText, 160),
                                             KqType.REGULAR));
-        quoteText.setTextColor(ContextCompat.getColor(context, R.color.kq_ink_2));
+        quoteText.setTextColor(AirUi.color(context, R.color.kq_ink_2));
         quoteBlock.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_chat_reply_quote));
         // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.
         CircleQuote.bind(quoteBlock, replyMeta.targetDeleted ? null : CircleQuote.target(context, replyMeta));

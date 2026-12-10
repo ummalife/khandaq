@@ -1,0 +1,304 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Application;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Resources;
+import android.graphics.drawable.GradientDrawable;
+
+import androidx.annotation.Nullable;
+import androidx.test.core.app.ApplicationProvider;
+
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 16, PARITY APP-01, design/DESIGN.md "Themes on the clients", Android): the screens of a profile that
+ * still named an old colour, or read a token as its colour resource, take the roles of the palette in force. A token's
+ * resource is Air's of the side in every theme (ContextCompat.getColor(context, R.color.kq_ink)); its attribute in a
+ * layout (?attr/kqInk) and AirUi.color in code read the palette in force, a person's colours included. The app's
+ * resources are not loaded in the unit tests: the layouts and the code are read as written, and the roles a person's
+ * colours reach are drawn through a context that holds them (KqPalette.Holder), as a KqActivity does.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class)
+public class OldColoursOnRolesTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String RES = "src/main/res/";
+    private static final String ROOT = "../../../";
+    /** The ratchet's rule (scripts/check-appearance-literals.py, "token read past the palette in code"). */
+    private static final Pattern PAST_PALETTE =
+            Pattern.compile("\\b(?:getColor|getColorStateList)\\([^;]*?\\bR\\.color\\.kq_\\w+");
+    private static final Pattern OLD_COLOUR = Pattern.compile("@color/(?!kq_)\\w+");
+    private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
+
+    @After
+    public void tearDown()
+    {
+        ProfileAppearance.close();
+    }
+
+    private static String read(final String name)
+    {
+        return BubbleTokens.read(name);
+    }
+
+    private static String xml(final String name)
+    {
+        return XML_COMMENT.matcher(read(RES + name)).replaceAll(" ");
+    }
+
+    /** The source of a method of the app's code, from its signature to the line that closes it. */
+    private static String method(final String file, final String signature)
+    {
+        final String source = read(JAVA + file);
+        final int start = source.indexOf(signature);
+        assertTrue(file + ": " + signature, start >= 0);
+        final int end = source.indexOf("\n    }\n", start);
+        assertTrue(file + ": the end of " + signature, end > start);
+        return source.substring(start, end);
+    }
+
+    /**
+     * Every colour of the tokens asked for in code goes through the palette in force; the two left read the resource on
+     * purpose: the crop's controls take the light side of live whatever the theme (CropBarInkTest), and a call waiting
+     * stands on the lock's ground, as the calls do by the contract.
+     */
+    @Test
+    public void no_token_is_read_past_the_palette_in_code() throws IOException
+    {
+        final Map<String, Integer> found = new TreeMap<>();
+        for (final String base : new String[]{"src/main/java/com/zoffcc", "src/main/java/org/khandaq"})
+        {
+            final File folder = new File(base).isDirectory() ? new File(base) : new File("app/" + base);
+            if (!folder.isDirectory())
+            {
+                continue;
+            }
+            try (Stream<Path> files = Files.walk(folder.toPath()))
+            {
+                for (final Path path : (Iterable<Path>) files::iterator)
+                {
+                    final String name = path.getFileName().toString();
+                    if (!(name.endsWith(".java") || name.endsWith(".kt")) || name.equals("KqPaletteTokens.java")
+                        || name.equals("KqDeriveTokens.java"))
+                    {
+                        continue;
+                    }
+                    final Matcher matcher = PAST_PALETTE.matcher(new String(Files.readAllBytes(path),
+                                                                            StandardCharsets.UTF_8));
+                    int hits = 0;
+                    while (matcher.find())
+                    {
+                        hits++;
+                    }
+                    if (hits > 0)
+                    {
+                        found.put(name, hits);
+                    }
+                }
+            }
+        }
+        final Map<String, Integer> expected = new TreeMap<>();
+        expected.put("AirUi.java", 1);
+        expected.put("CallingWaitingActivity.java", 1);
+        assertEquals(expected, found);
+        assertTrue(method("AirUi.java", "static int cropActiveControls(")
+                           .contains("ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live)"));
+        assertTrue(read(JAVA + "CallingWaitingActivity.java")
+                           .contains("ContextCompat.getColor(this, R.color.kq_lock_top)"));
+    }
+
+    /** The main screen: the system bars over Air, the header over Settings and You, its up arrow. */
+    @Test
+    public void the_main_screen_takes_its_bars_and_header_from_the_palette_in_force()
+    {
+        assertTrue(method("MainActivity.java", "private void applyMainSystemBars(")
+                           .contains("final int bars = AirUi.color(this, air ? R.color.kq_surface : R.color.kq_bg);"));
+        assertTrue(method("MainActivity.java", "private void updateMainToolbarForTab(")
+                           .contains("final int page = AirUi.color(this, R.color.kq_bg);"));
+        assertTrue(method("MainActivity.java", "private void apply_main_header_icon_tint(")
+                           .contains("final int iconTint = AirUi.color(this, R.color.kq_ink);"));
+    }
+
+    /** The bars of a conversation: reply and edit, the jump to the latest, the recording dot. */
+    @Test
+    public void the_bars_of_a_conversation_take_the_palette_in_force()
+    {
+        final String reply = method("ChatReplyPreviewController.java", "private static void applyTheme(");
+        assertTrue(reply.contains("final Context themed = bar.getContext();"));
+        assertTrue(reply.contains("bar.setBackgroundColor(AirUi.color(themed, R.color.kq_sunken));"));
+        assertTrue(reply.contains("headerView.setTextColor(AirUi.color(themed, R.color.kq_ink));"));
+        assertTrue(reply.contains("previewView.setTextColor(AirUi.color(themed, R.color.kq_ink_2));"));
+        final String jump = method("MessageListFragment.java", "private void tint_jump_button(");
+        assertTrue(jump.contains("AirUi.color(c, new_messages ? R.color.kq_ink : R.color.kq_raised)"));
+        assertTrue(jump.contains("AirUi.color(c, new_messages ? R.color.kq_on_ink : R.color.kq_ink_2)"));
+        final String voice = read(JAVA + "ChatVoiceRecordingUiHelper.java");
+        assertTrue(voice.contains("AirUi.color(dot.getContext(), R.color.kq_ink_3)"));
+        assertTrue(voice.contains("AirUi.color(dot.getContext(), R.color.kq_danger)"));
+
+        // Their layouts as drawn before the code styles them, so a first frame is in the roles too.
+        final String bar = xml("layout/chat_reply_preview_bar.xml");
+        assertFalse(bar, OLD_COLOUR.matcher(bar).find());
+        assertTrue(bar.contains("android:background=\"?attr/kqSunken\""));
+        assertTrue(bar.contains("android:textColor=\"?attr/kqInk\""));
+        final String recording = xml("layout/chat_voice_recording_bar.xml");
+        assertFalse(recording, OLD_COLOUR.matcher(recording).find());
+        assertTrue(recording.contains("android:background=\"?attr/kqSurface\""));
+    }
+
+    /** The pinned message's title: the third ink, as iOS draws it, not the old brand teal in every theme. */
+    @Test
+    public void the_pinned_title_is_the_third_ink_as_on_ios()
+    {
+        final String plate = xml("layout/air_pinned_message_bar.xml");
+        assertFalse(plate, OLD_COLOUR.matcher(plate).find());
+        final Matcher title = Pattern.compile("android:id=\"@\\+id/air_pinned_title\"[^>]*>", Pattern.DOTALL)
+                                     .matcher(plate);
+        assertTrue(title.find());
+        assertTrue(title.group(), title.group().contains("android:textColor=\"?attr/kqInk3\""));
+        assertTrue(read(ROOT + "khandaq-ios/Antidote/AirConversationViews.swift")
+                           .contains("private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.ink3)"));
+    }
+
+    /** The attach sheet of a conversation and of a group: raised ground, ink words, ink chips with on-ink glyphs. */
+    @Test
+    public void the_attach_sheet_takes_the_palette_in_force()
+    {
+        for (final String name : new String[]{"layout/bottomsheet_attach.xml", "layout/item_media_grid.xml",
+                                              "drawable/bg_attach_sheet.xml", "drawable/bg_attach_chip_circle.xml"})
+        {
+            final String text = xml(name);
+            final Matcher old = OLD_COLOUR.matcher(text);
+            assertFalse(name + " names " + (old.find() ? old.group() : ""), OLD_COLOUR.matcher(text).find());
+        }
+        assertTrue(xml("drawable/bg_attach_sheet.xml").contains("<solid android:color=\"?attr/kqRaised\" />"));
+        assertTrue(xml("drawable/bg_attach_chip_circle.xml").contains("<solid android:color=\"?attr/kqInk\" />"));
+        assertTrue(xml("layout/item_media_grid.xml").contains("android:background=\"?attr/kqSunken\""));
+        final String sheet = xml("layout/bottomsheet_attach.xml");
+        assertTrue(sheet.contains("android:backgroundTint=\"?attr/kqLineStrong\""));
+        final Matcher send = Pattern.compile("android:id=\"@\\+id/attach_send_selected\"[^>]*>", Pattern.DOTALL)
+                                    .matcher(sheet);
+        assertTrue(send.find());
+        assertTrue(send.group(), send.group().contains("android:backgroundTint=\"?attr/kqInk\""));
+        assertTrue(send.group(), send.group().contains("android:textColor=\"?attr/kqOnInk\""));
+        for (final String activity : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
+        {
+            final String attach = method(activity, "public void send_attatchment(");
+            assertTrue(activity, attach.contains("final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);"));
+            assertEquals(activity, 5, attach.split("\\.color\\(chipGlyph\\)\\.sizeDp\\(26\\)", -1).length - 1);
+            assertFalse(activity, attach.contains("Color.WHITE).sizeDp(26)"));
+        }
+        final String grid = read(JAVA + "MediaGridAdapter.java");
+        assertTrue(grid.contains("final int accent = AirUi.color(h.itemView.getContext(), R.color.kq_accent);"));
+        assertFalse(grid.contains("khandaq_teal"));
+    }
+
+    /**
+     * The bubble of the old rows (an old conference, a file's frame) is drawn in the fills of the palette in force, a
+     * person's own colours included, not in Air's resource.
+     */
+    @Test
+    public void the_bubbles_of_the_old_rows_take_a_persons_colours()
+    {
+        final Context app = ApplicationProvider.getApplicationContext();
+        final int[] palette = KqDerive.customPalette("air", KqDerive.colours(seeds("bubble-own", "#2a6fdb",
+                                                                                   "bubble-other", "#f4e1c0")),
+                                                     "light", false).palette.colors;
+        final Holding holding = new Holding(withTokens(app), palette);
+        final GradientDrawable own = ChatBubbleUiHelper.create_outgoing_bubble_drawable(holding);
+        final GradientDrawable other = ChatBubbleUiHelper.create_incoming_bubble_drawable(holding);
+        assertNotNull(own.getColor());
+        assertNotNull(other.getColor());
+        assertEquals(palette[KqDerive.index("bubble-own")], own.getColor().getDefaultColor());
+        assertEquals(palette[KqDerive.index("bubble-other")], other.getColor().getDefaultColor());
+        // Air's resource, which the old reading drew in every theme, is another colour.
+        assertTrue(BubbleTokens.color("kq_bubble_own", false) != palette[KqDerive.index("bubble-own")]);
+    }
+
+    private static Map<String, String> seeds(final String... pairs)
+    {
+        final Map<String, String> out = new TreeMap<>();
+        for (int i = 0; i < pairs.length; i += 2)
+        {
+            out.put(pairs[i], pairs[i + 1]);
+        }
+        return out;
+    }
+
+    /** The application with the tokens' colours as its resources (Air's light side) and any dimension of 8 px. */
+    @SuppressWarnings("deprecation")
+    private static Context withTokens(final Context base)
+    {
+        final Resources real = base.getResources();
+        final Resources resources = new Resources(real.getAssets(), real.getDisplayMetrics(), real.getConfiguration())
+        {
+            @Override
+            public float getDimension(final int id)
+            {
+                return 8f;
+            }
+
+            @Override
+            public int getDimensionPixelSize(final int id)
+            {
+                return 8;
+            }
+
+            @Override
+            public int getColor(final int id, final Theme theme)
+            {
+                final String name = BubbleTokens.colorName(id);
+                return name == null ? super.getColor(id, theme) : BubbleTokens.color(name, false);
+            }
+        };
+        return new ContextWrapper(base)
+        {
+            @Override
+            public Resources getResources()
+            {
+                return resources;
+            }
+        };
+    }
+
+    /** A context that holds a person's colours, as a KqActivity does. */
+    private static final class Holding extends ContextWrapper implements KqPalette.Holder
+    {
+        private final int[] palette;
+
+        Holding(final Context base, final int[] palette)
+        {
+            super(base);
+            this.palette = palette;
+        }
+
+        @Nullable
+        @Override
+        public int[] customPalette()
+        {
+            return palette;
+        }
+    }
+}

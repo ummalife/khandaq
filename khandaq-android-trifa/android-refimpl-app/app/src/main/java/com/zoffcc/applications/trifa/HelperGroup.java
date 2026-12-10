@@ -14885,13 +14885,13 @@ public class HelperGroup
                 if (state == NGC_VIDEO_ICON_STATE_ACTIVE)
                 {
                     tint = android.content.res.ColorStateList.valueOf(
-                            androidx.core.content.ContextCompat.getColor(context, R.color.kq_live));
+                            AirUi.color(context, R.color.kq_live));
                     label = R.string.group_live_video_toggle_active;
                 }
                 else if (state == NGC_VIDEO_ICON_STATE_INCOMING)
                 {
                     tint = android.content.res.ColorStateList.valueOf(
-                            androidx.core.content.ContextCompat.getColor(context, R.color.kq_transit));
+                            AirUi.color(context, R.color.kq_transit));
                     label = R.string.group_live_video_toggle_incoming;
                 }
                 else

@@ -8,7 +8,6 @@ import android.widget.TextView;
 
 import org.khandaq.messenger.R;
 
-import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 
 /**
@@ -178,15 +177,16 @@ final class ChatVoiceRecordingUiHelper
             return;
         }
         dot.clearAnimation();
+        // KHANDAQ (task 16, APP-01): in the palette in force (AirUi.color); a token's resource is Air's in every theme.
         if (paused)
         {
             ViewCompat.setBackgroundTintList(dot, ColorStateList.valueOf(
-                    ContextCompat.getColor(dot.getContext(), R.color.kq_ink_3)));
+                    AirUi.color(dot.getContext(), R.color.kq_ink_3)));
         }
         else if (airStyle)
         {
             ViewCompat.setBackgroundTintList(dot, ColorStateList.valueOf(
-                    ContextCompat.getColor(dot.getContext(), R.color.kq_danger)));
+                    AirUi.color(dot.getContext(), R.color.kq_danger)));
         }
         else
         {

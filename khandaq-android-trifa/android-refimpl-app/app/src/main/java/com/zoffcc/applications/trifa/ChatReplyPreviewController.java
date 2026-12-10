@@ -546,9 +546,12 @@ final class ChatReplyPreviewController
         // KHANDAQ (redesign, stage 2): the one-to-one chat tags its bar for the design-system colours.
         if (bar.getTag(R.id.air_reply_style) != null)
         {
-            bar.setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.kq_sunken));
-            headerView.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.kq_ink));
-            previewView.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.kq_ink_2));
+            // KHANDAQ (task 16, APP-01): the roles of the palette in force, read in the bar's own (the activity's)
+            // context: a token's resource is Air's in every theme, and the context handed in may be the app's.
+            final Context themed = bar.getContext();
+            bar.setBackgroundColor(AirUi.color(themed, R.color.kq_sunken));
+            headerView.setTextColor(AirUi.color(themed, R.color.kq_ink));
+            previewView.setTextColor(AirUi.color(themed, R.color.kq_ink_2));
             return;
         }
         bar.setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.tg_reply_preview_bg));

@@ -8,7 +8,7 @@
     android:id="@+id/voice_recording_bar"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/tg_chat_input_bar_bg"
+    android:background="?attr/kqSurface"
     android:clickable="false"
     android:gravity="center_vertical"
     android:minHeight="@dimen/chat_input_icon_size"
@@ -24,7 +24,7 @@
         android:padding="@dimen/chat_input_icon_padding"
         android:scaleType="fitCenter"
         app:srcCompat="@drawable/i_emoji_google_category_people"
-        app:tint="@color/tg_chat_input_icon"
+        app:tint="?attr/kqInk2"
         android:importantForAccessibility="no" />
 
     <View
@@ -41,7 +41,7 @@
         android:layout_height="wrap_content"
         android:fontFeatureSettings="tnum"
         android:text="0:00"
-        android:textColor="@color/tg_chat_input_text"
+        android:textColor="?attr/kqInk"
         android:textSize="@dimen/chat_input_text_size"
         tools:text="0:06,16" />
 
@@ -60,7 +60,7 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp"
         android:text="@string/voice_recording_cancel"
-        android:textColor="@color/tg_voice_recording_action"
+        android:textColor="?attr/kqInk2"
         android:textSize="@dimen/chat_input_text_size"
         android:textStyle="bold" />
 

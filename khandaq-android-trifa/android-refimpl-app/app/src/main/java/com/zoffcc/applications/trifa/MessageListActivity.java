@@ -574,7 +574,7 @@ public class MessageListActivity extends KqActivity
 
         final Drawable d1 = new IconicsDrawable(getBaseContext()).
                 icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                color(ContextCompat.getColor(this, R.color.kq_ink_2)).
+                color(AirUi.color(this, R.color.kq_ink_2)).
                 sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
 
         insert_emoji.setImageDrawable(d1);
@@ -1639,7 +1639,7 @@ public class MessageListActivity extends KqActivity
             {
                 final Drawable d1 = new IconicsDrawable(getBaseContext()).
                         icon(FontAwesome.Icon.faw_keyboard).
-                        color(ContextCompat.getColor(MessageListActivity.this, R.color.kq_ink_2)).
+                        color(AirUi.color(MessageListActivity.this, R.color.kq_ink_2)).
                         sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
 
                 insert_emoji.setImageDrawable(d1);
@@ -1659,7 +1659,7 @@ public class MessageListActivity extends KqActivity
             {
                 final Drawable d1 = new IconicsDrawable(getBaseContext()).
                         icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                        color(ContextCompat.getColor(MessageListActivity.this, R.color.kq_ink_2)).
+                        color(AirUi.color(MessageListActivity.this, R.color.kq_ink_2)).
                         sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
 
                 insert_emoji.setImageDrawable(d1);
@@ -1940,14 +1940,16 @@ public class MessageListActivity extends KqActivity
         // gallery) in a bottom sheet, replacing the plain text-list dialog. Same actions, on-brand look.
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet = AttachSheet.create(this);
         final View content = getLayoutInflater().inflate(R.layout.bottomsheet_attach, null);
+        // KHANDAQ (task 16, APP-01): the glyphs on the ink chips, in the palette in force (bottomsheet_attach.xml).
+        final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);
         ((ImageView) content.findViewById(R.id.attach_chip_camera_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_camera).color(Color.WHITE).sizeDp(26));
+                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_camera).color(chipGlyph).sizeDp(26));
         ((ImageView) content.findViewById(R.id.attach_chip_video_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_videocam).color(Color.WHITE).sizeDp(26));
+                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_videocam).color(chipGlyph).sizeDp(26));
         ((ImageView) content.findViewById(R.id.attach_chip_gallery_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_library).color(Color.WHITE).sizeDp(26));
+                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_library).color(chipGlyph).sizeDp(26));
         ((ImageView) content.findViewById(R.id.attach_chip_file_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_insert_drive_file).color(Color.WHITE).sizeDp(26));
+                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_insert_drive_file).color(chipGlyph).sizeDp(26));
         content.findViewById(R.id.attach_chip_camera).setOnClickListener(v -> {
             sheet.dismiss();
             open_camera_capture(false);
@@ -1966,7 +1968,7 @@ public class MessageListActivity extends KqActivity
         });
         // KHANDAQ (#T2): share current location as a map bubble.
         ((ImageView) content.findViewById(R.id.attach_chip_location_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_place).color(Color.WHITE).sizeDp(26));
+                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_place).color(chipGlyph).sizeDp(26));
         content.findViewById(R.id.attach_chip_location).setOnClickListener(v -> {
             sheet.dismiss();
             share_current_location();

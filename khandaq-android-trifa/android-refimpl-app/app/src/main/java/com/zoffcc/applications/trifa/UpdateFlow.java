@@ -66,7 +66,10 @@ final class UpdateFlow
     private static WeakReference<Activity> front = new WeakReference<>(null);
     @Nullable
     private static AirUpdateWindow window;
-    /** "Your ID is ready", a link's card or the battery question came up with this resume of the main screen. */
+    /**
+     * "Your ID is ready", a link's card, the battery question or the system's dialog of notifications came up with
+     * this resume of the main screen.
+     */
     private static boolean heldForAnother;
     /** Continue for now on the required screen, until the app starts again. */
     private static boolean continued;

@@ -20,7 +20,9 @@ import java.lang.ref.WeakReference;
  * in the E21 style (AirQuestion). It was a dialog the main screen opened at its start, over what came
  * next; now it waits until Air is in front by itself: not while "Your ID is ready" is about to open, and
  * not while Add the first person has just put the command line in focus. The answer goes in the same
- * preference as before, so a person who answered the old dialog is not asked again.
+ * preference as before, so a person who answered the old dialog is not asked again. Nor in the visit of the system's
+ * dialog of notifications (NotificationPermission.holdsOthersAtReturn, 10.12.2026): one question a visit, this one at
+ * the next return.
  */
 final class AirBatteryQuestion
 {

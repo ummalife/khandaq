@@ -256,9 +256,25 @@ final class AirUi
     }
 
     /**
+     * Decision X-8 (design/DESIGN.md, "Components"): before a verb that cannot be taken back the focus starts on
+     * Cancel, as on the desktop, so Enter or the D-pad's centre lets everything be. A touch shows no focus: Cancel is
+     * the window's default focus, where the first key of a keyboard or a D-pad lands, and a window already out of
+     * touch mode moves the focus there at once.
+     */
+    static void startOnCancel(@Nullable final View cancel)
+    {
+        if (cancel == null)
+        {
+            return;
+        }
+        cancel.setFocusedByDefault(true);
+        cancel.requestFocus();
+    }
+
+    /**
      * Shows a dialog with its buttons as everywhere in the design: labels in normal case (the dialog
-     * theme sets capitals), the action in ink or, when it cannot be taken back, in the danger colour,
-     * and the way out in the second ink.
+     * theme sets capitals), the action in ink or, when it cannot be taken back, in the danger colour
+     * with the focus starting on the way out ({@link #startOnCancel}), and the way out in the second ink.
      */
     static void showDialog(final Context context, final androidx.appcompat.app.AlertDialog dialog,
                            final boolean destructive)
@@ -281,6 +297,10 @@ final class AirUi
         {
             negative.setAllCaps(false);
             negative.setTextColor(color(context, R.color.kq_ink_2));
+        }
+        if (destructive)
+        {
+            startOnCancel(negative);
         }
     }
 

@@ -438,7 +438,7 @@ public class ToolbarActionMode implements ActionMode.Callback
 
         try
         {
-            new ScreenshotGuard.DialogBuilder(context).setItems(items,
+            final androidx.appcompat.app.AlertDialog scope = new ScreenshotGuard.DialogBuilder(context).setItems(items,
                     new android.content.DialogInterface.OnClickListener()
                     {
                         @Override
@@ -450,6 +450,8 @@ public class ToolbarActionMode implements ActionMode.Callback
                         }
                     }).setNegativeButton(R.string.cancel, (d, which) -> cancelled.run())
                     .setOnCancelListener(d -> cancelled.run()).show();
+            // X-8: a deletion cannot be taken back, so the focus starts on Cancel.
+            AirUi.startOnCancel(scope.getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
         }
         catch (Exception e)
         {

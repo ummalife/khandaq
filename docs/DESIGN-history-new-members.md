@@ -241,7 +241,8 @@ The values are 500 and 7; the words around them are written for those values (Ru
     resync after a message or a file that did not get through). A privacy it cannot read counts as not public. A
     member that gets `01 02`, `02 02` or `01 03` in a group that is not public drops it without a word, unless it
     comes from the server of its open session (rule 27), which serves a private group whose founder made it Visible
-    (rule 14). A `01 01` in a group that is not public is dropped as before, and nobody sends one there.
+    (rule 14). A `01 01` in a group that is not public is answered by nothing, as before (Android sends that packet
+    to a member it cannot reach in any group, to wake the connection; it asks nothing there).
 
 ## 8. Tests and vectors
 

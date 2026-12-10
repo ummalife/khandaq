@@ -1,0 +1,1825 @@
+{
+ "rule": "docs/GROUP-SETTINGS.md",
+ "contract_version": 2,
+ "password_limit_bytes": 32,
+ "retry_seconds": [
+  20,
+  60,
+  180,
+  600
+ ],
+ "roles": [
+  "founder",
+  "moderator",
+  "member",
+  "observer"
+ ],
+ "events": [
+  "invited",
+  "join",
+  "refused",
+  "enter",
+  "synced",
+  "left"
+ ],
+ "actions": [
+  "card",
+  "take",
+  "takeByItself",
+  "leave",
+  "joinById",
+  "refuseTooLong",
+  "refuseEmpty"
+ ],
+ "items": [
+  "write",
+  "open",
+  "add",
+  "copyId",
+  "mute",
+  "unmute",
+  "hide",
+  "show",
+  "makeModerator",
+  "makeMember",
+  "makeObserver",
+  "remove"
+ ],
+ "cases": {
+  "invitation": [
+   {
+    "name": "i1 Join, a group without a password",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "synced"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i2 refused for its password, Enter password, the group is public",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "  secret "
+     },
+     {
+      "event": "synced"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": "Amina"
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i3 the same, a group by invitation only: the inviter invites again, taken by itself",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "secret"
+     },
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "synced"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": "Amina"
+     },
+     {
+      "do": [
+       "takeByItself"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i4 Join with a password, white space around it taken off",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": " secret\t"
+     },
+     {
+      "event": "synced"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i5 Join with a wrong password, then a wrong one again on the join by its ID: told each time",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": "wrong"
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "worse"
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "right"
+     },
+     {
+      "event": "synced"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "wrong",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "wrong",
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "worse",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "worse",
+      "line": "Amina"
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "right",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "right",
+      "line": "Amina"
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i6 Join with a password of 33 bytes: refused as typed, nothing taken",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "event": "join",
+      "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "refuseTooLong"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i7 Join with a password of white space only is Join",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": " 　 "
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i8 Enter password empty or too long does nothing; then a password",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "   "
+     },
+     {
+      "event": "enter",
+      "typed": "ببببببببببببببببب"
+     },
+     {
+      "event": "enter",
+      "typed": "بببببببببببببببب"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "refuseEmpty"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "refuseTooLong"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "بببببببببببببببب",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "بببببببببببببببب",
+      "line": "Amina"
+     }
+    ]
+   },
+   {
+    "name": "i9 refused for a full group: no Enter password, asked again 20 s and 1 min after, told once",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "peer_limit"
+     },
+     {
+      "event": "refused",
+      "reason": "peer_limit"
+     },
+     {
+      "event": "synced"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": 20,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": 60,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i10 the join by its ID finds the group full: told for the new reason, the line stays",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "secret"
+     },
+     {
+      "event": "refused",
+      "reason": "peer_limit"
+     },
+     {
+      "event": "refused",
+      "reason": "peer_limit"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": "Amina"
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": 20,
+      "offer": null,
+      "held": "secret",
+      "line": "Amina"
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": 60,
+      "offer": null,
+      "held": "secret",
+      "line": "Amina"
+     }
+    ]
+   },
+   {
+    "name": "i11 another contact's invitation while the join waits: taken by itself; refused again, told",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "secret"
+     },
+     {
+      "event": "invited",
+      "from": "Bilal"
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "secret2"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": "Amina"
+     },
+     {
+      "do": [
+       "takeByItself"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "secret2",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret2",
+      "line": "Bilal"
+     }
+    ]
+   },
+   {
+    "name": "i12 left while the join waits: the next invitation is a card again",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "enter",
+      "typed": "secret"
+     },
+     {
+      "event": "left"
+     },
+     {
+      "event": "invited",
+      "from": "Amina"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "leave",
+       "joinById"
+      ],
+      "password": "secret",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "secret",
+      "line": "Amina"
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i13 a password kept for a join by its ID: Join on a card takes it",
+    "held": "abc",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "abc",
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "abc",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "abc",
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i14 an invitation the join by its ID asked for: taken by itself with its password",
+    "held": "abc",
+    "waits": true,
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "takeByItself"
+      ],
+      "password": "abc",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "abc",
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i15 Join with a password over a password kept: the one typed",
+    "held": "old",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": "new"
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "old",
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "new",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "new",
+      "line": null
+     }
+    ]
+   },
+   {
+    "name": "i16 a password kept and refused: dropped, a later Join takes none",
+    "held": "abc",
+    "steps": [
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     },
+     {
+      "event": "refused",
+      "reason": "invalid_password"
+     },
+     {
+      "event": "invited",
+      "from": "Amina"
+     },
+     {
+      "event": "join",
+      "typed": null
+     }
+    ],
+    "expect": [
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "abc",
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "abc",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": "abc",
+      "line": null
+     },
+     {
+      "do": [],
+      "password": null,
+      "told": true,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "card"
+      ],
+      "password": null,
+      "told": false,
+      "wait": null,
+      "offer": "enterPassword",
+      "held": null,
+      "line": null
+     },
+     {
+      "do": [
+       "take"
+      ],
+      "password": "",
+      "told": false,
+      "wait": null,
+      "offer": null,
+      "held": null,
+      "line": null
+     }
+    ]
+   }
+  ],
+  "view": [
+   {
+    "name": "v1 a member: a password and a limit",
+    "group": {
+     "founder": false,
+     "connected": true,
+     "password": "secret",
+     "peerLimit": 100,
+     "peers": 5
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "set",
+       "opens": false,
+       "enabled": false,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 100,
+       "opens": false,
+       "enabled": false
+      }
+     ],
+     "notes": []
+    }
+   },
+   {
+    "name": "v2 a member: no password, a limit toxcore does not know: no limit row",
+    "group": {
+     "founder": false,
+     "connected": true,
+     "password": "",
+     "peerLimit": 0,
+     "peers": 30
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "none",
+       "opens": false,
+       "enabled": false,
+       "enterPassword": false
+      }
+     ],
+     "notes": []
+    }
+   },
+   {
+    "name": "v3 a member of a full group",
+    "group": {
+     "founder": false,
+     "connected": true,
+     "password": "",
+     "peerLimit": 20,
+     "peers": 20
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "none",
+       "opens": false,
+       "enabled": false,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 20,
+       "opens": false,
+       "enabled": false
+      }
+     ],
+     "notes": [
+      "full"
+     ]
+    }
+   },
+   {
+    "name": "v4 a member of a group lowered below its members",
+    "group": {
+     "founder": false,
+     "connected": true,
+     "password": "",
+     "peerLimit": 3,
+     "peers": 9
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "none",
+       "opens": false,
+       "enabled": false,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 3,
+       "opens": false,
+       "enabled": false
+      }
+     ],
+     "notes": [
+      "full"
+     ]
+    }
+   },
+   {
+    "name": "v5 refused for our password, never synced: Enter password",
+    "group": {
+     "founder": false,
+     "connected": false,
+     "password": "tried",
+     "peerLimit": 0,
+     "peers": 1,
+     "asksPassword": true
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "refused",
+       "opens": false,
+       "enabled": false,
+       "enterPassword": true
+      }
+     ],
+     "notes": []
+    }
+   },
+   {
+    "name": "v6 the founder, connected",
+    "group": {
+     "founder": true,
+     "connected": true,
+     "password": "secret",
+     "peerLimit": 50,
+     "peers": 3
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "set",
+       "opens": true,
+       "enabled": true,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 50,
+       "opens": true,
+       "enabled": true
+      }
+     ],
+     "notes": [
+      "passwordNote"
+     ]
+    }
+   },
+   {
+    "name": "v7 the founder, disconnected: the controls are off",
+    "group": {
+     "founder": true,
+     "connected": false,
+     "password": "secret",
+     "peerLimit": 100,
+     "peers": 5
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "set",
+       "opens": true,
+       "enabled": false,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 100,
+       "opens": true,
+       "enabled": false
+      }
+     ],
+     "notes": [
+      "passwordNote"
+     ]
+    }
+   },
+   {
+    "name": "v8 the founder, no password, a limit toxcore does not know: the row without a number",
+    "group": {
+     "founder": true,
+     "connected": true,
+     "password": "",
+     "peerLimit": 0,
+     "peers": 5
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "none",
+       "opens": true,
+       "enabled": true,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": null,
+       "opens": true,
+       "enabled": true
+      }
+     ],
+     "notes": [
+      "passwordNote"
+     ]
+    }
+   },
+   {
+    "name": "v9 the founder of a full group",
+    "group": {
+     "founder": true,
+     "connected": true,
+     "password": "",
+     "peerLimit": 5,
+     "peers": 5
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "none",
+       "opens": true,
+       "enabled": true,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 5,
+       "opens": true,
+       "enabled": true
+      }
+     ],
+     "notes": [
+      "passwordNote",
+      "full"
+     ]
+    }
+   },
+   {
+    "name": "v10 the founder is refused by nobody",
+    "group": {
+     "founder": true,
+     "connected": true,
+     "password": "secret",
+     "peerLimit": 100,
+     "peers": 5,
+     "asksPassword": true
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "set",
+       "opens": true,
+       "enabled": true,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 100,
+       "opens": true,
+       "enabled": true
+      }
+     ],
+     "notes": [
+      "passwordNote"
+     ]
+    }
+   },
+   {
+    "name": "v11 a member, the largest limit",
+    "group": {
+     "founder": false,
+     "connected": true,
+     "password": "",
+     "peerLimit": 65535,
+     "peers": 2
+    },
+    "expect": {
+     "rows": [
+      {
+       "row": "password",
+       "value": "none",
+       "opens": false,
+       "enabled": false,
+       "enterPassword": false
+      },
+      {
+       "row": "limit",
+       "value": 65535,
+       "opens": false,
+       "enabled": false
+      }
+     ],
+     "notes": []
+    }
+   }
+  ],
+  "menu": [
+   {
+    "name": "m1 a member listed, we a member",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "member"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide"
+    ]
+   },
+   {
+    "name": "m2 a contact with an ID, we the founder",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": true,
+     "id": true,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "founder"
+    },
+    "expect": [
+     "write",
+     "open",
+     "copyId",
+     "mute",
+     "hide",
+     "makeModerator",
+     "makeObserver",
+     "remove"
+    ]
+   },
+   {
+    "name": "m3 a contact whose ID is not known: no Copy ID",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": true,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "member"
+    },
+    "expect": [
+     "write",
+     "open",
+     "mute",
+     "hide"
+    ]
+   },
+   {
+    "name": "m4 a member toxcore does not list, we the founder: what a key allows",
+    "member": {
+     "self": false,
+     "listed": false,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "founder"
+    },
+    "expect": [
+     "add",
+     "mute",
+     "hide"
+    ]
+   },
+   {
+    "name": "m5 a contact not listed, muted and hidden",
+    "member": {
+     "self": false,
+     "listed": false,
+     "key": true,
+     "contact": true,
+     "id": true,
+     "muted": true,
+     "hidden": true,
+     "role": "member",
+     "selfRole": "moderator"
+    },
+    "expect": [
+     "open",
+     "copyId",
+     "unmute",
+     "show"
+    ]
+   },
+   {
+    "name": "m6 ourselves",
+    "member": {
+     "self": true,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "founder"
+    },
+    "expect": []
+   },
+   {
+    "name": "m7 a moderator, we a moderator",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "moderator",
+     "selfRole": "moderator"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide"
+    ]
+   },
+   {
+    "name": "m8 an observer, we a moderator",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "observer",
+     "selfRole": "moderator"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide",
+     "makeMember",
+     "remove"
+    ]
+   },
+   {
+    "name": "m9 a member, we a moderator",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "moderator"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide",
+     "makeObserver",
+     "remove"
+    ]
+   },
+   {
+    "name": "m10 the founder, we a moderator",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "founder",
+     "selfRole": "moderator"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide"
+    ]
+   },
+   {
+    "name": "m11 a moderator, we the founder",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "moderator",
+     "selfRole": "founder"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide",
+     "makeMember",
+     "makeObserver",
+     "remove"
+    ]
+   },
+   {
+    "name": "m12 an observer, we the founder",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "observer",
+     "selfRole": "founder"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide",
+     "makeModerator",
+     "makeMember",
+     "remove"
+    ]
+   },
+   {
+    "name": "m13 a row without a key, not listed: nothing",
+    "member": {
+     "self": false,
+     "listed": false,
+     "key": false,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "founder"
+    },
+    "expect": []
+   },
+   {
+    "name": "m14 we an observer: no Write privately",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "observer"
+    },
+    "expect": [
+     "add",
+     "mute",
+     "hide"
+    ]
+   },
+   {
+    "name": "m15 a member muted, we the founder",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": true,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "founder"
+    },
+    "expect": [
+     "write",
+     "add",
+     "unmute",
+     "hide",
+     "makeModerator",
+     "makeObserver",
+     "remove"
+    ]
+   },
+   {
+    "name": "m16 a moderator not listed, we the founder",
+    "member": {
+     "self": false,
+     "listed": false,
+     "key": true,
+     "contact": false,
+     "id": false,
+     "muted": false,
+     "hidden": false,
+     "role": "moderator",
+     "selfRole": "founder"
+    },
+    "expect": [
+     "add",
+     "mute",
+     "hide"
+    ]
+   },
+   {
+    "name": "m17 an ID known from the exchange, not a contact: no Copy ID",
+    "member": {
+     "self": false,
+     "listed": true,
+     "key": true,
+     "contact": false,
+     "id": true,
+     "muted": false,
+     "hidden": false,
+     "role": "member",
+     "selfRole": "member"
+    },
+    "expect": [
+     "write",
+     "add",
+     "mute",
+     "hide"
+    ]
+   }
+  ]
+ }
+}

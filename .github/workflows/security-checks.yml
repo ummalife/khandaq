@@ -291,6 +291,8 @@ jobs:
         run: python3 -I tools/message-menu/build_message_menu_vectors.py --check
       - name: Message time and edit vectors match their reference (docs/MESSAGE-TIME-AND-EDITS.md)
         run: python3 -I tools/message-time-edit/build_time_edit_vectors.py --check
+      - name: Media metadata vectors match their reference (docs/MEDIA-METADATA.md)
+        run: python3 -I tools/media-metadata/build_media_metadata_vectors.py --check
 
   android-unit-tests:
     # KHANDAQ (re-audit 2026-08-22, S-01). The 172 JVM tests existed and ran only on a TAG, inside

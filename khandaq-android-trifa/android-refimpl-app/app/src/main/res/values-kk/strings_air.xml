@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Бұғатталған кілттерден келетін сұраулар көрсетілмейді. Тізім тек осы құрылғыда сақталады.</string>
     <string name="air_blocked_empty">Контакт карточкасынан бұғаттаған кілттеріңіз осында көрсетіледі.</string>
     <string name="air_blocked_note">Бұл кілттерден келетін сұраулар көрсетілмейді. Бұғаттан шығару контактіні қайтармайды: ол үшін жаңа сұрау керек.</string>
+    <string name="air_hidden_title">Топтарда жасырылғандар</string>
+    <string name="air_hidden_section_note">Бұл қатысушылардың хабарлары ешбір топта көрсетілмейді. Тізім тек осы құрылғыда сақталады.</string>
+    <string name="air_hidden_empty">Хабарларын топ карточкасынан жасырған қатысушылар осында көрсетіледі.</string>
+    <string name="air_hidden_shown">Хабарлар қайта көрсетіледі</string>
     <string name="air_blocked_unblock">Бұғаттан шығару</string>
     <string name="air_blocked_unblocked">Кілт бұғаттан шығарылды</string>
     <string name="air_settings_appearance">Сыртқы түр</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Осы топта хабарландыруларын қосу</string>
     <string name="air_group_member_muted_format">%1$s: осы топта үнсіз етілді</string>
     <string name="air_group_member_unmuted_format">%1$s: хабарландырулары қосылды</string>
+    <string name="air_group_member_hide">Оның хабарларын жасыру</string>
+    <string name="air_group_member_show">Оның хабарларын көрсету</string>
+    <string name="air_group_member_hidden_format">%1$s: хабарлары осы құрылғыда жасырылды</string>
+    <string name="air_group_member_shown_format">%1$s: хабарлары қайта көрсетіледі</string>
     <string name="air_group_make_moderator">Модератор ету</string>
     <string name="air_group_make_user">Қатысушы ету</string>
     <string name="air_group_make_observer">Бақылаушы ету</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Дыбыс</string>
     <string name="air_settings_busy_sound">«Бос емес» күйіндегі дыбыс</string>
     <string name="air_settings_busy_sound_note">Күйіңіз «Бос емес» болғанда («Менің профилім», «Күй») хабарлар дыбыссыз келеді, егер бұл қосулы болмаса.</string>
+    <string name="air_settings_groups_title">Топтар</string>
+    <string name="air_settings_mentions_only">Тек біреу сізді белгілегенде</string>
+    <string name="air_settings_mentions_only_note">Басқа топ хабарлары дыбыссыз және хабарландырусыз саналады.</string>
     <string name="air_settings_background_notification">Фондық хабарландыру</string>
     <string name="air_settings_background_notification_note">Хабарларды алу үшін Khandaq фондық режимде жұмыс істей береді. Бұл хабарландыруды жасыруға болады, қолданба жұмысын жалғастырады.</string>
     <string name="air_settings_background_notification_failed">Телефон хабарландыру параметрлерін ашпады. Олар телефонның «Параметрлер» қолданбасында: Қолданбалар, Khandaq, Хабарландырулар.</string>

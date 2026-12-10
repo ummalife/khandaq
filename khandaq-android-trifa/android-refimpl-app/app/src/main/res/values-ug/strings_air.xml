@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">چەكلەنگەن ئاچقۇچلاردىن كەلگەن ئىلتىماسلار كۆرسىتىلمەيدۇ. تىزىملىك پەقەت بۇ ئۈسكۈنىدىلا ساقلىنىدۇ.</string>
     <string name="air_blocked_empty">ئالاقىداشنىڭ تەپسىلات تاختىسىدىن چەكلىگەن ئاچقۇچلىرىڭىز بۇ يەردە كۆرۈنىدۇ.</string>
     <string name="air_blocked_note">بۇ ئاچقۇچلاردىن كەلگەن ئىلتىماسلار كۆرسىتىلمەيدۇ. چەكلەشنى بىكار قىلىش ئالاقىداشنى قايتۇرۇپ كەلمەيدۇ: بۇنىڭ ئۈچۈن يېڭى ئىلتىماس كېرەك.</string>
+    <string name="air_hidden_title">گۇرۇپپىلاردا يوشۇرۇلغانلار</string>
+    <string name="air_hidden_section_note">ئۇلارنىڭ ئۇچۇرلىرى ھېچقانداق گۇرۇپپىدا كۆرسىتىلمەيدۇ. تىزىملىك پەقەت بۇ ئۈسكۈنىدىلا ساقلىنىدۇ.</string>
+    <string name="air_hidden_empty">گۇرۇپپىنىڭ تەپسىلات تاختىسىدىن ئۇچۇرلىرىنى يوشۇرغان ئەزالار بۇ يەردە كۆرۈنىدۇ.</string>
+    <string name="air_hidden_shown">ئۇچۇرلار قايتا كۆرسىتىلدى</string>
     <string name="air_blocked_unblock">چەكلەشنى بىكار قىلىش</string>
     <string name="air_blocked_unblocked">ئاچقۇچنىڭ چەكلىنىشى بىكار قىلىندى</string>
     <string name="air_settings_appearance">كۆرۈنۈش</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">بۇ گۇرۇپپىدا ئۇنىڭ ئۇقتۇرۇشلىرىنى ئېچىش</string>
     <string name="air_group_member_muted_format">%1$s نىڭ بۇ گۇرۇپپىدىكى ئۇقتۇرۇشلىرى تاقالدى</string>
     <string name="air_group_member_unmuted_format">%1$s نىڭ ئۇقتۇرۇشلىرى ئېچىلدى</string>
+    <string name="air_group_member_hide">ئۇنىڭ ئۇچۇرلىرىنى يوشۇرۇش</string>
+    <string name="air_group_member_show">ئۇنىڭ ئۇچۇرلىرىنى كۆرسىتىش</string>
+    <string name="air_group_member_hidden_format">%1$s: ئۇچۇرلىرى بۇ ئۈسكۈنىدە يوشۇرۇلدى</string>
+    <string name="air_group_member_shown_format">%1$s: ئۇچۇرلىرى قايتا كۆرسىتىلىدۇ</string>
     <string name="air_group_make_moderator">نازارەتچى قىلىش</string>
     <string name="air_group_make_user">ئەزا قىلىش</string>
     <string name="air_group_make_observer">كۆزەتكۈچى قىلىش</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">ئاۋاز</string>
     <string name="air_settings_busy_sound">«ئالدىراش» ھالىتىدە ئاۋاز</string>
     <string name="air_settings_busy_sound_note">ھالىتىڭىز «ئالدىراش» بولغاندا («ئارخىپىم، ھالەت»)، بۇ ئوچۇق بولمىسا ئۇچۇرلار ئاۋازسىز كېلىدۇ.</string>
+    <string name="air_settings_groups_title">گۇرۇپپىلار</string>
+    <string name="air_settings_mentions_only">پەقەت بىرەرسى سىزنى تىلغا ئالغاندىلا</string>
+    <string name="air_settings_mentions_only_note">باشقا گۇرۇپپا ئۇچۇرلىرى ئاۋاز ۋە ئۇقتۇرۇشسىز سانىلىدۇ.</string>
     <string name="air_settings_background_notification">ئارقا سۇپا ئۇقتۇرۇشى</string>
     <string name="air_settings_background_notification_note">Khandaq ئۇچۇر تاپشۇرۇۋېلىش ئۈچۈن ئارقا سۇپىدا ئىشلەپ تۇرىدۇ. بۇ ئۇقتۇرۇشنى يوشۇرسىڭىز بولىدۇ، ئەپ ئىشلەۋېرىدۇ.</string>
     <string name="air_settings_background_notification_failed">تېلېفون ئۇقتۇرۇش تەڭشەكلىرىنى ئاچمىدى. ئۇلار تېلېفوننىڭ «Settings, Apps, Khandaq, Notifications» بۆلىكىدە.</string>

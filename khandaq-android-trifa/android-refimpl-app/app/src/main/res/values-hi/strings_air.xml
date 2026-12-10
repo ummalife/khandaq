@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">ब्लॉक की गई कुंजियों से आए अनुरोध नहीं दिखते। यह सूची सिर्फ़ इसी डिवाइस पर रखी जाती है।</string>
     <string name="air_blocked_empty">किसी संपर्क के जानकारी पैनल से आप जिन कुंजियों को ब्लॉक करते हैं, वे यहाँ दिखती हैं।</string>
     <string name="air_blocked_note">इन कुंजियों से आए अनुरोध नहीं दिखते। अनब्लॉक करने से संपर्क वापस नहीं आता: उसके लिए नया अनुरोध चाहिए।</string>
+    <string name="air_hidden_title">ग्रुप में छिपाए गए</string>
+    <string name="air_hidden_section_note">इन सदस्यों के मैसेज किसी भी ग्रुप में नहीं दिखाए जाते। यह सूची सिर्फ़ इसी डिवाइस पर रखी जाती है।</string>
+    <string name="air_hidden_empty">किसी ग्रुप के जानकारी पैनल से आप जिन सदस्यों के मैसेज छिपाते हैं, वे यहाँ दिखते हैं।</string>
+    <string name="air_hidden_shown">मैसेज फिर से दिखाए जा रहे हैं</string>
     <string name="air_blocked_unblock">अनब्लॉक करें</string>
     <string name="air_blocked_unblocked">कुंजी अनब्लॉक हो गई</string>
     <string name="air_settings_appearance">दिखावट</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">इस ग्रुप में सदस्य के नोटिफ़िकेशन अनम्यूट करें</string>
     <string name="air_group_member_muted_format">इस ग्रुप में %1$s के नोटिफ़िकेशन म्यूट किए गए</string>
     <string name="air_group_member_unmuted_format">%1$s के नोटिफ़िकेशन अनम्यूट किए गए</string>
+    <string name="air_group_member_hide">उनके मैसेज छिपाएँ</string>
+    <string name="air_group_member_show">उनके मैसेज दिखाएँ</string>
+    <string name="air_group_member_hidden_format">%1$s: इस डिवाइस पर मैसेज छिपाए गए</string>
+    <string name="air_group_member_shown_format">%1$s: मैसेज फिर से दिखाए जा रहे हैं</string>
     <string name="air_group_make_moderator">मॉडरेटर बनाएँ</string>
     <string name="air_group_make_user">सदस्य बनाएँ</string>
     <string name="air_group_make_observer">दर्शक बनाएँ</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">आवाज़</string>
     <string name="air_settings_busy_sound">“व्यस्त” होने पर आवाज़</string>
     <string name="air_settings_busy_sound_note">जब आपका स्टेटस “व्यस्त” हो (“मेरी प्रोफ़ाइल”, “स्टेटस”), तो मैसेज बिना आवाज़ के आते हैं, जब तक यह चालू न हो।</string>
+    <string name="air_settings_groups_title">ग्रुप</string>
+    <string name="air_settings_mentions_only">सिर्फ़ जब कोई आपको मेंशन करे</string>
+    <string name="air_settings_mentions_only_note">ग्रुप के बाक़ी मैसेज बिना आवाज़ या नोटिफ़िकेशन के गिने जाते हैं।</string>
     <string name="air_settings_background_notification">बैकग्राउंड नोटिफ़िकेशन</string>
     <string name="air_settings_background_notification_note">मैसेज पाने के लिए Khandaq बैकग्राउंड में चलता रहता है। आप यह नोटिफ़िकेशन छिपा सकते हैं, ऐप फिर भी काम करता रहेगा।</string>
     <string name="air_settings_background_notification_failed">फ़ोन ने अपनी नोटिफ़िकेशन सेटिंग्स नहीं खोलीं। ये फ़ोन की “सेटिंग” में हैं: “ऐप्लिकेशन”, “Khandaq”, “सूचनाएं”।</string>

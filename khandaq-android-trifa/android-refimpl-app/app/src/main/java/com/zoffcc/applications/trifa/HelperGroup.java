@@ -525,13 +525,20 @@ public class HelperGroup
         HelperFileReply.consumeWaitingGroup(m);
         // KHANDAQ (inbox #137): the full picture of a preview a new member got takes its place.
         NewMemberHistoryClient.beforeInsert(m);
+        // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): a message of a member hidden here, whichever
+        // way it came, is kept read and is not put into the log on screen; ChatBadgeBook makes no mark of it.
+        final boolean hidden_author = GroupHiddenMembers.hides(m);
+        if (hidden_author)
+        {
+            m.is_new = false;
+        }
         long row_id = orma.insertIntoGroupMessage(m);
         // KHANDAQ (task 19 B): an unread mention of us, by our key, whichever way the message came.
         ChatBadgeBook.groupMessageStored(m, row_id);
 
         try
         {
-            if ((row_id != -1) && (shouldRefreshGroupMessageList(m, update_group_view_flag)))
+            if ((row_id != -1) && !hidden_author && (shouldRefreshGroupMessageList(m, update_group_view_flag)))
             {
                 if ((!should_show_group_system_messages(m.group_identifier)) &&
                     (m.tox_group_peer_pubkey.equals(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY)))
@@ -6877,6 +6884,21 @@ public class HelperGroup
             }
         }
 
+        // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): a member hidden here is kept and heard by
+        // nobody, a mention of us included; insert_into_group_message_db keeps the row read and out of the log.
+        if (GroupHiddenMembers.isHidden(group_id, peer_pubkey))
+        {
+            do_notification = false;
+        }
+        // KHANDAQ (parity GRP-08, section 2): with Only when someone mentions you, a text to the group that does not
+        // mention us is counted without a notification or its sound; a message private to us gets through, and the
+        // group on screen keeps its message_in (show_msg_notification).
+        else if (do_badge_update && GroupAttention.switchQuietsNow(
+                is_private_message ? GroupAttention.Kind.PRIVATE : GroupAttention.Kind.TEXT, self_mentioned))
+        {
+            do_notification = false;
+        }
+
         GroupMessage m = new GroupMessage();
         m.is_new = do_badge_update;
         // m.tox_friendnum = friend_number;
@@ -7649,6 +7671,20 @@ public class HelperGroup
         {
             do_notification = false;
             do_badge_update = false;
+        }
+
+        // KHANDAQ (parity GRP-09 and GRP-08, docs/DESIGN-group-mentions-hidden.md): a row of a member hidden here is
+        // kept and heard by nobody; with Only when someone mentions you a row that does not mention us is not either
+        // (section 2, rule 7). The mention is asked only when it can still matter.
+        if (GroupHiddenMembers.isHidden(group_identifier, peer_pubkey))
+        {
+            do_notification = false;
+        }
+        else if (do_notification && GroupAttention.mentionsOnly
+                 && GroupAttention.switchQuietsNow(GroupAttention.Kind.TEXT,
+                                                   GroupMentionHelper.isSelfMentioned(message, group_identifier)))
+        {
+            do_notification = false;
         }
 
         GroupMessage m = new GroupMessage();
@@ -9054,20 +9090,36 @@ public class HelperGroup
     static boolean ngc_incoming_download_allowed(final String groupId, final String msgIdHash, final String fileName,
                                                  final long size)
     {
+        return ngc_incoming_download_allowed(groupId, msgIdHash, fileName, size, null);
+    }
+
+    /**
+     * KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 5): as above, with the key of the member who
+     * sent it ({@code author}, null when not known): a file of a member hidden here waits for a tap, whatever its size
+     * and the download setting, as every file of Khandaq Community does.
+     */
+    static boolean ngc_incoming_download_allowed(final String groupId, final String msgIdHash, final String fileName,
+                                                 final long size, @Nullable final String author)
+    {
         if (is_ngc_incoming_stopped(groupId, msgIdHash))
         {
             return false;
+        }
+        if (GroupHiddenMembers.isHidden(groupId, author))
+        {
+            return is_ngc_manual_download_requested(groupId, msgIdHash);
         }
         return KhandaqCommunity.fileComesByItself(groupId,
                                                   HelperFiletransfer.attachment_comes_by_itself(fileName, size))
                || is_ngc_manual_download_requested(groupId, msgIdHash);
     }
 
-    /** The rule for the file of a group message, by its name and its size. */
+    /** The rule for the file of a group message, by its name, its size and its sender. */
     static boolean ngc_incoming_download_allowed(final GroupMessage m)
     {
         return (m != null) && ngc_incoming_download_allowed(m.group_identifier, m.msg_id_hash, m.file_name,
-                                                            m.filesize);
+                                                            m.filesize,
+                                                            (m.direction == 0) ? m.tox_group_peer_pubkey : null);
     }
 
     static boolean is_ngc_manual_download_requested(final String groupId, final String msgIdHash)
@@ -9407,6 +9459,18 @@ public class HelperGroup
                 return false;
             }
             if (group_notification_silent_peer_get(groupId, peerPubkey))
+            {
+                return false;
+            }
+            // KHANDAQ (parity GRP-09, GRP-08; docs/DESIGN-group-mentions-hidden.md): a file of a member hidden here is
+            // heard by nobody; with Only when someone mentions you no file is, as a file mentions nobody, but the
+            // group on screen keeps its message_in.
+            if (GroupHiddenMembers.isHidden(groupId, peerPubkey))
+            {
+                return false;
+            }
+            if (GroupAttention.switchQuietsNow(GroupAttention.Kind.FILE, false)
+                && !HelperMsgNotification.is_viewing_group_chat(groupId))
             {
                 return false;
             }
@@ -12917,6 +12981,17 @@ public class HelperGroup
                 }
             }
 
+            // KHANDAQ (parity GRP-09, GRP-08; docs/DESIGN-group-mentions-hidden.md): as for a text of the member, and a
+            // file mentions nobody.
+            if (GroupHiddenMembers.isHidden(group_id, peer_pubkey))
+            {
+                do_notification = false;
+            }
+            else if (do_badge_update && GroupAttention.switchQuietsNow(GroupAttention.Kind.FILE, false))
+            {
+                do_notification = false;
+            }
+
             ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
             hash_bytes.put(data, 8, 32);
             //HelperGeneric.logI(TAG, "group_custom_packet_cb:filename:"+hash_bytes.arrayOffset()+" "
@@ -13011,7 +13086,7 @@ public class HelperGroup
             // KHANDAQ (#120 / Figma "Загрузка вложений"): only auto-save the group file when policy allows
             // (Всегда, or Только Wi-Fi on Wi-Fi) OR the user explicitly tapped download for it. On Никогда
             // the message is still inserted (shown as not-downloaded) so a later manual tap re-fetches it.
-            if (ngc_incoming_download_allowed(group_id, m.msg_id_hash, m.file_name, m.filesize))
+            if (ngc_incoming_download_allowed(group_id, m.msg_id_hash, m.file_name, m.filesize, peer_pubkey))
             {
                 save_group_incoming_file(m.path_name, m.file_name, data, header, file_size);
             }
@@ -14588,8 +14663,10 @@ public class HelperGroup
         // anywhere to fetch later, so a "tap to download" entry would be permanently unfulfillable.
         // History sync is best-effort and re-offers rows on the next request, so a file refused now
         // arrives when the policy allows it.
+        // KHANDAQ (parity GRP-09): a file of a member hidden here is refused the same way, as one of Khandaq Community.
         if (!ngc_incoming_download_allowed(group_identifier, message_id_hash, filename,
-                                           (file_byte_buf == null) ? 0L : file_byte_buf.length))
+                                           (file_byte_buf == null) ? 0L : file_byte_buf.length,
+                                           original_sender_peerpubkey))
         {
             HelperGeneric.logI(TAG, "group_file_add_from_sync:attachment download not allowed -> dropping synced file");
             return false;
@@ -14657,6 +14734,13 @@ public class HelperGroup
                     do_notification = false;
                 }
                 if (group_notification_silent_peer_get(group_identifier, original_sender_peerpubkey))
+                {
+                    do_notification = false;
+                }
+                // KHANDAQ (parity GRP-09, GRP-08; docs/DESIGN-group-mentions-hidden.md): a file of a member hidden here
+                // is heard by nobody, and with Only when someone mentions you no file is.
+                if (GroupHiddenMembers.isHidden(group_identifier, original_sender_peerpubkey)
+                    || GroupAttention.switchQuietsNow(GroupAttention.Kind.FILE, false))
                 {
                     do_notification = false;
                 }

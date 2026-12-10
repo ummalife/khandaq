@@ -327,6 +327,9 @@ final class PushPreviewPeers
             Log.i(TAG, "ownGroupsForWakes:EE:" + e.getClass().getSimpleName());
             return null;
         }
+        // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 8): a member hidden here leaves their
+        // group out of their contact's 190/03 set, as a member muted here does: their device does not wake us for it.
+        GroupMessageWakes.addHiddenMembers(mutedMembers, GroupHiddenMembers.snapshot());
         final List<GroupMessageWakes.OwnGroup> own = new ArrayList<>();
         for (final long groupNumber : groupNumbers)
         {

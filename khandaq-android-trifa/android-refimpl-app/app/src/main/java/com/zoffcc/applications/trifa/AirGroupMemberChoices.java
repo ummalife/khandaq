@@ -20,6 +20,10 @@ final class AirGroupMemberChoices
         COPY_ID,
         MUTE,
         UNMUTE,
+        /** KHANDAQ (parity GRP-09): Hide their messages, on this device only. */
+        HIDE,
+        /** KHANDAQ (parity GRP-09): Show their messages, on a member hidden here. */
+        SHOW,
         KICK,
         MAKE_MODERATOR,
         MAKE_USER,
@@ -36,16 +40,17 @@ final class AirGroupMemberChoices
 
     /**
      * The sheet of another member, in the order of GroupPeerActionsPresenter on iOS: the private
-     * message, the direct chat or adding them, copying their ID, muting them in this group, removing
-     * them in the danger colour, the changes of role; then, on Android, the member's own screen and, for
-     * a test client, what it is.
+     * message, the direct chat or adding them, copying their ID, muting them in this group, hiding their
+     * messages here or showing them again (GRP-09, as the desktop's member menu has it after the mute),
+     * removing them in the danger colour, the changes of role; then, on Android, the member's own screen
+     * and, for a test client, what it is.
      * <p>
      * KHANDAQ (26.11.2026): a member's key is theirs in this group only and adds no contact, so Copy ID is
      * there only when their whole ID is known ({@code copyable}: the two of them traded IDs through the
      * group, GroupContactExchange); their key in the group stays on their own screen.
      */
-    static List<Choice> sheet(final boolean friend, final boolean copyable, final boolean muted, final int target,
-                              final int actor, final boolean probableBot)
+    static List<Choice> sheet(final boolean friend, final boolean copyable, final boolean muted, final boolean hidden,
+                              final int target, final int actor, final boolean probableBot)
     {
         final List<Choice> choices = new ArrayList<>();
         choices.add(Choice.PRIVATE_MESSAGE);
@@ -55,6 +60,7 @@ final class AirGroupMemberChoices
             choices.add(Choice.COPY_ID);
         }
         choices.add(muted ? Choice.UNMUTE : Choice.MUTE);
+        choices.add(hidden ? Choice.SHOW : Choice.HIDE);
         final List<AirGroupModel.MemberAction> allowed = AirGroupModel.MemberAction.available(target, actor);
         if (allowed.contains(AirGroupModel.MemberAction.KICK))
         {

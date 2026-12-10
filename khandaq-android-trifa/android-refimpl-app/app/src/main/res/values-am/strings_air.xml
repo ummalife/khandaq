@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">ከታገዱ ቁልፎች የሚመጡ ጥያቄዎች አይታዩም። ዝርዝሩ የሚቀመጠው በዚህ መሣሪያ ላይ ብቻ ነው።</string>
     <string name="air_blocked_empty">ከእውቂያ የመረጃ ገጽ የሚያግዷቸው ቁልፎች እዚህ ይታያሉ።</string>
     <string name="air_blocked_note">ከእነዚህ ቁልፎች የሚመጡ ጥያቄዎች አይታዩም። እገዳውን ማንሳት እውቂያውን አይመልስም፦ ለዚያ አዲስ ጥያቄ ያስፈልጋል።</string>
+    <string name="air_hidden_title">በቡድኖች ውስጥ የተደበቁ</string>
+    <string name="air_hidden_section_note">መልእክቶቻቸው በየትኛውም ቡድን ውስጥ አይታዩም። ዝርዝሩ የሚቀመጠው በዚህ መሣሪያ ላይ ብቻ ነው።</string>
+    <string name="air_hidden_empty">ከቡድን የመረጃ ገጽ መልእክቶቻቸውን የሚደብቋቸው አባላት እዚህ ይታያሉ።</string>
+    <string name="air_hidden_shown">መልእክቶች እንደገና ይታያሉ</string>
     <string name="air_blocked_unblock">እገዳውን አንሳ</string>
     <string name="air_blocked_unblocked">የቁልፉ እገዳ ተነስቷል</string>
     <string name="air_settings_appearance">መልክ</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">በዚህ ቡድን ውስጥ ማሳወቂያ አብራ</string>
     <string name="air_group_member_muted_format">የ%1$s ማሳወቂያዎች በዚህ ቡድን ውስጥ ጠፍተዋል</string>
     <string name="air_group_member_unmuted_format">የ%1$s ማሳወቂያዎች በርተዋል</string>
+    <string name="air_group_member_hide">መልእክቶቻቸውን ደብቅ</string>
+    <string name="air_group_member_show">መልእክቶቻቸውን አሳይ</string>
+    <string name="air_group_member_hidden_format">%1$s፦ መልእክቶች በዚህ መሣሪያ ላይ ተደብቀዋል</string>
+    <string name="air_group_member_shown_format">%1$s፦ መልእክቶች እንደገና ይታያሉ</string>
     <string name="air_group_make_moderator">አወያይ አድርግ</string>
     <string name="air_group_make_user">አባል አድርግ</string>
     <string name="air_group_make_observer">ታዛቢ አድርግ</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">ድምፅ</string>
     <string name="air_settings_busy_sound">በ«ተይዣለሁ» ሁኔታ ድምፅ</string>
     <string name="air_settings_busy_sound_note">ሁኔታዎ «ተይዣለሁ» ሲሆን («የእኔ መገለጫ»፣ «ሁኔታ»)፣ ይህ ካልበራ በስተቀር መልእክቶች ያለ ድምፅ ይመጣሉ።</string>
+    <string name="air_settings_groups_title">ቡድኖች</string>
+    <string name="air_settings_mentions_only">አንድ ሰው እርስዎን ሲጠቅስ ብቻ</string>
+    <string name="air_settings_mentions_only_note">ሌሎች የቡድን መልእክቶች ያለ ድምፅ እና ያለ ማሳወቂያ ይቆጠራሉ።</string>
     <string name="air_settings_background_notification">የጀርባ ማሳወቂያ</string>
     <string name="air_settings_background_notification_note">መልእክቶችን ለመቀበል Khandaq በጀርባ መሥራቱን ይቀጥላል። ይህን ማሳወቂያ መደበቅ ይችላሉ፤ መተግበሪያው መሥራቱን ይቀጥላል።</string>
     <string name="air_settings_background_notification_failed">ስልኩ የማሳወቂያ ቅንብሮቹን አልከፈተም። የማሳወቂያ ቅንብሮቹ በስልኩ ቅንብሮች ውስጥ ይገኛሉ፦ «መተግበሪያዎች፣ Khandaq፣ ማሳወቂያዎች»።</string>

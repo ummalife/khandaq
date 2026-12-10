@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Anfragen von blockierten Schlüsseln werden nicht angezeigt. Die Liste wird nur auf diesem Gerät gespeichert.</string>
     <string name="air_blocked_empty">Schlüssel, die Sie im Dossier eines Kontakts blockieren, erscheinen hier.</string>
     <string name="air_blocked_note">Anfragen von diesen Schlüsseln werden nicht angezeigt. Das Aufheben der Blockierung bringt den Kontakt nicht zurück: Dafür ist eine neue Anfrage nötig.</string>
+    <string name="air_hidden_title">In Gruppen ausgeblendet</string>
+    <string name="air_hidden_section_note">Die Nachrichten dieser Personen werden in keiner Gruppe angezeigt. Die Liste wird nur auf diesem Gerät gespeichert.</string>
+    <string name="air_hidden_empty">Mitglieder, deren Nachrichten Sie im Dossier einer Gruppe ausblenden, erscheinen hier.</string>
+    <string name="air_hidden_shown">Nachrichten werden wieder angezeigt</string>
     <string name="air_blocked_unblock">Blockierung aufheben</string>
     <string name="air_blocked_unblocked">Blockierung aufgehoben</string>
     <string name="air_settings_appearance">Darstellung</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Stummschaltung in dieser Gruppe aufheben</string>
     <string name="air_group_member_muted_format">%1$s in dieser Gruppe stummgeschaltet</string>
     <string name="air_group_member_unmuted_format">Stummschaltung für %1$s aufgehoben</string>
+    <string name="air_group_member_hide">Nachrichten ausblenden</string>
+    <string name="air_group_member_show">Nachrichten anzeigen</string>
+    <string name="air_group_member_hidden_format">%1$s: Nachrichten auf diesem Gerät ausgeblendet</string>
+    <string name="air_group_member_shown_format">%1$s: Nachrichten werden wieder angezeigt</string>
     <string name="air_group_make_moderator">Zum Moderator machen</string>
     <string name="air_group_make_user">Zum Mitglied machen</string>
     <string name="air_group_make_observer">Zum Beobachter machen</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Ton</string>
     <string name="air_settings_busy_sound">Ton bei „Beschäftigt“</string>
     <string name="air_settings_busy_sound_note">Wenn Ihr Status „Beschäftigt“ ist (Mein Profil, Status), kommen Nachrichten ohne Ton, außer diese Option ist eingeschaltet.</string>
+    <string name="air_settings_groups_title">Gruppen</string>
+    <string name="air_settings_mentions_only">Nur wenn Sie erwähnt werden</string>
+    <string name="air_settings_mentions_only_note">Andere Gruppennachrichten werden ohne Ton und ohne Benachrichtigung gezählt.</string>
     <string name="air_settings_background_notification">Hintergrundbenachrichtigung</string>
     <string name="air_settings_background_notification_note">Khandaq läuft im Hintergrund weiter, um Nachrichten zu empfangen. Sie können diese Benachrichtigung ausblenden, die App funktioniert trotzdem weiter.</string>
     <string name="air_settings_background_notification_failed">Das Smartphone hat seine Benachrichtigungseinstellungen nicht geöffnet. Sie finden sie unter „Einstellungen › Apps › Khandaq › Benachrichtigungen“.</string>

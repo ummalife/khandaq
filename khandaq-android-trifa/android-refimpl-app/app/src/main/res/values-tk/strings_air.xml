@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Petiklenen açarlardan gelýän haýyşlar görkezilmeýär. Sanaw diňe bu enjamda saklanýar.</string>
     <string name="air_blocked_empty">Kontaktyň kartoçkasyndan petiklän açarlaryňyz şu ýerde görünýär.</string>
     <string name="air_blocked_note">Bu açarlardan gelýän haýyşlar görkezilmeýär. Petigi aýyrmak kontakty yzyna getirmeýär: munuň üçin täze haýyş gerek.</string>
+    <string name="air_hidden_title">Toparlarda gizlenenler</string>
+    <string name="air_hidden_section_note">Bu agzalaryň habarlary hiç bir toparda görkezilmeýär. Sanaw diňe bu enjamda saklanýar.</string>
+    <string name="air_hidden_empty">Habarlaryny toparyň kartoçkasyndan gizlän agzalaryňyz şu ýerde görünýär.</string>
+    <string name="air_hidden_shown">Habarlar ýene görkezilýär</string>
     <string name="air_blocked_unblock">Petigi aýyr</string>
     <string name="air_blocked_unblocked">Açaryň petigi aýryldy</string>
     <string name="air_settings_appearance">Daşky görnüş</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Bu toparda bildirişlerini aç</string>
     <string name="air_group_member_muted_format">%1$s: bu toparda bildirişleri öçürildi</string>
     <string name="air_group_member_unmuted_format">%1$s: bildirişleri açyldy</string>
+    <string name="air_group_member_hide">Onuň habarlaryny gizle</string>
+    <string name="air_group_member_show">Onuň habarlaryny görkez</string>
+    <string name="air_group_member_hidden_format">%1$s: habarlar bu enjamda gizlendi</string>
+    <string name="air_group_member_shown_format">%1$s: habarlar ýene görkezilýär</string>
     <string name="air_group_make_moderator">Moderator et</string>
     <string name="air_group_make_user">Agza et</string>
     <string name="air_group_make_observer">Synçy et</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Ses</string>
     <string name="air_settings_busy_sound">“Meşgul” wagty ses</string>
     <string name="air_settings_busy_sound_note">Ýagdaýyňyz “Meşgul” bolanda (“Meniň profilim, Ýagdaý”), şu açyk bolmasa, habarlar sessiz gelýär.</string>
+    <string name="air_settings_groups_title">Toparlar</string>
+    <string name="air_settings_mentions_only">Diňe kimdir biri sizi agzanda</string>
+    <string name="air_settings_mentions_only_note">Beýleki topar habarlary sessiz we bildirişsiz sanalýar.</string>
     <string name="air_settings_background_notification">Fon bildirişi</string>
     <string name="air_settings_background_notification_note">Habarlary almak üçin Khandaq fonda işlemegini dowam edýär. Bu bildirişi gizläp bilersiňiz, programma bolsa işlemegini dowam eder.</string>
     <string name="air_settings_background_notification_failed">Telefonyň bildiriş sazlamalaryny açyp bolmady. Olar telefonyň sazlamalarynda: “Settings, Apps, Khandaq, Notifications”.</string>

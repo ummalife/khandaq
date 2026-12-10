@@ -871,7 +871,16 @@ public class GroupMessageListFragment extends Fragment
         return kept;
     }
 
+    /**
+     * KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): what the log, its search and its files show:
+     * the messages of the members hidden here are left out of all of them.
+     */
     private java.util.List<GroupMessage> load_group_messages_for_display()
+    {
+        return GroupHiddenMembers.shown(load_group_messages_stored(), GroupHiddenMembers.keysIn(current_group_id));
+    }
+
+    private java.util.List<GroupMessage> load_group_messages_stored()
     {
         if (group_show_only_files)
         {

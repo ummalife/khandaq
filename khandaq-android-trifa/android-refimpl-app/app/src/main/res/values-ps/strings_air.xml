@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">له بندیز لګېدلو کیلیو څخه غوښتنې نه ښودل کېږي. دا لېست یوازې په دې وسیله کې ساتل کېږي.</string>
     <string name="air_blocked_empty">هغه کیلي چې د اړیکې په دوسیه کې پرې بندیز لګوئ، دلته ښکاري.</string>
     <string name="air_blocked_note">له دې کیلیو څخه غوښتنې نه ښودل کېږي. د بندیز لرې کول اړیکه بېرته نه راولي: د هغې لپاره نوې غوښتنه اړینه ده.</string>
+    <string name="air_hidden_title">په ګروپونو کې پټ شوي</string>
+    <string name="air_hidden_section_note">د هغوی پیغامونه په هېڅ ګروپ کې نه ښودل کېږي. لېست یوازې په دې وسیله کې ساتل کېږي.</string>
+    <string name="air_hidden_empty">هغه غړي چې د ګروپ له دوسیې څخه یې پیغامونه پټوئ، دلته ښکاري.</string>
+    <string name="air_hidden_shown">پیغامونه بیا ښکاري</string>
     <string name="air_blocked_unblock">بندیز لرې کول</string>
     <string name="air_blocked_unblocked">له کیلي څخه بندیز لرې شو</string>
     <string name="air_settings_appearance">ښکارېدنه</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">په دې ګروپ کې یې خبرتیاوې فعالول</string>
     <string name="air_group_member_muted_format">%1$s: په دې ګروپ کې خبرتیاوې بندې</string>
     <string name="air_group_member_unmuted_format">%1$s: خبرتیاوې بیا فعالې شوې</string>
+    <string name="air_group_member_hide">د هغوی پیغامونه پټول</string>
+    <string name="air_group_member_show">د هغوی پیغامونه ښودل</string>
+    <string name="air_group_member_hidden_format">%1$s: پیغامونه په دې وسیله کې پټ شول</string>
+    <string name="air_group_member_shown_format">%1$s: پیغامونه بیا ښکاري</string>
     <string name="air_group_make_moderator">مدیر یې کړئ</string>
     <string name="air_group_make_user">غړی یې کړئ</string>
     <string name="air_group_make_observer">لیدونکی یې کړئ</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">غږ</string>
     <string name="air_settings_busy_sound">د «بوخت» په حالت کې غږ</string>
     <string name="air_settings_busy_sound_note">کله چې ستاسو حالت «بوخت» وي («زما پروفایل، حالت»)، پیغامونه له غږ پرته راځي، مګر دا چې دا فعال وي.</string>
+    <string name="air_settings_groups_title">ګروپونه</string>
+    <string name="air_settings_mentions_only">یوازې کله چې څوک تاسو یاد کړي</string>
+    <string name="air_settings_mentions_only_note">نور ګروپي پیغامونه له غږ او خبرتیا پرته شمېرل کېږي.</string>
     <string name="air_settings_background_notification">د شالید خبرتیا</string>
     <string name="air_settings_background_notification_note">Khandaq د پیغامونو د ترلاسه کولو لپاره په شالید کې روان پاتې کېږي. تاسو کولی شئ دا خبرتیا پټه کړئ، او اپلیکېشن به کار ته دوام ورکړي.</string>
     <string name="air_settings_background_notification_failed">د تلیفون د خبرتیاوو ترتیبات پرانیستل نشول. دا د تلیفون په ترتیباتو کې دي: «Settings, Apps, Khandaq, Notifications».</string>

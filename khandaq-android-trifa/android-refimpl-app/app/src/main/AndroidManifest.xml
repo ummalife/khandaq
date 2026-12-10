@@ -271,6 +271,12 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (parity GRP-09): Settings > Privacy > Hidden in groups, docs/DESIGN-group-mentions-hidden.md 3.2. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirHiddenMembersActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
         <!-- KHANDAQ (sounds v2, 30.11): Settings > Sounds > Sound set, docs/SOUNDS.md rule 9. -->
         <activity
             android:name="com.zoffcc.applications.trifa.AirSoundSetActivity"

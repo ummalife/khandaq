@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Bloklangan kalitlardan kelgan soʻrovlar koʻrsatilmaydi. Roʻyxat faqat shu qurilmada saqlanadi.</string>
     <string name="air_blocked_empty">Kontakt kartochkasidan bloklagan kalitlaringiz shu yerda chiqadi.</string>
     <string name="air_blocked_note">Bu kalitlardan kelgan soʻrovlar koʻrsatilmaydi. Blokdan chiqarish kontaktni qaytarmaydi: buning uchun yangi soʻrov kerak.</string>
+    <string name="air_hidden_title">Guruhlarda yashirilganlar</string>
+    <string name="air_hidden_section_note">Bu a’zolarning xabarlari hech bir guruhda koʻrsatilmaydi. Roʻyxat faqat shu qurilmada saqlanadi.</string>
+    <string name="air_hidden_empty">Guruh kartochkasidan xabarlarini yashirgan a’zolaringiz shu yerda chiqadi.</string>
+    <string name="air_hidden_shown">Xabarlar yana koʻrsatilmoqda</string>
     <string name="air_blocked_unblock">Blokdan chiqarish</string>
     <string name="air_blocked_unblocked">Kalit blokdan chiqarildi</string>
     <string name="air_settings_appearance">Koʻrinish</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Bu guruhda bildirishnomalarni yoqish</string>
     <string name="air_group_member_muted_format">%1$s bu guruhda ovozsiz qilindi</string>
     <string name="air_group_member_unmuted_format">%1$s uchun bildirishnomalar yoqildi</string>
+    <string name="air_group_member_hide">Uning xabarlarini yashirish</string>
+    <string name="air_group_member_show">Uning xabarlarini koʻrsatish</string>
+    <string name="air_group_member_hidden_format">%1$s: xabarlar shu qurilmada yashirildi</string>
+    <string name="air_group_member_shown_format">%1$s: xabarlar yana koʻrsatilmoqda</string>
     <string name="air_group_make_moderator">Moderator qilish</string>
     <string name="air_group_make_user">A’zo qilish</string>
     <string name="air_group_make_observer">Kuzatuvchi qilish</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Tovush</string>
     <string name="air_settings_busy_sound">«Band» holatida tovush</string>
     <string name="air_settings_busy_sound_note">Holatingiz «Band» boʻlganda (Mening profilim, Holat) xabarlar tovushsiz keladi, agar bu yoqilmagan boʻlsa.</string>
+    <string name="air_settings_groups_title">Guruhlar</string>
+    <string name="air_settings_mentions_only">Faqat kimdir sizni eslatib oʻtganda</string>
+    <string name="air_settings_mentions_only_note">Guruhdagi boshqa xabarlar tovushsiz va bildirishnomasiz sanaladi.</string>
     <string name="air_settings_background_notification">Fon bildirishnomasi</string>
     <string name="air_settings_background_notification_note">Khandaq xabarlarni olish uchun fonda ishlashda davom etadi. Bu bildirishnomani yashirishingiz mumkin, ilova esa ishlashda davom etadi.</string>
     <string name="air_settings_background_notification_failed">Telefon bildirishnoma sozlamalarini ochmadi. Ular telefon Sozlamalarida: Ilovalar, Khandaq, Bildirishnomalar.</string>

@@ -77,7 +77,7 @@ public class ChatBadgesTest
         TRIFAGlobals.global_my_toxid = savedToxId;
         ChatBadgeBook.useStoreForTest(null);
         ChatBadgeBook.selfKeys = groupIdentifier -> null;
-        ChatBadgeBook.blocked = AirBlockList::isBlocked;
+        ChatBadgeBook.blocked = ChatBadgeBook.BLOCKED_OR_HIDDEN;
     }
 
     private static JsonArray cases(final String section)

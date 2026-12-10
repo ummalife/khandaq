@@ -1208,7 +1208,9 @@ public final class NgcGroupFileTransfer
             // tap sets the bypass marker and re-requests the file (sender re-emits BEGIN), which downloads.
             // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file over 200 MiB is never taken without a tap; a
             // voice note up to 4 MiB comes under every mode (the rule by its name and its size).
-            if (!HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex, displayFilename, totalSize)
+            // KHANDAQ (parity GRP-09): a member hidden here sends nothing that comes by itself.
+            if (!HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex, displayFilename, totalSize,
+                                                           beginFromPubkey)
                 || ((v2 != null) && !wantedV2(groupId, msgIdHex)))
             {
                 if (dbMessage == null)

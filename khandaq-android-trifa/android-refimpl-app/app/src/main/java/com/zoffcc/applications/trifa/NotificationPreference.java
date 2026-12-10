@@ -34,13 +34,16 @@ final class NotificationPreference
         MainActivity.PREF__notification = read(settings, KEY_NOTIFY);
         MainActivity.PREF__notification_level = level(settings);
         MainActivity.PREF__notification_sound = read(settings, KEY_SOUND);
+        // KHANDAQ (parity GRP-08): Only when someone mentions you, off by default.
+        GroupAttention.mentionsOnly = (settings != null)
+                                      && readOr(settings, GroupAttention.PREF_MENTIONS_ONLY, false);
     }
 
     /** True for a key of the three, and for null: the preferences were cleared (Android 11 and later). */
     static boolean concerns(final String key)
     {
         return (key == null) || KEY_NOTIFY.equals(key) || KEY_SHOW_TEXT.equals(key) || KEY_SOUND.equals(key)
-               || KEY_LEVEL.equals(key);
+               || KEY_LEVEL.equals(key) || GroupAttention.PREF_MENTIONS_ONLY.equals(key);
     }
 
     /** A switch was turned in Settings: it is kept, and counts at once in this process. */
@@ -82,13 +85,19 @@ final class NotificationPreference
 
     private static boolean read(final SharedPreferences settings, final String key)
     {
+        return readOr(settings, key, DEFAULT);
+    }
+
+    /** A switch kept under {@code key}, {@code fallback} when it is not there or cannot be read. */
+    static boolean readOr(final SharedPreferences settings, final String key, final boolean fallback)
+    {
         try
         {
-            return settings.getBoolean(key, DEFAULT);
+            return settings.getBoolean(key, fallback);
         }
         catch (Exception e)
         {
-            return DEFAULT;
+            return fallback;
         }
     }
 }

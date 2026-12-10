@@ -126,7 +126,12 @@ final class ChatBadgeBook
             return null;
         }
     };
-    static Blocked blocked = AirBlockList::isBlocked;
+    /**
+     * KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 2): a member whose messages are hidden here
+     * brings no mark either, as a blocked key (rules 2.1.5 and 2.2.3).
+     */
+    static final Blocked BLOCKED_OR_HIDDEN = key -> AirBlockList.isBlocked(key) || GroupHiddenMembers.isHiddenKey(key);
+    static Blocked blocked = BLOCKED_OR_HIDDEN;
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static boolean blocksHeard = false;
 

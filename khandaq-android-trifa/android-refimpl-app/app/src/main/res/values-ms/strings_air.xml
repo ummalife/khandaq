@@ -192,6 +192,10 @@
     <string name="air_blocked_section_note">Permintaan daripada kunci yang disekat tidak dipaparkan. Senarai ini disimpan pada peranti ini sahaja.</string>
     <string name="air_blocked_empty">Kunci yang anda sekat daripada dosier kenalan dipaparkan di sini.</string>
     <string name="air_blocked_note">Permintaan daripada kunci ini tidak dipaparkan. Nyahsekat tidak mengembalikan kenalan: untuk itu, permintaan baharu diperlukan.</string>
+    <string name="air_hidden_title">Disembunyikan dalam kumpulan</string>
+    <string name="air_hidden_section_note">Mesej mereka tidak dipaparkan dalam mana-mana kumpulan. Senarai ini disimpan pada peranti ini sahaja.</string>
+    <string name="air_hidden_empty">Ahli yang mesejnya anda sembunyikan daripada dosier kumpulan dipaparkan di sini.</string>
+    <string name="air_hidden_shown">Mesej ditunjukkan semula</string>
     <string name="air_blocked_unblock">Nyahsekat</string>
     <string name="air_blocked_unblocked">Kunci dinyahsekat</string>
     <string name="air_settings_appearance">Penampilan</string>
@@ -400,6 +404,10 @@
     <string name="air_group_member_unmute">Nyahsenyapkan pemberitahuan dalam kumpulan ini</string>
     <string name="air_group_member_muted_format">Pemberitahuan daripada %1$s disenyapkan dalam kumpulan ini</string>
     <string name="air_group_member_unmuted_format">Pemberitahuan daripada %1$s dinyahsenyapkan</string>
+    <string name="air_group_member_hide">Sembunyikan mesej mereka</string>
+    <string name="air_group_member_show">Tunjukkan mesej mereka</string>
+    <string name="air_group_member_hidden_format">%1$s: mesej disembunyikan pada peranti ini</string>
+    <string name="air_group_member_shown_format">%1$s: mesej ditunjukkan semula</string>
     <string name="air_group_make_moderator">Jadikan moderator</string>
     <string name="air_group_make_user">Jadikan ahli</string>
     <string name="air_group_make_observer">Jadikan pemerhati</string>
@@ -544,6 +552,9 @@
     <string name="air_settings_notification_sound">Bunyi</string>
     <string name="air_settings_busy_sound">Bunyi semasa Sibuk</string>
     <string name="air_settings_busy_sound_note">Semasa status anda “Sibuk” (Profil saya, Status), mesej datang tanpa bunyi, kecuali jika ini dihidupkan.</string>
+    <string name="air_settings_groups_title">Kumpulan</string>
+    <string name="air_settings_mentions_only">Hanya apabila seseorang menyebut anda</string>
+    <string name="air_settings_mentions_only_note">Mesej kumpulan lain dikira tanpa bunyi atau pemberitahuan.</string>
     <string name="air_settings_background_notification">Pemberitahuan latar belakang</string>
     <string name="air_settings_background_notification_note">Khandaq terus berjalan di latar belakang untuk menerima mesej. Anda boleh menyembunyikan pemberitahuan ini, dan aplikasi akan terus berfungsi.</string>
     <string name="air_settings_background_notification_failed">Telefon tidak dapat membuka tetapan pemberitahuannya. Tetapan itu ada dalam Tetapan telefon: Apl, Khandaq, Pemberitahuan.</string>

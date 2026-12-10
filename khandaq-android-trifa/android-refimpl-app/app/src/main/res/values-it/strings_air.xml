@@ -212,6 +212,10 @@
     <string name="air_blocked_section_note">Le richieste dalle chiavi bloccate non vengono mostrate. L’elenco è conservato solo su questo dispositivo.</string>
     <string name="air_blocked_empty">Qui compaiono le chiavi che blocchi dalla scheda di un contatto.</string>
     <string name="air_blocked_note">Le richieste da queste chiavi non vengono mostrate. Sbloccare non fa tornare il contatto: serve una nuova richiesta.</string>
+    <string name="air_hidden_title">Nascosti nei gruppi</string>
+    <string name="air_hidden_section_note">I loro messaggi non vengono mostrati in nessun gruppo. L’elenco è conservato solo su questo dispositivo.</string>
+    <string name="air_hidden_empty">Qui compaiono i membri di cui nascondi i messaggi dalla scheda di un gruppo.</string>
+    <string name="air_hidden_shown">Messaggi di nuovo visibili</string>
     <string name="air_blocked_unblock">Sblocca</string>
     <string name="air_blocked_unblocked">Chiave sbloccata</string>
     <string name="air_settings_appearance">Aspetto</string>
@@ -426,6 +430,10 @@
     <string name="air_group_member_unmute">Riattiva notifiche in questo gruppo</string>
     <string name="air_group_member_muted_format">%1$s: notifiche silenziate in questo gruppo</string>
     <string name="air_group_member_unmuted_format">%1$s: notifiche riattivate</string>
+    <string name="air_group_member_hide">Nascondi i messaggi di questo membro</string>
+    <string name="air_group_member_show">Mostra i messaggi di questo membro</string>
+    <string name="air_group_member_hidden_format">%1$s: messaggi nascosti su questo dispositivo</string>
+    <string name="air_group_member_shown_format">%1$s: messaggi di nuovo visibili</string>
     <string name="air_group_make_moderator">Rendi moderatore</string>
     <string name="air_group_make_user">Rendi membro</string>
     <string name="air_group_make_observer">Rendi osservatore</string>
@@ -572,6 +580,9 @@
     <string name="air_settings_notification_sound">Suono</string>
     <string name="air_settings_busy_sound">Suono in stato Occupato</string>
     <string name="air_settings_busy_sound_note">Quando il tuo stato è “Occupato” (“Il mio profilo, Stato”) i messaggi arrivano senza suono, a meno che questa opzione non sia attiva.</string>
+    <string name="air_settings_groups_title">Gruppi</string>
+    <string name="air_settings_mentions_only">Solo quando qualcuno ti menziona</string>
+    <string name="air_settings_mentions_only_note">Gli altri messaggi dei gruppi vengono contati senza suono né notifica.</string>
     <string name="air_settings_background_notification">Notifica in background</string>
     <string name="air_settings_background_notification_note">Khandaq resta attivo in background per ricevere i messaggi. Puoi nascondere questa notifica e l’app continua a funzionare.</string>
     <string name="air_settings_background_notification_failed">Il telefono non ha aperto le impostazioni delle notifiche. Le trovi nelle Impostazioni del telefono: “App, Khandaq, Notifiche”.</string>

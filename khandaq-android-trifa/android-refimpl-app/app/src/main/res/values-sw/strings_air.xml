@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Maombi kutoka kwa funguo zilizozuiwa hayaonyeshwi. Orodha huhifadhiwa kwenye kifaa hiki tu.</string>
     <string name="air_blocked_empty">Funguo unazozuia kutoka kwenye taarifa za mwasiliani huonekana hapa.</string>
     <string name="air_blocked_note">Maombi kutoka kwa funguo hizi hayaonyeshwi. Kuondoa kizuizi hakumrudishi mwasiliani: hilo linahitaji ombi jipya.</string>
+    <string name="air_hidden_title">Waliofichwa kwenye vikundi</string>
+    <string name="air_hidden_section_note">Jumbe zao hazionyeshwi kwenye kikundi chochote. Orodha huhifadhiwa kwenye kifaa hiki tu.</string>
+    <string name="air_hidden_empty">Wanachama ambao unaficha jumbe zao kutoka kwenye taarifa za kikundi huonekana hapa.</string>
+    <string name="air_hidden_shown">Jumbe zinaonyeshwa tena</string>
     <string name="air_blocked_unblock">Acha kuzuia</string>
     <string name="air_blocked_unblocked">Kizuizi cha ufunguo kimeondolewa</string>
     <string name="air_settings_appearance">Mwonekano</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Washa arifa kwenye kikundi hiki</string>
     <string name="air_group_member_muted_format">Arifa za %1$s zimenyamazishwa kwenye kikundi hiki</string>
     <string name="air_group_member_unmuted_format">Arifa za %1$s zimewashwa</string>
+    <string name="air_group_member_hide">Ficha jumbe zake</string>
+    <string name="air_group_member_show">Onyesha jumbe zake</string>
+    <string name="air_group_member_hidden_format">%1$s: jumbe zimefichwa kwenye kifaa hiki</string>
+    <string name="air_group_member_shown_format">%1$s: jumbe zinaonyeshwa tena</string>
     <string name="air_group_make_moderator">Mfanye mdhibiti</string>
     <string name="air_group_make_user">Mfanye mwanachama</string>
     <string name="air_group_make_observer">Mfanye mtazamaji</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Sauti</string>
     <string name="air_settings_busy_sound">Sauti wakati wa “Nina shughuli”</string>
     <string name="air_settings_busy_sound_note">Hali yako ikiwa “Nina shughuli” (“Wasifu wangu, Hali”), jumbe huja bila sauti, isipokuwa hiki kikiwashwa.</string>
+    <string name="air_settings_groups_title">Vikundi</string>
+    <string name="air_settings_mentions_only">Mtu akikutaja tu</string>
+    <string name="air_settings_mentions_only_note">Jumbe nyingine za kikundi huhesabiwa bila sauti wala arifa.</string>
     <string name="air_settings_background_notification">Arifa ya chinichini</string>
     <string name="air_settings_background_notification_note">Khandaq inaendelea kufanya kazi chinichini ili kupokea jumbe. Unaweza kuficha arifa hii, na programu itaendelea kufanya kazi.</string>
     <string name="air_settings_background_notification_failed">Simu haikufungua mipangilio yake ya arifa. Iko kwenye mipangilio ya simu: “Mipangilio, Programu, Khandaq, Arifa”.</string>

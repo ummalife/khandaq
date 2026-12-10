@@ -192,6 +192,10 @@
     <string name="air_blocked_section_note">ブロックした公開鍵からのリクエストは表示されません。この一覧はこの端末にのみ保存されます。</string>
     <string name="air_blocked_empty">連絡先の情報からブロックした公開鍵が、ここに表示されます。</string>
     <string name="air_blocked_note">これらの公開鍵からのリクエストは表示されません。ブロックを解除しても連絡先は戻りません。戻すには新しいリクエストが必要です。</string>
+    <string name="air_hidden_title">グループで非表示</string>
+    <string name="air_hidden_section_note">これらのメンバーのメッセージは、どのグループにも表示されません。この一覧はこの端末にのみ保存されます。</string>
+    <string name="air_hidden_empty">グループ情報からメッセージを非表示にしたメンバーが、ここに表示されます。</string>
+    <string name="air_hidden_shown">メッセージを再表示しました</string>
     <string name="air_blocked_unblock">ブロックを解除</string>
     <string name="air_blocked_unblocked">公開鍵のブロックを解除しました</string>
     <string name="air_settings_appearance">外観</string>
@@ -400,6 +404,10 @@
     <string name="air_group_member_unmute">このグループでミュートを解除</string>
     <string name="air_group_member_muted_format">このグループで%1$sをミュートしました</string>
     <string name="air_group_member_unmuted_format">%1$sのミュートを解除しました</string>
+    <string name="air_group_member_hide">このメンバーのメッセージを非表示</string>
+    <string name="air_group_member_show">このメンバーのメッセージを表示</string>
+    <string name="air_group_member_hidden_format">%1$s：この端末でメッセージを非表示にしました</string>
+    <string name="air_group_member_shown_format">%1$s：メッセージを再表示しました</string>
     <string name="air_group_make_moderator">モデレーターにする</string>
     <string name="air_group_make_user">メンバーにする</string>
     <string name="air_group_make_observer">閲覧者にする</string>
@@ -544,6 +552,9 @@
     <string name="air_settings_notification_sound">サウンド</string>
     <string name="air_settings_busy_sound">「取り込み中」でもサウンドを鳴らす</string>
     <string name="air_settings_busy_sound_note">ステータスが「取り込み中」（「マイプロファイル」の「ステータス」）のときは、これをオンにしない限り、メッセージはサウンドなしで届きます。</string>
+    <string name="air_settings_groups_title">グループ</string>
+    <string name="air_settings_mentions_only">メンションされたときのみ</string>
+    <string name="air_settings_mentions_only_note">ほかのグループメッセージは、サウンドも通知もなしで未読数に加算されます。</string>
     <string name="air_settings_background_notification">バックグラウンド通知</string>
     <string name="air_settings_background_notification_note">Khandaqはメッセージを受け取るため、バックグラウンドで動作し続けます。この通知は非表示にでき、アプリはそのまま動作します。</string>
     <string name="air_settings_background_notification_failed">スマートフォンが通知設定を開けませんでした。通知設定は「設定 › アプリ › Khandaq › 通知」にあります。</string>

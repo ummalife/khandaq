@@ -102,22 +102,30 @@ public class AutoDownloadRuleTest
 
         final String helper = code("HelperGroup.java");
         // KHANDAQ (inbox #106): a file declined or cancelled here first comes on a tap alone (GroupFileStopTest).
+        // KHANDAQ (parity GRP-09): with the key of who sent it, so that a member hidden here sends nothing that comes
+        // by itself (docs/DESIGN-group-mentions-hidden.md 3.3 rule 5).
         assertTrue(flat(helper).contains("static boolean ngc_incoming_download_allowed(final String groupId, final"
-                                         + " String msgIdHash, final String fileName, final long size) { if"
-                                         + " (is_ngc_incoming_stopped(groupId, msgIdHash)) { return false; } return"
+                                         + " String msgIdHash, final String fileName, final long size) { return"
+                                         + " ngc_incoming_download_allowed(groupId, msgIdHash, fileName, size, null); }"));
+        assertTrue(flat(helper).contains("final long size, @Nullable final String author) { if"
+                                         + " (is_ngc_incoming_stopped(groupId, msgIdHash)) { return false; } if"
+                                         + " (GroupHiddenMembers.isHidden(groupId, author)) { return"
+                                         + " is_ngc_manual_download_requested(groupId, msgIdHash); } return"
                                          + " KhandaqCommunity.fileComesByItself(groupId,"
                                          + " HelperFiletransfer.attachment_comes_by_itself(fileName, size)) ||"
                                          + " is_ngc_manual_download_requested(groupId, msgIdHash); }"));
         assertTrue(flat(helper).contains("return (m != null) && ngc_incoming_download_allowed(m.group_identifier,"
-                                         + " m.msg_id_hash, m.file_name, m.filesize);"));
+                                         + " m.msg_id_hash, m.file_name, m.filesize, (m.direction == 0) ?"
+                                         + " m.tox_group_peer_pubkey : null);"));
         assertTrue(flat(helper).contains("ngc_incoming_download_allowed(group_id, m.msg_id_hash, m.file_name,"
-                                         + " m.filesize)"));
+                                         + " m.filesize, peer_pubkey)"));
         assertTrue(flat(helper).contains("ngc_incoming_download_allowed(group_identifier, message_id_hash, filename,"
-                                         + " (file_byte_buf == null) ? 0L : file_byte_buf.length)"));
-        // The offer of a group file is known by its name and size; a chunk before it, by the mode alone.
+                                         + " (file_byte_buf == null) ? 0L : file_byte_buf.length,"
+                                         + " original_sender_peerpubkey)"));
+        // The offer of a group file is known by its name, its size and its sender; a chunk before it, by the mode alone.
         final String ngc = flat(code("NgcGroupFileTransfer.java"));
         assertTrue(ngc.contains("HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex, displayFilename,"
-                                + " totalSize)"));
+                                + " totalSize, beginFromPubkey)"));
         assertEquals(1, count(ngc, "HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex)"));
         // Every entry, album cell and retry asks it with its message: nothing asks the mode alone for a known file.
         for (final String file : new String[]{"AirFileEntry.java", "ChatMediaHelper.java",

@@ -4311,6 +4311,12 @@ public class GroupMessageListActivity extends KqActivity
             // wrong NGC group
             return;
         }
+        // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 6): a member hidden here is not heard
+        // or seen in the group's call.
+        if (GroupHiddenMembers.isHidden(group_id, tox_group_peer_get_public_key__wrapper(group_number, peer_id)))
+        {
+            return;
+        }
 
         // HelperGeneric.logI(TAG, "play_ngc_incoming_audio_frame:delta=" + (System.currentTimeMillis() - ngc_audio_packet_last_incoming_ts));
         ngc_audio_packet_last_incoming_ts = System.currentTimeMillis();
@@ -4521,6 +4527,12 @@ public class GroupMessageListActivity extends KqActivity
         if (conference_num != group_number)
         {
             // wrong NGC group
+            return;
+        }
+        // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 6): a member hidden here is not heard
+        // or seen in the group's call.
+        if (GroupHiddenMembers.isHidden(group_id, tox_group_peer_get_public_key__wrapper(group_number, peer_id)))
+        {
             return;
         }
 

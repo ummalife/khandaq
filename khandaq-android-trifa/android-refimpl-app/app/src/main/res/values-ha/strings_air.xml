@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">Ba a nuna buƙatu daga maɓallan da aka toshe. Ana ajiye jerin a wannan naʼura kawai.</string>
     <string name="air_blocked_empty">Maɓallan da kuka toshe daga katin abokin hulɗa suna bayyana a nan.</string>
     <string name="air_blocked_note">Ba a nuna buƙatu daga waɗannan maɓallai. Cire toshewa ba ya dawo da abokin hulɗa: hakan yana buƙatar sabuwar buƙata.</string>
+    <string name="air_hidden_title">Waɗanda aka ɓoye a rukunoni</string>
+    <string name="air_hidden_section_note">Ba a nuna saƙonninsu a kowane rukuni. Ana ajiye jerin a wannan naʼura kaɗai.</string>
+    <string name="air_hidden_empty">Membobin da kuka ɓoye saƙonninsu daga katin rukuni suna bayyana a nan.</string>
+    <string name="air_hidden_shown">Ana sake nuna saƙonni</string>
     <string name="air_blocked_unblock">Cire toshewa</string>
     <string name="air_blocked_unblocked">An cire toshewar maɓalli</string>
     <string name="air_settings_appearance">Kamanni</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">Kunna sanarwa a wannan rukuni</string>
     <string name="air_group_member_muted_format">An kashe sanarwar %1$s a wannan rukuni</string>
     <string name="air_group_member_unmuted_format">An kunna sanarwar %1$s</string>
+    <string name="air_group_member_hide">Ɓoye saƙonninsa</string>
+    <string name="air_group_member_show">Nuna saƙonninsa</string>
+    <string name="air_group_member_hidden_format">%1$s: an ɓoye saƙonni a wannan naʼura</string>
+    <string name="air_group_member_shown_format">%1$s: ana sake nuna saƙonni</string>
     <string name="air_group_make_moderator">Mayar da shi mai kula</string>
     <string name="air_group_make_user">Mayar da shi memba</string>
     <string name="air_group_make_observer">Mayar da shi mai kallo</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">Sauti</string>
     <string name="air_settings_busy_sound">Sauti yayin “A shagalce”</string>
     <string name="air_settings_busy_sound_note">Yayin da matsayinku yake “A shagalce” (Bayanan martabata, Matsayi), saƙonni suna zuwa ba tare da sauti ba, sai dai idan wannan yana kunne.</string>
+    <string name="air_settings_groups_title">Rukunoni</string>
+    <string name="air_settings_mentions_only">Sai idan wani ya ambace ku</string>
+    <string name="air_settings_mentions_only_note">Ana ƙirga sauran saƙonnin rukuni ba tare da sauti ko sanarwa ba.</string>
     <string name="air_settings_background_notification">Sanarwar bango</string>
     <string name="air_settings_background_notification_note">Khandaq yana ci gaba da aiki a bango don karɓar saƙonni. Kuna iya ɓoye wannan sanarwa, kuma manhajar za ta ci gaba da aiki.</string>
     <string name="air_settings_background_notification_failed">Wayar ba ta buɗe saitunan sanarwarta ba. Suna cikin saitunan wayar: “Settings, Apps, Khandaq, Notifications”.</string>

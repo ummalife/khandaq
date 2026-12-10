@@ -202,6 +202,10 @@
     <string name="air_blocked_section_note">بلاڪ ٿيل ڪنجين جون درخواستون نه ڏيکاريون وڃن ٿيون. لسٽ صرف هن ڊيوائس تي رکيل آهي.</string>
     <string name="air_blocked_empty">جيڪي ڪنجيون اوهان ڪنهن رابطي جي تفصيل واري صفحي مان بلاڪ ڪريو، اهي هتي نظر اينديون.</string>
     <string name="air_blocked_note">هنن ڪنجين جون درخواستون نه ڏيکاريون وڃن ٿيون. انبلاڪ ڪرڻ سان رابطو واپس نٿو اچي: ان لاءِ نئين درخواست گھرجي.</string>
+    <string name="air_hidden_title">گروپن ۾ لڪيل</string>
+    <string name="air_hidden_section_note">سندن پيغام ڪنهن به گروپ ۾ نٿا ڏيکاريا وڃن. لسٽ صرف هن ڊيوائس تي رکيل آهي.</string>
+    <string name="air_hidden_empty">جن ميمبرن جا پيغام اوهان ڪنهن گروپ جي تفصيل واري صفحي مان لڪايو، اهي هتي نظر ايندا.</string>
+    <string name="air_hidden_shown">پيغام ٻيهر ڏيکاريا ويا</string>
     <string name="air_blocked_unblock">انبلاڪ ڪريو</string>
     <string name="air_blocked_unblocked">ڪنجي انبلاڪ ٿي وئي</string>
     <string name="air_settings_appearance">ڏيک</string>
@@ -413,6 +417,10 @@
     <string name="air_group_member_unmute">هن گروپ ۾ نوٽيفڪيشن چالو ڪريو</string>
     <string name="air_group_member_muted_format">%1$s: هن گروپ ۾ نوٽيفڪيشن خاموش</string>
     <string name="air_group_member_unmuted_format">%1$s: نوٽيفڪيشن چالو</string>
+    <string name="air_group_member_hide">سندن پيغام لڪايو</string>
+    <string name="air_group_member_show">سندن پيغام ڏيکاريو</string>
+    <string name="air_group_member_hidden_format">%1$s: هن ڊيوائس تي پيغام لڪيل</string>
+    <string name="air_group_member_shown_format">%1$s: پيغام ٻيهر ڏيکاريا ويا</string>
     <string name="air_group_make_moderator">نگران بڻايو</string>
     <string name="air_group_make_user">ميمبر بڻايو</string>
     <string name="air_group_make_observer">ڏسندڙ بڻايو</string>
@@ -558,6 +566,9 @@
     <string name="air_settings_notification_sound">آواز</string>
     <string name="air_settings_busy_sound">“مصروف” دوران آواز</string>
     <string name="air_settings_busy_sound_note">جڏهن اوهان جي حالت “مصروف” هجي (منهنجو پروفائل، حالت) ته پيغام آواز کانسواءِ اچن ٿا، جيستائين هي چالو نه هجي.</string>
+    <string name="air_settings_groups_title">گروپ</string>
+    <string name="air_settings_mentions_only">صرف جڏهن ڪو اوهان جو ذڪر ڪري</string>
+    <string name="air_settings_mentions_only_note">گروپ جا ٻيا پيغام آواز يا نوٽيفڪيشن کانسواءِ ڳڻيا وڃن ٿا.</string>
     <string name="air_settings_background_notification">پسمنظر جو نوٽيفڪيشن</string>
     <string name="air_settings_background_notification_note">پيغام وصول ڪرڻ لاءِ Khandaq پسمنظر ۾ هلندو رهي ٿو. اوهان هي نوٽيفڪيشن لڪائي سگھو ٿا، ۽ ايپ ڪم ڪندي رهندي.</string>
     <string name="air_settings_background_notification_failed">فون پنهنجون نوٽيفڪيشن سيٽنگون نه کوليون. اهي فون جي “Settings, Apps, Khandaq, Notifications” ۾ آهن.</string>

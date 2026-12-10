@@ -118,6 +118,17 @@ public class SettingsTabFragment extends Fragment
      */
     @Nullable
     private AirSettingRow allowNotificationsRow;
+    /**
+     * KHANDAQ (parity GRP-08): Only when someone mentions you, disabled while notifications are off; null while
+     * Notifications is closed.
+     */
+    @Nullable
+    private AirSettingRow mentionsOnlyRow;
+    /** A row that cannot be used now, as a disabled control of the system. */
+    private static final float DISABLED_ROW_ALPHA = 0.38f;
+    /** KHANDAQ (parity GRP-09): Hidden in groups of Privacy, its value how many; null while Privacy is closed. */
+    @Nullable
+    private AirSettingRow hiddenMembersRow;
     /** KHANDAQ (task 16, stage 5): Export appearance; what came of a file written stands under it. */
     @Nullable
     private AirSettingRow exportAppearanceRow;
@@ -544,6 +555,8 @@ public class SettingsTabFragment extends Fragment
         soundSetRow = null;
         wallpaperRow = null;
         allowNotificationsRow = null;
+        mentionsOnlyRow = null;
+        hiddenMembersRow = null;
         exportAppearanceRow = null;
         importAppearanceRow = null;
     }
@@ -640,8 +653,10 @@ public class SettingsTabFragment extends Fragment
         showAllowNotifications();
         final AirSettingRow notify = new AirSettingRow(context, getString(R.string.air_settings_notify), false);
         notify.withSwitch(MainActivity.PREF__notification,
-                          (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY,
-                                                                          checked));
+                          (button, checked) -> {
+                              NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY, checked);
+                              showMentionsOnlyEnabled();
+                          });
         // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): Notification content, the four levels, in place of Show message
         // text and in the desktop's words; its note says that the words themselves can tell who wrote them.
         final AirSettingRow preview = notificationLevelRow(context, prefs);
@@ -667,6 +682,29 @@ public class SettingsTabFragment extends Fragment
         }
         notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, background);
         AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);
+        // KHANDAQ (parity GRP-08, docs/DESIGN-group-mentions-hidden.md section 2): Groups, with the desktop's switch.
+        final AirSettingRow mentionsOnly = new AirSettingRow(context, getString(R.string.air_settings_mentions_only),
+                                                             false);
+        mentionsOnly.detail(getString(R.string.air_settings_mentions_only_note));
+        mentionsOnly.withSwitch(GroupAttention.mentionsOnly,
+                                (button, checked) -> NotificationPreference.set(prefs,
+                                                                                GroupAttention.PREF_MENTIONS_ONLY,
+                                                                                checked));
+        mentionsOnlyRow = mentionsOnly;
+        showMentionsOnlyEnabled();
+        AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_groups_title), null,
+                                AirScreenKit.plateOf(context, mentionsOnly));
+    }
+
+    /** Only when someone mentions you can be turned only while notifications are on; off, it keeps its value. */
+    private void showMentionsOnlyEnabled()
+    {
+        if (mentionsOnlyRow != null)
+        {
+            final boolean on = NotificationPreference.notificationsOn();
+            mentionsOnlyRow.setEnabled(on);
+            mentionsOnlyRow.setAlpha(on ? 1f : DISABLED_ROW_ALPHA);
+        }
     }
 
     private void addSoundRows(final Context context, final SharedPreferences prefs)
@@ -705,6 +743,23 @@ public class SettingsTabFragment extends Fragment
         blockedRow.setOnClickListener(v -> startActivity(new Intent(context, AirBlockedActivity.class)));
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_blocked_section_note),
                                 AirScreenKit.plateOf(context, blockedRow));
+        // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): Hidden in groups, after Blocked.
+        hiddenMembersRow = new AirSettingRow(context, getString(R.string.air_hidden_title), true);
+        hiddenMembersRow.setOnClickListener(v -> startActivity(new Intent(context, AirHiddenMembersActivity.class)));
+        showHiddenMembersCount();
+        AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_hidden_section_note),
+                                AirScreenKit.plateOf(context, hiddenMembersRow));
+    }
+
+    /** How many members are hidden here, or None. */
+    private void showHiddenMembersCount()
+    {
+        if (hiddenMembersRow != null)
+        {
+            final int count = GroupHiddenMembers.snapshot().size();
+            hiddenMembersRow.setValue(count == 0 ? getString(R.string.air_blocked_none)
+                                                 : AirUi.countText(requireContext(), count));
+        }
     }
 
     private void addTransferRows(final Context context)
@@ -770,6 +825,8 @@ public class SettingsTabFragment extends Fragment
         }
         // Back from the system's dialog or the phone's settings: Allow notifications goes once they are on.
         showAllowNotifications();
+        // KHANDAQ (parity GRP-09): back from Hidden in groups or a group's dossier.
+        showHiddenMembersCount();
     }
 
     /** Allow notifications stands while Android does not show Khandaq's notifications, and goes once it does. */
@@ -1394,6 +1451,7 @@ public class SettingsTabFragment extends Fragment
                         d.dismiss();
                         NotificationPreference.setLevel(prefs, levels[which]);
                         row.setValue(getString(notificationLevelWord(levels[which])));
+                        showMentionsOnlyEnabled();
                     })
                     .setNegativeButton(R.string.cancel, null)
                     .create();

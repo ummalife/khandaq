@@ -38,7 +38,7 @@
             android:text="@string/air_msg_pinned_title"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-            android:textColor="@color/khandaq_teal" />
+            android:textColor="?attr/kqInk3" />
 
         <TextView
             android:id="@+id/air_pinned_text"

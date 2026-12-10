@@ -2228,8 +2228,9 @@ A theme is not a list of colours. It is a few seeds; everything else is derived 
 contrast rules, by `tools/appearance/derive.py`. Authored themes are derived when the tokens are built
 (`build.py` fails on any broken rule); a person's own colours run the same steps on the device. Every client ports
 the reference and tests itself against `tools/appearance/theme_vectors.json`. Its `auto_ink` vectors fix black or
-white on a fill of any colour (rule 6 below, before the fit); Android has the port (`KqContrast`), not yet used
-on screen. The initials of a placeholder picture move to this rule on all three clients at once.
+white on a fill of any colour (rule 6 below, before the fit); Android has the port (`KqContrast`), which `KqDerive`
+uses since #880 for the ink of a person's own bubble fills (Your colours). The initials of a placeholder picture move
+to this rule on all three clients at once.
 
 | Seed | Set by | Drives |
 | --- | --- | --- |

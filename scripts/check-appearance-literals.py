@@ -41,6 +41,8 @@ GENERATED = {
 }
 HEX = r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b"
 XML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+# A colour of the tokens asked of a resource, the call spread over lines or not: getColor, getColorStateList.
+TOKEN_PAST_PALETTE = r"\b(?:getColor|getColorStateList)\([^;]*?\bR\.color\.kq_\w+"
 XML_ATTRIBUTE_VALUE = re.compile(r"""=\s*("[^"]*"|'[^']*')""")
 
 
@@ -116,6 +118,9 @@ def kinds():
              r"Color\.(?:parseColor|rgb|argb|valueOf)\(|\bColor\.(?:WHITE|BLACK|RED|GREEN|BLUE|GRAY|DKGRAY|LTGRAY|YELLOW|CYAN|MAGENTA)\b"
              r"|\b0x(?:[fF]{2}|[0-9a-fA-F]{2})[0-9a-fA-F]{6}\b(?=[^;\n]*(?:olor|Paint|Tint|;))"),
             ("legacy colour resource in code", android_code, r"R\.color\.(?!kq_)\w+"),
+            # Task 16, APP-01: a token read as its colour resource (ContextCompat.getColor(context, R.color.kq_ink)) is
+            # Air's of the side in every theme, past the palette in force; AirUi.color(context, R.color.kq_ink) reads it.
+            ("token read past the palette in code", android_code, TOKEN_PAST_PALETTE),
             ("hex colour in layout or drawable", android_layout + android_drawable, HEX, xml_attribute_values),
             ("legacy @color in XML", android_xml, r"@color/(?!kq_)\w+", xml_without_comments),
             # Task 16, stage 2b: a token in a layout, a drawable or a style is its theme attribute (?attr/kqInk), which
@@ -211,6 +216,15 @@ def self_test():
         found = len(re.findall(pattern, read(text)))
         if found != expected:
             failed.append(f"{text!r}: {found} sizes, expected {expected}")
+    for text, expected in (("ContextCompat.getColor(context, R.color.kq_ink);", 1),
+                           ("ContextCompat.getColorStateList(\n        c, on ? R.color.kq_ink : R.color.kq_raised);", 1),
+                           ("getResources().getColor(R.color.kq_bg)", 1),
+                           ("AirUi.color(context, R.color.kq_ink);", 0),
+                           ("ContextCompat.getColor(context, colorRes);", 0),
+                           ("ContextCompat.getColor(context, R.color.tg_chat_bg);", 0)):
+        found = len(re.findall(TOKEN_PAST_PALETTE, text))
+        if found != expected:
+            failed.append(f"{text!r}: {found} tokens past the palette, expected {expected}")
     for line in failed:
         print("appearance literals self-test: " + line, file=sys.stderr)
     if failed:

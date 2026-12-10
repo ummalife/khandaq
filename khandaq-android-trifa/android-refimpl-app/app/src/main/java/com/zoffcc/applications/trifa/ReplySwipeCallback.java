@@ -33,7 +33,6 @@ import android.view.ViewParent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -102,12 +101,13 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
         this.maxDx = density * 72f;
         this.triggerDx = density * 56f;
         this.badgeRadius = density * 16f;
-        // KHANDAQ (01.12.2026, #102): the plate and the ink of the days, as before.
-        final int badgeColor = ContextCompat.getColor(context, R.color.kq_service_plate);
+        // KHANDAQ (01.12.2026, #102): the plate and the ink of the days, as before; in the palette in force (task 16,
+        // APP-01: the context is the conversation's activity).
+        final int badgeColor = AirUi.color(context, R.color.kq_service_plate);
         this.badgePaint.setColor(badgeColor);
         this.badgeAlpha = Color.alpha(badgeColor);
         this.replyIcon = new IconicsDrawable(context).icon(GoogleMaterial.Icon.gmd_reply).color(
-                ContextCompat.getColor(context, R.color.kq_ink_2)).sizeDp(20);
+                AirUi.color(context, R.color.kq_ink_2)).sizeDp(20);
         final int half = Math.round(density * 10f);
         this.replyIcon.setBounds(-half, -half, half, half);
     }

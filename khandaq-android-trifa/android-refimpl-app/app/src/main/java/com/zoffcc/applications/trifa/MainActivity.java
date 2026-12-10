@@ -3058,7 +3058,8 @@ public class MainActivity extends KqActivity
 
     private void apply_main_header_icon_tint(final Toolbar toolbar)
     {
-        final int iconTint = ContextCompat.getColor(this, R.color.kq_ink);
+        // KHANDAQ (task 16, APP-01): the ink of the palette in force, not the resource's Air.
+        final int iconTint = AirUi.color(this, R.color.kq_ink);
         if (toolbar != null)
         {
             final Drawable nav = toolbar.getNavigationIcon();
@@ -10921,7 +10922,8 @@ public class MainActivity extends KqActivity
         if (header != null)
         {
             header.setVisibility(air ? View.GONE : View.VISIBLE);
-            final int page = ContextCompat.getColor(this, R.color.kq_bg);
+            // KHANDAQ (task 16, APP-01): the page of the palette in force, as Settings and You under it.
+            final int page = AirUi.color(this, R.color.kq_bg);
             header.setBackgroundColor(page);
             final View toolbarView = findViewById(R.id.toolbar);
             if (toolbarView != null)
@@ -10998,7 +11000,8 @@ public class MainActivity extends KqActivity
             return;
         }
         // Settings and the profile sit on the page colour, header included (redesign, E18).
-        final int bars = ContextCompat.getColor(this, air ? R.color.kq_surface : R.color.kq_bg);
+        // KHANDAQ (task 16, APP-01): in the palette in force (AirUi.color); the resource is Air's in every theme.
+        final int bars = AirUi.color(this, air ? R.color.kq_surface : R.color.kq_bg);
         window.setStatusBarColor(bars);
         window.setNavigationBarColor(bars);
         final androidx.core.view.WindowInsetsControllerCompat insets =

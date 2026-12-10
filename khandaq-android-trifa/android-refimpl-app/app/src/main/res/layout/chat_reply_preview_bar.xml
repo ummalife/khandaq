@@ -4,7 +4,7 @@
     android:id="@+id/chat_reply_preview_bar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/tg_reply_preview_bg"
+    android:background="?attr/kqSunken"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="8dp"
@@ -18,7 +18,7 @@
         android:layout_width="3dp"
         android:layout_height="match_parent"
         android:layout_marginEnd="8dp"
-        android:background="@color/tg_reply_preview_header"
+        android:background="?attr/kqLineStrong"
         android:minHeight="36dp" />
 
     <!-- KHANDAQ (task 26): a circle quoted, as a small circle of its first picture (CircleQuote). -->
@@ -44,7 +44,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/tg_reply_preview_header"
+            android:textColor="?attr/kqInk"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="@color/tg_reply_preview_text"
+            android:textColor="?attr/kqInk2"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -67,6 +67,6 @@
         android:padding="6dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_close_white_24dp"
-        app:tint="@color/tg_reply_preview_text" />
+        app:tint="?attr/kqInk2" />
 
 </LinearLayout>

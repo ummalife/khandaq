@@ -3,7 +3,10 @@ package com.zoffcc.applications.trifa;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -269,6 +272,18 @@ final class AirUi
         }
         cancel.setFocusedByDefault(true);
         cancel.requestFocus();
+    }
+
+    /**
+     * Words in the danger colour of the palette in force: an answer of a dialog's list that cannot be taken back
+     * (decision X-8), as a destructive verb on a button.
+     */
+    static CharSequence inDanger(final Context context, final CharSequence words)
+    {
+        final SpannableString out = new SpannableString(words);
+        out.setSpan(new ForegroundColorSpan(color(context, R.color.kq_danger)), 0, out.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return out;
     }
 
     /**

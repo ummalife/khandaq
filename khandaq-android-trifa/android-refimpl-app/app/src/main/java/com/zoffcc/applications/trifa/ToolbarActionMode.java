@@ -432,9 +432,10 @@ public class ToolbarActionMode implements ActionMode.Callback
             return;
         }
 
+        // X-8: either answer deletes, which cannot be taken back, so both are in the danger colour.
         final CharSequence[] items = new CharSequence[]{
-                context.getString(R.string.delete_for_everyone),
-                context.getString(R.string.delete_for_me)};
+                AirUi.inDanger(context, context.getString(R.string.delete_for_everyone)),
+                AirUi.inDanger(context, context.getString(R.string.delete_for_me))};
 
         try
         {
@@ -449,9 +450,10 @@ public class ToolbarActionMode implements ActionMode.Callback
                             end.run();
                         }
                     }).setNegativeButton(R.string.cancel, (d, which) -> cancelled.run())
-                    .setOnCancelListener(d -> cancelled.run()).show();
-            // X-8: a deletion cannot be taken back, so the focus starts on Cancel.
-            AirUi.startOnCancel(scope.getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
+                    .setOnCancelListener(d -> cancelled.run()).create();
+            // X-8 as every dialog of the design has it (AirUi.showDialog): Cancel in normal case and the second ink,
+            // and, a deletion being destructive, the focus starting on it.
+            AirUi.showDialog(context, scope, true);
         }
         catch (Exception e)
         {

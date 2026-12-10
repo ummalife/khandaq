@@ -1571,6 +1571,8 @@ const Source sources[] = {
     {Text::NotificationsSoundOff, QT_TRANSLATE_NOOP3("Air", "Sound off", "dossier, Notifications: the chat notifies without a sound (its own sound is No sound)")},
     {Text::NotificationsMutedUntil, QT_TRANSLATE_NOOP3("Air", "Muted until %1", "dossier, Notifications: the chat is muted until %1, a clock time today or a date with a time")},
     {Text::NotificationsMuted, QT_TRANSLATE_NOOP3("Air", "Muted", "dossier, Notifications: the chat is muted for good")},
+    {Text::PlayNextVoice, QT_TRANSLATE_NOOP3("Air", "Next voice message", "what a screen reader says when the next voice note of the conversation starts by itself, the one before having played to its end")},
+    {Text::PlayNextVideo, QT_TRANSLATE_NOOP3("Air", "Next video message", "what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end")},
 };
 // clang-format on
 

@@ -142,11 +142,7 @@ void AirCirclePlayer::toggle(const QString& path, const QByteArray& fileId, bool
     }
     if (path == current && currentMode == Mode::Sound) {
         // Paused where it stands, grown.
-        offsetMs = clockMs();
-        silence();
-        currentMode = Mode::Paused;
-        emit changed(path);
-        emit modeChanged(path);
+        pauseHere();
         return;
     }
     if (path == current && currentMode == Mode::Paused) {
@@ -430,6 +426,14 @@ void AirCirclePlayer::startSound(qint64 fromMs)
     if (audio && sound && sound->sampleRate > 0) {
         sink = audio->makeSink();
     }
+    if (sink) {
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md section 2): the output gone pauses the circle rather
+        // than letting its clock run on in silence to an end that would start the next one.
+        sink->connectTo_invalidated(this, [this] {
+            sinkLost = true;
+            QTimer::singleShot(0, this, &AirCirclePlayer::onSinkLost);
+        });
+    }
     firstSample = sound ? fromMs * sound->sampleRate / 1000 : 0;
     nextSample = firstSample;
     clock.start();
@@ -466,6 +470,29 @@ void AirCirclePlayer::feed()
 void AirCirclePlayer::silence()
 {
     sink.reset();
+    sinkLost = false;
     ticker.stop();
     clock.invalidate();
+}
+
+void AirCirclePlayer::pauseHere()
+{
+    const QString path = current;
+    offsetMs = clockMs();
+    silence();
+    currentMode = Mode::Paused;
+    emit changed(path);
+    emit modeChanged(path);
+}
+
+void AirCirclePlayer::onSinkLost()
+{
+    // Only the sink that went: one made since for another start is another's.
+    if (!sinkLost) {
+        return;
+    }
+    sinkLost = false;
+    if (currentMode == Mode::Sound && sink) {
+        pauseHere();
+    }
 }

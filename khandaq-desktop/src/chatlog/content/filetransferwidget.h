@@ -155,6 +155,12 @@ public:
     bool isCircle() const;
     /** The tile of a circle; null for any other file. */
     AirCircleTile* circleTile() const;
+    /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md section 7): the keyboard focus is on what plays the file
+     * (a voice note's Listen, wave or speed; a circle); focusPlayer puts it on Listen or the circle.
+     */
+    bool playerHasFocus() const;
+    void focusPlayer();
     /** Where a circle's file is once it is here, which plays; empty before, or for no circle. */
     QString circlePath() const;
     /**

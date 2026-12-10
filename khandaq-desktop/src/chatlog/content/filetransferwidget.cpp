@@ -403,7 +403,8 @@ FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, b
         }
         break;
     case Shows::VoiceNote:
-        if (here) {
+        // KHANDAQ (task 29): a note of ours plays while it goes: its length is read as it shows.
+        if (here || (!incoming && look.onDisk)) {
             QFile file(path);
             look.voiceLengthMs = file.open(QIODevice::ReadOnly) ? Air::mp4DurationMs(file) : -1;
         }
@@ -1332,6 +1333,20 @@ QString FileTransferWidget::circlePath() const
     return circle ? circle->path() : QString();
 }
 
+bool FileTransferWidget::playerHasFocus() const
+{
+    return circle ? circle->hasFocus() : (!voice->isHidden() && voice->holdsFocus());
+}
+
+void FileTransferWidget::focusPlayer()
+{
+    if (circle) {
+        circle->setFocus(Qt::OtherFocusReason);
+    } else if (!voice->isHidden()) {
+        voice->focusListen();
+    }
+}
+
 void FileTransferWidget::setCircleAuthor(const QString& author)
 {
     if (circleAuthor == author) {
@@ -1842,7 +1857,12 @@ void FileTransferWidget::refresh()
         // A note of a person that waits for Accept: Listen fetches it (acceptVoiceNote). So does
         // a note of a group that holds it, or waits for a tap (inbox #106, task 14).
         const bool fetchable = now.incoming && fileInfo.status == ToxFile::INITIALIZING;
-        voice->setNote(fileInfo.filePath, lengthMs, now.here, sizeText(), fetchable);
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md section 1): a note of ours is here while its file is
+        // on this computer, as a circle of ours is (refreshCircle): it plays while it goes, waits or
+        // failed to go, by a tap and in a chain.
+        const bool ownOnDisk = !now.incoming && !fileInfo.filePath.isEmpty()
+                               && (diskPath != fileInfo.filePath || fileOnDisk);
+        voice->setNote(fileInfo.filePath, lengthMs, now.here || ownOnDisk, sizeText(), fetchable);
         if (playWhenHere && now.here) {
             playWhenHere = false;
             AirVoicePlayer& player = AirVoicePlayer::instance();

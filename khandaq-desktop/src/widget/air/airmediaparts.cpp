@@ -526,11 +526,7 @@ void AirVoicePlayer::toggle(const QString& path)
 {
     if (path == current && wanted) {
         // Pause where it stands.
-        offsetMs = currentPositionMs();
-        wanted = false;
-        pendingShare = -1;
-        silence();
-        emit changed(path);
+        pauseHere();
         return;
     }
     select(path);
@@ -549,10 +545,14 @@ void AirVoicePlayer::seek(const QString& path, double share)
     const double clamped = std::isfinite(share) ? qBound(0.0, share, 1.0) : 0.0;
     wanted = true;
     if (noteLengthMs > 0) {
-        playFrom(static_cast<qint64>(std::llround(clamped * static_cast<double>(noteLengthMs))));
+        // KHANDAQ (task 29): a seek by hand, kept for how much it leaves to play; one to the end
+        // starts the note again (playFrom), from its start.
+        handSeekMs = static_cast<qint64>(std::llround(clamped * static_cast<double>(noteLengthMs)));
+        playFrom(handSeekMs);
     } else {
         // The share becomes a time once the note is read and its length known.
         pendingShare = clamped;
+        handSeekWaits = true;
         readOn();
     }
     emit changed(path);
@@ -564,21 +564,27 @@ void AirVoicePlayer::place(const QString& path, qint64 ms)
     // A note on its way from the disk stays paused once read (onRead).
     wanted = false;
     pendingShare = -1;
+    handSeekWaits = false;
     silence();
     offsetMs = qMax<qint64>(0, noteLengthMs > 0 ? qMin(ms, noteLengthMs) : ms);
+    // KHANDAQ (task 29): a seek by hand too.
+    handSeekMs = offsetMs;
     emit changed(path);
 }
 
 void AirVoicePlayer::stop()
 {
-    if (current.isEmpty()) {
-        return;
+    if (!current.isEmpty()) {
+        wanted = false;
+        offsetMs = 0;
+        pendingShare = -1;
+        handSeekMs = -1;
+        handSeekWaits = false;
+        silence();
+        emit changed(current);
     }
-    wanted = false;
-    offsetMs = 0;
-    pendingShare = -1;
-    silence();
-    emit changed(current);
+    // KHANDAQ (task 29): told even when nothing plays: a chain may wait for its next one.
+    emit stopped();
 }
 
 bool AirVoicePlayer::isPlaying(const QString& path) const
@@ -641,6 +647,9 @@ void AirVoicePlayer::select(const QString& path)
     wanted = false;
     offsetMs = 0;
     pendingShare = -1;
+    handSeekMs = -1;
+    handSeekWaits = false;
+    readFailed = false;
     stream.reset();
     sampleRate = 0;
     channels = 1;
@@ -769,8 +778,10 @@ void AirVoicePlayer::onRead()
         channels = piece.channels;
         noteLengthMs = piece.lengthMs;
     } else if (!piece.fine) {
-        // A piece that cannot be read ends the file where it is read up to.
+        // A piece that cannot be read ends what plays where it is read up to. KHANDAQ (task 29): as
+        // a failure, not as the end of the file (tick).
         bufferEnds = true;
+        readFailed = true;
     }
     if (piece.fine) {
         const qint64 frames = static_cast<qint64>(piece.samples.size()) / channels;
@@ -800,7 +811,11 @@ void AirVoicePlayer::onRead()
         offsetMs = static_cast<qint64>(
             std::llround(pendingShare * static_cast<double>(qMax<qint64>(0, noteLengthMs))));
         pendingShare = -1;
+        if (handSeekWaits) {
+            handSeekMs = offsetMs;
+        }
     }
+    handSeekWaits = false;
     if (wanted && !sink) {
         playFrom(offsetMs);
     } else if (wanted) {
@@ -818,8 +833,10 @@ void AirVoicePlayer::playFrom(qint64 ms)
     const qint64 length = noteLengthMs;
     offsetMs = qMax<qint64>(0, length > 0 ? qMin(ms, length) : ms);
     if (length > 0 && offsetMs >= length) {
-        // From the end means from the start again.
+        // From the end means from the start again. KHANDAQ (task 29): as a start by a tap, which no
+        // seek by hand leaves short.
         offsetMs = 0;
+        handSeekMs = -1;
     }
     silence();
     if (!holds(frameOf(offsetMs))) {
@@ -832,6 +849,13 @@ void AirVoicePlayer::playFrom(qint64 ms)
         handOver(current);
         return;
     }
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md section 2): the output gone (another device chosen) stops
+    // the note where it is, as a pause, rather than letting its clock run on in silence. The sink
+    // tells it from inside OpenAL's change of device: the note pauses once that is over.
+    sink->connectTo_invalidated(this, [this] {
+        sinkLost = true;
+        QTimer::singleShot(0, this, &AirVoicePlayer::onSinkLost);
+    });
     nextFrame = frameOf(offsetMs);
     handedFrames = 0;
     stretchFinished = false;
@@ -891,11 +915,34 @@ void AirVoicePlayer::tick()
     if ((length > 0 && position >= length)
         || (bufferEnds && nextFrame >= bufferEnd() && stretch.available() == 0
             && position >= msOf(bufferEnd()))) {
+        if (readFailed) {
+            // KHANDAQ (task 29): a piece could not be read: the note stands where it stopped, and
+            // the next play reads that piece again. No end of the file, so nothing follows it.
+            offsetMs = qMin(position, msOf(bufferEnd()));
+            wanted = false;
+            readFailed = false;
+            bufferEnds = false;
+            silence();
+            emit changed(current);
+            return;
+        }
         // The end: the note goes back to its start, ready to be heard again.
         wanted = false;
         offsetMs = 0;
         silence();
-    } else if (!bufferEnds && position >= msOf(nextFrame)) {
+        // KHANDAQ (task 29): how much the last seek by hand left to play, from the length the
+        // sound itself has now.
+        const qint64 heard = noteLengthMs > 0 ? noteLengthMs : msOf(bufferEnd());
+        const qint64 seekLeft = handSeekMs >= 0 ? qMax<qint64>(0, heard - handSeekMs) : -1;
+        handSeekMs = -1;
+        // What was told of first, then the end itself: the next note of the conversation may
+        // start from it, and its start is told after this one's rest.
+        const QString ended = current;
+        emit changed(ended);
+        emit playedToEnd(ended, seekLeft);
+        return;
+    }
+    if (!bufferEnds && position >= msOf(nextFrame)) {
         // KHANDAQ (media seek, 30.11.2026): what was read has been heard and the next piece is not
         // here: the note waits where it is, and goes on once it comes (onRead).
         offsetMs = position;
@@ -911,8 +958,31 @@ void AirVoicePlayer::tick()
 void AirVoicePlayer::silence()
 {
     sink.reset();
+    sinkLost = false;
     ticker.stop();
     clock.invalidate();
+}
+
+void AirVoicePlayer::pauseHere()
+{
+    offsetMs = currentPositionMs();
+    wanted = false;
+    pendingShare = -1;
+    handSeekWaits = false;
+    silence();
+    emit changed(current);
+}
+
+void AirVoicePlayer::onSinkLost()
+{
+    // Only the sink that went: one made since for another start is another's.
+    if (!sinkLost) {
+        return;
+    }
+    sinkLost = false;
+    if (wanted && sink) {
+        pauseHere();
+    }
 }
 
 void AirVoicePlayer::handOver(const QString& path)
@@ -921,6 +991,8 @@ void AirVoicePlayer::handOver(const QString& path)
     wanted = false;
     offsetMs = 0;
     pendingShare = -1;
+    handSeekMs = -1;
+    handSeekWaits = false;
     silence();
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     // The walk never hands a file to the system: its player would open on the screen of the
@@ -1060,6 +1132,16 @@ QString AirVoiceNote::spokenText() const
 bool AirVoiceNote::isSeeking() const
 {
     return wave->isHeld();
+}
+
+bool AirVoiceNote::holdsFocus() const
+{
+    return button->hasFocus() || wave->hasFocus() || speedButton->hasFocus();
+}
+
+void AirVoiceNote::focusListen()
+{
+    button->setFocus(Qt::OtherFocusReason);
 }
 
 bool AirVoiceNote::eventFilter(QObject* watched, QEvent* event)

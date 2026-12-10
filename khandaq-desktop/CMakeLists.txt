@@ -433,6 +433,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airownsent.h
   src/model/air/airplaybackspeed.cpp
   src/model/air/airplaybackspeed.h
+  # KHANDAQ (task 29): voice notes and circles one after another (docs/PLAY-NEXT.md).
+  src/model/air/airplaynext.cpp
+  src/model/air/airplaynext.h
   # KHANDAQ (task 25, batch 0): the languages of the set and those offered, written by
   # tools/app-languages/gen_language_lists.py.
   src/model/air/airlanguagelist.h

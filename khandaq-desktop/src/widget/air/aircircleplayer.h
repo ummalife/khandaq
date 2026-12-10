@@ -175,6 +175,10 @@ private:
     void feed();
     void startSound(qint64 fromMs);
     void silence();
+    /** KHANDAQ (task 29): a circle with sound pauses where it stands, grown, as a second tap does. */
+    void pauseHere();
+    /** KHANDAQ (task 29): the output of the sink that plays went (OpenAL's device changed). */
+    void onSinkLost();
     qint64 length() const;
 
     IAudioControl* audio = nullptr;
@@ -214,5 +218,7 @@ private:
     /** The next sample of the sound to hand the output. */
     qint64 nextSample = 0;
     qint64 firstSample = 0;
+    /** KHANDAQ (task 29): the output of the sink went; the circle pauses at the next turn of the loop. */
+    bool sinkLost = false;
     QTimer ticker;
 };

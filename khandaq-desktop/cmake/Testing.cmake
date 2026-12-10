@@ -126,6 +126,9 @@ auto_test(chatlog filetransferwidget "${${PROJECT_NAME}_RESOURCES}" "mock_librar
 # transcript's autoplay, a reply and the chat list, with a test circle of generated colours and a tone.
 auto_test(chatlog videomessage "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
+# KHANDAQ (task 29, docs/PLAY-NEXT.md): voice notes and circles one after another in a transcript: the
+# next one below starts by itself, and what takes the person away ends the chain.
+auto_test(chatlog playnext "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc" "mock_library")
 # KHANDAQ (beta ideas 2026-11-20): where "Unread messages" stands as a conversation opens.
 auto_test(chatlog unreadmark "" "")
 auto_test(persistence paths "" "")
@@ -342,6 +345,11 @@ auto_test(audio audiosounds "" "")
 auto_test(model airstart "" "")
 # KHANDAQ (media speed, 30.11.2026): the speeds of a note, and its sound played faster at its pitch.
 auto_test(model airplaybackspeed "" "")
+# KHANDAQ (task 29): voice notes and circles one after another, against the vectors every client reads
+# (docs/PLAY-NEXT.md).
+auto_test(model airplaynext "" "")
+target_compile_definitions(test_airplaynext PRIVATE
+  KHANDAQ_PLAY_NEXT_VECTORS="${CMAKE_SOURCE_DIR}/../tools/play-next/play_next_vectors.json")
 auto_test(model airtimestretch "" "")
 # KHANDAQ (30.11.2026, owner task 9): the words of a system row, a member's name in them by its key.
 auto_test(model airsystemrow "" "")

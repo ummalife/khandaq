@@ -112,15 +112,16 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
             {
                 final boolean online = fl.TOX_CONNECTION_real != TOX_CONNECTION_NONE.value;
                 textViewStatus.setText(online ? R.string.group_info_member_online : R.string.group_info_member_offline);
-                textViewStatus.setTextColor(context.getResources().getColor(
-                        online ? R.color.khandaq_teal : R.color.tg_chat_preview));
+                // KHANDAQ (task 16, APP-01): the roles of the palette in force (the context is the picker): online in
+                // live, as the dossier's dot, the rest in the second ink.
+                textViewStatus.setTextColor(AirUi.color(context, online ? R.color.kq_live : R.color.kq_ink_2));
                 textViewStatus.setVisibility(View.VISIBLE);
                 if (friend_entry.already_member)
                 {
                     // KHANDAQ (29.11.2026, inbox #70): in the group already: the note says why it is not offered.
                     textViewStatus.setText(R.string.air_invite_already_member);
-                    textViewStatus.setTextColor(context.getResources().getColor(R.color.tg_chat_preview));
-                    textViewName.setTextColor(context.getResources().getColor(R.color.tg_chat_preview));
+                    textViewStatus.setTextColor(AirUi.color(context, R.color.kq_ink_2));
+                    textViewName.setTextColor(AirUi.color(context, R.color.kq_ink_2));
                 }
             }
 
@@ -211,7 +212,7 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
             {
                 // KHANDAQ (stage 5): the kind of row in words, where the name used to carry "NGC Group: ".
                 textViewStatus.setText(R.string.air_group_dossier_title);
-                textViewStatus.setTextColor(context.getResources().getColor(R.color.tg_chat_preview));
+                textViewStatus.setTextColor(AirUi.color(context, R.color.kq_ink_2));
                 textViewStatus.setVisibility(View.VISIBLE);
             }
             textViewName.setText(friend_entry.getName());
@@ -226,7 +227,7 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
             if (textViewStatus != null)
             {
                 textViewStatus.setText(R.string.favorites_chat_subtitle);
-                textViewStatus.setTextColor(context.getResources().getColor(R.color.tg_chat_preview));
+                textViewStatus.setTextColor(AirUi.color(context, R.color.kq_ink_2));
                 textViewStatus.setVisibility(View.VISIBLE);
             }
         }

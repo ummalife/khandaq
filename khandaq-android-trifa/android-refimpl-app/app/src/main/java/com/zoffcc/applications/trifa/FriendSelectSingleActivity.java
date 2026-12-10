@@ -24,6 +24,7 @@ import org.khandaq.messenger.R;
 
 import android.app.ListActivity;
 import android.content.Intent;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -80,6 +81,8 @@ public class FriendSelectSingleActivity extends ListActivity
         // KHANDAQ (task 16, stage 2b): the palette in force, before the first view (KqPalette).
         KqPalette.apply(this);
         super.onCreate(savedInstanceState);
+        // KHANDAQ (task 16, APP-01): the list stands on the page of the palette in force, not the platform's ground.
+        getWindow().setBackgroundDrawable(new ColorDrawable(AirUi.color(this, R.color.kq_bg)));
 
         Log.i(TAG, "onCreate:001");
 

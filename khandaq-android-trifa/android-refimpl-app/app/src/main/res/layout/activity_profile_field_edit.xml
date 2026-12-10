@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 16, APP-01): in the roles of the palette in force; the field and Save keep the shapes they share
+     with the onboarding and take the roles as a tint. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/onboarding_form_bg"
+    android:background="?attr/kqSurface"
     android:orientation="vertical">
 
     <!-- App-bar: back + title (Figma "← Имя" / "← Статус") -->
@@ -20,14 +22,15 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@null"
             android:padding="12dp"
-            android:src="@drawable/ic_arrow_back" />
+            android:src="@drawable/ic_arrow_back"
+            android:tint="?attr/kqInk" />
 
         <TextView
             android:id="@+id/edit_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:textColor="@color/onboarding_title"
+            android:textColor="?attr/kqInk"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -47,7 +50,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_marginBottom="8dp"
-            android:textColor="@color/onboarding_hint"
+            android:textColor="?attr/kqInk2"
             android:textSize="14sp" />
 
         <EditText
@@ -55,13 +58,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_onboarding_field"
+            android:backgroundTint="?attr/kqSunken"
             android:imeOptions="actionDone"
             android:inputType="text"
             android:maxLines="1"
             android:paddingHorizontal="16dp"
             android:paddingVertical="14dp"
-            android:textColor="@color/onboarding_title"
-            android:textColorHint="@color/onboarding_hint"
+            android:textColor="?attr/kqInk"
+            android:textColorHint="?attr/kqInk3"
             android:textSize="16sp" />
 
         <!-- KHANDAQ (docs/NAMES.md §3.3): the error of a name, under its field, as plain text. -->
@@ -70,7 +74,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="@color/onboarding_title"
+            android:textColor="?attr/kqInk"
             android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -82,10 +86,11 @@
         android:layout_height="wrap_content"
         android:layout_margin="20dp"
         android:background="@drawable/bg_onboarding_btn"
+        android:backgroundTint="?attr/kqInk"
         android:minHeight="52dp"
         android:text="@string/profile_edit_save"
         android:textAllCaps="false"
-        android:textColor="@android:color/white"
+        android:textColor="?attr/kqOnInk"
         android:textSize="16sp" />
 
 </LinearLayout>

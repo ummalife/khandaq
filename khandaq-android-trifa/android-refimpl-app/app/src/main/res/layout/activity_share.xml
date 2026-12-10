@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 16, APP-01): the page and the bar under the sheet in the roles of the palette in force. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
+              android:background="?attr/kqBg"
               android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
@@ -10,7 +12,7 @@
         xmlns:app="http://schemas.android.com/apk/res-auto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/tg_chat_header_bg"
+        android:background="?attr/kqSurface"
         android:minHeight="?attr/actionBarSize"
         app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar"/>
 
@@ -22,6 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="50dp"
         android:text="..."
+        android:textColor="?attr/kqInk2"
         android:textSize="12sp"/>
 
 

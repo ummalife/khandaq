@@ -638,6 +638,16 @@ enum class Text
     FilesSendTitle,
     FilesSendMore,
     FilesAddMore,
+    // KHANDAQ (parity MED-02, 10.12.2026): a photo cropped and turned before it goes, in the phones' words.
+    PhotoEdit,
+    PhotoEditFailed,
+    PhotoCropTitle,
+    PhotoCropArea,
+    PhotoCropOriginal,
+    PhotoCropRotate,
+    PhotoCropSetBack,
+    PhotoCropCancel,
+    PhotoCropDone,
     // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles.
     VideoMessage,
     VideoMessageLength,

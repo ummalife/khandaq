@@ -471,6 +471,9 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (task 16, stage 3, part 3): Your photo, the port of derive.py's photo rules and the picture's way.
   src/model/air/airphoto.cpp
   src/model/air/airphoto.h
+  # KHANDAQ (parity MED-02, 10.12.2026): crop and rotate a photo before it goes.
+  src/model/air/airphotoedit.cpp
+  src/model/air/airphotoedit.h
   # KHANDAQ (task 16, stage 3): the chat wallpapers, the port of derive.py's backgrounds.
   src/model/air/airwallpaper.cpp
   src/model/air/airwallpaper.h
@@ -723,6 +726,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airoverlay.h
   src/widget/air/airownname.cpp
   src/widget/air/airownname.h
+  src/widget/air/airphotoeditor.cpp
+  src/widget/air/airphotoeditor.h
   src/widget/air/airpanels.cpp
   src/widget/air/airpanels.h
   src/widget/air/airqrbutton.cpp

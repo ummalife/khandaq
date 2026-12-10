@@ -194,7 +194,10 @@ every language: the menu of a text field and OK and Cancel of a dialog's standar
 (`AirSystemWords`, installed with the language). What Qt draws with no word of ours keeps its English and is not worked
 around: the rest of its colour dialog and its file dialog (Windows and Linux), the application menu of macOS
 (Services, Hide, Quit), the menu of a scroll bar, Step up and Step down of a spin box, Insert Unicode control
-character.
+character. The editor of a photo before it goes (MED-02, 10.12.2026) is the desktop's own, not a library's, so it says the
+phones' words: Edit photo, Crop and rotate, Original, Rotate, Set back (the name iOS gives the reset of its crop), Cancel
+and Done, and "Couldn't edit photo"; it is a media screen, on `lock-top` in both themes with its words in `fixed-white`,
+as the call screens are.
 
 **The buttons of a dialog or a sheet, on every client** (decision X-8 of 10.12.2026). The button that acts is its verb
 in `ink`: `on-ink` on the ink plate (`kq-btn-ink`) where the platform draws a dialog's buttons as plates (the

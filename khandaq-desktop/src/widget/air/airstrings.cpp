@@ -671,6 +671,16 @@ const Source sources[] = {
     {Text::FilesSendTitle, QT_TRANSLATE_N_NOOP3("Air", "Send %n file(s)?", "dialog before files go: the title; the files are listed under it, then Cancel and Send"), true},
     {Text::FilesSendMore, QT_TRANSLATE_N_NOOP3("Air", "%n more file(s)", "dialog before files go: under the files listed, how many more go with them"), true},
     {Text::FilesAddMore, QT_TRANSLATE_NOOP3("Air", "Add more", "dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list")},
+    // KHANDAQ (parity MED-02, 10.12.2026): a photo cropped and turned before it goes, in the phones' words.
+    {Text::PhotoEdit, QT_TRANSLATE_NOOP3("Air", "Edit photo", "dialog before files go: the button on the line or the square of a photo that opens the editor of the photo, Crop and rotate")},
+    {Text::PhotoEditFailed, QT_TRANSLATE_NOOP3("Air", "Couldn't edit photo", "toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written")},
+    {Text::PhotoCropTitle, QT_TRANSLATE_NOOP3("Air", "Crop and rotate", "the editor of a photo before it goes: its title, between Cancel and Done")},
+    {Text::PhotoCropArea, QT_TRANSLATE_NOOP3("Air", "Crop", "the editor of a photo before it goes: what a screen reader says for the photo with its frame, which the arrow keys move")},
+    {Text::PhotoCropOriginal, QT_TRANSLATE_NOOP3("Air", "Original", "the editor of a photo before it goes: the frame held to the photo's own proportions, beside 1:1, 4:3 and 16:9")},
+    {Text::PhotoCropRotate, QT_TRANSLATE_NOOP3("Air", "Rotate", "the editor of a photo before it goes: turns the photo a quarter to the left")},
+    {Text::PhotoCropSetBack, QT_TRANSLATE_NOOP3("Air", "Set back", "the editor of a photo before it goes: takes back every crop and turn, the photo as it was chosen")},
+    {Text::PhotoCropCancel, QT_TRANSLATE_NOOP3("Air", "Cancel", "the editor of a photo before it goes: closes it and keeps the photo as it was before it opened")},
+    {Text::PhotoCropDone, QT_TRANSLATE_NOOP3("Air", "Done", "the editor of a photo before it goes: closes it, and the photo goes cropped and turned so")},
     // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles.
     {Text::VideoMessage, QT_TRANSLATE_NOOP3("Air", "Video message", "a round video message, a circle: its kind, as a reply quotes it")},
     {Text::VideoMessageLength, QT_TRANSLATE_NOOP3("Air", "Video message, %1", "the chat list: the last entry is a video message; %1 its length such as 0:12")},

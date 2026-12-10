@@ -152,6 +152,14 @@ QImage decode(const QString& path, int screenLongest, Step* step = nullptr);
  */
 QImage decode(const QByteArray& data, int screenLongest, Step* step = nullptr);
 /**
+ * KHANDAQ (parity MED-02, 10.12.2026): a photo chosen to be sent, read for an edit before it goes: as decode reads one
+ * (upright by its orientation, laid on white, its first frame, a picture of its own that holds nothing but pixels; a
+ * format read only whole refused above photoMostSourcePixels), its longer side at most longest and never enlarged;
+ * turned to sRGB when toSrgb, else its pixels in the photo's own colour space, whose profile the edit carries
+ * (Air::PhotoEdit::iccOf). Null when it does not open or decode, step saying which.
+ */
+QImage upright(const QString& path, int longest, bool toSrgb, Step* step = nullptr);
+/**
  * The stored file of a photo cut to fill size: aspect-filled and centred, decoded at that size and no other
  * (setScaledSize and setScaledClipRect), so a conversation holds one picture of its view. Null when it does not
  * decode.

@@ -6982,6 +6982,51 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>link card: opens the chat with a contact</comment>
         <translation>Хабар жазу</translation>
     </message>
+    <message>
+        <source>Edit photo</source>
+        <comment>dialog before files go: the button on the line or the square of a photo that opens the editor of the photo, Crop and rotate</comment>
+        <translation>Фотоны өңдеу</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t edit photo</source>
+        <comment>toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written</comment>
+        <translation>Фотоны өңдеу мүмкін болмады</translation>
+    </message>
+    <message>
+        <source>Crop and rotate</source>
+        <comment>the editor of a photo before it goes: its title, between Cancel and Done</comment>
+        <translation>Қию және бұру</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <comment>the editor of a photo before it goes: what a screen reader says for the photo with its frame, which the arrow keys move</comment>
+        <translation>Қию</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <comment>the editor of a photo before it goes: the frame held to the photo&apos;s own proportions, beside 1:1, 4:3 and 16:9</comment>
+        <translation>Түпнұсқа</translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <comment>the editor of a photo before it goes: turns the photo a quarter to the left</comment>
+        <translation>Бұру</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>the editor of a photo before it goes: takes back every crop and turn, the photo as it was chosen</comment>
+        <translation>Қайтару</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the editor of a photo before it goes: closes it and keeps the photo as it was before it opened</comment>
+        <translation>Бас тарту</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>the editor of a photo before it goes: closes it, and the photo goes cropped and turned so</comment>
+        <translation>Дайын</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

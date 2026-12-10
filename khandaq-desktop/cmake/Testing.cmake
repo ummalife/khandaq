@@ -255,6 +255,8 @@ auto_test(model airexchange "" "")
 target_compile_definitions(test_airexchange PRIVATE
   KHANDAQ_EXCHANGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/exchange_vectors.json"
   KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
+# KHANDAQ (parity MED-02, 10.12.2026): the crop and the turns of a photo before it goes, and the file that goes.
+auto_test(model airphotoedit "" "")
 auto_test(model airwallpaper "" "")
 target_compile_definitions(test_airwallpaper PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"
@@ -477,6 +479,8 @@ auto_test(widget airsettingspage "res/air.qrc" "") # the Plex faces of the text 
 auto_test(widget mediasend "${${PROJECT_NAME}_RESOURCES}" "mock_library") # a group's form, its icons
 target_compile_definitions(test_mediasend PRIVATE
   KHANDAQ_MEDIA_METADATA_VECTORS="${CMAKE_SOURCE_DIR}/../tools/media-metadata/media_metadata_vectors.json")
+# KHANDAQ (parity MED-02, 10.12.2026): Crop and rotate, the editor of a photo before it goes, and the dialog's Edit.
+auto_test(widget airphotoeditor "${${PROJECT_NAME}_RESOURCES}" "mock_library") # a group's form, its icons
 # KHANDAQ (task 16, stage 5): Export appearance and Import appearance on the device's own path.
 auto_test(widget airappearanceexchange "res/air.qrc" "") # the Plex faces and the icons
 target_compile_definitions(test_airappearanceexchange PRIVATE

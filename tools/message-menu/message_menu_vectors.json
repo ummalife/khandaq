@@ -1,0 +1,1484 @@
+{
+ "rule": "docs/MESSAGE-MENU.md",
+ "menuItems": [
+  "reply",
+  "edit",
+  "pin",
+  "unpin",
+  "copyText",
+  "copyCaption",
+  "copyLink",
+  "copyPhoto",
+  "translate",
+  "forward",
+  "downloadAll",
+  "saveAll",
+  "sendAgain",
+  "cancelSending",
+  "delete",
+  "report",
+  "select"
+ ],
+ "footerStates": [
+  "none",
+  "sending",
+  "sent",
+  "delivered",
+  "read"
+ ],
+ "footerWords": {
+  "sending": "sending",
+  "sent": "sent",
+  "deliveredToday": "delivered at %1",
+  "deliveredYesterday": "delivered yesterday at %1",
+  "deliveredOn": "delivered %1 at %2",
+  "delivered": "delivered",
+  "readToday": "today at %1",
+  "readYesterday": "yesterday at %1",
+  "readOn": "%1 at %2",
+  "read": "read"
+ },
+ "days": [
+  "today",
+  "yesterday",
+  "thisYear",
+  "otherYear"
+ ],
+ "attachItems": [
+  "gallery",
+  "camera",
+  "video",
+  "file",
+  "location",
+  "screenshot"
+ ],
+ "rowItems": [
+  "pin",
+  "unpin",
+  "mute",
+  "favorite",
+  "unfavorite",
+  "wallpaper",
+  "info",
+  "select",
+  "rename",
+  "leaveGroup",
+  "delete",
+  "removeContact"
+ ],
+ "cases": {
+  "menu": [
+   {
+    "name": "m01 a text of ours that may still change",
+    "facts": {
+     "editable": true,
+     "chat": "person",
+     "kind": "text",
+     "ours": true,
+     "words": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "edit",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m02 a text of theirs with a link, on a device that translates",
+    "facts": {
+     "link": true,
+     "translates": true,
+     "chat": "person",
+     "kind": "text",
+     "ours": false,
+     "words": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyText",
+      "copyLink",
+      "translate",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m03 a text of ours the edit rules refuse (past 48 hours): no Edit",
+    "facts": {
+     "editable": false,
+     "chat": "person",
+     "kind": "text",
+     "ours": true,
+     "words": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m04 a text of ours still in transit: Delete is offered, Edit is not",
+    "facts": {
+     "editable": false,
+     "inTransit": true,
+     "chat": "person",
+     "kind": "text",
+     "ours": true,
+     "words": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m05 a pinned text offers Unpin in the place of Pin",
+    "facts": {
+     "pinned": true,
+     "chat": "person",
+     "kind": "text",
+     "ours": false,
+     "words": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "unpin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m06 a photo of theirs without words, here",
+    "facts": {
+     "chat": "person",
+     "kind": "photo",
+     "ours": false,
+     "here": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyPhoto",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m07 a photo of theirs without words, not here: no Copy Photo, no Forward",
+    "facts": {
+     "chat": "person",
+     "kind": "photo",
+     "ours": false,
+     "here": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m08 a photo of ours with a caption that may change and has a link: Copy Text, not Copy Photo",
+    "facts": {
+     "chat": "person",
+     "kind": "photo",
+     "ours": true,
+     "words": true,
+     "link": true,
+     "here": true,
+     "editable": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "edit",
+      "pin",
+      "copyText",
+      "copyLink",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m09 a photo of theirs with a caption, on a device that translates",
+    "facts": {
+     "chat": "person",
+     "kind": "photo",
+     "ours": false,
+     "words": true,
+     "here": true,
+     "translates": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyText",
+      "translate",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m10 a video, a voice note or a file of theirs, here",
+    "facts": {
+     "chat": "person",
+     "kind": "file",
+     "ours": false,
+     "here": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m11 a file of theirs offered and not taken: Delete, no Forward",
+    "facts": {
+     "chat": "person",
+     "kind": "file",
+     "ours": false,
+     "here": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m12 a file of ours still going is here: Forward and Delete",
+    "facts": {
+     "chat": "person",
+     "kind": "file",
+     "ours": true,
+     "here": true,
+     "inTransit": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m13 a text of theirs in a group",
+    "facts": {
+     "chat": "group",
+     "kind": "text",
+     "ours": false,
+     "words": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m14 a text of ours in a group that may still change",
+    "facts": {
+     "chat": "group",
+     "kind": "text",
+     "ours": true,
+     "words": true,
+     "editable": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "edit",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m15 a text of theirs in a group where we may only read: no Reply",
+    "facts": {
+     "chat": "group",
+     "kind": "text",
+     "ours": false,
+     "words": true,
+     "canWrite": false
+    },
+    "expect": {
+     "items": [
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m16 a photo of Khandaq Community waiting for its tap is not here",
+    "facts": {
+     "chat": "group",
+     "kind": "photo",
+     "ours": false,
+     "here": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m17 a file of theirs in a group, here",
+    "facts": {
+     "chat": "group",
+     "kind": "file",
+     "ours": false,
+     "here": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m18 a note of Saved Messages: Reply and the reactions too",
+    "facts": {
+     "chat": "saved",
+     "kind": "text",
+     "words": true,
+     "editable": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "edit",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m19 a photo without words in Saved Messages",
+    "facts": {
+     "chat": "saved",
+     "kind": "photo",
+     "here": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyPhoto",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m20 an album of theirs, every item here, its caption with a link, on a device that translates",
+    "facts": {
+     "chat": "person",
+     "kind": "album",
+     "ours": false,
+     "words": true,
+     "link": true,
+     "translates": true,
+     "here": true,
+     "album": {
+      "savable": true
+     }
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyCaption",
+      "copyLink",
+      "translate",
+      "forward",
+      "saveAll",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m21 an album of theirs without a caption, one item still offered, one here",
+    "facts": {
+     "chat": "person",
+     "kind": "album",
+     "ours": false,
+     "here": false,
+     "album": {
+      "waiting": true,
+      "savable": true
+     }
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "downloadAll",
+      "saveAll",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m22 an album of ours with a caption that may change and an item that failed",
+    "facts": {
+     "chat": "person",
+     "kind": "album",
+     "ours": true,
+     "words": true,
+     "editable": true,
+     "here": true,
+     "album": {
+      "savable": true,
+      "failed": true
+     }
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "edit",
+      "pin",
+      "copyCaption",
+      "forward",
+      "saveAll",
+      "sendAgain",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m23 an album of ours still going into a group",
+    "facts": {
+     "chat": "group",
+     "kind": "album",
+     "ours": true,
+     "here": true,
+     "inTransit": true,
+     "album": {
+      "savable": true,
+      "going": true
+     }
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "saveAll",
+      "cancelSending",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m24 an album of theirs in a group, nothing of it here yet",
+    "facts": {
+     "chat": "group",
+     "kind": "album",
+     "ours": false,
+     "words": true,
+     "here": false,
+     "album": {
+      "waiting": true
+     }
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyCaption",
+      "downloadAll",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m25 an album of theirs in a group where we may only read",
+    "facts": {
+     "chat": "group",
+     "kind": "album",
+     "ours": false,
+     "here": true,
+     "canWrite": false,
+     "album": {
+      "savable": true
+     }
+    },
+    "expect": {
+     "items": [
+      "pin",
+      "forward",
+      "saveAll",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m26 a text with no words to show (only marks a client takes away)",
+    "facts": {
+     "chat": "person",
+     "kind": "text",
+     "ours": false,
+     "words": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m27 a pinned photo of ours with a caption past the edit rules",
+    "facts": {
+     "chat": "person",
+     "kind": "photo",
+     "ours": true,
+     "words": true,
+     "here": true,
+     "editable": false,
+     "pinned": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "unpin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m28 an album of Saved Messages with a caption that may change",
+    "facts": {
+     "chat": "saved",
+     "kind": "album",
+     "words": true,
+     "editable": true,
+     "here": true,
+     "album": {
+      "savable": true
+     }
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "edit",
+      "pin",
+      "copyCaption",
+      "forward",
+      "saveAll",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m29 a photo of theirs in a group failed to come and was never here: no Copy Photo",
+    "facts": {
+     "chat": "group",
+     "kind": "photo",
+     "ours": false,
+     "here": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m30 a text of ours in a group the edit rules refuse (a private message of the group is one)",
+    "facts": {
+     "chat": "group",
+     "kind": "text",
+     "ours": true,
+     "words": true,
+     "editable": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "copyText",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   }
+  ],
+  "footer": [
+   {
+    "name": "f01 waiting for the person (amber clock)",
+    "facts": {
+     "mark": "transit",
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "sending",
+     "mark": "transit",
+     "words": "sending",
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f02 leaving now (faint clock)",
+    "facts": {
+     "mark": "sending",
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "sending",
+     "mark": "sending",
+     "words": "sending",
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f03 left this device, no receipt yet (one check): sent",
+    "facts": {
+     "mark": "sent",
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "sent",
+     "mark": "sent",
+     "words": "sent",
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f04 delivered today",
+    "facts": {
+     "mark": "delivered",
+     "deliveredAtMs": 1796900700000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "deliveredToday",
+     "day": "today",
+     "local": "2026-12-10 14:05"
+    }
+   },
+   {
+    "name": "f05 delivered yesterday a minute before midnight",
+    "facts": {
+     "mark": "delivered",
+     "deliveredAtMs": 1796849940000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "deliveredYesterday",
+     "day": "yesterday",
+     "local": "2026-12-09 23:59"
+    }
+   },
+   {
+    "name": "f06 delivered on a day before, this year",
+    "facts": {
+     "mark": "delivered",
+     "deliveredAtMs": 1794463500000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "deliveredOn",
+     "day": "thisYear",
+     "local": "2026-11-12 09:05"
+    }
+   },
+   {
+    "name": "f07 delivered in another year: the day with its year",
+    "facts": {
+     "mark": "delivered",
+     "deliveredAtMs": 1762927500000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "deliveredOn",
+     "day": "otherYear",
+     "local": "2025-11-12 09:05"
+    }
+   },
+   {
+    "name": "f08 delivered, its time not kept (before this version)",
+    "facts": {
+     "mark": "delivered",
+     "deliveredAtMs": 0,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "delivered",
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f09 read today",
+    "facts": {
+     "mark": "seen",
+     "readAtMs": 1796903940000,
+     "deliveredAtMs": 1796900400000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "read",
+     "mark": "seen",
+     "words": "readToday",
+     "day": "today",
+     "local": "2026-12-10 14:59"
+    }
+   },
+   {
+    "name": "f10 read yesterday",
+    "facts": {
+     "mark": "seen",
+     "readAtMs": 1796794200000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "read",
+     "mark": "seen",
+     "words": "readYesterday",
+     "day": "yesterday",
+     "local": "2026-12-09 08:30"
+    }
+   },
+   {
+    "name": "f11 read on a day before, this year",
+    "facts": {
+     "mark": "seen",
+     "readAtMs": 1767301200000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "read",
+     "mark": "seen",
+     "words": "readOn",
+     "day": "thisYear",
+     "local": "2026-01-02 00:00"
+    }
+   },
+   {
+    "name": "f12 read, its time not kept: read, never seen",
+    "facts": {
+     "mark": "seen",
+     "readAtMs": 0,
+     "deliveredAtMs": 1796900400000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "read",
+     "mark": "seen",
+     "words": "read",
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f13 not sent: no line, the row has Retry",
+    "facts": {
+     "mark": "failed",
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "none",
+     "mark": null,
+     "words": null,
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f14 a message of theirs: no line",
+    "facts": {
+     "mark": "none",
+     "ours": false,
+     "chat": "person",
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "none",
+     "mark": null,
+     "words": null,
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f15 a group: no line",
+    "facts": {
+     "chat": "group",
+     "mark": "delivered",
+     "deliveredAtMs": 1796900700000,
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "none",
+     "mark": null,
+     "words": null,
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f16 Saved Messages: no line",
+    "facts": {
+     "chat": "saved",
+     "mark": "none",
+     "ours": true,
+     "kind": "text",
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "none",
+     "mark": null,
+     "words": null,
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f17 just after midnight on 1 January: the last minutes of 31 December are yesterday",
+    "facts": {
+     "mark": "seen",
+     "nowMs": 1767216600000,
+     "readAtMs": 1767214200000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "zone": 180
+    },
+    "expect": {
+     "state": "read",
+     "mark": "seen",
+     "words": "readYesterday",
+     "day": "yesterday",
+     "local": "2025-12-31 23:50"
+    }
+   },
+   {
+    "name": "f18 the same two moments on a clock at UTC are one day",
+    "facts": {
+     "mark": "seen",
+     "nowMs": 1767216600000,
+     "readAtMs": 1767214200000,
+     "zone": 0,
+     "chat": "person",
+     "ours": true,
+     "kind": "text"
+    },
+    "expect": {
+     "state": "read",
+     "mark": "seen",
+     "words": "readToday",
+     "day": "today",
+     "local": "2025-12-31 20:50"
+    }
+   },
+   {
+    "name": "f19 a clock west of UTC",
+    "facts": {
+     "mark": "delivered",
+     "zone": -300,
+     "nowMs": 1796882400000,
+     "deliveredAtMs": 1796875800000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text"
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "deliveredYesterday",
+     "day": "yesterday",
+     "local": "2026-12-09 23:10"
+    }
+   },
+   {
+    "name": "f20 a file of ours delivered: the time its transfer ended",
+    "facts": {
+     "kind": "file",
+     "mark": "delivered",
+     "deliveredAtMs": 1796895600000,
+     "chat": "person",
+     "ours": true,
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "deliveredToday",
+     "day": "today",
+     "local": "2026-12-10 12:40"
+    }
+   },
+   {
+    "name": "f21 a file of ours still going to the person (one check)",
+    "facts": {
+     "kind": "file",
+     "mark": "sent",
+     "chat": "person",
+     "ours": true,
+     "nowMs": 1796904000000,
+     "zone": 180
+    },
+    "expect": {
+     "state": "sent",
+     "mark": "sent",
+     "words": "sent",
+     "day": null,
+     "local": null
+    }
+   },
+   {
+    "name": "f22 a clock half an hour off the hour",
+    "facts": {
+     "mark": "delivered",
+     "zone": 330,
+     "nowMs": 1796842200000,
+     "deliveredAtMs": 1796840400000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text"
+    },
+    "expect": {
+     "state": "delivered",
+     "mark": "delivered",
+     "words": "deliveredYesterday",
+     "day": "yesterday",
+     "local": "2026-12-09 23:50"
+    }
+   },
+   {
+    "name": "f23 read in another year a few days ago",
+    "facts": {
+     "mark": "seen",
+     "nowMs": 1767420000000,
+     "readAtMs": 1767078000000,
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "zone": 180
+    },
+    "expect": {
+     "state": "read",
+     "mark": "seen",
+     "words": "readOn",
+     "day": "otherYear",
+     "local": "2025-12-30 10:00"
+    }
+   }
+  ],
+  "attach": [
+   {
+    "name": "a01 a phone whose camera takes a photo and a video (iOS), a person",
+    "facts": {
+     "device": "phone",
+     "chat": "person",
+     "camera": true,
+     "location": true
+    },
+    "expect": {
+     "items": [
+      "gallery",
+      "camera",
+      "file",
+      "location"
+     ],
+     "groupLimit": false
+    }
+   },
+   {
+    "name": "a02 a phone whose system camera takes one kind at a time (Android), a person",
+    "facts": {
+     "device": "phone",
+     "chat": "person",
+     "camera": true,
+     "cameraOneKind": true,
+     "location": true
+    },
+    "expect": {
+     "items": [
+      "gallery",
+      "camera",
+      "video",
+      "file",
+      "location"
+     ],
+     "groupLimit": false
+    }
+   },
+   {
+    "name": "a03 iOS in a group: the same menu, the group's limit over it",
+    "facts": {
+     "device": "phone",
+     "chat": "group",
+     "camera": true,
+     "location": true
+    },
+    "expect": {
+     "items": [
+      "gallery",
+      "camera",
+      "file",
+      "location"
+     ],
+     "groupLimit": true
+    }
+   },
+   {
+    "name": "a04 Android in a group",
+    "facts": {
+     "device": "phone",
+     "chat": "group",
+     "camera": true,
+     "cameraOneKind": true,
+     "location": true
+    },
+    "expect": {
+     "items": [
+      "gallery",
+      "camera",
+      "video",
+      "file",
+      "location"
+     ],
+     "groupLimit": true
+    }
+   },
+   {
+    "name": "a05 a phone with no camera",
+    "facts": {
+     "device": "phone",
+     "chat": "person",
+     "camera": false,
+     "location": true
+    },
+    "expect": {
+     "items": [
+      "gallery",
+      "file",
+      "location"
+     ],
+     "groupLimit": false
+    }
+   },
+   {
+    "name": "a06 Saved Messages on a phone",
+    "facts": {
+     "device": "phone",
+     "chat": "saved",
+     "camera": true,
+     "location": true
+    },
+    "expect": {
+     "items": [
+      "gallery",
+      "camera",
+      "file",
+      "location"
+     ],
+     "groupLimit": false
+    }
+   },
+   {
+    "name": "a07 a computer, a person",
+    "facts": {
+     "device": "computer",
+     "chat": "person"
+    },
+    "expect": {
+     "items": [
+      "file",
+      "screenshot"
+     ],
+     "groupLimit": false
+    }
+   },
+   {
+    "name": "a08 a computer, a group",
+    "facts": {
+     "device": "computer",
+     "chat": "group"
+    },
+    "expect": {
+     "items": [
+      "file",
+      "screenshot"
+     ],
+     "groupLimit": true
+    }
+   },
+   {
+    "name": "a09 a computer once it takes pictures and locations (MED-07, MED-08)",
+    "facts": {
+     "device": "computer",
+     "chat": "person",
+     "camera": true,
+     "location": true
+    },
+    "expect": {
+     "items": [
+      "camera",
+      "file",
+      "location",
+      "screenshot"
+     ],
+     "groupLimit": false
+    }
+   }
+  ],
+  "row": [
+   {
+    "name": "r01 a person",
+    "facts": {
+     "kind": "person"
+    },
+    "expect": [
+     "pin",
+     "mute",
+     "favorite",
+     "wallpaper",
+     "info",
+     "select",
+     "rename",
+     "delete",
+     "removeContact"
+    ]
+   },
+   {
+    "name": "r02 a person pinned and in favorites",
+    "facts": {
+     "kind": "person",
+     "pinned": true,
+     "favorite": true
+    },
+    "expect": [
+     "unpin",
+     "mute",
+     "unfavorite",
+     "wallpaper",
+     "info",
+     "select",
+     "rename",
+     "delete",
+     "removeContact"
+    ]
+   },
+   {
+    "name": "r03 a contact with no conversation yet (a row iOS lists)",
+    "facts": {
+     "kind": "contact"
+    },
+    "expect": [
+     "rename",
+     "removeContact"
+    ]
+   },
+   {
+    "name": "r04 a group whose name our role may change",
+    "facts": {
+     "kind": "group",
+     "joined": true,
+     "renames": true
+    },
+    "expect": [
+     "pin",
+     "mute",
+     "favorite",
+     "wallpaper",
+     "info",
+     "select",
+     "rename",
+     "leaveGroup",
+     "delete"
+    ]
+   },
+   {
+    "name": "r05 a group whose name our role may not change",
+    "facts": {
+     "kind": "group",
+     "joined": true,
+     "renames": false
+    },
+    "expect": [
+     "pin",
+     "mute",
+     "favorite",
+     "wallpaper",
+     "info",
+     "select",
+     "leaveGroup",
+     "delete"
+    ]
+   },
+   {
+    "name": "r06 a group this device left, still listed",
+    "facts": {
+     "kind": "group",
+     "joined": false,
+     "renames": true
+    },
+    "expect": [
+     "pin",
+     "favorite",
+     "info",
+     "select",
+     "delete"
+    ]
+   },
+   {
+    "name": "r07 Khandaq Community: no Pin, no Rename",
+    "facts": {
+     "kind": "community",
+     "joined": true
+    },
+    "expect": [
+     "mute",
+     "favorite",
+     "wallpaper",
+     "info",
+     "select",
+     "leaveGroup",
+     "delete"
+    ]
+   },
+   {
+    "name": "r08 Saved Messages, pinned",
+    "facts": {
+     "kind": "saved",
+     "pinned": true
+    },
+    "expect": [
+     "unpin",
+     "select",
+     "delete"
+    ]
+   },
+   {
+    "name": "r09 Saved Messages, unpinned",
+    "facts": {
+     "kind": "saved",
+     "pinned": false
+    },
+    "expect": [
+     "pin",
+     "select",
+     "delete"
+    ]
+   },
+   {
+    "name": "r10 a group pinned, in favorites",
+    "facts": {
+     "kind": "group",
+     "pinned": true,
+     "favorite": true
+    },
+    "expect": [
+     "unpin",
+     "mute",
+     "unfavorite",
+     "wallpaper",
+     "info",
+     "select",
+     "leaveGroup",
+     "delete"
+    ]
+   }
+  ]
+ }
+}

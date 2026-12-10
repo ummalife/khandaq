@@ -285,6 +285,8 @@ jobs:
           python3 -I tools/updates/build_sshsig_vectors.py --check
       - name: Lock and spaces vectors match their reference (docs/DESIGN-spaces.md section 15)
         run: python3 -I tools/spaces/build_spaces_vectors.py --check
+      - name: Message menu, attach menu and row menu vectors match their reference (docs/MESSAGE-MENU.md)
+        run: python3 -I tools/message-menu/build_message_menu_vectors.py --check
 
   android-unit-tests:
     # KHANDAQ (re-audit 2026-08-22, S-01). The 172 JVM tests existed and ran only on a TAG, inside

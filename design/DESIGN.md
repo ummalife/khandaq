@@ -705,7 +705,9 @@ what differs from iOS, or is particular to Android, is listed here.
   takes its keyboard down as it closes and is not closed by a tap outside, as an alert on iOS.
 - **For yourself:** no presence line, no tray, no dossier and no marks; the hint says the note stays on
   this device.
-- **Menu of a message** (wave 1, 30.11.2026). A long press opens a menu beside the message, under it
+- **Menu of a message** (wave 1, 30.11.2026; which items, in which order and words, and the line under it, for every
+  kind of message on every client: docs/MESSAGE-MENU.md since 10.12.2026, which wins where this differs). A long
+  press opens a menu beside the message, under it
   or above it where there is no room, as in Telegram: the seven quick reactions on top, then the
   items with their icons on a `raised` card of radius `sheet` with the `lift` shadow, Delete in
   `danger`. The items that apply, in this order: Reply, Edit (our own text), Pin or Unpin, Copy Text
@@ -1919,7 +1921,8 @@ desktop alike).
   contact or a group left leaves them. A pinned row wears the pin at the end of its second line in
   ink-2, where an unread count takes its place; Khandaq Community wears none, as before. A row pinned
   or unpinned slides to its place in the layout time, and simply stands there with reduced motion.
-- **The menu of a message** opens on a right click on a message or a file; a right click elsewhere in
+- **The menu of a message** (its items, their order and words, the line under it: docs/MESSAGE-MENU.md since
+  10.12.2026, which wins where this differs) opens on a right click on a message or a file; a right click elsewhere in
   the transcript keeps the menu of the chat. Its actions, in this order: Reply, Edit (a text of ours
   that may still change), Pin or Unpin, Copy Text (Copy Photo for a picture without words), Forward,
   Delete, Report (someone else's message in a group) and Select. The desktop has no translator, so
@@ -2823,8 +2826,10 @@ photo, as part 2 says.
   a group have Wallpaper: Saved Messages (neither, with no key of a contact), the private messages with a member of
   a group and the old conferences have no Wallpaper and no entry, and draw the wallpaper of every chat. Nor has a
   group the device has left, where a client still shows it: leaving took its entry, and a new one would outlive it.
-- Where Wallpaper is (06.12.2026): on Android in the conversation's overflow menu after the log filters and before
-  Mute notifications; on iOS, whose conversation has no overflow menu (its title opens the dossier), in the menu of
+- Where Wallpaper is (06.12.2026; in the menu of a chat's row on every client, after Add to favorites, since
+  docs/MESSAGE-MENU.md section 5 of 10.12.2026): on Android in the conversation's overflow menu after the log
+  filters and before Mute notifications; on iOS, whose conversation has no overflow menu (its title opens the
+  dossier), in the menu of
   the chat's row in the list after Pin and before Mute notifications (on the iPad too); on the desktop in the menu of
   the chat's row in the list, after Pin, Mute and Favourite; in the dossier right after Notifications: a row right under it where
   Notifications is a row (the person's dossier on Android), else a plate or a section of its own after that of

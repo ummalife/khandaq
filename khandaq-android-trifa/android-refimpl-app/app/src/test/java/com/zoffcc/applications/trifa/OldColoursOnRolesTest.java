@@ -320,6 +320,55 @@ public class OldColoursOnRolesTest
     }
 
     /**
+     * App-wide: the ground of a dialog and of a popup menu is the raised ground of the palette in force (the desktop's
+     * dialog card), a screen that sets no status bar of its own has the surface under it, and the drawer's arrow is in
+     * ink. The buttons of a dialog are ink, an action that cannot be taken back danger (decision X-8: the desktop's way
+     * on every client), and the app's accent is the palette's (the caret, the selected item, progress).
+     */
+    @Test
+    public void dialogs_popups_and_the_bars_of_the_app_theme_take_the_palette_in_force()
+    {
+        for (final String name : new String[]{"drawable/bg_dialog_rounded.xml", "drawable/bg_popup_menu.xml"})
+        {
+            final String text = xml(name);
+            assertFalse(name, OLD_COLOUR.matcher(text).find());
+            assertTrue(name, text.contains("<solid android:color=\"?attr/kqRaised\" />"));
+        }
+        final String day = xml("values/styles.xml");
+        assertTrue(day.contains("<item name=\"android:windowBackground\">@drawable/bg_dialog_rounded</item>"));
+        assertTrue(day.contains("<item name=\"android:popupBackground\">@drawable/bg_popup_menu</item>"));
+        for (final String values : new String[]{"values/styles.xml", "values-night/styles.xml"})
+        {
+            final String styles = xml(values);
+            final Matcher app = Pattern.compile("<style name=\"AppTheme\" parent=\"Base.Theme.KQ\">(.*?)</style>",
+                                                Pattern.DOTALL).matcher(styles);
+            assertTrue(values, app.find());
+            assertTrue(values, app.group(1).contains("<item name=\"android:statusBarColor\">?attr/kqSurface</item>"));
+            final Matcher arrow = Pattern.compile("<style name=\"DrawerArrowStyle\"[^>]*>(.*?)</style>", Pattern.DOTALL)
+                                         .matcher(styles);
+            assertTrue(values, arrow.find());
+            assertTrue(values, arrow.group(1).contains("<item name=\"color\">?attr/kqInk</item>"));
+            assertTrue(values, app.group(1).contains("<item name=\"colorAccent\">?attr/kqAccent</item>"));
+        }
+        final Matcher dialog = Pattern.compile("<style name=\"KhandaqAlertDialog\"[^>]*>(.*?)</style>", Pattern.DOTALL)
+                                      .matcher(day);
+        assertTrue(dialog.find());
+        assertTrue(dialog.group(1).contains("<item name=\"colorAccent\">?attr/kqInk</item>"));
+        assertFalse(dialog.group(1), OLD_COLOUR.matcher(dialog.group(1)).find());
+        // An old conference's leave and delete: the action in danger, the way out in the second ink (AirUi.showDialog).
+        for (final String signature : new String[]{"static void show_confirm_conference_leave_dialog(",
+                                                   "static void show_confirm_conference_del_dialog("})
+        {
+            final String body = method("ConferenceListHolder.java", signature);
+            assertTrue(signature, body.contains("AirUi.showDialog(view.getContext(), dialog, true);"));
+            assertFalse(signature, body.contains("dialog.show();"));
+        }
+        final String shown = method("AirUi.java", "static void showDialog(");
+        assertTrue(shown.contains("color(context, destructive ? R.color.kq_danger : R.color.kq_ink)"));
+        assertTrue(shown.contains("negative.setTextColor(color(context, R.color.kq_ink_2));"));
+    }
+
+    /**
      * The bubble of the old rows (an old conference, a file's frame) is drawn in the fills of the palette in force, a
      * person's own colours included, not in Air's resource.
      */

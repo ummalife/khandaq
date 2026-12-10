@@ -6932,6 +6932,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
         <translation>इस फ़ाइल की फ़ोटो नहीं खोली जा सकी।</translation>
     </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a chat of the list: starts choosing chats with it, to delete them together; a click chooses more, Esc ends</comment>
+        <translation>चुनें</translation>
+    </message>
+    <message>
+        <source>Selected: %1</source>
+        <comment>over the chat list while chats are chosen: how many are chosen</comment>
+        <translation>चुने गए: %1</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>a button over the chat list while chats are chosen: asks, then deletes them</comment>
+        <translation>डिलीट करें</translation>
+    </message>
+    <message>
+        <source>Delete selected chats (%1)?</source>
+        <comment>question before the chats chosen in the list are deleted: %1 how many</comment>
+        <translation>चुनी गई चैट (%1) डिलीट करें?</translation>
+    </message>
+    <message>
+        <source>The conversations will be deleted from this device, and you will leave the selected groups.</source>
+        <comment>what deleting the chats chosen in the list does</comment>
+        <translation>बातचीत इस डिवाइस से डिलीट हो जाएँगी, और आप चुने गए ग्रुप छोड़ देंगे।</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

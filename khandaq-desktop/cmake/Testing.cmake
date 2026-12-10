@@ -293,6 +293,10 @@ target_compile_definitions(test_airmessagelinks PRIVATE
 auto_test(model airmessagemenu "" "")
 # KHANDAQ (inbox #110, 04.12.2026): several pinned messages in a chat (design/DESIGN.md).
 auto_test(model airchatpins "" "")
+# KHANDAQ (parity CNT-07, 10.12.2026): several chats chosen in the list and deleted together.
+auto_test(model airchatchoice "" "")
+target_compile_definitions(test_airchatchoice PRIVATE
+  KHANDAQ_MESSAGE_MENU_VECTORS="${CMAKE_SOURCE_DIR}/../tools/message-menu/message_menu_vectors.json")
 # KHANDAQ (02.12.2026, inbox #113): a forwarded message, against the cases every client reads, where
 # the repository keeps them (design/DESIGN.md).
 set(KHANDAQ_FORWARD_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forwards/forward_vectors.json")

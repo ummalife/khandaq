@@ -186,6 +186,16 @@ bool NotesDispatcher::removeNote(ChatLogIdx idx)
     return true;
 }
 
+std::vector<ChatLogIdx> NotesDispatcher::noteIndexes() const
+{
+    std::vector<ChatLogIdx> indexes;
+    indexes.reserve(noteIds.size());
+    for (const auto& note : noteIds) {
+        indexes.push_back(note.first);
+    }
+    return indexes;
+}
+
 QString NotesDispatcher::editableText(ChatLogIdx idx) const
 {
     if (!hasNote(idx) || !log || !log->isShown(idx)) {

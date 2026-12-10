@@ -6932,6 +6932,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
         <translation>Акси ин файл кушода нашуд.</translation>
     </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a chat of the list: starts choosing chats with it, to delete them together; a click chooses more, Esc ends</comment>
+        <translation>Интихоб кардан</translation>
+    </message>
+    <message>
+        <source>Selected: %1</source>
+        <comment>over the chat list while chats are chosen: how many are chosen</comment>
+        <translation>Интихоб шуд: %1</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>a button over the chat list while chats are chosen: asks, then deletes them</comment>
+        <translation>Нест кардан</translation>
+    </message>
+    <message>
+        <source>Delete selected chats (%1)?</source>
+        <comment>question before the chats chosen in the list are deleted: %1 how many</comment>
+        <translation>Чатҳои интихобшуда (%1) нест карда шаванд?</translation>
+    </message>
+    <message>
+        <source>The conversations will be deleted from this device, and you will leave the selected groups.</source>
+        <comment>what deleting the chats chosen in the list does</comment>
+        <translation>Сӯҳбатҳо аз ин дастгоҳ нест карда мешаванд ва шумо аз гурӯҳҳои интихобшуда мебароед.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

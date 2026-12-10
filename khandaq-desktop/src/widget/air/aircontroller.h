@@ -24,6 +24,7 @@
 #include <QObject>
 #include <QPoint>
 #include <QString>
+#include <QStringList>
 
 class AirBand;
 class AirListView;
@@ -75,6 +76,8 @@ signals:
     void backgroundMenuRequested(const QPoint& globalPos);
     void requestAccepted(const QString& requestId);
     void requestDeclined(const QString& requestId);
+    /** KHANDAQ (parity CNT-07): Delete over the chats chosen in the list, in its order. */
+    void chosenChatsDeleteRequested(const QStringList& entryIds);
 
 private:
     void rebuild();

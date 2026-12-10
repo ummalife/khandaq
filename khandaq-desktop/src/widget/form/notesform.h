@@ -51,6 +51,11 @@ public:
 
     /** Asks once whether to delete the note the log shows at idx, then deletes it. */
     void askToDelete(ChatLogIdx idx);
+    /**
+     * KHANDAQ (parity CNT-07, 10.12.2026): every note goes, without a question of its own: Delete
+     * of Saved Messages chosen in the chat list asked once for all (MESSAGE-MENU.md 5.1).
+     */
+    void deleteAllNotes();
     /** KHANDAQ (G6): how long a copy runs before "Saving to Saved Messages" is said. */
     static constexpr int savingSaidAfterMs = 1000;
 

@@ -248,6 +248,11 @@ void NotesForm::askToDelete(ChatLogIdx idx)
                        });
 }
 
+void NotesForm::deleteAllNotes()
+{
+    deleteEntries(dispatcher.noteIndexes(), false);
+}
+
 bool NotesForm::editsFromMenu(ChatLogIdx idx) const
 {
     return dispatcher.hasNote(idx) && !dispatcher.isFileNote(idx);

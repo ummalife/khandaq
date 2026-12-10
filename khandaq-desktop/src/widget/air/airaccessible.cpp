@@ -281,6 +281,11 @@ public:
             state.focusable = true;
             state.focused = line.cursor && list->hasFocus();
         }
+        // KHANDAQ (parity CNT-07): while chats are chosen, a row that can be is checked or not.
+        if (line.choosable) {
+            state.checkable = true;
+            state.checked = line.chosen;
+        }
         state.offscreen = !list->viewport()->rect().intersects(line.rect);
         return state;
     }

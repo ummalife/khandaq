@@ -6932,6 +6932,31 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
         <translation>Fotoja në këtë skedar nuk u hap dot.</translation>
     </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a chat of the list: starts choosing chats with it, to delete them together; a click chooses more, Esc ends</comment>
+        <translation>Përzgjidh</translation>
+    </message>
+    <message>
+        <source>Selected: %1</source>
+        <comment>over the chat list while chats are chosen: how many are chosen</comment>
+        <translation>Të përzgjedhura: %1</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>a button over the chat list while chats are chosen: asks, then deletes them</comment>
+        <translation>Fshi</translation>
+    </message>
+    <message>
+        <source>Delete selected chats (%1)?</source>
+        <comment>question before the chats chosen in the list are deleted: %1 how many</comment>
+        <translation>Të fshihen bisedat e zgjedhura (%1)?</translation>
+    </message>
+    <message>
+        <source>The conversations will be deleted from this device, and you will leave the selected groups.</source>
+        <comment>what deleting the chats chosen in the list does</comment>
+        <translation>Bisedat do të fshihen nga kjo pajisje dhe do të dilni nga grupet e zgjedhura.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -44,9 +44,11 @@ public:
     void contextMenuEvent(QContextMenuEvent* event) final;
     /**
      * The friend's menu at globalPos. leadingActions, owned by the caller, stand first: the Air
-     * list puts its favourite toggle there.
+     * list puts its favourite toggle there. KHANDAQ (parity CNT-07): afterWallpaper, owned by the
+     * caller too, stand right after Wallpaper: the Air list puts Select there (MESSAGE-MENU.md 5.1).
      */
-    void showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions = {});
+    void showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions = {},
+                         const QList<QAction*>& afterWallpaper = {});
     /**
      * KHANDAQ (29.11.2026, inbox #70): asked as the menu opens whether the contact is in a group
      * already (GroupChatForm::isInGroup): "Invite to group" shows that group as an item that cannot

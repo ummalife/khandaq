@@ -85,7 +85,7 @@ void GroupWidget::contextMenuEvent(QContextMenuEvent* event)
 }
 
 void GroupWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions,
-                                  bool offersGroupId)
+                                  bool offersGroupId, const QList<QAction*>& afterWallpaper)
 {
     if (!active) {
         setBackgroundRole(QPalette::Highlight);
@@ -102,6 +102,7 @@ void GroupWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>
     // "A wallpaper for one chat, in detail").
     QAction* const wallpaper = menu.addAction(AirStrings::text(AirStrings::Text::WallpaperMenu));
     connect(wallpaper, &QAction::triggered, this, [this] { emit wallpaperRequested(this); });
+    menu.addActions(afterWallpaper);
     menu.addSeparator();
 
     QAction* openChatWindow = nullptr;

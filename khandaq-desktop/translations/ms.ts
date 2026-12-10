@@ -6900,6 +6900,31 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
         <translation>Foto dalam fail ini tidak dapat dibuka.</translation>
     </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a chat of the list: starts choosing chats with it, to delete them together; a click chooses more, Esc ends</comment>
+        <translation>Pilih</translation>
+    </message>
+    <message>
+        <source>Selected: %1</source>
+        <comment>over the chat list while chats are chosen: how many are chosen</comment>
+        <translation>Dipilih: %1</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>a button over the chat list while chats are chosen: asks, then deletes them</comment>
+        <translation>Padam</translation>
+    </message>
+    <message>
+        <source>Delete selected chats (%1)?</source>
+        <comment>question before the chats chosen in the list are deleted: %1 how many</comment>
+        <translation>Padam sembang yang dipilih (%1)?</translation>
+    </message>
+    <message>
+        <source>The conversations will be deleted from this device, and you will leave the selected groups.</source>
+        <comment>what deleting the chats chosen in the list does</comment>
+        <translation>Perbualan akan dipadam daripada peranti ini, dan anda akan keluar daripada kumpulan yang dipilih.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

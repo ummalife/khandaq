@@ -105,7 +105,8 @@ void FriendWidget::setInGroup(std::function<bool(const Group& group, const ToxPk
     inGroup = std::move(asked);
 }
 
-void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions)
+void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions,
+                                   const QList<QAction*>& afterWallpaper)
 {
     if (!active) {
         setBackgroundRole(QPalette::Highlight);
@@ -122,6 +123,7 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
     // "A wallpaper for one chat, in detail").
     const auto wallpaper = menu.addAction(AirStrings::text(AirStrings::Text::WallpaperMenu));
     connect(wallpaper, &QAction::triggered, this, [this] { emit wallpaperRequested(this); });
+    menu.addActions(afterWallpaper);
     menu.addSeparator();
 
     if (chatroom->possibleToOpenInNewWindow()) {

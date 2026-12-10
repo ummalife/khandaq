@@ -350,6 +350,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airattachments.h
   src/model/air/airchatbadges.cpp
   src/model/air/airchatbadges.h
+  src/model/air/airchatchoice.cpp
+  src/model/air/airchatchoice.h
   src/model/air/airautoaway.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h

@@ -26,6 +26,7 @@
 #include "src/widget/air/airtokens.h"
 #include "src/widget/translator.h"
 
+#include <QAbstractButton>
 #include <QAccessible>
 #include <QApplication>
 #include <QDir>
@@ -164,6 +165,19 @@ private slots:
     void aNewReactionIsADiscBeforeTheMentionAndTheCount();
     void languageShots();
     void theNamesAreDrawnInPlexWhateverRanBefore();
+    // KHANDAQ (parity CNT-07, 10.12.2026): chats chosen in the list and deleted together.
+    void aCtrlClickDoesNotOpenTheChat();
+    void aCtrlClickStartsTheChoiceAndAClickGoesOn();
+    void aShiftClickChoosesTheRun();
+    void aContactWithNoConversationIsNotChosen();
+    void escEndsTheChoice();
+    void deleteGivesTheChosenInTheOrderOfTheList();
+    void aChatGoneLeavesTheChoice();
+    void theKeysChooseToo();
+    void whileChoosingTheRowsHaveNoActions();
+    void aScreenReaderHearsWhatIsChosen();
+    void aPressThatChoosesKeepsTheKeysInTheList();
+    void choiceShots();
 };
 
 /**
@@ -802,6 +816,440 @@ void TestAirListView::theNamesAreDrawnInPlexWhateverRanBefore()
     QCOMPARE(drawingFamilies(QStringLiteral("Quran circle"), names),
              QStringList{QString::fromLatin1(AirTokens::textFamily)});
     QCOMPARE(QFontInfo(names).family(), QString::fromLatin1(AirTokens::textFamily));
+}
+
+namespace {
+const QString zaidKey =
+    QStringLiteral("0D7BAA1749F74E7A0D7BAA1749F74E7A0D7BAA1749F74E7A0D7BAA1749F74E7A");
+const QString amina = QStringLiteral("f:") + aminaKey;
+const QString omar = QStringLiteral("f:") + omarKey;
+const QString book = QStringLiteral("c:ab12");
+const QString zaid = QStringLiteral("f:") + zaidKey;
+const QString saved = QStringLiteral("saved");
+
+/**
+ * Saved Messages, two conversations, a group and a contact with no conversation, the newest first;
+ * gone names the rows left out, as after a delete.
+ */
+Air::Snapshot chatsToChoose(const QStringList& gone = {})
+{
+    Air::Entry notes = contact(saved, QStringLiteral("Saved Messages"));
+    notes.kind = Air::EntryKind::Saved;
+    notes.reach = Air::Reach::local();
+    notes.pinned = true;
+    notes.activity = 4000;
+    Air::Entry first = contact(amina, QStringLiteral("Amina Yusuf"));
+    first.activity = 3000;
+    first.preview = QStringLiteral("See you at five");
+    Air::Entry group = contact(book, QStringLiteral("Book club"));
+    group.kind = Air::EntryKind::Group;
+    group.reach = Air::Reach::group(3);
+    group.activity = 2000;
+    group.preview = QStringLiteral("Chapter four tonight");
+    Air::Entry second = contact(omar, QStringLiteral("Omar Haddad"));
+    second.activity = 1000;
+    second.preview = QStringLiteral("Thank you");
+    Air::Entry none = contact(zaid, QStringLiteral("Zaid Karimi"));
+    none.kind = Air::EntryKind::Contact;
+    none.activity = 0;
+    QVector<Air::Entry> entries;
+    for (const Air::Entry& entry : {notes, first, group, second, none}) {
+        if (!gone.contains(entry.id)) {
+            entries.append(entry);
+        }
+    }
+    return Air::build(entries, {}, {}, Air::Filter::All, QString());
+}
+
+/** A click on the row of entryId where it stands, with the keys held. */
+void clickRow(AirListView& list, const QString& entryId,
+              Qt::KeyboardModifiers modifiers = Qt::NoModifier)
+{
+    AirListView::SpokenLine line;
+    QVERIFY2(list.spokenLine(QStringLiteral("entry:") + entryId, &line), qPrintable(entryId));
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, modifiers, line.rect.center());
+}
+
+/** The ids given, in the order the list shows their rows. */
+QStringList inListOrder(const AirListView& list, const QStringList& entryIds)
+{
+    QStringList ordered;
+    for (const QString& id : list.spokenIds()) {
+        const QString entryId = id.mid(QStringLiteral("entry:").size());
+        if (id.startsWith(QStringLiteral("entry:")) && entryIds.contains(entryId)) {
+            ordered.append(entryId);
+        }
+    }
+    return ordered;
+}
+
+QWidget* choiceHeadOf(AirListView& list)
+{
+    return list.findChild<QWidget*>(QStringLiteral("chatChoiceHead"));
+}
+
+QString choiceCountOf(AirListView& list)
+{
+    auto* const label = list.findChild<QLabel*>(QStringLiteral("chatChoiceCount"));
+    return label ? label->text() : QString();
+}
+} // namespace
+
+/** On master a Ctrl-click (a Cmd-click on a Mac) and a Shift-click opened the chat, as a plain click does. */
+void TestAirListView::aCtrlClickDoesNotOpenTheChat()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    QSignalSpy opened(&list, &AirListView::entryActivated);
+    // A plain click opens.
+    clickRow(list, omar);
+    QCOMPARE(opened.count(), 1);
+    QCOMPARE(opened.first().first().toString(), omar);
+    // With Ctrl or Shift held it chooses.
+    clickRow(list, amina, Qt::ControlModifier);
+    clickRow(list, book, Qt::ShiftModifier);
+    QCOMPARE(opened.count(), 1);
+}
+
+void TestAirListView::aCtrlClickStartsTheChoiceAndAClickGoesOn()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    QSignalSpy opened(&list, &AirListView::entryActivated);
+    QSignalSpy changed(&list, &AirListView::choiceChanged);
+    QVERIFY(!list.isChoosing());
+    QVERIFY(!choiceHeadOf(list)->isVisible());
+
+    clickRow(list, omar, Qt::ControlModifier);
+    QVERIFY(list.isChoosing());
+    QCOMPARE(list.chosenEntries(), QStringList{omar});
+    QVERIFY(choiceHeadOf(list)->isVisible());
+    QCOMPARE(choiceCountOf(list), QStringLiteral("Selected: 1"));
+    // The rows stand under the head, not behind it.
+    QCOMPARE(list.viewport()->geometry().top(), choiceHeadOf(list)->geometry().bottom() + 1);
+
+    // While choosing, a plain click chooses too, and the chosen come in the order of the list.
+    clickRow(list, amina);
+    QCOMPARE(list.chosenEntries(), inListOrder(list, {amina, omar}));
+    QCOMPARE(choiceCountOf(list), QStringLiteral("Selected: 2"));
+    // Ctrl-click and a click take one away again.
+    clickRow(list, omar, Qt::ControlModifier);
+    QCOMPARE(list.chosenEntries(), QStringList{amina});
+    // The last one taken away ends the choice, as with messages.
+    clickRow(list, amina);
+    QVERIFY(!list.isChoosing());
+    QVERIFY(!choiceHeadOf(list)->isVisible());
+    QCOMPARE(list.viewport()->geometry().top(), 0);
+    QCOMPARE(opened.count(), 0);
+    QCOMPARE(changed.count(), 4);
+}
+
+void TestAirListView::aShiftClickChoosesTheRun()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    const QStringList order = inListOrder(list, {amina, book, omar});
+    QCOMPARE(order.size(), 3);
+    // Saved Messages stands first, pinned, and the contact with no conversation last.
+    QCOMPARE(inListOrder(list, {saved, amina, zaid}), (QStringList{saved, amina, zaid}));
+
+    // With nothing chosen, Shift-click takes its own row.
+    clickRow(list, order.first(), Qt::ShiftModifier);
+    QCOMPARE(list.chosenEntries(), QStringList{order.first()});
+    // Then the run to the row clicked, every chat between them included.
+    clickRow(list, order.last(), Qt::ShiftModifier);
+    QCOMPARE(list.chosenEntries(), order);
+}
+
+/**
+ * Saved Messages, a person's conversation and a group are chosen (MESSAGE-MENU.md 5.1: their menu has
+ * Select); a contact with no conversation is not.
+ */
+void TestAirListView::aContactWithNoConversationIsNotChosen()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    QSignalSpy opened(&list, &AirListView::entryActivated);
+    QVERIFY(list.canChoose(amina));
+    QVERIFY(list.canChoose(book));
+    QVERIFY(list.canChoose(saved));
+    QVERIFY(!list.canChoose(zaid));
+    QVERIFY(!list.canChoose(QStringLiteral("f:gone")));
+
+    // Select on the contact starts nothing; a Ctrl-click opens it as a click does.
+    list.startChoice(zaid);
+    QVERIFY(!list.isChoosing());
+    clickRow(list, zaid, Qt::ControlModifier);
+    QVERIFY(!list.isChoosing());
+    QCOMPARE(opened.count(), 1);
+
+    // While choosing, a click on it does nothing at all; Saved Messages is taken in.
+    list.startChoice(book);
+    QVERIFY(list.isChoosing());
+    clickRow(list, zaid);
+    clickRow(list, zaid, Qt::ControlModifier);
+    clickRow(list, zaid, Qt::ShiftModifier);
+    QCOMPARE(list.chosenEntries(), QStringList{book});
+    clickRow(list, saved);
+    QCOMPARE(list.chosenEntries(), inListOrder(list, {saved, book}));
+    QCOMPARE(opened.count(), 1);
+}
+
+void TestAirListView::escEndsTheChoice()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&list));
+    list.setSnapshot(chatsToChoose(), QString());
+    list.startChoice(book);
+    QVERIFY(list.isChoosing());
+    // Select takes the keys to the list, wherever they were.
+    QTRY_VERIFY(list.hasFocus());
+    QTest::keyClick(&list, Qt::Key_Escape);
+    QVERIFY(!list.isChoosing());
+    QVERIFY(!choiceHeadOf(list)->isVisible());
+    // Esc with nothing chosen is the list's as before.
+    QTest::keyClick(&list, Qt::Key_Escape);
+    QVERIFY(!list.isChoosing());
+}
+
+void TestAirListView::deleteGivesTheChosenInTheOrderOfTheList()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    QSignalSpy asked(&list, &AirListView::deleteChosenRequested);
+    list.startChoice(omar);
+    clickRow(list, book, Qt::ControlModifier);
+    clickRow(list, amina, Qt::ControlModifier);
+    const QStringList expected = inListOrder(list, {amina, book, omar});
+
+    auto* const deleteButton = list.findChild<QAbstractButton*>(QStringLiteral("chatChoiceDelete"));
+    QVERIFY(deleteButton);
+    QCOMPARE(deleteButton->text(), QStringLiteral("Delete"));
+    deleteButton->click();
+    QCOMPARE(asked.count(), 1);
+    QCOMPARE(asked.last().first().toStringList(), expected);
+    // The question is the receiver's: the choice stays until it says so.
+    QVERIFY(list.isChoosing());
+
+    // The Delete key asks the same.
+    list.setFocus();
+    QTest::keyClick(&list, Qt::Key_Delete);
+    QCOMPARE(asked.count(), 2);
+    QCOMPARE(asked.last().first().toStringList(), expected);
+
+    auto* const cancel = list.findChild<QAbstractButton*>(QStringLiteral("chatChoiceCancel"));
+    QVERIFY(cancel);
+    QCOMPARE(cancel->text(), QStringLiteral("Cancel"));
+    cancel->click();
+    QVERIFY(!list.isChoosing());
+    QCOMPARE(asked.count(), 2);
+}
+
+void TestAirListView::aChatGoneLeavesTheChoice()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    list.startChoice(amina);
+    clickRow(list, omar);
+    QCOMPARE(list.chosenEntries().size(), 2);
+
+    // Omar's chat went (deleted, or out of a filter): the count says one.
+    list.setSnapshot(chatsToChoose({omar}), QString());
+    QCOMPARE(list.chosenEntries(), QStringList{amina});
+    QCOMPARE(choiceCountOf(list), QStringLiteral("Selected: 1"));
+    // Amina's became a contact with no conversation: nothing is left to choose.
+    Air::Snapshot cleared = chatsToChoose({omar});
+    for (Air::Section& section : cleared.sections) {
+        for (Air::Item& item : section.items) {
+            if (item.type == Air::Item::Type::Entry && item.entry.id == amina) {
+                item.entry.kind = Air::EntryKind::Contact;
+            }
+        }
+    }
+    list.setSnapshot(cleared, QString());
+    QVERIFY(!list.isChoosing());
+    QVERIFY(!choiceHeadOf(list)->isVisible());
+}
+
+void TestAirListView::theKeysChooseToo()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&list));
+    list.setSnapshot(chatsToChoose(), QString());
+    QSignalSpy opened(&list, &AirListView::entryActivated);
+    const QStringList order = inListOrder(list, {amina, book, omar});
+    list.setFocus(Qt::TabFocusReason);
+    // The cursor on the first chat that can be chosen.
+    const auto cursorOn = [&list](const QString& entryId) {
+        AirListView::SpokenLine line;
+        return list.spokenLine(QStringLiteral("entry:") + entryId, &line) && line.cursor;
+    };
+    for (int step = 0; step < 6 && !cursorOn(order.first()); ++step) {
+        QTest::keyClick(&list, Qt::Key_Down);
+    }
+    QVERIFY(cursorOn(order.first()));
+    // Shift with Down takes in the row it leaves and the one it comes to.
+    QTest::keyClick(&list, Qt::Key_Down, Qt::ShiftModifier);
+    QCOMPARE(list.chosenEntries(), order.mid(0, 2));
+    QTest::keyClick(&list, Qt::Key_Down, Qt::ShiftModifier);
+    QCOMPARE(list.chosenEntries(), order);
+    // Space takes the row under the cursor away, Enter back in; neither opens it.
+    QTest::keyClick(&list, Qt::Key_Space);
+    QCOMPARE(list.chosenEntries(), order.mid(0, 2));
+    QTest::keyClick(&list, Qt::Key_Return);
+    QCOMPARE(list.chosenEntries(), order);
+    QCOMPARE(opened.count(), 0);
+}
+
+void TestAirListView::whileChoosingTheRowsHaveNoActions()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    QSignalSpy menus(&list, &AirListView::entryMenuRequested);
+    QSignalSpy stars(&list, &AirListView::favoriteToggled);
+    list.startChoice(amina);
+
+    // Where the star and the menu of a row stand at rest, a click chooses the row.
+    AirListView::SpokenLine line;
+    QVERIFY(list.spokenLine(QStringLiteral("entry:") + omar, &line));
+    const QPoint menuSpot(line.rect.right() - AirTokens::Space::s12 - AirTokens::Size::controlSmall / 2,
+                          line.rect.center().y());
+    QTest::mouseMove(list.viewport(), menuSpot);
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, menuSpot);
+    QCOMPARE(list.chosenEntries(), inListOrder(list, {amina, omar}));
+    QCOMPARE(menus.count(), 0);
+    QCOMPARE(stars.count(), 0);
+    // Nor a menu by the right button.
+    QContextMenuEvent menu(QContextMenuEvent::Mouse, line.rect.center(),
+                           list.viewport()->mapToGlobal(line.rect.center()));
+    QApplication::sendEvent(list.viewport(), &menu);
+    QCOMPARE(menus.count(), 0);
+}
+
+void TestAirListView::aScreenReaderHearsWhatIsChosen()
+{
+    AirListView list;
+    list.resize(352, 600);
+    list.show();
+    list.setSnapshot(chatsToChoose(), QString());
+    const QStringList ids = list.spokenIds();
+    const QVector<QAccessibleInterface*> children = spokenChildren(list);
+    QAccessibleInterface* const bookRow = children.at(ids.indexOf(QStringLiteral("entry:") + book));
+    QAccessibleInterface* const savedRow = children.at(ids.indexOf(QStringLiteral("entry:") + saved));
+    QAccessibleInterface* const zaidRow = children.at(ids.indexOf(QStringLiteral("entry:") + zaid));
+    QVERIFY(!bookRow->state().checkable);
+
+    list.startChoice(amina);
+    QVERIFY(bookRow->state().checkable);
+    QVERIFY(!bookRow->state().checked);
+    QVERIFY(savedRow->state().checkable);
+    QVERIFY(!zaidRow->state().checkable);
+    // Pressed as a screen reader presses, a row is chosen, not opened.
+    QSignalSpy opened(&list, &AirListView::entryActivated);
+    QVERIFY(pressAsAScreenReader(bookRow));
+    QVERIFY(bookRow->state().checked);
+    QCOMPARE(opened.count(), 0);
+}
+
+namespace {
+/** Counts the presses of the mouse that reach a widget, as the window counts those it takes. */
+class PressCount : public QWidget
+{
+public:
+    int presses = 0;
+
+protected:
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        ++presses;
+        QWidget::mousePressEvent(event);
+    }
+};
+} // namespace
+
+/**
+ * A press that is not taken goes on to the window, which gives the keys to the message field
+ * (Widget::event): a press that chooses is taken, so Esc, Delete and Space reach the list; a press
+ * that opens a chat still goes on, as before.
+ */
+void TestAirListView::aPressThatChoosesKeepsTheKeysInTheList()
+{
+    PressCount window;
+    auto* const lines = new QVBoxLayout(&window);
+    auto* const field = new QLineEdit(&window);
+    auto* const list = new AirListView(&window);
+    lines->addWidget(field);
+    lines->addWidget(list, 1);
+    window.resize(352, 640);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    list->setSnapshot(chatsToChoose(), QString());
+
+    clickRow(*list, omar);
+    QCOMPARE(window.presses, 1);
+    clickRow(*list, amina, Qt::ControlModifier);
+    clickRow(*list, book, Qt::ShiftModifier);
+    clickRow(*list, omar);
+    QCOMPARE(window.presses, 1);
+    QCOMPARE(list->chosenEntries().size(), 3);
+
+    // Select from the menu of a row, the keys being in another field: they come to the list.
+    list->endChoice();
+    field->setFocus();
+    QTRY_VERIFY(field->hasFocus());
+    list->startChoice(book);
+    QTRY_VERIFY(list->hasFocus());
+    QTest::keyClick(list, Qt::Key_Escape);
+    QVERIFY(!list->isChoosing());
+}
+
+/**
+ * The list while chats are chosen, for the shots of CNT-07: English and Arabic, light.
+ * KHANDAQ_CHOICE_SHOTS names a folder; skipped without it.
+ */
+void TestAirListView::choiceShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_CHOICE_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_CHOICE_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    Q_INIT_RESOURCE(translations);
+    for (const QString& language : {QStringLiteral("en"), QStringLiteral("ar")}) {
+        Translator::translate(language);
+        AirListView list;
+        list.setLayoutDirection(QGuiApplication::layoutDirection());
+        list.resize(380, 480);
+        list.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&list));
+        list.setSnapshot(chatsToChoose(), QString());
+        list.setOpenEntry(omar);
+        QTest::qWait(900);
+        QVERIFY(list.grab().save(QDir(folder).filePath(QStringLiteral("list-%1-rest.png").arg(language))));
+        clickRow(list, amina, Qt::ControlModifier);
+        clickRow(list, book, Qt::ControlModifier);
+        QTest::qWait(600);
+        QVERIFY(list.grab().save(QDir(folder).filePath(QStringLiteral("list-%1-chosen.png").arg(language))));
+    }
+    Translator::translate(QStringLiteral("en"));
 }
 
 int main(int argc, char* argv[])

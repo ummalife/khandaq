@@ -1010,6 +1010,21 @@ else()
     src/platform/capture_other.cpp)
 endif()
 
+# KHANDAQ (SET-05): the ground and the title bar of a window in the app's theme from its first frame
+# (src/platform/nativeframe.h); only Windows draws them in its own colours.
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/platform/nativeframe.cpp
+  src/platform/nativeframe.h
+  src/widget/nativeframeguard.cpp
+  src/widget/nativeframeguard.h)
+if(WIN32)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/nativeframe_win.cpp)
+else()
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/nativeframe_other.cpp)
+endif()
+
 # KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos out of the system's backups; only macOS has a
 # mark (Time Machine's, CoreServices).
 set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}

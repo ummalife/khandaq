@@ -544,3 +544,9 @@ endif()
 if (UNIX)
   auto_test(platform posixsignalnotifier "" "")
 endif()
+# KHANDAQ (SET-05): the ground and the title bar of every window before it shows; on Windows, what
+# Windows itself holds for real windows (run on a Windows computer, not in the build).
+auto_test(widget nativeframeguard "" "")
+if (WIN32)
+  auto_test(platform nativeframe "" "")
+endif()

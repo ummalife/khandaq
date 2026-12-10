@@ -1,0 +1,5630 @@
+{
+ "rule": "docs/TEXT-FORMATTING.md",
+ "parity": "MSG-32",
+ "modes": [
+  "off",
+  "keep",
+  "hide"
+ ],
+ "styles": [
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "code"
+ ],
+ "inks": [
+  "tone",
+  "ink",
+  "meta"
+ ],
+ "marks": [
+  {
+   "sign": "```",
+   "style": "code"
+  },
+  {
+   "sign": "`",
+   "style": "code"
+  },
+  {
+   "sign": "/",
+   "style": "italic"
+  },
+  {
+   "sign": "*",
+   "style": "bold"
+  },
+  {
+   "sign": "_",
+   "style": "underline"
+  },
+  {
+   "sign": "~",
+   "style": "strike"
+  },
+  {
+   "sign": "**",
+   "style": "bold"
+  },
+  {
+   "sign": "//",
+   "style": "italic"
+  },
+  {
+   "sign": "__",
+   "style": "underline"
+  },
+  {
+   "sign": "~~",
+   "style": "strike"
+  }
+ ],
+ "whiteSpace": [
+  "0009",
+  "000A",
+  "000B",
+  "000C",
+  "000D",
+  "0020",
+  "0085",
+  "00A0",
+  "1680",
+  "2000",
+  "2001",
+  "2002",
+  "2003",
+  "2004",
+  "2005",
+  "2006",
+  "2007",
+  "2008",
+  "2009",
+  "200A",
+  "2028",
+  "2029",
+  "202F",
+  "205F",
+  "3000"
+ ],
+ "before": {
+  "categories": [
+   "Ps",
+   "Pi"
+  ],
+  "also": [
+   "\"",
+   "'"
+  ]
+ },
+ "after": {
+  "categories": [
+   "Pc",
+   "Pd",
+   "Ps",
+   "Pe",
+   "Pi",
+   "Pf",
+   "Po"
+  ],
+  "but": [
+   "*",
+   "/",
+   "_",
+   "`",
+   "~"
+  ],
+  "emoji": [
+   [
+    "00A9",
+    "00A9"
+   ],
+   [
+    "00AE",
+    "00AE"
+   ],
+   [
+    "203C",
+    "203C"
+   ],
+   [
+    "2049",
+    "2049"
+   ],
+   [
+    "2122",
+    "2122"
+   ],
+   [
+    "2139",
+    "2139"
+   ],
+   [
+    "2194",
+    "2199"
+   ],
+   [
+    "21A9",
+    "21AA"
+   ],
+   [
+    "231A",
+    "231B"
+   ],
+   [
+    "2328",
+    "2328"
+   ],
+   [
+    "2388",
+    "2388"
+   ],
+   [
+    "23CF",
+    "23CF"
+   ],
+   [
+    "23E9",
+    "23F3"
+   ],
+   [
+    "23F8",
+    "23FA"
+   ],
+   [
+    "24C2",
+    "24C2"
+   ],
+   [
+    "25AA",
+    "25AB"
+   ],
+   [
+    "25B6",
+    "25B6"
+   ],
+   [
+    "25C0",
+    "25C0"
+   ],
+   [
+    "25FB",
+    "25FE"
+   ],
+   [
+    "2600",
+    "2605"
+   ],
+   [
+    "2607",
+    "2612"
+   ],
+   [
+    "2614",
+    "2685"
+   ],
+   [
+    "2690",
+    "2705"
+   ],
+   [
+    "2708",
+    "2712"
+   ],
+   [
+    "2714",
+    "2714"
+   ],
+   [
+    "2716",
+    "2716"
+   ],
+   [
+    "271D",
+    "271D"
+   ],
+   [
+    "2721",
+    "2721"
+   ],
+   [
+    "2728",
+    "2728"
+   ],
+   [
+    "2733",
+    "2734"
+   ],
+   [
+    "2744",
+    "2744"
+   ],
+   [
+    "2747",
+    "2747"
+   ],
+   [
+    "274C",
+    "274C"
+   ],
+   [
+    "274E",
+    "274E"
+   ],
+   [
+    "2753",
+    "2755"
+   ],
+   [
+    "2757",
+    "2757"
+   ],
+   [
+    "2763",
+    "2767"
+   ],
+   [
+    "2795",
+    "2797"
+   ],
+   [
+    "27A1",
+    "27A1"
+   ],
+   [
+    "27B0",
+    "27B0"
+   ],
+   [
+    "27BF",
+    "27BF"
+   ],
+   [
+    "2934",
+    "2935"
+   ],
+   [
+    "2B05",
+    "2B07"
+   ],
+   [
+    "2B1B",
+    "2B1C"
+   ],
+   [
+    "2B50",
+    "2B50"
+   ],
+   [
+    "2B55",
+    "2B55"
+   ],
+   [
+    "3030",
+    "3030"
+   ],
+   [
+    "303D",
+    "303D"
+   ],
+   [
+    "3297",
+    "3297"
+   ],
+   [
+    "3299",
+    "3299"
+   ],
+   [
+    "1F000",
+    "1F0FF"
+   ],
+   [
+    "1F10D",
+    "1F10F"
+   ],
+   [
+    "1F12F",
+    "1F12F"
+   ],
+   [
+    "1F16C",
+    "1F171"
+   ],
+   [
+    "1F17E",
+    "1F17F"
+   ],
+   [
+    "1F18E",
+    "1F18E"
+   ],
+   [
+    "1F191",
+    "1F19A"
+   ],
+   [
+    "1F1AD",
+    "1F1FF"
+   ],
+   [
+    "1F201",
+    "1F20F"
+   ],
+   [
+    "1F21A",
+    "1F21A"
+   ],
+   [
+    "1F22F",
+    "1F22F"
+   ],
+   [
+    "1F232",
+    "1F23A"
+   ],
+   [
+    "1F23C",
+    "1F23F"
+   ],
+   [
+    "1F249",
+    "1F53D"
+   ],
+   [
+    "1F546",
+    "1F64F"
+   ],
+   [
+    "1F680",
+    "1F6FF"
+   ],
+   [
+    "1F774",
+    "1F77F"
+   ],
+   [
+    "1F7D5",
+    "1F7FF"
+   ],
+   [
+    "1F80C",
+    "1F80F"
+   ],
+   [
+    "1F848",
+    "1F84F"
+   ],
+   [
+    "1F85A",
+    "1F85F"
+   ],
+   [
+    "1F888",
+    "1F88F"
+   ],
+   [
+    "1F8AE",
+    "1F8FF"
+   ],
+   [
+    "1F90C",
+    "1F93A"
+   ],
+   [
+    "1F93C",
+    "1F945"
+   ],
+   [
+    "1F947",
+    "1FAFF"
+   ],
+   [
+    "1FC00",
+    "1FFFD"
+   ]
+  ],
+  "keycapBases": [
+   "#",
+   "*",
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ]
+ },
+ "quoteSigns": [
+  ">",
+  "＞"
+ ],
+ "blockMax": 8000,
+ "wordsMax": 16000,
+ "cases": {
+  "format": [
+   {
+    "name": "m01 bold",
+    "text": "*bold*",
+    "links": [],
+    "off": [
+     {
+      "text": "*bold*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*bold*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "bold",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m02 italic",
+    "text": "/italic/",
+    "links": [],
+    "off": [
+     {
+      "text": "/italic/",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "/italic/",
+      "styles": [
+       "italic"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "italic",
+      "styles": [
+       "italic"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m03 underline",
+    "text": "_underline_",
+    "links": [],
+    "off": [
+     {
+      "text": "_underline_",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "_underline_",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "underline",
+      "styles": [
+       "underline"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m04 strike",
+    "text": "~strike~",
+    "links": [],
+    "off": [
+     {
+      "text": "~strike~",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "~strike~",
+      "styles": [
+       "strike"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "strike",
+      "styles": [
+       "strike"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m05 code",
+    "text": "`code`",
+    "links": [],
+    "off": [
+     {
+      "text": "`code`",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "`code`",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "code",
+      "styles": [
+       "code"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m06 bold doubled",
+    "text": "**bold**",
+    "links": [],
+    "off": [
+     {
+      "text": "**bold**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**bold**",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "bold",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m07 italic doubled",
+    "text": "//italic//",
+    "links": [],
+    "off": [
+     {
+      "text": "//italic//",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "//italic//",
+      "styles": [
+       "italic"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "italic",
+      "styles": [
+       "italic"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m08 underline doubled",
+    "text": "__underline__",
+    "links": [],
+    "off": [
+     {
+      "text": "__underline__",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "__underline__",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "underline",
+      "styles": [
+       "underline"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m09 strike doubled",
+    "text": "~~strike~~",
+    "links": [],
+    "off": [
+     {
+      "text": "~~strike~~",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "~~strike~~",
+      "styles": [
+       "strike"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "strike",
+      "styles": [
+       "strike"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m10 code block on one line",
+    "text": "```code```",
+    "links": [],
+    "off": [
+     {
+      "text": "```code```",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "```code```",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "code",
+      "styles": [
+       "code"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m11 one letter",
+    "text": "*a*",
+    "links": [],
+    "off": [
+     {
+      "text": "*a*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m12 in a sentence",
+    "text": "this is *very* good",
+    "links": [],
+    "off": [
+     {
+      "text": "this is *very* good",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "this is ",
+      "styles": []
+     },
+     {
+      "text": "*very*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " good",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "this is ",
+      "styles": []
+     },
+     {
+      "text": "very",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " good",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "m13 two spans",
+    "text": "*one* and _two_",
+    "links": [],
+    "off": [
+     {
+      "text": "*one* and _two_",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*one*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " and ",
+      "styles": []
+     },
+     {
+      "text": "_two_",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "one",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " and ",
+      "styles": []
+     },
+     {
+      "text": "two",
+      "styles": [
+       "underline"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m14 the same mark twice",
+    "text": "*one* *two*",
+    "links": [],
+    "off": [
+     {
+      "text": "*one* *two*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*one*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " ",
+      "styles": []
+     },
+     {
+      "text": "*two*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "one",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " ",
+      "styles": []
+     },
+     {
+      "text": "two",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m15 words between the marks",
+    "text": "*several words here*",
+    "links": [],
+    "off": [
+     {
+      "text": "*several words here*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*several words here*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "several words here",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m16 the nearest closing mark",
+    "text": "*aaa* aaa*",
+    "links": [],
+    "off": [
+     {
+      "text": "*aaa* aaa*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*aaa*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " aaa*",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "aaa",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " aaa*",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "m17 on lines of their own",
+    "text": "first\n*second*\nthird",
+    "links": [],
+    "off": [
+     {
+      "text": "first\n*second*\nthird",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "first\n",
+      "styles": []
+     },
+     {
+      "text": "*second*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "\nthird",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "first\n",
+      "styles": []
+     },
+     {
+      "text": "second",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "\nthird",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "m18 Arabic",
+    "text": "هذا *مهم* جدا",
+    "links": [],
+    "off": [
+     {
+      "text": "هذا *مهم* جدا",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "هذا ",
+      "styles": []
+     },
+     {
+      "text": "*مهم*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " جدا",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "هذا ",
+      "styles": []
+     },
+     {
+      "text": "مهم",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " جدا",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "m19 an emoji inside",
+    "text": "*hi 😀*",
+    "links": [],
+    "off": [
+     {
+      "text": "*hi 😀*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*hi 😀*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "hi 😀",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m23 an emoji with a skin tone inside",
+    "text": "*great 👍🏽*",
+    "links": [],
+    "off": [
+     {
+      "text": "*great 👍🏽*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*great 👍🏽*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "great 👍🏽",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*great 👍🏽*",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*great 👍🏽*",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "m20 a double span holds its sign",
+    "text": "**a*b**",
+    "links": [],
+    "off": [
+     {
+      "text": "**a*b**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**a*b**",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a*b",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "m21 a double span, its nearest closing pair",
+    "text": "**a** b**",
+    "links": [],
+    "off": [
+     {
+      "text": "**a** b**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**a**",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " b**",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " b**",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "m22 three stars",
+    "text": "***a***",
+    "links": [],
+    "off": [
+     {
+      "text": "***a***",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "***a***",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "*a*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "w01 no-break spaces",
+    "text": "a *b* c",
+    "links": [],
+    "off": [
+     {
+      "text": "a *b* c",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "a ",
+      "styles": []
+     },
+     {
+      "text": "*b*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " c",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a ",
+      "styles": []
+     },
+     {
+      "text": "b",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " c",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "w02 the wide space",
+    "text": "a　*b*　c",
+    "links": [],
+    "off": [
+     {
+      "text": "a　*b*　c",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "a　",
+      "styles": []
+     },
+     {
+      "text": "*b*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "　c",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a　",
+      "styles": []
+     },
+     {
+      "text": "b",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "　c",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "w03 a tab",
+    "text": "a\t*b*",
+    "links": [],
+    "off": [
+     {
+      "text": "a\t*b*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "a\t",
+      "styles": []
+     },
+     {
+      "text": "*b*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a\t",
+      "styles": []
+     },
+     {
+      "text": "b",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "n01 inside a word",
+    "text": "a*b*c",
+    "links": [],
+    "off": [
+     {
+      "text": "a*b*c",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "a*b*c",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a*b*c",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n02 glued before",
+    "text": "x*a* y",
+    "links": [],
+    "off": [
+     {
+      "text": "x*a* y",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "x*a* y",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "x*a* y",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n03 glued after",
+    "text": "y *a*x",
+    "links": [],
+    "off": [
+     {
+      "text": "y *a*x",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "y *a*x",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "y *a*x",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n04 snake_case",
+    "text": "my_long_name",
+    "links": [],
+    "off": [
+     {
+      "text": "my_long_name",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "my_long_name",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "my_long_name",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n05 a product",
+    "text": "2*3*4",
+    "links": [],
+    "off": [
+     {
+      "text": "2*3*4",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "2*3*4",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "2*3*4",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n10 a space after the opening mark",
+    "text": "* a*",
+    "links": [],
+    "off": [
+     {
+      "text": "* a*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "* a*",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "* a*",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n11 a space before the closing mark",
+    "text": "*a *",
+    "links": [],
+    "off": [
+     {
+      "text": "*a *",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a *",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "*a *",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n12 nothing between",
+    "text": "**",
+    "links": [],
+    "off": [
+     {
+      "text": "**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "**",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n13 four stars",
+    "text": "****",
+    "links": [],
+    "off": [
+     {
+      "text": "****",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "****",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "****",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n14 only a space between",
+    "text": "* *",
+    "links": [],
+    "off": [
+     {
+      "text": "* *",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "* *",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "* *",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n15 across a line break",
+    "text": "*a\nb*",
+    "links": [],
+    "off": [
+     {
+      "text": "*a\nb*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a\nb*",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "*a\nb*",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n16 doubled, across a line break",
+    "text": "**a\nb**",
+    "links": [],
+    "off": [
+     {
+      "text": "**a\nb**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**a\nb**",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "**a\nb**",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n17 the sign inside a single span",
+    "text": "*a*b*",
+    "links": [],
+    "off": [
+     {
+      "text": "*a*b*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a*b*",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "*a*b*",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n18 a path",
+    "text": "cd /usr/bin/ now",
+    "links": [],
+    "off": [
+     {
+      "text": "cd /usr/bin/ now",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "cd /usr/bin/ now",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "cd /usr/bin/ now",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n19 and/or",
+    "text": "and/or",
+    "links": [],
+    "off": [
+     {
+      "text": "and/or",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "and/or",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "and/or",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n20 a fraction",
+    "text": "1/2",
+    "links": [],
+    "off": [
+     {
+      "text": "1/2",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "1/2",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "1/2",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n21 a method",
+    "text": "call self.__init__() now",
+    "links": [],
+    "off": [
+     {
+      "text": "call self.__init__() now",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "call self.__init__() now",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "call self.__init__() now",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n22 a backslash is no escape",
+    "text": "\\*a\\*",
+    "links": [],
+    "off": [
+     {
+      "text": "\\*a\\*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "\\*a\\*",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "\\*a\\*",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n23 empty code",
+    "text": "``",
+    "links": [],
+    "off": [
+     {
+      "text": "``",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "``",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "``",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n24 code opened by a space",
+    "text": "` a`",
+    "links": [],
+    "off": [
+     {
+      "text": "` a`",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "` a`",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "` a`",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n25 a block with nothing",
+    "text": "``````",
+    "links": [],
+    "off": [
+     {
+      "text": "``````",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "``````",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "``````",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n30 an opening mark after a sign that opens nothing",
+    "text": "a,*b* .*c* -*d*",
+    "links": [],
+    "off": [
+     {
+      "text": "a,*b* .*c* -*d*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "a,*b* .*c* -*d*",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a,*b* .*c* -*d*",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n31 an emoji before an opening mark",
+    "text": "🙏*thanks*",
+    "links": [],
+    "off": [
+     {
+      "text": "🙏*thanks*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "🙏*thanks*",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "🙏*thanks*",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n32 a mark after a closing mark",
+    "text": "*a*_ *b*/",
+    "links": [],
+    "off": [
+     {
+      "text": "*a*_ *b*/",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a*_ *b*/",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "*a*_ *b*/",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n26 a folder name between spaces",
+    "text": "open /tmp/ now",
+    "links": [],
+    "off": [
+     {
+      "text": "open /tmp/ now",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "open ",
+      "styles": []
+     },
+     {
+      "text": "/tmp/",
+      "styles": [
+       "italic"
+      ]
+     },
+     {
+      "text": " now",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "open ",
+      "styles": []
+     },
+     {
+      "text": "tmp",
+      "styles": [
+       "italic"
+      ]
+     },
+     {
+      "text": " now",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n33 a folder name alone",
+    "text": "/tmp/",
+    "links": [],
+    "off": [
+     {
+      "text": "/tmp/",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "/tmp/",
+      "styles": [
+       "italic"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "tmp",
+      "styles": [
+       "italic"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "n34 a folder name at the end of a sentence",
+    "text": "files in /tmp/.",
+    "links": [],
+    "off": [
+     {
+      "text": "files in /tmp/.",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "files in ",
+      "styles": []
+     },
+     {
+      "text": "/tmp/",
+      "styles": [
+       "italic"
+      ]
+     },
+     {
+      "text": ".",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "files in ",
+      "styles": []
+     },
+     {
+      "text": "tmp",
+      "styles": [
+       "italic"
+      ]
+     },
+     {
+      "text": ".",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "files in /tmp/.",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "files in /tmp/.",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "n35 a path stays",
+    "text": "see /usr/local/bin and /usr/local/",
+    "links": [],
+    "off": [
+     {
+      "text": "see /usr/local/bin and /usr/local/",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "see /usr/local/bin and /usr/local/",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "see /usr/local/bin and /usr/local/",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "n27 a double underscore name alone",
+    "text": "__init__",
+    "links": [],
+    "off": [
+     {
+      "text": "__init__",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "__init__",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "init",
+      "styles": [
+       "underline"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "n36 a method called after a space",
+    "text": "call __init__() now",
+    "links": [],
+    "off": [
+     {
+      "text": "call __init__() now",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "call ",
+      "styles": []
+     },
+     {
+      "text": "__init__",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "() now",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "call ",
+      "styles": []
+     },
+     {
+      "text": "init",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "() now",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "call __init__() now",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "call __init__() now",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "n28 markup is words",
+    "text": "<b>a</b> *a < b & c*",
+    "links": [],
+    "off": [
+     {
+      "text": "<b>a</b> *a < b & c*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "<b>a</b> ",
+      "styles": []
+     },
+     {
+      "text": "*a < b & c*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "<b>a</b> ",
+      "styles": []
+     },
+     {
+      "text": "a < b & c",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "n29 entities are words",
+    "text": "*&lt;* &amp;",
+    "links": [],
+    "off": [
+     {
+      "text": "*&lt;* &amp;",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*&lt;*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " &amp;",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "&lt;",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " &amp;",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "p01 a comma after",
+    "text": "it is *bold*, right",
+    "links": [],
+    "off": [
+     {
+      "text": "it is *bold*, right",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "it is ",
+      "styles": []
+     },
+     {
+      "text": "*bold*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ", right",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "it is ",
+      "styles": []
+     },
+     {
+      "text": "bold",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ", right",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "it is *bold*, right",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "it is *bold*, right",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p02 a full stop after",
+    "text": "it is *bold*.",
+    "links": [],
+    "off": [
+     {
+      "text": "it is *bold*.",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "it is ",
+      "styles": []
+     },
+     {
+      "text": "*bold*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ".",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "it is ",
+      "styles": []
+     },
+     {
+      "text": "bold",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ".",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "it is *bold*.",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "it is *bold*.",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p03 brackets around",
+    "text": "(*bold*)",
+    "links": [],
+    "off": [
+     {
+      "text": "(*bold*)",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "(",
+      "styles": []
+     },
+     {
+      "text": "*bold*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ")",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "(",
+      "styles": []
+     },
+     {
+      "text": "bold",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ")",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "(*bold*)",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "(*bold*)",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p04 quotation marks around",
+    "text": "\"*bold*\"",
+    "links": [],
+    "off": [
+     {
+      "text": "\"*bold*\"",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "\"",
+      "styles": []
+     },
+     {
+      "text": "*bold*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "\"",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "\"",
+      "styles": []
+     },
+     {
+      "text": "bold",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "\"",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "\"*bold*\"",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "\"*bold*\"",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p05 guillemets around",
+    "text": "«*жирный*»!",
+    "links": [],
+    "off": [
+     {
+      "text": "«*жирный*»!",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "«",
+      "styles": []
+     },
+     {
+      "text": "*жирный*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "»!",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "«",
+      "styles": []
+     },
+     {
+      "text": "жирный",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "»!",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "«*жирный*»!",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "«*жирный*»!",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p06 apostrophes around, a question mark after",
+    "text": "'_a_'?",
+    "links": [],
+    "off": [
+     {
+      "text": "'_a_'?",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "'",
+      "styles": []
+     },
+     {
+      "text": "_a_",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "'?",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "'",
+      "styles": []
+     },
+     {
+      "text": "a",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "'?",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "'_a_'?",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "'_a_'?",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p07 an Arabic comma and a Chinese full stop",
+    "text": "*أ*، ~中~。",
+    "links": [],
+    "off": [
+     {
+      "text": "*أ*، ~中~。",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*أ*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "، ",
+      "styles": []
+     },
+     {
+      "text": "~中~",
+      "styles": [
+       "strike"
+      ]
+     },
+     {
+      "text": "。",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "أ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "، ",
+      "styles": []
+     },
+     {
+      "text": "中",
+      "styles": [
+       "strike"
+      ]
+     },
+     {
+      "text": "。",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*أ*، ~中~。",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*أ*، ~中~。",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p08 code and a block before a sign",
+    "text": "run `make`, then ```x```.",
+    "links": [],
+    "off": [
+     {
+      "text": "run `make`, then ```x```.",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "run ",
+      "styles": []
+     },
+     {
+      "text": "`make`",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": ", then ",
+      "styles": []
+     },
+     {
+      "text": "```x```",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": ".",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "run ",
+      "styles": []
+     },
+     {
+      "text": "make",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": ", then ",
+      "styles": []
+     },
+     {
+      "text": "x",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": ".",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "run `make`, then ```x```.",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "run `make`, then ```x```.",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p09 a doubled mark in brackets",
+    "text": "(**a**)",
+    "links": [],
+    "off": [
+     {
+      "text": "(**a**)",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "(",
+      "styles": []
+     },
+     {
+      "text": "**a**",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ")",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "(",
+      "styles": []
+     },
+     {
+      "text": "a",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ")",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "(**a**)",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "(**a**)",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p11 an emoji after",
+    "text": "*thanks*🙏",
+    "links": [],
+    "off": [
+     {
+      "text": "*thanks*🙏",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*thanks*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "🙏",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "thanks",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "🙏",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*thanks*🙏",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*thanks*🙏",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p12 an emoji with a skin tone after",
+    "text": "*great*👍🏽",
+    "links": [],
+    "off": [
+     {
+      "text": "*great*👍🏽",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*great*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "👍🏽",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "great",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "👍🏽",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*great*👍🏽",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*great*👍🏽",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p13 a flag after",
+    "text": "_Turkiye_🇹🇷",
+    "links": [],
+    "off": [
+     {
+      "text": "_Turkiye_🇹🇷",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "_Turkiye_",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "🇹🇷",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "Turkiye",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "🇹🇷",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "_Turkiye_🇹🇷",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "_Turkiye_🇹🇷",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p14 a keycap after",
+    "text": "~one~1️⃣ ~two~2",
+    "links": [],
+    "off": [
+     {
+      "text": "~one~1️⃣ ~two~2",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "~one~",
+      "styles": [
+       "strike"
+      ]
+     },
+     {
+      "text": "1️⃣ ~two~2",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "one",
+      "styles": [
+       "strike"
+      ]
+     },
+     {
+      "text": "1️⃣ ~two~2",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "~one~1️⃣ ~two~2",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "~one~1️⃣ ~two~2",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p15 a heart and a ZWJ family after",
+    "text": "*a*❤️ *b*👨‍👩‍👧",
+    "links": [],
+    "off": [
+     {
+      "text": "*a*❤️ *b*👨‍👩‍👧",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "❤️ ",
+      "styles": []
+     },
+     {
+      "text": "*b*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "👨‍👩‍👧",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "❤️ ",
+      "styles": []
+     },
+     {
+      "text": "b",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "👨‍👩‍👧",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*a*❤️ *b*👨‍👩‍👧",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*a*❤️ *b*👨‍👩‍👧",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "p10 a span ends where the words go on",
+    "text": "*a*.b",
+    "links": [],
+    "off": [
+     {
+      "text": "*a*.b",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ".b",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": ".b",
+      "styles": []
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*a*.b",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*a*.b",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "s01 italic in bold",
+    "text": "*a /b/ c*",
+    "links": [],
+    "off": [
+     {
+      "text": "*a /b/ c*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "/b/",
+      "styles": [
+       "bold",
+       "italic"
+      ]
+     },
+     {
+      "text": " c*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "b",
+      "styles": [
+       "bold",
+       "italic"
+      ]
+     },
+     {
+      "text": " c",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "s02 bold in italic",
+    "text": "/a *b* c/",
+    "links": [],
+    "off": [
+     {
+      "text": "/a *b* c/",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "/a ",
+      "styles": [
+       "italic"
+      ]
+     },
+     {
+      "text": "*b*",
+      "styles": [
+       "bold",
+       "italic"
+      ]
+     },
+     {
+      "text": " c/",
+      "styles": [
+       "italic"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a ",
+      "styles": [
+       "italic"
+      ]
+     },
+     {
+      "text": "b",
+      "styles": [
+       "bold",
+       "italic"
+      ]
+     },
+     {
+      "text": " c",
+      "styles": [
+       "italic"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "s03 single in double",
+    "text": "**bold *and* more**",
+    "links": [],
+    "off": [
+     {
+      "text": "**bold *and* more**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**bold *and* more**",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "bold and more",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "s04 underline in strike",
+    "text": "~~a _b_ c~~",
+    "links": [],
+    "off": [
+     {
+      "text": "~~a _b_ c~~",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "~~a ",
+      "styles": [
+       "strike"
+      ]
+     },
+     {
+      "text": "_b_",
+      "styles": [
+       "underline",
+       "strike"
+      ]
+     },
+     {
+      "text": " c~~",
+      "styles": [
+       "strike"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a ",
+      "styles": [
+       "strike"
+      ]
+     },
+     {
+      "text": "b",
+      "styles": [
+       "underline",
+       "strike"
+      ]
+     },
+     {
+      "text": " c",
+      "styles": [
+       "strike"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "s05 marks next to marks: the outer one",
+    "text": "*/a/*",
+    "links": [],
+    "off": [
+     {
+      "text": "*/a/*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*/a/*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "/a/",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "s06 marks next to marks: the outer one again",
+    "text": "/*a*/",
+    "links": [],
+    "off": [
+     {
+      "text": "/*a*/",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "/*a*/",
+      "styles": [
+       "italic"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "*a*",
+      "styles": [
+       "italic"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "s07 marks next to marks: underline outside",
+    "text": "_*a*_",
+    "links": [],
+    "off": [
+     {
+      "text": "_*a*_",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "_*a*_",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "*a*",
+      "styles": [
+       "underline"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "s08 crossing: the first found",
+    "text": "*a _b* c_",
+    "links": [],
+    "off": [
+     {
+      "text": "*a _b* c_",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*a _b*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " c_",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a _b",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": " c_",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "s09 crossing, the other order",
+    "text": "_a *b_ c*",
+    "links": [],
+    "off": [
+     {
+      "text": "_a *b_ c*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "_a ",
+      "styles": []
+     },
+     {
+      "text": "*b_ c*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "_a ",
+      "styles": []
+     },
+     {
+      "text": "b_ c",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "c01 marks in code stay",
+    "text": "`a *b* c`",
+    "links": [],
+    "off": [
+     {
+      "text": "`a *b* c`",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "`a *b* c`",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a *b* c",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "`a ",
+       "flags": "c"
+      },
+      {
+       "text": "*b*",
+       "flags": "bc"
+      },
+      {
+       "text": " c`",
+       "flags": "c"
+      }
+     ],
+     "hide": [
+      {
+       "text": "a ",
+       "flags": "c"
+      },
+      {
+       "text": "b",
+       "flags": "bc"
+      },
+      {
+       "text": " c",
+       "flags": "c"
+      }
+     ]
+    }
+   },
+   {
+    "name": "c02 doubled marks in code stay",
+    "text": "`a **b** c`",
+    "links": [],
+    "off": [
+     {
+      "text": "`a **b** c`",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "`a **b** c`",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a **b** c",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "`a ",
+       "flags": "c"
+      },
+      {
+       "text": "**b**",
+       "flags": "bc"
+      },
+      {
+       "text": " c`",
+       "flags": "c"
+      }
+     ],
+     "hide": [
+      {
+       "text": "a ",
+       "flags": "c"
+      },
+      {
+       "text": "b",
+       "flags": "bc"
+      },
+      {
+       "text": " c",
+       "flags": "c"
+      }
+     ]
+    }
+   },
+   {
+    "name": "c03 code in bold",
+    "text": "*run `make` now*",
+    "links": [],
+    "off": [
+     {
+      "text": "*run `make` now*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*run ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "`make`",
+      "styles": [
+       "bold",
+       "code"
+      ]
+     },
+     {
+      "text": " now*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "run ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "make",
+      "styles": [
+       "bold",
+       "code"
+      ]
+     },
+     {
+      "text": " now",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "c04 code in a double span",
+    "text": "**run `make` now**",
+    "links": [],
+    "off": [
+     {
+      "text": "**run `make` now**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**run ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "`make`",
+      "styles": [
+       "bold",
+       "code"
+      ]
+     },
+     {
+      "text": " now**",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "run ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "make",
+      "styles": [
+       "bold",
+       "code"
+      ]
+     },
+     {
+      "text": " now",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "**run ",
+       "flags": ""
+      },
+      {
+       "text": "`make`",
+       "flags": "c"
+      },
+      {
+       "text": " now**",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "**run ",
+       "flags": ""
+      },
+      {
+       "text": "make",
+       "flags": "c"
+      },
+      {
+       "text": " now**",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "c05 two code spans",
+    "text": "`a` and `b`",
+    "links": [],
+    "off": [
+     {
+      "text": "`a` and `b`",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "`a`",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": " and ",
+      "styles": []
+     },
+     {
+      "text": "`b`",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "a",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": " and ",
+      "styles": []
+     },
+     {
+      "text": "b",
+      "styles": [
+       "code"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "c06 a block on lines of its own",
+    "text": "```\nint a = 1;\nint b = 2;\n```",
+    "links": [],
+    "off": [
+     {
+      "text": "```\nint a = 1;\nint b = 2;\n```",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "```\nint a = 1;\nint b = 2;\n```",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "int a = 1;\nint b = 2;",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "```\nint a = 1;\nint b = 2;\n```",
+       "flags": "c"
+      }
+     ],
+     "hide": [
+      {
+       "text": "\nint a = 1;\nint b = 2;\n",
+       "flags": "c"
+      }
+     ]
+    }
+   },
+   {
+    "name": "c07 marks in a block stay",
+    "text": "```\nx = *p * 2\n_y_ = z\n```",
+    "links": [],
+    "off": [
+     {
+      "text": "```\nx = *p * 2\n_y_ = z\n```",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "```\nx = *p * 2\n_y_ = z\n```",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "x = *p * 2\n_y_ = z",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "```\nx = *p * 2\n",
+       "flags": "c"
+      },
+      {
+       "text": "_y_",
+       "flags": "uc"
+      },
+      {
+       "text": " = z\n```",
+       "flags": "c"
+      }
+     ],
+     "hide": [
+      {
+       "text": "\nx = *p * 2\n",
+       "flags": "c"
+      },
+      {
+       "text": "y",
+       "flags": "uc"
+      },
+      {
+       "text": " = z\n",
+       "flags": "c"
+      }
+     ]
+    }
+   },
+   {
+    "name": "c08 a block holding a line that starts with >",
+    "text": "```\n> a\n```",
+    "links": [],
+    "off": [
+     {
+      "text": "```\n",
+      "styles": []
+     },
+     {
+      "text": "> a",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\n```",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "```\n> a\n```",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "> a",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "```\n",
+       "flags": ""
+      },
+      {
+       "text": "> a",
+       "flags": "Q"
+      },
+      {
+       "text": "\n```",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "```\n",
+       "flags": ""
+      },
+      {
+       "text": "> a",
+       "flags": "Q"
+      },
+      {
+       "text": "\n```",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "c09 a block holding code",
+    "text": "``` a `b` c ```",
+    "links": [],
+    "off": [
+     {
+      "text": "``` a `b` c ```",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "``` a `b` c ```",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": " a `b` c ",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "``` a ",
+       "flags": ""
+      },
+      {
+       "text": "`b`",
+       "flags": "c"
+      },
+      {
+       "text": " c ```",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "``` a ",
+       "flags": ""
+      },
+      {
+       "text": "b",
+       "flags": "c"
+      },
+      {
+       "text": " c ```",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "c10 a block with words around",
+    "text": "see ```x``` here",
+    "links": [],
+    "off": [
+     {
+      "text": "see ```x``` here",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "see ",
+      "styles": []
+     },
+     {
+      "text": "```x```",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": " here",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "see ",
+      "styles": []
+     },
+     {
+      "text": "x",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": " here",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "c11 a block of line breaks only",
+    "text": "```\n\n```",
+    "links": [],
+    "off": [
+     {
+      "text": "```\n\n```",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "```\n\n```",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "\n\n",
+      "styles": [
+       "code"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "l01 a bold link",
+    "text": "*https://example.com/page*",
+    "links": [
+     [
+      1,
+      25,
+      "https://example.com/page"
+     ]
+    ],
+    "off": [
+     {
+      "text": "*",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "bold"
+      ],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "bold"
+      ],
+      "link": "https://example.com/page"
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": "*",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": "*",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "l02 a link in bold words",
+    "text": "see *the page https://example.com/page now*",
+    "links": [
+     [
+      14,
+      38,
+      "https://example.com/page"
+     ]
+    ],
+    "off": [
+     {
+      "text": "see *the page ",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": " now*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "see ",
+      "styles": []
+     },
+     {
+      "text": "*the page ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "bold"
+      ],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": " now*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "see ",
+      "styles": []
+     },
+     {
+      "text": "the page ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "bold"
+      ],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": " now",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "see *the page ",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": " now*",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "see *the page ",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": " now*",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "l03 a link in code",
+    "text": "`https://example.com/page`",
+    "links": [
+     [
+      1,
+      25,
+      "https://example.com/page"
+     ]
+    ],
+    "off": [
+     {
+      "text": "`",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "`",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "`",
+      "styles": [
+       "code"
+      ]
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "code"
+      ],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "`",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "code"
+      ],
+      "link": "https://example.com/page"
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "`",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": "`",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "`",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": "`",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "l04 a link in a double span",
+    "text": "**https://example.com/page**",
+    "links": [
+     [
+      2,
+      26,
+      "https://example.com/page"
+     ]
+    ],
+    "off": [
+     {
+      "text": "**",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "**",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "**",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "bold"
+      ],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "**",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "bold"
+      ],
+      "link": "https://example.com/page"
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "**",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": "**",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "**",
+       "flags": ""
+      },
+      {
+       "text": "https://example.com/page",
+       "flags": "L"
+      },
+      {
+       "text": "**",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "l05 www. in bold",
+    "text": "*www.example.com*",
+    "links": [
+     [
+      1,
+      16,
+      "http://www.example.com"
+     ]
+    ],
+    "off": [
+     {
+      "text": "*",
+      "styles": []
+     },
+     {
+      "text": "www.example.com",
+      "styles": [],
+      "link": "http://www.example.com"
+     },
+     {
+      "text": "*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "www.example.com",
+      "styles": [
+       "bold"
+      ],
+      "link": "http://www.example.com"
+     },
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "www.example.com",
+      "styles": [
+       "bold"
+      ],
+      "link": "http://www.example.com"
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "*",
+       "flags": ""
+      },
+      {
+       "text": "www.example.com",
+       "flags": "L"
+      },
+      {
+       "text": "*",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "*",
+       "flags": ""
+      },
+      {
+       "text": "www.example.com",
+       "flags": "L"
+      },
+      {
+       "text": "*",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "l06 marks inside a link are the link's",
+    "text": "https://example.com/a_b_c and _x_",
+    "links": [
+     [
+      0,
+      25,
+      "https://example.com/a_b_c"
+     ]
+    ],
+    "off": [
+     {
+      "text": "https://example.com/a_b_c",
+      "styles": [],
+      "link": "https://example.com/a_b_c"
+     },
+     {
+      "text": " and _x_",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "https://example.com/a_b_c",
+      "styles": [],
+      "link": "https://example.com/a_b_c"
+     },
+     {
+      "text": " and ",
+      "styles": []
+     },
+     {
+      "text": "_x_",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "https://example.com/a_b_c",
+      "styles": [],
+      "link": "https://example.com/a_b_c"
+     },
+     {
+      "text": " and ",
+      "styles": []
+     },
+     {
+      "text": "x",
+      "styles": [
+       "underline"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "l07 an underscore glues the address: no link",
+    "text": "_https://example.com/page_",
+    "links": [],
+    "off": [
+     {
+      "text": "_https://example.com/page_",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "_https://example.com/page_",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "https://example.com/page",
+      "styles": [
+       "underline"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "l08 a link takes a tilde in",
+    "text": "~https://example.com/page~",
+    "links": [
+     [
+      1,
+      26,
+      "https://example.com/page~"
+     ]
+    ],
+    "off": [
+     {
+      "text": "~",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/page~",
+      "styles": [],
+      "link": "https://example.com/page~"
+     }
+    ],
+    "keep": [
+     {
+      "text": "~",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/page~",
+      "styles": [],
+      "link": "https://example.com/page~"
+     }
+    ],
+    "hide": [
+     {
+      "text": "~",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/page~",
+      "styles": [],
+      "link": "https://example.com/page~"
+     }
+    ]
+   },
+   {
+    "name": "l09 a link takes a slash in",
+    "text": "/https://example.com/",
+    "links": [
+     [
+      1,
+      21,
+      "https://example.com/"
+     ]
+    ],
+    "off": [
+     {
+      "text": "/",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/",
+      "styles": [],
+      "link": "https://example.com/"
+     }
+    ],
+    "keep": [
+     {
+      "text": "/",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/",
+      "styles": [],
+      "link": "https://example.com/"
+     }
+    ],
+    "hide": [
+     {
+      "text": "/",
+      "styles": []
+     },
+     {
+      "text": "https://example.com/",
+      "styles": [],
+      "link": "https://example.com/"
+     }
+    ]
+   },
+   {
+    "name": "l10 a star after a link",
+    "text": "https://example.com/page* *b*",
+    "links": [
+     [
+      0,
+      24,
+      "https://example.com/page"
+     ]
+    ],
+    "off": [
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "* *b*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "* ",
+      "styles": []
+     },
+     {
+      "text": "*b*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page"
+     },
+     {
+      "text": "* ",
+      "styles": []
+     },
+     {
+      "text": "b",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t01 a bold mention",
+    "text": "*@Amina*",
+    "mentions": [
+     [
+      1,
+      7
+     ]
+    ],
+    "links": [],
+    "off": [
+     {
+      "text": "*",
+      "styles": []
+     },
+     {
+      "text": "@Amina",
+      "styles": [],
+      "mention": 0
+     },
+     {
+      "text": "*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "@Amina",
+      "styles": [
+       "bold"
+      ],
+      "mention": 0
+     },
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "@Amina",
+      "styles": [
+       "bold"
+      ],
+      "mention": 0
+     }
+    ]
+   },
+   {
+    "name": "t02 a mention and bold",
+    "text": "hi @Amina *now*",
+    "mentions": [
+     [
+      3,
+      9
+     ]
+    ],
+    "links": [],
+    "off": [
+     {
+      "text": "hi ",
+      "styles": []
+     },
+     {
+      "text": "@Amina",
+      "styles": [],
+      "mention": 0
+     },
+     {
+      "text": " *now*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "hi ",
+      "styles": []
+     },
+     {
+      "text": "@Amina",
+      "styles": [],
+      "mention": 0
+     },
+     {
+      "text": " ",
+      "styles": []
+     },
+     {
+      "text": "*now*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "hi ",
+      "styles": []
+     },
+     {
+      "text": "@Amina",
+      "styles": [],
+      "mention": 0
+     },
+     {
+      "text": " ",
+      "styles": []
+     },
+     {
+      "text": "now",
+      "styles": [
+       "bold"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t03 a mark inside a mention is the mention's",
+    "text": "_hi @ali_b_",
+    "mentions": [
+     [
+      4,
+      10
+     ]
+    ],
+    "links": [],
+    "off": [
+     {
+      "text": "_hi ",
+      "styles": []
+     },
+     {
+      "text": "@ali_b",
+      "styles": [],
+      "mention": 0
+     },
+     {
+      "text": "_",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "_hi ",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "@ali_b",
+      "styles": [
+       "underline"
+      ],
+      "mention": 0
+     },
+     {
+      "text": "_",
+      "styles": [
+       "underline"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "hi ",
+      "styles": [
+       "underline"
+      ]
+     },
+     {
+      "text": "@ali_b",
+      "styles": [
+       "underline"
+      ],
+      "mention": 0
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "_hi ",
+       "flags": ""
+      },
+      {
+       "text": "@ali_b",
+       "flags": "M"
+      },
+      {
+       "text": "_",
+       "flags": ""
+      }
+     ],
+     "hide": [
+      {
+       "text": "_hi ",
+       "flags": ""
+      },
+      {
+       "text": "@ali_b",
+       "flags": "M"
+      },
+      {
+       "text": "_",
+       "flags": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "t04 two mentions in one span",
+    "text": "*@Amina @Bilal*",
+    "mentions": [
+     [
+      1,
+      7
+     ],
+     [
+      8,
+      14
+     ]
+    ],
+    "links": [],
+    "off": [
+     {
+      "text": "*",
+      "styles": []
+     },
+     {
+      "text": "@Amina",
+      "styles": [],
+      "mention": 0
+     },
+     {
+      "text": " ",
+      "styles": []
+     },
+     {
+      "text": "@Bilal",
+      "styles": [],
+      "mention": 1
+     },
+     {
+      "text": "*",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "@Amina",
+      "styles": [
+       "bold"
+      ],
+      "mention": 0
+     },
+     {
+      "text": " ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "@Bilal",
+      "styles": [
+       "bold"
+      ],
+      "mention": 1
+     },
+     {
+      "text": "*",
+      "styles": [
+       "bold"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "@Amina",
+      "styles": [
+       "bold"
+      ],
+      "mention": 0
+     },
+     {
+      "text": " ",
+      "styles": [
+       "bold"
+      ]
+     },
+     {
+      "text": "@Bilal",
+      "styles": [
+       "bold"
+      ],
+      "mention": 1
+     }
+    ]
+   },
+   {
+    "name": "q01 a quote line",
+    "text": "> a quote",
+    "links": [],
+    "off": [
+     {
+      "text": "> a quote",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": "> a quote",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": "> a quote",
+      "styles": [],
+      "quote": true
+     }
+    ]
+   },
+   {
+    "name": "q02 between other lines",
+    "text": "first\n> quoted\nlast",
+    "links": [],
+    "off": [
+     {
+      "text": "first\n",
+      "styles": []
+     },
+     {
+      "text": "> quoted",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\nlast",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "first\n",
+      "styles": []
+     },
+     {
+      "text": "> quoted",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\nlast",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "first\n",
+      "styles": []
+     },
+     {
+      "text": "> quoted",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\nlast",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "q03 two in a row",
+    "text": "> a\n> b",
+    "links": [],
+    "off": [
+     {
+      "text": "> a",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\n",
+      "styles": []
+     },
+     {
+      "text": "> b",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": "> a",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\n",
+      "styles": []
+     },
+     {
+      "text": "> b",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": "> a",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\n",
+      "styles": []
+     },
+     {
+      "text": "> b",
+      "styles": [],
+      "quote": true
+     }
+    ]
+   },
+   {
+    "name": "q04 the full-width sign",
+    "text": "＞ a",
+    "links": [],
+    "off": [
+     {
+      "text": "＞ a",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": "＞ a",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": "＞ a",
+      "styles": [],
+      "quote": true
+     }
+    ]
+   },
+   {
+    "name": "q05 the sign alone",
+    "text": ">",
+    "links": [],
+    "off": [
+     {
+      "text": ">",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": ">",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": ">",
+      "styles": [],
+      "quote": true
+     }
+    ]
+   },
+   {
+    "name": "q06 no space after the sign",
+    "text": ">a",
+    "links": [],
+    "off": [
+     {
+      "text": ">a",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": ">a",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": ">a",
+      "styles": [],
+      "quote": true
+     }
+    ]
+   },
+   {
+    "name": "q07 a space before the sign",
+    "text": " > a",
+    "links": [],
+    "off": [
+     {
+      "text": " > a",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": " > a",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": " > a",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "q08 the sign inside a line",
+    "text": "a > b\n2>1",
+    "links": [],
+    "off": [
+     {
+      "text": "a > b\n2>1",
+      "styles": []
+     }
+    ],
+    "keep": [
+     {
+      "text": "a > b\n2>1",
+      "styles": []
+     }
+    ],
+    "hide": [
+     {
+      "text": "a > b\n2>1",
+      "styles": []
+     }
+    ]
+   },
+   {
+    "name": "q09 marks in a quote line",
+    "text": "> *bold* and _more_.",
+    "links": [],
+    "off": [
+     {
+      "text": "> *bold* and _more_.",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": "> ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "*bold*",
+      "styles": [
+       "bold"
+      ],
+      "quote": true
+     },
+     {
+      "text": " and ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "_more_",
+      "styles": [
+       "underline"
+      ],
+      "quote": true
+     },
+     {
+      "text": ".",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": "> ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "bold",
+      "styles": [
+       "bold"
+      ],
+      "quote": true
+     },
+     {
+      "text": " and ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "more",
+      "styles": [
+       "underline"
+      ],
+      "quote": true
+     },
+     {
+      "text": ".",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "> ",
+       "flags": "Q"
+      },
+      {
+       "text": "*bold*",
+       "flags": "bQ"
+      },
+      {
+       "text": " and _more_.",
+       "flags": "Q"
+      }
+     ],
+     "hide": [
+      {
+       "text": "> ",
+       "flags": "Q"
+      },
+      {
+       "text": "bold",
+       "flags": "bQ"
+      },
+      {
+       "text": " and _more_.",
+       "flags": "Q"
+      }
+     ]
+    }
+   },
+   {
+    "name": "q10 a link in a quote line",
+    "text": "> see https://example.com/page",
+    "links": [
+     [
+      6,
+      30,
+      "https://example.com/page"
+     ]
+    ],
+    "off": [
+     {
+      "text": "> see ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page",
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": "> see ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page",
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": "> see ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "https://example.com/page",
+      "styles": [],
+      "link": "https://example.com/page",
+      "quote": true
+     }
+    ]
+   },
+   {
+    "name": "q11 code on a quote line",
+    "text": "> ```x```",
+    "links": [],
+    "off": [
+     {
+      "text": "> ```x```",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": "> ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "```x```",
+      "styles": [
+       "code"
+      ],
+      "quote": true
+     }
+    ],
+    "hide": [
+     {
+      "text": "> ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "x",
+      "styles": [
+       "code"
+      ],
+      "quote": true
+     }
+    ]
+   },
+   {
+    "name": "q12 a block from a quote line on",
+    "text": "> ```a\n> b```",
+    "links": [],
+    "off": [
+     {
+      "text": "> ```a",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "\n",
+      "styles": []
+     },
+     {
+      "text": "> b```",
+      "styles": [],
+      "quote": true
+     }
+    ],
+    "keep": [
+     {
+      "text": "> ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "```a",
+      "styles": [
+       "code"
+      ],
+      "quote": true
+     },
+     {
+      "text": "\n> b```",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "hide": [
+     {
+      "text": "> ",
+      "styles": [],
+      "quote": true
+     },
+     {
+      "text": "a",
+      "styles": [
+       "code"
+      ],
+      "quote": true
+     },
+     {
+      "text": "\n> b",
+      "styles": [
+       "code"
+      ]
+     }
+    ],
+    "desktop": {
+     "keep": [
+      {
+       "text": "> ```a",
+       "flags": "Q"
+      },
+      {
+       "text": "\n",
+       "flags": ""
+      },
+      {
+       "text": "> b```",
+       "flags": "Q"
+      }
+     ],
+     "hide": [
+      {
+       "text": "> ```a",
+       "flags": "Q"
+      },
+      {
+       "text": "\n",
+       "flags": ""
+      },
+      {
+       "text": "> b```",
+       "flags": "Q"
+      }
+     ]
+    }
+   }
+  ],
+  "limits": [
+   {
+    "name": "x01 at the limit",
+    "unit": "*a* ",
+    "times": 4000,
+    "formatted": true
+   },
+   {
+    "name": "x02 one unit over the limit",
+    "unit": "*a* ",
+    "times": 4001,
+    "formatted": false
+   },
+   {
+    "name": "x03 signs the desktop escapes count once",
+    "unit": "*<* ",
+    "times": 3000,
+    "formatted": true,
+    "desktop": false
+   },
+   {
+    "name": "x04 a block at its limit",
+    "unit": "x",
+    "times": 8000,
+    "fenced": true,
+    "formatted": true
+   },
+   {
+    "name": "x05 a block over its limit",
+    "unit": "x",
+    "times": 8001,
+    "fenced": true,
+    "formatted": false
+   }
+  ],
+  "names": [
+   {
+    "name": "on group, member, author",
+    "chat": "group",
+    "coloredNames": true,
+    "author": "member",
+    "place": "author",
+    "ink": "tone"
+   },
+   {
+    "name": "on group, member, quote",
+    "chat": "group",
+    "coloredNames": true,
+    "author": "member",
+    "place": "quote",
+    "ink": "tone"
+   },
+   {
+    "name": "on group, you, quote",
+    "chat": "group",
+    "coloredNames": true,
+    "author": "you",
+    "place": "quote",
+    "ink": "tone"
+   },
+   {
+    "name": "on group, nobody, author",
+    "chat": "group",
+    "coloredNames": true,
+    "author": "nobody",
+    "place": "author",
+    "ink": "meta"
+   },
+   {
+    "name": "on group, nobody, quote",
+    "chat": "group",
+    "coloredNames": true,
+    "author": "nobody",
+    "place": "quote",
+    "ink": "meta"
+   },
+   {
+    "name": "on private, member, quote",
+    "chat": "private",
+    "coloredNames": true,
+    "author": "member",
+    "place": "quote",
+    "ink": "tone"
+   },
+   {
+    "name": "on private, you, quote",
+    "chat": "private",
+    "coloredNames": true,
+    "author": "you",
+    "place": "quote",
+    "ink": "tone"
+   },
+   {
+    "name": "off group, member, author",
+    "chat": "group",
+    "coloredNames": false,
+    "author": "member",
+    "place": "author",
+    "ink": "ink",
+    "desktop": "tone"
+   },
+   {
+    "name": "off group, member, quote",
+    "chat": "group",
+    "coloredNames": false,
+    "author": "member",
+    "place": "quote",
+    "ink": "ink",
+    "desktop": "tone"
+   },
+   {
+    "name": "off group, you, quote",
+    "chat": "group",
+    "coloredNames": false,
+    "author": "you",
+    "place": "quote",
+    "ink": "ink",
+    "desktop": "tone"
+   },
+   {
+    "name": "off group, nobody, author",
+    "chat": "group",
+    "coloredNames": false,
+    "author": "nobody",
+    "place": "author",
+    "ink": "meta"
+   },
+   {
+    "name": "off group, nobody, quote",
+    "chat": "group",
+    "coloredNames": false,
+    "author": "nobody",
+    "place": "quote",
+    "ink": "meta"
+   },
+   {
+    "name": "off private, member, quote",
+    "chat": "private",
+    "coloredNames": false,
+    "author": "member",
+    "place": "quote",
+    "ink": "tone"
+   },
+   {
+    "name": "off private, you, quote",
+    "chat": "private",
+    "coloredNames": false,
+    "author": "you",
+    "place": "quote",
+    "ink": "tone"
+   }
+  ]
+ }
+}

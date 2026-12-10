@@ -8,9 +8,12 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <!-- KHANDAQ: status bar matches toolbar (neutral dark), not off-brand green colorPrimaryDark -->
-        <item name="android:statusBarColor">@color/tg_chat_header_bg</item>
+        <!-- KHANDAQ (task 16, APP-01): a screen that sets no bar of its own (the old ones) has the surface of the
+             palette in force under the status bar, as its header. -->
+        <item name="android:statusBarColor">?attr/kqSurface</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="colorAccent">@color/colorAccent</item>
+        <!-- KHANDAQ (task 16, APP-01): the accent of the palette in force (values/styles.xml). -->
+        <item name="colorAccent">?attr/kqAccent</item>
         <!-- KHANDAQ (#6): branded popups + dialogs app-wide (night AppTheme is a full override). -->
         <item name="popupMenuStyle">@style/KhandaqPopupMenu</item>
         <item name="android:popupMenuStyle">@style/KhandaqPopupMenu</item>
@@ -61,7 +64,7 @@
 
     <style name="DrawerArrowStyle" parent="Widget.AppCompat.DrawerArrowToggle">
         <item name="spinBars">true</item>
-        <item name="color">@color/tg_chat_title</item>
+        <item name="color">?attr/kqInk</item>
     </style>
 
 

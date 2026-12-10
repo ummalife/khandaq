@@ -447,7 +447,8 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
         });
 
         AlertDialog dialog = builder.create();
-        dialog.show();
+        // KHANDAQ (task 16, X-8): this cannot be taken back: the action in danger, the way out in the second ink.
+        AirUi.showDialog(view.getContext(), dialog, true);
     }
 
     static void show_confirm_conference_del_dialog(final View view, final ConferenceDB f2)
@@ -514,6 +515,7 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
         });
 
         AlertDialog dialog = builder.create();
-        dialog.show();
+        // KHANDAQ (task 16, X-8): this cannot be taken back: the action in danger, the way out in the second ink.
+        AirUi.showDialog(view.getContext(), dialog, true);
     }
 }

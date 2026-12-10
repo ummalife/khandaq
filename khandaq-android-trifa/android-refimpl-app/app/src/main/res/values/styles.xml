@@ -46,10 +46,13 @@
         <item name="actionOverflowMenuStyle">@style/KhandaqPopupMenu</item>
     </style>
 
-    <!-- KHANDAQ (#6): branded AlertDialogs — rounded floating card, teal accents. -->
+    <!-- KHANDAQ (#6): branded AlertDialogs, a rounded floating card. -->
+    <!-- KHANDAQ (task 16, APP-01; decision X-8, 10.12.2026): the action of a dialog in ink, as the desktop's: the
+         buttons of every AlertDialog take ink; AirUi.showDialog gives an action that cannot be taken back the danger
+         colour and the way out the second ink. -->
     <style name="KhandaqAlertDialog" parent="Theme.AppCompat.DayNight.Dialog.Alert">
         <item name="android:windowBackground">@drawable/bg_dialog_rounded</item>
-        <item name="colorAccent">@color/khandaq_teal</item>
+        <item name="colorAccent">?attr/kqInk</item>
     </style>
 
     <!-- KHANDAQ (task 16, stage 2b): Base.Theme.KQ (kq_palettes.xml, generated) gives every colour role of the tokens
@@ -60,9 +63,13 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <!-- KHANDAQ: status bar matches toolbar (neutral), not off-brand green colorPrimaryDark -->
-        <item name="android:statusBarColor">@color/tg_chat_header_bg</item>
+        <!-- KHANDAQ (task 16, APP-01): a screen that sets no bar of its own (the old ones) has the surface of the
+             palette in force under the status bar, as its header. -->
+        <item name="android:statusBarColor">?attr/kqSurface</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="colorAccent">@color/colorAccent</item>
+        <!-- KHANDAQ (task 16, APP-01): the accent of the palette in force (design/DESIGN.md: the caret, the selected
+             item, progress), not the old teal. -->
+        <item name="colorAccent">?attr/kqAccent</item>
         <!-- KHANDAQ (#6): branded popups + dialogs app-wide. -->
         <item name="popupMenuStyle">@style/KhandaqPopupMenu</item>
         <item name="android:popupMenuStyle">@style/KhandaqPopupMenu</item>
@@ -138,7 +145,7 @@
 
     <style name="DrawerArrowStyle" parent="Widget.AppCompat.DrawerArrowToggle">
         <item name="spinBars">true</item>
-        <item name="color">@color/tg_chat_title</item>
+        <item name="color">?attr/kqInk</item>
     </style>
 
     <!-- KHANDAQ PIN keypad digit key (round grey key, Figma and_pin_*) -->

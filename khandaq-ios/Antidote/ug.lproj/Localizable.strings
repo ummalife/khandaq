@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "غۇۋالىقنى ئۆزگەرتىش ئۈچۈن سۈرەتنى قايتا تاللاڭ";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "كۆرۈنۈشنى چىقىرىش";
+
+"settings_appearance_import" = "كۆرۈنۈشنى ئەكىرىش";
+
+"settings_appearance_include_photo" = "سۈرىتىمنى قوشۇش (%@)";
+
+"settings_appearance_save_file" = "ھۆججەت سۈپىتىدە ساقلاش";
+
+"settings_appearance_show_code" = "كودنى كۆرسىتىش";
+
+"settings_appearance_too_large_for_code" = "بۇ كۆرۈنۈش كود ئۈچۈن بەك چوڭ. ئۇنى ھۆججەت سۈپىتىدە ساقلاڭ.";
+
+"settings_appearance_scan_code" = "QR كودنى سكانېرلاش";
+
+"settings_appearance_apply_replaces" = "«قوللىنىش» تېما، رەڭ، تام قەغىزى ۋە تېكىست تەڭشەكلىرىڭىزنى ئالماشتۇرىدۇ. ئايرىم سۆھبەتلەرنىڭ تام قەغەزلىرى ئۆزگەرمەيدۇ.";
+
+"settings_appearance_photo_not_included" = "سۈرەت قوشۇلمىغان: تام قەغىزىڭىز ئەينى پېتى قالىدۇ.";
+
+"settings_appearance_refused_too_large" = "بۇ ھۆججەت Khandaq كۆرۈنۈشى بولۇشقا بەك چوڭ.";
+
+"settings_appearance_refused_not_appearance" = "بۇ Khandaq كۆرۈنۈش ھۆججىتى ئەمەس.";
+
+"settings_appearance_refused_damaged" = "بۇ كۆرۈنۈش بۇزۇلغان، ئۇنى ئەكىرگىلى بولمايدۇ.";
+
+"settings_appearance_refused_newer" = "بۇ كۆرۈنۈش Khandaq نىڭ يېڭىراق نەشرىدە ياسالغان. ئۇنى ئەكىرىش ئۈچۈن ئەپنى يېڭىلاڭ.";
+
+"settings_appearance_refused_photo" = "بۇ ھۆججەتتىكى سۈرەتنى ئاچقىلى بولمىدى.";
+
 "settings_choice_current" = "ھازىر: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

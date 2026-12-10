@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "ぼかしを変更するには、写真をもう一度選んでください";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "外観をエクスポート";
+
+"settings_appearance_import" = "外観をインポート";
+
+"settings_appearance_include_photo" = "自分の写真を含める（%@）";
+
+"settings_appearance_save_file" = "ファイルとして保存";
+
+"settings_appearance_show_code" = "コードを表示";
+
+"settings_appearance_too_large_for_code" = "この外観は大きすぎてコードにできません。ファイルとして保存してください。";
+
+"settings_appearance_scan_code" = "QRコードをスキャン";
+
+"settings_appearance_apply_replaces" = "「適用」すると、テーマ、マイカラー、壁紙、文字の設定が置き換わります。個別のチャットの壁紙はそのまま残ります。";
+
+"settings_appearance_photo_not_included" = "写真は含まれていません。壁紙は現在のままです。";
+
+"settings_appearance_refused_too_large" = "このファイルはKhandaqの外観としては大きすぎます。";
+
+"settings_appearance_refused_not_appearance" = "Khandaqの外観ファイルではありません。";
+
+"settings_appearance_refused_damaged" = "この外観は破損しているため、インポートできません。";
+
+"settings_appearance_refused_newer" = "この外観は新しいバージョンのKhandaqで作成されています。インポートするには、アプリをアップデートしてください。";
+
+"settings_appearance_refused_photo" = "このファイル内の写真を開けませんでした。";
+
 "settings_choice_current" = "現在：%@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

@@ -173,6 +173,14 @@ struct AppearanceDocument {
         return made
     }
 
+    /// KHANDAQ (task 16, stage 5): Apply of an imported look (design/DESIGN.md, "Export and import, in detail"): the
+    /// look as a whole in place of this document's (KQExchange.applyLook, the vectors "applies"); `chats`, every key
+    /// this version does not know, density and type.interface the look leaves out and a wallpaper whose photo did not
+    /// travel kept. `photo` is the picture that travelled, written under a new id with its samples.
+    mutating func applyLook(_ look: KQLook, photo: (id: String, samples: [String])?) {
+        object = KQExchange.applyLook(object, look, photo: photo)
+    }
+
     /// KHANDAQ (task 16, stage 2b): Restore default appearance (design/DESIGN.md, "Restore, in detail"): the document of
     /// a new profile, with every key at its top that this version does not know, as it was.
     func restored() -> AppearanceDocument {
@@ -631,12 +639,63 @@ enum ThemeAppearance {
         }
     }
 
+    /// KHANDAQ (task 16, stage 5): whether a profile is open; a screen of the import does nothing once it is gone.
+    static var isProfileOpen: Bool {
+        return profile != nil
+    }
+
+    /// KHANDAQ (task 16, stage 5): the open profile's document as stored, what Export reads its look from; nil while
+    /// none is open.
+    static var storedDocument: [String: Any]? {
+        return profile?.document.object
+    }
+
+    /// KHANDAQ (task 16, stage 5): Apply of an imported look: written into the open profile as a whole
+    /// (AppearanceDocument.applyLook) and the sweep after it, which removes a photo it replaced; the mode, the
+    /// interface size and the palette in force from it, a preview closed; `announce` makes the app again in it, as
+    /// Restore does. False with no profile open: nothing is written.
+    @discardableResult
+    static func applyLook(_ look: KQLook, photo: (id: String, samples: [String])? = nil, announce: Bool = true) -> Bool {
+        guard var open = profile else {
+            return false
+        }
+        previewTheme = nil
+        open.document.applyLook(look, photo: photo)
+        profile = open
+        open.save(open.document.json)
+        mode = UserDefaultsManager().launchThemePreference ?? open.document.mode
+        KQFont.interfaceSize = open.document.text.interfaceSize
+        KQPalette.current = shownPalette()
+        if announce {
+            NotificationCenter.default.post(name: textDidChangeNotification, object: nil)
+        }
+        return true
+    }
+
     /// The text settings or the chat list changed: the interface is made again (AppCoordinator).
     static let textDidChangeNotification = Notification.Name("KhandaqAppearanceTextDidChange")
 
+    /// KHANDAQ (task 16, stage 5): the text settings a picture of another look is drawn in (the import's preview), for as
+    /// long as it is drawn on the main thread; nil otherwise.
+    private static var drawnText: AppearanceText?
+
+    /// `draw` with the text settings `text` in force, and the interface size of them, then those of the profile
+    /// again, as a theme card draws in its palette.
+    static func drawing<Result>(text: AppearanceText, _ draw: () -> Result) -> Result {
+        let savedText = drawnText
+        let savedInterface = KQFont.interfaceSize
+        drawnText = text
+        KQFont.interfaceSize = text.interfaceSize
+        defer {
+            drawnText = savedText
+            KQFont.interfaceSize = savedInterface
+        }
+        return draw()
+    }
+
     /// The text settings in force: the open profile's, the defaults before one opens.
     static var text: AppearanceText {
-        return profile?.document.text ?? AppearanceText()
+        return drawnText ?? profile?.document.text ?? AppearanceText()
     }
 
     /// A choice of the text settings: saved into the open profile, then told (the interface is made again in it).

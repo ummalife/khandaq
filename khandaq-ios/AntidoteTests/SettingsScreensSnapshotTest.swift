@@ -93,8 +93,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     func testAppearance() {
         let controller = AirAppearanceController()
         // Tall enough for the text settings, the interface size, the faces per script, the chat list and their preview
-        // (task 16, stage 4), the theme cards, the black switch and Restore (stage 2b), and Chat wallpaper (stage 3).
-        host(controller, size: CGSize(width: 390, height: 1692), style: .light)
+        // (task 16, stage 4), the theme cards, the black switch and Restore (stage 2b), Chat wallpaper (stage 3), and
+        // Export appearance and Import appearance over Restore (stage 5).
+        host(controller, size: CGSize(width: 390, height: 1820), style: .light)
         verifyView(controller.view)
     }
 
@@ -105,7 +106,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         text.interfaceSize = KQTypeScaleTokens.interfaceMax
         ThemeAppearance.chooseText(text, announce: false)
         let controller = AirAppearanceController()
-        host(controller, size: CGSize(width: 390, height: 2340), style: .light)
+        host(controller, size: CGSize(width: 390, height: 2484), style: .light)
         verifyView(controller.view)
         ThemeAppearance.closeProfile()
     }
@@ -113,7 +114,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
         let controller = AirAppearanceController()
         let width: CGFloat = 320
-        host(controller, size: CGSize(width: width, height: 1812), style: .dark)
+        host(controller, size: CGSize(width: width, height: 1940), style: .dark)
 
         let segment = controller.themeControl
         XCTAssertFalse(segment.isStacked, "the three themes no longer fit on one line at 320 points")

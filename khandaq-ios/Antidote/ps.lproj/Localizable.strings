@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "د تتوالي د بدلولو لپاره، انځور بیا وټاکئ";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "د ښکارېدنې صادرول";
+
+"settings_appearance_import" = "د ښکارېدنې واردول";
+
+"settings_appearance_include_photo" = "زما انځور شامل کړئ (%@)";
+
+"settings_appearance_save_file" = "د فایل په توګه خوندي کړئ";
+
+"settings_appearance_show_code" = "کوډ ښودل";
+
+"settings_appearance_too_large_for_code" = "دا ښکارېدنه د کوډ لپاره ډېره لویه ده. د فایل په توګه یې خوندي کړئ.";
+
+"settings_appearance_scan_code" = "QR کوډ سکن کړئ";
+
+"settings_appearance_apply_replaces" = "«پلي کول» ستاسو بڼه، رنګونه، شالیدي انځور او د متن ترتیبات بدلوي. د ځانګړو چټونو شالیدي انځورونه پر خپل حال پاتې کېږي.";
+
+"settings_appearance_photo_not_included" = "انځور پکې نشته: ستاسو شالیدي انځور به همداسې پاتې شي.";
+
+"settings_appearance_refused_too_large" = "دا فایل د Khandaq ښکارېدنې لپاره ډېر لوی دی.";
+
+"settings_appearance_refused_not_appearance" = "دا د Khandaq ښکارېدنې فایل نه دی.";
+
+"settings_appearance_refused_damaged" = "دا ښکارېدنه خرابه ده او نه شي وارد کېدای.";
+
+"settings_appearance_refused_newer" = "دا ښکارېدنه د Khandaq په نوې نسخه کې جوړه شوې ده. د واردولو لپاره اپلیکېشن تازه کړئ.";
+
+"settings_appearance_refused_photo" = "په دې فایل کې انځور پرانیستل نه شو.";
+
 "settings_choice_current" = "اوس: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

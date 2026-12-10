@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Xiralikni oʻzgartirish uchun rasmni qayta tanlang";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Koʻrinishni eksport qilish";
+
+"settings_appearance_import" = "Koʻrinishni import qilish";
+
+"settings_appearance_include_photo" = "Rasmimni qoʻshish (%@)";
+
+"settings_appearance_save_file" = "Fayl sifatida saqlash";
+
+"settings_appearance_show_code" = "Kodni koʻrsatish";
+
+"settings_appearance_too_large_for_code" = "Bu koʻrinish kod uchun juda katta. Uni fayl sifatida saqlang.";
+
+"settings_appearance_scan_code" = "QR-kodni skanerlash";
+
+"settings_appearance_apply_replaces" = "“Qoʻllash” mavzu, ranglar, fon rasmi va matn sozlamalaringizni almashtiradi. Alohida chatlarning fon rasmlari oʻzgarmaydi.";
+
+"settings_appearance_photo_not_included" = "Rasm qoʻshilmagan: fon rasmingiz oʻzgarishsiz qoladi.";
+
+"settings_appearance_refused_too_large" = "Bu fayl Khandaq koʻrinishi boʻlishi uchun juda katta.";
+
+"settings_appearance_refused_not_appearance" = "Bu Khandaq koʻrinishi fayli emas.";
+
+"settings_appearance_refused_damaged" = "Bu koʻrinish buzilgan, uni import qilib boʻlmaydi.";
+
+"settings_appearance_refused_newer" = "Bu koʻrinish Khandaq’ning yangiroq versiyasida yaratilgan. Uni import qilish uchun ilovani yangilang.";
+
+"settings_appearance_refused_photo" = "Bu fayldagi rasmni ochib boʻlmadi.";
+
 "settings_choice_current" = "Hozir: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

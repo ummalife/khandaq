@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Si aad u beddesho ceeryaanta, mar kale dooro sawirka";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Dhoofi qaabka muuqaalka";
+
+"settings_appearance_import" = "Soo geli qaabka muuqaalka";
+
+"settings_appearance_include_photo" = "Ku dar sawirkayga (%@)";
+
+"settings_appearance_save_file" = "U keydi fayl ahaan";
+
+"settings_appearance_show_code" = "Muuji koodhka";
+
+"settings_appearance_too_large_for_code" = "Qaabkan muuqaalka aad ayuu ugu weyn yahay koodh. U keydi fayl ahaan.";
+
+"settings_appearance_scan_code" = "Iskaan garee koodhka QR";
+
+"settings_appearance_apply_replaces" = "“Dhaqan geli” wuxuu beddelayaa muuqaalkaaga, midabbadaada, sawirka gadaashaada iyo dejinta qoraalka. Sawirrada gadaasha ee wada-sheekaysi kasta oo gaar ah isma beddelayaan.";
+
+"settings_appearance_photo_not_included" = "Sawirka laguma darin: sawirka gadaashaadu sidiisa ayuu ahaanayaa.";
+
+"settings_appearance_refused_too_large" = "Faylkan aad ayuu u weyn yahay inuu noqdo qaab muuqaal Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Kani ma aha fayl qaab muuqaal Khandaq.";
+
+"settings_appearance_refused_damaged" = "Qaabkan muuqaalka waa uu jaban yahay, lamana soo gelin karo.";
+
+"settings_appearance_refused_newer" = "Qaabkan muuqaalka waxaa lagu sameeyay nooc ka cusub oo Khandaq ah. Cusboonaysii app-ka si aad u soo geliso.";
+
+"settings_appearance_refused_photo" = "Sawirka ku jira faylkan lama furi karin.";
+
 "settings_choice_current" = "Hadda: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

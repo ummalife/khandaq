@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Për të ndryshuar turbullimin, zgjidheni sërish foton";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Eksportimi i pamjes";
+
+"settings_appearance_import" = "Importimi i pamjes";
+
+"settings_appearance_include_photo" = "Përfshi foton time (%@)";
+
+"settings_appearance_save_file" = "Ruaj si skedar";
+
+"settings_appearance_show_code" = "Shfaq kodin";
+
+"settings_appearance_too_large_for_code" = "Kjo pamje është shumë e madhe për një kod. Ruajeni si skedar.";
+
+"settings_appearance_scan_code" = "Skano një kod QR";
+
+"settings_appearance_apply_replaces" = "«Zbato» zëvendëson temën, ngjyrat, sfondin dhe cilësimet e tekstit tuaj. Sfondet e bisedave të veçanta mbeten siç janë.";
+
+"settings_appearance_photo_not_included" = "Fotoja nuk është përfshirë: sfondi juaj mbetet siç është.";
+
+"settings_appearance_refused_too_large" = "Ky skedar është shumë i madh për të qenë pamje Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Ky nuk është skedar pamjeje Khandaq.";
+
+"settings_appearance_refused_damaged" = "Kjo pamje është e dëmtuar dhe nuk mund të importohet.";
+
+"settings_appearance_refused_newer" = "Kjo pamje është krijuar me një version më të ri të Khandaq. Përditësoni aplikacionin për ta importuar.";
+
+"settings_appearance_refused_photo" = "Fotoja në këtë skedar nuk u hap dot.";
+
 "settings_choice_current" = "Tani: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

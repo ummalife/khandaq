@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Untuk menukar kekaburan, pilih foto itu sekali lagi";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Eksport penampilan";
+
+"settings_appearance_import" = "Import penampilan";
+
+"settings_appearance_include_photo" = "Sertakan foto saya (%@)";
+
+"settings_appearance_save_file" = "Simpan sebagai fail";
+
+"settings_appearance_show_code" = "Tunjukkan kod";
+
+"settings_appearance_too_large_for_code" = "Penampilan ini terlalu besar untuk kod. Simpan sebagai fail.";
+
+"settings_appearance_scan_code" = "Imbas kod QR";
+
+"settings_appearance_apply_replaces" = "“Guna” akan menggantikan tema, warna, kertas dinding dan tetapan teks anda. Kertas dinding sembang individu tidak berubah.";
+
+"settings_appearance_photo_not_included" = "Foto tidak disertakan: kertas dinding anda kekal seperti sedia ada.";
+
+"settings_appearance_refused_too_large" = "Fail ini terlalu besar untuk menjadi penampilan Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Ini bukan fail penampilan Khandaq.";
+
+"settings_appearance_refused_damaged" = "Penampilan ini rosak dan tidak boleh diimport.";
+
+"settings_appearance_refused_newer" = "Penampilan ini dibuat dalam versi Khandaq yang lebih baharu. Kemas kini aplikasi untuk mengimportnya.";
+
+"settings_appearance_refused_photo" = "Foto dalam fail ini tidak dapat dibuka.";
+
 "settings_choice_current" = "Sekarang: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

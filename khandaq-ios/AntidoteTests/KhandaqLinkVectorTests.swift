@@ -155,6 +155,9 @@ final class KhandaqLinkVectorTests: XCTestCase {
                     XCTAssertEqual(expect["state"] as? String, card.state.rawValue, id)
                     XCTAssertEqual(expect["actions"] as? [String], card.actions.map { $0.rawValue }, id)
                     XCTAssertEqual(expect["name_from"] as? String, card.nameFrom.rawValue, id)
+                case .showAppearance:
+                    // Kind `a` is not among the links of these vectors (docs/LINKS.md §2.1).
+                    XCTFail("a look: \(id)")
             }
             // What the profile knows is asked only when there is a profile to ask.
             XCTAssertEqual(asked, app == .ready && KhandaqLink.parse(link).target != nil, id)

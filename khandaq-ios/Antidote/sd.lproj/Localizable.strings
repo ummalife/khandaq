@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "ڌنڌلاڻ بدلائڻ لاءِ تصوير ٻيهر چونڊيو";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "ڏيک ايڪسپورٽ ڪريو";
+
+"settings_appearance_import" = "ڏيک امپورٽ ڪريو";
+
+"settings_appearance_include_photo" = "منهنجي تصوير شامل ڪريو (%@)";
+
+"settings_appearance_save_file" = "فائل طور محفوظ ڪريو";
+
+"settings_appearance_show_code" = "ڪوڊ ڏيکاريو";
+
+"settings_appearance_too_large_for_code" = "هي ڏيک ڪوڊ لاءِ تمام وڏو آهي. ان کي فائل طور محفوظ ڪريو.";
+
+"settings_appearance_scan_code" = "QR ڪوڊ اسڪين ڪريو";
+
+"settings_appearance_apply_replaces" = "“لاڳو ڪريو” اوهان جو ٿيم، رنگ، وال پيپر ۽ لکت جون سيٽنگون بدلائي ڇڏيندو. الڳ الڳ چيٽن جا وال پيپر ساڳيا رهندا.";
+
+"settings_appearance_photo_not_included" = "تصوير شامل ناهي: اوهان جو وال پيپر جيئن آهي تيئن رهندو.";
+
+"settings_appearance_refused_too_large" = "هي فائل Khandaq جي ڏيک لاءِ تمام وڏي آهي.";
+
+"settings_appearance_refused_not_appearance" = "هي Khandaq جي ڏيک جي فائل ناهي.";
+
+"settings_appearance_refused_damaged" = "هي ڏيک خراب آهي ۽ ان کي امپورٽ نٿو ڪري سگھجي.";
+
+"settings_appearance_refused_newer" = "هي ڏيک Khandaq جي نئين ورزن ۾ ٺاهيو ويو آهي. ان کي امپورٽ ڪرڻ لاءِ ايپ اپڊيٽ ڪريو.";
+
+"settings_appearance_refused_photo" = "هن فائل ۾ موجود تصوير کولي نه سگھي.";
+
 "settings_choice_current" = "هاڻي: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

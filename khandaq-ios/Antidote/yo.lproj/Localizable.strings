@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Láti yí àìkedere padà, ẹ tún fọ́tò náà yàn";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Kó ìrísí jáde";
+
+"settings_appearance_import" = "Kó ìrísí wọlé";
+
+"settings_appearance_include_photo" = "Ṣàfikún fọ́tò mi (%@)";
+
+"settings_appearance_save_file" = "Fi pamọ́ bí fáìlì";
+
+"settings_appearance_show_code" = "Fi kóòdù hàn";
+
+"settings_appearance_too_large_for_code" = "Ìrísí yìí ti tóbi jù fún kóòdù. Ẹ fi pamọ́ bí fáìlì.";
+
+"settings_appearance_scan_code" = "Ka kóòdù QR";
+
+"settings_appearance_apply_replaces" = "“Lò ó” yóò rọ́pò àkòrí, àwọn àwọ̀, àwòrán ẹ̀yìn àti ètò ọ̀rọ̀ yín. Àwọn àwòrán ẹ̀yìn ìjíròrò kọ̀ọ̀kan kò ní yí padà.";
+
+"settings_appearance_photo_not_included" = "A kò fi fọ́tò kún un: àwòrán ẹ̀yìn yín yóò wà bí ó ṣe wà.";
+
+"settings_appearance_refused_too_large" = "Fáìlì yìí ti tóbi jù láti jẹ́ ìrísí Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Èyí kì í ṣe fáìlì ìrísí Khandaq.";
+
+"settings_appearance_refused_damaged" = "Ìrísí yìí ti bàjẹ́, a kò sì lè kó o wọlé.";
+
+"settings_appearance_refused_newer" = "Ẹ̀yà Khandaq tí ó tuntun jù ni a fi ṣe ìrísí yìí. Ẹ ṣe ìmúdójúìwọ̀n áàpù náà kí ẹ lè kó o wọlé.";
+
+"settings_appearance_refused_photo" = "A kò lè ṣí fọ́tò inú fáìlì yìí.";
+
 "settings_choice_current" = "Báyìí: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

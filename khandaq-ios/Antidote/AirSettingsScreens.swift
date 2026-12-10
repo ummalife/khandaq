@@ -4,6 +4,7 @@
 
 import SnapKit
 import UIKit
+import UniformTypeIdentifiers
 import UserNotifications
 
 // Settings screens of the redesign (E18): Settings lists its sections by task and each opens a screen
@@ -35,8 +36,19 @@ final class AirAppearanceController: AirScrollController {
         }
     let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"))
     let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"))
+    /// KHANDAQ (task 16, stage 5): Export appearance and Import appearance, above Restore default appearance.
+    let exportRow = AirSettingRow(title: String(localized: "settings_appearance_export"))
+    let importRow = AirSettingRow(title: String(localized: "settings_appearance_import"))
     let restoreRow = AirSettingRow(title: String(localized: "settings_restore_appearance"), opens: false, danger: true)
     let previewBar = AirThemePreviewBar()
+    /// Choose a file: the system's picker of any data; a test stands in.
+    lazy var chooseFile: () -> Void = { [weak self] in
+        self?.presentFilePicker()
+    }
+    /// Scan a code: the scanner of IDs, its code handed to the router; a test stands in.
+    lazy var scanCode: () -> Void = { [weak self] in
+        self?.presentScanner()
+    }
 
     init() {
         super.init(nibName: nil, bundle: nil)
@@ -68,6 +80,11 @@ final class AirAppearanceController: AirScrollController {
         for section in typeSettings.sections {
             addSection(section.title, views: section.views)
         }
+        exportRow.accessibilityIdentifier = "settings.appearance-export"
+        exportRow.addTarget(self, action: #selector(exportChosen), for: .touchUpInside)
+        importRow.accessibilityIdentifier = "settings.appearance-import"
+        importRow.addTarget(self, action: #selector(importChosen), for: .touchUpInside)
+        addSection(nil, rows: [exportRow, importRow])
         restoreRow.accessibilityIdentifier = "settings.restore-appearance"
         restoreRow.addTarget(self, action: #selector(restoreChosen), for: .touchUpInside)
         addSection(nil, rows: [restoreRow])
@@ -167,6 +184,88 @@ final class AirAppearanceController: AirScrollController {
         ThemeAppearance.applyPreview()
     }
 
+    /// KHANDAQ (task 16, stage 5): Export appearance, its sheet; a preview open here is cancelled first.
+    @objc func exportChosen() {
+        guard ThemeAppearance.isProfileOpen, presentedViewController == nil else {
+            return
+        }
+        ThemeAppearance.cancelPreview()
+        AirAppearanceExportController.present(from: self)
+    }
+
+    /// KHANDAQ (task 16, stage 5): Import appearance: Choose a file or Scan a code.
+    @objc func importChosen() {
+        guard ThemeAppearance.isProfileOpen, presentedViewController == nil else {
+            return
+        }
+        ThemeAppearance.cancelPreview()
+        let sheet = AirAppearanceImport.sheet(from: self, row: importRow, chooseFile: { [weak self] in
+            self?.chooseFile()
+        }, scan: { [weak self] in
+            self?.scanCode()
+        })
+        present(sheet, animated: true, completion: nil)
+    }
+
+    private func presentFilePicker() {
+        guard ThemeAppearance.isProfileOpen else {
+            return
+        }
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data])
+        picker.allowsMultipleSelection = false
+        picker.delegate = self
+        present(picker, animated: true, completion: nil)
+    }
+
+    /// The preview of a chosen file, which reads it.
+    func showPreview(of url: URL) {
+        // #893: nothing once the profile went or the screen left.
+        guard ThemeAppearance.isProfileOpen, viewIfLoaded?.window != nil else {
+            return
+        }
+        // After the picker has gone.
+        guard presentedViewController == nil else {
+            dismiss(animated: true) { [weak self] in
+                self?.showPreview(of: url)
+            }
+            return
+        }
+        AirAppearanceImportController.present(.file(url), over: self)
+    }
+
+    private func presentScanner() {
+        guard ThemeAppearance.isProfileOpen else {
+            return
+        }
+        let scanner = QRScannerController(theme: ThemeAppearance.resolvedTheme())
+        scanner.didScanStringsBlock = { [weak self, weak scanner] codes in
+            guard let scanner = scanner else {
+                return
+            }
+            guard let code = AirAppearanceImport.scanned(codes) else {
+                scanner.pauseScanning = true
+                let alert = UIAlertController(title: nil, message: KhandaqLink.Message.notKhandaq.text, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default) { [weak scanner] _ in
+                    scanner?.pauseScanning = false
+                })
+                scanner.present(alert, animated: true, completion: nil)
+                return
+            }
+            scanner.pauseScanning = true
+            self?.dismiss(animated: true) {
+                guard ThemeAppearance.isProfileOpen else {
+                    return
+                }
+                // Through the router, as every scan: a look opens its preview, a person's or a group's link its card.
+                KhandaqLinkRouter.shared.receive(code)
+            }
+        }
+        scanner.cancelBlock = { [weak self] in
+            self?.dismiss(animated: true, completion: nil)
+        }
+        present(KhandaqNavigationController(rootViewController: scanner), animated: true, completion: nil)
+    }
+
     /// Restore default appearance asks first (design/DESIGN.md, "Restore, in detail").
     @objc private func restoreChosen() {
         let sheet = AirConfirm.sheet(title: String(localized: "settings_restore_appearance_question"),
@@ -177,6 +276,16 @@ final class AirAppearanceController: AirScrollController {
             ThemeAppearance.restore()
         }
         present(sheet, animated: true, completion: nil)
+    }
+}
+
+extension AirAppearanceController: UIDocumentPickerDelegate {
+    /// KHANDAQ (task 16, stage 5): a file chosen for Import appearance: its preview, which reads it off the main thread.
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else {
+            return
+        }
+        showPreview(of: url)
     }
 }
 

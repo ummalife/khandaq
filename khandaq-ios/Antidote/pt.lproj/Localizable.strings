@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Para mudar o desfoque, escolha a foto de novo";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Exportar aparência";
+
+"settings_appearance_import" = "Importar aparência";
+
+"settings_appearance_include_photo" = "Incluir minha foto (%@)";
+
+"settings_appearance_save_file" = "Salvar como arquivo";
+
+"settings_appearance_show_code" = "Mostrar código";
+
+"settings_appearance_too_large_for_code" = "Esta aparência é grande demais para um código. Salve-a como arquivo.";
+
+"settings_appearance_scan_code" = "Escanear um QR code";
+
+"settings_appearance_apply_replaces" = "“Aplicar” substitui seu tema, suas cores, seu papel de parede e suas configurações de texto. Os papéis de parede de conversas individuais continuam como estão.";
+
+"settings_appearance_photo_not_included" = "A foto não está incluída: seu papel de parede continua como está.";
+
+"settings_appearance_refused_too_large" = "Este arquivo é grande demais para ser uma aparência do Khandaq.";
+
+"settings_appearance_refused_not_appearance" = "Este não é um arquivo de aparência do Khandaq.";
+
+"settings_appearance_refused_damaged" = "Esta aparência está danificada e não pode ser importada.";
+
+"settings_appearance_refused_newer" = "Esta aparência foi criada em uma versão mais nova do Khandaq. Atualize o app para importá-la.";
+
+"settings_appearance_refused_photo" = "Não foi possível abrir a foto deste arquivo.";
+
 "settings_choice_current" = "Agora: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

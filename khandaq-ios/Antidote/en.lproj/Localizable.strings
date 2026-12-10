@@ -735,6 +735,21 @@
 "settings_wallpaper_dim" = "Dim";
 "settings_wallpaper_blur" = "Blur";
 "settings_wallpaper_photo_blur_note" = "To change the blur, choose the photo again";
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Export appearance";
+"settings_appearance_import" = "Import appearance";
+"settings_appearance_include_photo" = "Include my photo (%@)";
+"settings_appearance_save_file" = "Save as a file";
+"settings_appearance_show_code" = "Show code";
+"settings_appearance_too_large_for_code" = "This appearance is too large for a code. Export it as a file.";
+"settings_appearance_scan_code" = "Scan a code";
+"settings_appearance_apply_replaces" = "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.";
+"settings_appearance_photo_not_included" = "The photo is not included: your wallpaper stays as it is.";
+"settings_appearance_refused_too_large" = "This file is too large to be a Khandaq appearance.";
+"settings_appearance_refused_not_appearance" = "This is not a Khandaq appearance file.";
+"settings_appearance_refused_damaged" = "This appearance is damaged and cannot be imported.";
+"settings_appearance_refused_newer" = "This appearance was made by a newer Khandaq. Update the app to import it.";
+"settings_appearance_refused_photo" = "The photo in this file could not be opened.";
 "settings_choice_current" = "Now: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

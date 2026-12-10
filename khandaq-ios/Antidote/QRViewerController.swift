@@ -40,6 +40,8 @@ class QRViewerController: UIViewController {
     // KHANDAQ (redesign stage 2): the contact dossier shows a contact's key, not your own ID.
     fileprivate let heading: String?
     fileprivate let subtitle: String?
+    /// KHANDAQ (task 16, stage 5): the title of the screen; "My QR code" when none is given.
+    fileprivate let screenTitle: String?
     fileprivate let screenBrightness: AirScreenBrightness
     /// The brightness before the code raised it; nil while it is not raised.
     fileprivate var savedBrightness: CGFloat?
@@ -50,12 +52,13 @@ class QRViewerController: UIViewController {
     fileprivate let subtitleLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
     let codeView = AirQRView()
 
-    init(theme: Theme, text: String, heading: String? = nil, subtitle: String? = nil,
+    init(theme: Theme, text: String, heading: String? = nil, subtitle: String? = nil, screenTitle: String? = nil,
          brightness: AirScreenBrightness = AirMainScreenBrightness()) {
         self.theme = theme
         self.text = text
         self.heading = heading
         self.subtitle = subtitle
+        self.screenTitle = screenTitle
         self.screenBrightness = brightness
 
         super.init(nibName: nil, bundle: nil)
@@ -80,7 +83,7 @@ class QRViewerController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "qr_screen_title")
+        title = screenTitle ?? String(localized: "qr_screen_title")
         installKhandaqCircleBackButton(theme: theme)
     }
 
@@ -160,6 +163,10 @@ private extension QRViewerController {
         headingLabel.textAlignment = .center
         subtitleLabel.text = subtitle ?? String(localized: "qr_my_id_subtitle")
         subtitleLabel.textAlignment = .center
+        // KHANDAQ (task 16, stage 5): a code with no heading or no line under it (an appearance's, titled by its screen)
+        // leaves none.
+        headingLabel.isHidden = headingLabel.text?.isEmpty ?? true
+        subtitleLabel.isHidden = subtitleLabel.text?.isEmpty ?? true
 
         // The code stays black on white in both themes so it always scans (AirQRView).
         codeView.text = text
@@ -168,7 +175,7 @@ private extension QRViewerController {
         let codeRow = AirYouCentered(codeView)
 
         let column = AirKit.column([headingLabel, subtitleLabel, codeRow], spacing: KQSpace.x8)
-        column.setCustomSpacing(KQSpace.x24, after: subtitleLabel)
+        column.setCustomSpacing(KQSpace.x24, after: subtitleLabel.isHidden ? headingLabel : subtitleLabel)
         view.addSubview(scroll)
         scroll.addSubview(column)
         scroll.snp.makeConstraints {

@@ -720,6 +720,21 @@
 "settings_wallpaper_dim" = "التعتيم";
 "settings_wallpaper_blur" = "التمويه";
 "settings_wallpaper_photo_blur_note" = "لتغيير التمويه، اختر الصورة مجددًا";
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "تصدير المظهر";
+"settings_appearance_import" = "استيراد المظهر";
+"settings_appearance_include_photo" = "تضمين صورتي (%@)";
+"settings_appearance_save_file" = "حفظ كملف";
+"settings_appearance_show_code" = "عرض الرمز";
+"settings_appearance_too_large_for_code" = "هذا المظهر أكبر من أن يتسع في رمز. صدّره كملف.";
+"settings_appearance_scan_code" = "مسح رمز";
+"settings_appearance_apply_replaces" = "يستبدل «تطبيق» السمة والألوان والخلفية وإعدادات النص. تبقى خلفيات الدردشات المنفردة.";
+"settings_appearance_photo_not_included" = "الصورة غير مضمّنة: تبقى خلفيتك كما هي.";
+"settings_appearance_refused_too_large" = "هذا الملف أكبر من أن يكون مظهرًا لـ Khandaq.";
+"settings_appearance_refused_not_appearance" = "هذا ليس ملف مظهر Khandaq.";
+"settings_appearance_refused_damaged" = "هذا المظهر تالف ولا يمكن استيراده.";
+"settings_appearance_refused_newer" = "صُنع هذا المظهر في إصدار أحدث من Khandaq. حدّث التطبيق لاستيراده.";
+"settings_appearance_refused_photo" = "تعذّر فتح الصورة في هذا الملف.";
 "settings_choice_current" = "الحالي: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

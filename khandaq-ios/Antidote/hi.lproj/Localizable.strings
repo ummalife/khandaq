@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "ब्लर बदलने के लिए फ़ोटो दोबारा चुनें";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "दिखावट एक्सपोर्ट करें";
+
+"settings_appearance_import" = "दिखावट इंपोर्ट करें";
+
+"settings_appearance_include_photo" = "मेरी फ़ोटो शामिल करें (%@)";
+
+"settings_appearance_save_file" = "फ़ाइल के रूप में सेव करें";
+
+"settings_appearance_show_code" = "कोड दिखाएँ";
+
+"settings_appearance_too_large_for_code" = "यह दिखावट कोड के लिए बहुत बड़ी है। इसे फ़ाइल के रूप में सेव करें।";
+
+"settings_appearance_scan_code" = "QR कोड स्कैन करें";
+
+"settings_appearance_apply_replaces" = "“लागू करें” आपकी थीम, रंग, वॉलपेपर और टेक्स्ट की सेटिंग्स बदल देगा। अलग-अलग चैट के वॉलपेपर वैसे ही रहेंगे।";
+
+"settings_appearance_photo_not_included" = "फ़ोटो शामिल नहीं है: आपका वॉलपेपर जैसा है वैसा ही रहेगा।";
+
+"settings_appearance_refused_too_large" = "यह फ़ाइल Khandaq दिखावट होने के लिए बहुत बड़ी है।";
+
+"settings_appearance_refused_not_appearance" = "यह Khandaq दिखावट की फ़ाइल नहीं है।";
+
+"settings_appearance_refused_damaged" = "यह दिखावट ख़राब है और इसे इंपोर्ट नहीं किया जा सकता।";
+
+"settings_appearance_refused_newer" = "यह दिखावट Khandaq के नए वर्शन में बनाई गई है। इसे इंपोर्ट करने के लिए ऐप अपडेट करें।";
+
+"settings_appearance_refused_photo" = "इस फ़ाइल की फ़ोटो नहीं खोली जा सकी।";
+
 "settings_choice_current" = "अभी: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

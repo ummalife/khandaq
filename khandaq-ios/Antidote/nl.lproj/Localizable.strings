@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Kies de foto opnieuw om de vervaging te wijzigen";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Weergave exporteren";
+
+"settings_appearance_import" = "Weergave importeren";
+
+"settings_appearance_include_photo" = "Mijn foto toevoegen (%@)";
+
+"settings_appearance_save_file" = "Opslaan als bestand";
+
+"settings_appearance_show_code" = "Code tonen";
+
+"settings_appearance_too_large_for_code" = "Deze weergave is te groot voor een code. Sla deze op als bestand.";
+
+"settings_appearance_scan_code" = "QR-code scannen";
+
+"settings_appearance_apply_replaces" = "‘Toepassen’ vervangt je thema, kleuren, achtergrond en tekstinstellingen. Achtergronden van afzonderlijke chats blijven behouden.";
+
+"settings_appearance_photo_not_included" = "De foto zit er niet bij: je achtergrond blijft zoals hij is.";
+
+"settings_appearance_refused_too_large" = "Dit bestand is te groot voor een Khandaq-weergave.";
+
+"settings_appearance_refused_not_appearance" = "Dit is geen Khandaq-weergavebestand.";
+
+"settings_appearance_refused_damaged" = "Deze weergave is beschadigd en kan niet worden geïmporteerd.";
+
+"settings_appearance_refused_newer" = "Deze weergave is gemaakt met een nieuwere versie van Khandaq. Werk de app bij om deze te importeren.";
+
+"settings_appearance_refused_photo" = "De foto in dit bestand kon niet worden geopend.";
+
 "settings_choice_current" = "Nu: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

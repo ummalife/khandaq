@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "دھندلا پن بدلنے کے لیے تصویر دوبارہ منتخب کریں";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "ظاہری شکل ایکسپورٹ کریں";
+
+"settings_appearance_import" = "ظاہری شکل امپورٹ کریں";
+
+"settings_appearance_include_photo" = "میری تصویر شامل کریں (%@)";
+
+"settings_appearance_save_file" = "فائل کے طور پر محفوظ کریں";
+
+"settings_appearance_show_code" = "کوڈ دکھائیں";
+
+"settings_appearance_too_large_for_code" = "یہ ظاہری شکل کوڈ کے لیے بہت بڑی ہے۔ اسے فائل کے طور پر محفوظ کریں۔";
+
+"settings_appearance_scan_code" = "QR کوڈ اسکین کریں";
+
+"settings_appearance_apply_replaces" = "“لاگو کریں” آپ کی تھیم، رنگ، وال پیپر اور متن کی ترتیبات بدل دے گا۔ الگ الگ چیٹس کے وال پیپر ویسے ہی رہیں گے۔";
+
+"settings_appearance_photo_not_included" = "تصویر شامل نہیں ہے: آپ کا وال پیپر جیسا ہے ویسا ہی رہے گا۔";
+
+"settings_appearance_refused_too_large" = "یہ فائل Khandaq کی ظاہری شکل ہونے کے لیے بہت بڑی ہے۔";
+
+"settings_appearance_refused_not_appearance" = "یہ Khandaq کی ظاہری شکل کی فائل نہیں ہے۔";
+
+"settings_appearance_refused_damaged" = "یہ ظاہری شکل خراب ہے اور اسے امپورٹ نہیں کیا جا سکتا۔";
+
+"settings_appearance_refused_newer" = "یہ ظاہری شکل Khandaq کے نئے ورژن میں بنائی گئی ہے۔ اسے امپورٹ کرنے کے لیے ایپ اپ ڈیٹ کریں۔";
+
+"settings_appearance_refused_photo" = "اس فائل میں موجود تصویر نہیں کھل سکی۔";
+
 "settings_choice_current" = "ابھی: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

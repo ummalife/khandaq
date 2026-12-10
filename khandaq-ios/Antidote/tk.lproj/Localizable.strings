@@ -1234,6 +1234,35 @@
 
 "settings_wallpaper_photo_blur_note" = "Bulanyklygy üýtgetmek üçin suraty täzeden saýlaň";
 
+/* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
+"settings_appearance_export" = "Daşky görnüşiň eksporty";
+
+"settings_appearance_import" = "Daşky görnüşiň importy";
+
+"settings_appearance_include_photo" = "Suratymy goş (%@)";
+
+"settings_appearance_save_file" = "Faýl hökmünde ýatda sakla";
+
+"settings_appearance_show_code" = "Kody görkez";
+
+"settings_appearance_too_large_for_code" = "Bu daşky görnüş kod üçin örän uly. Ony faýl hökmünde ýatda saklaň.";
+
+"settings_appearance_scan_code" = "QR kody skanirle";
+
+"settings_appearance_apply_replaces" = "“Ulan” temaňyzy, reňkleriňizi, bezegiňizi we tekst sazlamalaryňyzy çalyşýar. Aýratyn çatlaryň bezegleri üýtgemeýär.";
+
+"settings_appearance_photo_not_included" = "Surat goşulmandyr: bezegiňiz şol durşuna galýar.";
+
+"settings_appearance_refused_too_large" = "Bu faýl Khandaq daşky görnüşi bolmak üçin örän uly.";
+
+"settings_appearance_refused_not_appearance" = "Bu Khandaq daşky görnüş faýly däl.";
+
+"settings_appearance_refused_damaged" = "Bu daşky görnüş zaýalanan, ony import edip bolmaýar.";
+
+"settings_appearance_refused_newer" = "Bu daşky görnüş Khandaq-yň has täze wersiýasynda döredilen. Ony import etmek üçin programmany täzeläň.";
+
+"settings_appearance_refused_photo" = "Bu faýldaky suraty açyp bolmady.";
+
 "settings_choice_current" = "Häzir: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

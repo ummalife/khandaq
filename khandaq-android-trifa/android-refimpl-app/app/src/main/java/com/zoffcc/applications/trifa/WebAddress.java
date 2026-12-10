@@ -15,12 +15,13 @@ import java.util.regex.Pattern;
 public final class WebAddress
 {
     /**
-     * An address starts at the start of the text, after white space or after one of these signs, as before. The
-     * classes are named one by one, here and below: the library's "white space" and "word character" are Unicode on
-     * Android and only ASCII in the tests.
+     * An address starts at the start of the text or after anything but a letter, a mark, a digit or a connector:
+     * white space, a quotation mark, a bracket, a sign, an emoji ("see,https://", "1)https://", "\u00abhttps://").
+     * "lookhttps://" and "2https://" start none. The classes are named one by one, here and below: the library's
+     * "white space" and "word character" are Unicode on Android and only ASCII in the tests.
      */
     private static final Pattern START =
-            Pattern.compile("(?:^|[\\t\\n\\x0B\\f\\r\\p{Z}.:;?\\-\\]<\\(])(https?://|www\\.|pic\\.)");
+            Pattern.compile("(?:^|[^\\p{L}\\p{M}\\p{N}\\p{Pc}])(https?://|www\\.|pic\\.)");
     /**
      * What an address is made of, the signs of the library's pattern. Anything else ends it: a quotation mark, an
      * ellipsis, a dash, an emoji, an Arabic or a Chinese comma.

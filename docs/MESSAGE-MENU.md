@@ -30,10 +30,10 @@ I = `khandaq-ios/Antidote/`, D = `khandaq-desktop/src/`.
   one deleted from the disk and a file of Khandaq Community that waits for its tap (MED-11) are not here. An album is
   here when every item of it is (DESIGN-forward-multi.md section 3). A text is always here.
 - **In transit:** a message of ours that has not left yet (it waits for the person, or for the group, or is leaving).
-- **Editable:** the edit rules of the client say an edit of it would be taken now: a text of ours, not a location
-  and not a private message of a group, with the id the others find it by (a msgV3 hash between two people, the
-  group's message id in a group), within 48 hours of its sending (Saved Messages: at any age); or the caption of a
-  photo, a video, a file or an album of ours under the same rules (task 24, MSG-27).
+- **Editable:** the one rule of docs/MESSAGE-TIME-AND-EDITS.md section 3 says Edit: a text of ours (or the caption
+  of a photo, a video, a file or an album of ours, MSG-27), not a location and not a private message of a group; in
+  Saved Messages always; while it never left, changed in place; once it reached them, within 48 hours of its sending,
+  as the edit packet.
 - **May write:** a reply can be written: the chat takes our messages now (a group where we may only read does not),
   or the message is answered somewhere else (a private message of a group is answered in the private chat with its
   author, where we may write privately).
@@ -147,7 +147,7 @@ Never "seen" in the words: a message is read.
   a day and a short month (the skeleton `dMMM`, with the year `yMMMd`): "12 Nov", "Nov 12", "12 нояб.",
   "11月12日". Never all in figures ("12.11.25").
 - **The time** as the same client writes the time of a message in its bubble, so the line and the bubble over it
-  agree (section 9 names how the clients' bubbles differ today).
+  agree: the system's 12 or 24 hours, never the seconds (docs/MESSAGE-TIME-AND-EDITS.md section 2).
 - **Digits** of the app's language (CNT-10).
 
 ### 3.5 Words
@@ -225,7 +225,7 @@ A long press on a phone, a right click on a computer, on a row of the chat list.
   as the desktop's does (`newGroupRequested`).
 - Leave the group, Delete and Remove contact stand last, after a separator, in the danger colour where the platform
   colours a menu item; each asks once, with the question the same action asks in the dossier or the swipe of the row
-  today. What leaving keeps of a group is GROUP-SETTINGS.md's, not this document's (section 9).
+  today. What leaving keeps of a group is docs/GROUP-SETTINGS.md section 8's (Leave a group), not this document's.
 
 ### 5.2 Words
 
@@ -242,7 +242,7 @@ window and Remove chat from this window (windows, which a phone has not).
 
 ## 6. Cases
 
-`tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (30 menu,
+`tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (31 menu,
 23 footer, 9 attach and 11 row cases):
 
 - `menu`: what a client knows of a message (`chat`: person, group or saved; `kind`: text, photo, file for a video, a
@@ -296,17 +296,13 @@ docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
 
 ## 9. Found on the way, outside this contract
 
-- **The time of a message** is written three ways: iOS by the locale (`timeStyle = .short`, 12 hours in en-US), Android
-  always in 24 hours (`HH:mm`, A ChatListUiHelper.java:433, A MainActivity.java:478), the desktop by its Timestamp
-  format setting (default `hh:mm:ss`, D persistence/settings.cpp:336). The line under the menu follows the bubble
-  (3.4); one rule for the bubble, the list and the line (the device's 12- or 24-hour choice) is a contract of its own.
-- **When a text of ours becomes editable** differs: the desktop only once it was delivered (D
-  widget/form/genericchatform.cpp:1325), Android once it left with its msgV3 hash (A HelperMessageEdit.java:574-583),
-  iOS by its stored hash and age (I ChatMessageEditor.swift:17-25). This document takes "editable" from each client's
-  rules; one rule for it belongs with MSG-03.
+- **The time of a message** and **when a text of ours becomes editable** were written differently by the three
+  clients (the bubbles all in 24 hours, the line under the menu three ways, seconds on the desktop; an edit from
+  "it left" on Android, "it has its hash" on iOS, "its receipt came" on the desktop): one rule for each is
+  docs/MESSAGE-TIME-AND-EDITS.md (X-9).
 - **Leaving a group** keeps its history on Android (A GroupListHolder.java:429-433) and asks about it on the desktop
-  (D widget/widget.cpp:6010-6028), while iOS leaves and removes it (I ChatListContent.swift:195-199): for
-  GROUP-SETTINGS.md (X-3).
+  (D widget/widget.cpp:6010-6028), while iOS leaves and removes it (I ChatListContent.swift:195-199): one rule is
+  docs/GROUP-SETTINGS.md section 8, Leave a group (X-3).
 - **A call line** opens the menu of a message on Android, without Pin and the copies (A AirMessagePopup.java:176-200);
   the clients were not compared on calls and service lines here.
 - **A private message of a group** shows no reactions on iOS (`showsReactions: !message.groupPrivateMessage`, I

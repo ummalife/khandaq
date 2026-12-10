@@ -8,6 +8,7 @@ import android.text.Layout;
 import android.text.Selection;
 import android.text.Spannable;
 import android.text.Spanned;
+import android.text.TextPaint;
 import android.text.style.ClickableSpan;
 import android.view.MotionEvent;
 import android.view.View;
@@ -196,6 +197,97 @@ public class AirMessageLinksTest
             }
         }
         assertEquals(Collections.emptyList(), failures);
+    }
+
+    // ---- the inks of a caption's links ----
+
+    @Test
+    public void the_links_of_a_caption_are_drawn_as_those_of_a_text_in_its_bubble() throws Exception
+    {
+        // KHANDAQ (MSG-17, 10.12.2026): the links of a caption stood in red and not underlined beside the links of a
+        // text, which are in the link ink of their bubble and underlined. A text's view takes the face and the inks of
+        // its bubble before its words (AirTranscript.prepare, beforeText); a caption is shown first (ChatCaptionHelper
+        // .apply_caption_state) and given them by its entry after (AirFileEntry.bindDirect, frame: bodyFace, inkWords),
+        // in that order in MessagelistAdapter, and its links kept the inks the view had when they were made. Theirs
+        // and ours, light and dark: the inks of res/values and res/values-night, as inkWords gives them (Robolectric
+        // here resolves no resources).
+        final String words = "https://example.com/page: and (https://example.org/a_(b)), me@example.com example.net/x";
+        for (final String theme : new String[]{"values", "values-night"})
+        {
+            for (final String side : new String[]{"other", "own"})
+            {
+                final int ink = bubbleColour(theme, "kq_bubble_" + side + "_ink");
+                final int link = bubbleColour(theme, "kq_bubble_" + side + "_link");
+                final int meta = bubbleColour(theme, "kq_bubble_" + side + "_meta");
+                final String where = theme + " " + side;
+                final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+                final EmojiTextViewLinks text = new AirEntryTextView(activity);
+                bubbleInks(text, ink, link, meta);
+                text.setCustomRegex(TOXURL_PATTERN);
+                text.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_CUSTOM);
+                text.setAutoLinkText(words);
+
+                final EmojiTextViewLinks caption = captionRow(activity, new String[1]);
+                ChatCaptionHelper.show_caption((View) caption.getParent(), words);
+                bubbleInks(caption, ink, link, meta);
+
+                // Two web addresses and a mail address, each in the link ink of the bubble, underlined.
+                final String drawn = String.format("#%08X underlined", link);
+                assertEquals(where, Arrays.asList(drawn, drawn, drawn), linkInks(text));
+                assertEquals(where, linkInks(text), linkInks(caption));
+            }
+        }
+    }
+
+    /** The inks AirTranscript.bodyFace and inkWords give the words of a bubble (AirBubbleFill: ink, link, meta). */
+    private static void bubbleInks(final EmojiTextViewLinks view, final int ink, final int link, final int meta)
+    {
+        view.enableUnderLine();
+        view.setTextColor(ink);
+        view.setLinkTextColor(link);
+        view.setMentionModeColor(ink);
+        view.setHashtagModeColor(link);
+        view.setUrlModeColor(link);
+        view.setPhoneModeColor(link);
+        view.setEmailModeColor(link);
+        view.setCustomModeColor(link);
+        view.setSelectedStateColor(meta);
+    }
+
+    /** A colour of the bubbles in the theme's kq_colors.xml (res/values or res/values-night), opaque. */
+    private static int bubbleColour(final String theme, final String name) throws java.io.IOException
+    {
+        for (final String root : new String[]{"src/main/res/", "app/src/main/res/"})
+        {
+            final java.io.File file = new java.io.File(root + theme + "/kq_colors.xml");
+            if (file.isFile())
+            {
+                final String xml = new String(java.nio.file.Files.readAllBytes(file.toPath()),
+                                              java.nio.charset.StandardCharsets.UTF_8);
+                final java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                        "<color name=\"" + name + "\">#([0-9A-Fa-f]{6})</color>").matcher(xml);
+                assertTrue(name + " in " + theme, m.find());
+                return 0xFF000000 | Integer.parseInt(m.group(1), 16);
+            }
+        }
+        throw new AssertionError(theme + "/kq_colors.xml not found from " + new java.io.File("").getAbsolutePath());
+    }
+
+    /** How each link of the view is drawn, in the order they stand: its colour and whether it is underlined. */
+    private static List<String> linkInks(final TextView view)
+    {
+        final Spanned shown = (Spanned) view.getText();
+        final ClickableSpan[] spans = shown.getSpans(0, shown.length(), ClickableSpan.class);
+        Arrays.sort(spans, (a, b) -> Integer.compare(shown.getSpanStart(a), shown.getSpanStart(b)));
+        final List<String> inks = new ArrayList<>();
+        for (final ClickableSpan span : spans)
+        {
+            final TextPaint paint = new TextPaint();
+            span.updateDrawState(paint);
+            inks.add(String.format("#%08X %s", paint.getColor(), paint.isUnderlineText() ? "underlined" : "plain"));
+        }
+        return inks;
     }
 
     /**

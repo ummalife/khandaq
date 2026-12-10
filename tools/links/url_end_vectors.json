@@ -1,7 +1,7 @@
 {
  "rule": "docs/LINKS.md section 16",
  "ending": ".,:;!?'*|\u263a",
- "now": "what a client finds today where it differs; not tested on a device: iOS is the NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
+ "now": "what a client finds today where it differs; not tested on a device: Android is its WebAddress before an address could start after a quotation mark, iOS is the NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
  "cases": [
   {
    "id": "plain",
@@ -653,6 +653,240 @@
    "links": [
     "http://[::1]:8080/a"
    ]
+  },
+  {
+   "id": "after-a-quote",
+   "text": "he wrote \"https://example.com/page\"",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": []
+   }
+  },
+  {
+   "id": "after-a-quote-with-a-full-stop",
+   "text": "\"https://example.com/page\".",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": []
+   }
+  },
+  {
+   "id": "after-an-apostrophe",
+   "text": "'https://example.com/page'",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": []
+   }
+  },
+  {
+   "id": "after-guillemets",
+   "text": "\u00abhttps://example.com/page\u00bb",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "ios": [
+     "https://example.com/page\u00bb"
+    ],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-curly-quotes",
+   "text": "\u201chttps://example.com/page\u201d",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-single-curly-quotes",
+   "text": "\u2018https://example.com/page\u2019",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "ios": [
+     "https://example.com/page\u2019"
+    ],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-a-low-quote",
+   "text": "\u201ehttps://example.com/page\u201c",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-closing-quotes",
+   "text": "\u00bbhttps://example.com/page\u00ab and \u201dhttps://example.com/page\u201d",
+   "links": [
+    "https://example.com/page",
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "ios": [
+     "https://example.com/page\u00ab",
+     "https://example.com/page"
+    ],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-a-square-bracket",
+   "text": "[https://example.com/page]",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": []
+   }
+  },
+  {
+   "id": "paired-square-after-a-square-bracket",
+   "text": "[https://example.com/a[0]]",
+   "links": [
+    "https://example.com/a[0]"
+   ],
+   "now": {
+    "android": []
+   }
+  },
+  {
+   "id": "after-a-brace",
+   "text": "{https://example.com/page}",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-corner-brackets",
+   "text": "\u300chttps://example.com/page\u300d",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-double-angle-brackets",
+   "text": "\u300ahttps://example.com/page\u300b",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "after-a-fullwidth-bracket",
+   "text": "\uff08https://example.com/page\uff09",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "arabic-guillemets",
+   "text": "\u0642\u0627\u0644 \u00abhttps://example.com/page\u00bb.",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "ios": [
+     "https://example.com/page\u00bb"
+    ],
+    "desktop": []
+   }
+  },
+  {
+   "id": "chinese-quotes",
+   "text": "\u8bf7\u770b\u201chttps://example.com/page\u201d\u3002",
+   "links": [
+    "https://example.com/page"
+   ],
+   "now": {
+    "android": [],
+    "desktop": []
+   }
+  },
+  {
+   "id": "www-after-a-quote",
+   "text": "\"www.example.com\"",
+   "links": [
+    "www.example.com"
+   ],
+   "now": {
+    "android": []
+   }
+  },
+  {
+   "id": "after-a-digit",
+   "text": "2https://example.com/page",
+   "links": [],
+   "now": {
+    "ios": [
+     "example.com/page"
+    ]
+   }
+  },
+  {
+   "id": "quote-inside",
+   "text": "look https://example.com/a\"b",
+   "links": [
+    "https://example.com/a"
+   ],
+   "now": {
+    "desktop": [
+     "https://example.com/a\"b"
+    ]
+   }
+  },
+  {
+   "id": "apostrophe-inside",
+   "text": "look https://example.com/it's",
+   "links": [
+    "https://example.com/it's"
+   ]
+  },
+  {
+   "id": "apostrophe-inside-quoted",
+   "text": "'https://example.com/it's'",
+   "links": [
+    "https://example.com/it's"
+   ],
+   "now": {
+    "android": []
+   }
   },
   {
    "id": "query",

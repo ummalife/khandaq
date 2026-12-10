@@ -49,8 +49,9 @@ DEVICES = ("phone", "computer")
 ATTACH_ITEMS = ("gallery", "camera", "video", "file", "location", "screenshot")
 
 ROW_KINDS = ("person", "contact", "group", "community", "saved")
-ROW_ITEMS = ("pin", "unpin", "mute", "favorite", "unfavorite", "wallpaper", "info", "select", "rename", "leaveGroup",
-             "delete", "removeContact")
+ROW_ITEMS = ("pin", "unpin", "mute", "favorite", "unfavorite", "wallpaper", "info", "select", "inviteToGroup",
+             "copyGroupId", "rename", "leaveGroup", "delete", "removeContact")
+ROW_FACTS = {"kind", "pinned", "favorite", "joined", "renames", "sharesKey"}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -158,7 +159,7 @@ def row(facts):
     """The items of the menu of a row of the chat list, top to bottom (section 5)."""
     kind = facts["kind"]
     if kind == "contact":
-        return ["rename", "removeContact"]
+        return ["inviteToGroup", "rename", "removeContact"]
     items = []
     # Khandaq Community is pinned by the product: no Pin, no Unpin.
     if kind != "community":
@@ -172,6 +173,11 @@ def row(facts):
     if present:
         items.append("wallpaper")
     items += ["info", "select"]
+    if kind == "person":
+        items.append("inviteToGroup")
+    # The key of a group that is not by invitation only (main, 10.12.2026: the phones as the desktop).
+    if kind in ("group", "community") and present and facts.get("sharesKey", False):
+        items.append("copyGroupId")
     if kind == "person" or (kind == "group" and present and facts.get("renames", False)):
         items.append("rename")
     if kind in ("group", "community") and present:
@@ -386,26 +392,32 @@ def row_cases():
     def case(name, items, **facts):
         return {"name": name, "facts": facts, "expect": items}
 
-    yield case("r01 a person", ["pin", "mute", "favorite", "wallpaper", "info", "select", "rename", "delete",
-                                "removeContact"], kind="person")
+    yield case("r01 a person", ["pin", "mute", "favorite", "wallpaper", "info", "select", "inviteToGroup", "rename",
+                                "delete", "removeContact"], kind="person")
     yield case("r02 a person pinned and in favorites", ["unpin", "mute", "unfavorite", "wallpaper", "info", "select",
-                                                         "rename", "delete", "removeContact"],
+                                                         "inviteToGroup", "rename", "delete", "removeContact"],
                kind="person", pinned=True, favorite=True)
-    yield case("r03 a contact with no conversation yet (a row iOS lists)", ["rename", "removeContact"], kind="contact")
-    yield case("r04 a group whose name our role may change", ["pin", "mute", "favorite", "wallpaper", "info", "select",
-                                                               "rename", "leaveGroup", "delete"],
-               kind="group", joined=True, renames=True)
-    yield case("r05 a group whose name our role may not change", ["pin", "mute", "favorite", "wallpaper", "info",
-                                                                   "select", "leaveGroup", "delete"],
-               kind="group", joined=True, renames=False)
+    yield case("r03 a contact with no conversation yet (a row iOS lists)", ["inviteToGroup", "rename", "removeContact"],
+               kind="contact")
+    yield case("r04 a group that shares its key, whose name our role may change",
+               ["pin", "mute", "favorite", "wallpaper", "info", "select", "copyGroupId", "rename", "leaveGroup",
+                "delete"], kind="group", joined=True, renames=True, sharesKey=True)
+    yield case("r05 a group by invitation only, whose name our role may not change",
+               ["pin", "mute", "favorite", "wallpaper", "info", "select", "leaveGroup", "delete"],
+               kind="group", joined=True, renames=False, sharesKey=False)
     yield case("r06 a group this device left, still listed", ["pin", "favorite", "info", "select", "delete"],
-               kind="group", joined=False, renames=True)
+               kind="group", joined=False, renames=True, sharesKey=True)
     yield case("r07 Khandaq Community: no Pin, no Rename", ["mute", "favorite", "wallpaper", "info", "select",
-                                                            "leaveGroup", "delete"], kind="community", joined=True)
+                                                            "copyGroupId", "leaveGroup", "delete"],
+               kind="community", joined=True, sharesKey=True)
     yield case("r08 Saved Messages, pinned", ["unpin", "select", "delete"], kind="saved", pinned=True)
     yield case("r09 Saved Messages, unpinned", ["pin", "select", "delete"], kind="saved", pinned=False)
     yield case("r10 a group pinned, in favorites", ["unpin", "mute", "unfavorite", "wallpaper", "info", "select",
-                                                    "leaveGroup", "delete"], kind="group", pinned=True, favorite=True)
+                                                    "copyGroupId", "leaveGroup", "delete"],
+               kind="group", pinned=True, favorite=True, sharesKey=True)
+    yield case("r11 a group by invitation only, whose name our role may change",
+               ["pin", "mute", "favorite", "wallpaper", "info", "select", "rename", "leaveGroup", "delete"],
+               kind="group", joined=True, renames=True, sharesKey=False)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -459,8 +471,8 @@ def wrong_cases(cases):
         if got != case["expect"] or not in_order(got["items"], ATTACH_ITEMS):
             yield "%s: the reference says %s" % (case["name"], json.dumps(got))
     for case in cases["row"]:
-        if case["facts"]["kind"] not in ROW_KINDS:
-            yield "%s: unknown kind" % case["name"]
+        if case["facts"]["kind"] not in ROW_KINDS or set(case["facts"]) - ROW_FACTS:
+            yield "%s: unknown kind or fact" % case["name"]
         got = row(case["facts"])
         if got != case["expect"] or not in_order(got, ROW_ITEMS):
             yield "%s: the reference says %s" % (case["name"], json.dumps(got))

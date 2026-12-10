@@ -61,6 +61,8 @@
   "wallpaper",
   "info",
   "select",
+  "inviteToGroup",
+  "copyGroupId",
   "rename",
   "leaveGroup",
   "delete",
@@ -1335,6 +1337,7 @@
      "wallpaper",
      "info",
      "select",
+     "inviteToGroup",
      "rename",
      "delete",
      "removeContact"
@@ -1354,6 +1357,7 @@
      "wallpaper",
      "info",
      "select",
+     "inviteToGroup",
      "rename",
      "delete",
      "removeContact"
@@ -1365,16 +1369,18 @@
      "kind": "contact"
     },
     "expect": [
+     "inviteToGroup",
      "rename",
      "removeContact"
     ]
    },
    {
-    "name": "r04 a group whose name our role may change",
+    "name": "r04 a group that shares its key, whose name our role may change",
     "facts": {
      "kind": "group",
      "joined": true,
-     "renames": true
+     "renames": true,
+     "sharesKey": true
     },
     "expect": [
      "pin",
@@ -1383,17 +1389,19 @@
      "wallpaper",
      "info",
      "select",
+     "copyGroupId",
      "rename",
      "leaveGroup",
      "delete"
     ]
    },
    {
-    "name": "r05 a group whose name our role may not change",
+    "name": "r05 a group by invitation only, whose name our role may not change",
     "facts": {
      "kind": "group",
      "joined": true,
-     "renames": false
+     "renames": false,
+     "sharesKey": false
     },
     "expect": [
      "pin",
@@ -1411,7 +1419,8 @@
     "facts": {
      "kind": "group",
      "joined": false,
-     "renames": true
+     "renames": true,
+     "sharesKey": true
     },
     "expect": [
      "pin",
@@ -1425,7 +1434,8 @@
     "name": "r07 Khandaq Community: no Pin, no Rename",
     "facts": {
      "kind": "community",
-     "joined": true
+     "joined": true,
+     "sharesKey": true
     },
     "expect": [
      "mute",
@@ -1433,6 +1443,7 @@
      "wallpaper",
      "info",
      "select",
+     "copyGroupId",
      "leaveGroup",
      "delete"
     ]
@@ -1466,7 +1477,8 @@
     "facts": {
      "kind": "group",
      "pinned": true,
-     "favorite": true
+     "favorite": true,
+     "sharesKey": true
     },
     "expect": [
      "unpin",
@@ -1475,6 +1487,27 @@
      "wallpaper",
      "info",
      "select",
+     "copyGroupId",
+     "leaveGroup",
+     "delete"
+    ]
+   },
+   {
+    "name": "r11 a group by invitation only, whose name our role may change",
+    "facts": {
+     "kind": "group",
+     "joined": true,
+     "renames": true,
+     "sharesKey": false
+    },
+    "expect": [
+     "pin",
+     "mute",
+     "favorite",
+     "wallpaper",
+     "info",
+     "select",
+     "rename",
      "leaveGroup",
      "delete"
     ]

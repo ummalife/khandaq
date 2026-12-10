@@ -209,34 +209,41 @@ A long press on a phone, a right click on a computer, on a row of the chat list.
 | 4 | Wallpaper | yes | while a member | while a member | no |
 | 5 | Info (opens the chat with its dossier) | yes | yes | yes | no |
 | 6 | Select (starts choosing several chats, CNT-07) | yes | yes | yes | yes |
-| 7 | Rename | yes (the name this device gives them) | while a member whose role may change the name | no | no |
-| 8 | the desktop's own items (5.3) | | | | |
-| 9 | Leave the group | no | while a member | while a member | no |
-| 10 | Delete | yes: the conversation goes from this device, the contact stays | yes: the chat and its history go from this device, left first while a member | yes, as a group | yes: every note goes |
-| 11 | Remove contact | yes: the contact and the conversation go | no | no | no |
+| 7 | Invite to group (submenu: To new group, then each group; one the contact is in already is shown and cannot be chosen) | yes | no | no | no |
+| 8 | Copy Group ID (the group's key, to the clipboard) | no | while a member, when it shares its key (not by invitation only) | as a group | no |
+| 9 | Rename | yes (the name this device gives them) | while a member whose role may change the name | no | no |
+| 10 | the desktop's own items (5.3) | | | | |
+| 11 | Leave the group | no | while a member | while a member | no |
+| 12 | Delete | yes: the conversation goes from this device, the contact stays | yes: the chat and its history go from this device, left first while a member | yes, as a group | yes: every note goes |
+| 13 | Remove contact | yes: the contact and the conversation go | no | no | no |
 
-- A contact with no conversation yet (a row iOS lists, DESIGN.md "One list") has Rename and Remove contact.
+- A contact with no conversation yet (a row iOS lists, DESIGN.md "One list") has Invite to group, Rename and Remove
+  contact.
+- Invite to group and Copy Group ID are the desktop's items (D widget/friendwidget.cpp:138-166,
+  widget/groupwidget.cpp:119, widget/widget.cpp:7866-7876), which the phones take as they are (main, 10.12.2026): the
+  invitation goes as the dossier's Invite does, offline too, and To new group starts a new group with the contact in it,
+  as the desktop's does (`newGroupRequested`).
 - Leave the group, Delete and Remove contact stand last, after a separator, in the danger colour where the platform
   colours a menu item; each asks once, with the question the same action asks in the dossier or the swipe of the row
   today. What leaving keeps of a group is GROUP-SETTINGS.md's, not this document's (section 9).
 
 ### 5.2 Words
 
-Pin, Unpin, Mute notifications, Add to favorites, Remove from favorites, Wallpaper, Info, Select, Rename, Leave the
-group, Delete, Remove contact. All are in the translation memory. Android's "Delete" of a contact (which removed the
+Pin, Unpin, Mute notifications, Add to favorites, Remove from favorites, Wallpaper, Info, Select, Invite to group, To
+new group, Invite to group '%1' (a group of the submenu), Copy Group ID, Rename, Leave the group, Delete, Remove
+contact. All are in the translation memory. Android's "Delete" of a contact (which removed the
 contact) becomes Remove contact and its "Leave" Leave the group; the desktop's "Show details" becomes Info.
 
 ### 5.3 The desktop's own items
 
-A computer keeps, between Rename and Leave the group, what only it has: Invite to group (a person), Copy Group ID (a
-group that shares its key), Auto accept files from this friend (a person, PARITY-settings.md CNT-13), Open chat in new
-window and Remove chat from this window (windows, which a phone has not). Whether the phones get the first three or
-the desktop drops them is open (section 8).
+A computer keeps, between Rename and Leave the group, what only it has: Auto accept files from this friend (a person,
+PARITY-settings.md CNT-13), an exception written down here until the owner decides (section 8), and Open chat in new
+window and Remove chat from this window (windows, which a phone has not).
 
 ## 6. Cases
 
 `tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (30 menu,
-23 footer, 9 attach and 10 row cases):
+23 footer, 9 attach and 11 row cases):
 
 - `menu`: what a client knows of a message (`chat`: person, group or saved; `kind`: text, photo, file for a video, a
   voice note or any other file, album; `ours`, `words`, `link`, `here`, `editable`, `canWrite`, `pinned`,
@@ -248,8 +255,8 @@ the desktop drops them is open (section 8).
   its `words` (section 3.5), the `day` and the `local` date and time ("2026-12-10 14:05") the words write.
 - `attach`: `device` (phone or computer), `chat`, `camera`, `cameraOneKind` (Android), `location`; the items and
   `groupLimit`.
-- `row`: `kind` (person, contact, group, community, saved), `pinned`, `favorite`, `joined`, `renames`; the items,
-  the desktop's own items of 5.3 left out.
+- `row`: `kind` (person, contact, group, community, saved), `pinned`, `favorite`, `joined`, `renames`, `sharesKey`;
+  the items, the desktop's own items of 5.3 left out.
 
 A client's test reads every case of a kind it implements and asks its own model (Android `AirMessageMenu`, iOS
 `ChatMessageMenu`, the desktop `Air::messageActions`, and the models of the footer, the attach menu and the row menu)
@@ -259,9 +266,9 @@ with the facts mapped to its own.
 
 | Client | Menu of a message | Line under it | Attach menu | Row menu |
 |---|---|---|---|---|
-| Android | Edit only when editable: `HelperMessageEdit.isOwnSingleTextSelection` offers it on every text of ours and refuses on the tap (A HelperMessageEdit.java:500-513); Copy Photo (MSG-06, A AirMessageMenu.java:110-122 has none); Cancel sending in the menu of an album of ours still going (A AirMessageMenu.java:127-138 has none) | "sent" with its one check for `SENT` (A AirMessageMenu.java:214-217 says "sending"); "read" for a read without a time (A AirMessagePopup.java:828 says "seen"); a file's delivered time (A AirMessagePopup.java:212-214 gives one only to a text); the day by the locale's pattern, not "d MMM" and "dd.MM.yy" (A AirMessageMenu.java:304-315) | Gallery first: Gallery, Camera, Video, File, Location (A res/layout/bottomsheet_attach.xml:125-312 has Camera, Video, Gallery, File, Location) | Wallpaper after Add to favorites; Add to favorites before Info; Select (CNT-07); Delete of a person's conversation and Remove contact for what "Delete" did; Leave the group for "Leave"; Saved Messages: Select and Delete (A FriendListHolder.java:678-899, GroupListHolder.java:344-414, AirFragment.java:1826-1845, res/menu/) |
-| iOS | Forward only when here: `canForward` is true by default and the picker refuses with a toast (I ChatMessageMenu.swift:133, ForwardPicker.swift:944-947); no Reply where we may only read (I ChatGroupController+MessageTools.swift:131-136 offers it, `startReply` then does nothing); Translate of an album's caption (I ChatMessageMenu.swift:164-171 has none); album items in the order Download all (Show all), Save all, Send again, then Cancel sending (I ChatMessageMenu.swift:192-205 has Save all, Show all, Download all, Send again) | as this document (I ChatMessageMenu.swift:599-629); the day by `dMMM` / `dMMMy` as it does | a group gets the private chat's menu with the group's limit line (I ChatGroupInputViewManager.swift:169-208 is the system sheet: Camera, Photo Library, File, Share location); no Audio; Camera after Gallery as now (I ChatInputViewManager.swift:127-164) | Wallpaper after Add to favorites, not before Mute (I AirListDataSource.swift:1431); Info for a person; Leave the group as an item of its own; Delete of a group asks one question (I ChatListContent.swift:186-203 asks Clear chat history or Leave group) |
-| Desktop | Saved Messages: Reply and the reactions (D widget/form/genericchatform.cpp:259 `takesReplies` false for Notes, :1222-1226 `canReactTo` false, not overridden by `NotesForm`); Delete in transit and of a file not here (D model/air/airmessagemenu.cpp:61-63 asks `ready`); a photo with a caption gives Copy Text (and Copy Link, Edit), not Copy Photo, wherever it is clicked (D widget/form/genericchatformmenu.cpp:387-397 sets words only for a text); an album: its items after Forward, in the order of 2.1, and not only with Reply (D widget/form/genericchatformmenu.cpp:994-1083 adds them inside the case of Reply, so Saved Messages and a group where we may only read get none); Forward of an album only when every item is here (it asks the first item) | "sent" for a message that left (D model/air/airmessagemenu.cpp:99-118 has no Sent: "sending" until the receipt); the mark of the log: two checks for delivered, two in `mark-seen` for read (D widget/air/airstrings.cpp:2280-2293 draws one check for delivered) | File and Screenshot as words (D widget/form/genericchatform.cpp:363-379) | Info in the place of Show details, for a group too; Wallpaper after Add to favorites as now; Select (CNT-07); Delete for a person and a group (a group's Leave the group asks today whether to delete its history and takes it off the list, D widget/widget.cpp:6010-6028); D widget/groupwidget.cpp:87-152, friendwidget.cpp:108-200, widget.cpp:7816-7880; Saved Messages: Select and Delete |
+| Android | Edit only when editable: `HelperMessageEdit.isOwnSingleTextSelection` offers it on every text of ours and refuses on the tap (A HelperMessageEdit.java:500-513); Copy Photo (MSG-06, A AirMessageMenu.java:110-122 has none); Cancel sending in the menu of an album of ours still going (A AirMessageMenu.java:127-138 has none) | "sent" with its one check for `SENT` (A AirMessageMenu.java:214-217 says "sending"); "read" for a read without a time (A AirMessagePopup.java:828 says "seen"); a file's delivered time (A AirMessagePopup.java:212-214 gives one only to a text); the day by the locale's pattern, not "d MMM" and "dd.MM.yy" (A AirMessageMenu.java:304-315) | Gallery first: Gallery, Camera, Video, File, Location (A res/layout/bottomsheet_attach.xml:125-312 has Camera, Video, Gallery, File, Location) | Wallpaper after Add to favorites; Add to favorites before Info; Select (CNT-07); Invite to group (a person) and Copy Group ID (a group that shares its key); Delete of a person's conversation and Remove contact for what "Delete" did; Leave the group for "Leave"; Saved Messages: Select and Delete (A FriendListHolder.java:678-899, GroupListHolder.java:344-414, AirFragment.java:1826-1845, res/menu/) |
+| iOS | Forward only when here: `canForward` is true by default and the picker refuses with a toast (I ChatMessageMenu.swift:133, ForwardPicker.swift:944-947); no Reply where we may only read (I ChatGroupController+MessageTools.swift:131-136 offers it, `startReply` then does nothing); Translate of an album's caption (I ChatMessageMenu.swift:164-171 has none); album items in the order Download all (Show all), Save all, Send again, then Cancel sending (I ChatMessageMenu.swift:192-205 has Save all, Show all, Download all, Send again) | as this document (I ChatMessageMenu.swift:599-629); the day by `dMMM` / `dMMMy` as it does | a group gets the private chat's menu with the group's limit line (I ChatGroupInputViewManager.swift:169-208 is the system sheet: Camera, Photo Library, File, Share location); no Audio; Camera after Gallery as now (I ChatInputViewManager.swift:127-164) | Wallpaper after Add to favorites, not before Mute (I AirListDataSource.swift:1431); Info for a person; Invite to group (a person) and Copy Group ID (a group that shares its key); Leave the group as an item of its own; Delete of a group asks one question (I ChatListContent.swift:186-203 asks Clear chat history or Leave group) |
+| Desktop | Saved Messages: Reply and the reactions (D widget/form/genericchatform.cpp:259 `takesReplies` false for Notes, :1222-1226 `canReactTo` false, not overridden by `NotesForm`); Delete in transit and of a file not here (D model/air/airmessagemenu.cpp:61-63 asks `ready`); a photo with a caption gives Copy Text (and Copy Link, Edit), not Copy Photo, wherever it is clicked (D widget/form/genericchatformmenu.cpp:387-397 sets words only for a text); an album: its items after Forward, in the order of 2.1, and not only with Reply (D widget/form/genericchatformmenu.cpp:994-1083 adds them inside the case of Reply, so Saved Messages and a group where we may only read get none); Forward of an album only when every item is here (it asks the first item) | "sent" for a message that left (D model/air/airmessagemenu.cpp:99-118 has no Sent: "sending" until the receipt); the mark of the log: two checks for delivered, two in `mark-seen` for read (D widget/air/airstrings.cpp:2280-2293 draws one check for delivered) | File and Screenshot as words (D widget/form/genericchatform.cpp:363-379) | Info in the place of Show details, for a group too; Wallpaper after Add to favorites as now; Invite to group and Copy Group ID right before Rename, the windows items after Rename and Auto accept; Select (CNT-07); Delete for a person and a group (a group's Leave the group asks today whether to delete its history and takes it off the list, D widget/widget.cpp:6010-6028); D widget/groupwidget.cpp:87-152, friendwidget.cpp:108-200, widget.cpp:7816-7880; Saved Messages: Select and Delete |
 
 docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
 
@@ -280,8 +287,10 @@ docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
 6. **The row menu's order**: Pin, Mute notifications, Add to favorites, Wallpaper (the desktop's order, which keeps
    Pin and Mute first as wave 1 asks), then Info, Select, Rename, then the destructive items; Delete and Remove
    contact both for a person (iOS), Leave the group and Delete both for a group (Android).
-7. **The desktop's own row items** (5.3): kept on the desktop for now; Invite to group, Copy Group ID and Auto accept
-   files (CNT-13) are for main or the owner: the phones get them or the desktop drops them.
+7. **The desktop's own row items** (main, 10.12.2026): Invite to group and Copy Group ID go into the row menu of the
+   phones too, as the desktop has them (5.1). Auto accept files from this friend (CNT-13) stays on the desktop only, an
+   exception written down until the owner decides, and is on the list of questions for the owner; the windows items
+   are a computer's (5.3).
 8. **The album's own items**: Download all, Save all, Send again (Android's order), then Cancel sending (the desktop's
    item, new on the phones).
 

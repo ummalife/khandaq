@@ -634,6 +634,47 @@ def strip(data):
     return STRIPS[kind](data)
 
 
+def holds(data):
+    """What a file of kind bmff shows (section 7): "picture" when a top-level meta, a full box, has the handler pict (a
+    HEIF or an AVIF photo), else "video" when a track of its movie has the handler vide, else None (sound alone, or
+    nothing to show). Unreadable when its boxes cannot be walked."""
+    top = bmff_boxes(data, 0, len(data))
+    if any(box[0] == b"meta" and is_full_meta(data, box) and handler_of(data, box) == HEIF_HANDLER for box in top):
+        return "picture"
+    for box in top:
+        if box[0] == b"moov" and any(t[0] == b"trak" and handler_of(data, t) == b"vide"
+                                     for t in bmff_boxes(data, box[1] + box[2], box[4])):
+            return "video"
+    return None
+
+
+def major_brand(data):
+    """The major brand of the first ftyp at the top of a file of kind bmff (four bytes), or None when it has none."""
+    for box in bmff_boxes(data, 0, len(data)):
+        if box[0] == b"ftyp":
+            at = box[1] + box[2]
+            return bytes(data[at:at + 4])
+    return None
+
+
+def media_name(data):
+    """(stem, extension) of the name a media item goes with (section 7), by its bytes; None for a file that is no photo
+    or video by them: sound alone, or a kind of section 6, whose name the way it is sent decides."""
+    kind = kind_of(data)
+    if kind in ("jpeg", "png", "gif", "webp"):
+        return "photo", "jpg" if kind == "jpeg" else kind
+    if kind != "bmff":
+        return None
+    shown, brand = holds(data), major_brand(data)
+    if shown == "picture":
+        return "photo", "avif" if brand in (b"avif", b"avis") else "heic"
+    if shown == "video":
+        if brand is None or brand == b"qt  ":
+            return "video", "mov"
+        return "video", "3gp" if brand.startswith(b"3g") else "mp4"
+    return None
+
+
 def is_clean(data):
     """Clean means cleaning changes nothing (section 5)."""
     try:
@@ -1300,6 +1341,38 @@ def clean_cases():
     return out
 
 
+def with_brand(data, brand):
+    """`data`, whose first box is an ftyp, with the major brand `brand` (four bytes); every offset stays."""
+    assert data[4:8] == b"ftyp" and len(brand) == 4
+    return data[:8] + brand + data[12:]
+
+
+def name_cases():
+    sound = (box(b"ftyp", b"M4A \x00\x00\x00\x00M4A isom")
+             + box(b"moov", mvhd() + trak(1, b"soun", [len(s) for s in SOUND_SAMPLES], [0], 2))
+             + box(b"mdat", b"".join(SOUND_SAMPLES)))
+    files = [("a JPEG", BASE_JPEG), ("a PNG", BASE_PNG), ("a GIF", BASE_GIF), ("a WebP", BASE_WEBP),
+             ("a QuickTime video (major brand qt)", phone_mp4()),
+             ("an MP4 video (major brand isom)", with_brand(phone_mp4(), b"isom")),
+             ("an MP4 video (major brand mp42)", with_brand(phone_mp4(), b"mp42")),
+             ("a 3GPP video (major brand 3gp4)", with_brand(phone_mp4(), b"3gp4")),
+             ("a 3GPP2 video (major brand 3g2a)", with_brand(phone_mp4(), b"3g2a")),
+             ("an older QuickTime video without ftyp", box(b"wide") + box(b"moov", mvhd() + trak(
+                 1, b"vide", [len(s) for s in VIDEO_SAMPLES], [16], 2)) + box(b"mdat", b"".join(VIDEO_SAMPLES))),
+             ("a HEIF photo (major brand heic)", phone_heic()),
+             ("a HEIF photo (major brand mif1)", with_brand(phone_heic(), b"mif1")),
+             ("an AVIF photo (major brand avif)", with_brand(phone_heic(), b"avif")),
+             ("an AVIF sequence's still (major brand avis)", with_brand(phone_heic(), b"avis")),
+             ("sound alone (a voice note): no photo or video", sound),
+             ("a BMP: section 6 names it", b"BM" + bytes(40))]
+    out = []
+    for what, data in files:
+        made = media_name(data)
+        out.append({"what": what, "hex": data.hex(), "expectStem": made[0] if made else None,
+                    "expectExtension": made[1] if made else None})
+    return out
+
+
 def vectors():
     return {
         "contract": "docs/MEDIA-METADATA.md",
@@ -1322,6 +1395,7 @@ def vectors():
         "webp": webp_cases(),
         "bmff": bmff_cases(),
         "clean": clean_cases(),
+        "names": name_cases(),
     }
 
 
@@ -1329,8 +1403,10 @@ def report(data):
     kind = kind_of(data)
     try:
         made = strip(data)
+        name = media_name(made)
         return {"kind": kind, "bytes": len(data), "parts": parts(data), "orientation": orientation_of(data),
-                "clean": made == data, "partsAfterCleaning": parts(made)}
+                "clean": made == data, "partsAfterCleaning": parts(made),
+                "mediaName": f"{name[0]}_XXXXXXXX.{name[1]}" if name else None}
     except Unreadable as error:
         return {"kind": kind, "bytes": len(data), "clean": False, "unreadable": str(error)}
 

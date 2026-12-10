@@ -184,6 +184,20 @@ was taken (`IMG_20261201_091530.jpg`, `PXL_20261201_061530123.jpg`), which secti
 `gif`, `webp`, `heic`, `mp4`, `mov`, ...), so that the receiver's kind by name (docs/LARGE-FILES.md section 11.1)
 agrees with its bytes. iOS already names a photo to a group so. A file keeps its name.
 
+The stem and the extension are read from the bytes of the item as it goes, after its cleaning (`media_name`, vectors
+`names`):
+
+| The bytes | Name |
+|---|---|
+| `jpeg`, `png`, `gif`, `webp` | `photo_`, extension `jpg`, `png`, `gif`, `webp` |
+| `bmff` with a top-level `meta` (a full box) whose handler is `pict`: a HEIF or an AVIF photo | `photo_`, extension `avif` when the major brand is `avif` or `avis`, else `heic` |
+| `bmff` without one, and with a track of its movie whose handler is `vide` | `video_`, extension `mov` when the major brand is `qt  ` or the file has no `ftyp` (an older QuickTime file), `3gp` when it starts with `3g` (3GPP, 3GPP2), else `mp4` |
+| `bmff` with neither (sound alone: a voice note, a song) | no photo or video: it is not media, and keeps its name |
+| `other` (section 6) | a picture encoded anew is `photo_` with `jpg` (`png` with transparency); a WebM, Matroska or AVI video is `video_` with the extension of its source |
+
+The major brand is the first four bytes of the first `ftyp` at the top of the file. A circle keeps the name of its own
+contract (docs/VIDEO-MESSAGES.md section 2).
+
 ## 8. The poster and the circle
 
 The poster in the tail of a BEGIN (docs/LARGE-FILES.md section 11.3) and the wallpaper photo (design/DESIGN.md "Your

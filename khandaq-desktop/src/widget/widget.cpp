@@ -30,6 +30,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QHash>
 #include <QInputDialog>
 #include <QMessageBox>
@@ -46,6 +47,7 @@
 #include <QTime>
 #include <QVBoxLayout>
 #include <QWindow>
+#include <QtConcurrent/QtConcurrentRun>
 #ifdef Q_OS_MAC
 #include <QMenuBar>
 #include <QWindow>
@@ -113,6 +115,7 @@
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airpreferences.h"
@@ -8183,6 +8186,58 @@ void Widget::sendFilesToPerson(const QString& entryId, const QString& title,
 void Widget::sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
                          const QStringList& chosen, const QString& comment)
 {
+    // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): a photo or a video that came as one is cleaned again when
+    // it is forwarded, off the main thread, so what an older client left in it does not go on to a third person; a
+    // file goes as it is. What cannot be cleaned is left out and offered as a file to the same chats.
+    const QStringList media = Air::MediaClean::forwardMedia(items);
+    if (media.isEmpty()) {
+        sendForwardPrepared(from, items, chosen, comment);
+        return;
+    }
+    const QString folder =
+        Air::MediaClean::sentFolder(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+    const QPointer<GenericChatForm> source(from);
+    using Copies = QHash<QString, QString>;
+    auto* const preparing = new QFutureWatcher<Copies>(this);
+    connect(preparing, &QFutureWatcher<Copies>::finished, this,
+            [this, preparing, source, items, chosen, comment] {
+                const Copies copies = preparing->result();
+                preparing->deleteLater();
+                QStringList refused;
+                const QVector<Air::ForwardItem> going = Air::MediaClean::forwardPrepared(items, copies, &refused);
+                // When nothing went, the comment waits with the files for the answer.
+                if (!going.isEmpty()) {
+                    sendForwardPrepared(source.data(), going, chosen, comment);
+                }
+                QVector<Air::ForwardItem> asFiles;
+                for (const QString& path : refused) {
+                    Air::ForwardItem file;
+                    file.filePath = path;
+                    asFiles.append(file);
+                }
+                const QString words = going.isEmpty() ? comment : QString();
+                const QPointer<Widget> self(this);
+                GenericChatForm::offerAsFiles(this, refused, [self, source, asFiles, chosen, words] {
+                    if (Widget* const window = self.data()) {
+                        window->sendForwardPrepared(source.data(), asFiles, chosen, words);
+                    }
+                });
+            });
+    preparing->setFuture(QtConcurrent::run(&Air::fileReads(), [media, folder]() {
+        Copies copies;
+        for (const QString& path : media) {
+            const Air::MediaClean::Prepared prepared = Air::MediaClean::prepare(path, folder);
+            if (prepared.outcome != Air::MediaClean::Prepared::Outcome::Refused) {
+                copies.insert(path, prepared.path);
+            }
+        }
+        return copies;
+    }));
+}
+
+void Widget::sendForwardPrepared(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
+                                 const QStringList& chosen, const QString& comment)
+{
     // What goes is read now: a message deleted since the picker opened is left out.
     const QVector<Air::ForwardFacts> facts =
         Air::forwardFactsOf(items, [from](const Air::ForwardItem& item) {
@@ -8274,7 +8329,8 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * press <name> | type <text> | hours <title>|<hours ago,...> | notedelete|noteedit <text> |
  * newcontact [text] | toxlink <tox:...> | fill <object name>|<text> | key <key> | focuslist |
  * card accept|decline <words> | newgroup [contact] | joingroup [text] | private <member> |
- * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path> |
+ * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path>[|<path>...] |
+ * forwardfile <title>|<path> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
  * voicefile <path>|off |
  * network offline|online|report <path>|diagnostics <path> |
@@ -8691,7 +8747,13 @@ void Widget::runShotScript(const QString& path)
                 // checks of the paperclip, so a refusal is said as it is to a person. KHANDAQ (task
                 // 24, D2): to a group as a file pasted there, its question and all.
                 const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());
-                const QString path = rest.section('|', 1).trimmed();
+                // KHANDAQ (MED-25): several paths are chosen at once, as photos of an album are.
+                QStringList paths;
+                for (const QString& one : rest.section('|', 1).split(QLatin1Char('|'))) {
+                    if (!one.trimmed().isEmpty()) {
+                        paths.append(one.trimmed());
+                    }
+                }
                 QObject* form = nullptr;
                 const char* method = "sendLocalFiles";
                 if (entryId.startsWith(QStringLiteral("f:"))) {
@@ -8702,10 +8764,22 @@ void Widget::runShotScript(const QString& path)
                                .data();
                     method = "onPasteFiles";
                 }
-                if (!form || path.isEmpty()
+                if (!form || paths.isEmpty()
                     || !QMetaObject::invokeMethod(form, method, Qt::DirectConnection,
-                                                  Q_ARG(QStringList, QStringList{path}))) {
+                                                  Q_ARG(QStringList, paths))) {
                     qWarning() << "Nothing to send:" << rest;
+                }
+            } else if (command == QStringLiteral("forwardfile")) {
+                // forwardfile <title>|<path>: KHANDAQ (MED-25) a file of this computer forwarded to
+                // the chat of title as Forward sends a file that came (sendForward), a photo or a
+                // video cleaned first.
+                const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());
+                Air::ForwardItem item;
+                item.filePath = rest.section('|', 1).trimmed();
+                if (entryId.isEmpty() || item.filePath.isEmpty()) {
+                    qWarning() << "Nothing to forward:" << rest;
+                } else {
+                    sendForward(nullptr, {item}, {entryId}, QString());
                 }
             } else if (command == QStringLiteral("pace")) {
                 // pace <members> [relayed]: KHANDAQ (task 24, D2) the members and the relay every

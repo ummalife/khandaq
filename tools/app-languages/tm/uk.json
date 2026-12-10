@@ -1799,6 +1799,8 @@
   "Send a message": "Написати повідомлення",
   "Send a screenshot": "Надіслати знімок екрана",
   "Send again": "Надіслати ще раз",
+  "Send as a file": "Надіслати файлом",
+  "Send as files": "Надіслати файлами",
   "Send files": "Надіслати файли",
   "Send in a personal chat": "Надіслати в особистий чат",
   "Send it to people who want to add you.": "Надсилайте його тим, хто хоче вас додати.",
@@ -2778,6 +2780,7 @@
    "other": "Попросимо {1} контакту в мережі впустити вас. Лише відкриті групи."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "Не вдалося прочитати {1}. Перевірте, чи файл ще на місці й чи його можна відкрити.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Не вдалося прибрати з {1} геопозицію, пристрій і дати. Як файл він піде разом із ними.",
   "{1} d ago": {
    "few": "{1} дн. тому",
    "many": "{1} дн. тому",

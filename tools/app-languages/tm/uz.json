@@ -1766,6 +1766,8 @@
   "Send a message": "Xabar yozish",
   "Send a screenshot": "Skrinshot yuborish",
   "Send again": "Qayta yuborish",
+  "Send as a file": "Fayl sifatida yuborish",
+  "Send as files": "Fayllar sifatida yuborish",
   "Send files": "Fayllarni yuborish",
   "Send in a personal chat": "Shaxsiy chatda yuborish",
   "Send it to people who want to add you.": "Uni sizni qoʻshmoqchi boʻlgan odamlarga yuboring.",
@@ -2711,6 +2713,7 @@
    "other": "{1} ta onlayn kontaktdan sizni kiritish soʻraladi. Faqat ochiq guruhlar uchun."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} faylini oʻqib boʻlmadi. Fayl hali joyida ekanini va uni ochish mumkinligini tekshiring.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} ichidan joylashuv, qurilma va sanalarni olib tashlab boʻlmadi. Fayl sifatida ular bilan birga yuboriladi.",
   "{1} d ago": {
    "one": "{1} kun oldin",
    "other": "{1} kun oldin"

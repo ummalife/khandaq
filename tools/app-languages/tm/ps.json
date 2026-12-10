@@ -1766,6 +1766,8 @@
   "Send a message": "پیغام لېږل",
   "Send a screenshot": "د سکرین انځور لېږل",
   "Send again": "بیا یې ولېږئ",
+  "Send as a file": "د فایل په توګه لېږل",
+  "Send as files": "د فایلونو په توګه لېږل",
   "Send files": "فایلونه لېږل",
   "Send in a personal chat": "په شخصي چټ کې یې ولېږئ",
   "Send it to people who want to add you.": "دا هغو خلکو ته ولېږئ چې غواړي تاسو زیات کړي.",
@@ -2709,6 +2711,7 @@
    "other": "له {1} آنلاین اړیکو به وغوښتل شي چې تاسو ننباسي. یوازې پرانیستي ګروپونه."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} لوستل نشو. وګورئ چې فایل لا هلته دی او پرانیستل کېدای شي.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "له {1} څخه موقعیت، وسیله او نېټې لرې نه شوې. د فایل په توګه له دوی سره ځي.",
   "{1} d ago": {
    "one": "{1} ورځ مخکې",
    "other": "{1} ورځې مخکې"

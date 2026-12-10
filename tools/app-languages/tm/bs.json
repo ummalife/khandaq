@@ -1788,6 +1788,8 @@
   "Send a message": "Pošalji poruku",
   "Send a screenshot": "Pošalji snimak ekrana",
   "Send again": "Pošalji ponovo",
+  "Send as a file": "Pošalji kao datoteku",
+  "Send as files": "Pošalji kao datoteke",
   "Send files": "Pošalji datoteke",
   "Send in a personal chat": "Pošalji u lični razgovor",
   "Send it to people who want to add you.": "Pošaljite ga ljudima koji vas žele dodati.",
@@ -2750,6 +2752,7 @@
    "other": "Khandaq će zamoliti {1} kontakata na mreži da vas puste unutra. Samo otvorene grupe."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "Datoteku {1} nije bilo moguće pročitati. Provjerite je li datoteka još tamo i može li se otvoriti.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Iz {1} nije bilo moguće ukloniti lokaciju, uređaj i datume. Kao datoteka ide zajedno s njima.",
   "{1} d ago": {
    "few": "prije {1} dana",
    "one": "prije {1} dana",

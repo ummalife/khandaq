@@ -26,8 +26,10 @@
 #include "src/core/core.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airvoiceencoder.h"
@@ -68,6 +70,7 @@
 #include "src/widget/translator.h"
 #include "src/widget/widget.h"
 
+#include <QBuffer>
 #include <QClipboard>
 #include <QDateTime>
 #include <QDir>
@@ -87,6 +90,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <QtGlobal>
 
+#include <algorithm>
 #include <memory>
 
 #ifdef SPELL_CHECKING
@@ -101,6 +105,66 @@
 
 namespace {
 const QSize FILE_FLYOUT_SIZE{24, 24};
+
+/** KHANDAQ (MED-25): the words of Send as files for count files: "Send as a file" for one. */
+QString sendAsFilesWords(int count)
+{
+    return AirStrings::text(count == 1 ? AirStrings::Text::MediaSendAsFile : AirStrings::Text::FilesSendAsFiles);
+}
+
+/** KHANDAQ (MED-25): what a send of photos and videos goes on with, once they are prepared. */
+using PreparedThen = std::function<void(const QStringList& going, const QStringList& refused)>;
+
+/**
+ * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): each photo and video among paths prepared off the main thread
+ * (Air::MediaClean::prepare) into folder, then then on the main thread while form is there: going holds, in the order
+ * of paths, each clean copy (or a file the send refuses anyway, as it is) and every other file as it is; refused the
+ * photos and videos that could not be cleaned. Without a photo or a video, then at once with paths.
+ */
+void prepareMedia(QObject* form, const QString& folder, const QStringList& paths, PreparedThen then)
+{
+    QStringList media;
+    for (const QString& path : paths) {
+        if (Air::MediaClean::isMediaName(QFileInfo(path).fileName())) {
+            media.append(path);
+        }
+    }
+    if (media.isEmpty()) {
+        then(paths, QStringList());
+        return;
+    }
+    using Done = QHash<QString, Air::MediaClean::Prepared>;
+    auto* const preparing = new QFutureWatcher<Done>(form);
+    QObject::connect(preparing, &QFutureWatcher<Done>::finished, form, [preparing, paths, then] {
+        const Done done = preparing->result();
+        preparing->deleteLater();
+        QStringList going;
+        QStringList refused;
+        for (const QString& path : paths) {
+            if (!done.contains(path)) {
+                going.append(path);
+                continue;
+            }
+            const Air::MediaClean::Prepared prepared = done.value(path);
+            if (prepared.outcome == Air::MediaClean::Prepared::Outcome::Refused) {
+                refused.append(path);
+            } else {
+                going.append(prepared.path);
+            }
+        }
+        then(going, refused);
+    });
+    // On the threads of the files of the user, off the global pool, as their pictures are read.
+    preparing->setFuture(QtConcurrent::run(&Air::fileReads(), [media, folder]() {
+        Done done;
+        for (const QString& path : media) {
+            if (!done.contains(path)) {
+                done.insert(path, Air::MediaClean::prepare(path, folder));
+            }
+        }
+        return done;
+    }));
+}
 
 QString formatQuoteForSend(const QString& quote)
 {
@@ -925,26 +989,24 @@ void GenericChatForm::sendImageFromPreview()
 
     // KHANDAQ (task 18, D9): in the second space, its own folder.
     const QString mediaRoot = Spaces::mediaRoot(settings.getPaths().getAppDataDirPath());
-    QDir(mediaRoot).mkpath("images");
 
-    // ~ISO 8601 for the name, without the colons Windows does not take in a file name.
-    const QString filepath =
-        QString("%1images%2Khandaq_Image_%3.png")
-            .arg(mediaRoot)
-            .arg(QDir::separator())
-            .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd HH-mm-ss.zzz"));
-    QFile file(filepath);
-    if (!file.open(QFile::WriteOnly) || !imagePreviewSource.save(&file, "PNG")) {
+    // KHANDAQ (MED-25, docs/MEDIA-METADATA.md sections 4 and 7): a pasted picture or a picture of the screen is
+    // media: what Qt writes of its text goes, and it is named photo_ and eight random hex digits, not by the time.
+    QByteArray png;
+    QBuffer buffer(&png);
+    const QString filepath = buffer.open(QIODevice::WriteOnly) && imagePreviewSource.save(&buffer, "PNG")
+                                 ? Air::MediaClean::writeCleaned(mediaRoot + QStringLiteral("images"), png)
+                                 : QString();
+    if (filepath.isEmpty()) {
         // The operation as the title, over the window (E21).
         AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
                           AirStrings::text(AirStrings::Text::ScreenshotNotSaved));
         return;
     }
-    file.close();
     cancelImagePreview();
     // KHANDAQ (0.2.60): the same way as a chosen file, with its checks and their words (the picture
     // went past them before, straight to the core).
-    sendPreparedFiles({QFileInfo(file).filePath()});
+    sendPreparedFiles({filepath});
 }
 
 void GenericChatForm::offerFiles(const QStringList& paths)
@@ -965,7 +1027,7 @@ void GenericChatForm::offerFiles(const QStringList& paths)
             // into a plain pointer: GCC's -Wnull-dereference, an error in the Windows build,
             // cannot tell that a QPointer checked a line above is still set when read again.
             if (GenericChatForm* const form = self.data()) {
-                form->sendPreparedFiles(paths);
+                form->sendAsMedia(paths);
             }
         });
     if (!dialog) {
@@ -982,6 +1044,17 @@ void GenericChatForm::offerFiles(const QStringList& paths)
             QTimer::singleShot(0, form, [form, paths] { form->addMoreFiles(paths); });
         }
     });
+    // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 11, D1): Send sends a photo or a video as one, clean; this sends
+    // every file as it is, with what its camera wrote in it.
+    if (std::any_of(paths.begin(), paths.end(), [](const QString& path) {
+            return Air::MediaClean::isMediaName(QFileInfo(path).fileName());
+        })) {
+        dialog->addChoice(sendAsFilesWords(paths.size()), [self, paths] {
+            if (GenericChatForm* const form = self.data()) {
+                form->sendPreparedFiles(paths);
+            }
+        });
+    }
 }
 
 void GenericChatForm::offerAlbum(const QStringList& paths)
@@ -996,7 +1069,7 @@ void GenericChatForm::offerAlbum(const QStringList& paths)
             GenericChatForm* const form = self.data();
             OutgoingAlbum* const what = chosen.data();
             if (form && what && what->sendable()) {
-                form->sendPreparedAlbum(what->paths(), what->caption(), what->asAlbum());
+                form->sendAlbumAsMedia(what->paths(), what->caption(), what->asAlbum());
             }
         });
     if (!dialog) {
@@ -1022,6 +1095,79 @@ void GenericChatForm::offerAlbum(const QStringList& paths)
             QTimer::singleShot(0, form, [form, listed] { form->addMoreFiles(listed); });
         }
     });
+    // KHANDAQ (MED-25, D1): every one as it is, with what its camera wrote in it; off while Send is.
+    QWidget* const asFiles = dialog->addChoice(
+        sendAsFilesWords(paths.size()), [self, chosen] {
+            GenericChatForm* const form = self.data();
+            OutgoingAlbum* const what = chosen.data();
+            if (form && what && what->sendable()) {
+                form->sendPreparedAlbum(what->paths(), what->caption(), what->asAlbum());
+            }
+        });
+    connect(album, &OutgoingAlbum::changed, asFiles, [asFiles, album] { asFiles->setEnabled(album->sendable()); });
+}
+
+void GenericChatForm::sendAsMedia(const QStringList& paths)
+{
+    const QPointer<GenericChatForm> self(this);
+    prepareMedia(this, sentMediaFolder(), paths, [self](const QStringList& going, const QStringList& refused) {
+        GenericChatForm* const form = self.data();
+        if (!form) {
+            return;
+        }
+        if (!going.isEmpty()) {
+            form->sendPreparedFiles(going);
+        }
+        offerAsFiles(form, refused, [self, refused] {
+            if (GenericChatForm* const again = self.data()) {
+                again->sendPreparedFiles(refused);
+            }
+        });
+    });
+}
+
+void GenericChatForm::sendAlbumAsMedia(const QStringList& paths, const QString& caption, bool asAlbum)
+{
+    const QPointer<GenericChatForm> self(this);
+    prepareMedia(this, sentMediaFolder(), paths,
+                 [self, caption, asAlbum](const QStringList& going, const QStringList& refused) {
+                     GenericChatForm* const form = self.data();
+                     if (!form) {
+                         return;
+                     }
+                     if (!going.isEmpty()) {
+                         form->sendPreparedAlbum(going, caption, asAlbum);
+                     }
+                     // When nothing went, the caption waits with the files for the answer.
+                     const QString words = going.isEmpty() ? caption : QString();
+                     offerAsFiles(form, refused, [self, refused, words, asAlbum] {
+                         if (GenericChatForm* const again = self.data()) {
+                             again->sendPreparedAlbum(refused, words, asAlbum);
+                         }
+                     });
+                 });
+}
+
+QString GenericChatForm::sentMediaFolder() const
+{
+    // KHANDAQ (task 18, D9): in the second space, its own folder.
+    return Air::MediaClean::sentFolder(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+}
+
+void GenericChatForm::offerAsFiles(QWidget* anchor, const QStringList& refused, std::function<void()> asFiles)
+{
+    if (refused.isEmpty()) {
+        return;
+    }
+    QStringList lines;
+    for (const QString& path : refused) {
+        lines.append(AirStrings::text(AirStrings::Text::MediaNotCleaned)
+                         .arg(Names::isolate(QFileInfo(path).fileName())));
+    }
+    AirDialog::confirm(anchor, AirStrings::text(AirStrings::Text::FileNotSentTitle),
+                       lines.join(QLatin1Char('\n')),
+                       sendAsFilesWords(refused.size()),
+                       AirDialog::Verb::Ink, std::move(asFiles));
 }
 
 void GenericChatForm::addMoreFiles(const QStringList& listed)

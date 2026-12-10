@@ -1820,6 +1820,8 @@
   "Send a message": "Invia un messaggio",
   "Send a screenshot": "Invia uno screenshot",
   "Send again": "Invia di nuovo",
+  "Send as a file": "Invia come file",
+  "Send as files": "Invia come file",
   "Send files": "Invia file",
   "Send in a personal chat": "Invia in una chat personale",
   "Send it to people who want to add you.": "Invialo alle persone che vogliono aggiungerti.",
@@ -2771,6 +2773,7 @@
    "other": "{1} contatti online riceveranno la richiesta di farti entrare. Solo gruppi aperti."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "Impossibile leggere {1}. Controlla che il file sia ancora lì e che si possa aprire.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Impossibile rimuovere posizione, dispositivo e date da {1}. Come file, parte insieme a questi dati.",
   "{1} d ago": {
    "many": "{1} g fa",
    "one": "{1} g fa",

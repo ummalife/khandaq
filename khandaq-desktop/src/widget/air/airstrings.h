@@ -602,6 +602,11 @@ enum class Text
     FileTooLarge,
     FileEmpty,
     FileUnreadable,
+    // KHANDAQ (MED-25, docs/MEDIA-METADATA.md): a photo or a video that could not be cleaned, and the way to send
+    // photos and videos as files, as they are.
+    MediaNotCleaned,
+    FilesSendAsFiles,
+    MediaSendAsFile,
     FileNotWritable,
     FileGroupNotConnected,
     // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): no room, an earlier Khandaq of the person,

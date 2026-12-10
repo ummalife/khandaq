@@ -1757,6 +1757,8 @@
   "Send a message": "ارسال پیام",
   "Send a screenshot": "ارسال اسکرین‌شات",
   "Send again": "ارسال دوباره",
+  "Send as a file": "ارسال به‌صورت فایل",
+  "Send as files": "ارسال به‌صورت فایل",
   "Send files": "ارسال فایل‌ها",
   "Send in a personal chat": "ارسال در گفت‌وگوی شخصی",
   "Send it to people who want to add you.": "آن را برای کسانی بفرستید که می‌خواهند شما را اضافه کنند.",
@@ -2704,6 +2706,7 @@
    "other": "از {1} مخاطب آنلاین خواسته می‌شود شما را راه دهند. فقط گروه‌های باز."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "خواندن {1} ممکن نشد. بررسی کنید که فایل هنوز آنجا باشد و باز شود.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "حذف موقعیت مکانی، دستگاه و تاریخ‌ها از {1} ممکن نشد. به‌صورت فایل، همراه با آن‌ها ارسال می‌شود.",
   "{1} d ago": {
    "one": "{1} روز پیش",
    "other": "{1} روز پیش"

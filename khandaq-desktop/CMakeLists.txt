@@ -411,6 +411,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airbegintail.h
   src/model/air/airmedia.cpp
   src/model/air/airmedia.h
+  src/model/air/airmediaclean.cpp
+  src/model/air/airmediaclean.h
   src/model/air/airmention.cpp
   src/model/air/airmention.h
   src/model/air/airmodel.cpp

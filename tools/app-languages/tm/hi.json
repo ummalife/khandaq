@@ -1771,6 +1771,8 @@
   "Send a message": "मैसेज भेजें",
   "Send a screenshot": "स्क्रीनशॉट भेजें",
   "Send again": "फिर से भेजें",
+  "Send as a file": "फ़ाइल के रूप में भेजें",
+  "Send as files": "फ़ाइलों के रूप में भेजें",
   "Send files": "फ़ाइलें भेजें",
   "Send in a personal chat": "निजी चैट में भेजें",
   "Send it to people who want to add you.": "इसे उन लोगों को भेजें जो आपको जोड़ना चाहते हैं।",
@@ -2712,6 +2714,7 @@
    "other": "ऑनलाइन {1} संपर्कों से आपको अंदर लाने को कहा जाएगा। सिर्फ़ खुले ग्रुप के लिए।"
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} पढ़ी नहीं जा सकी। जाँचें कि फ़ाइल अब भी मौजूद है और खोली जा सकती है।",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} से लोकेशन, डिवाइस और तारीखें हटाई नहीं जा सकीं। फ़ाइल के रूप में भेजने पर ये साथ जाएँगी।",
   "{1} d ago": {
    "one": "{1} दिन पहले",
    "other": "{1} दिन पहले"

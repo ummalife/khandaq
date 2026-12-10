@@ -1754,6 +1754,8 @@
   "Send a message": "سنیہا گھلو",
   "Send a screenshot": "سکرین شاٹ گھلو",
   "Send again": "فیر گھلو",
+  "Send as a file": "فائل وانگوں گھلو",
+  "Send as files": "فائلاں وانگوں گھلو",
   "Send files": "فائلاں گھلو",
   "Send in a personal chat": "نجی چیٹ وچ گھلو",
   "Send it to people who want to add you.": "ایہہ اوہناں لوکاں نوں گھلو جیہڑے تہانوں جوڑنا چاہندے نیں۔",
@@ -2698,6 +2700,7 @@
    "other": "{1} آن لائن رابطیاں نوں تہانوں اندر لیاوݨ لئی کہیا جاوے گا۔ صرف کھلے گروپ۔"
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} پڑھیا نہیں جا سکیا۔ جانچو کہ فائل اجے اوتھے اے تے کھل سکدی اے۔",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} وچوں ٹکاݨا، ڈیوائس تے تاریخاں ہٹائیاں نہیں جا سکیاں۔ فائل وانگوں ایہہ اوہناں نال جاوے گی۔",
   "{1} d ago": {
    "one": "{1} دن پہلاں",
    "other": "{1} دن پہلاں"

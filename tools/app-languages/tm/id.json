@@ -1792,6 +1792,8 @@
   "Send a message": "Kirim pesan",
   "Send a screenshot": "Kirim tangkapan layar",
   "Send again": "Kirim lagi",
+  "Send as a file": "Kirim sebagai file",
+  "Send as files": "Kirim sebagai file",
   "Send files": "Kirim file",
   "Send in a personal chat": "Kirim di chat pribadi",
   "Send it to people who want to add you.": "Kirimkan ke orang yang ingin menambahkan Anda.",
@@ -2726,6 +2728,7 @@
    "other": "{1} kontak yang online akan diminta untuk memasukkan Anda. Hanya grup terbuka."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} tidak dapat dibaca. Pastikan file masih ada dan bisa dibuka.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Lokasi, perangkat, dan tanggal tidak dapat dihapus dari {1}. Sebagai file, semuanya ikut terkirim.",
   "{1} d ago": "{1} hr lalu",
   "{1} did not send it again. It may no longer be on their device.": "{1} tidak mengirimnya lagi. Mungkin file itu sudah tidak ada di perangkatnya.",
   "{1} digits": "{1} digit",

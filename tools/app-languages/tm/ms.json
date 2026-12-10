@@ -1750,6 +1750,8 @@
   "Send a message": "Hantar mesej",
   "Send a screenshot": "Hantar tangkapan skrin",
   "Send again": "Hantar semula",
+  "Send as a file": "Hantar sebagai fail",
+  "Send as files": "Hantar sebagai fail",
   "Send files": "Hantar fail",
   "Send in a personal chat": "Hantar dalam sembang peribadi",
   "Send it to people who want to add you.": "Hantar ID ini kepada orang yang ingin menambah anda.",
@@ -2677,6 +2679,7 @@
    "other": "{1} kenalan dalam talian akan diminta membenarkan anda masuk. Kumpulan terbuka sahaja."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} tidak dapat dibaca. Pastikan fail itu masih ada dan boleh dibuka.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Lokasi, peranti dan tarikh tidak dapat dibuang daripada {1}. Sebagai fail, ia dihantar bersamanya.",
   "{1} d ago": "{1} hari lalu",
   "{1} did not send it again. It may no longer be on their device.": "{1} tidak menghantarnya semula. Fail itu mungkin tiada lagi pada peranti mereka.",
   "{1} digits": "{1} digit",

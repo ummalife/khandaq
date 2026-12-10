@@ -1755,6 +1755,8 @@
   "Send a message": "Fi ìfiránṣẹ́ ránṣẹ́",
   "Send a screenshot": "Fi àwòrán ìbòjú ránṣẹ́",
   "Send again": "Tún fi ránṣẹ́",
+  "Send as a file": "Fi ránṣẹ́ gẹ́gẹ́ bí fáìlì",
+  "Send as files": "Fi ránṣẹ́ gẹ́gẹ́ bí fáìlì",
   "Send files": "Fi àwọn fáìlì ránṣẹ́",
   "Send in a personal chat": "Fi ránṣẹ́ nínú ìjíròrò àdáni",
   "Send it to people who want to add you.": "Ẹ fi í ránṣẹ́ sí àwọn tí ó fẹ́ fi yín kún olùbásọ̀rọ̀ wọn.",
@@ -2677,6 +2679,7 @@
    "other": "A ó ní kí olùbásọ̀rọ̀ {1} tí ó wà lórí ayélujára jẹ́ kí ẹ wọlé. Ẹgbẹ́ tí ó ṣí sílẹ̀ nìkan."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "A kò lè ka {1}. Ẹ ṣàyẹ̀wò pé fáìlì náà ṣì wà, àti pé a lè ṣí i.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "A kò lè yọ ibùdó, ẹ̀rọ àti àwọn ọjọ́ kúrò nínú {1}. Gẹ́gẹ́ bí fáìlì, wọ́n á lọ pẹ̀lú rẹ̀.",
   "{1} d ago": {
    "other": "ọjọ́ {1} sẹ́yìn"
   },

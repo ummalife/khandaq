@@ -1757,6 +1757,8 @@
   "Send a message": "መልእክት ላክ",
   "Send a screenshot": "ቅጽበታዊ ገጽ እይታ ላክ",
   "Send again": "እንደገና ላክ",
+  "Send as a file": "እንደ ፋይል ላክ",
+  "Send as files": "እንደ ፋይሎች ላክ",
   "Send files": "ፋይሎችን ላክ",
   "Send in a personal chat": "በግል ውይይት ላክ",
   "Send it to people who want to add you.": "ሊያክሉዎ ለሚፈልጉ ሰዎች ይላኩት።",
@@ -2700,6 +2702,7 @@
    "other": "መስመር ላይ ያሉ {1} እውቂያዎች እንዲያስገቡዎ ይጠየቃሉ። ለክፍት ቡድኖች ብቻ።"
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} ሊነበብ አልቻለም። ፋይሉ አሁንም እንዳለ እና ሊከፈት እንደሚችል ያረጋግጡ።",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "ከ{1} አካባቢውን፣ መሣሪያውን እና ቀኖቹን ማስወገድ አልተቻለም። እንደ ፋይል ከተላከ ከእነሱ ጋር ይሄዳል።",
   "{1} d ago": {
    "one": "ከ{1} ቀን በፊት",
    "other": "ከ{1} ቀን በፊት"

@@ -1773,6 +1773,8 @@
   "Send a message": "Dir fariin",
   "Send a screenshot": "Dir sawirka shaashadda",
   "Send again": "Mar kale dir",
+  "Send as a file": "U dir fayl ahaan",
+  "Send as files": "U dir faylal ahaan",
   "Send files": "Dir faylal",
   "Send in a personal chat": "Ku dir wada-sheekaysi gaar ah",
   "Send it to people who want to add you.": "U dir dadka doonaya inay ku daraan.",
@@ -2712,6 +2714,7 @@
    "other": "{1} xiriir oo khadka ku jira ayaa la weydiin doonaa inay ku soo geliyaan. Kooxaha furan oo keliya."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} lama akhrin karin. Hubi in faylku weli meeshiisa yaal oo la furi karo.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Goobta, qalabka iyo taariikhaha lagama saari karin {1}. Fayl ahaan, wuxuu la socdaa iyaga.",
   "{1} d ago": {
    "one": "{1} maalin ka hor",
    "other": "{1} maalmood ka hor"

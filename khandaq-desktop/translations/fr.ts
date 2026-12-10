@@ -6957,6 +6957,21 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <comment>what deleting the chats chosen in the list does</comment>
         <translation>Les conversations seront supprimées de cet appareil, et vous quitterez les groupes sélectionnés.</translation>
     </message>
+    <message>
+        <source>%1 couldn&apos;t be cleaned of its location, device and dates. As a file, it goes with them.</source>
+        <comment>why a photo or a video did not go as one: %1 the file name; the location, the device and the dates its camera wrote in it could not be taken out, and the dialog offers to send it as a file, as it is</comment>
+        <translation>Impossible de retirer la localisation, l’appareil et les dates de %1. Envoyé comme fichier, il les garde.</translation>
+    </message>
+    <message>
+        <source>Send as files</source>
+        <comment>dialog before files go, when a photo or a video is among two or more files: the button between Add more and Send that sends every file as it is, a photo or a video with the location, the device and the dates its camera wrote in it; Send sends photos and videos without them</comment>
+        <translation>Envoyer comme fichiers</translation>
+    </message>
+    <message>
+        <source>Send as a file</source>
+        <comment>the same button for one file; and the button that sends as a file, as it is, a photo or a video that could not be cleaned of its location, device and dates</comment>
+        <translation>Envoyer comme fichier</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

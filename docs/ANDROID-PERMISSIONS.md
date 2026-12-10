@@ -11,6 +11,8 @@ because a matrix with no owner is a list, not an accountability.
 | Permission | API range | Feature | Where it is used |
 |---|---|---|---|
 | `INTERNET` | all | Reaching the Tox DHT and the push relay | everywhere |
+| `USE_BIOMETRIC` | 28+ | Unlocking the lock vault with biometrics (task 18, A5, #1009): the platform's `BiometricPrompt` over a Keystore key that needs strong biometrics; a normal permission, nothing is asked of the person; below API 28 there is no `BiometricPrompt` and the lock takes the PIN only | `LockBiometric`, `PinActivity` |
+| `USE_FINGERPRINT` | ≤ 28 | Same lock, on Android 9 only: whether a fingerprint is enrolled (`FingerprintManager.hasEnrolledFingerprints`), before `BiometricManager` existed; a normal permission | `LockBiometric.available` |
 | `CAMERA` | all | Video calls; scanning a Tox ID QR code | `CallActivity`, QR scanner |
 | `RECORD_AUDIO` | all | Audio/video calls; voice messages | `CallActivity`, voice recorder |
 | `MODIFY_AUDIO_SETTINGS` | all | Speaker/earpiece routing during a call | `HeadsetStateReceiver` |

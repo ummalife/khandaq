@@ -76,7 +76,10 @@ One section, Settings > Calls, with these rows in this order. "System" marks wha
 | Microphone, speaker, camera | system (CALL-06) | system | as today | |
 
 Each switch is read when a call starts; changing it in a call takes effect at the next call, and the row says so
-under it. No hidden debug toggle decides what a call does.
+under it. No hidden debug toggle decides what a call does. The desktop is the exception for its three switches (read
+from the code, 10.12.2026): `OpenAL::setEchoCancellation`, `setNoiseReduction` and `setAutoMicLevel` act on the call
+that runs, so their lines say nothing of the next call; its audio quality is taken as a call starts (`toxav_call`,
+`toxav_answer`) and says so. The words of the lines: PARITY-settings.md "One order, one set of names", Calls.
 
 ## 4. Order of the work
 

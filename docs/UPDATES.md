@@ -312,7 +312,9 @@ the release manager must acknowledge with `--allow-minimum <platform>/<channel>`
   time; a second press while one runs does nothing.
 - **Switch:** the existing desktop switch "Check for updates" (automatic checks) is ported to the
   phones as a row in the same About section. It is on by default. Off means only the manual check
-  runs.
+  runs. Its name on every client is "Check for updates automatically", after the row "Check for updates"
+  that checks by hand (PARITY-settings.md "One order, one set of names", 10.12.2026); the desktop's
+  switch was called "Check for updates" and its button "Check now".
 - **Offline:** when the system says there is no network, the check is skipped and counts as
   neither a success nor a failure. A check by hand then says `offline` in About (section 8); an
   automatic one says nothing. The phones only: the desktop does not ask the system first.

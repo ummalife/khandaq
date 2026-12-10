@@ -1075,12 +1075,10 @@ void AirListView::keyPressEvent(QKeyEvent* event)
         }
         break;
     case Qt::Key_Home:
-        cursorId.clear();
-        moveCursorAmong(1, true);
+        moveCursorAmong(1, true, true);
         return;
     case Qt::Key_End:
-        cursorId.clear();
-        moveCursorAmong(-1, true);
+        moveCursorAmong(-1, true, true);
         return;
     case Qt::Key_Left:
     case Qt::Key_Right:
@@ -1133,7 +1131,7 @@ void AirListView::moveCursor(int step)
     moveCursorAmong(step, hasFocus());
 }
 
-void AirListView::moveCursorAmong(int step, bool cards)
+void AirListView::moveCursorAmong(int step, bool cards, bool fromEdge)
 {
     QVector<int> order;
     for (int i = 0; i < lines.size(); ++i) {
@@ -1147,7 +1145,9 @@ void AirListView::moveCursorAmong(int step, bool cards)
     int position = -1;
     const QString from = cursorId.isEmpty() ? QStringLiteral("entry:") + openEntry : cursorId;
     const int current = lineIndexOf(from);
-    if (current >= 0) {
+    // KHANDAQ (10.12.2026): Home and End go to the first and the last row; with the cursor cleared
+    // they went on from the open conversation, a row after it or before it.
+    if (current >= 0 && !fromEdge) {
         position = order.indexOf(current);
     }
     if (position < 0) {

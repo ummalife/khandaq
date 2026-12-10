@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 16, APP-01): an ink plate with an on-ink glyph of the palette in force. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:fab="http://schemas.android.com/tools"
@@ -12,11 +13,12 @@
         android:layout_gravity="end"
         android:onClick="show_add_friend_conference"
         android:src="@drawable/ic_plus_sign"
-        app:backgroundTint="@color/md_deep_purple_200"
+        app:backgroundTint="?attr/kqInk"
         app:borderWidth="0dp"
         app:elevation="5dp"
         app:fabSize="mini"
-        app:rippleColor="@color/colorAccent"
+        app:rippleColor="?attr/kqInkPressed"
+        app:tint="?attr/kqOnInk"
         fab:fab_size="mini" />
 
 </merge>

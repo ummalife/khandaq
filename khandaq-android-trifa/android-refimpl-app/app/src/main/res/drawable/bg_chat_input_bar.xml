@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (#3): plain input-bar background. The 1dp top grey separator was removed
-     (user: the grey strips around the field looked off) — just the flat bar colour now. -->
+     (user: the grey strips around the field looked off) -->
+<!-- KHANDAQ (task 16, APP-01): the surface of the palette in force (the old conference screen only). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/tg_chat_input_bar_bg" />
+    <solid android:color="?attr/kqSurface" />
 </shape>

@@ -26,9 +26,10 @@
         <item name="actionModeBackground">?attr/kqSurface</item>
         <item name="windowActionModeOverlay">true</item>
 
-        <item name="material_drawer_background">@color/khandaq_surface</item>
-        <item name="material_drawer_primary_text">@color/khandaq_text</item>
-        <item name="material_drawer_primary_icon">@color/gray</item>
+        <!-- KHANDAQ (task 16, APP-01): the drawers (an old conference's members) in the palette in force. -->
+        <item name="material_drawer_background">?attr/kqSurface</item>
+        <item name="material_drawer_primary_text">?attr/kqInk</item>
+        <item name="material_drawer_primary_icon">?attr/kqInk2</item>
 
         <!--<item name="android:textColorPrimary">@android:color/white</item>-->
         <item name="android:textColorPrimary">@color/md_grey_50</item>

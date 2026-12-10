@@ -255,6 +255,71 @@ public class OldColoursOnRolesTest
     }
 
     /**
+     * The old conference screen (PARITY APP-01 and APP-03): its header and page on the roles, its log on the ground of a
+     * conversation and the wallpaper of every chat (KqWallpaper.under with no chat key, as Saved Messages), the old
+     * picture gone; its composer, jump button, scroller, days, rows and drawer in the roles; its info and member
+     * screens' bars and pages.
+     */
+    @Test
+    public void the_old_conference_screen_takes_the_palette_in_force_and_the_wallpaper_of_every_chat()
+    {
+        for (final String name : new String[]{"layout/activity_conference_message_list.xml",
+                                              "layout/conference_message_list_layout.xml",
+                                              "layout/floating_action_button_conference.xml",
+                                              "drawable/bg_chat_input_bar.xml", "drawable/bg_chat_message_field.xml",
+                                              "layout/activity_conferenceinfo.xml",
+                                              "layout/activity_conference_peer_info.xml",
+                                              "layout/message_list_entry_read.xml",
+                                              "layout/message_list_entry_read_compact.xml",
+                                              "layout/message_list_self_entry_read.xml",
+                                              "layout/message_list_self_entry_read_compact.xml",
+                                              "layout/chat_bubble_text_with_meta.xml", "layout/message_list_error.xml"})
+        {
+            final String text = xml(name);
+            final Matcher old = OLD_COLOUR.matcher(text);
+            assertFalse(name + " names " + (old.find() ? old.group() : ""), OLD_COLOUR.matcher(text).find());
+        }
+        final String log = xml("layout/conference_message_list_layout.xml");
+        assertTrue(log.contains("android:background=\"?attr/kqChatGround\""));
+        assertFalse("the old picture", log.contains("chat_wallpaper") || log.contains("chat_background_1"));
+        assertFalse(new File(RES + "drawable/chat_background_1.jpg").exists()
+                    || new File("app/" + RES + "drawable/chat_background_1.jpg").exists());
+        assertFalse(new File(RES + "drawable-nodpi/chat_wallpaper.png").exists()
+                    || new File("app/" + RES + "drawable-nodpi/chat_wallpaper.png").exists());
+        assertTrue(log.contains("app:bubbleColor=\"?attr/kqInk\""));
+        assertTrue(log.contains("app:backgroundTint=\"?attr/kqRaised\""));
+        final String screen = xml("layout/activity_conference_message_list.xml");
+        assertTrue(screen.contains("android:background=\"?attr/kqSurface\""));
+        assertFalse(screen.contains("@android:color/primary_text_light"));
+        assertTrue(xml("drawable/bg_chat_input_bar.xml").contains("<solid android:color=\"?attr/kqSurface\" />"));
+        assertTrue(xml("drawable/bg_chat_message_field.xml").contains("<solid android:color=\"?attr/kqSunken\" />"));
+
+        final String fragment = read(JAVA + "ConferenceMessageListFragment.java");
+        assertTrue(method("ConferenceMessageListFragment.java", "public View onCreateView(")
+                           .contains("KqWallpaper.under(view, null);"));
+        assertTrue(method("ConferenceMessageListFragment.java", "public void onResume(")
+                           .contains("KqWallpaper.under(getView(), null);"));
+        assertFalse(fragment.contains("message_list_scroll_to_bottom_fab_bg"));
+        assertTrue(method("ConferenceMessageListFragment.java", "void tint_jump_button(")
+                           .contains("AirUi.color(c, new_messages ? R.color.kq_ink : R.color.kq_raised)"));
+        final String activity = read(JAVA + "ConferenceMessageListActivity.java");
+        for (final String old : new String[]{"R.color.icon_colors", "R.color.md_green_700", "R.color.md_red_700",
+                                             "message_list_scroll_to_bottom_fab_bg"})
+        {
+            assertFalse(old, activity.contains(old));
+        }
+        assertEquals(3, activity.split("AirUi\\.color\\(ConferenceMessageListActivity\\.this, R\\.color\\.kq_ink_2\\)",
+                                       -1).length - 1);
+        assertTrue(activity.contains("offline ? R.color.kq_danger_fill"));
+        for (final String values : new String[]{"values/styles.xml", "values-night/styles.xml"})
+        {
+            final String styles = xml(values);
+            assertTrue(values, styles.contains("<item name=\"material_drawer_background\">?attr/kqSurface</item>"));
+            assertTrue(values, styles.contains("<item name=\"material_drawer_primary_text\">?attr/kqInk</item>"));
+        }
+    }
+
+    /**
      * The bubble of the old rows (an old conference, a file's frame) is drawn in the fills of the palette in force, a
      * person's own colours included, not in Air's resource.
      */

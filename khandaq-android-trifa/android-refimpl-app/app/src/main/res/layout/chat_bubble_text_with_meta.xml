@@ -13,8 +13,8 @@
         android:includeFontPadding="false"
         android:maxWidth="280dp"
         android:text="..."
-        android:textColor="@color/tg_bubble_text"
-        android:textColorLink="@color/tg_bubble_link"
+        android:textColor="?attr/kqBubbleOtherInk"
+        android:textColorLink="?attr/kqBubbleOtherLink"
         android:textSize="@dimen/tg_bubble_text_size"
         app:emojiSize="@dimen/emoji_size_in_textview" />
 
@@ -33,7 +33,7 @@
             android:minWidth="32dp"
             android:singleLine="true"
             android:text="02:09"
-            android:textColor="@color/tg_bubble_time_incoming"
+            android:textColor="?attr/kqBubbleOtherMeta"
             android:textSize="@dimen/tg_bubble_time_size" />
 
         <ImageView

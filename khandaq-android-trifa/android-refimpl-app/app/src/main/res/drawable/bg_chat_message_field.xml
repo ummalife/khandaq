@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 16, APP-01): the field of the old conference screen on the sunken ground of the palette in force. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/tg_chat_input_field_bg" />
+    <solid android:color="?attr/kqSunken" />
     <corners android:radius="20dp" />
 </shape>

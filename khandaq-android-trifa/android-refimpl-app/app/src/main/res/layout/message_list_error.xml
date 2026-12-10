@@ -40,10 +40,10 @@
                 android:layout_toRightOf="@id/m_icon"
                 android:layout_toEndOf="@id/m_icon"
                 android:ellipsize="marquee"
-                android:textColorLink="@color/textblock_link_color_for_red"
+                android:textColorLink="?attr/kqInk"
                 android:text="** ERROR **"
                 app:emojiSize="@dimen/emoji_size_in_textview"
-                android:textColor="@color/message_bubble_text"
+                android:textColor="?attr/kqInk"
                 android:textSize="20sp"/>
 
         </LinearLayout>

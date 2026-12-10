@@ -25,6 +25,8 @@
   "inApp": "Bu havola {app} ichida ochilgan, u yerda Khandaq oʻzi ochilmasligi mumkin. Uni brauzeringizda oching: ilova menyusidan (uchta nuqta) yoki quyidagi tugma orqali.",
   "inAppNoButton": "Bu havola {app} ichida ochilgan, u yerda Khandaq oʻzi ochilmasligi mumkin. Uni ilova menyusidan (uchta nuqta) brauzeringizda oching: «Brauzerda ochish».",
   "someApp": "boshqa ilova",
+  "titleAppearance": "Khandaq uchun koʻrinish",
+  "leadAppearance": "Bu havola Khandaq uchun mavzu, ranglar, fon rasmi va matn sozlamalarini oʻz ichiga oladi. Ilova koʻrinishni siz uni qoʻllashingizdan oldin koʻrsatadi.",
   "stepsPhone": [
    "Khandaq’ni oʻrnating.",
    "Profil yarating.",
@@ -34,6 +36,15 @@
    "Khandaq’ni oʻrnating: oʻrnatish tugmasini bosganingizda havola nusxalanadi.",
    "Profil yarating.",
    "Havolani «Taklif havolangiz bormi?» ekraniga qoʻying yoki shu yerga qaytib, «Khandaq’da ochish» tugmasini bosing."
+  ],
+  "stepsAppearancePhone": [
+   "Bu telefonda Khandaq boʻlsa, «Khandaq’da ochish» tugmasini bosing: ilova koʻrinishni koʻrsatadi, «Qoʻllash» tugmasi esa uni oʻrnatadi.",
+   "Bu yerda hali Khandaq yoʻqmi? Uni oʻrnating, soʻng bu havolani qayta oching."
+  ],
+  "stepsAppearanceCopy": [
+   "«Havolani nusxalash» tugmasini bosing.",
+   "Khandaq’da Sozlamalar › Koʻrinish › Koʻrinishni import qilish boʻlimini oching.",
+   "Havolani «Havolani qoʻyish» maydoniga qoʻying va «Import qilish» tugmasini bosing: ilova koʻrinishni koʻrsatadi, «Qoʻllash» tugmasi esa uni oʻrnatadi."
   ],
   "pickLabel": "Til"
  },

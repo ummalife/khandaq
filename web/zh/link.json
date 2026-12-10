@@ -25,6 +25,8 @@
   "inApp": "此链接是在 {app} 内打开的，Khandaq 在这里可能无法自动打开。请在浏览器中打开：通过该应用的菜单（三个点）或下方的按钮。",
   "inAppNoButton": "此链接是在 {app} 内打开的，Khandaq 在这里可能无法自动打开。请通过该应用的菜单（三个点）在浏览器中打开：“在浏览器中打开”。",
   "someApp": "其他应用",
+  "titleAppearance": "Khandaq 外观",
+  "leadAppearance": "此链接包含 Khandaq 的主题、颜色、壁纸和文字设置。在你应用之前，Khandaq 会先显示外观效果。",
   "stepsPhone": [
    "安装 Khandaq。",
    "创建档案。",
@@ -34,6 +36,15 @@
    "安装 Khandaq：按下安装按钮时，链接会被复制。",
    "创建档案。",
    "在“有邀请链接吗？”界面粘贴链接，或回到这里按“在 Khandaq 中打开”。"
+  ],
+  "stepsAppearancePhone": [
+   "如果这部手机上已安装 Khandaq，请点按“在 Khandaq 中打开”：Khandaq 会显示外观效果，点按“应用”即可生效。",
+   "这里还没有 Khandaq？请先安装，然后再次打开此链接。"
+  ],
+  "stepsAppearanceCopy": [
+   "按“复制链接”。",
+   "在 Khandaq 中打开“设置 › 外观 › 导入外观”。",
+   "把链接粘贴到“粘贴链接”中，然后按“导入”：Khandaq 会显示外观效果，按“应用”即可生效。"
   ],
   "pickLabel": "语言"
  },

@@ -25,6 +25,8 @@
   "inApp": "Ovaj link je otvoren unutar aplikacije {app}, gdje se Khandaq možda neće sam otvoriti. Otvorite ga u pregledniku: iz menija aplikacije (tri tačkice) ili dugmetom ispod.",
   "inAppNoButton": "Ovaj link je otvoren unutar aplikacije {app}, gdje se Khandaq možda neće sam otvoriti. Otvorite ga u pregledniku iz menija aplikacije (tri tačkice): „Otvori u pregledniku“.",
   "someApp": "koju koristite",
+  "titleAppearance": "Izgled za Khandaq",
+  "leadAppearance": "Ovaj link nosi temu, boje, pozadinu i postavke teksta za Khandaq. Aplikacija prikazuje izgled prije nego što ga primijenite.",
   "stepsPhone": [
    "Instalirajte Khandaq.",
    "Napravite profil.",
@@ -34,6 +36,15 @@
    "Instalirajte Khandaq: link se kopira kad pritisnete dugme za instalaciju.",
    "Napravite profil.",
    "Zalijepite link na ekranu „Imate pozivni link?“ ili se vratite ovdje i pritisnite „Otvori u Khandaqu“."
+  ],
+  "stepsAppearancePhone": [
+   "Ako imate Khandaq na ovom telefonu, pritisnite „Otvori u Khandaqu“: aplikacija prikazuje izgled, a dugme „Primijeni“ ga postavlja.",
+   "Khandaq još nije instaliran? Instalirajte ga, pa ponovo otvorite ovaj link."
+  ],
+  "stepsAppearanceCopy": [
+   "Pritisnite „Kopiraj link“.",
+   "U Khandaqu otvorite Postavke › Izgled › Uvoz izgleda.",
+   "Zalijepite link u polje „Zalijepi link“ i pritisnite „Uvezi“: aplikacija prikazuje izgled, a dugme „Primijeni“ ga postavlja."
   ],
   "pickLabel": "Jezik"
  },

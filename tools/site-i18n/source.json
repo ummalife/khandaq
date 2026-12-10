@@ -2558,6 +2558,20 @@
    "note": "Used in 'This link is open inside {app}' when the app is not recognised."
   },
   {
+   "key": "An appearance for Khandaq",
+   "where": [
+    "link.js: titleAppearance"
+   ],
+   "note": "The invitation page, when a link of an appearance (khandaq.org/a#...) opens in a browser: the look of the app (theme, colours, wallpaper, text settings), not an invitation. A short heading; 'appearance' is the app's word of Settings › Appearance."
+  },
+  {
+   "key": "This link carries a theme, colours, a wallpaper and text settings for Khandaq. The app shows the look before you apply it.",
+   "where": [
+    "link.js: leadAppearance"
+   ],
+   "note": "The invitation page, when a link of an appearance (khandaq.org/a#...) opens in a browser: the look of the app (theme, colours, wallpaper, text settings), not an invitation."
+  },
+  {
    "key": "Install Khandaq.",
    "where": [
     "link.js: stepsPhone[0]"
@@ -2587,6 +2601,41 @@
    "where": [
     "link.js: stepsCopy[2]"
    ]
+  },
+  {
+   "key": "With Khandaq on this phone, press “Open in Khandaq”: the app shows the look, and “Apply” puts it in place.",
+   "where": [
+    "link.js: stepsAppearancePhone[0]"
+   ],
+   "note": "The invitation page, when a link of an appearance (khandaq.org/a#...) opens in a browser: the look of the app (theme, colours, wallpaper, text settings), not an invitation. “Open in Khandaq” is the page's own button: write it as the page does. “Apply” is the button of the app's preview."
+  },
+  {
+   "key": "No Khandaq here yet? Install it, then open this link again.",
+   "where": [
+    "link.js: stepsAppearancePhone[1]"
+   ],
+   "note": "The invitation page, when a link of an appearance (khandaq.org/a#...) opens in a browser: the look of the app (theme, colours, wallpaper, text settings), not an invitation."
+  },
+  {
+   "key": "Press “Copy link”.",
+   "where": [
+    "link.js: stepsAppearanceCopy[0]"
+   ],
+   "note": "The invitation page, when a link of an appearance (khandaq.org/a#...) opens in a browser: the look of the app (theme, colours, wallpaper, text settings), not an invitation. “Copy link” is the page's own button: write it as the page does."
+  },
+  {
+   "key": "In Khandaq, open Settings › Appearance › Import appearance.",
+   "where": [
+    "link.js: stepsAppearanceCopy[1]"
+   ],
+   "note": "The invitation page, when a link of an appearance (khandaq.org/a#...) opens in a browser: the look of the app (theme, colours, wallpaper, text settings), not an invitation. A path of the app's menus: the app's words, › between them."
+  },
+  {
+   "key": "Paste the link into “Paste a link” and press “Import”: the app shows the look, and “Apply” puts it in place.",
+   "where": [
+    "link.js: stepsAppearanceCopy[2]"
+   ],
+   "note": "The invitation page, when a link of an appearance (khandaq.org/a#...) opens in a browser: the look of the app (theme, colours, wallpaper, text settings), not an invitation. “Paste a link” is the field of the desktop app, “Import” the button beside it, “Apply” the button of the preview: the app's words."
   },
   {
    "key": "Show changes by level",

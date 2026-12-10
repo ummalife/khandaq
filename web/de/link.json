@@ -25,6 +25,8 @@
   "inApp": "Dieser Link ist in {app} geöffnet, wo sich Khandaq möglicherweise nicht von selbst öffnet. Öffnen Sie ihn in Ihrem Browser: über das Menü der App (die drei Punkte) oder mit der Schaltfläche unten.",
   "inAppNoButton": "Dieser Link ist in {app} geöffnet, wo sich Khandaq möglicherweise nicht von selbst öffnet. Öffnen Sie ihn über das Menü der App (die drei Punkte) in Ihrem Browser: „Im Browser öffnen“.",
   "someApp": "einer anderen App",
+  "titleAppearance": "Darstellung für Khandaq",
+  "leadAppearance": "Dieser Link enthält ein Design, Farben, ein Hintergrundbild und Texteinstellungen für Khandaq. Die App zeigt Ihnen eine Vorschau, bevor Sie die Darstellung anwenden.",
   "stepsPhone": [
    "Installieren Sie Khandaq.",
    "Legen Sie ein Profil an.",
@@ -34,6 +36,15 @@
    "Installieren Sie Khandaq: Der Link wird kopiert, wenn Sie die Schaltfläche zum Installieren drücken.",
    "Legen Sie ein Profil an.",
    "Fügen Sie den Link auf dem Bildschirm „Haben Sie einen Einladungslink?“ ein, oder kommen Sie hierher zurück und drücken Sie „In Khandaq öffnen“."
+  ],
+  "stepsAppearancePhone": [
+   "Ist Khandaq auf diesem Smartphone installiert, tippen Sie auf „In Khandaq öffnen“: Die App zeigt eine Vorschau, und „Anwenden“ übernimmt die Darstellung.",
+   "Noch kein Khandaq hier? Installieren Sie es und öffnen Sie diesen Link dann erneut."
+  ],
+  "stepsAppearanceCopy": [
+   "Drücken Sie „Link kopieren“.",
+   "Öffnen Sie in Khandaq Einstellungen › Darstellung › Darstellung importieren.",
+   "Fügen Sie den Link in das Feld „Link einfügen“ ein und drücken Sie „Importieren“: Die App zeigt eine Vorschau, und „Anwenden“ übernimmt die Darstellung."
   ],
   "pickLabel": "Sprache"
  },

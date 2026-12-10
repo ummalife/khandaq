@@ -765,7 +765,9 @@ def script_english() -> dict:
 LINK_KEYS = ("titleUser", "titleGroup", "titleUpdate", "titleDamaged", "titleChecking", "titleOpening",
              "labelUser", "labelGroup", "leadUser", "leadGroup", "leadUpdate", "leadDamaged", "leadChecking",
              "leadOpening", "leadUnchecked", "openApp", "openInstalled", "copied", "copiedInstall",
-             "copyFailed", "inApp", "inAppNoButton", "someApp")
+             "copyFailed", "inApp", "inAppNoButton", "someApp", "titleAppearance", "leadAppearance")
+# The steps of the invitation page: lists of lines (a link of an appearance has its own, 10.12.2026).
+LINK_STEPS = ("stepsPhone", "stepsCopy", "stepsAppearancePhone", "stepsAppearanceCopy")
 # Words of the invitation page whose English is also elsewhere with another sense ("Contact" is a heading
 # of the privacy policy too) have keys of their own.
 LINK_OWN_KEYS = {"labelUser": "@link.contact", "labelGroup": "@link.group"}
@@ -780,7 +782,7 @@ def script_units(english: dict) -> list[tuple[str, str]]:
     out = []
     for key in LINK_KEYS:
         out.append((LINK_OWN_KEYS.get(key, english["link"][key].strip()), f"link.js: {key}"))
-    for key in ("stepsPhone", "stepsCopy"):
+    for key in LINK_STEPS:
         for i, line in enumerate(english["link"][key]):
             out.append((line, f"link.js: {key}[{i}]"))
     for key in SITE_PLAIN:
@@ -852,7 +854,7 @@ def link_words(english: dict, catalog: Catalog, link_page: Page, code: str) -> d
     """web/<code>/link.json: the invitation page's words, the script's and the page's."""
     text = {key: spaced(english["link"][key], lambda k, key=key: catalog.get(LINK_OWN_KEYS.get(key, k), f"link.js: {key}"))
             for key in LINK_KEYS}
-    for key in ("stepsPhone", "stepsCopy"):
+    for key in LINK_STEPS:
         text[key] = [catalog.get(line, f"link.js: {key}") for line in english["link"][key]]
     text["pickLabel"] = catalog.get("@pick.label", "link.js: pickLabel")
     page = {}

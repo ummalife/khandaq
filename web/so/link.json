@@ -25,6 +25,8 @@
   "inApp": "Xiriiriyahan wuxuu ku furan yahay {app} gudihiisa, halkaas oo laga yaabo in Khandaq uusan iskii u furmin. Ku fur browser-kaaga: liiska app-ka (saddexda dhibcood) ama badhanka hoose.",
   "inAppNoButton": "Xiriiriyahan wuxuu ku furan yahay {app} gudihiisa, halkaas oo laga yaabo in Khandaq uusan iskii u furmin. Ku fur browser-kaaga adigoo isticmaalaya liiska app-ka (saddexda dhibcood): “Open in browser”.",
   "someApp": "app kale",
+  "titleAppearance": "Qaabka muuqaalka Khandaq",
+  "leadAppearance": "Xiriiriyahan wuxuu sidaa muuqaal, midabbo, sawir gadaal iyo dejinta qoraalka ee Khandaq. App-ku wuxuu ku tusayaa qaabka muuqaalka ka hor intaadan dhaqan gelin.",
   "stepsPhone": [
    "Rakib Khandaq.",
    "Samee profile.",
@@ -34,6 +36,15 @@
    "Rakib Khandaq: xiriiriyaha waa la koobiyeynayaa marka aad riixdo badhanka rakibidda.",
    "Samee profile.",
    "Xiriiriyaha ku dheji shaashadda “Have an invitation link?”, ama halkan ku soo noqo oo riix “Ku fur Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Haddii Khandaq uu ku jiro taleefankan, riix “Ku fur Khandaq”: app-ku wuxuu ku tusayaa qaabka muuqaalka, markaad riixdo “Dhaqan geli” ayuuna dhaqan galayaa.",
+   "Khandaq weli halkan kuma jiro? Rakib, kadibna mar kale fur xiriiriyahan."
+  ],
+  "stepsAppearanceCopy": [
+   "Riix “Koobiyee xiriiriyaha”.",
+   "Khandaq gudihiisa, fur “Dejinta › Qaabka muuqaalka › Soo geli qaabka muuqaalka”.",
+   "Xiriiriyaha ku dheji goobta “Dheji xiriiriye” oo riix “Soo geli”: app-ku wuxuu ku tusayaa qaabka muuqaalka, markaad riixdo “Dhaqan geli” ayuuna dhaqan galayaa."
   ],
   "pickLabel": "Luqadda"
  },

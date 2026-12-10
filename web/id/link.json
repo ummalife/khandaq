@@ -25,6 +25,8 @@
   "inApp": "Tautan ini terbuka di dalam {app}, tempat Khandaq mungkin tidak bisa terbuka dengan sendirinya. Buka tautan di browser Anda: dari menu aplikasi (tiga titik) atau dengan tombol di bawah.",
   "inAppNoButton": "Tautan ini terbuka di dalam {app}, tempat Khandaq mungkin tidak bisa terbuka dengan sendirinya. Buka tautan di browser Anda dari menu aplikasi (tiga titik): “Buka di browser”.",
   "someApp": "aplikasi lain",
+  "titleAppearance": "Tampilan untuk Khandaq",
+  "leadAppearance": "Tautan ini membawa tema, warna, wallpaper, dan pengaturan teks untuk Khandaq. Aplikasi menampilkan pratinjaunya sebelum Anda menerapkannya.",
   "stepsPhone": [
    "Instal Khandaq.",
    "Buat profil.",
@@ -34,6 +36,15 @@
    "Instal Khandaq: tautan akan disalin saat Anda menekan tombol instal.",
    "Buat profil.",
    "Tempelkan tautan di layar “Punya tautan undangan?”, atau kembali ke sini dan tekan “Buka di Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Jika Khandaq ada di ponsel ini, tekan “Buka di Khandaq”: aplikasi menampilkan pratinjaunya, dan dengan “Terapkan” tampilan itu mulai dipakai.",
+   "Belum ada Khandaq di sini? Instal dulu, lalu buka tautan ini lagi."
+  ],
+  "stepsAppearanceCopy": [
+   "Tekan “Salin tautan”.",
+   "Di Khandaq, buka Pengaturan › Tampilan › Impor tampilan.",
+   "Tempelkan tautan di kolom “Tempel tautan”, lalu tekan “Impor”: aplikasi menampilkan pratinjaunya, dan dengan “Terapkan” tampilan itu mulai dipakai."
   ],
   "pickLabel": "Bahasa"
  },

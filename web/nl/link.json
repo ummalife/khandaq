@@ -25,6 +25,8 @@
   "inApp": "Deze link is geopend in {app}, waar Khandaq misschien niet vanzelf opent. Open hem in je browser: via het menu van de app (de drie puntjes) of met de knop hieronder.",
   "inAppNoButton": "Deze link is geopend in {app}, waar Khandaq misschien niet vanzelf opent. Open hem in je browser via het menu van de app (de drie puntjes): “Openen in browser”.",
   "someApp": "een andere app",
+  "titleAppearance": "Een weergave voor Khandaq",
+  "leadAppearance": "Deze link bevat een thema, kleuren, een achtergrond en tekstinstellingen voor Khandaq. De app laat de weergave zien voordat je die toepast.",
   "stepsPhone": [
    "Installeer Khandaq.",
    "Maak een profiel aan.",
@@ -34,6 +36,15 @@
    "Installeer Khandaq: de link wordt gekopieerd als je op de installatieknop drukt.",
    "Maak een profiel aan.",
    "Plak de link in het scherm “Heb je een uitnodigingslink?”, of kom hier terug en druk op “Openen in Khandaq”."
+  ],
+  "stepsAppearancePhone": [
+   "Staat Khandaq op deze telefoon, druk dan op “Openen in Khandaq”: de app laat de weergave zien en met “Toepassen” stel je die in.",
+   "Heb je Khandaq hier nog niet? Installeer de app en open deze link daarna opnieuw."
+  ],
+  "stepsAppearanceCopy": [
+   "Druk op “Link kopiëren”.",
+   "Ga in Khandaq naar Instellingen › Weergave › Weergave importeren.",
+   "Plak de link in het veld “Link plakken” en druk op “Importeren”: de app laat de weergave zien en met “Toepassen” stel je die in."
   ],
   "pickLabel": "Taal"
  },

@@ -25,6 +25,8 @@
   "inApp": "Bu salgy {app} içinde açyk, ol ýerde Khandaq özbaşdak açylman biler. Ony brauzeriňizde açyň: programmanyň menýusyndan (üç nokat) ýa-da aşakdaky düwme arkaly.",
   "inAppNoButton": "Bu salgy {app} içinde açyk, ol ýerde Khandaq özbaşdak açylman biler. Ony programmanyň menýusyndan (üç nokat) brauzeriňizde açyň: “Brauzerde aç”.",
   "someApp": "başga programma",
+  "titleAppearance": "Khandaq üçin daşky görnüş",
+  "leadAppearance": "Bu salgyda Khandaq üçin tema, reňkler, bezeg we tekst sazlamalary bar. Programma daşky görnüşi siz ony ulanmazyňyzdan öň görkezýär.",
   "stepsPhone": [
    "Khandaq-y gurnaň.",
    "Profil dörediň.",
@@ -34,6 +36,15 @@
    "Khandaq-y gurnaň: gurnamak düwmesine basanyňyzda salgy göçürilýär.",
    "Profil dörediň.",
    "Salgyny “Çakylyk salgyňyz barmy?” ekranynda goýuň ýa-da şu ýere gaýdyp gelip, “Khandaq-da açyň” düwmesine basyň."
+  ],
+  "stepsAppearancePhone": [
+   "Bu telefonda Khandaq bar bolsa, “Khandaq-da açyň” düwmesine basyň: programma daşky görnüşi görkezer, “Ulan” düwmesine basanyňyzda bolsa ol güýje girer.",
+   "Bu ýerde entek Khandaq ýokmy? Ony gurnaň, soňra bu salgyny täzeden açyň."
+  ],
+  "stepsAppearanceCopy": [
+   "“Salgyny göçüriň” düwmesine basyň.",
+   "Khandaq-da Sazlamalar › Daşky görnüş › Daşky görnüşiň importy bölümini açyň.",
+   "Salgyny “Salgyny goý” meýdançasyna goýuň we “Import” düwmesine basyň: programma daşky görnüşi görkezer, “Ulan” düwmesine basanyňyzda bolsa ol güýje girer."
   ],
   "pickLabel": "Dil"
  },

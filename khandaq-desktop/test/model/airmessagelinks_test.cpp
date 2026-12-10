@@ -116,14 +116,15 @@ void TestAirMessageLinks::theLinksAreThoseOfEveryClient()
 
 void TestAirMessageLinks::aLinkLeadsWhereTheBubbleLeads()
 {
+    // KHANDAQ (MSG-17): the quotation marks are the sentence's (docs/LINKS.md section 16), the "&lt" the address's.
     const QVector<MessageLink> links = Air::messageLinks(
-        QStringLiteral("at www.example.com/?a=1&b=2 and https://example.org/?q=\"x\"&lt;"));
+        QStringLiteral("at www.example.com/?a=1&b=2 and \"https://example.org/?q=x&lt=1\""));
     QCOMPARE(links.size(), 2);
     QCOMPARE(links.at(0).start, 3);
     QCOMPARE(links.at(0).address, QStringLiteral("www.example.com/?a=1&b=2"));
     QCOMPARE(links.at(0).target, QStringLiteral("http://www.example.com/?a=1&b=2"));
-    QCOMPARE(links.at(1).start, 32);
-    QCOMPARE(links.at(1).address, QStringLiteral("https://example.org/?q=\"x\"&lt;"));
+    QCOMPARE(links.at(1).start, 33);
+    QCOMPARE(links.at(1).address, QStringLiteral("https://example.org/?q=x&lt=1"));
     QCOMPARE(links.at(1).target, links.at(1).address);
     // The one pressed, as the words write it, though it leads elsewhere.
     QCOMPARE(Air::linkToCopy(links, links.at(1).target), links.at(1).address);
@@ -196,11 +197,12 @@ void TestAirMessageLinks::theLinkUnderThePointerIsTheOneCopied()
     };
     QCOMPARE(pressed(inLabel), inLabel);
     QCOMPARE(Air::linkToCopy(links, pressed(inLabel)), inLabel);
-    // Glued to the label it is no link of the bubble: a press there opens nothing, and Copy Link
-    // copies the first link, as anywhere off a link.
-    QVERIFY(pressed(glued).isEmpty());
-    QCOMPARE(Air::linkToCopy(links, pressed(glued)), inLabel);
-    QCOMPARE(addressesOf(links), QStringList{inLabel});
+    // KHANDAQ (MSG-17): after the bracket that follows the label it is a link of its own, as on the
+    // phones (docs/LINKS.md section 16: an address starts after an opening bracket, and the bracket
+    // it did not open is not its own): a press there opens it, and Copy Link copies it.
+    QCOMPARE(pressed(glued), glued);
+    QCOMPARE(Air::linkToCopy(links, pressed(glued)), glued);
+    QCOMPARE(addressesOf(links), (QStringList{inLabel, glued}));
 }
 
 int main(int argc, char* argv[])

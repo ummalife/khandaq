@@ -19,11 +19,20 @@
 
 #include "src/chatlog/textformatter.h"
 
-#include <QtTest/QtTest>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QString>
+#include <QtTest/QtTest>
 
 #include <ctime>
 #include <functional>
+
+#ifndef KHANDAQ_URL_END_VECTORS
+#error "KHANDAQ_URL_END_VECTORS names tools/links/url_end_vectors.json (cmake/Testing.cmake)"
+#endif
 
 #define PAIR_FORMAT(input, output) {QStringLiteral(input), QStringLiteral(output)}
 
@@ -405,6 +414,8 @@ private slots:
     void singleAndDoubleMarkdownExceptionsHideSymbols();
     void mixedFormattingSpecialCases();
     void urlTest();
+    void urlEndVectors();
+    void anAddressEndsAtWhatTheBubbleDrawsAfterIt();
 private:
     const MarkdownFunction markdownFunction = TextFormatter::applyMarkdown;
     UrlHighlightFunction urlHighlightFunction = TextFormatter::highlightURI;
@@ -534,6 +545,89 @@ void TestTextFormatter::mixedFormattingSpecialCases()
 void TestTextFormatter::urlTest()
 {
     urlHighlightTest(urlHighlightFunction, URL_CASES);
+}
+
+namespace {
+/** The words of the links in `html` and where each goes, as QString::toHtmlEscaped wrote the words. */
+QVector<QPair<QString, QString>> linksOf(const QString& html)
+{
+    static const QRegularExpression anchor(QStringLiteral("<a href=\"([^\"]*)\">([^<]*)</a>"));
+    auto unescaped = [](QString words) {
+        words.replace(QLatin1String("&lt;"), QLatin1String("<"));
+        words.replace(QLatin1String("&gt;"), QLatin1String(">"));
+        words.replace(QLatin1String("&quot;"), QLatin1String("\""));
+        return words.replace(QLatin1String("&amp;"), QLatin1String("&"));
+    };
+    QVector<QPair<QString, QString>> links;
+    QRegularExpressionMatchIterator found = anchor.globalMatch(html);
+    while (found.hasNext()) {
+        const QRegularExpressionMatch match = found.next();
+        links.append({unescaped(match.captured(2)), unescaped(match.captured(1))});
+    }
+    return links;
+}
+} // namespace
+
+/**
+ * KHANDAQ (MSG-17): where a web address in the words starts and ends, against every case of
+ * tools/links/url_end_vectors.json (docs/LINKS.md section 16), as Android and iOS read them. The words go in as the
+ * bubble has them, escaped (ChatMessage::createBody); a link opens its address, "http://" before "www." and "pic.".
+ */
+void TestTextFormatter::urlEndVectors()
+{
+    QFile file(QStringLiteral(KHANDAQ_URL_END_VECTORS));
+    QVERIFY2(file.open(QIODevice::ReadOnly), KHANDAQ_URL_END_VECTORS);
+    const QJsonObject vectors = QJsonDocument::fromJson(file.readAll()).object();
+    const QJsonArray cases = vectors.value(QStringLiteral("cases")).toArray();
+    QCOMPARE(cases.size(), 122);
+    QStringList failures;
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QString text = one.value(QStringLiteral("text")).toString();
+        QStringList expected;
+        for (const QJsonValue& link : one.value(QStringLiteral("links")).toArray()) {
+            expected.append(link.toString());
+        }
+        QStringList found;
+        for (const auto& link : linksOf(TextFormatter::highlightURI(text.toHtmlEscaped()))) {
+            found.append(link.first);
+            const bool withoutScheme = link.first.startsWith(QLatin1String("www."))
+                                       || link.first.startsWith(QLatin1String("pic."));
+            if (link.second != (withoutScheme ? QStringLiteral("http://") : QString()) + link.first) {
+                failures.append(one.value(QStringLiteral("id")).toString() + QStringLiteral(": opens ") + link.second);
+            }
+        }
+        if (found != expected) {
+            failures.append(one.value(QStringLiteral("id")).toString() + QStringLiteral(": ")
+                            + expected.join(QLatin1Char(' ')) + QStringLiteral(" but ")
+                            + found.join(QLatin1Char(' ')));
+        }
+    }
+    QCOMPARE(failures, QStringList());
+}
+
+/**
+ * What the bubble puts in the words before the links (ChatMessage::createBody), the picture of an emoji or the span
+ * of a quoted line, is one character of the words, as the emoji is: it ends an address and an address starts after
+ * it, and nothing inside the tag is read; an escaped character is the one it stands for.
+ */
+void TestTextFormatter::anAddressEndsAtWhatTheBubbleDrawsAfterIt()
+{
+    const QString picture = QStringLiteral("<img title=\"https://example.org/x :)\" src=\"x\"/>");
+    const QVector<QPair<QString, QString>> page{
+        {QStringLiteral("https://example.com/page"), QStringLiteral("https://example.com/page")}};
+    QCOMPARE(linksOf(TextFormatter::highlightURI(QStringLiteral("look https://example.com/page") + picture
+                                                 + QStringLiteral("!"))),
+             page);
+    QCOMPARE(linksOf(TextFormatter::highlightURI(picture + QStringLiteral("https://example.com/page"))), page);
+    QCOMPARE(linksOf(TextFormatter::highlightURI(QStringLiteral("look") + picture)),
+             (QVector<QPair<QString, QString>>{}));
+    QCOMPARE(TextFormatter::highlightURI(QStringLiteral("<span class=quote>&gt; see https://example.com/a?b=1&amp;c=2. </span>")),
+             QStringLiteral("<span class=quote>&gt; see <a href=\"https://example.com/a?b=1&amp;c=2\">"
+                            "https://example.com/a?b=1&amp;c=2</a>. </span>"));
+    QCOMPARE(TextFormatter::highlightURI(QStringLiteral("&quot;www.example.com&quot; and ftp://example.org/x.")),
+             QStringLiteral("&quot;<a href=\"http://www.example.com\">www.example.com</a>&quot; and "
+                            "<a href=\"ftp://example.org/x\">ftp://example.org/x</a>."));
 }
 
 QTEST_GUILESS_MAIN(TestTextFormatter)

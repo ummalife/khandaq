@@ -7,8 +7,7 @@ the clients read.
     python3 -I build_url_end_vectors.py --show TEXT         print the addresses the rule finds in TEXT
 
 A case says what the rule finds ("links"). Where a client finds something else today, "now" holds that, per client:
-it is not what the client should do. These values were not tested on a device: the desktop is a model of
-khandaq-desktop/src/chatlog/textformatter.cpp.
+it is not what the client should do. Every client keeps to the rule today: no case has one.
 """
 import json
 import re
@@ -99,68 +98,6 @@ FOOD = "https://example.com/Halal_(food)"
 
 # What a client finds today where it differs (see the top of the file): not what it should find.
 NOW = {
-    "no-break-spaces": {"desktop": []},
-    "wide-space": {"desktop": []},
-    "after-a-colon": {"desktop": []},
-    "after-each-sign": {"desktop": []},
-    "semicolon": {"desktop": [PAGE + ";"]},
-    "ellipsis": {"desktop": [PAGE + "\u2026"]},
-    "dash": {"desktop": [PAGE + "\u2014then"]},
-    "quote": {"desktop": [PAGE + "\""]},
-    "apostrophe": {"desktop": [PAGE + "'"]},
-    "guillemets": {"desktop": [PAGE + "\u00bb"]},
-    "curly-quotes": {"desktop": [PAGE + "\u201d"]},
-    "asterisk": {"desktop": [PAGE + "*"]},
-    "bar": {"desktop": [PAGE + "|"]},
-    "smiley": {"desktop": [PAGE + "\u263a"]},
-    "smiley-inside": {"desktop": ["http://\u263a.example.com/\u263a"]},
-    "emoji": {"desktop": [PAGE + "\U0001f600"]},
-    "arabic-comma": {"desktop": [PAGE + "\u060c"]},
-    "arabic-question-mark": {"desktop": [PAGE + "\u061f"]},
-    "arabic-semicolon": {"desktop": [PAGE + "\u061b"]},
-    "chinese-enumeration-comma": {"desktop": [PAGE + "\u3001"]},
-    "chinese-comma": {"desktop": [PAGE + "\uff0cthen"]},
-    "chinese-full-stop": {"desktop": [PAGE + "\u3002"]},
-    "chinese-exclamation": {"desktop": [PAGE + "\uff01"]},
-    "in-brackets-with-words": {"desktop": [PAGE + ")"]},
-    "in-brackets-with-a-full-stop": {"desktop": [PAGE + ")"]},
-    "full-stop-in-brackets": {"desktop": [PAGE + ".)"]},
-    "in-square-brackets": {"desktop": [PAGE + "]"]},
-    "in-angle-brackets": {"desktop": []},
-    "paired-in-brackets": {"desktop": [FOOD + ")"]},
-    "paired-square-in-brackets": {"desktop": ["https://example.com/a[0]]"]},
-    "closed-then-opened": {"desktop": ["https://example.com/a)("]},
-    "square-closed-then-opened": {"desktop": ["https://example.com/a]["]},
-    "square-opened-at-the-end": {"desktop": [PAGE + "["]},
-    "opened-at-the-end": {"desktop": [PAGE + "("]},
-    "address-inside": {"desktop": []},
-    "arabic": {"desktop": ["https://example.com/\u062d\u0644\u0627\u0644\u060c"]},
-    "chinese": {"desktop": ["https://example.com/\u5370\u7ae0\u3002"]},
-    "pic": {"desktop": []},
-    "www-page": {"desktop": ["www.example.com/page\u2026"]},
-    "one-letter": {"desktop": ["https://a"]},
-    "scheme-and-signs": {"desktop": ["https://", "www"]},
-    "after-guillemets": {"desktop": []},
-    "after-curly-quotes": {"desktop": []},
-    "after-single-curly-quotes": {"desktop": []},
-    "after-a-low-quote": {"desktop": []},
-    "after-closing-quotes": {"desktop": []},
-    "after-a-brace": {"desktop": []},
-    "after-corner-brackets": {"desktop": []},
-    "after-double-angle-brackets": {"desktop": []},
-    "after-a-fullwidth-bracket": {"desktop": []},
-    "arabic-guillemets": {"desktop": []},
-    "chinese-quotes": {"desktop": []},
-    "quote-inside": {"desktop": ["https://example.com/a\"b"]},
-    "after-a-comma": {"desktop": []},
-    "numbered": {"desktop": []},
-    "after-an-exclamation": {"desktop": []},
-    "after-an-asterisk": {"desktop": []},
-    "after-a-slash": {"desktop": []},
-    "after-an-equals-sign": {"desktop": []},
-    "after-an-emoji": {"desktop": []},
-    "archive": {"desktop": []},
-    "archive-in-brackets": {"desktop": []},
 }
 
 
@@ -340,8 +277,7 @@ def build():
     if set(NOW) - ids:
         raise SystemExit("no such cases: %s" % sorted(set(NOW) - ids))
     return json.dumps({"rule": "docs/LINKS.md section 16", "ending": ENDING,
-                       "now": "what a client finds today where it differs; not tested on a device: the desktop is a "
-                              "model of textformatter.cpp",
+                       "now": "what a client finds today where it differs from the rule; none does today",
                        "cases": out}, indent=1) + "\n"
 
 

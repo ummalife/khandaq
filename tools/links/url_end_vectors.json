@@ -1,7 +1,7 @@
 {
  "rule": "docs/LINKS.md section 16",
  "ending": ".,:;!?'*|\u263a",
- "now": "what a client finds today where it differs; not tested on a device: iOS is the NSDataDetector of macOS 26, the desktop is a model of textformatter.cpp",
+ "now": "what a client finds today where it differs; not tested on a device: the desktop is a model of textformatter.cpp",
  "cases": [
   {
    "id": "plain",
@@ -74,12 +74,7 @@
   {
    "id": "after-a-letter",
    "text": "lookhttps://example.com/page",
-   "links": [],
-   "now": {
-    "ios": [
-     "lookhttps://example.com/page"
-    ]
-   }
+   "links": []
   },
   {
    "id": "line-break",
@@ -114,12 +109,7 @@
    "text": "look https://example.com/page:",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "ios": [
-     "https://example.com/page:"
-    ]
-   }
+   ]
   },
   {
    "id": "semicolon",
@@ -159,24 +149,14 @@
    "text": "look https://example.com/page?",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "ios": [
-     "https://example.com/page?"
-    ]
-   }
+   ]
   },
   {
    "id": "several-signs",
    "text": "look https://example.com/page?!...",
    "links": [
     "https://example.com/page"
-   ],
-   "now": {
-    "ios": [
-     "https://example.com/page?"
-    ]
-   }
+   ]
   },
   {
    "id": "ellipsis",
@@ -197,9 +177,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\u2014then"
-    ],
     "desktop": [
      "https://example.com/page\u2014then"
     ]
@@ -224,9 +201,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page'"
-    ],
     "desktop": [
      "https://example.com/page'"
     ]
@@ -239,9 +213,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\u00bb"
-    ],
     "desktop": [
      "https://example.com/page\u00bb"
     ]
@@ -266,9 +237,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page*"
-    ],
     "desktop": [
      "https://example.com/page*"
     ]
@@ -281,9 +249,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page|"
-    ],
     "desktop": [
      "https://example.com/page|"
     ]
@@ -296,9 +261,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\u263a"
-    ],
     "desktop": [
      "https://example.com/page\u263a"
     ]
@@ -311,9 +273,6 @@
     "http://\u263a.example.com/"
    ],
    "now": {
-    "ios": [
-     "http://\u263a.example.com/\u263a"
-    ],
     "desktop": [
      "http://\u263a.example.com/\u263a"
     ]
@@ -326,9 +285,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\ud83d\ude00"
-    ],
     "desktop": [
      "https://example.com/page\ud83d\ude00"
     ]
@@ -468,9 +424,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page]"
-    ],
     "desktop": [
      "https://example.com/page]"
     ]
@@ -521,9 +474,6 @@
     "https://example.com/Halal_(food)"
    ],
    "now": {
-    "ios": [
-     "https://example.com/Halal_(food))"
-    ],
     "desktop": [
      "https://example.com/Halal_(food))"
     ]
@@ -588,9 +538,6 @@
     "https://example.com/a"
    ],
    "now": {
-    "ios": [
-     "https://example.com/a]["
-    ],
     "desktop": [
      "https://example.com/a]["
     ]
@@ -603,9 +550,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page["
-    ],
     "desktop": [
      "https://example.com/page["
     ]
@@ -628,24 +572,14 @@
    "text": "look https://example.com/(page",
    "links": [
     "https://example.com/(page"
-   ],
-   "now": {
-    "ios": [
-     "https://example.com/"
-    ]
-   }
+   ]
   },
   {
    "id": "closed-inside",
    "text": "look https://example.com/a)b",
    "links": [
     "https://example.com/a)b"
-   ],
-   "now": {
-    "ios": [
-     "https://example.com/a"
-    ]
-   }
+   ]
   },
   {
    "id": "address-in-brackets",
@@ -682,9 +616,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\u00bb"
-    ],
     "desktop": []
    }
   },
@@ -705,9 +636,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\u2019"
-    ],
     "desktop": []
    }
   },
@@ -729,10 +657,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\u00ab",
-     "https://example.com/page"
-    ],
     "desktop": []
    }
   },
@@ -797,9 +721,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page\u00bb"
-    ],
     "desktop": []
    }
   },
@@ -823,12 +744,7 @@
   {
    "id": "after-a-digit",
    "text": "2https://example.com/page",
-   "links": [],
-   "now": {
-    "ios": [
-     "example.com/page"
-    ]
-   }
+   "links": []
   },
   {
    "id": "quote-inside",
@@ -894,9 +810,6 @@
     "https://example.com/page"
    ],
    "now": {
-    "ios": [
-     "https://example.com/page*"
-    ],
     "desktop": []
    }
   },
@@ -933,22 +846,12 @@
   {
    "id": "after-an-underscore",
    "text": "_https://example.com/page_",
-   "links": [],
-   "now": {
-    "ios": [
-     "https://example.com/page_"
-    ]
-   }
+   "links": []
   },
   {
    "id": "after-a-mark",
    "text": "e\u0301https://example.com/page",
-   "links": [],
-   "now": {
-    "ios": [
-     "example.com/page"
-    ]
-   }
+   "links": []
   },
   {
    "id": "archive",
@@ -982,12 +885,7 @@
    "text": "look https://example.com/?a=1?",
    "links": [
     "https://example.com/?a=1"
-   ],
-   "now": {
-    "ios": [
-     "https://example.com/?a=1?"
-    ]
-   }
+   ]
   },
   {
    "id": "equals",
@@ -1102,12 +1000,7 @@
    "text": "look https://example.com/\u0663",
    "links": [
     "https://example.com/\u0663"
-   ],
-   "now": {
-    "ios": [
-     "https://example.com"
-    ]
-   }
+   ]
   },
   {
    "id": "russian",
@@ -1190,9 +1083,6 @@
    "text": "look https://a",
    "links": [],
    "now": {
-    "ios": [
-     "https://a"
-    ],
     "desktop": [
      "https://a"
     ]

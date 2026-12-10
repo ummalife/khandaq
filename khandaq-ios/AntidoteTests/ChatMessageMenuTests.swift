@@ -207,6 +207,50 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertEqual(addresses("[not a link](just words)"), [])
     }
 
+    /// KHANDAQ (MSG-17): where a web address in the words starts and ends, against every case of
+    /// tools/links/url_end_vectors.json (docs/LINKS.md section 16), as Android and the desktop read them: what the bubble
+    /// shows (ChatMessageLinks.shown), what Copy Link takes from (ChatMessageLinks.links) and WebAddress itself. The data
+    /// detector still finds an e-mail address and a domain without a scheme, cut at the end as an address is.
+    func testEveryCaseOfWhereAWebAddressEnds() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/links/url_end_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
+        let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let cases = try XCTUnwrap(vectors["cases"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 122)
+        XCTAssertEqual(Set((vectors["ending"] as? String ?? "").unicodeScalars), WebAddress.ending)
+        var failures: [String] = []
+        for one in cases {
+            let text = one["text"] as? String ?? ""
+            let expected = one["links"] as? [String] ?? []
+            let words = text as NSString
+            let shown = ChatMessageLinks.shown(in: text).map { $0.address }
+            let copied = ChatMessageLinks.links(in: text).map { $0.address }
+            let found = WebAddress.find(in: text).map { words.substring(with: $0) }
+            if shown != expected || copied != expected || found != expected {
+                failures.append("\(one["id"] ?? ""): \(expected), shown \(shown), copied \(copied), found \(found)")
+            }
+        }
+        XCTAssertEqual(failures, [])
+
+        func shown(_ text: String) -> [String] {
+            return ChatMessageLinks.shown(in: text).map { "\($0.address) \($0.url.absoluteString)" }
+        }
+        XCTAssertEqual(shown("Write to amina@example.com."), ["amina@example.com mailto:amina@example.com"])
+        // The data detector takes the sign of the sentence into a domain without a scheme ("example.com/page:").
+        XCTAssertEqual(ChatMessageLinks.shown(in: "The shop is at example.com/page: come!").map { $0.address },
+                       ["example.com/page"], "a domain without a scheme took the sign of the sentence")
+        XCTAssertEqual(ChatMessageLinks.shown(in: "see example.org/q? now").map { $0.address }, ["example.org/q"])
+        XCTAssertEqual(shown("\u{00AB}www.example.com/news\u{00BB}"), ["www.example.com/news http://www.example.com/news"])
+        let russian = try XCTUnwrap(ChatMessageLinks.shown(in: "\u{00AB}https://ru.wikipedia.org/wiki/\u{041C}\u{043E}\u{0441}\u{043A}"
+                                                          + "\u{0432}\u{0430}\u{00BB}").first)
+        XCTAssertEqual(russian.address, "https://ru.wikipedia.org/wiki/\u{041C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0430}")
+        XCTAssertEqual(russian.url.host, "ru.wikipedia.org", "a link in Russian letters opens nothing")
+    }
+
     /// Of several links Copy Link takes the one the long press was on, else the first.
     func testCopyLinkTakesThePressedLinkElseTheFirst() {
         let words = ChatMessageCopy.text("Old site https://example.com/old, new one https://khandaq.org/u#1A5A1A5A")

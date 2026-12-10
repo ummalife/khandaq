@@ -486,6 +486,37 @@ final class ChatLinkLongPressTests: XCTestCase {
                                           interaction: .presentActions), false)
     }
 
+    /// KHANDAQ (MSG-17): the bubble draws a web address where docs/LINKS.md section 16 ends it, as Copy Link copies it:
+    /// without the sign of the sentence after it, from right after a quotation mark, and none glued to a word before
+    /// it. The system still finds a time in the words: its data detectors keep every type, links among them, since
+    /// without that one iOS 26 found no time in words that carry a link.
+    func testTheBubbleLinksAWebAddressWhereTheSentenceGoesOn() throws {
+        let text = "See https://example.com/page: and \u{00AB}https://example.org/news\u{00BB}, not "
+            + "lookhttps://example.net/x. Meet at 19:30"
+        let textView = try entryTextView(text)
+        let words = text as NSString
+        let time = words.range(of: "19:30")
+        let deadline = Date().addingTimeInterval(5)
+        while textView.attributedText.attribute(.link, at: time.location, effectiveRange: nil) == nil, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        func linked(at location: Int) -> String? {
+            var range = NSRange(location: 0, length: 0)
+            guard textView.attributedText.attribute(.link, at: location, effectiveRange: &range) != nil else {
+                return nil
+            }
+            return (textView.attributedText.string as NSString).substring(with: range)
+        }
+        XCTAssertEqual(linked(at: words.range(of: "https://example.com").location), "https://example.com/page")
+        XCTAssertEqual(linked(at: words.range(of: "https://example.org").location), "https://example.org/news")
+        XCTAssertNil(linked(at: words.range(of: "lookhttps").location), "an address glued to a word is a link")
+        XCTAssertNil(linked(at: words.range(of: "example.net").location), "an address glued to a word is a link")
+        XCTAssertEqual((textView.attributedText.attribute(.link, at: words.range(of: "https://example.com").location,
+                                                          effectiveRange: nil) as? URL)?.absoluteString,
+                       "https://example.com/page")
+        XCTAssertNotNil(linked(at: time.location), "the system no longer finds a time")
+    }
+
     /// KHANDAQ (01.12.2026): Copy Link of the menu takes the link the long press was on: the cell finds it under the
     /// finger, among several, on a line of its own or wrapped, and the address of a Markdown link under its label; off
     /// a link (the words, the time) it finds none, and the menu copies the first.

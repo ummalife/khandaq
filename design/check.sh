@@ -20,6 +20,9 @@ python3 -I "$ROOT/tools/video-messages/build_video_message_vectors.py" --check
 # The file of a circle against sections 2 and 9: the desktop encoder's sample keeps every rule, and one mutation of
 # its headers or its id for each rule breaks that rule alone.
 python3 -I -W error "$ROOT/tools/video-messages/check_circle_file.py" --self-test
+# Voice notes and circles one after another (task 29): the ends, the next one, the wait, the log, the speed
+# (docs/PLAY-NEXT.md).
+python3 -I -W error "$ROOT/tools/play-next/build_play_next_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

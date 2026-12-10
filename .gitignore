@@ -194,6 +194,9 @@ docs/**
 # KHANDAQ (parity X-6, MSG-32): text formatting and Colored names in groups in every client, with
 # tools/text-formatting/ (the reference and the vectors); it travels with the code, like the other contracts.
 !docs/TEXT-FORMATTING.md
+# KHANDAQ (task 29, 10.12.2026): voice notes and circles that play one after another in every client, with
+# tools/play-next/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/PLAY-NEXT.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

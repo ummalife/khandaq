@@ -152,6 +152,9 @@ second tap pauses; scrolling it away, playing another one or leaving the convers
 Sound follows the voice note's way of playing on each platform (iOS the playback session it uses; Android the
 media stream; the desktop OpenAL).
 
+**One after another** (task 29, 10.12.2026): a circle or a voice note that plays to its end on its own starts the
+next voice note or circle below in the conversation, as `docs/PLAY-NEXT.md` says (MED-24).
+
 **Played or not:** a circle of theirs not yet played with sound to its end has the unread dot (`accent`, 8 across) at
 its end edge, as Telegram does; it is a mark of this device only and nothing is sent. Ours shows the delivery marks
 any file shows.

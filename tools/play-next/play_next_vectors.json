@@ -1,0 +1,1169 @@
+{
+ "rule": "docs/PLAY-NEXT.md",
+ "constants": {
+  "wait-ms": 30000,
+  "hand-seek-tail-ms": 400,
+  "circle-speed": 1.0
+ },
+ "words": {
+  "voice": "Next voice message",
+  "circle": "Next video message"
+ },
+ "ends": [
+  {
+   "letter": "e1",
+   "says": "It played to the end of its file by itself: the next one is looked for.",
+   "how": "end",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "e2",
+   "says": "Paused by the person (the button, a key, a headset button): nothing follows.",
+   "how": "pause",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e3",
+   "says": "Stopped: another one played by a tap, or the person stopped it: nothing follows.",
+   "how": "stop",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e4",
+   "says": "A seek by hand to the end of the file: the end is the hand's, nothing follows.",
+   "how": "end",
+   "seekLeftMs": 0,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e5",
+   "says": "A seek by hand that left 300 ms: the end is still the hand's.",
+   "how": "end",
+   "seekLeftMs": 300,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e6",
+   "says": "A seek by hand that left exactly 400 ms, played to the end: its own end.",
+   "how": "end",
+   "seekLeftMs": 400,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "e7",
+   "says": "A seek by hand that left 4 s, played to the end: its own end.",
+   "how": "end",
+   "seekLeftMs": 4000,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "e8",
+   "says": "The player failed: nothing follows.",
+   "how": "error",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e9",
+   "says": "A call started, ours or theirs, or rang: nothing follows.",
+   "how": "call",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e10",
+   "says": "Another sound took the audio (an interruption of the system, a loss of audio focus): nothing follows.",
+   "how": "audio",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e11",
+   "says": "The conversation was left (another chat, the list, the app closed): nothing follows.",
+   "how": "left",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e12",
+   "says": "The app went to the background or the screen locked, and the system stopped the sound: nothing follows.",
+   "how": "background",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e13",
+   "says": "A recording of a voice note or a circle started: nothing follows.",
+   "how": "record",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e14",
+   "says": "The message that played was deleted: nothing follows.",
+   "how": "deleted",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e15",
+   "says": "A search or Select took the log while it played: nothing follows.",
+   "how": "filtered",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e16",
+   "says": "It played to its end, but the conversation was left on the way (a voice note plays on behind it): nothing follows.",
+   "how": "end",
+   "seekLeftMs": null,
+   "stayedOpen": false,
+   "expect": {
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e17",
+   "says": "The headphones or the output device went: nothing follows, nothing goes on aloud.",
+   "how": "output",
+   "seekLeftMs": null,
+   "stayedOpen": true,
+   "expect": {
+    "goesOn": false
+   }
+  }
+ ],
+ "next": [
+  {
+   "letter": "n1",
+   "says": "The next voice note below plays.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m2"
+   }
+  },
+  {
+   "letter": "n2",
+   "says": "A circle follows a voice note.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "circle",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m2"
+   }
+  },
+  {
+   "letter": "n3",
+   "says": "A voice note follows a circle.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "circle",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": true,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m2"
+   }
+  },
+  {
+   "letter": "n4",
+   "says": "Ours and theirs alike.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": true,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m2",
+   "expect": {
+    "step": "play",
+    "msg": "m3"
+   }
+  },
+  {
+   "letter": "n5",
+   "says": "Texts, photos, videos, files, service lines between are passed over.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "text",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "photo",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m4",
+     "kind": "video",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m5",
+     "kind": "file",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m6",
+     "kind": "service",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m7",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m7"
+   }
+  },
+  {
+   "letter": "n6",
+   "says": "An audio file (MED-06) is passed over: it is a document with its own player, not a spoken message.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "audio",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m3"
+   }
+  },
+  {
+   "letter": "n7",
+   "says": "A video that is not a circle is passed over.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "circle",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "video",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "circle",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m3"
+   }
+  },
+  {
+   "letter": "n8",
+   "says": "A message of a member hidden in the group (GRP-09) is passed over: it is not in the log.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here",
+     "hidden": true
+    },
+    {
+     "id": "m3",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m3"
+   }
+  },
+  {
+   "letter": "n9",
+   "says": "A message deleted since is passed over.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here",
+     "deleted": true
+    },
+    {
+     "id": "m3",
+     "kind": "circle",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m3"
+   }
+  },
+  {
+   "letter": "n10",
+   "says": "Nothing below: the chain ends.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "text",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m2",
+   "expect": {
+    "step": "end",
+    "msg": null
+   }
+  },
+  {
+   "letter": "n11",
+   "says": "Only what is below counts: a voice note above is never played.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "photo",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m2",
+   "expect": {
+    "step": "end",
+    "msg": null
+   }
+  },
+  {
+   "letter": "n12",
+   "says": "The next one's bytes are coming by themselves: the chain waits for them.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "coming"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "wait",
+    "msg": "m2"
+   }
+  },
+  {
+   "letter": "n13",
+   "says": "The next one waits for a tap (Download, Accept or Show): the chain ends at it and fetches nothing.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "circle",
+     "ours": false,
+     "bytes": "tap"
+    },
+    {
+     "id": "m3",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "end",
+    "msg": "m2"
+   }
+  },
+  {
+   "letter": "n14",
+   "says": "The next one's download stopped or failed: the chain ends at it.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "stopped"
+    },
+    {
+     "id": "m3",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "end",
+    "msg": "m2"
+   }
+  },
+  {
+   "letter": "n15",
+   "says": "Ours whose sending failed has its bytes here: it plays.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": true,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m2"
+   }
+  },
+  {
+   "letter": "n16",
+   "says": "A hidden member's voice note waiting for a tap is passed over, not an end.",
+   "log": [
+    {
+     "id": "m1",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "tap",
+     "hidden": true
+    },
+    {
+     "id": "m3",
+     "kind": "circle",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "play",
+    "msg": "m3"
+   }
+  },
+  {
+   "letter": "n17",
+   "says": "The message that ended is gone from the log: the chain ends.",
+   "log": [
+    {
+     "id": "m2",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    },
+    {
+     "id": "m3",
+     "kind": "voice",
+     "ours": false,
+     "bytes": "here"
+    }
+   ],
+   "ended": "m1",
+   "expect": {
+    "step": "end",
+    "msg": null
+   }
+  }
+ ],
+ "wait": [
+  {
+   "letter": "w1",
+   "says": "Whole after 1.2 s: it plays then.",
+   "wholeAtMs": 1200,
+   "stoppedAtMs": null,
+   "event": null,
+   "expect": {
+    "step": "play",
+    "atMs": 1200
+   }
+  },
+  {
+   "letter": "w2",
+   "says": "Whole at the last moment of the wait: it plays.",
+   "wholeAtMs": 30000,
+   "stoppedAtMs": null,
+   "event": null,
+   "expect": {
+    "step": "play",
+    "atMs": 30000
+   }
+  },
+  {
+   "letter": "w3",
+   "says": "Whole after 31 s: the wait ended at 30 s, nothing plays.",
+   "wholeAtMs": 31000,
+   "stoppedAtMs": null,
+   "event": null,
+   "expect": {
+    "step": "end",
+    "atMs": 30000
+   }
+  },
+  {
+   "letter": "w4",
+   "says": "Never whole: the chain ends at 30 s.",
+   "wholeAtMs": null,
+   "stoppedAtMs": null,
+   "event": null,
+   "expect": {
+    "step": "end",
+    "atMs": 30000
+   }
+  },
+  {
+   "letter": "w5",
+   "says": "The download stopped after 5 s: the chain ends then.",
+   "wholeAtMs": null,
+   "stoppedAtMs": 5000,
+   "event": null,
+   "expect": {
+    "step": "end",
+    "atMs": 5000
+   }
+  },
+  {
+   "letter": "w6",
+   "says": "The person left the conversation after 2 s: the chain ends then, even if the bytes come.",
+   "wholeAtMs": 4000,
+   "stoppedAtMs": null,
+   "event": {
+    "how": "left",
+    "atMs": 2000
+   },
+   "expect": {
+    "step": "end",
+    "atMs": 2000
+   }
+  },
+  {
+   "letter": "w7",
+   "says": "A recording started after 3 s: the chain ends then.",
+   "wholeAtMs": 9000,
+   "stoppedAtMs": null,
+   "event": {
+    "how": "record",
+    "atMs": 3000
+   },
+   "expect": {
+    "step": "end",
+    "atMs": 3000
+   }
+  },
+  {
+   "letter": "w8",
+   "says": "The bytes are whole at the moment a call rings: the end wins, nothing plays.",
+   "wholeAtMs": 6000,
+   "stoppedAtMs": null,
+   "event": {
+    "how": "call",
+    "atMs": 6000
+   },
+   "expect": {
+    "step": "end",
+    "atMs": 6000
+   }
+  }
+ ],
+ "follow": [
+  {
+   "letter": "f1",
+   "says": "The next one stands whole in view: the log stays, it plays.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1100,
+    "bottom": 1160
+   },
+   "next": {
+    "top": 1300,
+    "bottom": 1360
+   },
+   "kind": "voice",
+   "byHand": false,
+   "reduceMotion": false,
+   "expect": {
+    "move": false,
+    "top": null,
+    "animate": false,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f2",
+   "says": "The one that ended was seen, the next one is cut at the bottom: the log moves the least that shows it whole.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1500,
+    "bottom": 1560
+   },
+   "next": {
+    "top": 1580,
+    "bottom": 1640
+   },
+   "kind": "voice",
+   "byHand": false,
+   "reduceMotion": false,
+   "expect": {
+    "move": true,
+    "top": 1040,
+    "animate": true,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f3",
+   "says": "The same with reduced motion: the log is placed, not animated.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1500,
+    "bottom": 1560
+   },
+   "next": {
+    "top": 1580,
+    "bottom": 1640
+   },
+   "kind": "voice",
+   "byHand": false,
+   "reduceMotion": true,
+   "expect": {
+    "move": true,
+    "top": 1040,
+    "animate": false,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f4",
+   "says": "The one that ended was not seen (the person reads elsewhere): the log stays and the voice note plays where it stands.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 2400,
+    "bottom": 2460
+   },
+   "next": {
+    "top": 2500,
+    "bottom": 2560
+   },
+   "kind": "voice",
+   "byHand": false,
+   "reduceMotion": false,
+   "expect": {
+    "move": false,
+    "top": null,
+    "animate": false,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f5",
+   "says": "The person scrolls the log at that moment: it stays; a voice note plays.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1500,
+    "bottom": 1560
+   },
+   "next": {
+    "top": 1700,
+    "bottom": 1760
+   },
+   "kind": "voice",
+   "byHand": true,
+   "reduceMotion": false,
+   "expect": {
+    "move": false,
+    "top": null,
+    "animate": false,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f6",
+   "says": "A circle below while the person reads elsewhere: the log stays and the chain ends at the circle.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 2400,
+    "bottom": 2460
+   },
+   "next": {
+    "top": 2500,
+    "bottom": 2700
+   },
+   "kind": "circle",
+   "byHand": false,
+   "reduceMotion": false,
+   "expect": {
+    "move": false,
+    "top": null,
+    "animate": false,
+    "plays": false
+   }
+  },
+  {
+   "letter": "f7",
+   "says": "A circle cut at the bottom, the one that ended seen: the log moves and the circle plays.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1400,
+    "bottom": 1460
+   },
+   "next": {
+    "top": 1500,
+    "bottom": 1700
+   },
+   "kind": "circle",
+   "byHand": false,
+   "reduceMotion": false,
+   "expect": {
+    "move": true,
+    "top": 1100,
+    "animate": true,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f8",
+   "says": "A next one whose bottom is the bottom of the visible part stands whole: the log stays.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1480,
+    "bottom": 1540
+   },
+   "next": {
+    "top": 1544,
+    "bottom": 1600
+   },
+   "kind": "voice",
+   "byHand": false,
+   "reduceMotion": false,
+   "expect": {
+    "move": false,
+    "top": null,
+    "animate": false,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f9",
+   "says": "A next one taller than the visible part: its top goes to the top.",
+   "view": {
+    "top": 1000,
+    "bottom": 1300
+   },
+   "ended": {
+    "top": 1200,
+    "bottom": 1260
+   },
+   "next": {
+    "top": 1280,
+    "bottom": 1680
+   },
+   "kind": "circle",
+   "byHand": false,
+   "reduceMotion": false,
+   "expect": {
+    "move": true,
+    "top": 1280,
+    "animate": true,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f10",
+   "says": "A circle more than half in view while the person scrolls: the log stays and it plays.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1400,
+    "bottom": 1460
+   },
+   "next": {
+    "top": 1470,
+    "bottom": 1670
+   },
+   "kind": "circle",
+   "byHand": true,
+   "reduceMotion": false,
+   "expect": {
+    "move": false,
+    "top": null,
+    "animate": false,
+    "plays": true
+   }
+  },
+  {
+   "letter": "f11",
+   "says": "A circle less than half in view while the person scrolls: the log stays and the chain ends at it.",
+   "view": {
+    "top": 1000,
+    "bottom": 1600
+   },
+   "ended": {
+    "top": 1400,
+    "bottom": 1460
+   },
+   "next": {
+    "top": 1520,
+    "bottom": 1720
+   },
+   "kind": "circle",
+   "byHand": true,
+   "reduceMotion": false,
+   "expect": {
+    "move": false,
+    "top": null,
+    "animate": false,
+    "plays": false
+   }
+  }
+ ],
+ "speed": [
+  {
+   "letter": "s1",
+   "says": "The speed of the first voice note carries on.",
+   "kinds": [
+    "voice",
+    "voice",
+    "voice"
+   ],
+   "first": 1.5,
+   "changes": [],
+   "expect": {
+    "speeds": [
+     1.5,
+     1.5,
+     1.5
+    ]
+   }
+  },
+  {
+   "letter": "s2",
+   "says": "A change on the way is kept for the ones after.",
+   "kinds": [
+    "voice",
+    "voice",
+    "voice"
+   ],
+   "first": 1.0,
+   "changes": [
+    [
+     1,
+     2.0
+    ]
+   ],
+   "expect": {
+    "speeds": [
+     1.0,
+     1.0,
+     2.0
+    ]
+   }
+  },
+  {
+   "letter": "s3",
+   "says": "A circle plays at 1x, and the voice note after it at the voice notes' speed.",
+   "kinds": [
+    "voice",
+    "circle",
+    "voice"
+   ],
+   "first": 2.0,
+   "changes": [],
+   "expect": {
+    "speeds": [
+     2.0,
+     1.0,
+     2.0
+    ]
+   }
+  },
+  {
+   "letter": "s4",
+   "says": "A chain that starts with a circle: the voice note after it at the speed the voice notes have.",
+   "kinds": [
+    "circle",
+    "voice"
+   ],
+   "first": 1.25,
+   "changes": [],
+   "expect": {
+    "speeds": [
+     1.0,
+     1.25
+    ]
+   }
+  }
+ ],
+ "glue": [
+  {
+   "letter": "cases",
+   "says": "Every case of the ends, the next one, the wait, the log that follows and the speed, through the client's own code.",
+   "tests": {
+    "android": [
+     "every_end_case",
+     "every_next_case",
+     "every_wait_case",
+     "every_follow_case",
+     "every_speed_case"
+    ],
+    "desktop": [
+     "everyEndCase",
+     "everyNextCase",
+     "everyWaitCase",
+     "everyFollowCase",
+     "everySpeedCase"
+    ],
+    "ios": [
+     "testEveryEndCase",
+     "testEveryNextCase",
+     "testEveryWaitCase",
+     "testEveryFollowCase",
+     "testEverySpeedCase"
+    ]
+   }
+  }
+ ],
+ "testFiles": {
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/PlayNextVectorsTest.java"
+  ],
+  "desktop": [
+   "khandaq-desktop/test/model/airplaynext_test.cpp"
+  ],
+  "ios": [
+   "khandaq-ios/AntidoteTests/PlayNextVectorsTests.swift"
+  ]
+ }
+}

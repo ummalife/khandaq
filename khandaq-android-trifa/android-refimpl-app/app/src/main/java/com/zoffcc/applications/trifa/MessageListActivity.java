@@ -2927,6 +2927,11 @@ public class MessageListActivity extends KqActivity
                                 if (fn < 0)
                                 {
                                     HelperGeneric.logI(TAG, "add_outgoing_file:no friendnum pubkey=" + chatPubkey);
+                                    // KHANDAQ (10.12.2026): a chat that names no friend of toxcore had the file go
+                                    // nowhere without a word, and the caption of its Send go alone, as a text. The
+                                    // file counts as one that failed (the caption stays with it), and it is said.
+                                    OutgoingFilePreparation.ACTIVE.refuseFile();
+                                    AirComposerNotice.say(c.getString(R.string.air_file_prepare_failed), true);
                                     return;
                                 }
                             }

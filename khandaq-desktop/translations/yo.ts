@@ -6940,6 +6940,16 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the same button for one file; and the button that sends as a file, as it is, a photo or a video that could not be cleaned of its location, device and dates</comment>
         <translation>Fi ránṣẹ́ gẹ́gẹ́ bí fáìlì</translation>
     </message>
+    <message>
+        <source>The download stopped when Khandaq was closed.</source>
+        <comment>file entry of theirs that was under way as the app closed</comment>
+        <translation>Ìgbàsílẹ̀ náà dúró nígbà tí a pa Khandaq dé.</translation>
+    </message>
+    <message>
+        <source>Send a message</source>
+        <comment>link card: opens the chat with a contact</comment>
+        <translation>Fi ìfiránṣẹ́ ránṣẹ́</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

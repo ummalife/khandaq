@@ -102,6 +102,15 @@ QString contactRequestMessage(const QByteArray& nonce, const QString& words);
 bool readContactRequestMarker(const QString& message, QByteArray* nonce, QString* words);
 
 /**
+ * KHANDAQ (CNT-11, inbox #141): the name a request a member sent from a group, its card and its
+ * notification, gives them: the one they had there when they asked (kept), else the one known for
+ * their key in the group now (known: listed by the group, kept from when it listed them last, or
+ * in its history), else the label of their key ("Member #A1B2C3"), as iOS names them
+ * (AirGroupContactOffer.requesterName). A label kept for none is no name.
+ */
+QString requesterName(const QString& kept, const QString& known, const QString& memberKey);
+
+/**
  * Drops the second offer of one member within offerGapMs of the first it took, so that a member
  * cannot fill the requests with offers.
  */

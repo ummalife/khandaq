@@ -5069,6 +5069,12 @@ bool Core::deliverHistoryFile(int group, const ToxPk& author, const QString& fil
     qDebug() << "History for new members: a file of group" << group << "by"
              << author.toString().left(8) << (preview ? "as a preview," : "whole,") << data.size()
              << "bytes" << (fromAuthor ? "from its author" : "relayed by another member");
+    // KHANDAQ (MED-17, X-5): one the downloads rule leaves to a tap keeps nothing.
+    if (wholeGroupFileWaitsTap(static_cast<uint32_t>(group), fileName, data.size(), fileId)) {
+        emit groupFileWaitsTapRelayed(group, author, fileName, data.size(), fileId, time,
+                                      fromAuthor);
+        return true;
+    }
     emit groupFileReceived(group, author, fileName, data, time, true, fileId, fromAuthor);
     return true;
 }
@@ -5164,6 +5170,14 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         }
         qDebug() << "NGC file received: group" << groupId << "peer" << peerId << fileName
                  << fileData.size() << "bytes";
+        // KHANDAQ (MED-17, X-5, docs/LARGE-FILES.md section 2): a file of one packet follows the
+        // downloads rule as one of chunks does: one it leaves to a tap keeps nothing, and its
+        // entry waits for the tap, which asks its sender.
+        if (wholeGroupFileWaitsTap(groupId, fileName, fileData.size(), msgId)) {
+            emit groupFileWaitsTap(static_cast<int>(groupId), sender, fileName, fileData.size(),
+                                   msgId);
+            return;
+        }
         // Live: toxcore authenticated this peer, and `sender` is that peer.
         emit groupFileReceived(static_cast<int>(groupId), sender, fileName, fileData,
                                QDateTime::currentDateTime(), false, msgId, true);
@@ -5248,9 +5262,14 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what a BEGIN of v1 says of its
         // photo or video before the bytes, for its entry; a tail that does not hold says nothing.
         if (!v2) {
-            Air::BeginTail::Kept::keep(
-                msgId, Air::BeginTail::of(QByteArray(reinterpret_cast<const char*>(data),
-                                                     static_cast<int>(length))));
+            Air::BeginTail::Tail tail = Air::BeginTail::of(
+                QByteArray(reinterpret_cast<const char*>(data), static_cast<int>(length)));
+            // KHANDAQ (X-5, section 11.3): in Khandaq Community its shape and length, and no
+            // poster: the box of a file of another member shows nothing of it before its tap.
+            if (Air::Community::isCommunity(getGroupPersistentId(groupId).getByteArray())) {
+                tail.poster.clear();
+            }
+            Air::BeginTail::Kept::keep(msgId, tail);
         }
 
         // KHANDAQ (audit F-5): RE-BINDING LIVES HERE, not in the CHUNK path. The msgId is broadcast, so any
@@ -5652,10 +5671,17 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // authenticated the attribution.
         // KHANDAQ (05.12.2026, K-01): a file proves its author only when the author relays it, as
         // a text does; another member's copy shows under "Author not confirmed".
-        emit groupFileReceived(static_cast<int>(groupId), origSender, fileName, fileData, when,
-                               true, msgId,
-                               Air::relayProvesAuthor(relayer.getByteArray(),
-                                                      origSender.getByteArray()));
+        const bool authorProved =
+            Air::relayProvesAuthor(relayer.getByteArray(), origSender.getByteArray());
+        // KHANDAQ (MED-17, X-5): one the downloads rule leaves to a tap keeps nothing; its entry
+        // waits for the tap at the time on its row.
+        if (wholeGroupFileWaitsTap(groupId, fileName, fileData.size(), msgId)) {
+            emit groupFileWaitsTapRelayed(static_cast<int>(groupId), origSender, fileName,
+                                          fileData.size(), msgId, when, authorProved);
+        } else {
+            emit groupFileReceived(static_cast<int>(groupId), origSender, fileName, fileData, when,
+                                   true, msgId, authorProved);
+        }
         if (ofSession) {
             historySessionKept(groupId, tsSecs, fileBytes);
         }
@@ -5796,6 +5822,16 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
         return false;
     }
     ngcFileMsgIdSeen(msgId);
+    // KHANDAQ (X-5): kept for a member who asks for it again (keepSentGroupFile).
+    OutgoingGroupFile kept;
+    kept.group = groupId;
+    kept.chatId = groupChatId(tox.get(), static_cast<uint32_t>(groupId));
+    kept.fileName = fileName;
+    kept.localPath = localPath;
+    kept.size = fileData.size();
+    kept.replyHeader = replyHeader;
+    kept.data = fileData;
+    keepSentGroupFile(msgId, kept, monotonicMs());
     emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId, replyHeader);
     return true;
 }
@@ -6379,11 +6415,9 @@ bool Core::sendQueuedGroupFilePacket(const Air::GroupFileQueue::Packet& packet, 
     if (groupFileQueue.sent(packet, nowMs)) {
         const OutgoingGroupFile done = send;
         outgoingGroupFiles.erase(it);
-        // A member gets a file of one packet whole or not at all: only a file of chunks is kept
-        // for the members that ask for some of them again (restoreSentGroupFile).
-        if (!onePacket) {
-            keepSentGroupFile(packet.fileId, done, nowMs);
-        }
+        // KHANDAQ (X-5): kept for the members that ask for it again, a file of one packet too
+        // (restoreSentGroupFile).
+        keepSentGroupFile(packet.fileId, done, nowMs);
         emit groupFileSent(done.group, done.fileName, done.localPath, done.size, packet.fileId,
                            done.replyHeader);
     } else if (nowMs - send.toldMs >= groupFileProgressMs) {
@@ -6395,13 +6429,20 @@ bool Core::sendQueuedGroupFilePacket(const Air::GroupFileQueue::Packet& packet, 
 
 /**
  * @brief 0.2.57: a file whose chunks all went is kept a while, closed, for the members that ask
- * for chunks they missed; the oldest goes when too many are. Called with coreLoopLock held.
+ * for chunks they missed; the oldest goes when too many are. KHANDAQ (X-5): a file of one packet
+ * too, read from its path again (its bytes are not kept): a member who left its packet to a tap,
+ * as in Khandaq Community, asks for it, and it goes to them as a BEGIN and one chunk, as the phones
+ * fetch a file. One without a path has nothing to give. Called with coreLoopLock held.
  */
 void Core::keepSentGroupFile(const QByteArray& fileId, const OutgoingGroupFile& send,
                              qint64 nowMs)
 {
+    if (!send.data.isEmpty() && send.localPath.isEmpty()) {
+        return;
+    }
     OutgoingGroupFile kept = send;
     kept.file.reset();
+    kept.data.clear();
     kept.doneMs = nowMs;
     while (sentGroupFiles.size() >= sentGroupFilesKept) {
         auto oldest = sentGroupFiles.begin();
@@ -6543,9 +6584,8 @@ void Core::restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const
     kept.localPath = localPath;
     kept.size = size;
     kept.replyHeader = replyHeader;
-    // Only a file that went in chunks: a member gets a file of one packet whole or not at all.
-    if (static_cast<uint64_t>(qMax(qint64{0}, size)) <= NGC_SINGLE_PKT_MAX_FILESIZE
-        || size > Air::LargeFiles::groupSendCap(groupV2SendOn) || chatId.isEmpty()
+    // KHANDAQ (X-5): a file of one packet too, which goes again as a BEGIN and one chunk.
+    if (size <= 0 || size > Air::LargeFiles::groupSendCap(groupV2SendOn) || chatId.isEmpty()
         || !sendsGroupFileTo(kept) || outgoingGroupFiles.contains(fileId)) {
         return;
     }
@@ -6605,17 +6645,26 @@ void Core::setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes)
 bool Core::groupFileComesByItself(uint32_t groupId, const QString& fileName, qint64 fileSize) const
 {
     QMutexLocker ml{&coreLoopLock};
-    // Khandaq Community's come and wait in the window, held (MED-11), as before. KHANDAQ (task 14,
-    // desktop part 2): up to 200 MiB; one over it waits for a tap, which fetches it.
-    if (Air::Community::isCommunity(getGroupPersistentId(groupId).getByteArray())) {
-        return Air::Community::heldWhenItComes(fileSize);
-    }
+    // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): Khandaq Community's wait for a tap, a voice
+    // note too, whatever their size; the tap fetches them, as on Android. They came by themselves
+    // and were held until Show.
     const Air::LargeFiles::AutoDownload rule = Air::LargeFiles::computerAutoDownload(
-        groupFileMode, groupFileLimitBytes, fileSize, Air::isVoiceNote(fileName), false);
+        groupFileMode, groupFileLimitBytes, fileSize, Air::isVoiceNote(fileName),
+        Air::Community::isCommunity(getGroupPersistentId(groupId).getByteArray()));
     // KHANDAQ (task 14, section 2): one that would come by itself and finds no room waits too;
     // the tap says what it needs (fetchGroupFile).
     return rule == Air::LargeFiles::AutoDownload::Auto
            && Air::LargeFiles::hasRoom(fileSize, Air::LargeFiles::freeBytesAt(ngcScratchFolder()));
+}
+
+bool Core::wholeGroupFileWaitsTap(uint32_t groupId, const QString& fileName, qint64 fileSize,
+                                  const QByteArray& fileId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+    if (ngcIncomingAssemblies.contains(ngcAssemblyKey(groupId, fileId))) {
+        return false;
+    }
+    return !groupFileComesByItself(groupId, fileName, fileSize);
 }
 
 Core::GroupSendPace Core::groupSendPace(int groupnumber) const

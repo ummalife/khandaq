@@ -637,15 +637,22 @@ public slots:
      * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): the choice of Download
      * attachments, which a file of a member of a group follows as a person's does
      * (Air::LargeFiles::computerAutoDownload): one it does not take by itself makes no assembly at
-     * its BEGIN, and waits for a tap (groupFileWaitsTap). Khandaq Community's still come, and the
-     * window holds them (Air::Community::HeldFiles).
+     * its BEGIN, and waits for a tap (groupFileWaitsTap). KHANDAQ (X-5): so does every file of
+     * Khandaq Community, whatever the choice.
      */
     void setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes);
     /**
      * KHANDAQ (inbox #106, task 14): whether a file of a member of the group with that number comes
-     * by itself at its BEGIN (setGroupFileRule), with room for it; Khandaq Community's do.
+     * by itself at its BEGIN (setGroupFileRule), with room for it; Khandaq Community's never do.
      */
     bool groupFileComesByItself(uint32_t groupId, const QString& fileName, qint64 fileSize) const;
+    /**
+     * KHANDAQ (MED-17, X-5): whether a file of a member that came whole (one packet, or relayed)
+     * waits for a tap by that rule: nothing of it is kept then. One a tap asked for, whose
+     * assembly is open (fetchGroupFile), is taken.
+     */
+    bool wholeGroupFileWaitsTap(uint32_t groupId, const QString& fileName, qint64 fileSize,
+                                const QByteArray& fileId) const;
     /**
      * KHANDAQ (inbox #106, task 14): a tap on Accept or Download again of a file of a member: its
      * assembly is made from what its entry knows, and its sender asked for it, the whole of it while
@@ -1012,6 +1019,17 @@ signals:
      */
     void groupFileWaitsTap(int groupnumber, const ToxPk& sender, const QString& fileName,
                            qint64 fileSize, const QByteArray& fileId);
+    /**
+     * KHANDAQ (MED-17, X-5, docs/LARGE-FILES.md section 2): a file of a member relayed whole from
+     * the history of the group (history sync, the history for new members) that the downloads rule
+     * does not take by itself: nothing of it is kept, and its entry waits for a tap, at the time
+     * on its row (time), naming nobody unless its author relayed it (authorProved), as
+     * groupFileReceived says of one taken. A file of one packet that comes live says
+     * groupFileWaitsTap.
+     */
+    void groupFileWaitsTapRelayed(int groupnumber, const ToxPk& author, const QString& fileName,
+                                  qint64 fileSize, const QByteArray& fileId,
+                                  const QDateTime& time, bool authorProved);
     /** How many bytes of the file came so far, a few times a second. */
     void groupFileArrivalProgress(const QByteArray& fileId, qint64 bytesReceived);
     /** The file did not come: its chunks stopped, and asking for them did not bring them. */

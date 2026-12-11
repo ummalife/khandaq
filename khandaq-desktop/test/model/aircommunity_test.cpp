@@ -78,12 +78,6 @@ private slots:
     void aLongMessageIsCutAt500CharactersNeverInHalf();
     void aReportMailStaysWithinWhatWindowsTakes();
     void filesOfOthersInTheCommunityWaitForATap();
-    void heldFilesAreTakenByTheNumberOfTheirEntry();
-    void aFileStaysHeldUntilItIsWritten();
-    void theOldestHeldFilesMakeRoomForNewOnes();
-    void aGroupThatGoesTakesItsHeldFiles();
-    void aFileIdComesOnceInARun();
-    void namesPlayNoPartInWhatAcceptWrites();
 };
 
 void TestAirCommunity::theChatIdIsTheGroupOfOurBot()
@@ -754,201 +748,23 @@ void TestAirCommunity::aReportMailStaysWithinWhatWindowsTakes()
                                   "Message:\r\n"));
 }
 
-namespace {
-// KHANDAQ (task 14): where the window put the bytes of a held file, in the profile's cache.
-QString heldPath(uint32_t number, char fill)
-{
-    return QStringLiteral("/cache/held-files/%1-%2.held").arg(QChar::fromLatin1(fill)).arg(number);
-}
-
-Community::HeldFiles::File heldFile(uint32_t number, const QByteArray& group, qint64 size,
-                                    const QString& name = QStringLiteral("photo.jpg"),
-                                    char fill = 'f')
-{
-    ToxFile entry(number, 0, name, QString(), static_cast<uint64_t>(size), ToxFile::RECEIVING);
-    // The id in its packets: one per message.
-    entry.resumeFileId = QByteArray(28, '\0') + QByteArray::number(number).rightJustified(4, '0');
-    return {group, ToxPk(QByteArray(32, '\x0c')), entry, heldPath(number, fill), size};
-}
-
-QVector<uint32_t> numbersOf(const QVector<Community::HeldFiles::File>& files)
-{
-    QVector<uint32_t> numbers;
-    for (const Community::HeldFiles::File& file : files) {
-        numbers.append(file.entry.fileNum);
-    }
-    return numbers;
-}
-
-constexpr qint64 megabyte = 1024 * 1024;
-} // namespace
-
 void TestAirCommunity::filesOfOthersInTheCommunityWaitForATap()
 {
-    // Whatever the download setting says: it is not asked.
-    QVERIFY(!Community::savesFileAtOnce(Community::chatId(), false, false));
-    QVERIFY(!Community::savesFileAtOnce(Community::chatId(), false, true));
-    // Our own files, and the files of every other group, are written as they come.
-    QVERIFY(Community::savesFileAtOnce(Community::chatId(), true, false));
-    QVERIFY(Community::savesFileAtOnce(otherGroup, false, false));
-    QVERIFY(Community::savesFileAtOnce(otherGroup, true, false));
-    QVERIFY(Community::savesFileAtOnce(otherGroup, false, true));
-    QVERIFY(Community::savesFileAtOnce(QByteArray(), false, false));
-    // A relayed file that names our key is no file of ours: anyone can name it.
-    QVERIFY(!Community::savesFileAtOnce(Community::chatId(), true, true));
-
-    // KHANDAQ (task 14, desktop part 2): such a file comes, to be held until Show, up to 200 MiB,
-    // which every member can get; one over it waits for a tap, which fetches it from its sender.
-    QVERIFY(Community::heldWhenItComes(1));
-    QVERIFY(Community::heldWhenItComes(Air::LargeFiles::v1GroupCapBytes));
-    QVERIFY(!Community::heldWhenItComes(Air::LargeFiles::v1GroupCapBytes + 1));
-    QVERIFY(!Community::heldWhenItComes(Air::LargeFiles::capBytes));
-    QVERIFY(!Community::heldWhenItComes(0));
-}
-
-void TestAirCommunity::heldFilesAreTakenByTheNumberOfTheirEntry()
-{
-    Community::HeldFiles held;
-    QVERIFY(held.hold(heldFile(700001, Community::chatId(), 3)).isEmpty());
-    QVERIFY(held.hold(heldFile(700002, Community::chatId(), 5)).isEmpty());
-    QCOMPARE(held.count(), 2);
-    QCOMPARE(held.bytes(), qint64{8});
-
-    Community::HeldFiles::File file;
-    QVERIFY(held.take(700002, file));
-    QCOMPARE(file.entry.fileNum, uint32_t{700002});
-    QCOMPARE(file.path, heldPath(700002, 'f'));
-    QCOMPARE(file.size, qint64{5});
-    QCOMPARE(file.groupChatId, Community::chatId());
-    QCOMPARE(file.sender, ToxPk(QByteArray(32, '\x0c')));
-    QCOMPARE(held.bytes(), qint64{3});
-    // Taken once: a second Accept finds nothing, nor does a number never held.
-    QVERIFY(!held.take(700002, file));
-    QVERIFY(!held.take(123, file));
-    QCOMPARE(held.count(), 1);
-}
-
-void TestAirCommunity::aFileStaysHeldUntilItIsWritten()
-{
-    // Accept writes a file found by its number, and takes it out only once it is written: one the
-    // disk did not take waits for Accept again, bytes and all.
-    Community::HeldFiles held;
-    held.hold(heldFile(700001, Community::chatId(), 3, QStringLiteral("a.jpg"), 'a'));
-    held.hold(heldFile(700002, Community::chatId(), 5, QStringLiteral("b.jpg"), 'b'));
-    Community::HeldFiles::File file;
-    QVERIFY(held.find(700002, file));
-    QCOMPARE(file.path, heldPath(700002, 'b'));
-    QCOMPARE(file.entry.fileName, QStringLiteral("b.jpg"));
-    QVERIFY(held.find(700002, file));
-    QCOMPARE(held.count(), 2);
-    QCOMPARE(held.bytes(), qint64{8});
-    QVERIFY(!held.find(123, file));
-    // Written: it goes, and the other stays.
-    QVERIFY(held.take(700002, file));
-    QVERIFY(!held.find(700002, file));
-    QVERIFY(held.find(700001, file));
-    QCOMPARE(file.path, heldPath(700001, 'a'));
-}
-
-void TestAirCommunity::theOldestHeldFilesMakeRoomForNewOnes()
-{
-    Community::HeldFiles held;
-    const qint64 limit = Community::HeldFiles::limitBytes;
-    // The largest file a group carries fits alone.
-    QVERIFY(limit >= 200 * megabyte);
-    QVERIFY(held.hold(heldFile(1, Community::chatId(), 100 * megabyte)).isEmpty());
-    QVERIFY(held.hold(heldFile(2, Community::chatId(), 100 * megabyte)).isEmpty());
-    QVERIFY(held.hold(heldFile(3, Community::chatId(), 50 * megabyte)).isEmpty());
-    QCOMPARE(held.bytes(), 250 * megabyte);
-    // 100 more do not fit: the oldest goes, and only as many as needed.
-    QCOMPARE(numbersOf(held.hold(heldFile(4, Community::chatId(), 100 * megabyte))),
-             (QVector<uint32_t>{1}));
-    QCOMPARE(held.bytes(), 250 * megabyte);
-    QCOMPARE(numbersOf(held.hold(heldFile(5, Community::chatId(), 200 * megabyte))),
-             (QVector<uint32_t>{2, 3, 4}));
-    QCOMPARE(held.count(), 1);
-    QVERIFY(held.bytes() <= limit);
-    // Bigger than all the room there is: not held, and the others stay.
-    QCOMPARE(numbersOf(held.hold(heldFile(6, Community::chatId(), limit + 1))),
-             (QVector<uint32_t>{6}));
-    QCOMPARE(held.count(), 1);
-    Community::HeldFiles::File file;
-    QVERIFY(held.take(5, file));
-    QVERIFY(!held.take(1, file));
-    QCOMPARE(held.bytes(), qint64{0});
-}
-
-void TestAirCommunity::aGroupThatGoesTakesItsHeldFiles()
-{
-    Community::HeldFiles held;
-    held.hold(heldFile(1, Community::chatId(), 4));
-    held.hold(heldFile(2, otherGroup, 6));
-    held.hold(heldFile(3, Community::chatId(), 8));
-    // KHANDAQ (task 14): the files that go are said, for the window to remove them from the cache.
-    QCOMPARE(numbersOf(held.forgetGroup(Community::chatId())), (QVector<uint32_t>{1, 3}));
-    QCOMPARE(held.count(), 1);
-    QCOMPARE(held.bytes(), qint64{6});
-    Community::HeldFiles::File file;
-    QVERIFY(!held.take(1, file));
-    QVERIFY(held.take(2, file));
-}
-
-void TestAirCommunity::aFileIdComesOnceInARun()
-{
-    Community::HeldFiles held;
-    const Community::HeldFiles::File first = heldFile(1, Community::chatId(), 4);
-    const QByteArray id = first.entry.resumeFileId;
-    QVERIFY(!held.known(Community::chatId(), id));
-    held.hold(first);
-    QVERIFY(held.known(Community::chatId(), id));
-    // Held, written or gone to make room: the id stays known, so a file again under it, by history
-    // sync or from someone else, is dropped before it takes over the first entry.
-    Community::HeldFiles::File file;
-    QVERIFY(held.take(1, file));
-    QVERIFY(held.known(Community::chatId(), id));
-    // Gone to make room, though no other place remembers it any more (the core keeps the last 512
-    // ids): a file again under its id gets no entry, so none takes the place of the one that went.
-    const Community::HeldFiles::File third = heldFile(3, Community::chatId(), 4);
-    held.hold(third);
-    const Community::HeldFiles::File large =
-        heldFile(2, Community::chatId(), Community::HeldFiles::limitBytes);
-    QCOMPARE(numbersOf(held.hold(large)), (QVector<uint32_t>{3}));
-    QVERIFY(held.known(Community::chatId(), id));
-    QVERIFY(held.known(Community::chatId(), third.entry.resumeFileId));
-    QVERIFY(!held.take(3, file));
-    // Only in its group, and never for a file without an id.
-    QVERIFY(!held.known(otherGroup, id));
-    QVERIFY(!held.known(Community::chatId(), QByteArray()));
-    // Left, and joined again: its files come again from the start.
-    held.forgetGroup(Community::chatId());
-    QVERIFY(!held.known(Community::chatId(), id));
-    QCOMPARE(held.count(), 0);
-}
-
-void TestAirCommunity::namesPlayNoPartInWhatAcceptWrites()
-{
-    // Two files under one name, a name with a dot first, and one with nothing but dots: each
-    // entry gets its own bytes, and each counts toward the limit.
-    Community::HeldFiles held;
-    held.hold(heldFile(1, Community::chatId(), 10 * megabyte, QStringLiteral("a.jpg"), '1'));
-    held.hold(heldFile(2, Community::chatId(), 10 * megabyte, QStringLiteral("a.jpg"), '2'));
-    held.hold(heldFile(3, Community::chatId(), 10 * megabyte, QStringLiteral(".hidden"), '3'));
-    held.hold(heldFile(4, Community::chatId(), 10 * megabyte, QStringLiteral(".."), '4'));
-    QCOMPARE(held.count(), 4);
-    QCOMPARE(held.bytes(), 40 * megabyte);
-    for (const uint32_t number : {uint32_t{2}, uint32_t{1}, uint32_t{4}, uint32_t{3}}) {
-        Community::HeldFiles::File file;
-        QVERIFY(held.take(number, file));
-        QCOMPARE(file.entry.fileNum, number);
-        QCOMPARE(file.path, heldPath(number, static_cast<char>('0' + number)));
-        QCOMPARE(file.size, 10 * megabyte);
+    // KHANDAQ (X-5, MED-17, docs/LARGE-FILES.md section 2): no file of another member comes by
+    // itself, whole or in chunks, of any size, a voice note neither, whatever the choice of a
+    // computer (vectors autoDownload); our own are ours (Core drops their echo).
+    using Air::LargeFiles::AutoDownload;
+    for (const Air::AttachmentMode mode :
+         {Air::AttachmentMode::Always, Air::AttachmentMode::Small, Air::AttachmentMode::Never}) {
+        for (const qint64 size : {qint64{1}, qint64{36701}, Air::LargeFiles::v1GroupCapBytes,
+                                  Air::LargeFiles::capBytes}) {
+            for (const bool voice : {false, true}) {
+                QCOMPARE(Air::LargeFiles::computerAutoDownload(mode, Air::LargeFiles::capBytes,
+                                                               size, voice, true),
+                         AutoDownload::Tap);
+            }
+        }
     }
-    // Dots in front take no way around the limit.
-    for (uint32_t number = 10; number < 40; ++number) {
-        held.hold(heldFile(number, Community::chatId(), 10 * megabyte, QStringLiteral(".x")));
-    }
-    QVERIFY(held.bytes() <= Community::HeldFiles::limitBytes);
-    QCOMPARE(held.count(), static_cast<int>(Community::HeldFiles::limitBytes / (10 * megabyte)));
 }
 
 QTEST_GUILESS_MAIN(TestAirCommunity)

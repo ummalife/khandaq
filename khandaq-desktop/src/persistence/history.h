@@ -404,6 +404,18 @@ public:
     void setFileUnderway(const ChatId& chatId, const QByteArray& fileId, const QString& filePath,
                          const ToxFile::Stamp& stamp = ToxFile::Stamp());
     /**
+     * KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): the row of a file of a member says how
+     * far it got until its end writes it again (setFileFinished). BROKEN while it comes: read after
+     * a start, it was under way when the app was closed (ToxFile::stoppedAtClose). KHANDAQ (MED-17,
+     * 11.12.2026): INITIALIZING from its entry on, while it waits for a tap: read after a start, it
+     * still waits for one; a row starts as CANCELED (generateNewFileTransferQueries), which said
+     * "You stopped the download" of a file nobody stopped. Its path and its hash stay as they
+     * are: nothing of it is kept across a start, and the hash keeps the mark of an author nothing
+     * proved.
+     */
+    void setGroupFileState(const ChatId& chatId, const QByteArray& fileId,
+                           ToxFile::FileStatus state);
+    /**
      * KHANDAQ (0.2.57): whether a file of a person that came after the newest one of chatId with
      * fileId, in any chat, goes to filePath too.
      */

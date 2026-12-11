@@ -59,6 +59,11 @@ public:
          * log: a question mark in a dashed outline, neither initials nor a tone, as on the phones.
          */
         Unconfirmed,
+        /**
+         * KHANDAQ (APP-08): yourself, as a person among others (your own row of the members of a
+         * group): your initials `on-ink` on `ink`, as the "you" block draws them.
+         */
+        Own,
     };
 
     /** What a tile shows. */

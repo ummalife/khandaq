@@ -1043,6 +1043,7 @@ QString cellGlyphName(const Air::FileEntryState& state)
     case Air::FileNote::StoppedByYou:
     case Air::FileNote::StoppedSenderOffline:
     case Air::FileNote::StoppedSilence:
+    case Air::FileNote::StoppedAppClosed:
     case Air::FileNote::CancelledThere:
     case Air::FileNote::NotSent:
         break;
@@ -1652,6 +1653,7 @@ Air::FileFacts FileTransferWidget::facts() const
     result.cancelledThere = fileInfo.cancelledThere;
     // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): its sender, a person or a member.
     result.senderOnline = group ? senderOnline : personOnline;
+    result.stoppedAtClose = fileInfo.stoppedAtClose;
     // KHANDAQ (0.2.57): a group file that is not on this computer yet came and waits for Show.
     // KHANDAQ (inbox #106, task 14): the window says so (ToxFile::held); any other of a member that
     // waits does so for a tap that fetches it.

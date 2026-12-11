@@ -348,6 +348,13 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                                        file.filePath, file.progress.getFileSize(), sender,
                                        file.entryTime(), username, file.direction, file.stamp,
                                        unconfirmedFile(file));
+            // KHANDAQ (MED-17, 11.12.2026): a file of a member waits in its row until it comes or
+            // ends: a row starts as CANCELED, and one that waited for a tap read after a start as
+            // stopped here ("You stopped the download").
+            if (!friendChat && file.direction == ToxFile::RECEIVING) {
+                history->setGroupFileState(chat.getPersistentId(), file.resumeFileId,
+                                           ToxFile::INITIALIZING);
+            }
             // KHANDAQ (28.11.2026): a file of ours sent as a reply keeps it, as its row its name.
             if (file.direction == ToxFile::SENDING) {
                 keepFileReply(file.resumeFileId, ToxPk(), file.replyHeader);
@@ -366,6 +373,16 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                 underwayFiles.insert(file.resumeFileId, underway);
                 history->setFileUnderway(chat.getPersistentId(), file.resumeFileId,
                                          file.filePath, file.stamp);
+            }
+            // KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): a file of a member, once it
+            // comes, is in its row as interrupted, once, until its end writes the row again:
+            // nothing of it is kept across a start, so after one its entry says that the download
+            // stopped when Khandaq was closed.
+            if (!friendChat && file.direction == ToxFile::RECEIVING
+                && !file.resumeFileId.isEmpty() && !underwayFiles.contains(file.resumeFileId)) {
+                underwayFiles.insert(file.resumeFileId, underway);
+                history->setGroupFileState(chat.getPersistentId(), file.resumeFileId,
+                                           ToxFile::BROKEN);
             }
             break;
         }
@@ -1310,6 +1327,11 @@ ToxPk ChatHistory::receivedFileSender(const QByteArray& fileId) const
     return history->receivedFileSender(chat.getPersistentId(), fileId);
 }
 
+QString ChatHistory::memberNameNow(const ToxPk& member, bool withHistory) const
+{
+    return withHistory ? relayedAuthorName(member) : currentAuthorName(member);
+}
+
 bool ChatHistory::holdsGroupText(const ToxPk& author, const QByteArray& wireId,
                                  qint64 sinceMs) const
 {
@@ -1987,6 +2009,10 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
             if (person) {
                 file.friendId = person->getId();
             }
+            // KHANDAQ (MED-20): a file of a member still interrupted in its row came no further
+            // than the close of the app (History::setGroupFileState).
+            file.stoppedAtClose = !friendChat && file.direction == ToxFile::RECEIVING
+                                  && file.status == ToxFile::BROKEN;
             const QString fileKey = Air::fileEntryKey(chatKey(), file.resumeFileId);
             const Air::EntryMarks marks =
                 entryStore ? entryStore->entryMarks(fileKey) : Air::EntryMarks();

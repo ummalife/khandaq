@@ -159,6 +159,8 @@ void AirMemberRow::showMember()
 {
     setObjectName(shown.isSelf ? QStringLiteral("groupMemberSelf") : QStringLiteral("groupMember"));
     tile->setPerson(shown.name, Air::toneIndex(shown.toneKey()));
+    // KHANDAQ (APP-08): your own row wears your tile in ink, as on the phones.
+    tile->setKind(shown.isSelf ? AirTile::Kind::Own : AirTile::Kind::Person);
     dot->setVisible(presenceKnown && shown.online);
     if (shown.isSelf) {
         // Your own row only says who you are.

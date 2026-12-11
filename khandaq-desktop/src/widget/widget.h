@@ -642,6 +642,13 @@ private:
      * authors of a group's history (DESIGN-contact-ids.md §3). Only groups in the list count.
      */
     AirMemberMatch keptGroupMember(const ToxPk& memberPk) const;
+    /**
+     * KHANDAQ (CNT-11, inbox #141): the name the member of memberKey is known by in the group of
+     * groupKey now (ChatHistory::memberNameNow), with or without its history; for a group no longer
+     * here, as it listed them last. Empty when nothing here names them.
+     */
+    QString groupMemberNameNow(const QString& groupKey, const QString& memberKey,
+                               bool withHistory) const;
     bool isGroupSelfKey(const Group& group, const ToxPk& key) const;
     /**
      * The folder the files of g go to. KHANDAQ (0.2.91): made when a file is written there
@@ -783,8 +790,6 @@ private:
      * now (AirLocal::outgoingInvites): when one comes online, and every outgoingInviteRetryMs.
      */
     void sendOutgoingInvites();
-    /** KHANDAQ (0.2.57): Accept on a held file of Khandaq Community: written where the group's go. */
-    void saveHeldGroupFile(const GroupId& groupId, const ToxFile& entry);
     /**
      * KHANDAQ (inbox #106, PARITY MED-12): Cancel on a file of ours that goes into the group or
      * waits there: stopped (Core::cancelGroupFileSend), marked so that no member gets it later
@@ -802,21 +807,21 @@ private:
      * now is said.
      */
     void sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry);
-    /** Their entries say the download stopped: the files went to make room, or were too big. */
-    void stopHeldGroupFiles(const QVector<Air::Community::HeldFiles::File>& files);
-    /** KHANDAQ (task 14): the files of these held files go from the cache, off this thread. */
-    void removeHeldFiles(const QVector<Air::Community::HeldFiles::File>& files);
     /**
-     * KHANDAQ (task 14): where the held files of Khandaq Community wait for Show: the profile's
-     * folder of the cache. Emptied as the window starts: nothing is held across a restart.
+     * KHANDAQ (task 14): where an earlier version held the files of Khandaq Community for Show: the
+     * profile's folder of the cache, emptied as the window starts (X-5: nothing is held any more).
      */
     QString heldFilesFolder() const;
     /**
-     * KHANDAQ (task 14): a file of Khandaq Community written to the cache (path, empty when it could
-     * not be) is held there for Show, and its entry made, as onGroupFileReceived left it.
+     * KHANDAQ (X-5, MED-17, docs/LARGE-FILES.md section 2): a file of a member that came whole
+     * without a tap (one packet, relayed, or a BEGIN whose sender toxcore could not name yet) and
+     * that the downloads rule leaves to a tap (Core::groupFileComesByItself; in Khandaq Community
+     * every one) keeps nothing: its bytes go, and its entry waits for the tap that fetches it from
+     * its sender, as one its BEGIN left to a tap does. False, and nothing done, for any other.
      */
-    void holdGroupFile(const GroupId& groupId, const ToxPk& sender, ToxFile entry,
-                       const QString& path, bool arrived, bool wasSynced, const QString& fileName);
+    bool leaveGroupFileForTap(int groupnumber, const ToxPk& sender, const QString& fileName,
+                              const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
+                              bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed);
     /** The contacts New group offers to invite. */
     QVector<Air::InviteCandidate> inviteCandidates() const;
     /** The legacy form, kept for importing a file of IDs. */
@@ -1116,8 +1121,6 @@ private:
     void onGroupFileWanted(const GroupId& groupId, const ToxFile& entry, bool wanted);
     /** KHANDAQ (inbox #106, task 14): the choice of Download attachments, to the core. */
     void pushGroupFileRule();
-    /** KHANDAQ (0.2.57): the files of Khandaq Community that wait for Accept. */
-    Air::Community::HeldFiles heldGroupFiles;
     /**
      * KHANDAQ (30.11.2026): one alert per album (DESIGN-media-albums.md 5.5): its first row alerts
      * with what it holds, its other rows and its caption alert nobody and count nothing.

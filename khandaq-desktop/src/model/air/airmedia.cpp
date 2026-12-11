@@ -338,7 +338,7 @@ bool FileEntryState::isProblem() const
 {
     return note == FileNote::DownloadStopped || note == FileNote::NotSent
            || note == FileNote::StoppedByYou || note == FileNote::StoppedSenderOffline
-           || note == FileNote::StoppedSilence;
+           || note == FileNote::StoppedSilence || note == FileNote::StoppedAppClosed;
 }
 
 FileEntryState fileEntryState(const FileFacts& facts)
@@ -444,12 +444,14 @@ FileEntryState fileEntryState(const FileFacts& facts)
         if (facts.incoming) {
             // KHANDAQ (inbox #36): one its sender cancelled tells so, instead of a stop to wonder at.
             // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): any other says why it stopped,
-            // by the first that holds; nothing of a file is lost at a start here, so never that the
-            // app closed.
+            // by the first that holds. KHANDAQ (MED-20): a file of a person goes on from what came
+            // after a start, so only one of a group, of which nothing is kept, says that the app
+            // closed.
             if (facts.cancelledThere && facts.status == ToxFile::CANCELED) {
                 state.note = FileNote::CancelledThere;
             } else {
-                switch (LargeFiles::stoppedNote(facts.status == ToxFile::CANCELED, false,
+                switch (LargeFiles::stoppedNote(facts.status == ToxFile::CANCELED,
+                                                facts.group && facts.stoppedAtClose,
                                                 facts.senderOnline)) {
                 case LargeFiles::StoppedNote::ByYou:
                     state.note = FileNote::StoppedByYou;
@@ -458,6 +460,8 @@ FileEntryState fileEntryState(const FileFacts& facts)
                     state.note = FileNote::StoppedSenderOffline;
                     break;
                 case LargeFiles::StoppedNote::AppClosed:
+                    state.note = FileNote::StoppedAppClosed;
+                    break;
                 case LargeFiles::StoppedNote::Silence:
                     state.note = FileNote::StoppedSilence;
                     break;

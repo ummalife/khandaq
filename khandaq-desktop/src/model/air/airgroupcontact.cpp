@@ -20,6 +20,7 @@
 #include "airgroupcontact.h"
 
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 
 #include <QRandomGenerator>
 
@@ -187,6 +188,13 @@ void MemberContactCache::clear()
 {
     contactByMember.clear();
     contacts.clear();
+}
+
+QString requesterName(const QString& kept, const QString& known, const QString& memberKey)
+{
+    const bool keptNone = Names::keptNameIsNone(kept, memberKey);
+    return Names::keptName(keptNone && !Names::keptNameIsNone(known, memberKey) ? known : kept,
+                           memberKey, Names::Role::Member);
 }
 
 } // namespace Air

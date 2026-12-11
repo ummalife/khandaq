@@ -92,6 +92,18 @@ QByteArray chunkPacket(const QByteArray& msgId, const QByteArray& file, int inde
     return packet;
 }
 
+// KHANDAQ (MED-17): a file of one packet as it comes live (0x11, to the group): the msg id, a zero
+// create_ts at 40, the name at 44, padded with zeros to 255 bytes, then the bytes.
+QByteArray filePacket(const QByteArray& msgId, const QString& name, const QByteArray& bytes)
+{
+    QByteArray packet =
+        ngcPacket('\x11', msgId, static_cast<int>(NGC_FILE_HEADER_SIZE) + bytes.size());
+    const QByteArray utf8 = name.toUtf8();
+    packet.replace(44, utf8.size(), utf8);
+    packet.replace(static_cast<int>(NGC_FILE_HEADER_SIZE), bytes.size(), bytes);
+    return packet;
+}
+
 // A file a member relays from the history of the group (0x03, only privately): the msg id, the
 // key it names for the author, its time, a name of 25 bytes nobody reads, the file name, then the
 // bytes (core.cpp, NGC_SYNC_FILE_HEADER_SIZE).
@@ -176,6 +188,7 @@ private slots:
     void aFileOfOursThatIsCancelledGoesToNobody();
     void aFileSentAsAReplyKeepsItsReply();
     void aFileOfAMemberFollowsTheChoiceOfDownloads();
+    void aFileOfOnePacketFollowsTheChoiceOfDownloads();
     void aFileStoppedHereKeepsNothingAndComesNoMore();
     void aFileAskedForAgainIsAssembledFromWhatItsEntryKnows();
     void aFileOfV2ComesCheckedByItsHashAndNamesItsNotice();
@@ -184,6 +197,7 @@ private slots:
     void anOldClientDropsEveryPacketOfV2AndReadsTheNotice();
     void aNoticeGoesOnceForAFileAlsoAfterARestart();
     void aFileOfOursOfV2FromTheHistoryIsReadAgainForItsHash();
+    void aFileOfOursOfOnePacketIsKeptForAMemberWhoAsks();
     void aPhotoOfOursCarriesItsTailAndATailOfTheirsIsKept();
 
 private:
@@ -1007,6 +1021,63 @@ void TestCoreGroupFile::aFileOfAMemberFollowsTheChoiceOfDownloads()
 }
 
 /**
+ * KHANDAQ (MED-17, X-5, docs/LARGE-FILES.md section 2): a file of a member of one packet, live or
+ * relayed from the history, follows the choice of downloads as a file of chunks does: under Never
+ * it keeps nothing and its entry waits for a tap (groupFileWaitsTap, groupFileWaitsTapRelayed); a
+ * voice note of up to 4 MiB still comes, and under Small a small file comes.
+ */
+void TestCoreGroupFile::aFileOfOnePacketFollowsTheChoiceOfDownloads()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    QSignalSpy received(core.get(), &Core::groupFileReceived);
+    QSignalSpy waits(core.get(), &Core::groupFileWaitsTap);
+    QSignalSpy relayedWaits(core.get(), &Core::groupFileWaitsTapRelayed);
+    const QByteArray member(32, '\x4d');
+    const QByteArray bytes = fileBytes(1000);
+
+    core->setGroupFileRule(Air::AttachmentMode::Never, Air::smallAttachmentDefault);
+    hand(*core, group, peer, filePacket(QByteArray(32, '1'), QStringLiteral("note.pdf"), bytes),
+         false);
+    hand(*core, group, peer, syncPacket(QByteArray(32, '2'), member, QStringLiteral("photo.png"),
+                                        bytes),
+         true);
+    QCOMPARE(received.count(), 0);
+    QCOMPARE(waits.count(), 1);
+    QCOMPARE(waits.at(0).at(0).toInt(), group);
+    QCOMPARE(waits.at(0).at(2).toString(), QStringLiteral("note.pdf"));
+    QCOMPARE(waits.at(0).at(3).toLongLong(), qint64{1000});
+    QCOMPARE(waits.at(0).at(4).toByteArray(), QByteArray(32, '1'));
+    QCOMPARE(relayedWaits.count(), 1);
+    QCOMPARE(relayedWaits.at(0).at(1).value<ToxPk>(), ToxPk(member));
+    QCOMPARE(relayedWaits.at(0).at(2).toString(), QStringLiteral("photo.png"));
+    QCOMPARE(relayedWaits.at(0).at(4).toByteArray(), QByteArray(32, '2'));
+    QVERIFY(relayedWaits.at(0).at(5).toDateTime().isValid());
+    // Another member than its author relayed it.
+    QVERIFY(!relayedWaits.at(0).at(6).toBool());
+    // A voice note comes under every choice.
+    hand(*core, group, peer, filePacket(QByteArray(32, '3'), QStringLiteral("a.file.m4a"), bytes),
+         false);
+    QCOMPARE(received.count(), 1);
+
+    // Under Small, the first choice, they come.
+    core->setGroupFileRule(Air::AttachmentMode::Small, Air::smallAttachmentDefault);
+    hand(*core, group, peer, filePacket(QByteArray(32, '4'), QStringLiteral("b.pdf"), bytes),
+         false);
+    hand(*core, group, peer, syncPacket(QByteArray(32, '5'), member, QStringLiteral("c.png"),
+                                        bytes),
+         true);
+    QCOMPARE(received.count(), 3);
+    QCOMPARE(waits.count(), 1);
+    QCOMPARE(relayedWaits.count(), 1);
+}
+
+/**
  * KHANDAQ (inbox #106, task 14): Cancel on a file of a member that comes: what came of it goes with
  * its scratch file, its chunks are dropped, and a BEGIN of it again makes no entry in this run.
  */
@@ -1462,6 +1533,67 @@ void TestCoreGroupFile::aFileOfOursOfV2FromTheHistoryIsReadAgainForItsHash()
     QVERIFY(!Air::LargeFiles::requestServes(1, overV1));
     QVERIFY(Air::LargeFiles::requestServes(2, overV1));
     QVERIFY(!Air::LargeFiles::requestServes(2, Air::LargeFiles::v1GroupCapBytes));
+}
+
+/**
+ * KHANDAQ (X-5, docs/LARGE-FILES.md section 2): a file of ours of one packet is kept for a member
+ * who asks for it again, as a file of chunks is: in Khandaq Community a member keeps nothing of it
+ * until a tap, and the tap asks. What goes then is a BEGIN and one chunk, read again from its path,
+ * so its bytes are not kept, and one without a path is not kept at all. One of the history is kept
+ * when asked for, as a file of chunks is.
+ */
+void TestCoreGroupFile::aFileOfOursOfOnePacketIsKeptForAMemberWhoAsks()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QByteArray chatId =
+        core->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    const qint64 size = static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE);
+    const QString note = writeFile(QStringLiteral("note.txt"), size);
+    const auto keeps = [&core](const QByteArray& fileId) {
+        QMutexLocker ml{&core->coreLoopLock};
+        return core->sentGroupFiles.contains(fileId);
+    };
+    const auto kept = [&core](const QByteArray& fileId) {
+        QMutexLocker ml{&core->coreLoopLock};
+        return core->sentGroupFiles.value(fileId);
+    };
+
+    // From the history, asked for by a member.
+    const QByteArray fromHistory(32, 'n');
+    core->restoreSentGroupFile(group, chatId, fromHistory, QStringLiteral("note.txt"), note, size);
+    QVERIFY(keeps(fromHistory));
+    QCOMPARE(kept(fromHistory).localPath, note);
+    QCOMPARE(kept(fromHistory).size, size);
+    QVERIFY(kept(fromHistory).data.isEmpty());
+    QCOMPARE(Air::GroupFileQueue::chunkCount(size), 1);
+
+    // As it went, whole in its packet: kept without its bytes.
+    Core::OutgoingGroupFile went;
+    went.group = group;
+    went.chatId = chatId;
+    went.fileName = QStringLiteral("note.txt");
+    went.localPath = note;
+    went.size = size;
+    went.data = fileBytes(size);
+    const QByteArray sent(32, 'w');
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        core->keepSentGroupFile(sent, went, 1);
+    }
+    QVERIFY(keeps(sent));
+    QVERIFY(kept(sent).data.isEmpty());
+    QCOMPARE(kept(sent).localPath, note);
+    // One handed over by the window without a path has nothing to give again.
+    went.localPath.clear();
+    const QByteArray pathless(32, 'p');
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        core->keepSentGroupFile(pathless, went, 2);
+    }
+    QVERIFY(!keeps(pathless));
 }
 
 /**

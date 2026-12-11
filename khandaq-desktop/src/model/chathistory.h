@@ -172,6 +172,13 @@ public:
      */
     ToxPk receivedFileSender(const QByteArray& fileId) const;
     /**
+     * KHANDAQ (CNT-11, inbox #141): the name the member with this key is known by in this group
+     * now: listed, or kept from when the group listed them last (currentAuthorName), and with
+     * withHistory, else as its history last kept them (relayedAuthorName), which asks the
+     * database. Empty when nothing here names them, for ourselves and between two people.
+     */
+    QString memberNameNow(const ToxPk& member, bool withHistory) const;
+    /**
      * KHANDAQ (inbox #106, task 14): whether our file with this Tox file id, which went at sentMs,
      * has its entry in the session log, loaded from the history up to it when it is older than what
      * was read: an offer of it again (CoreFile::sendFile under its id) then moves that entry

@@ -83,13 +83,17 @@ bool statusOf(Links::CardState state, Text& text)
     return false;
 }
 
-Text actionText(Links::Action action)
+/**
+ * The words of the action of a card in its state (docs/LINKS.md, the contact card): the chat of a
+ * contact opens on Send a message, that of a person our request waits for on Open chat.
+ */
+Text actionText(Links::Action action, Links::CardState state)
 {
     switch (action) {
     case Links::Action::Unblock:
         return Text::Unblock;
     case Links::Action::OpenChat:
-        return Text::NcOpenChat;
+        return state == Links::CardState::Contact ? Text::LinkSendMessage : Text::NcOpenChat;
     case Links::Action::AcceptRequest:
         return Text::LinkAcceptRequest;
     case Links::Action::AddContact:
@@ -368,7 +372,7 @@ void AirLinkCard::refresh()
     if (now.actions.isEmpty()) {
         actionButton->hide();
     } else {
-        actionButton->setText(AirStrings::text(actionText(now.actions.first())));
+        actionButton->setText(AirStrings::text(actionText(now.actions.first(), now.state)));
         actionButton->setEnabled(!busy);
         actionButton->show();
         actionButton->updateGeometry();

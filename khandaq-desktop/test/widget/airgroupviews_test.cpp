@@ -34,12 +34,14 @@
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
 
 #include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
+#include <QDir>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -383,6 +385,7 @@ private slots:
     void aPrivateMessageThatWaitsSaysItIsInTransit();
     void theDossierSaysNoPresenceWhileOurNodeIsNotOnline();
     void aMemberWithAContactWearsTheirPhotoOnEveryTile();
+    void yourOwnRowWearsYourTileInInk();
     void mentionListTakesTheKeysOfTheFieldWhileItShows();
     void aChangeOfPresenceLeavesTheDossierWhereItWasScrolled();
     void aMemberWhoComesAboveTheScreenMovesNoRowOnIt();
@@ -2494,6 +2497,73 @@ void TestAirGroupViews::privateThreadSendsAtMost1371Bytes()
  * does that member again once their contact is removed (GroupChatForm::memberPhotos leaves them
  * out).
  */
+/**
+ * KHANDAQ (APP-08, design/DESIGN.md, Colour, theme_vectors.json `tile`): among the members your own
+ * row wears your initials `on-ink` on `ink`, as the "you" block does and as on the phones; anyone
+ * else's are in their tone on `sunken`. A row that turns from you to another member, or back,
+ * changes its tile with it.
+ */
+void TestAirGroupViews::yourOwnRowWearsYourTileInInk()
+{
+    const auto near = [](const QColor& one, const QColor& other) {
+        return qAbs(one.red() - other.red()) <= 2 && qAbs(one.green() - other.green()) <= 2
+               && qAbs(one.blue() - other.blue()) <= 2;
+    };
+    // The ground of a tile, at the middle of its top, inside its outline and above its letters;
+    // and whether any of its pixels has the colour of its letters.
+    const auto groundOf = [](AirTile* tile) {
+        const QImage image = tile->grab().toImage();
+        return image.pixelColor(image.width() / 2, image.height() / 6);
+    };
+    const auto hasLettersOf = [&near](AirTile* tile, const QColor& ink) {
+        const QImage image = tile->grab().toImage();
+        for (int y = image.height() / 4; y < image.height() * 3 / 4; ++y) {
+            for (int x = image.width() / 4; x < image.width() * 3 / 4; ++x) {
+                if (near(image.pixelColor(x, y), ink)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    const AirStyle& style = AirStyle::instance();
+    const QColor ink = style.color(AirTokens::Color::Ink);
+    const QColor onInk = style.color(AirTokens::Color::OnInk);
+    const QColor sunken = style.color(AirTokens::Color::Sunken);
+
+    QWidget host;
+    host.resize(420, 120);
+    const Air::GroupMember you =
+        member(1, QStringLiteral("Amina"), Air::GroupRole::Founder, true, true);
+    const Air::GroupMember other =
+        member(2, QStringLiteral("Maryam"), Air::GroupRole::Member, true);
+    auto* const yours = new AirMemberRow(you, true, &host);
+    auto* const theirs = new AirMemberRow(other, true, &host);
+    yours->setGeometry(0, 0, 420, yours->sizeHint().height());
+    theirs->setGeometry(0, 60, 420, theirs->sizeHint().height());
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirTile* const yourTile = yours->findChild<AirTile*>();
+    AirTile* const theirTile = theirs->findChild<AirTile*>();
+    QVERIFY(yourTile && theirTile);
+    // The two rows as a picture, with KHANDAQ_THEME_SHOTS naming a folder.
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (!folder.isEmpty()) {
+        QVERIFY(host.grab().save(QDir(folder).filePath(QStringLiteral("members-own-row.png"))));
+    }
+
+    QVERIFY2(near(groundOf(yourTile), ink), qPrintable(groundOf(yourTile).name()));
+    QVERIFY(hasLettersOf(yourTile, onInk));
+    QVERIFY2(near(groundOf(theirTile), sunken), qPrintable(groundOf(theirTile).name()));
+    QVERIFY(!hasLettersOf(theirTile, onInk));
+
+    // The row kept for another member, and back.
+    QVERIFY(yours->setMember(other, true));
+    QVERIFY(near(groundOf(yourTile), sunken));
+    QVERIFY(yours->setMember(you, true));
+    QVERIFY(near(groundOf(yourTile), ink));
+}
+
 void TestAirGroupViews::aMemberWithAContactWearsTheirPhotoOnEveryTile()
 {
     const QColor colour(20, 180, 90);

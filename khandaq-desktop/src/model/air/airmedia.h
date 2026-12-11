@@ -207,9 +207,10 @@ enum class FileAction
     Open,
     ShowInFolder,
     /**
-     * KHANDAQ (inbox #106): a file of Khandaq Community that is here already, held in memory
-     * (Air::Community::HeldFiles), waits for a tap: the tap writes it where the files of the group
-     * go and shows it. It was Accept, which said that the file still had to come.
+     * KHANDAQ (inbox #106): a file of Khandaq Community that is here already, held
+     * (FileFacts::held), waits for a tap: the tap writes it where the files of the group go and
+     * shows it. It was Accept, which said that the file still had to come. KHANDAQ (X-5): no file
+     * is held since 10.12.2026; one of Khandaq Community waits for Accept, which fetches it.
      */
     Show,
     /**
@@ -256,6 +257,11 @@ enum class FileNote
     StoppedByYou,
     StoppedSenderOffline,
     StoppedSilence,
+    /**
+     * KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): a file of a member that was under way
+     * when the app was closed (FileFacts::stoppedAtClose): nothing of it is kept across a start.
+     */
+    StoppedAppClosed,
     /**
      * KHANDAQ (inbox #36): theirs, cancelled by its sender before the end. Nothing went wrong
      * here: it comes again only if they send it again.
@@ -311,8 +317,13 @@ struct FileFacts
      */
     bool senderOnline = true;
     /**
+     * KHANDAQ (MED-20, section 11.2): theirs, of a group, was under way when the app was closed
+     * (ToxFile::stoppedAtClose).
+     */
+    bool stoppedAtClose = false;
+    /**
      * KHANDAQ (0.2.57): a group file of someone else that came and waits for a tap to be written
-     * (Air::Community::HeldFiles); only Khandaq Community holds its files. Its action is Show.
+     * (ToxFile::held); only Khandaq Community held its files, until X-5. Its action is Show.
      */
     bool held = false;
     /**

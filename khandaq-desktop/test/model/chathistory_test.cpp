@@ -404,6 +404,7 @@ private slots:
     void aRelayedTextNamesNobodyUntilItsAuthorsCopyAfterARestartToo();
     void aCopyFromItsAuthorInThisRunNamesTheEntryOnceAndTellsNothing();
     void aMemberIsNamedOnEachEntryByTheNameTheyHaveNow();
+    void aMemberIsKnownNowAsListedKeptOrInTheHistory();
     void aCopyOfADeletedTextIsNotShownAgain();
     void aDeletionOfMessagesNotLoadedErasesThemInTheHistory();
     void aDeletedMessageIsKeptForTheRepliesToItAfterARestart();
@@ -439,6 +440,7 @@ private slots:
     void aPersonsHistoryClearsWithWhatWaitsForThem();
     void whatAMemberCouldRelayStaysCleared();
     void aFileUnderWayStaysWhenTheConversationIsCleared();
+    void aFileOfAMemberUnderWayAtTheCloseSaysSoAfterARestart();
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
@@ -774,6 +776,39 @@ void TestChatHistory::aMemberIsNamedOnEachEntryByTheNameTheyHaveNow()
     QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("t me maryam"));
     QCOMPARE(chatHistory->at(photo).getDisplayName(), QStringLiteral("t me maryam"));
     QCOMPARE(chatHistory->at(again).getDisplayName(), QStringLiteral("Maryam"));
+}
+
+/**
+ * KHANDAQ (CNT-11, inbox #141): the name a member is known by in the group now, which a request
+ * they sent before toxcore had their name takes: the one the group lists, else the one it listed
+ * them by last, else, with the history, the one their texts were kept with.
+ */
+void TestChatHistory::aMemberIsKnownNowAsListedKeptOrInTheHistory()
+{
+    const ToxPk amina{QByteArray(ToxPk::size, 'a')};
+    QVERIFY(chatHistory->memberNameNow(amina, true).isEmpty());
+
+    // Listed, she writes.
+    group->updateUsername(amina, QStringLiteral("Amina"));
+    QCOMPARE(chatHistory->memberNameNow(amina, false), QStringLiteral("Amina"));
+    dispatcher->onMessageReceived(amina, false, QStringLiteral("Salam"), 41);
+    history->sync();
+
+    // No longer listed, nor kept: only the history names her.
+    group->regeneratePeerList();
+    QVERIFY(group->resolveToxPk(amina).isEmpty());
+    QVERIFY(chatHistory->memberNameNow(amina, false).isEmpty());
+    QCOMPARE(chatHistory->memberNameNow(amina, true), QStringLiteral("Amina"));
+
+    // As the group listed her last.
+    entryStore.knowMember(family.toString(), amina.toString(), QStringLiteral("Amina K."));
+    QCOMPARE(chatHistory->memberNameNow(amina, false), QStringLiteral("Amina K"));
+    QCOMPARE(chatHistory->memberNameNow(amina, true), QStringLiteral("Amina K"));
+
+    // Listed again, by a new name.
+    group->updateUsername(amina, QStringLiteral("Amina H"));
+    QCOMPARE(chatHistory->memberNameNow(amina, false), QStringLiteral("Amina H"));
+    entryStore.forgetMembers();
 }
 
 /**
@@ -2754,6 +2789,105 @@ void TestChatHistory::aFileUnderWayStaysWhenTheConversationIsCleared()
     QCOMPARE(history->getNumMessagesForChat(family), size_t{0});
     open();
     QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(0));
+}
+
+/**
+ * KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): a file of a member that was coming when the
+ * app was closed is read after the start as one that stopped then, and nothing else is: neither
+ * one that came, one that waits for a tap, one that stopped in that run, nor a file of ours. The
+ * mark of an author nothing proved stays on its row.
+ */
+void TestChatHistory::aFileOfAMemberUnderWayAtTheCloseSaysSoAfterARestart()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    ToxFile coming = offeredFile(1, QByteArray(32, 'a'), QStringLiteral("coming.mp4"),
+                                 ToxFile::RECEIVING);
+    ToxFile relayed = offeredFile(2, QByteArray(32, 'b'), QStringLiteral("relayed.jpg"),
+                                  ToxFile::RECEIVING);
+    relayed.relayed = true;
+    relayed.authorUnconfirmed = true;
+    ToxFile came = offeredFile(3, QByteArray(32, 'c'), QStringLiteral("came.jpg"),
+                               ToxFile::RECEIVING);
+    ToxFile waits = offeredFile(4, QByteArray(32, 'd'), QStringLiteral("waits.pdf"),
+                                ToxFile::RECEIVING);
+    ToxFile stopped = offeredFile(5, QByteArray(32, 'e'), QStringLiteral("stopped.pdf"),
+                                  ToxFile::RECEIVING);
+    ToxFile ours = offeredFile(6, QByteArray(32, 'f'), QStringLiteral("ours.pdf"),
+                               ToxFile::SENDING);
+    for (ToxFile* const each : {&coming, &relayed, &came, &waits, &stopped, &ours}) {
+        const ToxPk& sender = each == &ours ? idHandler.getSelfPublicKey() : maryam;
+        chatHistory->onFileUpdated(sender, *each);
+        if (each == &waits) {
+            continue;
+        }
+        each->status = ToxFile::TRANSMITTING;
+        each->progress.addSample(each->progress.getFileSize() / 2, QTime::currentTime());
+        chatHistory->onFileUpdated(sender, *each);
+        // Its next pass writes nothing more.
+        chatHistory->onFileUpdated(sender, *each);
+    }
+    came.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, came);
+    // One that stopped in this run (Widget::stopGroupFileArrival) is kept as not come.
+    stopped.status = ToxFile::BROKEN;
+    chatHistory->onFileUpdated(maryam, stopped);
+    ours.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+
+    // The app closes with coming and relayed under way, and starts again.
+    history->sync();
+    QCoreApplication::processEvents();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), before + 6);
+    const auto shown = [this, before](size_t offset) -> const ToxFile& {
+        return chatHistory->at(ChatLogIdx(before + offset)).getContentAsFile().file;
+    };
+    QCOMPARE(shown(0).fileName, QStringLiteral("coming.mp4"));
+    QCOMPARE(shown(0).status, ToxFile::BROKEN);
+    QVERIFY(shown(0).stoppedAtClose);
+    QCOMPARE(shown(1).status, ToxFile::BROKEN);
+    QVERIFY(shown(1).stoppedAtClose);
+    QVERIFY(shown(1).authorUnconfirmed);
+    QCOMPARE(shown(2).status, ToxFile::FINISHED);
+    QVERIFY(!shown(2).stoppedAtClose);
+    // KHANDAQ (MED-17, 11.12.2026): one that waited for a tap still waits for it, and its entry
+    // says nothing of a stop; it read CANCELED, as a row of a file starts, which said "You stopped
+    // the download".
+    QCOMPARE(shown(3).status, ToxFile::INITIALIZING);
+    QVERIFY(!shown(3).stoppedAtClose);
+    QVERIFY(!shown(3).refusedHere);
+    {
+        Air::FileFacts facts;
+        facts.status = shown(3).status;
+        facts.incoming = true;
+        facts.group = true;
+        facts.size = static_cast<qint64>(shown(3).progress.getFileSize());
+        const Air::FileEntryState state = Air::fileEntryState(facts);
+        QCOMPARE(state.note, Air::FileNote::None);
+        QCOMPARE(state.actions,
+                 (QVector<Air::FileAction>{Air::FileAction::Accept, Air::FileAction::Decline}));
+    }
+    QCOMPARE(shown(4).status, ToxFile::CANCELED);
+    QVERIFY(!shown(4).stoppedAtClose);
+    QCOMPARE(shown(5).status, ToxFile::FINISHED);
+    QVERIFY(!shown(5).stoppedAtClose);
+
+    // Download again: it comes in that entry and its end writes the row again.
+    ToxFile again = shown(0);
+    again.continued = true;
+    again.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(maryam, again);
+    again.continued = false;
+    again.status = ToxFile::TRANSMITTING;
+    chatHistory->onFileUpdated(maryam, again);
+    again.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, again);
+    history->sync();
+    QCoreApplication::processEvents();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), before + 6);
+    QCOMPARE(shown(0).status, ToxFile::FINISHED);
+    QVERIFY(!shown(0).stoppedAtClose);
 }
 
 /** KHANDAQ (parity GRP-06): also those the conversation has not loaded. */

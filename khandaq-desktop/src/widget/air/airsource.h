@@ -29,6 +29,7 @@
 #include <QPointer>
 #include <QSet>
 
+#include <functional>
 #include <memory>
 
 class AirLocal;
@@ -92,6 +93,13 @@ public:
 
     /** Where the requests and invitations waiting for an answer are kept (E12). */
     void setLocal(AirLocal* local);
+    /**
+     * KHANDAQ (CNT-11, inbox #141): the name a member of a group (its key, upper case) is known by
+     * there now, without asking the database (ChatHistory::memberNameNow): a request a member sent
+     * before their name was known takes it from there (Air::requesterName). Empty for none.
+     */
+    using MemberNames = std::function<QString(const QString& groupKey, const QString& memberKey)>;
+    void setMemberNames(MemberNames names);
     /**
      * KHANDAQ (task 19 B, 03.12.2026): where the new reactions and the unread mentions of the chats
      * are kept: the rows show them from its summaries, which cost no query (ChatBadgeBook).
@@ -247,6 +255,7 @@ private:
     FriendList& friendList;
     GroupList& groupList;
     QPointer<AirLocal> local;
+    MemberNames memberNames;
     QPointer<ChatBadgeBook> badges;
     /** The cards being answered: request ids. */
     QSet<QString> hiddenRequests;

@@ -137,10 +137,17 @@ names, order and place) belong to the settings work (task 19C); this is what eac
   Wi-Fi choice either. A size set over the cap counts as the cap. The field counts MB of 1,000,000 bytes, so its first
   200 MB is 200,000,000 bytes, 9.7 MB under the phone limit; both are said "200 MB".
 - A file of exactly the limit comes; one byte more waits.
+- **A file of one packet** (up to 36,701 bytes, which a group pushes whole to every member, live or relayed from the
+  history) follows the rule too: one it does not take keeps nothing, and its entry waits for the tap, which asks its
+  sender as for a file of chunks (decision of 10.12.2026; under Never only a voice note of one packet comes).
 - **A voice note** (a name ending in `.file.m4a`, up to 4 MiB) comes by itself under every choice and on any network,
   in a person's chat and in a group. A larger one is a file like any other.
 - **Khandaq Community:** a file of another member comes only on a tap, under every choice, a voice note too
-  (SPEC-community, item 6).
+  (SPEC-community, item 6). A file that came whole without a tap (one packet of up to 36,701 bytes, or one a member
+  relayed from the history) keeps nothing either: its entry waits for the tap, which asks its sender, for a relayed
+  one the author it names (REQUEST `0x14`). Every sender keeps a file of one packet for such a request as it keeps a
+  file of chunks, by its path, and answers it with a BEGIN and its one chunk, read again from the file (decision X-5,
+  10.12.2026).
 - A file that would come by itself needs the free space of this section too; without it, it waits with the words of
   section 7.
 - Android's older switches (Advanced > Files: pictures up to 12 MiB, videos and all files up to 200 MiB) can only
@@ -154,7 +161,7 @@ Vectors: `autoDownload` (the phone limit and the voice note size are in `constan
 |---|---|---|
 | Android | the rule, for a person's file and a group file (MED-17) | none |
 | iOS | the rule for a person's file and a group file (inbox #106); under Wi-Fi only no voice note of a person comes off Wi-Fi; Khandaq Community's comes and is held until Show up to 200 MiB, and one over it is fetched on the tap (part 2) | a voice note of a person comes on any network; Khandaq Community's up to 200 MiB is fetched on the tap, as on Android |
-| Desktop | the rule for a person's file and a group file (inbox #106); Khandaq Community's comes and is held until Show up to 200 MiB, and one over it is fetched on the tap (part 2) | Khandaq Community's up to 200 MiB is fetched on the tap, as on Android |
+| Desktop | the rule for a person's file and a group file (inbox #106); Khandaq Community's is fetched on the tap, as on Android, of any size (X-5, 10.12.2026; it came and was held until Show up to 200 MiB) | none |
 
 ## 3. Groups: the v2 offer
 

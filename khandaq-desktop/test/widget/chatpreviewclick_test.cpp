@@ -540,7 +540,7 @@ void TestChatPreviewClick::aClickOnACellThatWaitsForShowShowsIt()
     tag.count = 2;
     for (int index = 0; index < tag.count; ++index) {
         tag.index = index;
-        // In a group: here already, and held until Show (Air::Community::HeldFiles, inbox #106).
+        // In a group: here already, and held until Show (ToxFile::held, inbox #106).
         receive(static_cast<uint32_t>(20 + index), QStringLiteral("dunes %1.png").arg(index),
                 QString(), Air::Album::makeTag(tag));
     }

@@ -395,8 +395,8 @@ void TestAirFileSteps::aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeNam
 }
 
 /**
- * Accept on a held file of Khandaq Community (Widget::saveHeldGroupFile): the file goes whole where
- * nothing is, or nothing goes, and the hold keeps it for Accept again.
+ * Accept on a held file of Khandaq Community (as the window wrote one until X-5): the file goes
+ * whole where nothing is, or nothing goes, and the hold keeps it for Accept again.
  */
 void TestAirFileSteps::aHeldFileIsWrittenWholeAndOnlyWhereNothingIs()
 {

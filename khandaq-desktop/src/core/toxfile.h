@@ -127,6 +127,12 @@ struct ToxFile
      */
     bool cancelledThere = false;
     /**
+     * KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): of a member, read from the history as
+     * interrupted: it was under way when the app was closed, and nothing of it was kept across the
+     * start (ChatHistory::onFileUpdated marks a file of a group under way so in its row).
+     */
+    bool stoppedAtClose = false;
+    /**
      * KHANDAQ (0.2.57): a file of a group that a member relayed (history sync) instead of its
      * sender: toxcore vouches for nobody, so the key its entry names is what that member says. It
      * is never taken for ours, and a Report on it names no author.
@@ -158,8 +164,9 @@ struct ToxFile
     qint64 offeredAtMs = -1;
     /**
      * KHANDAQ (inbox #106, task 14): a file of a member of Khandaq Community that is here already,
-     * held in memory until Show (Air::Community::HeldFiles). For this run only: the history keeps
-     * no word of it, and an entry of it read again from there waits for Accept, which fetches it.
+     * held until Show. For this run only: the history keeps no word of it, and an entry of it read
+     * again from there waits for Accept, which fetches it. KHANDAQ (X-5): nothing holds such a
+     * file since 10.12.2026 (docs/LARGE-FILES.md section 2), so nothing sets this.
      */
     bool held = false;
     /**

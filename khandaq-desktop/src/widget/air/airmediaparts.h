@@ -213,6 +213,18 @@ signals:
     void failed(const QString& path);
     /** KHANDAQ (media speed, 30.11.2026): the speed changed, to be kept for the next start. */
     void speedChanged(int percent);
+    /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md section 2): the note at path played to the end of its file
+     * by itself, told after changed; never after a pause, a stop, another note, a piece of the file
+     * that could not be read, or the output gone. seekLeftMs: how much of it was left to play after
+     * the last seek by hand, -1 for none since it was started from its start.
+     */
+    void playedToEnd(const QString& path, qint64 seekLeftMs);
+    /**
+     * KHANDAQ (task 29): stop() was asked, whether a note played or not: a call, a recording or a
+     * circle that starts. A chain that waits for its next one ends with it.
+     */
+    void stopped();
 
 private:
     /** KHANDAQ (media seek, 30.11.2026): a piece of the file read off the main thread. */
@@ -242,6 +254,10 @@ private:
     void feed();
     void tick();
     void silence();
+    /** KHANDAQ (task 29): the note stops where it stands, as a pause does, told as such. */
+    void pauseHere();
+    /** KHANDAQ (task 29): the output of the sink that plays went (OpenAL's device changed). */
+    void onSinkLost();
     void handOver(const QString& path);
     qint64 currentPositionMs() const;
     bool opened() const;
@@ -271,6 +287,19 @@ private:
     qint64 offsetMs = 0;
     /** A seek that waits for the note to be read, 0 to 1; negative for none. */
     double pendingShare = -1;
+    /**
+     * KHANDAQ (task 29): where the last seek by hand put the note, in ms of the file; -1 for none
+     * since it started from its start. handSeekWaits: one waits for the note to be read.
+     */
+    qint64 handSeekMs = -1;
+    bool handSeekWaits = false;
+    /**
+     * KHANDAQ (task 29): a piece of the file could not be read: the buffer ends there, and the note
+     * stops there as a failure rather than an end of its file.
+     */
+    bool readFailed = false;
+    /** KHANDAQ (task 29): the output of the sink went; the note pauses at the next turn of the loop. */
+    bool sinkLost = false;
     /** The next frame of the file to hand the stretch, and the frames handed the output. */
     qint64 nextFrame = 0;
     qint64 handedFrames = 0;
@@ -326,6 +355,12 @@ public:
      * its wave to the release.
      */
     bool isSeeking() const;
+    /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md section 7): the keyboard focus is on a part of the note
+     * (Listen, the wave, the speed); focusListen puts it on Listen.
+     */
+    bool holdsFocus() const;
+    void focusListen();
 
 signals:
     /** Listen was pressed for a note that is not here and can be fetched. */

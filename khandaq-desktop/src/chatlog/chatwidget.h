@@ -20,6 +20,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QGraphicsView>
 #include <QHash>
 #include <QMargins>
@@ -40,6 +41,7 @@
 #include "displayorder.h"
 #include "src/model/air/airabsence.h"
 #include "src/model/air/airchatbadges.h"
+#include "src/model/air/airplaynext.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airresume.h"
 #include "src/model/ichatlog.h"
@@ -47,6 +49,7 @@
 
 class AirAlbumGrid;
 class ChatBadgeBook;
+class FileTransferWidget;
 class AirMessagePopup;
 class ChatAlbums;
 namespace Air {
@@ -58,6 +61,7 @@ struct Grid;
 class QAbstractButton;
 class QGraphicsScene;
 class QGraphicsRectItem;
+class QLabel;
 class QMouseEvent;
 class QTimer;
 class QVariantAnimation;
@@ -1118,6 +1122,63 @@ private:
     void chooseCircleAutoplay();
     /** KHANDAQ (task 26): the chat is left: a circle of it that plays or autoplays stops. */
     void stopOwnCircles();
+
+    /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md): this conversation owns the chain of a voice note or a
+     * circle of it that the person started or resumed, or that the chain started: when it plays to
+     * the end of its file by itself, the conversation open all the while, the next voice note or
+     * circle below starts as a tap would start it. The players tell of starts, stops and ends;
+     * anything that takes the person away (leaving, a call, a recording, a search, Select) cuts it.
+     */
+    struct PlayChain
+    {
+        /** The voice note or circle that plays now, as the players last told; empty for none. */
+        QString playing;
+        /** The last one that started; its entry in this log, when it is one (ours). */
+        QString last;
+        ChatLogIdx idx{0};
+        bool ours = false;
+        /** Something took the person away since it started: its end starts nothing. */
+        bool cut = false;
+        /** Each start and each cut: what a render brings later for an older one is dropped. */
+        int generation = 0;
+        /** The next one whose bytes are coming (section 4). */
+        bool waiting = false;
+        ChatLogIdx waitIdx{0};
+        /** Of the one that ended: seen as it ended, and the keyboard focus on it. */
+        bool endedSeen = false;
+        bool endedFocused = false;
+    };
+    PlayChain chain;
+    QTimer* chainWait = nullptr;
+    /** The last turn of the wheel or the touchpad over the log; the person may still scroll it. */
+    QElapsedTimer lastWheel;
+    /** The move of the log to the next one (section 6), stopped by a hand on the log. */
+    QPointer<QVariantAnimation> chainScroll;
+    /** What a screen reader hears as the next one starts; nothing is shown (section 7). */
+    QLabel* chainWords = nullptr;
+
+    /** A player told of path: playsNow, it plays (with sound, for a circle). */
+    void followPlayer(const QString& path, bool playsNow);
+    /** Anything that takes the person away: the end of what plays starts nothing, a wait ends. */
+    void cutChain();
+    void endChainWait();
+    /** A player told that path played to the end of its file by itself. */
+    void playedToEnd(const QString& path, qint64 seekLeftMs);
+    /** The entry of a voice note or circle at path among the lines drawn; false for none. */
+    bool chainEntryOf(const QString& path, ChatLogIdx* idx) const;
+    /** The message at idx as the chain sees it. */
+    Air::PlayNext::Row chainRowOf(ChatLogIdx idx) const;
+    /** The conversation is open: shown in a window that is neither minimised nor hidden. */
+    bool openForChain() const;
+    /** The person is scrolling the log: the bar held, a drag selecting, the wheel just turned. */
+    bool scrolledByHand() const;
+    void checkChainWait();
+    /** Draws the entry at idx if it is not, then plays it (playChained). */
+    void startChained(ChatLogIdx idx);
+    void playChained(const ChatLine::Ptr& line, int generation);
+    void scrollChainTo(qreal top, bool animate);
+    void sayNext(bool circle);
 
     IChatLog& chatLog;
     bool colorizeNames = false;

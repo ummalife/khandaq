@@ -7047,6 +7047,16 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>the editor of a photo before it goes: closes it, and the photo goes cropped and turned so</comment>
         <translation>An gama</translation>
     </message>
+    <message>
+        <source>Next voice message</source>
+        <comment>what a screen reader says when the next voice note of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Saƙon murya na gaba</translation>
+    </message>
+    <message>
+        <source>Next video message</source>
+        <comment>what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Saƙon bidiyo na gaba</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

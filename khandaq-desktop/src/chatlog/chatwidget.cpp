@@ -26,6 +26,7 @@
 #include "chatlinecontentproxy.h"
 #include "chatmessage.h"
 #include "content/airalbumgrid.h"
+#include "content/aircircletile.h"
 #include "content/airlabel.h"
 #include "content/airsystemline.h"
 #include "content/filetransferwidget.h"
@@ -41,6 +42,7 @@
 #include "src/model/sessionchatlog.h"
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/air/aircircleplayer.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airmessagepopup.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -57,6 +59,7 @@
 #include <iostream>
 
 #include <QAbstractButton>
+#include <QAccessible>
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -64,6 +67,7 @@
 #include <QDebug>
 #include <QExposeEvent>
 #include <QFutureWatcher>
+#include <QLabel>
 #include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
@@ -605,6 +609,31 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     connect(&AirCirclePlayer::instance(), &AirCirclePlayer::modeChanged, circleChoice,
             QOverload<>::of(&QTimer::start));
     connect(&AirStyle::instance(), &AirStyle::changed, circleChoice, QOverload<>::of(&QTimer::start));
+
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md): voice notes and circles one after another. The players
+    // tell of starts, pauses, stops and ends; this conversation finds the next one in its log.
+    chainWait = new QTimer(this);
+    chainWait->setSingleShot(true);
+    chainWait->setInterval(static_cast<int>(Air::PlayNext::waitMs));
+    connect(chainWait, &QTimer::timeout, this, &ChatWidget::endChainWait);
+    AirVoicePlayer& voices = AirVoicePlayer::instance();
+    connect(&voices, &AirVoicePlayer::changed, this, [this](const QString& path) {
+        followPlayer(path, AirVoicePlayer::instance().isPlaying(path));
+    });
+    connect(&voices, &AirVoicePlayer::playedToEnd, this, &ChatWidget::playedToEnd);
+    connect(&voices, &AirVoicePlayer::stopped, this, &ChatWidget::cutChain);
+    AirCirclePlayer& circles = AirCirclePlayer::instance();
+    connect(&circles, &AirCirclePlayer::modeChanged, this, [this](const QString& path) {
+        followPlayer(path, AirCirclePlayer::instance().mode(path) == AirCirclePlayer::Mode::Sound);
+    });
+    connect(&circles, &AirCirclePlayer::playedToEnd, this,
+            [this](const QString& path) { playedToEnd(path, -1); });
+    // A hand on the bar stops the log's move to the next one.
+    connect(verticalScrollBar(), &QScrollBar::sliderPressed, this, [this] {
+        if (chainScroll) {
+            chainScroll->stop();
+        }
+    });
 
     // KHANDAQ (30.11.2026): an album still moving is drawn for what is here once it turns quiet.
     albums.reset(new ChatAlbums(chatLog, personChat));
@@ -1763,6 +1792,8 @@ void ChatWidget::reloadTheme()
 
 void ChatWidget::startSearch(const QString& phrase, const ParameterSearch& parameter)
 {
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md section 2): a search takes the log: no chain goes on.
+    cutChain();
     disableSearchText();
 
     bool bForwardSearch = false;
@@ -2282,6 +2313,11 @@ void ChatWidget::onMultiClickTimeout()
 
 void ChatWidget::onMessageUpdated(ChatLogIdx idx)
 {
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md section 4): the next one the chain waits for may be here
+    // now, once its entry has taken the change.
+    if (chain.waiting && idx == chain.waitIdx) {
+        QTimer::singleShot(0, this, &ChatWidget::checkChainWait);
+    }
     // KHANDAQ (29.11.2026, review): an entry that comes or changes may be the message a quote
     // names, or no more; one on the way back that went, the button may lead to the end now. KHANDAQ
     // (02.12.2026, inbox #115): and such a quote may name somebody else.
@@ -2614,8 +2650,18 @@ void ChatWidget::showEvent(QShowEvent* event)
 
 void ChatWidget::hideEvent(QHideEvent* event)
 {
-    // KHANDAQ (task 26, section 5): leaving the conversation stops its circle.
-    stopOwnCircles();
+    // KHANDAQ (task 26, section 5): leaving the conversation stops its circle. KHANDAQ (task 29,
+    // docs/PLAY-NEXT.md section 0): a window minimised (a hide of the system) leaves nothing: a
+    // circle with sound plays on there, as a voice note does, and only an autoplay stops (it plays
+    // in an active window only).
+    if (event->spontaneous()) {
+        circleChoice->start();
+    } else {
+        stopOwnCircles();
+    }
+    // KHANDAQ (task 29, section 2): either way the conversation is no longer open: the end of what
+    // plays starts nothing.
+    cutChain();
     // KHANDAQ (inbox #123): the chat is left (another one opens, the window goes): its reading
     // place is kept while the lines still stand where they stood.
     if (placeKeep) {
@@ -2871,6 +2917,12 @@ void ChatWidget::focusOutEvent(QFocusEvent* ev)
 
 void ChatWidget::wheelEvent(QWheelEvent *event)
 {
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md section 6): the person scrolls the log: a move to the next
+    // one stops, and none starts while the wheel or the touchpad still turns.
+    lastWheel.start();
+    if (chainScroll) {
+        chainScroll->stop();
+    }
     QGraphicsView::wheelEvent(event);
     checkVisibility();
 }
@@ -3446,6 +3498,330 @@ void ChatWidget::stopOwnCircles()
             player.stop(path);
         }
     }
+}
+
+namespace {
+/** KHANDAQ (task 29): how long after a turn of the wheel the person may still be scrolling. */
+constexpr qint64 handScrollQuietMs = 300;
+
+/** KHANDAQ (task 29, docs/PLAY-NEXT.md section 1): where the bytes of a file are, for a chain. */
+Air::PlayNext::Bytes chainBytesOf(const ToxFile& file)
+{
+    using Air::PlayNext::Bytes;
+    // Ours are here, even when sending them failed.
+    if (file.direction == ToxFile::SENDING) {
+        return Bytes::Here;
+    }
+    switch (file.status) {
+    case ToxFile::FINISHED:
+        return Bytes::Here;
+    case ToxFile::TRANSMITTING:
+        return Bytes::Coming;
+    case ToxFile::PAUSED:
+        // Paused by its sender or its connection, it goes on by itself; paused here, not.
+        return file.pauseStatus.localPaused() ? Bytes::Stopped : Bytes::Coming;
+    case ToxFile::INITIALIZING:
+        // An offer that waits for Accept, Download or Show: one that comes by itself is accepted
+        // as it is offered.
+        return Bytes::Tap;
+    case ToxFile::BROKEN:
+    case ToxFile::CANCELED:
+        break;
+    }
+    return Bytes::Stopped;
+}
+} // namespace
+
+void ChatWidget::followPlayer(const QString& path, bool playsNow)
+{
+    if (path.isEmpty()) {
+        return;
+    }
+    if (!playsNow) {
+        // Paused, stopped or ended: an end is told right after (playedToEnd).
+        if (path == chain.playing) {
+            chain.playing.clear();
+        }
+        return;
+    }
+    if (path == chain.playing) {
+        return;
+    }
+    // A start or a resume, by the person or by the chain: a chain from it, and a wait for another
+    // one ends.
+    endChainWait();
+    ++chain.generation;
+    chain.playing = path;
+    chain.last = path;
+    chain.cut = false;
+    chain.ours = chainEntryOf(path, &chain.idx);
+}
+
+void ChatWidget::cutChain()
+{
+    chain.cut = true;
+    ++chain.generation;
+    endChainWait();
+}
+
+void ChatWidget::endChainWait()
+{
+    chain.waiting = false;
+    chainWait->stop();
+}
+
+void ChatWidget::playedToEnd(const QString& path, qint64 seekLeftMs)
+{
+    if (path.isEmpty() || path != chain.last || !chain.ours) {
+        return;
+    }
+    chain.ours = false;
+    const bool open = openForChain() && !chain.cut;
+    if (!Air::PlayNext::goesOn(Air::PlayNext::How::End, seekLeftMs, open)) {
+        return;
+    }
+    const ChatLogIdx ended = chain.idx;
+    // Deleted as it played, or gone from the log: the chain ends.
+    if (ended < chatLog.getFirstIdx() || ended >= chatLog.getNextIdx() || !chatLog.isShown(ended)) {
+        return;
+    }
+    chain.endedSeen = false;
+    chain.endedFocused = false;
+    if (chatLineStorage->contains(ended)) {
+        if (const ChatLine::Ptr& line = (*chatLineStorage)[ended]) {
+            const QRectF box = line->sceneBoundingRect();
+            const QRectF view = mapToScene(viewport()->rect()).boundingRect();
+            chain.endedSeen = Air::PlayNext::isSeen(Air::PlayNext::Span{box.top(), box.bottom()},
+                                                    Air::PlayNext::Span{view.top(), view.bottom()});
+            if (FileTransferWidget* const entry = fileEntryOf(*line)) {
+                chain.endedFocused = entry->playerHasFocus();
+            }
+        }
+    }
+    // The first voice note or circle below, in the order the log shows, in the log as it stands.
+    for (DisplayPos pos = displayOrder->clampedAdd(displayOrder->posOf(ended), 1);
+         pos < displayOrder->end(); ++pos) {
+        const ChatLogIdx idx = displayOrder->idxAt(pos);
+        switch (Air::PlayNext::stepAt(chainRowOf(idx))) {
+        case Air::PlayNext::Step::Pass:
+            continue;
+        case Air::PlayNext::Step::Play:
+            startChained(idx);
+            return;
+        case Air::PlayNext::Step::Wait:
+            chain.waiting = true;
+            chain.waitIdx = idx;
+            chainWait->start();
+            return;
+        case Air::PlayNext::Step::End:
+            return;
+        }
+    }
+}
+
+bool ChatWidget::chainEntryOf(const QString& path, ChatLogIdx* idx) const
+{
+    if (!chatLineStorage->hasIndexedMessage()) {
+        return false;
+    }
+    for (const ChatLogIdx at : chatLineStorage->entries()) {
+        const ChatLine::Ptr& line = (*chatLineStorage)[at];
+        FileTransferWidget* const entry = line ? fileEntryOf(*line) : nullptr;
+        if (!entry) {
+            continue;
+        }
+        // A voice note by its name, a circle by its tile: an audio file starts no chain.
+        const bool chained = entry->isCircle()
+                                 ? entry->circlePath() == path
+                                 : Air::isVoiceNote(entry->file().fileName)
+                                       && entry->file().filePath == path;
+        if (chained) {
+            *idx = at;
+            return true;
+        }
+    }
+    return false;
+}
+
+Air::PlayNext::Row ChatWidget::chainRowOf(ChatLogIdx idx) const
+{
+    using Air::PlayNext::Kind;
+    Air::PlayNext::Row row;
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        row.kind = Kind::Service;
+        return row;
+    }
+    // A message the log does not show: a hidden member's, deleted, or cancelled.
+    row.hidden = !chatLog.isShown(idx);
+    const ChatLogItem& item = chatLog.at(idx);
+    switch (item.getContentType()) {
+    case ChatLogItem::ContentType::message:
+        row.kind = Kind::Text;
+        return row;
+    case ChatLogItem::ContentType::systemMessage:
+        row.kind = Kind::Service;
+        return row;
+    case ChatLogItem::ContentType::fileTransfer:
+        break;
+    }
+    const ToxFile& file = item.getContentAsFile().file;
+    switch (Air::fileKindOf(file.fileName, static_cast<qint64>(file.progress.getFileSize()),
+                            file.resumeFileId)) {
+    case Air::FileKind::Voice:
+        row.kind = Kind::Voice;
+        break;
+    case Air::FileKind::Circle:
+        // A build that reads no video shows it as the video it is (FileTransferWidget).
+        row.kind = AirVideoFrame::canRead() ? Kind::Circle : Kind::Video;
+        break;
+    case Air::FileKind::Video:
+        row.kind = Kind::Video;
+        break;
+    case Air::FileKind::Photo:
+        row.kind = Kind::Photo;
+        break;
+    case Air::FileKind::File:
+        // An audio file too: it has its own player and is not chained.
+        row.kind = Kind::File;
+        break;
+    }
+    row.bytes = chainBytesOf(file);
+    return row;
+}
+
+bool ChatWidget::openForChain() const
+{
+    const QWidget* const top = window();
+    return isVisible() && top && !top->isMinimized();
+}
+
+bool ChatWidget::scrolledByHand() const
+{
+    return verticalScrollBar()->isSliderDown()
+           || selectionScrollDir != AutoScrollDirection::NoDirection
+           || (lastWheel.isValid() && lastWheel.elapsed() < handScrollQuietMs);
+}
+
+void ChatWidget::checkChainWait()
+{
+    if (!chain.waiting) {
+        return;
+    }
+    if (!openForChain()) {
+        endChainWait();
+        return;
+    }
+    const Air::PlayNext::Step step = Air::PlayNext::stepAt(chainRowOf(chain.waitIdx));
+    if (step == Air::PlayNext::Step::Wait) {
+        return;
+    }
+    // Whole: it plays; stopped, or gone from the log: the chain ends at it.
+    const ChatLogIdx idx = chain.waitIdx;
+    endChainWait();
+    if (step == Air::PlayNext::Step::Play) {
+        startChained(idx);
+    }
+}
+
+void ChatWidget::startChained(ChatLogIdx idx)
+{
+    const int generation = chain.generation;
+    reachIdx(idx, [this, generation](const ChatLine::Ptr& line) { playChained(line, generation); });
+}
+
+void ChatWidget::playChained(const ChatLine::Ptr& line, int generation)
+{
+    // Anything that came since the end (a start, a cut) has the last word.
+    if (generation != chain.generation || !line || choosing || !openForChain()) {
+        return;
+    }
+    FileTransferWidget* const entry = fileEntryOf(*line);
+    if (!entry) {
+        return;
+    }
+    const bool circle = entry->isCircle();
+    const ToxFile& file = entry->file();
+    const QString path = circle ? entry->circlePath() : file.filePath;
+    if (path.isEmpty()) {
+        return;
+    }
+    // Section 6: the log follows only a person who follows, taking a circle at the size it plays at.
+    updateSceneRect();
+    const QRectF view = mapToScene(viewport()->rect()).boundingRect();
+    QRectF box = line->sceneBoundingRect();
+    if (circle && entry->circleTile()) {
+        box.setBottom(box.bottom()
+                      + qMax(0, Air::VideoMessage::grownSide - entry->circleTile()->side()));
+    }
+    const Air::PlayNext::Follow follow = Air::PlayNext::follow(
+        Air::PlayNext::Span{view.top(), view.bottom()}, chain.endedSeen,
+        Air::PlayNext::Span{box.top(), box.bottom()}, circle, scrolledByHand(),
+        AirStyle::instance().reducedMotion());
+    // A circle plays in its tile only: one out of view ends the chain at it.
+    if (!follow.plays) {
+        return;
+    }
+    if (follow.move) {
+        scrollChainTo(follow.top, follow.animate);
+    }
+    const bool focused = chain.endedFocused;
+    // As a tap would play it (section 5): a voice note from its start at the speed of the notes, a
+    // circle from its start with sound, grown, at 1x.
+    if (circle) {
+        AirCirclePlayer::instance().toggle(path, file.resumeFileId,
+                                           file.direction == ToxFile::RECEIVING);
+    } else {
+        AirVoicePlayer::instance().toggle(path);
+    }
+    sayNext(circle);
+    // Section 7: the keyboard focus goes with it, so Space pauses what plays.
+    if (focused) {
+        entry->focusPlayer();
+    }
+}
+
+void ChatWidget::scrollChainTo(qreal top, bool animate)
+{
+    if (chainScroll) {
+        chainScroll->stop();
+    }
+    QScrollBar* const bar = verticalScrollBar();
+    const qreal now = mapToScene(viewport()->rect()).boundingRect().top();
+    const int target = qBound(bar->minimum(), bar->value() + qRound(top - now), bar->maximum());
+    restsOnUnread = false;
+    if (!animate || target == bar->value()) {
+        // With reduced motion a placement, with no motion.
+        bar->setValue(target);
+        return;
+    }
+    const AirStyle& air = AirStyle::instance();
+    auto* const motion = new QVariantAnimation(this);
+    motion->setStartValue(bar->value());
+    motion->setEndValue(target);
+    motion->setDuration(air.duration(AirTokens::Motion::layout));
+    motion->setEasingCurve(air.easeStandard());
+    connect(motion, &QVariantAnimation::valueChanged, bar,
+            [bar](const QVariant& value) { bar->setValue(value.toInt()); });
+    chainScroll = motion;
+    motion->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
+void ChatWidget::sayNext(bool circle)
+{
+    // As a toast reaches a screen reader (QAccessible::Alert), with nothing shown: a label with no
+    // text and no size to speak of, its name the words.
+    if (!chainWords) {
+        chainWords = new QLabel(this);
+        chainWords->setObjectName(QStringLiteral("playNextWords"));
+        chainWords->setAttribute(Qt::WA_TransparentForMouseEvents);
+        chainWords->setFocusPolicy(Qt::NoFocus);
+        chainWords->setGeometry(0, 0, 1, 1);
+    }
+    chainWords->setAccessibleName(AirStrings::text(circle ? AirStrings::Text::PlayNextVideo
+                                                          : AirStrings::Text::PlayNextVoice));
+    chainWords->show();
+    QAccessibleEvent alert(chainWords, QAccessible::Alert);
+    QAccessible::updateAccessibility(&alert);
 }
 
 size_t ChatWidget::applyEntryFlags()
@@ -4365,6 +4741,10 @@ std::vector<ChatLine::Ptr> ChatWidget::linesShowing(ChatLogIdx idx) const
 
 void ChatWidget::showChoice(bool active, const std::vector<ChatLogIdx>& entries)
 {
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md section 2): Select takes the log: no chain goes on.
+    if (active) {
+        cutChain();
+    }
     choosing = active;
     // KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction hide in Select.
     updateBadgeButtons();

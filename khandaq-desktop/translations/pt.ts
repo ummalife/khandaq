@@ -7047,6 +7047,16 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <comment>the editor of a photo before it goes: closes it, and the photo goes cropped and turned so</comment>
         <translation>Concluído</translation>
     </message>
+    <message>
+        <source>Next voice message</source>
+        <comment>what a screen reader says when the next voice note of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Próxima mensagem de voz</translation>
+    </message>
+    <message>
+        <source>Next video message</source>
+        <comment>what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Próxima mensagem de vídeo</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

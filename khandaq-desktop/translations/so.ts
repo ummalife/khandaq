@@ -7047,6 +7047,16 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>the editor of a photo before it goes: closes it, and the photo goes cropped and turned so</comment>
         <translation>Dhammee</translation>
     </message>
+    <message>
+        <source>Next voice message</source>
+        <comment>what a screen reader says when the next voice note of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Fariinta codka ee xigta</translation>
+    </message>
+    <message>
+        <source>Next video message</source>
+        <comment>what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Fariinta fiidiyowga ee xigta</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

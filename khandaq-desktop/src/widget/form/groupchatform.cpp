@@ -46,6 +46,7 @@
 #include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airlocal.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airsource.h"
@@ -2371,6 +2372,9 @@ void GroupChatForm::report()
 
 void GroupChatForm::joinGroupCall()
 {
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md section 0): a call in a group ends a voice note that
+    // plays, as a call with a person does, and with it its chain.
+    AirVoicePlayer::instance().stop();
     CoreAV* av = core.getAv();
     av->joinGroupCall(*group);
     audioInputFlag = true;

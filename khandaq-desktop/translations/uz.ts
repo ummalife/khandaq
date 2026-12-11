@@ -7047,6 +7047,16 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <comment>the editor of a photo before it goes: closes it, and the photo goes cropped and turned so</comment>
         <translation>Tayyor</translation>
     </message>
+    <message>
+        <source>Next voice message</source>
+        <comment>what a screen reader says when the next voice note of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Keyingi ovozli xabar</translation>
+    </message>
+    <message>
+        <source>Next video message</source>
+        <comment>what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end</comment>
+        <translation>Keyingi video xabar</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

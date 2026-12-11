@@ -1494,6 +1494,10 @@ enum class Text
     NotificationsSoundOff,
     NotificationsMutedUntil,
     NotificationsMuted,
+    // KHANDAQ (task 29, docs/PLAY-NEXT.md section 7): what a screen reader hears as the next voice
+    // note or circle starts by itself.
+    PlayNextVoice,
+    PlayNextVideo,
 };
 
 /** The translation context of every Air string. */

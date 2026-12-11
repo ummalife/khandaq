@@ -628,6 +628,7 @@ const Source sources[] = {
     {Text::FileStoppedByYou, QT_TRANSLATE_NOOP3("Air", "You stopped the download.", "file entry of theirs the person stopped or declined")},
     {Text::FileStoppedSenderOffline, QT_TRANSLATE_NOOP3("Air", "%1 is offline. Download it again when they are back.", "file entry of theirs that stopped; %1 is its sender")},
     {Text::FileStoppedSilence, QT_TRANSLATE_NOOP3("Air", "Nothing came from %1 for a minute.", "file entry of theirs that stopped; %1 is its sender")},
+    {Text::FileStoppedAppClosed, QT_TRANSLATE_NOOP3("Air", "The download stopped when Khandaq was closed.", "file entry of theirs that was under way as the app closed")},
     {Text::FileCancelledThere, QT_TRANSLATE_NOOP3("Air", "The sender cancelled it", "file entry of theirs: the person who sent it cancelled the transfer before it was all here")},
     {Text::FileNotSent, QT_TRANSLATE_NOOP3("Air", "Not sent", "file entry of ours that broke or was cancelled")},
     {Text::FileWaitsConnection,
@@ -809,6 +810,7 @@ const Source sources[] = {
     {Text::LinkAcceptRequest, QT_TRANSLATE_NOOP3("Air", "Accept request", "link card: accepts the request the person sent")},
     {Text::LinkAddContact, QT_TRANSLATE_NOOP3("Air", "Add to contacts", "link card: sends a contact request, as New contact does")},
     {Text::LinkJoinGroup, QT_TRANSLATE_NOOP3("Air", "Join the group", "link card: joins a group open to anyone with its key")},
+    {Text::LinkSendMessage, QT_TRANSLATE_NOOP3("Air", "Send a message", "link card: opens the chat with a contact")},
     {Text::LinkDamaged, QT_TRANSLATE_NOOP3("Air", "The link is damaged or cut short. Ask for it to be sent again.", "link card: the link does not check out")},
     {Text::LinkUpdate, QT_TRANSLATE_NOOP3("Air", "This link needs a newer version of Khandaq. Update the app.", "link card: the link is of a kind or version this app does not know")},
     {Text::LinkNotKhandaq, QT_TRANSLATE_NOOP3("Air", "This is not a Khandaq link.", "link card, or the paste of first launch: the text holds no link of ours")},
@@ -3120,6 +3122,8 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
         return text(Text::FileStoppedSenderOffline).arg(Names::isolate(person));
     case Air::FileNote::StoppedSilence:
         return text(Text::FileStoppedSilence).arg(Names::isolate(person));
+    case Air::FileNote::StoppedAppClosed:
+        return text(Text::FileStoppedAppClosed);
     case Air::FileNote::CancelledThere:
         return text(Text::FileCancelledThere);
     case Air::FileNote::NotSent:

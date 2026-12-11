@@ -551,6 +551,28 @@ void TestAirMedia::aFileOfTheirsThatStoppedSaysWhy()
         QCOMPARE(AirStrings::fileNoteText(state, QStringLiteral("CyberNattor Win"), QLocale::c()),
                  QStringLiteral("You stopped the download."));
         QCOMPARE(state.actions, QVector<FileAction>{FileAction::DownloadAgain});
+
+        // KHANDAQ (MED-20): under way when the app was closed. Nothing of a file of a group is kept
+        // across a start, and its entry says so, its sender online or not; a file of a person goes
+        // on from what came, so it says why it stopped as before.
+        theirs.status = ToxFile::BROKEN;
+        theirs.stoppedAtClose = true;
+        for (const bool online : {false, true}) {
+            theirs.senderOnline = online;
+            state = Air::fileEntryState(theirs);
+            QCOMPARE(state.note, group ? FileNote::StoppedAppClosed
+                                 : online ? FileNote::StoppedSilence
+                                          : FileNote::StoppedSenderOffline);
+            QCOMPARE(state.actions, QVector<FileAction>{FileAction::DownloadAgain});
+            QVERIFY(state.isProblem());
+        }
+        if (group) {
+            QCOMPARE(AirStrings::fileNoteText(state, QStringLiteral("Isa"), QLocale::c()),
+                     QStringLiteral("The download stopped when Khandaq was closed."));
+        }
+        // One stopped here says so first.
+        theirs.status = ToxFile::CANCELED;
+        QCOMPARE(Air::fileEntryState(theirs).note, FileNote::StoppedByYou);
     }
 }
 

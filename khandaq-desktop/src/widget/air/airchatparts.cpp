@@ -159,7 +159,7 @@ void AirTile::paintFace(QPainter& painter, const QPoint& at, int side, const Fac
 
     // Khandaq Community wears the logo as a person wears a photo; without it, its initials.
     const QPixmap shown = kind == Kind::Community ? communityLogo() : face.photo;
-    if (!shown.isNull() && (kind == Kind::Person || kind == Kind::Community)) {
+    if (!shown.isNull() && (kind == Kind::Person || kind == Kind::Community || kind == Kind::Own)) {
         const int pixels = qRound(side * dpr);
         QPixmap rounded(pixels, pixels);
         rounded.fill(Qt::transparent);
@@ -201,8 +201,11 @@ void AirTile::paintFace(QPainter& painter, const QPoint& at, int side, const Fac
                       air().color(Color::LineStrong));
     }
     const bool unconfirmed = kind == Kind::Unconfirmed;
-    AirPaint::box(painter, tile, Radius::control, air().color(Color::Sunken),
-                  unconfirmed ? QColor() : air().color(Color::Line));
+    // KHANDAQ (APP-08, design/DESIGN.md, Colour): a tile without a photo is the initials in their
+    // tone on `sunken` inside a `line`; your own is `on-ink` on `ink`.
+    const bool own = kind == Kind::Own;
+    AirPaint::box(painter, tile, Radius::control, air().color(own ? Color::Ink : Color::Sunken),
+                  unconfirmed || own ? QColor() : air().color(Color::Line));
 
     if (kind == Kind::Saved) {
         const int icon = side > Size::tileDesk ? Size::icon : Size::iconSmall;
@@ -228,7 +231,9 @@ void AirTile::paintFace(QPainter& painter, const QPoint& at, int side, const Fac
     // Air fonts are sized in points, so the scale goes on the point size.
     font.setPointSizeF(font.pointSizeF() * side / static_cast<qreal>(Size::tileDesk));
     painter.setFont(font);
-    painter.setPen(unconfirmed ? air().color(Color::Ink3) : air().tone(face.tone));
+    painter.setPen(unconfirmed ? air().color(Color::Ink3)
+                   : own       ? air().color(Color::OnInk)
+                               : air().tone(face.tone));
     painter.drawText(tile, Qt::AlignCenter,
                      unconfirmed ? QStringLiteral("?") : Air::initials(face.title));
 }

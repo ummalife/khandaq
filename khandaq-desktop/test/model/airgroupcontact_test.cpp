@@ -106,6 +106,7 @@ private slots:
     void plainRequestHasNoMarker();
     void gateTakesOneOfferAMinute();
     void gateKeepsMembersApart();
+    void aRequestOfAMemberTakesTheNameKnownLater();
     void offerOfAMemberWaitsAsARequest();
     void offerOfAMemberIsCheckedAsItComes();
     void aDeclinedOfferThatComesAgainWaitsForNothingAfterARestartToo();
@@ -274,6 +275,40 @@ void TestAirGroupContact::gateKeepsMembersApart()
     QVERIFY(gate.admit(QStringLiteral("g:B"), 1));
     QVERIFY(gate.admit(QStringLiteral("h:A"), 2));
     QVERIFY(!gate.admit(QStringLiteral("g:B"), 3));
+}
+
+/**
+ * KHANDAQ (CNT-11, inbox #141): a member who asked from a group is named by the name they had there
+ * when they asked, else by the one known for their key in the group now, else by the label of their
+ * key, as on iOS. A label kept for none, a name of spaces or of the app's own name is no name.
+ */
+void TestAirGroupContact::aRequestOfAMemberTakesTheNameKnownLater()
+{
+    const QString label = QStringLiteral("Member #888888");
+    const struct
+    {
+        // cppcheck-suppress uninitMemberVarNoCtor
+        const char* kept;
+        const char* known;
+        const char* expect;
+    } cases[] = {
+        {"Maryam", "Maryam B.", "Maryam"},
+        {"", "Maryam", "Maryam"},
+        {"Member #888888", "Maryam", "Maryam"},
+        {"   ", "Maryam", "Maryam"},
+        {"Khandaq", "Yusuf", "Yusuf"},
+        {"", "", "Member #888888"},
+        {"", "Member #888888", "Member #888888"},
+        {"", "  ", "Member #888888"},
+        {"Maryam #888888", "Yusuf", "Maryam #888888"},
+        {"", "t.me/maryam", "t me maryam"},
+    };
+    for (const auto& one : cases) {
+        const QString kept = QString::fromUtf8(one.kept);
+        const QString known = QString::fromUtf8(one.known);
+        QCOMPARE(requesterName(kept, known, memberKey), QString::fromUtf8(one.expect));
+    }
+    QCOMPARE(requesterName(QString(), QString(), memberKey), label);
 }
 
 void TestAirGroupContact::offerOfAMemberWaitsAsARequest()

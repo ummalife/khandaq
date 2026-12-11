@@ -6972,6 +6972,16 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <comment>the same button for one file; and the button that sends as a file, as it is, a photo or a video that could not be cleaned of its location, device and dates</comment>
         <translation>Envoyer comme fichier</translation>
     </message>
+    <message>
+        <source>The download stopped when Khandaq was closed.</source>
+        <comment>file entry of theirs that was under way as the app closed</comment>
+        <translation>Le téléchargement s’est arrêté à la fermeture de Khandaq.</translation>
+    </message>
+    <message>
+        <source>Send a message</source>
+        <comment>link card: opens the chat with a contact</comment>
+        <translation>Envoyer un message</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

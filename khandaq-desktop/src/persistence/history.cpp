@@ -1520,6 +1520,27 @@ void History::setFileUnderway(const ChatId& chatId, const QByteArray& fileId,
     db->execLater(RawDatabase::Query(queryString, boundParams));
 }
 
+void History::setGroupFileState(const ChatId& chatId, const QByteArray& fileId,
+                                ToxFile::FileStatus state)
+{
+    if (historyAccessBlocked() || erasedFiles.contains(fileId)) {
+        return;
+    }
+    // By the id rather than the row, as setFileUnderway: the queue runs this after the insert.
+    QVector<QByteArray> boundParams{fileId};
+    QString queryString =
+        QStringLiteral("UPDATE file_transfers SET file_state = %1 "
+                       "WHERE id = (SELECT max(file_transfers.id) FROM file_transfers "
+                       "JOIN history ON history.id = file_transfers.id "
+                       "WHERE file_transfers.file_restart_id = ? "
+                       "AND file_transfers.direction = %2 AND history.chat_id = ")
+            .arg(static_cast<int>(state))
+            .arg(static_cast<int>(ToxFile::RECEIVING));
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(");");
+    db->execLater(RawDatabase::Query(queryString, boundParams));
+}
+
 bool History::laterFileGoesTo(const ChatId& chatId, const QByteArray& fileId,
                               const QString& filePath)
 {

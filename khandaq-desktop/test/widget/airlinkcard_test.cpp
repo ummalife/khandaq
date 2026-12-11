@@ -244,7 +244,8 @@ void TestAirLinkCard::sixStatesOfAPerson()
         Text action;
     } rows[] = {
         {Relation::Blocked, CardState::Blocked, true, Text::LinkBlocked, true, Text::Unblock},
-        {Relation::Friend, CardState::Contact, false, Text::LinkSelf, true, Text::NcOpenChat},
+        // KHANDAQ (CNT-01): a contact's chat opens on Send a message (docs/LINKS.md).
+        {Relation::Friend, CardState::Contact, false, Text::LinkSelf, true, Text::LinkSendMessage},
         {Relation::RequestSent, CardState::RequestSent, true, Text::LinkRequestSent, true,
          Text::NcOpenChat},
         {Relation::RequestReceived, CardState::RequestReceived, true, Text::LinkRequestReceived,
@@ -259,6 +260,15 @@ void TestAirLinkCard::sixStatesOfAPerson()
         QVERIFY2(w.card->card().state == row.state, qPrintable(where));
         QCOMPARE(w.status(), row.hasStatus ? AirStrings::text(row.status) : QString());
         QCOMPARE(w.actionShown(), row.hasAction);
+        // The card of a contact as a picture, with KHANDAQ_THEME_SHOTS naming a folder.
+        const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+        if (!folder.isEmpty() && row.state == CardState::Contact) {
+            QVERIFY(QTest::qWaitForWindowExposed(&w.host));
+            // Once it slid in.
+            QTest::qWait(600);
+            const QString shot = QDir(folder).filePath(QStringLiteral("link-card-contact.png"));
+            QVERIFY(w.card->grab().save(shot));
+        }
         QCOMPARE(w.action()->text(), AirStrings::text(row.action));
         QVERIFY(w.action()->isEnabled());
         QCOMPARE(w.part<QLabel>("linkCardKey")->text(), QStringLiteral("#529308"));

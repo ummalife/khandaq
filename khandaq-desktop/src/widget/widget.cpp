@@ -1615,7 +1615,7 @@ void Widget::onCoreChanged(Core& core_)
     // attachments, as a person's does: one it does not take by itself waits for a tap, its size on
     // its entry, and nothing of it is kept until then.
     pushGroupFileRule();
-    // KHANDAQ (task 14): no file of Khandaq Community is held across a restart.
+    // KHANDAQ (task 14, X-5): what an earlier version held of Khandaq Community goes.
     const QString heldFolder = heldFilesFolder();
     groupFiles->read([heldFolder]() -> Air::FileSteps::Finish {
         QDir(heldFolder).removeRecursively();
@@ -1634,6 +1634,18 @@ void Widget::onCoreChanged(Core& core_)
                 }
                 startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false, false,
                                     true);
+            });
+    // KHANDAQ (MED-17, X-5): a file relayed from the history that the rule leaves to a tap waits
+    // in an entry at the time on its row, as one taken would stand.
+    connect(core, &Core::groupFileWaitsTapRelayed, this,
+            [this](int groupnumber, const ToxPk& author, const QString& fileName, qint64 fileSize,
+                   const QByteArray& fileId, const QDateTime& time, bool authorProved) {
+                if (waitingGroupFiles.contains(fileId) || groupFileArrivals.contains(fileId)
+                    || groupFileShownBefore(groupnumber, author, fileId)) {
+                    return;
+                }
+                startGroupFileEntry(groupnumber, author, fileName, fileSize, fileId, true, true,
+                                    true, time, !authorProved);
             });
     connect(core, &Core::groupFileArrivalProgress, this,
             [this](const QByteArray& fileId, qint64 bytesReceived) {
@@ -4651,7 +4663,12 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
     const ToxId contactId(address);
     const ToxPk contactPk = contactId.getPublicKey();
     const QString groupKey = groupId.toString();
-    const QString memberName = group->resolveToxPk(member);
+    // KHANDAQ (CNT-11, inbox #141): one toxcore lists by no name yet is named as the group knows
+    // them otherwise: as it listed them last, or in its history.
+    QString memberName = group->resolveToxPk(member);
+    if (Names::keptNameIsNone(memberName, memberKey)) {
+        memberName = groupMemberNameNow(groupKey, memberKey, true);
+    }
     if (accept) {
         // It counts only from the member our offer with this nonce went to, in this group, and it
         // takes the offer in one step: the request with the nonce, should it come too, finds
@@ -4713,7 +4730,7 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
         settings.getNotifyLevel() == Air::Notify::Level::NoSender
             ? QString()
             : AirStrings::text(AirStrings::Text::GroupContactBand)
-                  .arg(Names::isolate(Names::keptName(memberName, memberKey, Names::Role::Member)),
+                  .arg(Names::isolate(Air::requesterName(memberName, QString(), memberKey)),
                        Names::isolate(Names::sanitizeDisplayText(offer.groupName)));
     if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
         showRequestBand(front, words);
@@ -4851,6 +4868,22 @@ void Widget::finishContactOffer(const QString& groupKey, const QString& memberKe
     AirToast::post(airList, AirStrings::text(AirStrings::Text::GroupContactAdded)
                                 .arg(Names::isolate(Names::keptName(memberName, memberKey,
                                                                     Names::Role::Member))));
+}
+
+QString Widget::groupMemberNameNow(const QString& groupKey, const QString& memberKey,
+                                   bool withHistory) const
+{
+    const ToxPk member(memberKey);
+    if (member.isEmpty()) {
+        return QString();
+    }
+    const auto chatLog = groupChatLogs.constFind(GroupId(QByteArray::fromHex(groupKey.toLatin1())));
+    if (chatLog != groupChatLogs.constEnd() && chatLog.value()) {
+        return std::static_pointer_cast<ChatHistory>(chatLog.value())
+            ->memberNameNow(member, withHistory);
+    }
+    const QString kept = airLocal ? airLocal->knownMemberName(groupKey, memberKey) : QString();
+    return Names::keptNameIsNone(kept, memberKey) ? QString() : kept;
 }
 
 AirMemberMatch Widget::groupMemberWithKey(const QString& key) const
@@ -5138,6 +5171,11 @@ void Widget::takeGroupFile(int groupnumber, const ToxPk& sender, const QString& 
                            const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
                            bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed)
 {
+    // KHANDAQ (X-5, MED-17): one the downloads rule leaves to a tap waits for it.
+    if (leaveGroupFileForTap(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
+                             authorUnconfirmed)) {
+        return;
+    }
     // One that came with no BEGIN, whole in one packet or relayed from the history. One that is
     // coming already (its BEGIN made its entry) goes on in that entry.
     if (!groupFileArrivals.contains(fileId)) {
@@ -5215,57 +5253,13 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         }
         airLocal->unmarkNewMemberHistoryPreview(groupId.getByteArray(), fileId);
     }
-    // KHANDAQ (0.2.57): in Khandaq Community the files of others wait for a click, whatever the
-    // download setting says (Air::Community::HeldFiles); it says Show (inbox #106). The bytes are
-    // here already: the entry shows the name and the size, and nothing is written to the group's
-    // folder or shown as a picture until then. KHANDAQ (task 14): they wait in a file of the
-    // profile's cache, written off this thread, never in memory. A relayed file (history sync) is
-    // never ours, whatever key it names (savesFileAtOnce).
-    const bool fromSelf = sender == core->getSelfPublicKey()
-                          || sender == core->getGroupSelfPublicKey(groupnumber);
     // KHANDAQ (inbox #106, task 14): one the person asked for by a tap is written at once.
     const bool asked = wantedGroupFiles.remove(fileId);
-    if (!asked && !Air::Community::savesFileAtOnce(groupId.getByteArray(), fromSelf, wasSynced)) {
-        if (heldGroupFiles.known(groupId.getByteArray(), fileId)) {
-            qDebug() << "onGroupFileReceived: a file of Khandaq Community came again under the id"
-                     << "of an earlier one; dropped";
-            dropGroupFileBytes(bytes);
-            stopGroupFileArrival(fileId);
-            return;
-        }
-        ToxFile entry(fileNum, static_cast<uint32_t>(groupnumber),
-                      sanitizeGroupFileName(fileName), QString(),
-                      static_cast<uint64_t>(bytes.size), ToxFile::RECEIVING);
-        entry.resumeFileId = fileId;
-        entry.relayed = wasSynced;
-        // KHANDAQ (inbox #137, 04.12.2026): a relayed one at the time on its row.
-        if (wasSynced) {
-            entry.relayedTime = timestamp;
-            entry.authorUnconfirmed = authorUnconfirmed;
-        }
-        entry.status = ToxFile::INITIALIZING;
-        // KHANDAQ (inbox #106, task 14): here, so its entry says Show (FileTransferWidget::facts).
-        entry.held = true;
-        // Under an opaque name of its id: the sender chooses no name in the cache.
-        const QString cache = heldFilesFolder();
-        const QString cacheName = QString::fromLatin1(fileId.toHex()) + QStringLiteral(".held");
-        groupFiles->read([this, cache, cacheName, bytes, groupId, sender, entry, arrived,
-                          wasSynced, fileName]() -> Air::FileSteps::Finish {
-            // The file of the core is on the same volume as the cache, most often: it moves,
-            // and takes no more room. One in memory is written.
-            const bool room = !bytes.path.isEmpty()
-                              || Air::LargeFiles::hasRoom(bytes.size,
-                                                          Air::LargeFiles::freeBytesAt(cache));
-            QString path;
-            if (room) {
-                path = Air::putGroupFile(cache, cacheName, bytes, true);
-            } else {
-                Air::dropGroupFile(bytes);
-            }
-            return [this, groupId, sender, entry, path, arrived, wasSynced, fileName]() {
-                holdGroupFile(groupId, sender, entry, path, arrived, wasSynced, fileName);
-            };
-        });
+    // KHANDAQ (X-5, MED-17, docs/LARGE-FILES.md section 2): one the downloads rule leaves to a tap
+    // (in Khandaq Community every file of others) keeps nothing.
+    if (!asked
+        && leaveGroupFileForTap(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
+                                authorUnconfirmed)) {
         return;
     }
 
@@ -5349,7 +5343,7 @@ void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
     file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
 
     dispatchGroupFileToChatLog(groupId, sender, file);
-    // Once its entry is made, as holdGroupFile marks one held.
+    // Once its entry is made, as startGroupFileEntry marks one relayed.
     if (wasSynced && airLocal && !fileId.isEmpty()) {
         airLocal->markRelayed(Air::fileEntryKey(groupId.toString(), fileId));
     }
@@ -5392,114 +5386,36 @@ QString Widget::heldFilesFolder() const
         .filePath(QStringLiteral("held-files/") + profile.getName());
 }
 
-void Widget::holdGroupFile(const GroupId& groupId, const ToxPk& sender, ToxFile entry,
-                           const QString& path, bool arrived, bool wasSynced,
-                           const QString& fileName)
+bool Widget::leaveGroupFileForTap(int groupnumber, const ToxPk& sender, const QString& fileName,
+                                  const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
+                                  bool wasSynced, const QByteArray& fileId,
+                                  bool authorUnconfirmed)
 {
-    const QByteArray fileId = entry.resumeFileId;
-    // The group went meanwhile, or the cache took nothing (no room, the disk): as a file of a
-    // group not written, it makes no entry, and the entry its offer made ends as not come.
-    if (path.isEmpty() || !groupList->findGroup(groupId)) {
-        if (!path.isEmpty()) {
-            removeHeldFiles({{groupId.getByteArray(), sender, entry, path, 0}});
-        }
+    // A relayed file (history sync) is never ours, whatever key it names.
+    const bool ours = !wasSynced
+                      && (sender == core->getSelfPublicKey()
+                          || sender == core->getGroupSelfPublicKey(groupnumber));
+    // KHANDAQ (MED-17): the downloads rule of every group, Khandaq Community's among them
+    // (Core::groupFileComesByItself), for a file whole as for one of chunks.
+    if (wantedGroupFiles.contains(fileId) || ours
+        || core->groupFileComesByItself(static_cast<uint32_t>(groupnumber), fileName,
+                                        bytes.size)) {
+        return false;
+    }
+    dropGroupFileBytes(bytes);
+    // One coming that nobody asked for ends as not come; Download again fetches it.
+    if (groupFileArrivals.contains(fileId)) {
         stopGroupFileArrival(fileId);
-        return;
+        return true;
     }
-    if (!arrived) {
-        stopGroupFileArrival(fileId);
+    // Its entry made already waits; one the history keeps is shown already, and a tap fetches it
+    // there.
+    if (!waitingGroupFiles.contains(fileId) && !groupFileShownBefore(groupnumber, sender, fileId)) {
+        qDebug() << "A file of a member waits for a tap," << bytes.size << "bytes";
+        startGroupFileEntry(groupnumber, sender, fileName, bytes.size, fileId, true, wasSynced,
+                            true, timestamp, authorUnconfirmed);
     }
-    groupFileArrivals.remove(fileId);
-    updateGroupFileInChatLog(groupId, sender, entry);
-    // KHANDAQ (0.2.57, review): once the entry of a relayed file is made, the local store marks
-    // it, so a Report on it names nobody in a later launch too (GroupChatForm::prepareReport). A
-    // file that makes no entry, as one dropped, marks nothing: its id may be another's.
-    if (wasSynced && airLocal && !fileId.isEmpty()) {
-        airLocal->markRelayed(Air::fileEntryKey(groupId.toString(), fileId));
-    }
-    const qint64 size = static_cast<qint64>(entry.progress.getFileSize());
-    stopHeldGroupFiles(heldGroupFiles.hold({groupId.getByteArray(), sender, entry, path, size}));
-    qDebug() << "A file of Khandaq Community waits for Show," << size << "bytes;"
-             << heldGroupFiles.count() << "held," << heldGroupFiles.bytes() << "bytes";
-    // As a file written: a synced row alerts nobody and counts nothing, and a file whose offer
-    // made its entry alerted then, not again for Show.
-    if (!arrived && !wasSynced) {
-        newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
-                             settings.getGroupAlwaysNotify(), false, false, true);
-    }
-}
-
-void Widget::removeHeldFiles(const QVector<Air::Community::HeldFiles::File>& files)
-{
-    QStringList paths;
-    for (const Air::Community::HeldFiles::File& gone : files) {
-        if (!gone.path.isEmpty()) {
-            paths.append(gone.path);
-        }
-    }
-    if (paths.isEmpty()) {
-        return;
-    }
-    groupFiles->read([paths]() -> Air::FileSteps::Finish {
-        for (const QString& path : paths) {
-            QFile::remove(path);
-        }
-        return [] {};
-    });
-}
-
-void Widget::saveHeldGroupFile(const GroupId& groupId, const ToxFile& entry)
-{
-    Air::Community::HeldFiles::File held;
-    // KHANDAQ (0.2.57, review): only a file written leaves the hold (take, below): one that could
-    // not be written stays there for Accept again.
-    if (!heldGroupFiles.find(entry.fileNum, held)) {
-        // It went to make room for newer files, and its entry says so already.
-        return;
-    }
-    Group* const g = groupList->findGroup(groupId);
-    if (g == nullptr) {
-        return;
-    }
-    // KHANDAQ (0.2.91): moved off this thread, in its turn (groupFiles), so an Accept again before
-    // the move is through finds it gone from the hold, as it did. KHANDAQ (task 14): from the cache
-    // (Air::moveGroupFile).
-    const QString folder = groupDownloadDir(g);
-    const QString cached = held.path;
-    const ToxPk sender = held.sender;
-    const ToxFile kept = held.entry;
-    groupFiles->read([this, groupId, folder, cached, sender, kept]() -> Air::FileSteps::Finish {
-        // Never over a file already there, another entry's.
-        const QString filePath = Air::moveGroupFile(folder, kept.fileName, cached);
-        return [this, groupId, sender, kept, filePath]() {
-            if (filePath.isEmpty()) {
-                // The disk is full, the volume went, or every name is taken: the entry waits as it
-                // was, for Accept once there is room again.
-                AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileAcceptFailedTitle),
-                                  AirStrings::text(AirStrings::Text::TryAgain));
-                return;
-            }
-            Air::Community::HeldFiles::File written;
-            heldGroupFiles.take(kept.fileNum, written);
-            ToxFile file = kept;
-            file.setFilePath(filePath);
-            file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
-            file.status = ToxFile::FINISHED;
-            updateGroupFileInChatLog(groupId, sender, file);
-        };
-    });
-}
-
-void Widget::stopHeldGroupFiles(const QVector<Air::Community::HeldFiles::File>& files)
-{
-    for (const Air::Community::HeldFiles::File& gone : files) {
-        qDebug() << "A held file of Khandaq Community goes to make room:" << gone.size << "bytes";
-        ToxFile file = gone.entry;
-        file.held = false;
-        file.status = ToxFile::BROKEN;
-        updateGroupFileInChatLog(GroupId(gone.groupChatId), gone.sender, file);
-    }
-    removeHeldFiles(files);
+    return true;
 }
 
 void Widget::onGroupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
@@ -5757,11 +5673,6 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
         || deletedInGroup(groupId, sender, Air::MessageEffect::Anchor::File, fileId)) {
         return;
     }
-    // A file of Khandaq Community held already keeps its entry with Accept, which this one would
-    // take the place of: the copy is dropped once it is here.
-    if (heldGroupFiles.known(groupId.getByteArray(), fileId)) {
-        return;
-    }
     ToxFile file(nextReceivedGroupFileNumber(), static_cast<uint32_t>(groupnumber),
                  sanitizeGroupFileName(fileName), QString(), static_cast<uint64_t>(fileSize),
                  ToxFile::RECEIVING);
@@ -5859,12 +5770,6 @@ void Widget::onGroupFileWanted(const GroupId& groupId, const ToxFile& entry, boo
         return;
     }
     const int groupnumber = static_cast<int>(g->getId());
-    // A file of Khandaq Community here already shows, as Show does.
-    Air::Community::HeldFiles::File held;
-    if (wanted && heldGroupFiles.find(groupId.getByteArray(), fileId, held)) {
-        groupFiles->then([=]() { saveHeldGroupFile(groupId, held.entry); });
-        return;
-    }
     // Its entry in this run, which waits or moves; otherwise the one the history keeps.
     const auto waiting = waitingGroupFiles.constFind(fileId);
     const auto moving = groupFileArrivals.constFind(fileId);
@@ -5886,7 +5791,6 @@ void Widget::onGroupFileWanted(const GroupId& groupId, const ToxFile& entry, boo
     // The entry it goes on in: the one in this run keeps its number; one that ended takes a new
     // one and comes back (ToxFile::continued).
     ToxFile file = current ? now.file : entry;
-    file.held = false;
     if (!wanted) {
         core->stopGroupFile(groupnumber, fileId);
         waitingGroupFiles.remove(fileId);
@@ -6102,8 +6006,7 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
         // contact's goes with its settings (Settings::removeFriendSettings).
         settings.resetChatWallpaperOf(groupId.toString());
     }
-    // KHANDAQ (0.2.57): the files it held for a tap go with its conversation, and those that came.
-    removeHeldFiles(heldGroupFiles.forgetGroup(groupId.getByteArray()));
+    // KHANDAQ (0.2.57): the files that came go with its conversation.
     for (auto it = groupFileArrivals.begin(); it != groupFileArrivals.end();) {
         it = it->groupId == groupId ? groupFileArrivals.erase(it) : std::next(it);
     }
@@ -6288,11 +6191,6 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
     const QPointer<GroupChatForm> renamesForm(form);
     widget->setRenameOffered([renamesForm] { return renamesForm && renamesForm->offersRename(); });
-    connect(form, &GroupChatForm::heldFileAccepted, this,
-            [this](const GroupId& heldIn, const ToxFile& entry) {
-                // KHANDAQ (0.2.91): in its turn, as what comes of the files of groups (groupFiles).
-                groupFiles->then([=]() { saveHeldGroupFile(heldIn, entry); });
-            });
     connect(form, &GroupChatForm::groupFileSendCancelled, this, &Widget::cancelGroupFileSend);
     connect(form, &GroupChatForm::groupFileSentAgain, this, &Widget::sendGroupFileAgain);
     connect(form, &GroupChatForm::groupFileWanted, this, &Widget::onGroupFileWanted);
@@ -7152,6 +7050,10 @@ void Widget::setupAir()
     airLocal = new AirLocal(settings, this);
     // Requests and invitations wait in the local store until they are answered (E12).
     airSource->setLocal(airLocal);
+    // KHANDAQ (CNT-11, inbox #141): the card of a member's request takes a name known later.
+    airSource->setMemberNames([this](const QString& groupKey, const QString& memberKey) {
+        return groupMemberNameNow(groupKey, memberKey, false);
+    });
     // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the circles of theirs played with sound to
     // their end, a mark of this device only.
     AirLocal* const played = airLocal;

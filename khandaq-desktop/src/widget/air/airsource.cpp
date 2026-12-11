@@ -30,6 +30,7 @@
 #include "src/model/air/airabsence.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airgroupcontact.h"
 #include "src/model/chatbadgebook.h"
 #include "src/model/chatlogitem.h"
 #include "src/model/friend.h"
@@ -192,6 +193,19 @@ void AirSource::watchGroup(Group& group, std::shared_ptr<IChatLog> chatLog)
     connect(&group, &Chat::displayedNameChanged, this, &AirSource::changed);
     connect(&group, &Group::numPeersChanged, this, &AirSource::changed);
     connect(&group, &Group::titleChanged, this, &AirSource::changed);
+    // KHANDAQ (CNT-11, inbox #141): a name that comes for a member names a request they sent.
+    const QString groupKey = group.getPersistentId().toString();
+    connect(&group, &Group::shownNamesChanged, this, [this, groupKey] {
+        if (!local) {
+            return;
+        }
+        for (const Air::LocalStore::WaitingRequest& waiting : local->requests()) {
+            if (waiting.fromGroup() && waiting.groupKey == groupKey) {
+                emit changed();
+                return;
+            }
+        }
+    });
     connect(&group, &QObject::destroyed, this, [this, id] { forget(id); });
     if (entry.log) {
         connect(entry.log.get(), &IChatLog::itemUpdated, this, &AirSource::changed);
@@ -630,6 +644,12 @@ void AirSource::showBadges(Air::Entry& entry, const QString& chatKey) const
     entry.reactionEmoji = summary.emoji;
 }
 
+void AirSource::setMemberNames(MemberNames names)
+{
+    memberNames = std::move(names);
+    emit changed();
+}
+
 void AirSource::setLocal(AirLocal* local_)
 {
     if (local) {
@@ -659,11 +679,15 @@ QVector<Air::Request> AirSource::requests() const
         }
         const QString time = timeText(QDateTime::fromMSecsSinceEpoch(waiting.date));
         // KHANDAQ (26.11.2026): an offer of a member of a group says who they are there, and where.
+        // KHANDAQ (CNT-11, inbox #141): one sent before their name was known takes it once it is.
+        const bool unnamed = Names::keptNameIsNone(waiting.memberName, waiting.memberKey);
+        const QString known = waiting.fromGroup() && memberNames && unnamed
+                                  ? memberNames(waiting.groupKey, waiting.memberKey)
+                                  : QString();
         cards.append(waiting.fromGroup()
                          ? Air::Request::fromMember(waiting.publicKey,
-                                                    Names::keptName(waiting.memberName,
-                                                                    waiting.memberKey,
-                                                                    Names::Role::Member),
+                                                    Air::requesterName(waiting.memberName, known,
+                                                                       waiting.memberKey),
                                                     Names::sanitizeDisplayText(waiting.groupName).isEmpty()
                                                         ? Air::groupedKey(waiting.groupKey)
                                                         : Names::sanitizeDisplayText(waiting.groupName),

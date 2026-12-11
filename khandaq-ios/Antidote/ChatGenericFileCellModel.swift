@@ -76,6 +76,9 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var beforeLength: String?
     /// KHANDAQ (task 24, section 11.2): why a file of theirs stopped coming, said by its entry; nil when nothing is said.
     var stoppedNote: LargeFileRules.StoppedNote?
+    /// KHANDAQ (MED-14): a video of ours being made smaller before it goes (VideoPreparationEntryView): its line says so
+    /// in place of what moved. Nil for the rest.
+    var preparingNote: String?
     /// The share already moved, for the bar before the first progress report (a group keeps it).
     var transferProgress: Float = 0
     /// KHANDAQ (task 14, part 2): the id of the message of the file, whose line of a file under way outlives the cells

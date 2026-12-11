@@ -36,6 +36,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
     /// KHANDAQ (task 24): the mark of a photo or a video of theirs before its bytes (model.placeholder).
     private var placeholder: LargeFileRules.TheirFileKind?
     private var stoppedNote: LargeFileRules.StoppedNote?
+    private var preparingNote: String?
 
     /// The way the file goes; ChatOutgoingFileCell says false.
     var isIncoming: Bool {
@@ -165,6 +166,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         ownNodeWait = fileModel.ownNodeWait
         placeholder = fileModel.placeholder
         stoppedNote = fileModel.stoppedNote
+        preparingNote = fileModel.preparingNote
 
         let isVoice = fileModel.isVoiceMessage
         // KHANDAQ (tester 8263): a voice note, or an audio file, which keeps its name row under the player.
@@ -448,7 +450,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
             line.bytes(share: share, total: transferBytesTotal)
             return
         }
-        drawTransfer(share: share, note: nil)
+        drawTransfer(share: share, note: preparingNote)
     }
 
     // The note says what is left; the time left and the speed would change it every second.
@@ -621,7 +623,7 @@ private extension ChatGenericFileCell {
                                      personOnline: personOnline,
                                      ownNodeWait: ownNodeWait,
                                      notSentAgain: notSentAgain,
-                                     movingNote: transferLine?.note,
+                                     movingNote: preparingNote ?? transferLine?.note,
                                      stopped: stoppedNote,
                                      sizeInNote: placeholder != nil)
     }

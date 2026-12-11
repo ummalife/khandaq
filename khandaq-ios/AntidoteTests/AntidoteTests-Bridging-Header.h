@@ -559,6 +559,18 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 @end
 
 @interface OCTSubmanagerGroupsImpl : NSObject
+// X-5 (10.12.2026): the row of a file the history sync of a group brings; in Khandaq Community one that waits for a tap.
+- (nullable OCTMessageAbstract *)addSyncedGroupFileInChat:(nonnull OCTChat *)chat
+                                                 fileName:(nonnull NSString *)fileName
+                                                 filePath:(nonnull NSString *)filePath
+                                                 fileSize:(uint64_t)fileSize
+                                                  fileUTI:(nullable NSString *)fileUTI
+                                                   peerId:(uint32_t)peerId
+                                                 peerName:(nullable NSString *)peerName
+                                          senderPubkeyHex:(nullable NSString *)senderPubkeyHex
+                                             msgIdHashHex:(nullable NSString *)msgIdHashHex
+                                             dateInterval:(NSTimeInterval)dateInterval
+    NS_SWIFT_NAME(addSyncedGroupFile(in:fileName:filePath:fileSize:fileUTI:peerId:peerName:senderPubkeyHex:msgIdHashHex:dateInterval:));
 // Wave 1 (30.11.2026): what waits for the group goes, a caption held for its photo's offer excepted.
 - (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat;
 // MED-12 (02.12.2026): where a file of ours is, for a member who asks for its chunks; nil when it goes to nobody.

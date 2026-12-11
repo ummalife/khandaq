@@ -105,7 +105,6 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     func testAMediumIncomingMessageIsShownWhole() {
         runChecks {
             let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.mediumText, isOutgoing: false)], style: .light)
-            try waitForLinks(in: screen, of: "19:30")
             let message = try openMenu(onEntry: 0, of: screen)
             let lifted = try XCTUnwrap(menuParts(of: screen)).message
             XCTAssertEqual(lifted.frame.size, message.size)
@@ -161,7 +160,6 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     func testTheMenuOfAMediumOutgoingMessageRisesOverTheKeyboardInTheDark() {
         runChecks {
             let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.mediumText, isOutgoing: true)], style: .dark)
-            try waitForLinks(in: screen, of: "19:30")
             try openMenu(onEntry: 0, of: screen)
             raiseTheKeyboard(over: screen)
             verify(screen)
@@ -195,9 +193,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     }
 
     /// The text views of the log find their links a moment after their text is set (data detectors); a picture taken
-    /// before would show the link as plain text. `piece` is the start of what becomes a link: an address, or a time
-    /// ("19:30"), found as late; on a busy Mac, after the picture (04.12.2026: the medium message's time without its
-    /// underline in some runs of a batch, whatever classes ran before it).
+    /// before would show the link as plain text. `piece` is the start of what becomes a link, an address. KHANDAQ
+    /// (decision X-4, 10.12.2026): a time ("19:30") is no link any more, so the medium message has none to wait for.
     private func waitForLinks(in screen: Screen, of piece: String = "https://", within seconds: TimeInterval = 5) throws {
         let deadline = Date().addingTimeInterval(seconds)
         func unlinked() -> [String] {
@@ -488,17 +485,36 @@ final class ChatLinkLongPressTests: XCTestCase {
 
     /// KHANDAQ (MSG-17): the bubble draws a web address where docs/LINKS.md section 16 ends it, as Copy Link copies it:
     /// without the sign of the sentence after it, from right after a quotation mark, and none glued to a word before
-    /// it. The system still finds a time in the words: its data detectors keep every type, links among them, since
-    /// without that one iOS 26 found no time in words that carry a link.
+    /// it. KHANDAQ (decision X-4, 10.12.2026): and nothing the section does not link: the system's data detectors are
+    /// off, so a time, a telephone, a date and a domain without a scheme stay words, as on Android and the desktop; an
+    /// e-mail address is still a link. It linked them all (every type of detector was on, 10.12.2026, since without the
+    /// type of links iOS 26 found no time in words that carry a link).
     func testTheBubbleLinksAWebAddressWhereTheSentenceGoesOn() throws {
         let text = "See https://example.com/page: and \u{00AB}https://example.org/news\u{00BB}, not "
-            + "lookhttps://example.net/x. Meet at 19:30"
+            + "lookhttps://example.net/x. Meet at 19:30 on 12 December, call +1 555 010 0199, shop.example.com, "
+            + "amina@example.com"
         let textView = try entryTextView(text)
         let words = text as NSString
-        let time = words.range(of: "19:30")
-        let deadline = Date().addingTimeInterval(5)
-        while textView.attributedText.attribute(.link, at: time.location, effectiveRange: nil) == nil, Date() < deadline {
+        XCTAssertEqual(textView.dataDetectorTypes, [], "the system's data detectors are on")
+        // The system's detectors worked after the layout, in the run loop: give them the time they had.
+        let settled = Date().addingTimeInterval(2)
+        while Date() < settled {
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        // With TEST_RUNNER_X4_SHOTS set to a folder, the entry's picture for the eyes.
+        if let shots = ProcessInfo.processInfo.environment["X4_SHOTS"].flatMap({ $0.isEmpty ? nil : URL(fileURLWithPath: $0) }),
+           let cell = textView.superview.flatMap({ view -> UIView? in
+               var cell: UIView? = view
+               while let current = cell, !(current is UITableViewCell) {
+                   cell = current.superview
+               }
+               return cell
+           }) {
+            try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+            let image = UIGraphicsImageRenderer(bounds: cell.bounds).image { _ in
+                _ = cell.drawHierarchy(in: cell.bounds, afterScreenUpdates: true)
+            }
+            try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: shots.appendingPathComponent("ios-x4-entry.png"))
         }
         func linked(at location: Int) -> String? {
             var range = NSRange(location: 0, length: 0)
@@ -514,7 +530,14 @@ final class ChatLinkLongPressTests: XCTestCase {
         XCTAssertEqual((textView.attributedText.attribute(.link, at: words.range(of: "https://example.com").location,
                                                           effectiveRange: nil) as? URL)?.absoluteString,
                        "https://example.com/page")
-        XCTAssertNotNil(linked(at: time.location), "the system no longer finds a time")
+        XCTAssertNil(linked(at: words.range(of: "19:30").location), "a time is a link")
+        XCTAssertNil(linked(at: words.range(of: "12 December").location), "a date is a link")
+        XCTAssertNil(linked(at: words.range(of: "555 010").location), "a telephone is a link")
+        XCTAssertNil(linked(at: words.range(of: "shop.example.com").location), "a domain without a scheme is a link")
+        XCTAssertEqual(linked(at: words.range(of: "amina@").location), "amina@example.com")
+        XCTAssertEqual((textView.attributedText.attribute(.link, at: words.range(of: "amina@").location,
+                                                          effectiveRange: nil) as? URL)?.absoluteString,
+                       "mailto:amina@example.com")
     }
 
     /// KHANDAQ (01.12.2026): Copy Link of the menu takes the link the long press was on: the cell finds it under the

@@ -2523,7 +2523,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     [messageFile internalSetFilePath:filePath];
     messageFile.fileUTI = fileUTI;
     messageFile.groupMsgIdHashHex = groupMsgIdHashHex.length > 0 ? groupMsgIdHashHex : nil;
-    messageFile.groupTransferProgress = 1.0f;
+    // KHANDAQ (X-5): one that waits for a tap (Khandaq Community) has nothing of it here yet.
+    messageFile.groupTransferProgress = fileType == OCTMessageFileTypeReady ? 1.0f : 0.0f;
     // KHANDAQ (audit F-6): freeze the sender label on the ROW (mirrors #82 and the synced-text path).
     // peerName was silently dropped here, so the file cell had to resolve its author through the shared
     // peer table — which is exactly why history sync used to poison that table with an unverified name.

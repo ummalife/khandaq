@@ -19,8 +19,8 @@ class ChatGroupInputViewManager: NSObject {
     fileprivate weak var submanagerGroups: OCTSubmanagerGroups!
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
     fileprivate weak var presentingViewController: UIViewController!
-    /// KHANDAQ (review 0.2.56): the video this group prepares, by its banner and its preparation. The
-    /// preprocessor and the banner serve every chat: this one stops and takes down only its own.
+    /// KHANDAQ (review 0.2.56): the video this group prepares, by its entry (VideoPreparationBoard, MED-14) and its
+    /// preparation. The preprocessor and the board serve every chat: this one stops and takes away only its own.
     fileprivate var videoSend: (banner: Int, preparation: Int)?
     fileprivate var isVideoSendInProgress: Bool {
         return videoSend != nil
@@ -763,25 +763,27 @@ private extension ChatGroupInputViewManager {
         }
         // KHANDAQ (wave 1, 30.11.2026): a video of a batch comes after the files before it, and the screen that showed
         // its banner may be gone by then.
-        guard let host = presentingViewController else {
+        guard presentingViewController != nil, let chat = chat, !chat.isInvalidated else {
             staged?(.skipped)
             return
         }
 
-        // Read only after show() returned, by Cancel, the progress and the end of the job: by then it
-        // holds the banner's number.
+        // KHANDAQ (MED-14): the video stands in the chat from Send on, at the end of the log, with the bar of its
+        // preparation and Cancel (VideoPreparationBoard); it was a banner over the log. Read only after start()
+        // returned, by Cancel, the progress and the end of the job: by then it holds the entry's number.
         var banner = 0
-        banner = VideoSendProgressOverlay.shared.show(on: host,
-                                                      message: String(localized: "video_send_preparing"),
-                                                      onCancel: { [weak self] in
+        banner = VideoPreparationBoard.shared.start(chatId: chat.uniqueIdentifier,
+                                                    fileName: String(localized: "media_label_video"),
+                                                    bytes: VideoSendPreprocessor.fileBytes(at: sourceURL),
+                                                    onCancel: { [weak self] in
             self?.cancelVideoSend(banner: banner)
         })
 
         let preparation = VideoSendPreprocessor.shared.prepareVideo(at: sourceURL, progress: { progress in
-            VideoSendProgressOverlay.shared.update(progress: progress, banner: banner)
+            VideoPreparationBoard.shared.update(banner, progress: progress)
         }, completion: { [weak self] result in
             DispatchQueue.main.async {
-                VideoSendProgressOverlay.shared.hide(banner: banner)
+                VideoPreparationBoard.shared.end(banner)
                 // Over, unless Cancel let another video of this group start already.
                 if self?.videoSend?.banner == banner {
                     self?.videoSend = nil
@@ -812,15 +814,15 @@ private extension ChatGroupInputViewManager {
         videoSend = (banner: banner, preparation: preparation)
     }
 
-    /// Stops the video this group prepares and takes its banner down, so that another one can start at
-    /// once; with `banner`, only while that banner's video is the one in progress.
+    /// Stops the video this group prepares and takes its entry away, so that another one can start at
+    /// once; with `banner`, only while that entry's video is the one in progress.
     func cancelVideoSend(banner: Int? = nil) {
         guard let videoSend = videoSend, banner == nil || banner == videoSend.banner else {
             return
         }
         self.videoSend = nil
         VideoSendPreprocessor.shared.cancelPreparation(videoSend.preparation)
-        VideoSendProgressOverlay.shared.hide(banner: videoSend.banner)
+        VideoPreparationBoard.shared.end(videoSend.banner)
     }
 
     /// `replyHeader`: the reply of the video, which goes with it again on Retry. KHANDAQ (task 14, DESIGN-media-albums.md

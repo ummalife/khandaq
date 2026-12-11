@@ -139,6 +139,60 @@ class ThemeChromeTest: XCTestCase {
         withExtendedLifetime((list, ipad)) {}
     }
 
+    /// KHANDAQ (decision X-8, 10.12.2026): an alert and an action sheet draw their actions in ink, as the desktop draws
+    /// the actions of its dialogs, light and dark; they were in the system blue. With TEST_RUNNER_X8_SHOTS set to a
+    /// folder, their pictures for the eyes.
+    func testTheActionsOfAnAlertAndOfAnActionSheetAreInInk() throws {
+        ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
+        let shots = ProcessInfo.processInfo.environment["X8_SHOTS"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+        if let shots = shots {
+            try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        }
+        let window = makeWindow()
+        let host = UIViewController()
+        host.view.backgroundColor = KQColor.bg
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+        for style in [UIAlertControllerStyle.alert, .actionSheet] {
+            for interface in [UIUserInterfaceStyle.light, .dark] {
+                window.overrideUserInterfaceStyle = interface
+                let dialog = UIAlertController(title: "Delete the chat?", message: "Its messages go from this device.",
+                                               preferredStyle: style)
+                dialog.addAction(UIAlertAction(title: "Mute", style: .default))
+                dialog.addAction(UIAlertAction(title: "Delete", style: .destructive))
+                dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                dialog.popoverPresentationController?.sourceView = host.view
+                dialog.popoverPresentationController?.sourceRect = CGRect(x: 200, y: 400, width: 1, height: 1)
+                host.present(dialog, animated: false)
+                let settled = Date().addingTimeInterval(shots == nil ? 0.3 : 1.5)
+                while Date() < settled {
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+                }
+                // The views that draw the actions take the tint: UIKit keeps them to itself, so any view of the dialog.
+                let traits = UITraitCollection(userInterfaceStyle: interface)
+                let ink = KQColor.ink.resolvedColor(with: traits)
+                XCTAssertTrue(allViews(in: dialog.view).contains { $0.tintColor.resolvedColor(with: traits) == ink },
+                              "\(style.rawValue), interface style \(interface.rawValue): no view of the dialog in ink")
+                if let shots = shots {
+                    let name = (style == .alert ? "alert" : "sheet") + (interface == .dark ? "-dark" : "-light")
+                    let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                        _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                    }
+                    try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: shots.appendingPathComponent("ios-x8-\(name).png"))
+                }
+                host.dismiss(animated: false)
+                let gone = Date().addingTimeInterval(3)
+                while host.presentedViewController != nil && Date() < gone {
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+                }
+            }
+        }
+    }
+
     /// KHANDAQ (task 18, I3; DESIGN-spaces.md 7.1): the lock shows nothing of the open profile, its theme included.
     /// Whatever the profile chose, the lock window follows the phone's own light or dark, in the default palette.
     func testTheLockFollowsThePhoneWhateverTheOpenProfileChose() throws {

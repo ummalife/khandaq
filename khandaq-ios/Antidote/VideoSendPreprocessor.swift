@@ -571,12 +571,201 @@ final class VideoSendPreprocessor {
     }
 
     private func fileByteCount(at url: URL) -> Int64? {
+        return VideoSendPreprocessor.byteCount(at: url)
+    }
+
+    private static func byteCount(at url: URL) -> Int64? {
         let values = try? url.resourceValues(forKeys: [.fileSizeKey])
         if let size = values?.fileSize {
             return Int64(size)
         }
         let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
         return attributes?[.size] as? Int64
+    }
+
+    /// KHANDAQ (MED-14): the size of the video an entry stands for while it is prepared; 0 when it cannot be read.
+    static func fileBytes(at url: URL) -> Int64 {
+        return byteCount(at: url) ?? 0
+    }
+}
+
+/// KHANDAQ (MED-14, parity audit 10.12.2026): a video of ours being made smaller stands in its chat from Send on, as the
+/// entry of a file does on Android and the desktop: by its name and size, with the bar of the preparation and Cancel, at
+/// the end of the log, until the entry the core makes takes its place or it is cancelled or refused. It was a banner over
+/// the log. One video of a chat is prepared at a time, so a chat has one such entry at most.
+struct VideoPreparationEntry: Equatable {
+    let number: Int
+    let fileName: String
+    let bytes: Int64
+    var progress: Float
+}
+
+/// The videos being prepared, by chat, for their screens (main queue; `update` may come from any queue).
+final class VideoPreparationBoard {
+    static let shared = VideoPreparationBoard()
+    /// Posted on the main queue when the entry of a chat came, moved or went; userInfo["chatId"].
+    static let didChange = Notification.Name("khandaq.videoPreparation.didChange")
+
+    private var entries: [String: VideoPreparationEntry] = [:]
+    private var cancels: [Int: () -> Void] = [:]
+    private var lastNumber = 0
+
+    /// The entry of the video `chatId` prepares; nil for none. Main queue.
+    func entry(chatId: String) -> VideoPreparationEntry? {
+        return entries[chatId]
+    }
+
+    /// The video of `chatId` starts being prepared; returns the number of its entry. Main queue.
+    @discardableResult
+    func start(chatId: String, fileName: String, bytes: Int64, onCancel: @escaping () -> Void) -> Int {
+        lastNumber += 1
+        let number = lastNumber
+        if let old = entries[chatId] {
+            cancels[old.number] = nil
+        }
+        entries[chatId] = VideoPreparationEntry(number: number, fileName: fileName, bytes: max(0, bytes), progress: 0)
+        cancels[number] = onCancel
+        post(chatId)
+        return number
+    }
+
+    /// How far the preparation of the entry `number` came; from any queue.
+    func update(_ number: Int, progress: Float) {
+        DispatchQueue.main.async {
+            guard let (chatId, entry) = self.entries.first(where: { $0.value.number == number }) else {
+                return
+            }
+            let clamped = min(max(progress, 0), 1)
+            guard abs(clamped - entry.progress) >= 0.005 || clamped == 1 else {
+                return
+            }
+            self.entries[chatId]?.progress = clamped
+            self.post(chatId)
+        }
+    }
+
+    /// The entry `number` goes: its video went, failed or was cancelled. Main queue.
+    func end(_ number: Int) {
+        guard let (chatId, _) = entries.first(where: { $0.value.number == number }) else {
+            return
+        }
+        entries[chatId] = nil
+        cancels[number] = nil
+        post(chatId)
+    }
+
+    /// Cancel on the entry `number`: its preparation stops, and the entry goes. Main queue.
+    func cancel(_ number: Int) {
+        let onCancel = cancels[number]
+        end(number)
+        onCancel?()
+    }
+
+    /// KHANDAQ (task 18, I9): another space opens: every entry goes, with its Cancel. Main queue.
+    func reset() {
+        let chats = Array(entries.keys)
+        entries = [:]
+        cancels = [:]
+        chats.forEach(post)
+    }
+
+    private func post(_ chatId: String) {
+        NotificationCenter.default.post(name: VideoPreparationBoard.didChange, object: self, userInfo: ["chatId": chatId])
+    }
+}
+
+/// KHANDAQ (MED-14): the entry of a video of ours being made smaller, drawn as the entry of a file of ours under way (an
+/// outgoing file cell): "Video" with its size, "Preparing video..." with the bar of the preparation, and Cancel. It
+/// stands at the end of the log of its chat (ChatLogEnd).
+final class VideoPreparationEntryView: UIView {
+    let cell = ChatOutgoingFileCell(style: .default, reuseIdentifier: nil)
+    private(set) var entry: VideoPreparationEntry?
+    private var cellHeight: NSLayoutConstraint?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        accessibilityIdentifier = "chat.videoPreparation"
+        cell.selectionStyle = .none
+        cell.backgroundColor = .clear
+        cell.contentView.backgroundColor = .clear
+        cell.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(cell)
+        cellHeight = cell.heightAnchor.constraint(equalToConstant: 0)
+        NSLayoutConstraint.activate([
+            cell.topAnchor.constraint(equalTo: topAnchor),
+            cell.bottomAnchor.constraint(equalTo: bottomAnchor),
+            cell.leadingAnchor.constraint(equalTo: leadingAnchor),
+            cell.trailingAnchor.constraint(equalTo: trailingAnchor),
+            cellHeight!,
+        ])
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Its video went, failed or was cancelled.
+    func clear() {
+        entry = nil
+    }
+
+    /// Draws `entry` at `width`; Cancel calls `onCancel`.
+    func show(_ entry: VideoPreparationEntry, theme: Theme, width: CGFloat, onCancel: @escaping () -> Void) {
+        if self.entry?.number == entry.number, self.entry?.fileName == entry.fileName, cell.bounds.width == width {
+            self.entry = entry
+            cell.updateProgress(CGFloat(entry.progress))
+            return
+        }
+        self.entry = entry
+        let model = ChatOutgoingFileCellModel()
+        model.fileName = entry.fileName
+        model.fileSizeBytes = entry.bytes
+        model.fileSize = AirByteSize.text(entry.bytes)
+        model.fileUTI = kUTTypeMovie as String
+        model.state = .loading
+        model.transferProgress = entry.progress
+        model.preparingNote = String(localized: "video_send_preparing")
+        model.cancelHandle = onCancel
+        cell.setupWithTheme(theme, model: model)
+        cell.updateProgress(CGFloat(entry.progress))
+        let size = cell.systemLayoutSizeFitting(CGSize(width: width, height: UILayoutFittingCompressedSize.height),
+                                                withHorizontalFittingPriority: .required,
+                                                verticalFittingPriority: .fittingSizeLevel)
+        cellHeight?.constant = ceil(size.height)
+        cell.frame = CGRect(x: 0, y: 0, width: width, height: ceil(size.height))
+        cell.layoutIfNeeded()
+    }
+}
+
+/// KHANDAQ (MED-14): what stands at the end of the log, under its newest entry: the entry of a video being prepared, then
+/// a note of the screen (the connection of a group). The log is flipped, so its header stands at its end, turned back.
+enum ChatLogEnd {
+    static func install(_ parts: [UIView], in tableView: UITableView) {
+        guard !parts.isEmpty else {
+            if tableView.tableHeaderView != nil {
+                tableView.tableHeaderView = nil
+            }
+            return
+        }
+        let width = tableView.bounds.width
+        let stack = UIStackView(arrangedSubviews: parts)
+        stack.axis = .vertical
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let container = UIView()
+        container.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: container.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
+        let height = ceil(container.systemLayoutSizeFitting(CGSize(width: width, height: 0),
+                                                            withHorizontalFittingPriority: .required,
+                                                            verticalFittingPriority: .fittingSizeLevel).height)
+        container.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        container.layoutIfNeeded()
+        container.transform = tableView.transform
+        tableView.tableHeaderView = container
     }
 }
 

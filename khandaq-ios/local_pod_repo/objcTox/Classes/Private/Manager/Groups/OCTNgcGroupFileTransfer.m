@@ -608,6 +608,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                                                    peerPublicKeyHex:peerPublicKeyHex]) {
         return;
     }
+    // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): a file of one packet the rule does not take keeps nothing either, as
+    // on Android and the desktop: its row waits for a tap, which asks its sender (a BEGIN and its one chunk come).
+    if (pkt == kOCTNgcPktFileSingle && data.length > kOCTNgcSingleFileHeader && data.length <= kOCTNgcMaxPacketSize
+        && ! [self takesSingleData:data groupNumber:groupNumber peerId:peerId peerPublicKeyHex:peerPublicKeyHex]) {
+        return;
+    }
 
     if (pkt == kOCTNgcPktFileSingle || pkt == kOCTNgcPktFileBegin) {
         directory = self.incomingFilesDirectoryBlock(groupNumber) ?: @"";
@@ -805,6 +811,21 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     if (! [self sendPacedPacket:packet groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
         return NO;
+    }
+
+    // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): kept for a member who asks for it (a tap in Khandaq Community, where
+    // nothing comes by itself), a file of one packet too, as on Android and the desktop: by its path, never its bytes;
+    // it goes again as a BEGIN and its one chunk, read again from the file. One without a path is not kept.
+    if (filePath.length > 0) {
+        [self keepSentContext:[self sentContextOfFileAtPath:filePath
+                                                groupNumber:groupNumber
+                                                      msgId:msgId
+                                                   fileSize:fileSize
+                                                   fileName:fileName
+                                                    version:kOCTLargeFileVersionV1
+                                                 fileSha256:nil
+                                                 noticeHash:nil]
+                     msgIdHex:msgIdHex];
     }
 
     void (^offerSent)(uint32_t, NSString *, NSString *) = self.offerSentBlock;
@@ -1143,6 +1164,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
+    // KHANDAQ (X-5): one a tap asked for came whole in one packet: the assembly the tap opened for it ends without a
+    // word (no "did not send it again", nothing dropped).
+    [self closeAssemblyTakenWholeWithKey:[self assemblyKeyForGroupNumber:groupNumber msgId:msgId]];
+
     // KHANDAQ (audit F-5): a single-packet file carries an attacker-choosable msgId just like a chunked
     // one, so hand the delivering peer's key up with it — the row it lands on is matched on that key.
     [self reportIncomingFileWithGroupNumber:groupNumber
@@ -1414,13 +1439,45 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                 peerId:(uint32_t)peerId
       peerPublicKeyHex:(NSString *)peerPublicKeyHex
 {
+    return [self takesFileWithGroupNumber:groupNumber
+                                   peerId:peerId
+                         peerPublicKeyHex:peerPublicKeyHex
+                                    msgId:[data subdataWithRange:NSMakeRange(8, 32)]
+                                 fileName:[self utf8FilenameFromData:data offset:44 length:255]
+                                 fileSize:[self readU64BEFromData:data offset:299]
+                                     what:@"BEGIN"];
+}
+
+/// KHANDAQ (X-5): whether the file of one packet in `data` is written here (incomingTakesFileBlock), as a BEGIN is
+/// asked. One not taken keeps nothing, and tells incomingWaitsTapBlock. On the main thread.
+- (BOOL)takesSingleData:(NSData *)data
+            groupNumber:(uint32_t)groupNumber
+                 peerId:(uint32_t)peerId
+       peerPublicKeyHex:(NSString *)peerPublicKeyHex
+{
+    return [self takesFileWithGroupNumber:groupNumber
+                                   peerId:peerId
+                         peerPublicKeyHex:peerPublicKeyHex
+                                    msgId:[data subdataWithRange:NSMakeRange(8, 32)]
+                                 fileName:[self utf8FilenameFromData:data offset:44 length:255]
+                                 fileSize:data.length - kOCTNgcSingleFileHeader
+                                     what:@"file of one packet"];
+}
+
+- (BOOL)takesFileWithGroupNumber:(uint32_t)groupNumber
+                          peerId:(uint32_t)peerId
+                peerPublicKeyHex:(NSString *)peerPublicKeyHex
+                           msgId:(NSData *)msgId
+                        fileName:(NSString *)fileName
+                        fileSize:(uint64_t)totalSize
+                            what:(NSString *)what
+{
     BOOL (^takes)(uint32_t, NSString *, NSString *, uint64_t, NSString *) = self.incomingTakesFileBlock;
 
     if (! takes) {
         return YES;
     }
 
-    NSData *msgId = [data subdataWithRange:NSMakeRange(8, 32)];
     NSString *assemblyKey = [self assemblyKeyForGroupNumber:groupNumber msgId:msgId];
 
     @synchronized (self.assemblies) {
@@ -1430,14 +1487,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     NSString *msgIdHex = [OCTTox binToHexString:msgId.bytes length:msgId.length];
-    NSString *fileName = [self utf8FilenameFromData:data offset:44 length:255];
-    uint64_t totalSize = [self readU64BEFromData:data offset:299];
 
     if (takes(groupNumber, peerPublicKeyHex, fileName, totalSize, msgIdHex)) {
         return YES;
     }
 
-    OCTLogInfo(@"NGC group file: BEGIN of %@ from peer %u waits for a tap", OCTNgcShortMsgId(msgIdHex), peerId);
+    OCTLogInfo(@"NGC group file: %@ of %@ from peer %u waits for a tap", what, OCTNgcShortMsgId(msgIdHex), peerId);
     [self markUntakenAssemblyKey:assemblyKey];
     OCTNgcGroupFileTransferIncomingBeginBlock waits = self.incomingWaitsTapBlock;
 
@@ -1882,6 +1937,32 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         dispatch_async(dispatch_get_main_queue(), ^{
             droppedBlock(groupNumber, senderPublicKeyHex, msgIdHex);
         });
+    }
+}
+
+/// KHANDAQ (X-5): the assembly of `assemblyKey`, if any, ends as one that came whole: nothing more is asked for and
+/// nothing is said of it. On sendQueue.
+- (void)closeAssemblyTakenWholeWithKey:(NSString *)assemblyKey
+{
+    OCTNgcIncomingAssembly *assembly = nil;
+    @synchronized (self.assemblies) {
+        assembly = self.assemblies[assemblyKey];
+        if (assembly) {
+            [self.assemblies removeObjectForKey:assemblyKey];
+            [self rememberCompletedAssemblyKey:assemblyKey atMs:self.nowMsBlock()];
+        }
+    }
+
+    if (! assembly) {
+        return;
+    }
+
+    [self stopNackTimerForAssembly:assembly];
+    @synchronized (self.orphanChunks) {
+        [self.orphanChunks removeObjectForKey:assemblyKey];
+    }
+    if (assembly.partialPath.length > 0) {
+        [[NSFileManager defaultManager] removeItemAtPath:assembly.partialPath error:nil];
     }
 }
 
@@ -2405,9 +2486,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // KHANDAQ (task 14, part 2): in the version it went in; one over 200 MiB only while v2 sending is on.
     const uint8_t version = [OCTLargeFileRules sendVersionOfSize:fileSize v2SendOn:self.v2SendOn];
 
-    // Only a file that went in chunks: a member gets a file of one packet whole or not at all.
-    if (! attributes || version == 0
-        || ! [self.class shouldUseChunkedTransferForFileSize:fileSize]
+    // KHANDAQ (X-5): a file of one packet too, which goes again as a BEGIN and its one chunk (it was refused here: the
+    // tap of a member in Khandaq Community, where nothing comes by itself, brought nothing of it).
+    if (! attributes || version == 0 || fileSize == 0
         || [self isSendCancelledForMsgIdHex:msgIdHex]) {
         [self forgetSentFileLookupForMsgIdHex:msgIdHex nowMs:self.nowMsBlock()];
         return;

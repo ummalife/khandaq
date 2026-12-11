@@ -604,7 +604,8 @@ class AirSettingsTests: XCTestCase {
     }
 
     /// A file of theirs offered again after the connection went makes no new message, so the rule reaches it
-    /// through objcTox: up to 200 MB with Always, voice notes only with Never.
+    /// through objcTox: up to 200 MB with Always, voice notes only with Never. KHANDAQ (MED-17, parity audit 10.12): a
+    /// voice note comes with Wi-Fi only on any network, and an empty file never by itself, as the rule of a phone says.
     func testAFileOfferedAgainGoesByThePersonsRule() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("auto-download-\(UUID().uuidString)", isDirectory: true)
@@ -638,6 +639,12 @@ class AirSettingsTests: XCTestCase {
         withStoredDownloads(attachments: "Never", applied: true) {
             XCTAssertFalse(policy(offered("trip.mov", bytes: 1_000)))
             XCTAssertTrue(policy(offered("note.file.m4a", bytes: 90_000)), "voice notes keep their exemption")
+        }
+        withStoredDownloads(attachments: "UsingWiFi", applied: true) {
+            XCTAssertTrue(policy(offered("note.file.m4a", bytes: 90_000)), "a voice note comes on any network")
+        }
+        withStoredDownloads(attachments: "Always", applied: true) {
+            XCTAssertFalse(policy(offered("empty.txt", bytes: 0)), "an empty file waits for a tap")
         }
         withExtendedLifetime(automation) {}
     }

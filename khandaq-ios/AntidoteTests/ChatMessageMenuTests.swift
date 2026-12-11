@@ -190,7 +190,7 @@ final class ChatMessageMenuTests: XCTestCase {
 
         XCTAssertEqual(addresses("https://t.me/+2Mq8Om-abc"), ["https://t.me/+2Mq8Om-abc"])
         XCTAssertEqual(addresses("My profile: https://khandaq.org/u#1A5A1A5A, add me."), ["https://khandaq.org/u#1A5A1A5A"])
-        XCTAssertEqual(addresses("The shop is at example.com now"), ["example.com"])
+        XCTAssertEqual(addresses("The shop is at example.com now"), [], "a domain without a scheme is no link (decision X-4)")
         XCTAssertEqual(addresses("Write to amina@example.com"), ["amina@example.com"])
         XCTAssertEqual(addresses("https://ru.wikipedia.org/wiki/\u{041C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0430}"),
                        ["https://ru.wikipedia.org/wiki/\u{041C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0430}"],
@@ -210,7 +210,8 @@ final class ChatMessageMenuTests: XCTestCase {
     /// KHANDAQ (MSG-17): where a web address in the words starts and ends, against every case of
     /// tools/links/url_end_vectors.json (docs/LINKS.md section 16), as Android and the desktop read them: what the bubble
     /// shows (ChatMessageLinks.shown), what Copy Link takes from (ChatMessageLinks.links) and WebAddress itself. The data
-    /// detector still finds an e-mail address and a domain without a scheme, cut at the end as an address is.
+    /// detector still finds an e-mail address and an address of another scheme the words write, cut at the end as an
+    /// address is; since decision X-4 (10.12.2026) nothing else: no domain without a scheme, telephone, time or place.
     func testEveryCaseOfWhereAWebAddressEnds() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests
@@ -240,10 +241,13 @@ final class ChatMessageMenuTests: XCTestCase {
             return ChatMessageLinks.shown(in: text).map { "\($0.address) \($0.url.absoluteString)" }
         }
         XCTAssertEqual(shown("Write to amina@example.com."), ["amina@example.com mailto:amina@example.com"])
-        // The data detector takes the sign of the sentence into a domain without a scheme ("example.com/page:").
-        XCTAssertEqual(ChatMessageLinks.shown(in: "The shop is at example.com/page: come!").map { $0.address },
-                       ["example.com/page"], "a domain without a scheme took the sign of the sentence")
-        XCTAssertEqual(ChatMessageLinks.shown(in: "see example.org/q? now").map { $0.address }, ["example.org/q"])
+        // KHANDAQ (decision X-4): a domain without a scheme is no link, as on Android and the desktop.
+        XCTAssertEqual(shown("The shop is at example.com/page: come!"), [])
+        XCTAssertEqual(shown("see example.org/q? now"), [])
+        XCTAssertEqual(shown("Call +1 555 010 0199 at 19:30 on 12 December, 1 Infinite Loop, Cupertino"), [])
+        // Another scheme the words write is still a link, cut at the end as an address is.
+        XCTAssertEqual(ChatMessageLinks.shown(in: "Files at ftp://example.com/pub: take them").map { $0.address },
+                       ["ftp://example.com/pub"])
         XCTAssertEqual(shown("\u{00AB}www.example.com/news\u{00BB}"), ["www.example.com/news http://www.example.com/news"])
         let russian = try XCTUnwrap(ChatMessageLinks.shown(in: "\u{00AB}https://ru.wikipedia.org/wiki/\u{041C}\u{043E}\u{0441}\u{043A}"
                                                           + "\u{0432}\u{0430}\u{00BB}").first)

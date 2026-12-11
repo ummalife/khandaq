@@ -135,6 +135,112 @@ final class GroupFileV2SendTests: XCTestCase {
         transfer.cancelSend(forMsgIdHex: msgId.map { String(format: "%02x", $0) }.joined())
     }
 
+    /// KHANDAQ (X-5, docs/LARGE-FILES.md section 2): a file of ours of one packet goes again to a member who asks for it
+    /// (a tap in Khandaq Community, where nothing comes by itself), as on Android and the desktop: its BEGIN and its one
+    /// chunk, of v1, to that member alone, read again from the file. It was kept only when it went in chunks, so the tap
+    /// brought nothing.
+    func testAFileOfOnePacketOfOursGoesAgainToAMemberWhoAsksForIt() throws {
+        let path = try written("note.txt", bytes: 10_000)
+        let (transfer, log) = try sender(v2On: false)
+        let msgIdHex = String(repeating: "71", count: 32)
+        XCTAssertEqual(send(path, msgIdHex: msgIdHex, with: transfer)?.success, true)
+        XCTAssertEqual(log.chunkCount, 0, "a file of one packet went in chunks")
+
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 4, peerPublicKeyHex: String(repeating: "D4", count: 32),
+                                      data: Self.request(msgId: Data(repeating: 0x71, count: 32), version: 1, indices: []))
+        XCTAssertTrue(Self.within(seconds: 10) { log.chunkCount == 1 }, "the member who asked got nothing")
+        XCTAssertEqual(log.privateBegin?[7], 0x12)
+        XCTAssertEqual(log.privateBegin?[6], 1)
+        XCTAssertEqual(log.lastChunkIndex, 0)
+        XCTAssertEqual(log.lastChunkLength, 10_000)
+        XCTAssertEqual(log.chunkVersions, [1])
+    }
+
+    /// KHANDAQ (X-5): one of one packet the app finds ours (after a restart, from the history) goes again too.
+    func testAFileOfOnePacketOfOursFromBeforeARestartGoesAgain() throws {
+        let path = try written("note.txt", bytes: 12_000)
+        let (transfer, log) = try sender(v2On: false)
+        transfer.sentFileLookupBlock = { _, _, reply in reply(path) }
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 5, peerPublicKeyHex: String(repeating: "E5", count: 32),
+                                      data: Self.request(msgId: Data(repeating: 0x72, count: 32), version: 1, indices: []))
+        XCTAssertTrue(Self.within(seconds: 10) { log.chunkCount == 1 }, "a file of one packet from before was refused")
+        XCTAssertNotNil(log.privateBegin)
+        XCTAssertEqual(log.lastChunkLength, 12_000)
+    }
+
+    /// KHANDAQ (X-5, docs/LARGE-FILES.md section 2): a file of one packet the rule does not take keeps nothing, as one
+    /// in chunks: its row waits for a tap, which asks its sender, and the BEGIN and the chunk the sender answers with
+    /// bring it whole. It was written whatever the rule said.
+    func testAFileOfOnePacketTheRuleDoesNotTakeWaitsForATapThatBringsIt() throws {
+        let content = Data((0 ..< 9_000).map { UInt8($0 % 251) })
+        let source = folder.appendingPathComponent("source.bin")
+        try content.write(to: source)
+        let received = folder.appendingPathComponent("received", isDirectory: true)
+        try FileManager.default.createDirectory(at: received, withIntermediateDirectories: true)
+        let lock = NSLock()
+        var waits: [(name: String, size: UInt64)] = []
+        var complete: [String] = []
+        var asks: [Data] = []
+        let receiving = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { _, packet, _ in
+                lock.lock()
+                asks.append(packet)
+                lock.unlock()
+                return true
+            },
+            incomingFilesDirectory: { _ in received.path },
+            incomingBegin: nil,
+            incomingComplete: { _, _, _, _, path, _, _, _ in
+                lock.lock()
+                complete.append(path)
+                lock.unlock()
+            },
+            transferProgressBlock: nil)
+        receiving.incomingTakesFileBlock = { _, _, _, _, _ in false }
+        receiving.incomingWaitsTapBlock = { _, _, _, name, _, size, _, _ in
+            lock.lock()
+            waits.append((name, size))
+            lock.unlock()
+        }
+        func locked<T>(_ body: () -> T) -> T {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return body()
+        }
+        let author = String(repeating: "A1", count: 32)
+        let msgId = Data(repeating: 0x73, count: 32)
+        let msgIdHex = String(repeating: "73", count: 32)
+
+        // The file as every member gets it, in one packet, and the rule does not take it.
+        receiving.handleIncomingPacket(withGroupNumber: 0, peerId: 9, peerPublicKeyHex: author,
+                                       data: Self.single(msgId: msgId, name: "source.bin", content: content))
+        XCTAssertTrue(Self.within(seconds: 5) { locked { !waits.isEmpty } }, "no row waits for a tap")
+        XCTAssertEqual(locked { waits.first?.name }, "source.bin")
+        XCTAssertEqual(locked { waits.first?.size }, 9_000)
+        XCTAssertFalse(Self.within(seconds: 1) { locked { !complete.isEmpty } }, "a file the rule does not take was written")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: received.path), [])
+
+        // Its author sent it and kept it; the tap asks the group, and the author answers that member alone.
+        let (sending, _) = try sender(v2On: false)
+        XCTAssertEqual(send(source.path, msgIdHex: msgIdHex, with: sending)?.success, true)
+        sending.sendPrivatePacketBlock = { _, _, packet, _ in
+            receiving.handleIncomingPacket(withGroupNumber: 0, peerId: 9, peerPublicKeyHex: author, data: packet)
+            return true
+        }
+        receiving.fetchIncomingFile(withGroupNumber: 0, senderPublicKeyHex: author, fileName: "source.bin", fileSize: 9_000,
+                                    msgIdHex: msgIdHex)
+        XCTAssertTrue(Self.within(seconds: 5) { locked { asks.contains { $0.count > 7 && $0[7] == 0x14 } } },
+                      "the tap asked nothing")
+        for ask in locked({ asks.filter { $0.count > 7 && $0[7] == 0x14 } }) {
+            sending.handleIncomingPacket(withGroupNumber: 0, peerId: 3, peerPublicKeyHex: String(repeating: "B2", count: 32),
+                                         data: ask)
+        }
+        XCTAssertTrue(Self.within(seconds: 10) { locked { !complete.isEmpty } }, "the tap brought nothing")
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: try XCTUnwrap(locked { complete.first }))), content)
+    }
+
     func testTheNoticeIsWordedInTheLanguageOfTheAppAndReadsLikeOne() {
         let saved = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         let savedApple = UserDefaults.standard.object(forKey: "AppleLanguages")
@@ -322,6 +428,13 @@ final class GroupFileV2SendTests: XCTestCase {
         return result
     }
 
+    /// A file of `bytes` bytes that are not all zero, as a file of one packet is sent whole.
+    private func written(_ name: String, bytes: Int) throws -> String {
+        let path = folder.appendingPathComponent(name).path
+        try Data((0 ..< bytes).map { UInt8($0 % 241) }).write(to: URL(fileURLWithPath: path))
+        return path
+    }
+
     private func sparse(_ name: String, bytes: UInt64) throws -> String {
         let path = folder.appendingPathComponent(name).path
         XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: nil))
@@ -329,6 +442,18 @@ final class GroupFileV2SendTests: XCTestCase {
         try handle.truncate(atOffset: bytes)
         try handle.close()
         return path
+    }
+
+    /// A file of one packet (01 11) of `msgId`, as its sender writes it.
+    private static func single(msgId: Data, name: String, content: Data) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x11])
+        packet.append(msgId)
+        packet.append(Data(count: 4))
+        var nameBytes = Data(name.utf8)
+        nameBytes.append(Data(count: 255 - nameBytes.count))
+        packet.append(nameBytes)
+        packet.append(content)
+        return packet
     }
 
     /// A REQUEST (02 14 or 01 14) of `msgId` for `indices`; none asks for the whole file.

@@ -40,8 +40,8 @@ class ChatInputViewManager: NSObject {
     fileprivate weak var presentingViewController: UIViewController!
 
     fileprivate var inactivityTimer: Timer?
-    /// KHANDAQ (review 0.2.56): the video this chat prepares, by its banner and its preparation. The
-    /// preprocessor and the banner serve every chat: this one stops and takes down only its own.
+    /// KHANDAQ (review 0.2.56): the video this chat prepares, by its entry (VideoPreparationBoard, MED-14) and its
+    /// preparation. The preprocessor and the board serve every chat: this one stops and takes away only its own.
     fileprivate var videoSend: (banner: Int, preparation: Int)?
     fileprivate var isVideoSendInProgress: Bool {
         return videoSend != nil
@@ -699,71 +699,6 @@ fileprivate extension ChatInputViewManager {
         showMediaPickFailed()
     }
 
-    /// `completion` runs on the main queue once the video went, failed or was cancelled (true). `replyHeader`: the
-    /// reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker).
-    func enqueueVideoSend(from sourceURL: URL, caption: String = "", replyHeader: String? = nil, fileIdHex: String? = nil,
-                          completion: ((_ cancelled: Bool) -> Void)? = nil) {
-        guard !isVideoSendInProgress else {
-            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, fileIdHex: fileIdHex)
-            completion?(false)
-            return
-        }
-
-        // Read only after show() returned, by Cancel, the progress and the end of the job: by then it
-        // holds the banner's number.
-        var banner = 0
-        banner = VideoSendProgressOverlay.shared.show(on: presentingViewController,
-                                                      message: String(localized: "video_send_preparing"),
-                                                      onCancel: { [weak self] in
-            self?.cancelVideoSend(banner: banner)
-        })
-
-        let preparation = VideoSendPreprocessor.shared.prepareVideo(at: sourceURL, progress: { progress in
-            VideoSendProgressOverlay.shared.update(progress: progress, banner: banner)
-        }, completion: { [weak self] result in
-            DispatchQueue.main.async {
-                VideoSendProgressOverlay.shared.hide(banner: banner)
-                // Over, unless Cancel let another video of this chat start already.
-                if self?.videoSend?.banner == banner {
-                    self?.videoSend = nil
-                }
-
-                // KHANDAQ (large media): a cancelled preparation has nothing to send, and a cancelled
-                // video ends its sequence.
-                if case .failure(let error) = result, VideoSendError.isCancellation(error) {
-                    completion?(true)
-                    return
-                }
-
-                guard let self = self else {
-                    completion?(false)
-                    return
-                }
-
-                switch result {
-                case .success(let preparedURL):
-                    self.sendPreparedVideo(at: preparedURL, caption: caption, replyHeader: replyHeader, fileIdHex: fileIdHex)
-                case .failure(let error):
-                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, fileIdHex: fileIdHex)
-                }
-
-                completion?(false)
-            }
-        })
-        videoSend = (banner: banner, preparation: preparation)
-    }
-
-    /// Stops the video this chat prepares and takes its banner down, so that another one can start at
-    /// once; with `banner`, only while that banner's video is the one in progress.
-    func cancelVideoSend(banner: Int? = nil) {
-        guard let videoSend = videoSend, banner == nil || banner == videoSend.banner else {
-            return
-        }
-        self.videoSend = nil
-        VideoSendPreprocessor.shared.cancelPreparation(videoSend.preparation)
-        VideoSendProgressOverlay.shared.hide(banner: videoSend.banner)
-    }
-
     /// `replyHeader` goes with the first video only (KHANDAQ 28.11.2026: the first file of a send carries the reply).
     func enqueueVideoSendSequence(_ videos: [(url: URL, fileName: String?)], caption: String = "", replyHeader: String? = nil) {
         guard !videos.isEmpty else {
@@ -1272,6 +1207,77 @@ fileprivate extension ChatInputViewManager {
 
 // KHANDAQ (media albums): what Send of the preview sends, internal for MediaAlbumOldClientTests.
 extension ChatInputViewManager {
+    /// `completion` runs on the main queue once the video went, failed or was cancelled (true). `replyHeader`: the
+    /// reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker).
+    func enqueueVideoSend(from sourceURL: URL, caption: String = "", replyHeader: String? = nil, fileIdHex: String? = nil,
+                          completion: ((_ cancelled: Bool) -> Void)? = nil) {
+        guard !isVideoSendInProgress else {
+            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, fileIdHex: fileIdHex)
+            completion?(false)
+            return
+        }
+        guard let chat = chat, !chat.isInvalidated else {
+            completion?(false)
+            return
+        }
+
+        // KHANDAQ (MED-14): the video stands in the chat from Send on, at the end of the log, with the bar of its
+        // preparation and Cancel (VideoPreparationBoard); it was a banner over the log. Read only after start()
+        // returned, by Cancel, the progress and the end of the job: by then it holds the entry's number.
+        var banner = 0
+        banner = VideoPreparationBoard.shared.start(chatId: chat.uniqueIdentifier,
+                                                    fileName: String(localized: "media_label_video"),
+                                                    bytes: VideoSendPreprocessor.fileBytes(at: sourceURL),
+                                                    onCancel: { [weak self] in
+            self?.cancelVideoSend(banner: banner)
+        })
+
+        let preparation = VideoSendPreprocessor.shared.prepareVideo(at: sourceURL, progress: { progress in
+            VideoPreparationBoard.shared.update(banner, progress: progress)
+        }, completion: { [weak self] result in
+            DispatchQueue.main.async {
+                VideoPreparationBoard.shared.end(banner)
+                // Over, unless Cancel let another video of this chat start already.
+                if self?.videoSend?.banner == banner {
+                    self?.videoSend = nil
+                }
+
+                // KHANDAQ (large media): a cancelled preparation has nothing to send, and a cancelled
+                // video ends its sequence.
+                if case .failure(let error) = result, VideoSendError.isCancellation(error) {
+                    completion?(true)
+                    return
+                }
+
+                guard let self = self else {
+                    completion?(false)
+                    return
+                }
+
+                switch result {
+                case .success(let preparedURL):
+                    self.sendPreparedVideo(at: preparedURL, caption: caption, replyHeader: replyHeader, fileIdHex: fileIdHex)
+                case .failure(let error):
+                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, fileIdHex: fileIdHex)
+                }
+
+                completion?(false)
+            }
+        })
+        videoSend = (banner: banner, preparation: preparation)
+    }
+
+    /// Stops the video this chat prepares and takes its entry away, so that another one can start at
+    /// once; with `banner`, only while that entry's video is the one in progress.
+    func cancelVideoSend(banner: Int? = nil) {
+        guard let videoSend = videoSend, banner == nil || banner == videoSend.banner else {
+            return
+        }
+        self.videoSend = nil
+        VideoSendPreprocessor.shared.cancelPreparation(videoSend.preparation)
+        VideoPreparationBoard.shared.end(videoSend.banner)
+    }
+
     func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String, asAlbum: Bool = false) {
         // KHANDAQ (sounds, 29.11.2026): one message_out for the whole send, as it goes: a photo is encoded and
         // a video prepared first, and the Retry of a video that failed to prepare stays quiet.

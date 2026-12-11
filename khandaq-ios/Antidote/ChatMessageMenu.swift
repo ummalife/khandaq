@@ -280,7 +280,7 @@ enum ChatMessageCopy: Equatable {
 }
 
 /// KHANDAQ (01.12.2026): the links of the words of a message, for Copy Link: what the bubble shows as a link
-/// (ChatMessageLinks.shown: a web address, a domain without a scheme, an e-mail address), and a link written as Markdown,
+/// (ChatMessageLinks.shown: a web address, an e-mail address, an address of another scheme), and a link written as Markdown,
 /// "[label](address)", which iOS shows as it is written: a press on its label takes its address. A link is copied as
 /// the message writes it, not as the system would encode it: an address in Arabic or Russian letters stays readable.
 struct ChatMessageLink: Equatable {
@@ -328,9 +328,10 @@ enum ChatMessageLinks {
 
     /// KHANDAQ (MSG-17): the links the bubble draws, in the order they stand. A web address (`http://`, `https://`,
     /// `www.`, `pic.`) is where docs/LINKS.md section 16 starts and ends it (WebAddress), as on Android and the desktop.
-    /// The data detector adds what that rule does not look for, an e-mail address and a domain without a scheme, each
-    /// cut at its end as section 16 cuts an address; what it takes for a web address is the rule's to find, so
-    /// "lookhttps://example.com" and "2https://example.com" are no link.
+    /// The data detector adds what that rule does not look for, an e-mail address and an address of another scheme the
+    /// words write (`ftp://`), the latter cut at its end as section 16 cuts an address; what it takes for a web address
+    /// is the rule's to find, so "lookhttps://example.com" and "2https://example.com" are no link. KHANDAQ (decision X-4,
+    /// 10.12.2026): a domain without a scheme ("example.com") is no link, as on Android and the desktop.
     static func shown(in text: String) -> [ChatMessageShownLink] {
         guard !text.isEmpty else {
             return []
@@ -349,7 +350,7 @@ enum ChatMessageLinks {
                 continue
             }
             let mail = found.scheme?.lowercased() == "mailto"
-            if !mail && isTheRulesToFind(match.range, in: words) {
+            if !mail && (isTheRulesToFind(match.range, in: words) || !writesItsScheme(found, at: match.range, in: words)) {
                 continue
             }
             let range = mail ? match.range : WebAddress.trimmed(match.range, in: text)
@@ -391,6 +392,15 @@ enum ChatMessageLinks {
         let scheme = found[found.startIndex..<separator.lowerBound]
         return !scheme.isEmpty && scheme.unicodeScalars.allSatisfy { schemeLetters.contains($0) }
             && (scheme.hasSuffix("http") || scheme.hasSuffix("https"))
+    }
+
+    /// KHANDAQ (decision X-4): whether the words at `range` start with the scheme of what the data detector found there;
+    /// a domain without one ("example.com", which it makes "http://example.com") does not.
+    private static func writesItsScheme(_ found: URL, at range: NSRange, in words: NSString) -> Bool {
+        guard let scheme = found.scheme, !scheme.isEmpty else {
+            return false
+        }
+        return words.substring(with: range).lowercased().hasPrefix(scheme.lowercased() + ":")
     }
 
     /// What a tap on `address` opens: the URL the data detector makes of it, as before section 16, when it takes all

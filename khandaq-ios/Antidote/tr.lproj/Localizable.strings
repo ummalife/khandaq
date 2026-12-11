@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Ses";
 
+"media_label_file" = "Dosya";
+
 "group_file_too_large" = "Dosya çok büyük (en fazla 200 MB).";
 
 "group_file_send_failed" = "Dosya gönderilemedi.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Kartı açar: bağlantı, son 24 saat, anahtar";
 
 "air_chat_jump_latest" = "Son mesajlara git";
+
+"air_chat_jump_latest_new" = "Son mesajlara git, yeni: %@";
 
 "air_chat_search" = "Sohbette ara";
 

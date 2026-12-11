@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Audio";
 
+"media_label_file" = "Fayl";
+
 "group_file_too_large" = "Fayl çox böyükdür (maks. 200 MB).";
 
 "group_file_send_failed" = "Faylı göndərmək alınmadı.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Kartı açır: əlaqə, son 24 saat, açar";
 
 "air_chat_jump_latest" = "Son mesajlara";
+
+"air_chat_jump_latest_new" = "Son mesajlara, yeni: %@";
 
 "air_chat_search" = "Yazışmada axtar";
 

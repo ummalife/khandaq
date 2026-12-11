@@ -489,6 +489,8 @@
 		KQINVREQ0000000000000001 /* GroupInviteRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */; };
 		KQGRPSAV0000000000000001 /* GroupStateSaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGRPSAV0000000000000002 /* GroupStateSaveTests.swift */; };
 		KQPRVENT0000000000000001 /* ChatPreviewEntriesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPRVENT0000000000000002 /* ChatPreviewEntriesTests.swift */; };
+		KQRSPC011012000000000001 /* ResumePlaceChatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRSPC011012000000000002 /* ResumePlaceChatTests.swift */; };
+		KQRSPV011012000000000001 /* ResumePlaceVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRSPV011012000000000002 /* ResumePlaceVectorsTests.swift */; };
 		KQPRVSNP0000000000000001 /* ChatPreviewSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPRVSNP0000000000000002 /* ChatPreviewSnapshotTest.swift */; };
 		KQPRIVRC0000000000000001 /* GroupPrivateRecipientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPRIVRC0000000000000002 /* GroupPrivateRecipientTests.swift */; };
 		KQTOMB000000000000000001 /* GroupMessageTombstoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQTOMB000000000000000002 /* GroupMessageTombstoneTests.swift */; };
@@ -662,6 +664,7 @@
 		KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000002 /* ReplyHeads.swift */; };
 		KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000004 /* ChatBadgeJumps.swift */; };
 		KQT19B041200000000000001 /* ChatBadges.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000002 /* ChatBadges.swift */; };
+		KQRSPL011012000000000001 /* ResumePlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRSPL011012000000000002 /* ResumePlace.swift */; };
 		KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000004 /* ForwardHeaders.swift */; };
 		KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */; };
 		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
@@ -1278,6 +1281,8 @@
 		KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInviteRequestTests.swift; sourceTree = "<group>"; };
 		KQGRPSAV0000000000000002 /* GroupStateSaveTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupStateSaveTests.swift; sourceTree = "<group>"; };
 		KQPRVENT0000000000000002 /* ChatPreviewEntriesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPreviewEntriesTests.swift; sourceTree = "<group>"; };
+		KQRSPC011012000000000002 /* ResumePlaceChatTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResumePlaceChatTests.swift; sourceTree = "<group>"; };
+		KQRSPV011012000000000002 /* ResumePlaceVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResumePlaceVectorsTests.swift; sourceTree = "<group>"; };
 		KQPRVSNP0000000000000002 /* ChatPreviewSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPreviewSnapshotTest.swift; sourceTree = "<group>"; };
 		KQPRIVRC0000000000000002 /* GroupPrivateRecipientTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPrivateRecipientTests.swift; sourceTree = "<group>"; };
 		KQTOMB000000000000000002 /* GroupMessageTombstoneTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMessageTombstoneTests.swift; sourceTree = "<group>"; };
@@ -1424,6 +1429,7 @@
 		KQHEADS02120000000000002 /* ReplyHeads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyHeads.swift; sourceTree = "<group>"; };
 		KQT19B041200000000000004 /* ChatBadgeJumps.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadgeJumps.swift; sourceTree = "<group>"; };
 		KQT19B041200000000000002 /* ChatBadges.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadges.swift; sourceTree = "<group>"; };
+		KQRSPL011012000000000002 /* ResumePlace.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResumePlace.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000004 /* ForwardHeaders.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardHeaders.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyHeadsVectorsTests.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
@@ -1657,6 +1663,8 @@
 				KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */,
 				KQGRPSAV0000000000000002 /* GroupStateSaveTests.swift */,
 				KQPRVENT0000000000000002 /* ChatPreviewEntriesTests.swift */,
+				KQRSPC011012000000000002 /* ResumePlaceChatTests.swift */,
+				KQRSPV011012000000000002 /* ResumePlaceVectorsTests.swift */,
 				KQPRVSNP0000000000000002 /* ChatPreviewSnapshotTest.swift */,
 				KQTOMB000000000000000002 /* GroupMessageTombstoneTests.swift */,
 				KQPRIVRC0000000000000002 /* GroupPrivateRecipientTests.swift */,
@@ -2308,6 +2316,7 @@
 				KQHEADS02120000000000002 /* ReplyHeads.swift */,
 				KQT19B041200000000000004 /* ChatBadgeJumps.swift */,
 				KQT19B041200000000000002 /* ChatBadges.swift */,
+				KQRSPL011012000000000002 /* ResumePlace.swift */,
 				KQHEADS02120000000000004 /* ForwardHeaders.swift */,
 				KHNDQNETLOG006A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift */,
 				11B0A0131C45229500DCE001 /* ChatGroupInputViewManager.swift */,
@@ -3277,6 +3286,7 @@
 				KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */,
 				KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */,
 				KQT19B041200000000000001 /* ChatBadges.swift in Sources */,
+				KQRSPL011012000000000001 /* ResumePlace.swift in Sources */,
 				KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */,
 				KHNDQNETLOG007A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift in Sources */,
 				KHSHRINBOX003A1B2C3D4E5F6 /* ShareInboxStorage.swift in Sources */,
@@ -3477,6 +3487,8 @@
 				KQINVREQ0000000000000001 /* GroupInviteRequestTests.swift in Sources */,
 				KQGRPSAV0000000000000001 /* GroupStateSaveTests.swift in Sources */,
 				KQPRVENT0000000000000001 /* ChatPreviewEntriesTests.swift in Sources */,
+				KQRSPC011012000000000001 /* ResumePlaceChatTests.swift in Sources */,
+				KQRSPV011012000000000001 /* ResumePlaceVectorsTests.swift in Sources */,
 				KQPRVSNP0000000000000001 /* ChatPreviewSnapshotTest.swift in Sources */,
 				KQTOMB000000000000000001 /* GroupMessageTombstoneTests.swift in Sources */,
 				KQPRIVRC0000000000000001 /* GroupPrivateRecipientTests.swift in Sources */,

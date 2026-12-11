@@ -145,8 +145,8 @@ final class ReplyHeadsVectorsTests: XCTestCase {
     /// albums, in every language and with any number, are labels; other words are not.
     /// KHANDAQ (task 25, docs/APP-LANGUAGES.md decision 5, "language" of tools/replies): a device in a language other than
     /// those every client reads quotes a file or an album by the English label, one in those languages by its own, and
-    /// every label it writes is one the receivers of today read. A file without a name iOS does not quote yet (a file is
-    /// quoted by its name): a gap of docs/PARITY.md MSG-02.
+    /// every label it writes is one the receivers of today read. KHANDAQ (10.12.2026, PARITY MSG-02): a file without a
+    /// name too, by "File", whatever stands for no name (none, nothing, spaces); it was quoted by nothing.
     func testAWriterInAnotherLanguageQuotesByTheEnglishLabel() throws {
         let heads = try Self.heads()
         XCTAssertEqual(Set(try XCTUnwrap(heads["wireLanguages"] as? [String])), AppStrings.wireLanguages)
@@ -161,10 +161,15 @@ final class ReplyHeadsVectorsTests: XCTestCase {
             let language = try XCTUnwrap(one["language"] as? String)
             let words = try XCTUnwrap(one["words"] as? String)
             XCTAssertEqual(AppStrings.wireLanguage(language), one["wordsIn"] as? String, language)
-            if let kind = one["kind"] as? String {
-                guard let file = files[kind] else {
-                    continue
+            if let kind = one["kind"] as? String, kind == "file" {
+                for name in [nil, "", " \n "] as [String?] {
+                    XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: name, filePath: nil, uti: nil,
+                                                                        language: language),
+                                   words, "\(language) a file named \(name.debugDescription)")
                 }
+            }
+            else if let kind = one["kind"] as? String {
+                let file = try XCTUnwrap(files[kind], "no file of the kind \(kind)")
                 XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: file.name, filePath: nil, uti: file.uti,
                                                                     language: language), words, "\(language) \(kind)")
             }
@@ -178,7 +183,42 @@ final class ReplyHeadsVectorsTests: XCTestCase {
                           "\(language): \(words) is no label the receivers read")
             quoted += 1
         }
-        XCTAssertEqual(quoted, cases.count - 1, "every case but the file without a name")
+        XCTAssertEqual(quoted, cases.count, "every case")
+    }
+
+    /// KHANDAQ (10.12.2026, PARITY MSG-02): a reply is offered to a file without a name, and its quote says "File" in
+    /// the words of the wire, as Android quotes it; in each of the languages every client reads, by its own word, and in
+    /// another one by the English. A file with a name is still quoted by it, and a picture by its kind.
+    func testAReplyToAFileWithoutANameQuotesItAsAFile() throws {
+        let own = ChatReplyController.OwnAuthor(name: "Yusuf", publicKey: Self.keys["me"] ?? "")
+        let labels = ["en": "File", "ru": "\u{0424}\u{0430}\u{0439}\u{043B}", "ar": "\u{0645}\u{0644}\u{0641}",
+                      "zh": "\u{6587}\u{4EF6}", "de": "File", "ja": "File"]
+        for (language, label) in labels.sorted(by: { $0.key < $1.key }) {
+            AppLanguage.set(language)
+            for name in [nil, "", "   "] as [String?] {
+                let file = try fileMessage(named: name)
+                XCTAssertEqual(MessageReplyHelper.previewText(for: file), label, "\(language) \(name.debugDescription)")
+                let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: file, own: own, friend: { _ in nil }),
+                                         "\(language): no reply begins to a file named \(name.debugDescription)")
+                XCTAssertEqual(meta.previewText, label, language)
+                XCTAssertTrue(ReplyHeads.isFileLabel(meta.previewText), "\(language): \(meta.previewText)")
+            }
+        }
+        AppLanguage.set("en")
+        XCTAssertEqual(MessageReplyHelper.previewText(for: try fileMessage(named: "report.pdf")), "report.pdf")
+        XCTAssertEqual(MessageReplyHelper.previewText(for: try fileMessage(named: "IMG_0001.jpg")), "Photo")
+    }
+
+    /// A file of ours in a chat, named `name`, with no type of its own.
+    private func fileMessage(named name: String?) throws -> OCTMessageAbstract {
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.uniqueIdentifier = "heads-file-\(UUID().uuidString)"
+        message.dateInterval = Double(Self.start) / 1000
+        message.sortTimestamp = message.dateInterval
+        message.messageFile = file
+        return message
     }
 
     func testTheWordsAndTheLabelsOfTheHeads() throws {

@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Audio";
 
+"media_label_file" = "Fail";
+
 "group_file_too_large" = "Fail terlalu besar (maks. 200 MB).";
 
 "group_file_send_failed" = "Tidak dapat menghantar fail.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Membuka dosier: sambungan, 24 jam terakhir, kunci";
 
 "air_chat_jump_latest" = "Ke mesej terkini";
+
+"air_chat_jump_latest_new" = "Ke mesej terkini, baharu: %@";
 
 "air_chat_search" = "Cari dalam perbualan";
 

@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Audio";
 
+"media_label_file" = "Skedar";
+
 "group_file_too_large" = "Skedari është shumë i madh (maks. 200 MB).";
 
 "group_file_send_failed" = "Skedari nuk mund të dërgohej.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Hap kartelën: lidhja, 24 orët e fundit, çelësi";
 
 "air_chat_jump_latest" = "Te mesazhet më të fundit";
+
+"air_chat_jump_latest_new" = "Te mesazhet më të fundit, të reja: %@";
 
 "air_chat_search" = "Kërko në bisedë";
 

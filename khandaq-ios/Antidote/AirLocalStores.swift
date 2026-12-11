@@ -1593,6 +1593,8 @@ enum AirContactRemoval {
         if let chatId = chatId {
             AirFailedSends.shared.removeAll(fromChat: chatId)
             ChatPinStore.clearPins(forChat: chatId)
+            // KHANDAQ (inbox #123): and the place it was left at.
+            ResumePlaceStore.chatGone(chatId)
         }
     }
 

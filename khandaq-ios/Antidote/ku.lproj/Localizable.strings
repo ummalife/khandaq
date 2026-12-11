@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Deng";
 
+"media_label_file" = "Pel";
+
 "group_file_too_large" = "Pel pir mezin e (herî zêde 200 MB).";
 
 "group_file_send_failed" = "Pel nehat şandin.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Rûpela têkiliyê vedike: pêwendî, 24 saetên dawî, kilîl";
 
 "air_chat_jump_latest" = "Ber bi peyamên dawî ve";
+
+"air_chat_jump_latest_new" = "Ber bi peyamên dawî ve, nû: %@";
 
 "air_chat_search" = "Di sohbetê de bigerin";
 

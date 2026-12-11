@@ -75,9 +75,9 @@ TOKEN = re.compile(r"\{(L?\d{1,2}|L?n)\}")
 # other language writes them in English and shows them in its own (docs/APP-LANGUAGES.md, decision 5).
 WIRE = {
     "ios": {"Localizable:" + key for key in ("chat_forwarded_from_format", "chat_forwarded_noname", "media_label_photo",
-                                             "media_label_video", "media_label_audio", "voice_message_label",
-                                             "chat_reply_self_name", "push_album_photos", "push_album_videos",
-                                             "push_album_holds_format", "push_album_title_format")},
+                                             "media_label_video", "media_label_audio", "media_label_file",
+                                             "voice_message_label", "chat_reply_self_name", "push_album_photos",
+                                             "push_album_videos", "push_album_holds_format", "push_album_title_format")},
     "android": {"chat_forwarded_from_format", "chat_forwarded_noname", "forward_source_you", "media_label_photo",
                 "media_label_video", "media_label_audio", "voice_message_label", "chat_ft_generic_file",
                 "album_photos", "album_videos", "album_photos_videos", "album_words", "chat_reply_self_name"},

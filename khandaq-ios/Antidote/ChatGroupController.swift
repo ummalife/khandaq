@@ -97,7 +97,14 @@ class ChatGroupController: PortraitChatController {
     }()
 
     var editMessagesToolbar: UIToolbar!
-    var messageSearchQuery = ""
+    var messageSearchQuery = "" {
+        didSet {
+            // KHANDAQ (inbox #123): a search that filters the log hides the down button, and gives it back.
+            if messageSearchQuery.isEmpty != oldValue.isEmpty {
+                downButtonStateChanged()
+            }
+        }
+    }
     var messageSearchController: UISearchController?
     /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches, in the place of the field while the search is open.
     let searchStepper = ChatSearchStepper()
@@ -112,6 +119,16 @@ class ChatGroupController: PortraitChatController {
     /// down takes the feed back to them first, and is named so (scrollDownButtonGoesBack).
     let replyReturns = ReplyReturnStack()
     fileprivate var scrollDownButtonGoesBack = false
+    /// KHANDAQ (inbox #123): opened now, the group goes back where it was left once nothing else leads it (one shot,
+    /// ResumePlaceTable); nil once done.
+    fileprivate var resumePlacePending: ResumePlace.Place? = nil
+    /// KHANDAQ (inbox #123): the place put back, held a moment against the layout that follows it (the rows measured
+    /// after a load move the log under them, as settleOnNewestRow says of the end); nil once the person moves the log.
+    fileprivate var resumeHeld: ResumePlace.Place? = nil
+    /// KHANDAQ (inbox #123): the messages of others that came below while the end was not in view, by id.
+    fileprivate var newBelow = Set<String>()
+    /// KHANDAQ (inbox #123): their count over the down button.
+    fileprivate var newBelowBadge: AirCountBadge?
     fileprivate var tableViewToChatInputConstraint: Constraint!
     /// The log down to the steps of an open search, instead of the field or the bar of a group you may only read.
     fileprivate var tableViewToSearchStepsConstraint: Constraint!
@@ -306,6 +323,9 @@ class ChatGroupController: PortraitChatController {
         scrollDownButton.alpha = 0.0
         scrollDownButton.addTarget(self, action: #selector(ChatGroupController.scrollDownButtonPressed), for: .touchUpInside)
         view.addSubview(scrollDownButton)
+        // KHANDAQ (inbox #123): the count of the new messages below, over its top end corner, outside its clipped
+        // round: on the view, pinned to the button.
+        newBelowBadge = ResumePlaceTable.addCountBadge(to: scrollDownButton, in: view)
 
         // KHANDAQ: install the reply preview (which adds previewView into `view`) BEFORE constraining
         // the table's bottom to previewView.top. Doing the constraint first crashed with
@@ -394,6 +414,18 @@ class ChatGroupController: PortraitChatController {
 
         // KHANDAQ (ideas 1): the band, before viewWillAppear's updateLastReadDate marks the group read.
         unreadBand = AirUnreadBand(messages: messages, lastRead: chat.lastReadDateInterval)
+        // KHANDAQ (inbox #123, DESIGN-resume-position.md sections 3 and 4): open again, the group keeps the place it is
+        // left at, the app going to the background too; with nothing unread and no message to go to, it opens there.
+        ResumePlaceStore.opened(chat: chat.uniqueIdentifier)
+        let kept = ResumePlaceStore.place(forChat: chat.uniqueIdentifier)
+        resumePlacePending = kept.atEnd ? nil : kept
+        groupAirObservers.append(NotificationCenter.default.addObserver(forName: .UIApplicationDidEnterBackground,
+                                                                        object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.isConversationOnScreen, self.mayHear() else {
+                return
+            }
+            self.keepReadingPlace()
+        })
         // When the newest message is ours it counts as scrolled to already, band or not: only a message sent once the
         // group is open brings the log down to it (scrollToNewestIfOwnOutgoing). The first notification of the list
         // ran an animated scroll at every open, took the log from the band, a search hit or a quote back down to the
@@ -607,6 +639,8 @@ class ChatGroupController: PortraitChatController {
             stack[stack.count - 2].navigationItem.backButtonDisplayMode = .minimal
         }
         delegate?.chatGroupControllerWillAppear(self)
+        // KHANDAQ (inbox #123): a placement before the screen shows, not a scroll after (section 4).
+        restoreReadingPlaceIfDue(settling: false)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -619,6 +653,8 @@ class ChatGroupController: PortraitChatController {
         updateGroupTitleWidth()
         scrollToGlobalSearchTargetIfNeeded()
         scrollToFirstUnreadIfNeeded()
+        // KHANDAQ (inbox #123): the place put back as the screen showed, set again where the layout moved it since.
+        restoreReadingPlaceIfDue(settling: true)
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.
         isConversationOnScreen = true
         absenceMark.backIfShown()
@@ -809,6 +845,8 @@ class ChatGroupController: PortraitChatController {
     /// middle and lights it, as a found message; false when the log does not hold it.
     @discardableResult
     func scrollToMessageAndLight(_ wantedId: String) -> Bool {
+        // KHANDAQ (inbox #123): the log is moved on purpose: a place put back is held no more.
+        resumeHeld = nil
         guard let tableView = tableView else {
             return false
         }
@@ -1185,6 +1223,9 @@ class ChatGroupController: PortraitChatController {
             isConversationOnScreen = false
             return
         }
+        // KHANDAQ (inbox #123): the place the group is left at (DESIGN-resume-position.md section 3), as the person saw
+        // it, before what leaving does to the log (the changes it was told of, put on it below).
+        keepReadingPlace()
         // KHANDAQ (inbox #118): what the log was told of goes on it now, and no frame waits for a screen that went.
         if logFrame != nil {
             applyLogChanges()
@@ -1297,6 +1338,26 @@ class ChatGroupController: PortraitChatController {
     }
 }
 
+extension ChatGroupController {
+    /// KHANDAQ (#iOS forward): one forwarded line at display. KHANDAQ (02.12.2026, inbox #113): by the rule of every
+    /// client; a member by the name they gave themselves, or the label of their key when nobody confirmed them or they
+    /// gave none, where an older client wrote its word for them over a message of their own; whom a header names in
+    /// words, as it says, whoever's message it is (it named nobody, review of inbox #65). What the conversation and the
+    /// preview of a long press in the list draw alike (PARITY MSG-19).
+    static func shownForward(_ body: String, of message: OCTMessageAbstract, in chat: OCTChat,
+                             groups: OCTSubmanagerGroups) -> String {
+        let authorKey = AirGroupTranscript.authorKey(of: message).uppercased()
+        return ForwardHeaders.shown(
+            body,
+            inSavedMessages: false,
+            outgoing: message.isOutgoing(),
+            authorName: AirGroupTranscript.authorName(of: message),
+            authorLabel: authorKey.count == 64
+                ? KhandaqNames.shownFallbackLabel(publicKey: authorKey, role: .member, language: NameDisplay.language) : "",
+            withholdsAuthor: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: groups))
+    }
+}
+
 extension ChatGroupController: UITableViewDataSource {
     /// KHANDAQ (inbox #111): a row that stands for nothing of its own (a caption folded into its photo, the items of an
     /// album drawn by its entry) takes no part in Select: it has no height, and the mark of the row stood out of it,
@@ -1377,19 +1438,7 @@ extension ChatGroupController: UITableViewDataSource {
             model.message = String(format: "%.5f, %.5f", location.latitude, location.longitude)
         }
         else {
-            // KHANDAQ (#iOS forward): one forwarded line at display. KHANDAQ (02.12.2026, inbox #113): by the rule of
-            // every client; a member by the name they gave themselves, or the label of their key when nobody confirmed
-            // them or they gave none, where an older client wrote its word for them over a message of their own; whom a
-            // header names in words, as it says, whoever's message it is (it named nobody, review of inbox #65).
-            let authorKey = AirGroupTranscript.authorKey(of: message).uppercased()
-            model.message = ForwardHeaders.shown(
-                body,
-                inSavedMessages: false,
-                outgoing: message.isOutgoing(),
-                authorName: AirGroupTranscript.authorName(of: message),
-                authorLabel: authorKey.count == 64
-                    ? KhandaqNames.shownFallbackLabel(publicKey: authorKey, role: .member, language: NameDisplay.language) : "",
-                withholdsAuthor: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups))
+            model.message = ChatGroupController.shownForward(body, of: message, in: chat, groups: submanagerGroups)
         }
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; another author is named
         // as this device names them (names, docs/NAMES.md §9).
@@ -1452,6 +1501,12 @@ extension ChatGroupController: UITableViewDelegate {
             }
         }
 
+        // KHANDAQ (inbox #123): what came below and now stands seen is new no more; a place put back is the person's
+        // to move from now on.
+        seeNewBelow()
+        if scrollView.isTracking {
+            resumeHeld = nil
+        }
         updateScrollDownButton()
     }
 
@@ -1476,10 +1531,13 @@ extension ChatGroupController: UITableViewDelegate {
             scrollDownButtonGoesBack = returns
             scrollDownButton.accessibilityLabel = String(localized: returns ? "air_chat_back_to_reply" : "air_chat_jump_latest")
         }
-        let target: CGFloat = isNewestRowShown && !returns ? 0.0 : 1.0
+        // KHANDAQ (inbox #123): not while the log shows something else than the group: Select, a search that filters
+        // it (DESIGN-resume-position.md section 6). Its count follows it.
+        let target: CGFloat = (isNewestRowShown && !returns) || downButtonHidden ? 0.0 : 1.0
         if scrollDownButton.alpha != target {
             UIView.animate(withDuration: 0.2) { self.scrollDownButton.alpha = target }
         }
+        showNewBelow(buttonShown: target > 0)
     }
 
     fileprivate var isNewestRowShown: Bool {
@@ -1513,6 +1571,7 @@ extension ChatGroupController: UITableViewDelegate {
             logChangesTookADeletion = true
         }
         noteArrival(change)
+        noteNewBelow(change)
         // The first list of the log goes on the screen as it is heard: nothing moves yet, and what opens the screen
         // (the band of what was not read, a search) stands on it. So does a message of ours that just came into it:
         // a send answers at once, the log brought down to it.
@@ -1600,6 +1659,8 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     func scrollToNewestMessage(animated: Bool = true) {
+        // KHANDAQ (inbox #123): the log is moved on purpose: a place put back is held no more.
+        resumeHeld = nil
         guard let tableView = tableView else {
             return
         }
@@ -1609,6 +1670,8 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     @objc func scrollDownButtonPressed() {
+        // KHANDAQ (inbox #123): the log is moved on purpose: a place put back is held no more.
+        resumeHeld = nil
         // KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): back to the last reply whose quote was
         // tapped first, then to the newest message.
         let returned = replyController.returnToReply(from: replyReturns,
@@ -2814,5 +2877,200 @@ private final class LogFrameTarget: NSObject {
             return
         }
         screen.applyLogChanges()
+    }
+}
+
+// MARK: - KHANDAQ (inbox #123): where the group opens again
+
+extension ChatGroupController {
+    /// The down button hides while the log shows something else than the group: Select, a search that filters it.
+    fileprivate var downButtonHidden: Bool {
+        return tableView?.isEditing == true || !messageSearchQuery.isEmpty
+    }
+
+    /// The row of the log as ResumePlaceTable reads it, its time that of the log's order; a service line is no anchor.
+    fileprivate func resumeEntry(atRow row: Int) -> ResumePlaceTable.Entry? {
+        guard let entry = messageEntryIfPresent(atDisplayIndex: row), !entry.message.isInvalidated else {
+            return nil
+        }
+        return ResumePlaceTable.Entry(id: entry.message.uniqueIdentifier, time: entry.message.sortTimestamp,
+                                      service: entry.message.groupSystemMessage)
+    }
+
+    /// The reading place of the log as it stands now (section 2); the end while it shows something else than the group.
+    func readingPlace() -> ResumePlace.Place {
+        guard managersAreThere, !chat.isInvalidated, let tableView = tableView, messageSearchQuery.isEmpty else {
+            return .end
+        }
+        return ResumePlaceTable.place(of: tableView) { [weak self] in self?.resumeEntry(atRow: $0) }
+    }
+
+    /// The place the group is left at (section 3): written while the log shows the group, the end forgets it. Not
+    /// while a search filters the log; Select ends and the place of the log under it is written. Once the managers or
+    /// the chat went, nothing.
+    func keepReadingPlace() {
+        guard managersAreThere, !chat.isInvalidated, tableView != nil, messageSearchQuery.isEmpty else {
+            return
+        }
+        ResumePlaceStore.save(readingPlace(), forChat: chat.uniqueIdentifier)
+    }
+
+    /// Opened with nothing unread and no message to go to (a search hit, a mention, a reaction, a quote of another
+    /// chat: GlobalSearchScrollTarget), the log stands where the group was left (sections 4 and 5), as a placement:
+    /// before the screen shows, then once more as it has shown (`settling`), where the layout moved it since.
+    fileprivate func restoreReadingPlaceIfDue(settling: Bool) {
+        guard let kept = resumePlacePending else {
+            return
+        }
+        if settling {
+            resumePlacePending = nil
+        }
+        guard managersAreThere, !chat.isInvalidated, tableView != nil else {
+            resumePlacePending = nil
+            return
+        }
+        if GlobalSearchScrollTarget.pending?.chatId == chat.uniqueIdentifier || unreadBand.jumpIndex != nil
+            || !messageSearchQuery.isEmpty {
+            resumePlacePending = nil
+            return
+        }
+        if settling, let target = target(of: kept) {
+            let now = readingPlace()
+            if now.anchor != target.message.uniqueIdentifier || abs(now.offset - target.offset) >= 1 {
+                restoreReadingPlace(kept)
+            }
+            for delay in [0.3, 0.8] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    self?.holdReadingPlace()
+                }
+            }
+            return
+        }
+        restoreReadingPlace(kept)
+    }
+
+    /// The place put back, set again where the layout moved the log since, until the person moves it.
+    fileprivate func holdReadingPlace() {
+        guard let held = resumeHeld, managersAreThere, !chat.isInvalidated, let tableView = tableView,
+              view.window != nil, !tableView.isTracking, !tableView.isDragging, !tableView.isDecelerating else {
+            return
+        }
+        let now = readingPlace()
+        if now.anchor == held.anchor && abs(now.offset - held.offset) < 1 {
+            return
+        }
+        restoreReadingPlace(held)
+    }
+
+    /// Where `kept` opens now (section 5): its message, or the newest one not later than it in the log's order, at
+    /// the offset kept; nil at the end.
+    private func target(of kept: ResumePlace.Place) -> (message: OCTMessageAbstract, offset: Double)? {
+        guard !kept.atEnd, let anchor = kept.anchor else {
+            return nil
+        }
+        let messages = self.messages
+        var found = messages.objects(with: NSPredicate(format: "uniqueIdentifier == %@", anchor)).object(at: 0)
+        if found == nil {
+            found = messages.objects(with: NSPredicate(format: "sortTimestamp <= %lf", kept.time)).object(at: 0)
+        }
+        let held = found.map { [ResumePlace.Held(id: $0.uniqueIdentifier, time: $0.sortTimestamp)] } ?? []
+        let open = ResumePlace.openAt(row: ResumePlace.RowFacts(unread: 0, mentionTarget: nil, reactionTarget: nil),
+                                      kept: kept, messages: held, cleared: false)
+        guard open.at == .place, let message = found, message.uniqueIdentifier == open.message else {
+            return nil
+        }
+        return (message, open.offset)
+    }
+
+    /// Puts the log at `kept` with no motion, the window of the log reaching it as a jump to a quote does; a place
+    /// nothing of which is left forgets it. False at the end.
+    @discardableResult
+    func restoreReadingPlace(_ kept: ResumePlace.Place) -> Bool {
+        guard let tableView = tableView else {
+            return false
+        }
+        guard let target = target(of: kept) else {
+            ResumePlaceStore.save(.end, forChat: chat.uniqueIdentifier)
+            return false
+        }
+        let storageIndex = messages.indexOfObject(target.message)
+        guard storageIndex >= 0 else {
+            return false
+        }
+        view.layoutIfNeeded()
+        // The anchor and 60 more, two screens and some above it: a placement near the top of what is loaded would
+        // load more as it moves, and the rows read again under it move it.
+        loadHistory(through: storageIndex + 30)
+        tableView.layoutIfNeeded()
+        // A caption folded into its picture, or an album's item, is drawn by the row of its bubble.
+        guard let row = replyTargetRow(forStorageIndex: storageIndex) else {
+            return false
+        }
+        ResumePlaceTable.put(row: row, offset: target.offset, in: tableView)
+        resumeHeld = ResumePlace.Place.at(target.message.uniqueIdentifier, offset: target.offset,
+                                          time: target.message.sortTimestamp)
+        updateScrollDownButton()
+        return true
+    }
+
+    /// What of theirs comes as the newest (the run of messages from index 0) while the end is not in view: new below
+    /// until it is seen. A message that comes older than the newest, ours or a line of the group is no news below.
+    fileprivate func noteNewBelow(_ change: ResultsChange<OCTMessageAbstract>) {
+        guard case .update(_, _, let insertions, _) = change, insertions.contains(0), view.window != nil,
+              !isNewestRowShown else {
+            return
+        }
+        let inserted = Set(insertions)
+        var index = 0
+        while inserted.contains(index), let message = messages.object(at: index) {
+            if !message.isOutgoing(), !message.groupSystemMessage, let id = message.uniqueIdentifier {
+                newBelow.insert(id)
+            }
+            index += 1
+        }
+        updateScrollDownButton()
+    }
+
+    /// The new messages below now at least half in view are no more; at the end, none is.
+    fileprivate func seeNewBelow() {
+        guard !newBelow.isEmpty, let tableView = tableView else {
+            return
+        }
+        if isNewestRowShown {
+            newBelow.removeAll()
+            return
+        }
+        let view = ResumePlaceTable.visibleRect(of: tableView)
+        for path in tableView.indexPathsForVisibleRows ?? [] {
+            guard let entry = messageEntryIfPresent(atDisplayIndex: path.row),
+                  newBelow.contains(entry.message.uniqueIdentifier),
+                  let rect = ResumePlaceTable.messageRect(ofRow: path.row, in: tableView) else {
+                continue
+            }
+            if ResumePlace.isSeen(rowTop: Double(rect.minY), rowBottom: Double(rect.maxY), viewTop: Double(view.minY),
+                                  viewBottom: Double(view.maxY)) {
+                newBelow.remove(entry.message.uniqueIdentifier)
+            }
+        }
+    }
+
+    /// The count over the down button and what it says (section 6); none on the way back to a reply.
+    fileprivate func showNewBelow(buttonShown: Bool) {
+        let count = replyReturns.isEmpty && buttonShown ? newBelow.count : 0
+        newBelowBadge?.setCount(count, animated: false)
+        guard replyReturns.isEmpty, let button = scrollDownButton else {
+            return
+        }
+        button.accessibilityLabel = count > 0
+            ? String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(count))
+            : String(localized: "air_chat_jump_latest")
+    }
+
+    /// Select begins or ends, a search opens or closes: the down button follows.
+    func downButtonStateChanged() {
+        guard isViewLoaded, tableView != nil, scrollDownButton != nil else {
+            return
+        }
+        updateScrollDownButton()
     }
 }

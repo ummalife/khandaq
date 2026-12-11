@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Аудіо";
 
+"media_label_file" = "Файл";
+
 "group_file_too_large" = "Файл завеликий (максимум 200 МБ).";
 
 "group_file_send_failed" = "Не вдалося надіслати файл.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Відкриває картку: з’єднання, останні 24 години, ключ";
 
 "air_chat_jump_latest" = "До останніх повідомлень";
+
+"air_chat_jump_latest_new" = "До останніх повідомлень, нових: %@";
 
 "air_chat_search" = "Пошук у розмові";
 

@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Sauti";
 
+"media_label_file" = "Faili";
+
 "group_file_too_large" = "Faili ni kubwa mno (kiwango cha juu ni MB 200).";
 
 "group_file_send_failed" = "Imeshindwa kutuma faili.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Hufungua taarifa: muunganisho, saa 24 zilizopita, ufunguo";
 
 "air_chat_jump_latest" = "Hadi jumbe za karibuni";
+
+"air_chat_jump_latest_new" = "Hadi jumbe za karibuni, mpya: %@";
 
 "air_chat_search" = "Tafuta kwenye mazungumzo";
 

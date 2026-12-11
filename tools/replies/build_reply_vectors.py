@@ -939,7 +939,8 @@ def labels_of_android():
 def labels_of_ios():
     for language in ("en", "ru", "ar", "zh"):
         body = (ROOT / "khandaq-ios/Antidote" / (language + ".lproj") / "Localizable.strings").read_text("utf-8")
-        for key in ("media_label_photo", "media_label_video", "media_label_audio", "voice_message_label"):
+        for key in ("media_label_photo", "media_label_video", "media_label_audio", "media_label_file",
+                    "voice_message_label"):
             yield is_file_label, re.search('^"%s" = "(.*)";$' % key, body, re.MULTILINE).group(1)
 
 

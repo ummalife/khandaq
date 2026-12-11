@@ -556,6 +556,7 @@
 "media_label_photo" = "Photo";
 "media_label_video" = "Video";
 "media_label_audio" = "Audio";
+"media_label_file" = "File";
 "group_file_too_large" = "File is too large (max 200 MB).";
 "group_file_send_failed" = "Could not send the file.";
 "group_peer_notifications_mute" = "Mute notifications from member";
@@ -825,6 +826,7 @@
 "air_chat_call" = "Call";
 "air_chat_dossier_hint" = "Opens the dossier: link, last 24 hours, key";
 "air_chat_jump_latest" = "To the latest messages";
+"air_chat_jump_latest_new" = "To the latest messages, new: %@";
 "air_chat_search" = "Search the conversation";
 "air_chat_video" = "Video call";
 "air_compose_attach" = "Attach a file";

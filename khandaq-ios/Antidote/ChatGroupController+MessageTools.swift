@@ -303,6 +303,10 @@ extension ChatGroupController {
     }
 
     func toggleTableViewEditing(_ editing: Bool, animated: Bool) {
+        // KHANDAQ (inbox #123): Select hides the down button, and gives it back (DESIGN-resume-position.md section 6).
+        defer {
+            downButtonStateChanged()
+        }
         // KHANDAQ (TF 143033): what was picked goes with the editing it was picked in.
         forgetPickedMessages()
         tableView.airSetEditing(editing, animated: animated)

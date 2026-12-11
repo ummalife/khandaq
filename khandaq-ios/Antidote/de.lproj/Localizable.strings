@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Audio";
 
+"media_label_file" = "Datei";
+
 "group_file_too_large" = "Die Datei ist zu groß (max. 200 MB).";
 
 "group_file_send_failed" = "Die Datei konnte nicht gesendet werden.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Öffnet das Dossier: Verbindung, letzte 24 Stunden, Schlüssel";
 
 "air_chat_jump_latest" = "Zu den neuesten Nachrichten";
+
+"air_chat_jump_latest_new" = "Zu den neuesten Nachrichten, neu: %@";
 
 "air_chat_search" = "Chat durchsuchen";
 

@@ -541,6 +541,7 @@
 "media_label_photo" = "照片";
 "media_label_video" = "视频";
 "media_label_audio" = "音频";
+"media_label_file" = "文件";
 "group_file_too_large" = "文件过大（最大200MB）。";
 "group_file_send_failed" = "文件发送失败。";
 "group_peer_notifications_mute" = "关闭该成员的通知";
@@ -810,6 +811,7 @@
 "air_chat_call" = "语音通话";
 "air_chat_dossier_hint" = "打开档案：连接、过去 24 小时、密钥";
 "air_chat_jump_latest" = "跳到最新消息";
+"air_chat_jump_latest_new" = "跳到最新消息，新消息：%@";
 "air_chat_search" = "搜索聊天记录";
 "air_chat_video" = "视频通话";
 "air_compose_attach" = "附加文件";

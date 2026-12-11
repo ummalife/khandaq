@@ -77,23 +77,91 @@ final class ChatPreviewEntriesTests: XCTestCase {
         XCTAssertEqual(entries[0].tile, .unconfirmed)
     }
 
-    /// KHANDAQ (02.12.2026, inbox #113): the header of a forward from the history of an author nobody confirmed stays as
-    /// it came, as that of any other entry: whom it names in words it says, whoever's message it is (tools/forwards). It
-    /// named nobody (review of inbox #65).
-    func testTheHeaderOfAForwardOfAnAuthorNobodyConfirmedStaysAsItCame() throws {
+    /// KHANDAQ (02.12.2026, inbox #113): the header of a forward from the history of an author nobody confirmed names
+    /// whom it names in words, as that of any other entry, whoever's message it is (tools/forwards); it named nobody
+    /// (review of inbox #65). KHANDAQ (10.12.2026, PARITY MSG-19): drawn as the conversation draws it, in the words of
+    /// this device, "(null)" of an old client as nobody; the preview showed every header as it came.
+    func testTheHeaderOfAForwardInAGroupIsDrawnAsTheConversationDrawsIt() throws {
         let header = MessageReplyHelper.forwardMark + "Forwarded from Bilal"
         let relayed = try entry(header + "\nThe meeting moved", peerId: 0, name: "Amina", at: 0)
         relayed.groupHistorySync = true
         let theirs = try entry(header + "\nSee you there", peerId: 3, name: "Amina", at: 10)
         let ours = try entry(header + "\nNoted", at: 20)
         let legacy = try entry(MessageReplyHelper.forwardMark + "Forwarded from (null)\nOld", peerId: 3, name: "Amina", at: 30)
+        let android = try entry(MessageReplyHelper.forwardMark + "Bilal \u{00B7} Lessons\nAt nine", peerId: 3, name: "Amina", at: 40)
 
-        let entries = ChatPreviewController.entries(of: [relayed, theirs, ours, legacy], in: try group(), groups: UnattributingGroups())
+        let entries = ChatPreviewController.entries(of: [relayed, theirs, ours, legacy, android], in: try group(),
+                                                    groups: UnattributingGroups())
 
-        XCTAssertEqual(entries[0].text, header + "\nThe meeting moved", "the preview changed an entry nobody confirmed")
-        XCTAssertEqual(entries[1].text, header + "\nSee you there", "the preview changed an entry from the feed")
-        XCTAssertEqual(entries[2].text, header + "\nNoted", "the preview changed an entry of yours")
-        XCTAssertEqual(entries[3].text, MessageReplyHelper.forwardMark + "Forwarded from (null)\nOld")
+        let bilal = Self.line(naming: "Bilal")
+        XCTAssertEqual(entries[0].text, bilal + "\nThe meeting moved", "an entry nobody confirmed")
+        XCTAssertEqual(entries[1].text, bilal + "\nSee you there", "an entry of the feed")
+        XCTAssertEqual(entries[2].text, bilal + "\nNoted", "an entry of yours")
+        XCTAssertEqual(entries[3].text, MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_noname") + "\nOld")
+        XCTAssertEqual(entries[4].text, bilal + ForwardHeaders.dot + NameDisplay.isolate("Lessons") + "\nAt nine",
+                       "Android's header, with its group")
+        // The conversation's own rule, entry by entry.
+        let groups = UnattributingGroups()
+        let chat = try group()
+        for (index, message) in [relayed, theirs, ours, legacy, android].enumerated() {
+            let body = try XCTUnwrap(message.messageText?.text)
+            XCTAssertEqual(entries[index].text, ChatGroupController.shownForward(body, of: message, in: chat, groups: groups),
+                           "entry \(index)")
+        }
+    }
+
+    /// KHANDAQ (10.12.2026, PARITY MSG-19): in a chat with one person a forward's line is drawn as the conversation
+    /// draws it: Android's header with the name alone says "Forwarded from" in the words of this device, and the word an
+    /// older version of ours wrote over a message of its own says our word for us; the preview showed both as they came.
+    func testTheHeaderOfAForwardWithAPersonIsDrawnAsTheConversationDrawsIt() throws {
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        let android = try entry(MessageReplyHelper.forwardMark + "Bilal\nSalam", at: 0)
+        android.senderUniqueIdentifier = "friend"
+        let ours = try entry(MessageReplyHelper.forwardMark + "You\nSee you after Asr", at: 10)
+        let plain = try entry("Fine", at: 20)
+
+        let entries = ChatPreviewController.entries(of: [android, ours, plain], in: chat, groups: OCTSubmanagerGroupsMock())
+
+        XCTAssertEqual(entries.map { $0.text }, [Self.line(naming: "Bilal") + "\nSalam",
+                                                 Self.line(naming: String(localized: "chat_reply_self_name")) + "\nSee you after Asr",
+                                                 "Fine"])
+        XCTAssertEqual(entries.map { $0.side }, [.incoming, .outgoing, .outgoing])
+        XCTAssertEqual(MessageReplyHelper.forwardedParts(entries[0].text).line,
+                       String(localized: "chat_forwarded_from_format", NameDisplay.isolate("Bilal") as NSString),
+                       "the bubble shows the line in a row of its own")
+    }
+
+    /// KHANDAQ (10.12.2026, PARITY MSG-19): every row of Saved Messages is ours, but one kept under a line that names
+    /// somebody else stands as theirs, as in the conversation (ForwardHeaders.rowSide, AirRowSideTests): at the start
+    /// edge, in their fill, in a run of its own; a forward of ours under the word an older version wrote for us stands
+    /// as ours with no line, and a note too, one run. The preview put every row of Saved Messages on our side.
+    func testARowOfSavedMessagesStandsOnTheSideOfWhomItsLineNames() throws {
+        let saved = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        saved.isSavedMessages = true
+        let theirs = try entry(MessageReplyHelper.forwardMark + "Forwarded from Amina\nWa alaykum salam", at: 0)
+        let ours = try entry(MessageReplyHelper.forwardMark + "You\nSee you after Asr", at: 10)
+        let note = try entry("Buy dates", at: 20)
+
+        let entries = ChatPreviewController.entries(of: [theirs, ours, note], in: saved, groups: OCTSubmanagerGroupsMock())
+
+        XCTAssertEqual(entries.map { $0.side }, [.incoming, .outgoing, .outgoing])
+        XCTAssertEqual(entries.map { $0.fill }, [.other, .own, .own])
+        XCTAssertEqual(entries.map { $0.text }, [Self.line(naming: "Amina") + "\nWa alaykum salam", "See you after Asr",
+                                                 "Buy dates"])
+        XCTAssertEqual(entries.map { $0.runPlace }, [.alone, AirBubbleRunPlace(joinsAbove: false, joinsBelow: true),
+                                                     AirBubbleRunPlace(joinsAbove: true, joinsBelow: false)])
+        XCTAssertEqual(entries.map { $0.author }, [nil, nil, nil], "no name over a row of Saved Messages")
+        XCTAssertEqual(entries.map { $0.tile }, [nil, nil, nil])
+        for (index, message) in [theirs, ours, note].enumerated() {
+            XCTAssertEqual(entries[index].bubbleSide, ChatPrivateController.rowSide(of: message, inSavedMessages: true),
+                           "the side of the conversation, row \(index)")
+        }
+    }
+
+    /// The forwarded line of this device naming `name`: the mark, "Forwarded from" and the name isolated.
+    private static func line(naming name: String) -> String {
+        return MessageReplyHelper.forwardMark
+            + String(localized: "chat_forwarded_from_format", NameDisplay.isolate(name) as NSString)
     }
 
     /// KHANDAQ (owner, 28.11.2026): a row the history brought without a signature over it (every row from the desktop)

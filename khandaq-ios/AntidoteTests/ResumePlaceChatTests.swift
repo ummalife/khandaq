@@ -1,0 +1,619 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (inbox #123): the two chat screens keep the place a chat is left at and open there again
+/// (docs/DESIGN-resume-position.md, the glue of section 8): a chat left above its end, another opened, the first opened
+/// again stands at the same message at the same offset, 1:1 and a group; the app going to the background keeps it too;
+/// a message that went gives its place to the one before; unread messages and a message to go to come first; a group
+/// of 10 000 messages opens 5 000 back with its window reaching the place and not the whole history; a chat that goes
+/// takes its place along; the down button counts the new messages of others below, says it, and hides in Select and in
+/// a search; a message sent from above the end puts the log at its end. Each screen is the app's own, on a profile of
+/// the test's own, in a window of the size of a phone.
+final class ResumePlaceChatTests: XCTestCase {
+    private enum Kind {
+        case person
+        case group
+    }
+
+    private static let ownKey = String(repeating: "A1", count: 28) + "AAAA0001"
+    private static let friendKey = String(repeating: "B2", count: 28) + "BBBB0002"
+    private static let groupSelf = String(repeating: "C3", count: 32)
+    private let start: TimeInterval = 1_800_000_000
+
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var chats: [String] = []
+    /// How many messages came after the world was made (add).
+    private var arrived = 0
+
+    override func setUp() {
+        super.setUp()
+        UIView.setAnimationsEnabled(false)
+    }
+
+    override func tearDown() {
+        // The screens go before their managers, and the main loop runs once in between (GroupVideoPollTests).
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        kept = []
+        chats.forEach {
+            ResumePlaceStore.opened(chat: $0)
+            SpaceDefaults.current.removeObject(forKey: ResumePlaceStore.key(forChat: $0))
+        }
+        chats = []
+        GlobalSearchScrollTarget.pending = nil
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        UIView.setAnimationsEnabled(true)
+        super.tearDown()
+    }
+
+    // MARK: - The place
+
+    func testAChatLeftAboveItsEndOpensThereAgainAfterAnother() throws {
+        try leftAboveItsEndOpensThereAgain(.person)
+    }
+
+    func testAGroupLeftAboveItsEndOpensThereAgainAfterAnother() throws {
+        try leftAboveItsEndOpensThereAgain(.group)
+    }
+
+    /// Section 3: the app going to the background keeps the place of the chat on the screen, 1:1 and a group.
+    func testTheAppGoingAwayKeepsThePlace() throws {
+        for kind in [Kind.person, .group] {
+            let world = try self.world(kind, lines: 200)
+            let screen = try show(world)
+            scroll(screen, by: 3_000)
+            let left = place(of: screen)
+            XCTAssertFalse(left.atEnd, "\(kind): \(describe(screen))")
+            NotificationCenter.default.post(name: .UIApplicationDidEnterBackground, object: nil)
+            let kept = ResumePlaceStore.place(forChat: world.chat.uniqueIdentifier)
+            XCTAssertEqual(kept.anchor, left.anchor, "\(kind)")
+            XCTAssertEqual(kept.offset, left.offset, accuracy: 0.5, "\(kind)")
+            try other()
+        }
+    }
+
+    /// Case o9: the anchor went: the newest message before it, at the same offset.
+    func testAPlaceWhoseMessageWentOpensAtTheOneBefore() throws {
+        let world = try self.world(.person, lines: 200)
+        let first = try show(world)
+        scroll(first, by: 3_000)
+        let left = place(of: first)
+        let anchor = try XCTUnwrap(left.anchor, describe(first))
+        let goneWhere = NSPredicate(format: "uniqueIdentifier == %@", anchor)
+        let goneAt: Double = try value("dateInterval", in: world, where: goneWhere)
+        // The message before it in the log is the one of the minute before.
+        let beforeId: String = try value("uniqueIdentifier", in: world,
+                                         where: NSPredicate(format: "dateInterval == %lf", goneAt - 60))
+        try other()
+        world.realm.beginWriteTransaction()
+        world.realm.deleteObjects(try messages(in: world, where: goneWhere))
+        try world.realm.commitWriteTransaction()
+
+        let again = try show(world)
+        let at = place(of: again)
+        XCTAssertEqual(at.anchor, beforeId)
+        XCTAssertEqual(at.offset, left.offset, accuracy: 1)
+    }
+
+    /// Case o10: the anchor went and nothing older is left: the end, and the place goes.
+    func testAPlaceWithNothingBeforeItOpensAtTheEndAndGoes() throws {
+        let world = try self.world(.person, lines: 60)
+        ResumePlaceStore.save(ResumePlace.Place.at("gone", offset: -12, time: start - 3_600), forChat: world.chat.uniqueIdentifier)
+        let screen = try show(world)
+        XCTAssertTrue(place(of: screen).atEnd, describe(screen))
+        XCTAssertNil(SpaceDefaults.current.object(forKey: ResumePlaceStore.key(forChat: world.chat.uniqueIdentifier)))
+    }
+
+    /// Case o7 and section 4: unread messages open at the band, and a message to go to (a mention, a reaction, a search
+    /// hit, all through GlobalSearchScrollTarget) at that message, whatever place is kept.
+    func testUnreadMessagesAndAMessageToGoToComeBeforeThePlace() throws {
+        let world = try self.world(.group, lines: 200)
+        let line20: String = try value("uniqueIdentifier", in: world,
+                                       where: NSPredicate(format: "dateInterval == %lf", start + 20 * 60))
+        let line150: String = try value("uniqueIdentifier", in: world,
+                                        where: NSPredicate(format: "dateInterval == %lf", start + 150 * 60))
+        // Kept at line 20, a message far up; the search hit is line 150.
+        ResumePlaceStore.save(ResumePlace.Place.at(line20, offset: 40, time: start + 20 * 60),
+                              forChat: world.chat.uniqueIdentifier)
+        GlobalSearchScrollTarget.pending = (world.chat.uniqueIdentifier, line150)
+        let found = try show(world)
+        let shown = visibleIds(of: found)
+        XCTAssertTrue(shown.contains(line150), "the search hit is in view")
+        XCTAssertFalse(shown.contains(line20), "the place kept does not move the log")
+        try other()
+
+        // Three messages not read yet, the place kept: the band.
+        world.realm.beginWriteTransaction()
+        world.chat.lastReadDateInterval = start + 197 * 60 + 1
+        try world.realm.commitWriteTransaction()
+        ResumePlaceStore.save(ResumePlace.Place.at(line20, offset: 40, time: start + 20 * 60),
+                              forChat: world.chat.uniqueIdentifier)
+        let unread = try show(world)
+        let line198: String = try value("uniqueIdentifier", in: world,
+                                        where: NSPredicate(format: "dateInterval == %lf", start + 198 * 60))
+        XCTAssertTrue(visibleIds(of: unread).contains(line198), "the first unread message is in view")
+        XCTAssertFalse(visibleIds(of: unread).contains(line20))
+    }
+
+    /// Glue: a group of 10 000 messages left 5 000 back opens there; its window reaches the place (the anchor and 60
+    /// more), not the whole history.
+    func testAGroupOfTenThousandOpensFiveThousandBackWithoutItsWholeHistory() throws {
+        let world = try self.world(.group, lines: 10_000)
+        let targetId: String = try value("uniqueIdentifier", in: world,
+                                         where: NSPredicate(format: "dateInterval == %lf", start + 5_000 * 60))
+        // At the top of what the log shows, its top cut by 12 points (case o5): the first message row seen.
+        ResumePlaceStore.save(ResumePlace.Place.at(targetId, offset: -12, time: start + 5_000 * 60),
+                              forChat: world.chat.uniqueIdentifier)
+
+        let screen = try XCTUnwrap(try show(world) as? ChatGroupController)
+        let at = place(of: screen)
+        XCTAssertEqual(at.anchor, targetId, describe(screen))
+        XCTAssertEqual(at.offset, -12, accuracy: 1)
+        XCTAssertGreaterThan(screen.visibleMessages, 5_000)
+        XCTAssertLessThan(screen.visibleMessages, 5_100, "the window reaches the place, not the whole history")
+    }
+
+    /// Section 5: a chat whose history goes, or that is deleted, takes its place along, and its screen, closing after,
+    /// writes none; opened again it keeps a place anew.
+    func testAChatGoneKeepsNoPlace() throws {
+        let world = try self.world(.person, lines: 200)
+        let first = try show(world)
+        scroll(first, by: 3_000)
+        ResumePlaceStore.chatGone(world.chat.uniqueIdentifier)
+        try other()
+        XCTAssertTrue(ResumePlaceStore.place(forChat: world.chat.uniqueIdentifier).atEnd)
+
+        let again = try show(world)
+        scroll(again, by: 3_000)
+        try other()
+        XCTAssertFalse(ResumePlaceStore.place(forChat: world.chat.uniqueIdentifier).atEnd, "kept anew")
+
+        // Deleted from the list (ChatListTableManager, AirListDataSource, ChatListContent): the same.
+        ChatNotifications.chatWillBeDeleted(world.chat)
+        XCTAssertTrue(ResumePlaceStore.place(forChat: world.chat.uniqueIdentifier).atEnd)
+        ResumePlaceStore.opened(chat: world.chat.uniqueIdentifier)
+        ResumePlaceStore.save(ResumePlace.Place.at("m1", offset: 0, time: 1), forChat: world.chat.uniqueIdentifier)
+        ChatNotifications.forget(world.chat)
+        XCTAssertTrue(ResumePlaceStore.place(forChat: world.chat.uniqueIdentifier).atEnd, "a group left")
+    }
+
+    /// The store keeps a place across a restart of the app (decision R1), reads nothing damaged, and forgets it at the
+    /// end. A second space is a store of its own (ProfileKeyValues).
+    func testAPlaceIsKeptAcrossARestart() throws {
+        let suite = "resume-place-\(UUID().uuidString)"
+        let before = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            before.removePersistentDomain(forName: suite)
+        }
+        ResumePlaceStore.save(ResumePlace.Place.at("m812", offset: -12.5, time: start + 42), forChat: "chat-1",
+                              in: before)
+        let after = try XCTUnwrap(UserDefaults(suiteName: suite))
+        XCTAssertEqual(ResumePlaceStore.place(forChat: "chat-1", in: after),
+                       ResumePlace.Place.at("m812", offset: -12.5, time: start + 42))
+        XCTAssertTrue(ResumePlaceStore.place(forChat: "chat-2", in: after).atEnd)
+        after.set(["anchor": "m812", "offset": "not a number"], forKey: ResumePlaceStore.key(forChat: "chat-1"))
+        XCTAssertTrue(ResumePlaceStore.place(forChat: "chat-1", in: after).atEnd)
+        // The end forgets it.
+        ResumePlaceStore.save(ResumePlace.Place.at("m812", offset: 0, time: 1), forChat: "chat-1", in: before)
+        ResumePlaceStore.save(.end, forChat: "chat-1", in: before)
+        XCTAssertNil(before.object(forKey: ResumePlaceStore.key(forChat: "chat-1")))
+    }
+
+    // MARK: - The button down
+
+    /// Section 6: one of theirs that comes while the end is not in view is counted on the button, which says it; seen
+    /// at the end, it goes. Select hides the button.
+    func testTheButtonDownCountsWhatCameBelowAndHidesInSelect() throws {
+        let world = try self.world(.person, lines: 200)
+        let screen = try XCTUnwrap(try show(world) as? ChatPrivateController)
+        scroll(screen, by: 3_000)
+        let button = try XCTUnwrap(Self.find(AirJumpButton.self, in: screen.view))
+        XCTAssertFalse(button.isHidden)
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "air_chat_jump_latest"))
+        let badge = try XCTUnwrap(Self.find(AirCountBadge.self, in: button))
+        XCTAssertTrue(badge.isHidden, "no count at 0")
+
+        try add(["Are you there?", "Hello?"], from: world)
+        XCTAssertEqual(button.accessibilityLabel,
+                       String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(2)))
+        XCTAssertFalse(badge.isHidden)
+
+        // Select, as its toggle tells the button (toggleTableViewEditing).
+        let table = try XCTUnwrap(Self.find(UITableView.self, in: screen.view))
+        table.setEditing(true, animated: false)
+        screen.downButtonStateChanged()
+        settle(for: 0.4)
+        XCTAssertTrue(button.isHidden || button.alpha == 0, "hidden in Select")
+        table.setEditing(false, animated: false)
+        screen.downButtonStateChanged()
+        settle(for: 0.4)
+        XCTAssertFalse(button.isHidden)
+
+        screen.scrollToNewestMessage(animated: false)
+        settle(for: 0.6)
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "air_chat_jump_latest"))
+        XCTAssertTrue(badge.isHidden, "seen at the end, none is new")
+    }
+
+    /// The same in a group, and a search that filters the log hides the button and its count.
+    func testTheButtonDownOfAGroupCountsAndHidesInASearch() throws {
+        let world = try self.world(.group, lines: 200)
+        let screen = try XCTUnwrap(try show(world) as? ChatGroupController)
+        scroll(screen, by: 3_000)
+        let button = try XCTUnwrap(Self.find(UIButton.self, in: screen.view) {
+            $0.accessibilityLabel == String(localized: "air_chat_jump_latest")
+        })
+        XCTAssertEqual(button.alpha, 1, describe(screen))
+
+        try add(["Salam", "Is the lesson at nine?", "Anyone?"], from: world)
+        XCTAssertEqual(button.accessibilityLabel,
+                       String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(3)))
+        let badges = Self.findAll(AirCountBadge.self, in: screen.view).filter { !$0.isHidden }
+        XCTAssertEqual(badges.count, 1, "the count over the button")
+
+        screen.messageSearchQuery = "lesson"
+        settle(for: 0.4)
+        XCTAssertEqual(button.alpha, 0, "hidden in a search")
+        XCTAssertTrue(Self.findAll(AirCountBadge.self, in: screen.view).allSatisfy { $0.isHidden })
+        screen.messageSearchQuery = ""
+        screen.tableView.reloadData()
+        settle(for: 0.4)
+        XCTAssertEqual(button.alpha, 1)
+    }
+
+    /// Section 3: a message sent from above the end puts the log at its end, 1:1 and a group; the button goes.
+    func testAMessageSentFromAboveTheEndPutsTheLogAtItsEnd() throws {
+        for kind in [Kind.person, .group] {
+            let world = try self.world(kind, lines: 200)
+            let screen = try show(world)
+            scroll(screen, by: 3_000)
+            XCTAssertFalse(place(of: screen).atEnd, "\(kind): \(describe(screen))")
+            // As in the app, with motion: a group reloads its log for the message and brings it down in a scroll that
+            // settles on the newest message once it is over (UITableView.scrollToNewestRow).
+            UIView.setAnimationsEnabled(true)
+            try add(["On my way"], from: world, ours: true)
+            settle(for: 1.2)
+            UIView.setAnimationsEnabled(false)
+            XCTAssertTrue(place(of: screen).atEnd, "\(kind): \(describe(screen))")
+            try other()
+        }
+    }
+
+    // MARK: - The steps
+
+    private func leftAboveItsEndOpensThereAgain(_ kind: Kind) throws {
+        let world = try self.world(kind, lines: 200)
+        let first = try show(world)
+        XCTAssertTrue(place(of: first).atEnd, "a chat opens at its end with nothing kept")
+        scroll(first, by: 3_000)
+        let left = place(of: first)
+        XCTAssertFalse(left.atEnd, describe(first))
+        XCTAssertGreaterThan(left.time, 0)
+
+        // Another chat opens: the first one is left, and keeps its place.
+        try other()
+        let kept = ResumePlaceStore.place(forChat: world.chat.uniqueIdentifier)
+        XCTAssertEqual(kept.anchor, left.anchor)
+        XCTAssertEqual(kept.offset, left.offset, accuracy: 0.5)
+
+        // Opened again: the same message at the same offset, with no motion.
+        let again = try show(world)
+        let at = place(of: again)
+        XCTAssertEqual(at.anchor, left.anchor, describe(again))
+        XCTAssertEqual(at.offset, left.offset, accuracy: 1)
+
+        // At the end, nothing is kept.
+        if let person = again as? ChatPrivateController {
+            person.scrollToNewestMessage(animated: false)
+        }
+        else if let group = again as? ChatGroupController {
+            group.scrollToNewestMessage(animated: false)
+        }
+        settle(for: 0.6)
+        try other()
+        XCTAssertTrue(ResumePlaceStore.place(forChat: world.chat.uniqueIdentifier).atEnd)
+    }
+
+    /// How the log stands, for a failure to say.
+    private func describe(_ screen: UIViewController) -> String {
+        guard let table = log(of: screen) else {
+            return "no log"
+        }
+        let rows = (table.indexPathsForVisibleRows ?? []).map { $0.row }
+        return "offset \(table.contentOffset.y) of \(table.contentSize.height) in \(table.bounds.height), "
+            + "rows \(table.numberOfRows(inSection: 0)), visible \(rows.min() ?? -1)...\(rows.max() ?? -1); "
+            + moved.joined(separator: " | ")
+    }
+
+    private func log(of screen: UIViewController) -> UITableView? {
+        return (screen as? ChatGroupController)?.tableView ?? Self.find(UITableView.self, in: screen.view)
+    }
+
+    private func place(of screen: UIViewController) -> ResumePlace.Place {
+        if let person = screen as? ChatPrivateController {
+            return person.readingPlace()
+        }
+        if let group = screen as? ChatGroupController {
+            return group.readingPlace()
+        }
+        return .end
+    }
+
+    /// The ids of the messages whose rows the log shows now.
+    private func visibleIds(of screen: UIViewController) -> Set<String> {
+        guard let table = log(of: screen) else {
+            return []
+        }
+        var ids = Set<String>()
+        for path in table.indexPathsForVisibleRows ?? [] {
+            if let person = screen as? ChatPrivateController,
+               let entry = person.messageEntryIfPresent(atDisplayIndex: path.row) {
+                ids.insert(entry.message.uniqueIdentifier)
+            }
+            else if let group = screen as? ChatGroupController,
+                    let entry = group.messageEntryIfPresent(atDisplayIndex: path.row) {
+                ids.insert(entry.message.uniqueIdentifier)
+            }
+        }
+        return ids
+    }
+
+    /// The person scrolls the log up by `points` (the log is flipped: up is a larger offset), as a drag that ends.
+    /// What moved the log after, if anything did, is kept for a failure to say (`moved`).
+    private func scroll(_ screen: UIViewController, by points: CGFloat) {
+        guard let table = log(of: screen) else {
+            XCTFail("no log")
+            return
+        }
+        // As a drag does it: in steps, the log laid out and the main loop run after each, so a log that loads more
+        // history as it nears its top does so on the way.
+        table.layoutIfNeeded()
+        let goal = table.contentOffset.y + points
+        for _ in 0..<12 where table.contentOffset.y < goal - 0.5 {
+            let highest = table.contentSize.height - table.bounds.height + table.adjustedContentInset.bottom
+            let step = min(goal, table.contentOffset.y + points / 10, highest)
+            guard step > table.contentOffset.y + 0.5 else {
+                break
+            }
+            table.setContentOffset(CGPoint(x: 0, y: step), animated: false)
+            table.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        let wanted = table.contentOffset.y
+        moved = ["scrolled to \(wanted) of \(table.contentSize.height)"]
+        var mover: [String] = []
+        let watch = table.observe(\.contentOffset, options: [.new]) { _, change in
+            if mover.isEmpty, let y = change.newValue?.y, abs(y - wanted) > 200 {
+                mover = ["moved to \(y)"] + Thread.callStackSymbols.prefix(14).map { String($0.suffix(100)) }
+            }
+        }
+        settle(for: 0.6)
+        watch.invalidate()
+        moved += mover
+        waitStill(screen)
+    }
+
+    /// A log that loaded more measures its rows a few frames more, and a place put back is held a moment: the place is
+    /// read once it stands.
+    private func waitStill(_ screen: UIViewController) {
+        for _ in 0..<10 {
+            let before = place(of: screen)
+            settle(for: 0.25)
+            if place(of: screen) == before {
+                return
+            }
+            moved.append("still moving")
+        }
+    }
+
+    /// What moved the log after the last scroll, for a failure to say.
+    private var moved: [String] = []
+
+    // MARK: - The world
+
+    private struct World {
+        let realmManager: OCTRealmManager
+        let realm: RLMRealm
+        let chat: OCTChat
+        let person: OCTFriend?
+        let kind: Kind
+    }
+
+    private func world(_ kind: Kind, lines: Int) throws -> World {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("resume-place-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let chat: OCTChat
+        var person: OCTFriend?
+        switch kind {
+        case .group:
+            chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+            chat.isGroup = true
+            chat.groupNumber = 12
+            chat.groupName = "Book club"
+            chat.groupPeerCount = 4
+            realmManager.add(chat)
+        case .person:
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.nickname = "Amina"
+            friend.publicKey = Self.friendKey
+            friend.capabilities2 = ""
+            realmManager.add(friend)
+            person = friend
+            chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        }
+        chats.append(chat.uniqueIdentifier)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        // Read to its end: the chat opens with nothing unread.
+        chat.lastReadDateInterval = start + 10_000_000
+        for line in 1...lines {
+            let message = try text("Line \(line)", at: start + TimeInterval(line) * 60, in: chat, from: person, kind: kind)
+            realm.add(message)
+        }
+        try realm.commitWriteTransaction()
+        return World(realmManager: realmManager, realm: realm, chat: chat, person: person, kind: kind)
+    }
+
+    /// Messages that come now, theirs or ours, one a second; the main loop runs until the log has heard them.
+    private func add(_ words: [String], from world: World, ours: Bool = false) throws {
+        world.realm.beginWriteTransaction()
+        world.chat.lastReadDateInterval = start + 20_000_000
+        for one in words {
+            arrived += 1
+            // After every line of the world (a line a minute from `start`), a minute apart.
+            let date = start + 1_000_000 + TimeInterval(arrived) * 60
+            let message = try text(one, at: date, in: world.chat, from: ours ? nil : world.person, kind: world.kind,
+                                   ours: ours)
+            world.realm.add(message)
+        }
+        try world.realm.commitWriteTransaction()
+        settle(for: 0.8)
+    }
+
+    /// The chat's screen, as the app makes it on each open, in a window of its own.
+    private func show(_ world: World) throws -> UIViewController {
+        let screen: UIViewController
+        switch world.kind {
+        case .group:
+            let groups = OCTSubmanagerGroupsMock()
+            groups.realm = world.realm
+            groups.selfPublicKey = Self.groupSelf
+            let objects = OCTSubmanagerObjectsMock(realm: world.realm)
+            let friends = OCTSubmanagerFriendsMock()
+            let chats = OCTSubmanagerChatsMock(realm: world.realm)
+            let user = OCTSubmanagerUserMock()
+            let delegate = QuietGroup()
+            kept += [groups, objects, friends, chats, user, delegate]
+            screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(), chat: world.chat,
+                                         submanagerGroups: groups, submanagerObjects: objects,
+                                         submanagerFriends: friends, submanagerChats: chats, submanagerUser: user,
+                                         delegate: delegate)
+        case .person:
+            let chats = OCTSubmanagerChatsMock(realm: world.realm)
+            let objects = OCTSubmanagerObjectsMock(realm: world.realm)
+            let files = OCTSubmanagerFilesMock()
+            let user = OCTSubmanagerUserMock()
+            user.publicKey = Self.ownKey
+            let delegate = QuietPerson()
+            kept += [chats, objects, files, user, delegate]
+            screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(), chat: world.chat,
+                                           submanagerChats: chats, submanagerObjects: objects, submanagerFiles: files,
+                                           submanagerUser: user, delegate: delegate)
+        }
+        try put(screen)
+        waitStill(screen)
+        return screen
+    }
+
+    /// Another screen in the window: the chat shown goes, as when another chat opens or the list comes back.
+    private func other() throws {
+        try put(UIViewController())
+    }
+
+    private func put(_ screen: UIViewController) throws {
+        if window == nil {
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                      "the app has no scene")
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.isHidden = false
+            self.window = window
+        }
+        window?.rootViewController = UINavigationController(rootViewController: screen)
+        window?.layoutIfNeeded()
+        settle(for: 0.8)
+    }
+
+    /// The messages of the profile, as the app's own classes hold them (the test bundle has copies of the classes,
+    /// Realm's among them, so a message is read by its keys).
+    private func messages(in world: World, where predicate: NSPredicate) throws -> RLMResults<AnyObject> {
+        return try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+            .objects(in: world.realm, with: predicate)
+    }
+
+    private func value<Value>(_ key: String, in world: World, where predicate: NSPredicate) throws -> Value {
+        let first = try messages(in: world, where: predicate).firstObject() as AnyObject?
+        let object = try XCTUnwrap(first as? NSObject, "no message where \(predicate)")
+        return try XCTUnwrap(object.value(forKey: key) as? Value, "no \(key) where \(predicate)")
+    }
+
+    /// A text of a member (a group), of `person` or ours, delivered, at `date`.
+    private func text(_ words: String, at date: TimeInterval, in chat: OCTChat, from person: OCTFriend?, kind: Kind,
+                      ours: Bool = false) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = words
+        text.isDelivered = true
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.senderUniqueIdentifier = ours ? nil : person?.uniqueIdentifier
+        if kind == .group && !ours {
+            // A member's: a message of ours that comes takes the group to its end (scrollToNewestIfOwnOutgoing).
+            message.groupSenderPeerId = 7
+            text.groupPeerName = "Bilal"
+        }
+        message.messageText = text
+        return message
+    }
+
+    private func settle(for seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 30)
+    }
+
+    private static func find<T: UIView>(_ type: T.Type, in view: UIView?, where wanted: (T) -> Bool = { _ in true }) -> T? {
+        return findAll(type, in: view).first(where: wanted)
+    }
+
+    private static func findAll<T: UIView>(_ type: T.Type, in view: UIView?) -> [T] {
+        guard let view = view else {
+            return []
+        }
+        var found: [T] = []
+        if let one = view as? T {
+            found.append(one)
+        }
+        for child in view.subviews {
+            found += findAll(type, in: child)
+        }
+        return found
+    }
+}
+
+private final class QuietGroup: ChatGroupControllerDelegate {
+    func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}
+    func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
+    func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
+    func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
+}
+
+private final class QuietPerson: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}

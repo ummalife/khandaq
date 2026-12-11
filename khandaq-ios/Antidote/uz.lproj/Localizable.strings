@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Audio";
 
+"media_label_file" = "Fayl";
+
 "group_file_too_large" = "Fayl juda katta (koʻpi bilan 200 MB).";
 
 "group_file_send_failed" = "Faylni yuborib boʻlmadi.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Kartochkani ochadi: aloqa, soʻnggi 24 soat, kalit";
 
 "air_chat_jump_latest" = "Soʻnggi xabarlarga";
+
+"air_chat_jump_latest_new" = "Soʻnggi xabarlarga, yangi: %@";
 
 "air_chat_search" = "Suhbatdan qidirish";
 

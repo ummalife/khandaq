@@ -118,6 +118,10 @@ enum ChatNotifications {
     /// A contact's chat is deleted and the contact stays: the chat's own sound goes with it (docs/SOUNDS.md, rule 10).
     /// Its mute stays with the contact, as the switch "Mute" did. A group's marks go when it is left (forget).
     static func chatWillBeDeleted(_ chat: OCTChat, store: AirLocalStore = .shared) {
+        // KHANDAQ (inbox #123): the place it was left at goes with it, a group's too (DESIGN-resume-position.md 5).
+        if !chat.isInvalidated {
+            ResumePlaceStore.chatGone(chat.uniqueIdentifier)
+        }
         guard !chat.isInvalidated, !chat.isGroup, let key = key(of: chat) else {
             return
         }
@@ -127,6 +131,10 @@ enum ChatNotifications {
     /// Forgets what a group had of its own here when the person leaves it (docs/SOUNDS.md, rule 10). A contact's go
     /// with the contact (AirLocalStore.forget).
     static func forget(_ chat: OCTChat, store: AirLocalStore = .shared) {
+        // KHANDAQ (inbox #123): and the place it was left at.
+        if !chat.isInvalidated {
+            ResumePlaceStore.chatGone(chat.uniqueIdentifier)
+        }
         guard chat.isGroup, let key = key(of: chat) else {
             return
         }

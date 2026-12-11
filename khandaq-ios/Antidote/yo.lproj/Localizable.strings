@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Ọ́díò";
 
+"media_label_file" = "Fáìlì";
+
 "group_file_too_large" = "Fáìlì náà ti tóbi jù (200 MB ní púpọ̀ jùlọ).";
 
 "group_file_send_failed" = "A kò lè fi fáìlì náà ránṣẹ́.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Ó ń ṣí àlàyé: ìsopọ̀, wákàtí 24 tó kọjá, kọ́kọ́rọ́";
 
 "air_chat_jump_latest" = "Sí àwọn ìfiránṣẹ́ tuntun jùlọ";
+
+"air_chat_jump_latest_new" = "Sí àwọn ìfiránṣẹ́ tuntun jùlọ, tuntun: %@";
 
 "air_chat_search" = "Wá nínú ìjíròrò";
 

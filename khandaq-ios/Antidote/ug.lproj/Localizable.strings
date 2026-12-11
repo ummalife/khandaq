@@ -899,6 +899,8 @@
 
 "media_label_audio" = "ئۈن";
 
+"media_label_file" = "ھۆججەت";
+
 "group_file_too_large" = "ھۆججەت بەك چوڭ (ئەڭ كۆپ 200 MB).";
 
 "group_file_send_failed" = "ھۆججەتنى يوللىغىلى بولمىدى.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "تەپسىلات تاختىسىنى ئاچىدۇ: ئۇلىنىش، ئاخىرقى 24 سائەت، ئاچقۇچ";
 
 "air_chat_jump_latest" = "ئەڭ يېڭى ئۇچۇرلارغا";
+
+"air_chat_jump_latest_new" = "ئەڭ يېڭى ئۇچۇرلارغا، يېڭىلىرى: %@";
 
 "air_chat_search" = "سۆھبەتتىن ئىزدەش";
 

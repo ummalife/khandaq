@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">निजी चैट में भेजें</string>
     <string name="air_file_long_send_personal_limit_format">निजी चैट में %1$s तक की फ़ाइलें भेजी जा सकती हैं।</string>
     <string name="air_file_long_send_blocked_format">%1$s इस डिवाइस पर ब्लॉक हैं: फ़ाइलें नहीं भेजी गईं।</string>
+    <string name="air_play_next_voice">अगला वॉइस मैसेज</string>
+    <string name="air_play_next_circle">अगला वीडियो मैसेज</string>
 </resources>

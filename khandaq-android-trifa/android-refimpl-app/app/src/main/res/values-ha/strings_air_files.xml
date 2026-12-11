@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">Aika a keɓaɓɓiyar hira</string>
     <string name="air_file_long_send_personal_limit_format">Keɓaɓɓiyar hira tana karɓar fayiloli har zuwa %1$s.</string>
     <string name="air_file_long_send_blocked_format">An toshe %1$s a wannan naʼura: ba a aika fayilolin ba.</string>
+    <string name="air_play_next_voice">Saƙon murya na gaba</string>
+    <string name="air_play_next_circle">Saƙon bidiyo na gaba</string>
 </resources>

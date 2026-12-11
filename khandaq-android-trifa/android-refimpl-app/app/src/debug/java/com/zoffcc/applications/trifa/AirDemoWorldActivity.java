@@ -28,6 +28,11 @@ public final class AirDemoWorldActivity extends Activity
         {
             AirDemoCaptions.request(this);
         }
+        // KHANDAQ (task 29): the extra "voices" adds voice notes, an audio file and a circle in a row (AirDemoVoices).
+        else if (getIntent() != null && getIntent().getBooleanExtra(AirDemoVoices.EXTRA, false))
+        {
+            AirDemoVoices.request(this);
+        }
         else
         {
             AirDemoWorld.request(this, getIntent());

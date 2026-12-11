@@ -61,4 +61,6 @@
     <string name="air_file_long_send_personal">Fi ránṣẹ́ nínú ìjíròrò àdáni</string>
     <string name="air_file_long_send_personal_limit_format">Ìjíròrò àdáni ń gba fáìlì tó tó %1$s.</string>
     <string name="air_file_long_send_blocked_format">A ti dènà %1$s lórí ẹ̀rọ yìí: àwọn fáìlì náà kò lọ.</string>
+    <string name="air_play_next_voice">Ìfiránṣẹ́ ohùn tó kàn</string>
+    <string name="air_play_next_circle">Ìfiránṣẹ́ fídíò tó kàn</string>
 </resources>

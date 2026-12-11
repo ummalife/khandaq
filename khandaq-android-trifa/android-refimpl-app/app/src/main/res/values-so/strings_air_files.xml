@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">Ku dir wada-sheekaysi gaar ah</string>
     <string name="air_file_long_send_personal_limit_format">Wada-sheekaysi gaar ah wuxuu qaadaa faylal ilaa %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s waa lagu xannibay qalabkan: faylasha lama dirin.</string>
+    <string name="air_play_next_voice">Fariinta codka ee xigta</string>
+    <string name="air_play_next_circle">Fariinta fiidiyowga ee xigta</string>
 </resources>

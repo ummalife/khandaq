@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">ذاتي چيٽ ۾ موڪليو</string>
     <string name="air_file_long_send_personal_limit_format">ذاتي چيٽ ۾ %1$s تائين فائلون موڪلي سگھجن ٿيون.</string>
     <string name="air_file_long_send_blocked_format">%1$s هن ڊيوائس تي بلاڪ ٿيل آهي: فائلون نه موڪليون ويون.</string>
+    <string name="air_play_next_voice">ايندڙ آوازي پيغام</string>
+    <string name="air_play_next_circle">ايندڙ وڊيو پيغام</string>
 </resources>

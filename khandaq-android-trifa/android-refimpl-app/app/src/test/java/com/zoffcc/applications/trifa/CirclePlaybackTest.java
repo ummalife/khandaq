@@ -151,6 +151,34 @@ public class CirclePlaybackTest
     }
 
     /**
+     * KHANDAQ (task 29, docs/PLAY-NEXT.md): a voice note that starts stops a circle that plays with sound, one sound at
+     * a time, as a circle's tap pauses a voice note.
+     */
+    @Test
+    public void a_voice_note_that_starts_stops_a_circle_with_sound()
+    {
+        CirclePlayback.tap(upper);
+        settle(upper);
+        assertTrue(CirclePlayback.isSounding(upper));
+        final String note = "/kq-test/" + System.nanoTime() + "/a.file.m4a";
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(
+                org.robolectric.shadows.util.DataSource.toDataSource(note),
+                new org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(2_000, 0));
+        try
+        {
+            ChatVoicePlaybackManager.play(note, false);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(ChatVoicePlaybackManager.isPlaying());
+            assertFalse("the circle stopped", CirclePlayback.isSounding(upper));
+        }
+        finally
+        {
+            ChatVoicePlaybackManager.stopAndForget(note);
+            ChatVoicePlaybackManager.releaseAll();
+        }
+    }
+
+    /**
      * KHANDAQ (task 26, 08.12.2026, the hand pass across the clients): a circle of theirs heard to its end with its
      * conversation open lost its dot at once, but TalkBack still said "not played yet" until the conversation was
      * opened again: its entry is said anew as its dot goes.

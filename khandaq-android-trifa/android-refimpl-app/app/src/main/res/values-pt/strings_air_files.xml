@@ -65,4 +65,6 @@
     <string name="air_file_long_send_personal">Enviar em uma conversa individual</string>
     <string name="air_file_long_send_personal_limit_format">Uma conversa individual aceita arquivos de até %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s está bloqueado neste dispositivo: os arquivos não foram enviados.</string>
+    <string name="air_play_next_voice">Próxima mensagem de voz</string>
+    <string name="air_play_next_circle">Próxima mensagem de vídeo</string>
 </resources>

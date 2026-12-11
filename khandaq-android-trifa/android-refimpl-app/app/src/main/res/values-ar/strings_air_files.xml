@@ -84,4 +84,6 @@
     <string name="air_file_long_send_personal">أرسِل في محادثة خاصة</string>
     <string name="air_file_long_send_personal_limit_format">تقبل المحادثة الخاصة ملفات حتى %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s محظور على هذا الجهاز: لم تُرسَل الملفات.</string>
+    <string name="air_play_next_voice">الرسالة الصوتية التالية</string>
+    <string name="air_play_next_circle">رسالة الفيديو التالية</string>
 </resources>

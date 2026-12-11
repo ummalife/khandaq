@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">Bire bir sohbette gönder</string>
     <string name="air_file_long_send_personal_limit_format">Bire bir sohbette en fazla %1$s boyutunda dosya gönderilebilir.</string>
     <string name="air_file_long_send_blocked_format">%1$s bu cihazda engelli: dosyalar gönderilmedi.</string>
+    <string name="air_play_next_voice">Sonraki sesli mesaj</string>
+    <string name="air_play_next_circle">Sonraki görüntülü mesaj</string>
 </resources>

@@ -61,4 +61,6 @@
     <string name="air_file_long_send_personal">個別チャットで送信</string>
     <string name="air_file_long_send_personal_limit_format">個別チャットで送れるファイルは%1$sまでです。</string>
     <string name="air_file_long_send_blocked_format">%1$sはこの端末でブロックされているため、ファイルは送信されませんでした。</string>
+    <string name="air_play_next_voice">次のボイスメッセージ</string>
+    <string name="air_play_next_circle">次のビデオメッセージ</string>
 </resources>

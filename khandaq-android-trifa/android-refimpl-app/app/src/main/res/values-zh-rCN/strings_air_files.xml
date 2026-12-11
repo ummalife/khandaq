@@ -74,4 +74,6 @@
     <string name="air_file_long_send_personal">在私聊中发送</string>
     <string name="air_file_long_send_personal_limit_format">私聊可发送的文件最大为 %1$s。</string>
     <string name="air_file_long_send_blocked_format">%1$s 已在此设备上被屏蔽：文件未发送。</string>
+    <string name="air_play_next_voice">下一条语音消息</string>
+    <string name="air_play_next_circle">下一条视频消息</string>
 </resources>

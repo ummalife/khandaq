@@ -63,4 +63,6 @@
     <string name="air_file_long_send_personal">Şəxsi çatda göndər</string>
     <string name="air_file_long_send_personal_limit_format">Şəxsi çata ən çox %1$s həcmində fayl göndərmək olar.</string>
     <string name="air_file_long_send_blocked_format">%1$s bu cihazda bloklanıb: fayllar göndərilmədi.</string>
+    <string name="air_play_next_voice">Növbəti səsli mesaj</string>
+    <string name="air_play_next_circle">Növbəti video mesaj</string>
 </resources>

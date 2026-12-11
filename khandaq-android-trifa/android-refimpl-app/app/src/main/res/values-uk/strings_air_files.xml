@@ -67,4 +67,6 @@
     <string name="air_file_long_send_personal">Надіслати в особистий чат</string>
     <string name="air_file_long_send_personal_limit_format">В особистий чат можна надіслати файли до %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s заблоковано на цьому пристрої: файли не надіслано.</string>
+    <string name="air_play_next_voice">Наступне голосове повідомлення</string>
+    <string name="air_play_next_circle">Наступне відеоповідомлення</string>
 </resources>

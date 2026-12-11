@@ -77,4 +77,7 @@
     <string name="air_file_long_send_personal">Send in a personal chat</string>
     <string name="air_file_long_send_personal_limit_format">A personal chat takes files up to %1$s.</string>
     <string name="air_file_long_send_blocked_format">%1$s is blocked on this device: the files were not sent.</string>
+    <!-- KHANDAQ (task 29, docs/PLAY-NEXT.md section 7): said when the next one starts by itself. -->
+    <string name="air_play_next_voice">Next voice message</string>
+    <string name="air_play_next_circle">Next video message</string>
 </resources>

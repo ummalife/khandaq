@@ -104,6 +104,8 @@ public class MainApplication extends Application
             PrivacyPreference.load(sp);
             // The speed voice notes play at (VoicePlaybackSpeed), kept across restarts.
             VoicePlaybackSpeed.load(sp);
+            // KHANDAQ (task 29): the audio focus a voice note or a circle with sound holds (PlaybackFocus).
+            PlaybackFocus.remember(this);
             // KHANDAQ (sounds, 29.11): "Sounds in chat", for every process, as the privacy switches.
             ChatSoundPreference.load(sp);
             // KHANDAQ (sounds v2, 30.11): the sound set, for every process, the push handler's included.

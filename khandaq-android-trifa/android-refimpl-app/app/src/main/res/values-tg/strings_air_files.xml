@@ -61,4 +61,6 @@
     <string name="air_file_long_send_personal">Фиристодан дар чати шахсӣ</string>
     <string name="air_file_long_send_personal_limit_format">Чати шахсӣ файлҳоро то %1$s қабул мекунад.</string>
     <string name="air_file_long_send_blocked_format">%1$s дар ин дастгоҳ манъ шудааст: файлҳо фиристода нашуданд.</string>
+    <string name="air_play_next_voice">Паёми овозии навбатӣ</string>
+    <string name="air_play_next_circle">Паёми видеоии навбатӣ</string>
 </resources>

@@ -13375,6 +13375,13 @@ public class HelperGroup
             {
                 return;
             }
+            // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): the 130 minutes are public groups only;
+            // a privacy that cannot be read is not public.
+            if (!NgcHistoryPrivacy.servesRecent(group_number))
+            {
+                HelperGeneric.logI(TAG, "sync_group_message_history_to_all_peers:not a public group, nothing served");
+                return;
+            }
             final long self_peer_id = tox_group_self_get_peer_id(group_number);
             final long[] peers = tox_group_get_peerlist(group_number);
             int sync_targets = 0;
@@ -13423,6 +13430,16 @@ public class HelperGroup
 
     static void sync_group_message_history(final long group_number, final long peer_id)
     {
+        // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): every serve of the 130 minutes comes here,
+        // the answer to 01 01 and every path that serves by itself (the group connecting or opened, a member back, a
+        // reconnect, the network back, a resync after a message or a file that did not get through): only in a public
+        // group, and a privacy that cannot be read is not public. A new member's session serves on its own path
+        // (NewMemberHistoryServer, rule 14).
+        if (!NgcHistoryPrivacy.servesRecent(group_number))
+        {
+            HelperGeneric.logI(TAG, "sync_group_message_history:not a public group, nothing served");
+            return;
+        }
         final String peer_pubkey = tox_group_peer_get_public_key__wrapper(group_number, peer_id);
         final String group_identifier = tox_group_by_groupnum__wrapper(group_number);
 
@@ -14026,6 +14043,14 @@ public class HelperGroup
             {
                 return;
             }
+            // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): the 130 minutes come in a public group
+            // only; in any other, only the rows of the server of our open session (rule 27), which serves a private
+            // group its founder made Visible (rule 14).
+            if (!NgcHistoryPrivacy.takesRecent(group_number, new_member_row))
+            {
+                HelperGeneric.logI(TAG, "history sync: a row in a group that is not public, dropped");
+                return;
+            }
             if (new_member_row)
             {
                 // Within the session's window: kept whatever its age.
@@ -14447,6 +14472,14 @@ public class HelperGroup
             final boolean new_member_row = new_member_window == NewMemberHistory.ACCEPT_SESSION;
             if (new_member_window == NewMemberHistory.ACCEPT_DROP)
             {
+                return;
+            }
+            // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): the 130 minutes come in a public group
+            // only; in any other, only the rows of the server of our open session (rule 27), which serves a private
+            // group its founder made Visible (rule 14).
+            if (!NgcHistoryPrivacy.takesRecent(group_number, new_member_row))
+            {
+                HelperGeneric.logI(TAG, "history sync: a row in a group that is not public, dropped");
                 return;
             }
             if (new_member_row)

@@ -20,9 +20,9 @@
       "url": "https://apps.apple.com/app/id6778094710",
       "version": "1.4.38"
     },
-    "buildNumber": "143038",
+    "buildNumber": "143039",
     "bundleId": "org.khandaq.messenger",
-    "marketingVersion": "1.4.38"
+    "marketingVersion": "1.4.39"
   },
   "site": {
     "_comment": "Android's minimum is no longer stated twice. minSdkVersion 26 = Android 8, which is what the site has always claimed, so the published claim is checked against the value derived from the build files rather than against a copy kept here.",

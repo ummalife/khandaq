@@ -899,6 +899,8 @@
 
 "media_label_audio" = "آڊيو";
 
+"media_label_file" = "فائل";
+
 "group_file_too_large" = "فائل تمام وڏي آهي (وڌ ۾ وڌ 200 MB).";
 
 "group_file_send_failed" = "فائل نه موڪلجي سگھي.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "تفصيل وارو صفحو کولي ٿو: ڪنيڪشن، آخري 24 ڪلاڪ، ڪنجي";
 
 "air_chat_jump_latest" = "تازن پيغامن ڏانهن";
+
+"air_chat_jump_latest_new" = "تازن پيغامن ڏانهن، نوان: %@";
 
 "air_chat_search" = "ڳالهه ٻولهه ۾ ڳوليو";
 

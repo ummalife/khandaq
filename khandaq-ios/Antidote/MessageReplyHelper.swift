@@ -464,12 +464,14 @@ enum MessageReplyHelper {
 
     /// KHANDAQ (wave 1, 30.11.2026, spec C): what the quote of a reply to a file says, put in the reply's header by the
     /// one who answers, the words of Android (ChatMediaHelper.messageMediaDisplayLabel): a voice message, a photo, a
-    /// video or an audio file by its kind, another file by its name; nil for a file without a name. The header travels,
-    /// so the quote reads the same on every client, in the language of the one who answered. KHANDAQ (task 25,
-    /// docs/APP-LANGUAGES.md decision 5): in English from a device in a language other than those every client reads
-    /// (AppStrings.wireLanguages); each reader shows the kind in its own words.
+    /// video or an audio file by its kind, another file by its name. The header travels, so the quote reads the same on
+    /// every client, in the language of the one who answered. KHANDAQ (task 25, docs/APP-LANGUAGES.md decision 5): in
+    /// English from a device in a language other than those every client reads (AppStrings.wireLanguages); each reader
+    /// shows the kind in its own words. KHANDAQ (10.12.2026, PARITY MSG-02): a file without a name is "File", as Android
+    /// (HelperFiletransfer.outgoingFileDisplayLabel) and `labelsOnTheWire` of tools/replies quote it; it had no quote,
+    /// so no reply was offered to it.
     static func replyPreviewLabel(fileName: String?, filePath: String?, uti: String?,
-                                  language: String = AppLanguage.current) -> String? {
+                                  language: String = AppLanguage.current) -> String {
         let words = AppStrings.wireLanguage(language)
         if VoiceMessageHelper.isVoiceMessage(fileName: fileName, filePath: filePath) {
             return AppStrings.string("voice_message_label", language: words)
@@ -491,7 +493,7 @@ enum MessageReplyHelper {
             }
         }
         guard let fileName = fileName?.trimmingCharacters(in: .whitespacesAndNewlines), !fileName.isEmpty else {
-            return nil
+            return AppStrings.string("media_label_file", language: words)
         }
         return fileName
     }

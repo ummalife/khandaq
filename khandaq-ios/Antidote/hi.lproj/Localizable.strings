@@ -899,6 +899,8 @@
 
 "media_label_audio" = "ऑडियो";
 
+"media_label_file" = "फ़ाइल";
+
 "group_file_too_large" = "फ़ाइल बहुत बड़ी है (ज़्यादा से ज़्यादा 200 MB)।";
 
 "group_file_send_failed" = "फ़ाइल नहीं भेजी जा सकी।";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "जानकारी पैनल खोलता है: कनेक्शन, पिछले 24 घंटे, कुंजी";
 
 "air_chat_jump_latest" = "नए मैसेज पर जाएँ";
+
+"air_chat_jump_latest_new" = "नए मैसेज पर जाएँ, नए: %@";
 
 "air_chat_search" = "बातचीत में खोजें";
 

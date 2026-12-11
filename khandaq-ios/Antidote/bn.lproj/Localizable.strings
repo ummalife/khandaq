@@ -899,6 +899,8 @@
 
 "media_label_audio" = "অডিও";
 
+"media_label_file" = "ফাইল";
+
 "group_file_too_large" = "ফাইলটি অনেক বড় (সর্বোচ্চ 200 MB)।";
 
 "group_file_send_failed" = "ফাইল পাঠানো যায়নি।";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "তথ্য প্যানেল খোলে: সংযোগ, শেষ 24 ঘণ্টা, পাবলিক কি";
 
 "air_chat_jump_latest" = "সর্বশেষ মেসেজে যান";
+
+"air_chat_jump_latest_new" = "সর্বশেষ মেসেজে যান, নতুন: %@";
 
 "air_chat_search" = "কথোপকথনে খুঁজুন";
 

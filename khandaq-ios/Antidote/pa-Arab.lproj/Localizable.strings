@@ -899,6 +899,8 @@
 
 "media_label_audio" = "آڈیو";
 
+"media_label_file" = "فائل";
+
 "group_file_too_large" = "فائل بہت وڈی اے (ودھ توں ودھ 200 MB)۔";
 
 "group_file_send_failed" = "فائل نہیں گھلی جا سکی۔";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "ویروا کھولدا اے: کنکشن، پچھلے 24 گھنٹے، کنجی";
 
 "air_chat_jump_latest" = "نویں سنیہیاں ول";
+
+"air_chat_jump_latest_new" = "نویں سنیہیاں ول، نویں: %@";
 
 "air_chat_search" = "گل بات وچ لبھو";
 

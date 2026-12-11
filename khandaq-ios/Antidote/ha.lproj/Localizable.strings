@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Sauti";
 
+"media_label_file" = "Fayil";
+
 "group_file_too_large" = "Fayil ɗin ya yi girma da yawa (iyaka 200 MB).";
 
 "group_file_send_failed" = "Ba a iya aika fayil ɗin ba.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Yana buɗe katin: haɗi, awa 24 na ƙarshe, maɓalli";
 
 "air_chat_jump_latest" = "Zuwa saƙonnin ƙarshe";
+
+"air_chat_jump_latest_new" = "Zuwa saƙonnin ƙarshe, sababbi: %@";
 
 "air_chat_search" = "Bincika hirar";
 

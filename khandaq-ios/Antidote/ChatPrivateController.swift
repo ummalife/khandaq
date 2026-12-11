@@ -78,10 +78,27 @@ class ChatPrivateController: PortraitChatController {
     // marks everything read) — its cell shows the "Непрочитанные сообщения" band and the chat opens
     // scrolled to it. Shared with groups since ideas 1 (AirUnreadBand).
     fileprivate var unreadBand = AirUnreadBand.none
+    /// KHANDAQ (inbox #123): opened now, the chat goes back where it was left once nothing else leads it (one shot,
+    /// ResumePlaceTable); nil once done.
+    fileprivate var resumePlacePending: ResumePlace.Place? = nil
+    /// KHANDAQ (inbox #123): the place put back, held a moment against the layout that follows it (the rows measured
+    /// after a load move the log under them, as settleOnNewestRow says of the end); nil once the person moves the log.
+    fileprivate var resumeHeld: ResumePlace.Place? = nil
+    /// KHANDAQ (inbox #123): the messages of others that came below while the end was not in view, by id.
+    fileprivate var newBelow = Set<String>()
+    /// KHANDAQ (inbox #123): their count over the down button.
+    fileprivate var newBelowBadge: AirCountBadge?
     /// KHANDAQ (02.12.2026, inbox #104): the band again once the conversation was off the screen and is back.
     fileprivate lazy var absenceMark = AirAbsenceMark(host: self)
     // KHANDAQ: message search in 1:1 chats (parity with groups) — filters the list to matches.
-    fileprivate var messageSearchQuery = ""
+    fileprivate var messageSearchQuery = "" {
+        didSet {
+            // KHANDAQ (inbox #123): a search that filters the log hides the down button, and gives it back.
+            if messageSearchQuery.isEmpty != oldValue.isEmpty {
+                downButtonStateChanged()
+            }
+        }
+    }
     fileprivate var messageSearchController: UISearchController?
     /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches, in the place of the field while the search is open.
     fileprivate let searchStepper = ChatSearchStepper()
@@ -417,6 +434,18 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (Figma): capture the first unread incoming message BEFORE viewWillAppear's
         // updateLastReadDate marks the chat read (AirUnreadBand, with the 2 s lead for a new chat).
         unreadBand = AirUnreadBand(messages: messages, lastRead: chat.lastReadDateInterval)
+        // KHANDAQ (inbox #123, DESIGN-resume-position.md sections 3 and 4): open again, the chat keeps the place it is
+        // left at, the app going to the background too; with nothing unread and no message to go to, it opens there.
+        ResumePlaceStore.opened(chat: chat.uniqueIdentifier)
+        let kept = ResumePlaceStore.place(forChat: chat.uniqueIdentifier)
+        resumePlacePending = kept.atEnd ? nil : kept
+        airObservers.append(NotificationCenter.default.addObserver(forName: .UIApplicationDidEnterBackground, object: nil,
+                                                                   queue: .main) { [weak self] _ in
+            guard let self = self, self.isConversationOnScreen else {
+                return
+            }
+            self.keepReadingPlace()
+        })
 
         replyController.restorePending(forChatId: chat.uniqueIdentifier, theme: theme)
         // KHANDAQ (inbox #109, MSG-20): a reply to a picture quotes the caption the log shows under it.
@@ -501,9 +530,16 @@ class ChatPrivateController: PortraitChatController {
     /// the person by the name they gave themselves, or the label of their key, where an older client wrote its word for
     /// them over a message of their own.
     fileprivate func shownForward(_ body: String, of message: OCTMessageAbstract) -> String {
-        let person = friend.flatMap { $0.isInvalidated ? nil : $0 }
+        return ChatPrivateController.shownForward(body, of: message, person: friend, inSavedMessages: chat.isSavedMessages)
+    }
+
+    /// The same for any chat with one person, or Saved Messages, given its person (nil for Saved Messages): what the
+    /// conversation and the preview of a long press in the list draw alike (PARITY MSG-19).
+    static func shownForward(_ body: String, of message: OCTMessageAbstract, person: OCTFriend?,
+                             inSavedMessages: Bool) -> String {
+        let person = person.flatMap { $0.isInvalidated ? nil : $0 }
         return ForwardHeaders.shown(body,
-                                    inSavedMessages: chat.isSavedMessages,
+                                    inSavedMessages: inSavedMessages,
                                     outgoing: message.isOutgoing(),
                                     authorName: person.map { NameDisplay.contactCleanName(nickname: nil, name: $0.name, publicKey: $0.publicKey) },
                                     authorLabel: person.map {
@@ -636,10 +672,15 @@ class ChatPrivateController: PortraitChatController {
             refreshPreparationEntry()
         }
         delegate?.chatPrivateControllerWillAppear(self)
+        // KHANDAQ (inbox #123): a placement before the screen shows, not a scroll after (section 4).
+        restoreReadingPlaceIfDue(settling: false)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        // KHANDAQ (inbox #123): the place the chat is left at (DESIGN-resume-position.md section 3), as the person saw
+        // it, before what leaving does to the log.
+        keepReadingPlace()
         // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
         absenceMark.left()
         isConversationOnScreen = false
@@ -678,6 +719,8 @@ class ChatPrivateController: PortraitChatController {
 
         scrollToGlobalSearchTargetIfNeeded()
         scrollToFirstUnreadIfNeeded()
+        // KHANDAQ (inbox #123): the place put back as the screen showed, set again where the layout moved it since.
+        restoreReadingPlaceIfDue(settling: true)
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.
 
         isConversationOnScreen = true
@@ -732,6 +775,8 @@ class ChatPrivateController: PortraitChatController {
     /// middle and lights it, as a found message; false when the log does not hold it.
     @discardableResult
     func scrollToMessageAndLight(_ wantedId: String) -> Bool {
+        // KHANDAQ (inbox #123): the log is moved on purpose: a place put back is held no more.
+        resumeHeld = nil
         guard let tableView = tableView else {
             return false
         }
@@ -869,6 +914,8 @@ extension ChatPrivateController {
     }
 
     @objc func newMessagesViewPressed() {
+        // KHANDAQ (inbox #123): the log is moved on purpose: a place put back is held no more.
+        resumeHeld = nil
         // KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): back to the last reply whose quote was
         // tapped first, then to the newest message.
         var returned = false
@@ -896,6 +943,8 @@ extension ChatPrivateController {
 
     // KHANDAQ (#119): jump to the newest message (row 0 in the inverted table).
     func scrollToNewestMessage(animated: Bool = true) {
+        // KHANDAQ (inbox #123): the log is moved on purpose: a place put back is held no more.
+        resumeHeld = nil
         guard let tableView = tableView else {
             return
         }
@@ -983,6 +1032,7 @@ extension ChatPrivateController {
         showMessageDeletionConfirmation(messagesCount: messages.count,
                                         showFromItem: barButtonItem,
                                         deleteClosure: { [unowned self] in
+            ResumePlaceStore.chatGone(self.chat.uniqueIdentifier) // KHANDAQ (inbox #123): and its place
             self.submanagerChats.removeAllMessages(in: self.chat, removeChat: false)
         })
     }
@@ -1865,6 +1915,12 @@ extension ChatPrivateController: UIScrollViewDelegate {
             }
         }
 
+        // KHANDAQ (inbox #123): what came below and now stands seen is new no more; a place put back is the person's
+        // to move from now on.
+        seeNewBelow()
+        if tableView.isTracking {
+            resumeHeld = nil
+        }
         // KHANDAQ (#93-task): show the jump-to-latest button whenever the newest row is off-screen.
         toggleNewMessageView(show: !isNewestRowShown)
 
@@ -2498,6 +2554,8 @@ private extension ChatPrivateController {
         button.addTarget(self, action: #selector(ChatPrivateController.newMessagesViewPressed), for: .touchUpInside)
         view.addSubview(button)
         newMessagesView = button
+        // KHANDAQ (inbox #123): the count of the new messages below, over its top end corner.
+        newBelowBadge = ResumePlaceTable.addCountBadge(to: button)
     }
 
     func createFloatingDateView() {
@@ -2821,6 +2879,10 @@ private extension ChatPrivateController {
                     self.displayGeneration += 1
                     let hadTray = !self.trayIds.isEmpty
                     let endWasInSight = self.isNewestRowShown
+                    // KHANDAQ (inbox #123): what of theirs comes below while the end is not in view counts on the button.
+                    if !endWasInSight, self.view.window != nil {
+                        self.noteNewBelow(insertions: insertions)
+                    }
                     self.refreshTray(animated: true)
                     self.refreshComposeState(animated: true)
                     // KHANDAQ (owner, 01.12.2026, bubbles): whatever it is, and only while the end of the log is in view.
@@ -3307,7 +3369,10 @@ private extension ChatPrivateController {
             newMessagesViewGoesBack = returns
             button.accessibilityLabel = String(localized: returns ? "air_chat_back_to_reply" : "air_chat_jump_latest")
         }
-        let show = show || returns
+        // KHANDAQ (inbox #123): not while the log shows something else than the chat: Select, a search that filters it
+        // (DESIGN-resume-position.md section 6). Its count follows it.
+        let show = (show || returns) && !downButtonHidden
+        showNewBelow()
         guard show != newMessagesViewVisible else {
             return
         }
@@ -3783,6 +3848,8 @@ private extension ChatPrivateController {
         tableView?.airSetEditing(editing, animated: animated)
         // KHANDAQ (task 19 B): Select hides the jump buttons of the marks.
         badgeJumps?.refresh()
+        // KHANDAQ (inbox #123): and the down button (DESIGN-resume-position.md section 6).
+        downButtonStateChanged()
 
         tableViewTapGestureRecognizer.isEnabled = !editing
         editMessagesToolbar.isHidden = !editing
@@ -4411,7 +4478,13 @@ extension ChatPrivateController {
     /// shownForward draws the line by: every row of Saved Messages is yours, but a text kept there under a line that
     /// names somebody else is of whom it names, at the start edge in their fill. Elsewhere the rule is whoever sent it.
     fileprivate func rowSide(of message: OCTMessageAbstract) -> AirBubbleSide {
-        guard chat.isSavedMessages else {
+        return ChatPrivateController.rowSide(of: message, inSavedMessages: chat.isSavedMessages)
+    }
+
+    /// The same for any chat with one person, or Saved Messages: the side the conversation and the preview of a long
+    /// press in the list stand a row on alike (PARITY MSG-19).
+    static func rowSide(of message: OCTMessageAbstract, inSavedMessages: Bool) -> AirBubbleSide {
+        guard inSavedMessages else {
             return message.isOutgoing() ? .own : .other
         }
         // Only a text carries the line of a forward; the rest of Saved Messages is yours.
@@ -5154,6 +5227,7 @@ extension ChatPrivateController {
                 return
             }
             self.closeDossier()
+            ResumePlaceStore.chatGone(self.chat.uniqueIdentifier) // KHANDAQ (inbox #123): and its place
             self.submanagerChats.removeAllMessages(in: self.chat, removeChat: false)
         }
         present(sheet, animated: true, completion: nil)
@@ -5564,5 +5638,195 @@ private extension ChatPrivateController {
             callWaiting?.dismiss(animated: true, completion: nil)
         }
         callWaiting = nil
+    }
+}
+
+// MARK: - KHANDAQ (inbox #123): where the chat opens again
+
+extension ChatPrivateController {
+    /// The down button hides while the log shows something else than the chat: Select, a search that filters it. The
+    /// files alone are a screen of their own here (Attachments), not a state of the log.
+    fileprivate var downButtonHidden: Bool {
+        return tableView?.isEditing == true || !messageSearchQuery.isEmpty
+    }
+
+    /// The row of the log as ResumePlaceTable reads it, its time that of the log's order.
+    fileprivate func resumeEntry(atRow row: Int) -> ResumePlaceTable.Entry? {
+        guard let entry = messageEntryIfPresent(atDisplayIndex: row), !entry.message.isInvalidated else {
+            return nil
+        }
+        return ResumePlaceTable.Entry(id: entry.message.uniqueIdentifier, time: entry.message.sortTimestamp,
+                                      service: false)
+    }
+
+    /// The reading place of the log as it stands now (section 2); the end while it shows something else than the chat.
+    func readingPlace() -> ResumePlace.Place {
+        guard managersAreThere, !chat.isInvalidated, let tableView = tableView, messageSearchQuery.isEmpty else {
+            return .end
+        }
+        return ResumePlaceTable.place(of: tableView) { [weak self] in self?.resumeEntry(atRow: $0) }
+    }
+
+    /// The place the chat is left at (section 3): written while the log shows the chat, the end forgets it. Not while
+    /// a search filters the log; Select ends and the place of the log under it is written. Once the managers or the
+    /// chat went, nothing.
+    func keepReadingPlace() {
+        guard managersAreThere, !chat.isInvalidated, tableView != nil, messageSearchQuery.isEmpty else {
+            return
+        }
+        ResumePlaceStore.save(readingPlace(), forChat: chat.uniqueIdentifier)
+    }
+
+    /// Opened with nothing unread and no message to go to (a search hit, a mention, a reaction, a quote of another
+    /// chat: GlobalSearchScrollTarget), the log stands where the chat was left (sections 4 and 5), as a placement:
+    /// before the screen shows, then once more as it has shown (`settling`), where the layout moved it since.
+    fileprivate func restoreReadingPlaceIfDue(settling: Bool) {
+        guard let kept = resumePlacePending else {
+            return
+        }
+        if settling {
+            resumePlacePending = nil
+        }
+        guard managersAreThere, !chat.isInvalidated, tableView != nil else {
+            resumePlacePending = nil
+            return
+        }
+        if GlobalSearchScrollTarget.pending?.chatId == chat.uniqueIdentifier || unreadBand.jumpIndex != nil {
+            resumePlacePending = nil
+            return
+        }
+        if settling, let target = target(of: kept) {
+            let now = readingPlace()
+            if now.anchor != target.message.uniqueIdentifier || abs(now.offset - target.offset) >= 1 {
+                restoreReadingPlace(kept)
+            }
+            for delay in [0.3, 0.8] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    self?.holdReadingPlace()
+                }
+            }
+            return
+        }
+        restoreReadingPlace(kept)
+    }
+
+    /// The place put back, set again where the layout moved the log since, until the person moves it.
+    fileprivate func holdReadingPlace() {
+        guard let held = resumeHeld, managersAreThere, !chat.isInvalidated, let tableView = tableView,
+              view.window != nil, !tableView.isTracking, !tableView.isDragging, !tableView.isDecelerating else {
+            return
+        }
+        let now = readingPlace()
+        if now.anchor == held.anchor && abs(now.offset - held.offset) < 1 {
+            return
+        }
+        restoreReadingPlace(held)
+    }
+
+    /// Where `kept` opens now (section 5): its message, or the newest one not later than it in the log's order, at
+    /// the offset kept; nil at the end.
+    private func target(of kept: ResumePlace.Place) -> (message: OCTMessageAbstract, offset: Double)? {
+        guard !kept.atEnd, let anchor = kept.anchor else {
+            return nil
+        }
+        let messages = self.messages
+        var found = messages.objects(with: NSPredicate(format: "uniqueIdentifier == %@", anchor)).object(at: 0)
+        if found == nil {
+            found = messages.objects(with: NSPredicate(format: "sortTimestamp <= %lf", kept.time)).object(at: 0)
+        }
+        let held = found.map { [ResumePlace.Held(id: $0.uniqueIdentifier, time: $0.sortTimestamp)] } ?? []
+        let open = ResumePlace.openAt(row: ResumePlace.RowFacts(unread: 0, mentionTarget: nil, reactionTarget: nil),
+                                      kept: kept, messages: held, cleared: false)
+        guard open.at == .place, let message = found, message.uniqueIdentifier == open.message else {
+            return nil
+        }
+        return (message, open.offset)
+    }
+
+    /// Puts the log at `kept` with no motion, the window of the log reaching it as a jump to a quote does; a place
+    /// nothing of which is left forgets it. False at the end.
+    @discardableResult
+    func restoreReadingPlace(_ kept: ResumePlace.Place) -> Bool {
+        guard let tableView = tableView else {
+            return false
+        }
+        guard let target = target(of: kept) else {
+            ResumePlaceStore.save(.end, forChat: chat.uniqueIdentifier)
+            return false
+        }
+        let storageIndex = messages.indexOfObject(target.message)
+        guard storageIndex >= 0 else {
+            return false
+        }
+        view.layoutIfNeeded()
+        // The anchor and 60 more, two screens and some above it: a placement near the top of what is loaded would
+        // load more as it moves, and the rows read again under it move it.
+        loadHistory(through: storageIndex + 30)
+        tableView.layoutIfNeeded()
+        // A caption folded into its picture, or an album's item, is drawn by the row of its bubble.
+        guard let row = replyTargetRow(forStorageIndex: storageIndex) else {
+            return false
+        }
+        ResumePlaceTable.put(row: row, offset: target.offset, in: tableView)
+        resumeHeld = ResumePlace.Place.at(target.message.uniqueIdentifier, offset: target.offset,
+                                          time: target.message.sortTimestamp)
+        toggleNewMessageView(show: !isNewestRowShown)
+        return true
+    }
+
+    /// The messages of others among `insertions` that come as the newest (the run of them from index 0), while the end
+    /// is not in view: new below until they are seen. A message that comes older than the newest is no news below.
+    fileprivate func noteNewBelow(insertions: [Int]) {
+        let inserted = Set(insertions)
+        var index = 0
+        while inserted.contains(index), let message = messages.object(at: index) {
+            if !message.isOutgoing(), let id = message.uniqueIdentifier {
+                newBelow.insert(id)
+            }
+            index += 1
+        }
+    }
+
+    /// The new messages below now at least half in view are no more; at the end, none is.
+    fileprivate func seeNewBelow() {
+        guard !newBelow.isEmpty, let tableView = tableView else {
+            return
+        }
+        if isNewestRowShown {
+            newBelow.removeAll()
+            return
+        }
+        let view = ResumePlaceTable.visibleRect(of: tableView)
+        for path in tableView.indexPathsForVisibleRows ?? [] {
+            guard let entry = messageEntryIfPresent(atDisplayIndex: path.row),
+                  newBelow.contains(entry.message.uniqueIdentifier),
+                  let rect = ResumePlaceTable.messageRect(ofRow: path.row, in: tableView) else {
+                continue
+            }
+            if ResumePlace.isSeen(rowTop: Double(rect.minY), rowBottom: Double(rect.maxY), viewTop: Double(view.minY),
+                                  viewBottom: Double(view.maxY)) {
+                newBelow.remove(entry.message.uniqueIdentifier)
+            }
+        }
+    }
+
+    /// The count over the down button and what it says (section 6); none on the way back to a reply.
+    fileprivate func showNewBelow() {
+        let count = replyReturns.isEmpty && !downButtonHidden ? newBelow.count : 0
+        newBelowBadge?.setCount(count, animated: false)
+        guard replyReturns.isEmpty, let button = newMessagesView else {
+            return
+        }
+        button.accessibilityLabel = count > 0
+            ? String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(count))
+            : String(localized: "air_chat_jump_latest")
+    }
+
+    /// Select begins or ends, a search opens or closes: the down button follows.
+    func downButtonStateChanged() {
+        guard isViewLoaded, tableView != nil, newMessagesView != nil else {
+            return
+        }
+        toggleNewMessageView(show: !isNewestRowShown)
     }
 }

@@ -190,6 +190,7 @@ enum ChatListContent {
 
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
         alert.addAction(UIAlertAction(title: String(localized: "group_clear_history_action"), style: .default) { [weak submanagerGroups] _ in
+            ResumePlaceStore.chatGone(chat.uniqueIdentifier) // KHANDAQ (inbox #123): and its place
             submanagerGroups?.removeAllMessages(in: chat, removeChat: false, leaveGroup: false)
         })
         alert.addAction(UIAlertAction(title: String(localized: "group_leave_action"), style: .destructive) { [weak submanagerGroups] _ in

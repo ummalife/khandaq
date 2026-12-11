@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Ses faýly";
 
+"media_label_file" = "Faýl";
+
 "group_file_too_large" = "Faýl gaty uly (iň köp 200 MB).";
 
 "group_file_send_failed" = "Faýly iberip bolmady.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Kartoçkany açýar: baglanyşyk, soňky 24 sagat, açar";
 
 "air_chat_jump_latest" = "Soňky habarlara";
+
+"air_chat_jump_latest_new" = "Soňky habarlara, täzeleri: %@";
 
 "air_chat_search" = "Ýazyşmada gözle";
 

@@ -899,6 +899,8 @@
 
 "media_label_audio" = "آډیو";
 
+"media_label_file" = "فایل";
+
 "group_file_too_large" = "فایل ډېر لوی دی (تر ټولو ډېر 200 MB).";
 
 "group_file_send_failed" = "فایل ونه لېږل شو.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "دوسیه پرانیزي: نښلون، وروستي 24 ساعته، کیلي";
 
 "air_chat_jump_latest" = "وروستیو پیغامونو ته";
+
+"air_chat_jump_latest_new" = "وروستیو پیغامونو ته، نوي: %@";
 
 "air_chat_search" = "په دې چټ کې لټون";
 

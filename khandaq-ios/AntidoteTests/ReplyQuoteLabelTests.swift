@@ -49,8 +49,9 @@ final class ReplyQuoteLabelTests: XCTestCase {
             ("plan.pdf", nil, "com.adobe.pdf", "plan.pdf"),
             ("notes", nil, nil, "notes"),
             (nil, nil, "public.jpeg", "Photo"),
-            (nil, nil, nil, nil),
-            ("  ", nil, nil, nil),
+            // KHANDAQ (10.12.2026, PARITY MSG-02): a file without a name is a file, as Android quotes it.
+            (nil, nil, nil, "File"),
+            ("  ", nil, nil, "File"),
         ]
         for vector in vectors {
             XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: vector.name, filePath: vector.path, uti: vector.uti),
@@ -66,6 +67,7 @@ final class ReplyQuoteLabelTests: XCTestCase {
         XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: "a.jpg", filePath: nil, uti: nil), "Фото")
         XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: "a.mp4", filePath: nil, uti: nil), "Видео")
         XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: "a.mp3", filePath: nil, uti: nil), "Аудио")
+        XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: nil, filePath: nil, uti: nil), "Файл")
     }
 
     // MARK: - What the screen shows

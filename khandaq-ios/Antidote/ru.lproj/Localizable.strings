@@ -556,6 +556,7 @@
 "media_label_photo" = "Фото";
 "media_label_video" = "Видео";
 "media_label_audio" = "Аудио";
+"media_label_file" = "Файл";
 "group_file_too_large" = "Файл слишком большой (макс. 200 МБ).";
 "group_file_send_failed" = "Не удалось отправить файл.";
 "group_peer_notifications_mute" = "Без звука от участника";
@@ -826,6 +827,7 @@
 "air_chat_call" = "Позвонить";
 "air_chat_dossier_hint" = "Открывает досье: связь, сутки, ключ";
 "air_chat_jump_latest" = "К последним сообщениям";
+"air_chat_jump_latest_new" = "К последним сообщениям, новых: %@";
 "air_chat_search" = "Поиск по переписке";
 "air_chat_video" = "Видеозвонок";
 "air_compose_attach" = "Прикрепить файл";

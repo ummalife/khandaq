@@ -541,6 +541,7 @@
 "media_label_photo" = "صورة";
 "media_label_video" = "فيديو";
 "media_label_audio" = "صوت";
+"media_label_file" = "ملف";
 "group_file_too_large" = "الملف كبير جدا (الحد الأقصى 200 MB).";
 "group_file_send_failed" = "تعذر إرسال الملف.";
 "group_peer_notifications_mute" = "كتم إشعارات العضو";
@@ -810,6 +811,7 @@
 "air_chat_call" = "اتصال";
 "air_chat_dossier_hint" = "يفتح الملف: الاتصال وآخر 24 ساعة والمفتاح";
 "air_chat_jump_latest" = "إلى أحدث الرسائل";
+"air_chat_jump_latest_new" = "إلى أحدث الرسائل، الجديدة: %@";
 "air_chat_search" = "البحث في المحادثة";
 "air_chat_video" = "مكالمة فيديو";
 "air_compose_attach" = "إرفاق ملف";

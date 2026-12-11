@@ -222,14 +222,24 @@ extension ChatPreviewController {
                         memberPhotos: [String: UIImage] = [:],
                         markReply: ReplyMarker = { reply, _ in reply }) -> [ChatPreviewEntry] {
         guard chat.isGroup else {
-            let runs = messages.map {
-                AirRunKey(author: $0.isOutgoing() ? "" : "peer", date: $0.date(), standsAlone: false)
+            // KHANDAQ (10.12.2026, PARITY MSG-19): the side of each row and the line over a forward as the conversation
+            // draws them (ChatPrivateController.rowSide, shownForward): a row of Saved Messages kept under a line that
+            // names somebody else is theirs, and the line is in the words of this device. The preview put every row of
+            // Saved Messages on our side and showed every line as it came.
+            let saved = chat.isSavedMessages
+            let person = saved ? nil : chat.friends.lastObject() as? OCTFriend
+            let sides = messages.map { ChatPrivateController.rowSide(of: $0, inSavedMessages: saved) }
+            let runs = messages.indices.map {
+                AirRunKey(author: sides[$0] == .own ? "" : "peer", date: messages[$0].date(), standsAlone: false)
             }
             return messages.indices.map { index in
                 let message = messages[index]
                 let shown = content(of: message, markReply: markReply)
-                return ChatPreviewEntry(text: shown.text,
-                                        side: message.isOutgoing() ? .outgoing : .incoming,
+                let text = forwardShown(shown.text, of: message, media: shown.media) {
+                    ChatPrivateController.shownForward($0, of: message, person: person, inSavedMessages: saved)
+                }
+                return ChatPreviewEntry(text: text,
+                                        side: sides[index] == .own ? .outgoing : .incoming,
                                         reply: shown.reply,
                                         media: shown.media,
                                         runPlace: AirTranscript.place(of: runs[index],
@@ -247,18 +257,22 @@ extension ChatPreviewController {
                 return ChatPreviewEntry(text: AirSystemLine.of(message).text, side: .notice)
             }
             // KHANDAQ (02.12.2026, inbox #113): the forward header of an entry the conversation shows as "Author not
-            // confirmed" stays as it came, as any other's: whom it names in words it says, whoever's message it is
-            // (tools/forwards); it named nobody (review of inbox #65).
+            // confirmed" names whom it names in words, as any other's, whoever's message it is (tools/forwards); it named
+            // nobody (review of inbox #65). KHANDAQ (10.12.2026, PARITY MSG-19): drawn as the conversation draws it
+            // (ChatGroupController.shownForward), in the words of this device; the preview showed it as it came.
             let shown = content(of: message, markReply: markReply)
+            let text = forwardShown(shown.text, of: message, media: shown.media) {
+                ChatGroupController.shownForward($0, of: message, in: chat, groups: groups)
+            }
             let previous = index > 0 ? runs[index - 1] : nil
             let next = index + 1 < runs.count ? runs[index + 1] : nil
             let place = runs[index].map { AirTranscript.place(of: $0, after: previous, before: next) } ?? .alone
             if message.isOutgoing() {
-                return ChatPreviewEntry(text: shown.text, side: .outgoing, reply: shown.reply, media: shown.media,
+                return ChatPreviewEntry(text: text, side: .outgoing, reply: shown.reply, media: shown.media,
                                         runPlace: place, isPrivate: message.groupPrivateMessage)
             }
             let author = groupAuthor(of: message, in: chat, groups: groups)
-            return ChatPreviewEntry(text: shown.text,
+            return ChatPreviewEntry(text: text,
                                     side: .incoming,
                                     author: place.joinsAbove ? nil : author.name,
                                     authorColor: place.joinsAbove ? nil : author.color,
@@ -270,6 +284,16 @@ extension ChatPreviewController {
                                     runPlace: place,
                                     isPrivate: message.groupPrivateMessage)
         }
+    }
+
+    /// The words of a text under the line of its forward as the conversation draws them (`conversation`); a place, a
+    /// file and a call stay as `content(of:)` gives them.
+    private static func forwardShown(_ text: String, of message: OCTMessageAbstract, media: ChatPreviewEntry.Media?,
+                                     conversation: (String) -> String) -> String {
+        guard message.messageText != nil, media == nil else {
+            return text
+        }
+        return conversation(text)
     }
 
     /// Who wrote another member's entry, as the conversation names them (ChatGroupController.configureGroupEntry)
@@ -294,7 +318,7 @@ extension ChatPreviewController {
 
     /// What the entry of a message says and shows: its words without the reply and mention markup of the wire, the
     /// quote of the message it answers, and the photo, the video or the place it shows in place of words. The words
-    /// stay as they came, a forward header with them.
+    /// stay as they came, a forward header with them; `entries` draws the header as the conversation does.
     static func content(of message: OCTMessageAbstract,
                         markReply: ReplyMarker = { reply, _ in reply })
         -> (text: String, reply: MessageReplyHelper.ReplyMeta?, media: ChatPreviewEntry.Media?) {

@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Audio";
 
+"media_label_file" = "Bestand";
+
 "group_file_too_large" = "Het bestand is te groot (max. 200 MB).";
 
 "group_file_send_failed" = "Het bestand kon niet worden verstuurd.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Opent het dossier: verbinding, laatste 24 uur, sleutel";
 
 "air_chat_jump_latest" = "Naar de nieuwste berichten";
+
+"air_chat_jump_latest_new" = "Naar de nieuwste berichten, nieuw: %@";
 
 "air_chat_search" = "Zoeken in het gesprek";
 

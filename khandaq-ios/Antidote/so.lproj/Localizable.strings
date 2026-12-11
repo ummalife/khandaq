@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Maqal";
 
+"media_label_file" = "Fayl";
+
 "group_file_too_large" = "Faylku aad buu u weyn yahay (ugu badnaan 200 MB).";
 
 "group_file_send_failed" = "Faylka lama diri karin.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Wuxuu furaa kaarka: xiriirka, 24-kii saac ee u dambeeyay, furaha";
 
 "air_chat_jump_latest" = "U gudub fariimaha ugu dambeeyay";
+
+"air_chat_jump_latest_new" = "U gudub fariimaha ugu dambeeyay, cusub: %@";
 
 "air_chat_search" = "Ka raadi wada-sheekaysiga";
 

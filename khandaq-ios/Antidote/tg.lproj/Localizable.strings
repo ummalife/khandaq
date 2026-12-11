@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Аудио";
 
+"media_label_file" = "Файл";
+
 "group_file_too_large" = "Файл аз ҳад калон аст (ҳадди аксар 200 МБ).";
 
 "group_file_send_failed" = "Файл фиристода нашуд.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Маълумотномаро мекушояд: алоқа, 24 соати охир, калид";
 
 "air_chat_jump_latest" = "Ба паёмҳои охирин";
+
+"air_chat_jump_latest_new" = "Ба паёмҳои охирин, нав: %@";
 
 "air_chat_search" = "Ҷустуҷӯ дар сӯҳбат";
 

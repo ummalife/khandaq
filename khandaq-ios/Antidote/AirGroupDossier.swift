@@ -818,6 +818,7 @@ final class AirGroupDossierController: AirScrollController {
             guard let self = self else {
                 return
             }
+            ResumePlaceStore.chatGone(self.chat.uniqueIdentifier) // KHANDAQ (inbox #123): and its place
             self.submanagerGroups.removeAllMessages(in: self.chat, removeChat: false, leaveGroup: false)
             self.navigationController?.popViewController(animated: true)
         })

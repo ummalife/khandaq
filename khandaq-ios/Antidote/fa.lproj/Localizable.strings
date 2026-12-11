@@ -899,6 +899,8 @@
 
 "media_label_audio" = "صدا";
 
+"media_label_file" = "فایل";
+
 "group_file_too_large" = "فایل خیلی بزرگ است (حداکثر 200 مگابایت).";
 
 "group_file_send_failed" = "ارسال فایل ممکن نشد.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "پرونده را باز می‌کند: اتصال، 24 ساعت گذشته، کلید";
 
 "air_chat_jump_latest" = "رفتن به آخرین پیام‌ها";
+
+"air_chat_jump_latest_new" = "رفتن به آخرین پیام‌ها، جدید: %@";
 
 "air_chat_search" = "جست‌وجو در گفت‌وگو";
 

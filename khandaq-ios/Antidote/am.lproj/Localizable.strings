@@ -899,6 +899,8 @@
 
 "media_label_audio" = "ኦዲዮ";
 
+"media_label_file" = "ፋይል";
+
 "group_file_too_large" = "ፋይሉ በጣም ትልቅ ነው (ከፍተኛው 200 MB)።";
 
 "group_file_send_failed" = "ፋይሉን መላክ አልተቻለም።";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "የመረጃ ገጹን ይከፍታል፦ ግንኙነት፣ ያለፉት 24 ሰዓታት፣ ቁልፍ";
 
 "air_chat_jump_latest" = "ወደ አዳዲሶቹ መልእክቶች";
+
+"air_chat_jump_latest_new" = "ወደ አዳዲሶቹ መልእክቶች፣ አዲስ፦ %@";
 
 "air_chat_search" = "በውይይቱ ውስጥ ፈልግ";
 

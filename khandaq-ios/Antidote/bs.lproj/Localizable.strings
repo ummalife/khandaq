@@ -899,6 +899,8 @@
 
 "media_label_audio" = "Audio";
 
+"media_label_file" = "Datoteka";
+
 "group_file_too_large" = "Datoteka je prevelika (najviše 200 MB).";
 
 "group_file_send_failed" = "Datoteku nije bilo moguće poslati.";
@@ -1404,6 +1406,8 @@
 "air_chat_dossier_hint" = "Otvara dosije: veza, posljednja 24 sata, ključ";
 
 "air_chat_jump_latest" = "Na najnovije poruke";
+
+"air_chat_jump_latest_new" = "Na najnovije poruke, novih: %@";
 
 "air_chat_search" = "Pretraži razgovor";
 

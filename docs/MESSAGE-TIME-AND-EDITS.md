@@ -4,13 +4,15 @@ Version 1, 10.12.2026 (parity X-9), written against master `9a8193f09` from what
 coordinator's decision of 10.12.2026: the time of a message is written by the system's 12 or 24 hours and never with
 its seconds, on every client; a text of ours may be edited by one rule (MSG-03). It follows docs/MESSAGE-MENU.md, whose
 section 9 found both. Nothing here changes what goes over the wire: an edit is still the packet 186 to a person and
-0x41 in a group (design/DESIGN.md, "Unknown markup" and "Edits").
+0x41 in a group (design/DESIGN.md, "Unknown markup" and "Edits"). Version 2, 12.12.2026 (B1, MSG-33): section 6, what
+the quote of a reply shows once the message it quotes was edited.
 
 | File | What |
 |---|---|
 | `docs/MESSAGE-TIME-AND-EDITS.md` | this document |
 | `tools/message-time-edit/build_time_edit_vectors.py` | the reference (Python, standard library) and the cases |
 | `tools/message-time-edit/time_edit_vectors.json` | the vectors the clients' tests read; `python3 -I tools/message-time-edit/build_time_edit_vectors.py --check` checks them |
+| `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "edits" | section 6: the reference (`words_now`, by the rules of replies the file holds) and its cases; `python3 -I tools/replies/build_reply_vectors.py --check` checks them |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed. Paths:
@@ -146,3 +148,93 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
    transit tray already does: no packet, no "edited" mark.
 3. **The clock is the system's, the pattern the app language's** ("3:32 PM" in Russian words on a phone set to 12
    hours); and it covers the chat list, the tray and Attachments too, so a screen never shows two clocks.
+
+## 6. The quote of a reply after an edit
+
+Added 12.12.2026 (B1) from a tester's report (Khandaq Testers, 11.12.2026 23:20, iOS 1.4.38 and 1.4.39, Saved
+Messages): "Тест1" sent, a reply "Тест2" to it (its quote "You / Тест1"), then "Тест1" edited to "Тест111" ("edited
+23:17"); the quote of the reply still said "Тест1". The tester: the quote should change too.
+
+### 6.1 What the clients do today
+
+Written against master `3bbe5ed31`. A reply carries the words it quotes in its head (design/DESIGN.md, "Replies,
+forwards, reactions"), and every client draws the quote from that head alone:
+
+| | Android | iOS | Desktop |
+|---|---|---|---|
+| The words of the quote | the head's: A ChatBubbleUiHelper.java:1417-1419, and TalkBack A AirTranscript.java:1088 | the head's: I ChatReplyQuoteView.swift:84-86, and VoiceOver I MessageReplyHelper.swift:298 | the head's: D chatlog/chatmessage.cpp:648-656 (AirQuote::setQuote) |
+| The quoted message is edited while the reply is shown | the reply's row is bound again (A MessagelistAdapter.java:1040, GroupMessagelistAdapter.java:753, `notify_replies_near`), with the same words | the reply's row is drawn again: with a person by `repliesQuotingNear` (I ChatPrivateController.swift:2937), in a group with the whole log (I ChatGroupController.swift:1618); the same words | the quote is drawn again when the history named its author (D chatlog/chatwidget.cpp:5107, `forgetQuotesNear`); the same words |
+
+So on every client, with a person, in Saved Messages and in a group, after an edit of ours and after one of theirs (the
+packets 186 and 0x41, a note edited in place), the quote kept the words it was written with. Only the name over it and
+the deleted form ("Deleted message", inbox #10) followed the log.
+
+### 6.2 The rule
+
+1. **The words now.** The quote over a reply, and what a screen reader says of it, shows the words the message it
+   quotes says now, when that message is here, was edited, and its words now are not those the quote carries.
+2. **Which message.** The one the head names among the messages of this chat dated within 5 seconds of its time, the
+   reply itself left out: by the id a reply written on this device carries, else by its words, then by its author,
+   then by the nearest time; none whose author nobody confirmed, and no private message of a group. This is the rule
+   that names the author over the quote (design/DESIGN.md "Replies, forwards, reactions", `target` of
+   tools/replies). Its words changed, so a message dated further from the head than those 5 seconds is not found, and
+   the quote keeps what it carries.
+3. **Its words.** A text its own; a photo or a video the words of the caption the log shows under it, any item of an
+   album those of the album's caption (MSG-20), as a reply to it quotes them; written as every quote is (one line, cut
+   at the length each client cuts a quote).
+4. **Edited.** The message, or the caption that gives a picture its words, carries the mark of an edit: the one each
+   client keeps for "edited" by its time, ours, theirs or a note's. A message never edited keeps the words of the quote
+   even when its time and its author name it: the quoted message may not be here, and that one is another of the
+   same while.
+5. **Kinds stay.** A quote that names a file by a label ("Photo", "Video", "Audio", "Voice message", "File", "Video
+   message", "Album: 2 photos") or by its name keeps it: only the words of a caption follow its edit.
+6. **A caption saved empty** is an edit of the caption, not a deletion of the picture, though it travels as the delete
+   of its text (MSG-27): a quote of that caption names the picture by its label alone, "Photo", "Video" or "Album: 2
+   photos" in the words of this device, without the old words. The caption is gone when the picture, found as in 2,
+   shows none now and the quote carries words that are not its label, and the items of its album say that the album
+   has a caption, or a message was deleted here dated from the picture to 5 seconds after it (the while of a caption,
+   design/DESIGN.md "Pictures, files, voice, calls, places").
+7. **Not here.** When the quoted message is not in this chat (never received, history cleared, dated further than
+   5 seconds from the head), the quote keeps what the reply carried. When the message itself was deleted here, by us
+   or by its author, the quote says "Deleted message", as before (inbox #10: a deletion within 5 seconds of the head
+   nearer to it than every message still here, the reply aside). A text is never saved empty: the field ends the edit,
+   and a receiver drops an empty edit (D3).
+8. **Live.** An edit that comes, or is saved here, while the reply is on the screen draws its quote again at once, as
+   a message that comes or changes near the time of a head draws it again today (6.1): the caption of a picture and of
+   an album too.
+9. **Nothing else changes.** The head of the reply stays as it came, byte for byte (an edit of the reply keeps its
+   markup); a reply begun now quotes the words of the message as it stands; a tap on the quote leads where it led; the
+   bar over the field shows what the reply being written carries.
+
+### 6.3 What changes in each client
+
+| Client | The quote |
+|---|---|
+| Android | the message the head names among `ReplyHeads.Near` (as `ReplyHeads.target` finds it for the author) gives its words now when they were edited; the quote and TalkBack show them (`bind_reply_quote`, `AirTranscript.spokenQuote`); the rows already bound again on an edit (`notify_replies_near`) show them |
+| iOS | the same by `ReplyHeads.Chat.nearby`, whose rows say the words of a picture's caption (`ReplyTargetMatcher.pictureRow`); `ChatReplyQuoteView` and `spokenQuote` show them; the chat with a person draws the reply again as it does (`repliesQuotingNear`), the group with its log |
+| Desktop | the same by `nearbyOf` and the rows of `entriesSaying`; `AirQuote` shows them; `forgetQuotesNear` draws again every quote whose words it found, not only those whose author it read from the history |
+
+On every client the marks of messages deleted here that a quote already reads for "Deleted message" (iOS
+`ChatDeletedReplyTargets`, Android `ReplyTargetTombstones`, the desktop `IChatLog::deletedTargets`) tell a caption saved
+empty (6.2, 6), and the picture's label is the one a reply to a picture without a caption quotes, in the words of
+this device. docs/PARITY.md MSG-33 follows each client's commit.
+
+### 6.4 Cases
+
+`tools/replies/reply_vectors.json`, "edits", made by `tools/replies/build_reply_vectors.py` with the other cases of
+replies (27 cases, 52 heads): a `log` whose edited messages carry `edited` and their words now and whose messages
+deleted here carry `deleted`, and `quotes`, heads as they came (`id`, `ms`, `author`, `words`), `at` the time of the
+reply (null: an hour on), and what the quote `shows`: the words `from` the `message` or the `head`, the `label` of a
+picture (in English; a client shows its own words), or nothing, `deleted`. A client's test puts each case on the rows it
+keeps, a reply under each head, and reads the quote it draws.
+
+### 6.5 Choices made here that the coordinator's words do not settle
+
+1. **Only an edited message changes a quote** (6.2, 4; the coordinator, 12.12.2026: accepted): a quote found by its
+   time and its author alone may be of another message of that while, whose words would then stand under the reply.
+   One edited stands there as the tap leads to it (the case "another of its author of that while was edited").
+2. **A caption saved empty** (6.2, 6; the coordinator, 12.12.2026): an edit of the caption, so its picture's label, not
+   "Deleted message" and not the old words. The evidence that it was a caption is the album's tag or a deletion in the
+   while of a caption: a photo that never had one here keeps the words of the quote.
+3. **The quote, not the head.** The words now are drawn, never written into the head of the reply: an edit of the
+   reply keeps the head as it came, and an older client still shows the words it was written with.

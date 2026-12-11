@@ -470,7 +470,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   caption, as one to an album does, and names the picture; to one without, it quotes what it is ("Photo").
   The caption is the one the client shows under the picture. A quote of the picture or of its caption leads
   to the bubble of both, which comes to the middle and is lit whole (01.12.2026, inbox #109). The cases, and
-  the tests that hold each client to them: `tools/replies/reply_vectors.json`.
+  the tests that hold each client to them: `tools/replies/reply_vectors.json`. Once the message it quotes is
+  edited, the quote shows its words now, live, and a picture's label or a file's name stays; a caption saved
+  empty leaves the picture's label (docs/MESSAGE-TIME-AND-EDITS.md section 6, B1 of 12.12.2026).
 - **Whom a quote names** is the author as this device knows them (`docs/NAMES.md` 9), "You" only over a message
   of ours for certain: a name that looks like that word is no name. One whose author nobody confirmed says
   "Author not confirmed", and one of nobody known here the name that came with it, or "Unknown" without one,

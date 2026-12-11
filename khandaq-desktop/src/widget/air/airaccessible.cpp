@@ -57,14 +57,18 @@ void forget(const QHash<QString, QAccessible::Id>& made)
 
 // ---- the chat list ----
 
-/** Accept (or Join) or Decline on a card: a button of its own, as on the phones. */
+/**
+ * Accept (or Join) or Decline on a card: a button of its own, as on the phones. KHANDAQ (GRP-10):
+ * and Join with a password on the card of an invitation.
+ */
 class CardButton : public QAccessibleInterface, public QAccessibleActionInterface
 {
 public:
-    CardButton(AirListView* list_, const QString& id_, bool accept_, QAccessible::Id card_)
+    CardButton(AirListView* list_, const QString& id_, AirListView::SpokenPress press_,
+               QAccessible::Id card_)
         : list{list_}
         , id{id_}
-        , accept{accept_}
+        , press{press_}
         , card{card_}
     {
     }
@@ -109,7 +113,16 @@ public:
         if (t != QAccessible::Name || !current(&line)) {
             return QString();
         }
-        return accept ? line.acceptName : line.declineName;
+        switch (press) {
+        case AirListView::SpokenPress::Accept:
+            return line.acceptName;
+        case AirListView::SpokenPress::Password:
+            return line.passwordName;
+        case AirListView::SpokenPress::Decline:
+        case AirListView::SpokenPress::Line:
+            break;
+        }
+        return line.declineName;
     }
     void setText(QAccessible::Text, const QString&) override {}
     QRect rect() const override
@@ -118,7 +131,10 @@ public:
         if (!current(&line)) {
             return QRect();
         }
-        return onScreen(list->viewport(), accept ? line.acceptRect : line.declineRect);
+        const QRect& spot = press == AirListView::SpokenPress::Accept     ? line.acceptRect
+                            : press == AirListView::SpokenPress::Password ? line.passwordRect
+                                                                          : line.declineRect;
+        return onScreen(list->viewport(), spot);
     }
     QAccessible::Role role() const override
     {
@@ -143,8 +159,7 @@ public:
     void doAction(const QString& name) override
     {
         if (list && name == pressAction()) {
-            list->pressSpoken(id, accept ? AirListView::SpokenPress::Accept
-                                         : AirListView::SpokenPress::Decline);
+            list->pressSpoken(id, press);
         }
     }
     QStringList keyBindingsForAction(const QString&) const override
@@ -160,7 +175,7 @@ private:
 
     QPointer<AirListView> list;
     QString id;
-    bool accept;
+    AirListView::SpokenPress press;
     QAccessible::Id card;
 };
 
@@ -202,21 +217,30 @@ public:
     int childCount() const override
     {
         AirListView::SpokenLine line;
-        return current(&line) && line.type == Air::Row::Type::Request ? 2 : 0;
+        if (!current(&line) || line.type != Air::Row::Type::Request) {
+            return 0;
+        }
+        // KHANDAQ (GRP-10): Join with a password on the card of an invitation.
+        return line.passwordName.isEmpty() ? 2 : 3;
     }
     QAccessibleInterface* child(int index) const override
     {
         if (index < 0 || index >= childCount()) {
             return nullptr;
         }
-        const QString key = index == 0 ? QStringLiteral("accept") : QStringLiteral("decline");
+        const QString key = index == 0   ? QStringLiteral("accept")
+                            : index == 1 ? QStringLiteral("decline")
+                                         : QStringLiteral("password");
         const auto made = buttons.constFind(key);
         if (made != buttons.constEnd()) {
             return QAccessible::accessibleInterface(made.value());
         }
         auto* const self = const_cast<ListLine*>(this);
+        const AirListView::SpokenPress press = index == 0   ? AirListView::SpokenPress::Accept
+                                               : index == 1 ? AirListView::SpokenPress::Decline
+                                                            : AirListView::SpokenPress::Password;
         QAccessibleInterface* const button =
-            new CardButton(list, id, index == 0, QAccessible::uniqueId(self));
+            new CardButton(list, id, press, QAccessible::uniqueId(self));
         buttons.insert(key, QAccessible::registerAccessibleInterface(button));
         return button;
     }

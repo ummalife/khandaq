@@ -158,6 +158,7 @@ private slots:
     void theTextFamiliesFallBackOnEachOther();
     void aScreenReaderFindsEveryLine();
     void aCardAnswersWithItsButtons();
+    void anInvitationOffersJoinWithAPassword();
     void aRowOpensWithItsPressAction();
     void aLineGoneLeavesTheTree();
     void theViewportIsFoundWhateverItIsCalled();
@@ -455,6 +456,7 @@ void TestAirListView::aScreenReaderFindsEveryLine()
             "you. You can join once \u2068Omar Haddad\u2069 is online."),
         QStringLiteral("button\tJoin"),
         QStringLiteral("button\tDecline"),
+        QStringLiteral("button\tJoin with a password"),
         QStringLiteral("text\tOnline now, 1"),
         QStringLiteral("item\t\u2068Omar Haddad\u2069, online"),
     };
@@ -494,10 +496,11 @@ void TestAirListView::aCardAnswersWithItsButtons()
     }
     QCOMPARE(cards.size(), 2);
     for (QAccessibleInterface* const card : cards) {
-        // A card itself is not pressed: its buttons are.
+        // A card itself is not pressed: its buttons are. KHANDAQ (GRP-10): the invitation, the
+        // second card, has Join with a password as well.
         QVERIFY(!card->actionInterface());
-        QCOMPARE(card->childCount(), 2);
-        for (int i = 0; i < 2; ++i) {
+        QCOMPARE(card->childCount(), card == cards[1] ? 3 : 2);
+        for (int i = 0; i < card->childCount(); ++i) {
             QAccessibleInterface* const button = card->child(i);
             QVERIFY(button);
             QCOMPARE(button->role(), QAccessible::Button);
@@ -521,6 +524,69 @@ void TestAirListView::aCardAnswersWithItsButtons()
     QCOMPARE(declined.first().first().toString(),
              Air::Request::invitationId(QStringLiteral("ab12")));
     QCOMPARE(accepted.count(), 1);
+}
+
+/**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.1): the card of an invitation offers
+ * Join with a password under Join and Decline; a click on it, the keyboard after Decline, and a
+ * screen reader press it. A request has no such button.
+ */
+void TestAirListView::anInvitationOffersJoinWithAPassword()
+{
+    AirListView list;
+    list.resize(352, 700);
+    list.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&list));
+    list.setSnapshot(cardsOverAConversation(), QString());
+    QSignalSpy accepted(&list, &AirListView::requestAccepted);
+    QSignalSpy declined(&list, &AirListView::requestDeclined);
+    QSignalSpy withPassword(&list, &AirListView::requestJoinWithPassword);
+    const QString invitationId = Air::Request::invitationId(QStringLiteral("ab12"));
+
+    AirListView::SpokenLine request;
+    AirListView::SpokenLine invitation;
+    // A line of the list goes by the id of its item (Air::Item::id).
+    const QString requestLine = QStringLiteral("request:") + aminaKey;
+    const QString invitationLine = QStringLiteral("request:") + invitationId;
+    QVERIFY(list.spokenLine(requestLine, &request));
+    QVERIFY(list.spokenLine(invitationLine, &invitation));
+    QVERIFY(request.passwordName.isEmpty());
+    QVERIFY(request.passwordRect.isEmpty());
+    QCOMPARE(invitation.passwordName, AirStrings::text(AirStrings::Text::InviteJoinPassword));
+    // Under Join and Decline, inside the card, as high as they are.
+    QVERIFY(invitation.rect.contains(invitation.passwordRect));
+    QVERIFY(invitation.passwordRect.top() > invitation.acceptRect.bottom());
+    QCOMPARE(invitation.passwordRect.height(), invitation.acceptRect.height());
+    QCOMPARE(invitation.passwordRect.left(), invitation.acceptRect.left());
+
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier,
+                      invitation.passwordRect.center());
+    QCOMPARE(withPassword.count(), 1);
+    QCOMPARE(withPassword.last().first().toString(), invitationId);
+
+    // The keyboard: Right past Decline, then Enter; a request card stops at Decline.
+    QTest::keyClick(&list, Qt::Key_Down);
+    QTest::keyClick(&list, Qt::Key_Right);
+    QTest::keyClick(&list, Qt::Key_Right);
+    QTest::keyClick(&list, Qt::Key_Return);
+    QCOMPARE(declined.count(), 1);
+    QCOMPARE(declined.last().first().toString(), aminaKey);
+    QTest::keyClick(&list, Qt::Key_Down);
+    QTest::keyClick(&list, Qt::Key_Right);
+    QTest::keyClick(&list, Qt::Key_Right);
+    QTest::keyClick(&list, Qt::Key_Return);
+    QCOMPARE(withPassword.count(), 2);
+    QTest::keyClick(&list, Qt::Key_Left);
+    QTest::keyClick(&list, Qt::Key_Left);
+    QTest::keyClick(&list, Qt::Key_Return);
+    QCOMPARE(accepted.count(), 1);
+    QCOMPARE(accepted.last().first().toString(), invitationId);
+
+    list.pressSpoken(invitationLine, AirListView::SpokenPress::Password);
+    QCOMPARE(withPassword.count(), 3);
+    QCOMPARE(withPassword.last().first().toString(), invitationId);
+    list.pressSpoken(requestLine, AirListView::SpokenPress::Password);
+    QCOMPARE(withPassword.count(), 3);
 }
 
 void TestAirListView::aRowOpensWithItsPressAction()

@@ -821,6 +821,7 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
         pendingGroupLeaves = ps.value("pendingLeaves", QString()).toString();
         unsyncedGroupJoins = ps.value("unsyncedJoins", QString()).toString();
         unsyncedGroupPasswords = ps.value("unsyncedPasswords", QString()).toString();
+        waitingGroupJoins = ps.value("waitingJoins", QString()).toString();
         groupSelfNames = ps.value("selfNames", QString()).toString();
     }
     ps.endGroup();
@@ -1218,6 +1219,7 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
         ps.setValue("pendingLeaves", pendingGroupLeaves);
         ps.setValue("unsyncedJoins", unsyncedGroupJoins);
         ps.setValue("unsyncedPasswords", unsyncedGroupPasswords);
+        ps.setValue("waitingJoins", waitingGroupJoins);
         ps.setValue("selfNames", groupSelfNames);
     }
     ps.endGroup();
@@ -3234,6 +3236,17 @@ QString Settings::getUnsyncedGroupPasswords() const
 void Settings::setUnsyncedGroupPasswords(const QString& stored)
 {
     setVal(unsyncedGroupPasswords, stored);
+}
+
+QString Settings::getWaitingGroupJoins() const
+{
+    QMutexLocker locker{&bigLock};
+    return waitingGroupJoins;
+}
+
+void Settings::setWaitingGroupJoins(const QString& stored)
+{
+    setVal(waitingGroupJoins, stored);
 }
 
 QString Settings::getGroupSelfNames() const

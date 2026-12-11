@@ -79,11 +79,17 @@ private slots:
     void anotherPasswordJoinsAGroupThatNeverSyncedAgain();
     void aPasswordTooLongJoinsNothing();
     void aPasswordDoesNotReplaceAGroupWeAreIn();
+    void aRefusalForThePasswordDropsTheOneHeld();
+    void aJoinAfterEnterPasswordWaitsAgainAfterAStart();
+    void aGroupLeftWhileItsJoinWaitsKeepsNothing();
+    void theSamePasswordEnteredAfterARefusalJoinsAgain();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
     // The chat id of a group that another node founded.
     QByteArray foundGroup();
+    /** KHANDAQ (GRP-10): the members refuse the group for our password, as toxcore tells it. */
+    static void refuseForPassword(Core& core, uint32_t number);
 
     MockSettings settings;
     MockBootstrapListGenerator nodes;
@@ -528,6 +534,158 @@ void TestCoreGroupJoin::aPasswordDoesNotReplaceAGroupWeAreIn()
     QCOMPARE(numberOf(*core, chatId), static_cast<uint32_t>(group));
     QVERIFY(core->getGroupSelfRole(group) == TOX_GROUP_ROLE_FOUNDER);
     QCOMPARE(core->getUnsyncedGroupPasswords(), QString());
+    // KHANDAQ (GRP-10): its shared state is here; a join by its ID that found nobody has none.
+    QVERIFY(core->groupSyncedHere(chatId));
+    const QByteArray other = foundGroup();
+    QVERIFY(core->joinGroupByChatId(other) != std::numeric_limits<uint32_t>::max());
+    QVERIFY(!core->groupSyncedHere(other));
+}
+
+void TestCoreGroupJoin::refuseForPassword(Core& core, uint32_t number)
+{
+    const QMutexLocker locker{&core.getCoreLoopLock()};
+    Core::onGroupJoinFail(core.getTox(), number, TOX_GROUP_JOIN_FAIL_INVALID_PASSWORD, &core);
+}
+
+/**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 2, rule 6, and section 4, rule 9.2): a password
+ * the members refused is kept no more; a refusal for another reason keeps it.
+ */
+void TestCoreGroupJoin::aRefusalForThePasswordDropsTheOneHeld()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const uint32_t number = core->joinGroupByChatId(chatId, QStringLiteral("wrong"));
+    QVERIFY(number != std::numeric_limits<uint32_t>::max());
+    QSignalSpy kept(core.get(), &Core::unsyncedGroupPasswordsChanged);
+    {
+        const QMutexLocker locker{&core->getCoreLoopLock()};
+        Core::onGroupJoinFail(core->getTox(), number, TOX_GROUP_JOIN_FAIL_PEER_LIMIT, core.get());
+    }
+    QCOMPARE(kept.count(), 0);
+    QCOMPARE(core->getUnsyncedGroupPasswords(),
+             Air::GroupPasswords::store({{chatId, QByteArray("wrong")}}));
+    refuseForPassword(*core, number);
+    QCOMPARE(kept.count(), 1);
+    QCOMPARE(kept.at(0).at(0).toString(), QString());
+    QCOMPARE(core->getUnsyncedGroupPasswords(), QString());
+    // The join itself is kept: the next start asks again (rule 2).
+    QVERIFY(!core->getUnsyncedGroupJoins().isEmpty());
+    QVERIFY(core->groupTakesPassword(chatId));
+}
+
+/**
+ * KHANDAQ (GRP-10, rules 9.3 to 9.6): Enter password after a refusal joins the group by its ID with
+ * the password, and that join waits for an invitation; the profile keeps it, and the next start
+ * joins again with the password and waits again. An invitation into the group is then the answer
+ * the join waits for: no card. Another profile that did not join keeps nothing of it.
+ */
+void TestCoreGroupJoin::aJoinAfterEnterPasswordWaitsAgainAfterAStart()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const uint32_t first = core->joinGroupByChatId(chatId);
+    QVERIFY(first != std::numeric_limits<uint32_t>::max());
+    QVERIFY(!core->groupJoinWaits(chatId));
+    refuseForPassword(*core, first);
+    QSignalSpy waiting(core.get(), &Core::waitingGroupJoinsChanged);
+
+    QCOMPARE(core->joinGroupByChatId(chatId, QStringLiteral("secret")), first);
+    core->leavePendingGroupsNow();
+    QString inviterKey = QStringLiteral("unset");
+    QVERIFY(core->groupJoinWaits(chatId, &inviterKey));
+    // Joined by its ID from the start, the line names no contact: it asks a member.
+    QCOMPARE(inviterKey, QString());
+    const QString stored = Air::WaitingGroupJoins::store({{chatId, QString()}});
+    QCOMPARE(core->getWaitingGroupJoins(), stored);
+    QCOMPARE(waiting.count(), 1);
+    QCOMPARE(waiting.at(0).at(0).toString(), stored);
+    const QString joins = core->getUnsyncedGroupJoins();
+    const QString passwords = core->getUnsyncedGroupPasswords();
+    QCOMPARE(passwords, Air::GroupPasswords::store({{chatId, QByteArray("secret")}}));
+    const QByteArray save = core->getToxSaveData();
+    core.reset();
+
+    ToxCorePtr next = makeCore(save);
+    QVERIFY(next);
+    QSignalSpy nextWaiting(next.get(), &Core::waitingGroupJoinsChanged);
+    next->rejoinStoredGroups(joins, passwords, stored);
+    QVERIFY(next->groupJoinWaits(chatId));
+    QCOMPARE(next->getWaitingGroupJoins(), stored);
+    QCOMPARE(nextWaiting.count(), 0);
+    QCOMPARE(next->getGroupPassword(static_cast<int>(numberOf(*next, chatId))),
+             QStringLiteral("secret"));
+    int cards = 0;
+    connect(next.get(), &Core::groupInviteReceived, this, [&cards] { ++cards; });
+    const QByteArray data = chatId + QByteArray(32, '\0');
+    const QByteArray name("Join");
+    Core::onGroupInvite(next->getTox(), 0, reinterpret_cast<const uint8_t*>(data.constData()),
+                        static_cast<size_t>(data.size()),
+                        reinterpret_cast<const uint8_t*>(name.constData()),
+                        static_cast<size_t>(name.size()), next.get());
+    QCOMPARE(cards, 0);
+
+    ToxCorePtr other = makeCore();
+    QVERIFY(other);
+    QSignalSpy otherWaiting(other.get(), &Core::waitingGroupJoinsChanged);
+    other->rejoinStoredGroups(QString(), passwords, stored);
+    QVERIFY(!other->groupJoinWaits(chatId));
+    QCOMPARE(otherWaiting.count(), 1);
+    QCOMPARE(otherWaiting.at(0).at(0).toString(), QString());
+}
+
+/** KHANDAQ (GRP-10, rule 9.6, the case i12): a group left while its join waits keeps nothing. */
+void TestCoreGroupJoin::aGroupLeftWhileItsJoinWaitsKeepsNothing()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const uint32_t first = core->joinGroupByChatId(chatId);
+    QVERIFY(first != std::numeric_limits<uint32_t>::max());
+    refuseForPassword(*core, first);
+    QVERIFY(core->joinGroupByChatId(chatId, QStringLiteral("secret"))
+            != std::numeric_limits<uint32_t>::max());
+    core->leavePendingGroupsNow();
+    QVERIFY(core->groupJoinWaits(chatId));
+
+    core->removeGroup(static_cast<int>(numberOf(*core, chatId)));
+    QVERIFY(!core->groupJoinWaits(chatId));
+    QCOMPARE(core->getWaitingGroupJoins(), QString());
+    QCOMPARE(core->getUnsyncedGroupPasswords(), QString());
+    QCOMPARE(core->getUnsyncedGroupJoins(), QString());
+}
+
+/**
+ * KHANDAQ (GRP-10, rule 9.3): Enter password after a refusal joins the group by its ID again with
+ * what was typed, the password it was refused for too: the person asks for it again. Without a
+ * refusal the same password joins nothing again (parity GRP-05).
+ */
+void TestCoreGroupJoin::theSamePasswordEnteredAfterARefusalJoinsAgain()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const uint32_t first = core->joinGroupByChatId(chatId, QStringLiteral("secret"));
+    QVERIFY(first != std::numeric_limits<uint32_t>::max());
+    const QByteArray firstKey = selfKeyIn(*core, first);
+    QCOMPARE(core->joinGroupByChatId(chatId, QStringLiteral("secret")), first);
+    core->leavePendingGroupsNow();
+    QCOMPARE(selfKeyIn(*core, numberOf(*core, chatId)), firstKey);
+
+    refuseForPassword(*core, first);
+    QCOMPARE(core->joinGroupByChatId(chatId, QStringLiteral("secret")), first);
+    core->leavePendingGroupsNow();
+    const uint32_t second = numberOf(*core, chatId);
+    QVERIFY(second != std::numeric_limits<uint32_t>::max());
+    QVERIFY(selfKeyIn(*core, second) != firstKey);
+    QCOMPARE(core->getGroupPassword(static_cast<int>(second)), QStringLiteral("secret"));
+    QVERIFY(core->groupJoinWaits(chatId));
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupJoin)

@@ -260,7 +260,12 @@ public:
 
     bool isFriendOnline(uint32_t friendId) const;
     bool hasFriendWithPublicKey(const ToxPk& publicKey) const;
-    uint32_t joinGroupchat(const GroupInvite& inviteInfo);
+    /**
+     * KHANDAQ (GRP-10, 12.12.2026): typedPassword is what Join with a password on the card was
+     * given (docs/GROUP-SETTINGS.md section 4, rule 9.1); null for Join, which takes the password
+     * held for the group, else none (rule 8). A password past 32 bytes takes nothing.
+     */
+    uint32_t joinGroupchat(const GroupInvite& inviteInfo, const QString& typedPassword = QString());
     /**
      * KHANDAQ (parity GRP-05): password is what the group is joined with, empty for none. toxcore
      * takes one only as it begins the join: a group that waits for its first sync, or that refused
@@ -271,10 +276,23 @@ public:
     uint32_t joinGroupByChatIdHex(const QString& hexId, const QString& password = QString());
     /**
      * KHANDAQ (parity GRP-05): whether the group refused us for its password and can be joined by
-     * its ID with another: it was joined by its ID and never synced, or it is public. A private
-     * group is joined by an invitation only: leaving it for another password would lose it.
+     * its ID with another: it never synced, whether a join by its ID or an invitation began it
+     * (GRP-10), or it is public. A private group this device synced is joined by an invitation
+     * only: leaving it for another password would lose it.
      */
     bool groupTakesPassword(const QByteArray& chatId) const;
+    /**
+     * KHANDAQ (GRP-10, 12.12.2026): whether the join by its ID that Enter password began waits for
+     * an invitation (docs/GROUP-SETTINGS.md section 4, rule 9.4), and the key of the contact whose
+     * invitation was taken last, which its line names; empty when there is none to name.
+     */
+    bool groupJoinWaits(const QByteArray& chatId, QString* inviterKey = nullptr) const;
+    /**
+     * KHANDAQ (GRP-10): whether this device has the group's shared state: it synced. Another
+     * password joins such a group again as a new member (section 4, rule 6); one that never synced
+     * loses nothing, and toxcore knows none of its settings yet (its member limit is a default).
+     */
+    bool groupSyncedHere(const QByteArray& chatId) const;
     void quitGroupChat(int groupId) const;
     /**
      * QA live F11: the groups whose leave the profile kept (getPendingGroupLeaves), left now and
@@ -290,7 +308,8 @@ public:
      * now; those it loaded synced meanwhile and are forgotten. Called after leaveStoredGroups,
      * before start(), so that the groups load with them.
      */
-    void rejoinStoredGroups(const QString& stored, const QString& passwords = QString());
+    void rejoinStoredGroups(const QString& stored, const QString& passwords = QString(),
+                            const QString& waiting = QString());
     /** 0.2.56: what the profile keeps of the groups joined by their ID that did not sync yet. */
     QString getUnsyncedGroupJoins() const;
     /**
@@ -298,6 +317,11 @@ public:
      * with (Air::GroupPasswords::store).
      */
     QString getUnsyncedGroupPasswords() const;
+    /**
+     * KHANDAQ (GRP-10): what the profile keeps of the joins by ID that wait for an invitation, and
+     * of whom their line names (Air::WaitingGroupJoins::store).
+     */
+    QString getWaitingGroupJoins() const;
     /**
      * KHANDAQ (beta feedback 2026-11-22): the groups with a name of our own that the profile kept
      * (getGroupSelfNames). Called before rejoinStoredGroups and start(), so that the groups are
@@ -781,6 +805,8 @@ signals:
      * (getUnsyncedGroupPasswords).
      */
     void unsyncedGroupPasswordsChanged(const QString& stored);
+    /** KHANDAQ (GRP-10): what the profile keeps of those joins that wait changed. */
+    void waitingGroupJoinsChanged(const QString& stored);
     /**
      * KHANDAQ (beta feedback 2026-11-22): what the profile keeps of the groups with a name of our
      * own changed (getGroupSelfNames).
@@ -1175,7 +1201,8 @@ private:
     void leaveGroupAfterNotice(int groupId);
     void leaveRecordedGroup(const Air::PendingGroupLeaves::Leave& leave, const char* event);
     uint32_t replaceLeavingGroup(const QByteArray& chatId, std::function<void()> join);
-    void acceptDeferredGroupInvite(const GroupInvite& inviteInfo, uint32_t joinedByIdNum);
+    void acceptDeferredGroupInvite(const GroupInvite& inviteInfo, uint32_t joinedByIdNum,
+                                   const QString& typedPassword);
     void iterateTox();
     bool ignoresGroup(uint32_t groupNumber) const;
     struct OutgoingGroupFile;
@@ -1310,12 +1337,19 @@ private:
      * Whether the group can be joined by its ID again with another password:
      * groupTakesPassword.
      */
-    bool canRejoinByChatId(uint32_t groupNumber, const QByteArray& chatId) const;
+    bool canRejoinByChatId(uint32_t groupNumber) const;
     /** The join of a group toxcore has, again with another password: its number, or UINT32_MAX. */
     uint32_t rejoinWithPassword(uint32_t groupNumber, const QByteArray& chatId,
                                 const QByteArray& password);
     /** The password a join by ID goes with, kept until the group synced; empty for none. */
     void keepGroupPassword(const QByteArray& chatId, const QByteArray& password);
+    /** KHANDAQ (GRP-10): the password held for the group (rule 8); empty for none. */
+    QByteArray heldGroupPassword(const QByteArray& chatId) const;
+    /**
+     * KHANDAQ (GRP-10): after a step of the group's invitation (Air::GroupInvitation): what the
+     * profile keeps of it is told when it changed, and an entry that holds nothing goes.
+     */
+    void groupInvitationStepped(const QByteArray& chatId, const Air::GroupInvitation& before);
     /** How a setting of the founder's went: saves the profile once toxcore holds it. */
     bool groupSettingSet(int groupId, const char* setting, int error, bool held);
     void requestGroupInviteFromFriends(const QByteArray& chatId);
@@ -1406,8 +1440,10 @@ private:
     // until then. Under coreLoopLock.
     QList<QByteArray> unsyncedGroupJoins;
     // KHANDAQ (parity GRP-05): the passwords those were joined with, until they sync or are left.
+    // KHANDAQ (GRP-10, 12.12.2026): with the steps of the invitations of each group, whose `held`
+    // is that password (docs/GROUP-SETTINGS.md section 2, rule 6, and section 4, rules 8 and 9).
     // Under coreLoopLock. Never logged.
-    QHash<QByteArray, QByteArray> unsyncedGroupPasswords;
+    QHash<QByteArray, Air::GroupInvitation> groupInvitations;
     // KHANDAQ (parity GRP-05): the groups whose members do not let us in. Under coreLoopLock.
     Air::GroupJoinRefusals groupJoinRefusals;
     // KHANDAQ (beta feedback 2026-11-22): the groups with a name of our own, which the profile

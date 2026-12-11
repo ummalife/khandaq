@@ -46,9 +46,42 @@ QByteArray fromWholeHex(const QString& hex)
 
 } // namespace
 
+bool isGroupSettingSpace(uint ucs4)
+{
+    if (ucs4 >= 0x09 && ucs4 <= 0x0D) {
+        return true;
+    }
+    switch (QChar::category(ucs4)) {
+    case QChar::Separator_Space:
+    case QChar::Separator_Line:
+    case QChar::Separator_Paragraph:
+        return true;
+    default:
+        return false;
+    }
+}
+
+QString trimGroupSetting(const QString& typed)
+{
+    // Not one UTF-16 unit at a time: a character outside the BMP is a pair of them.
+    const QVector<uint> chars = typed.toUcs4();
+    int start = 0;
+    int end = chars.size();
+    while (start < end && isGroupSettingSpace(chars.at(start))) {
+        ++start;
+    }
+    while (end > start && isGroupSettingSpace(chars.at(end - 1))) {
+        --end;
+    }
+    if (start == 0 && end == chars.size()) {
+        return typed;
+    }
+    return QString::fromUcs4(chars.constData() + start, end - start);
+}
+
 int groupPeerLimit(const QString& typed)
 {
-    const QVector<uint> digits = typed.trimmed().toUcs4();
+    const QVector<uint> digits = trimGroupSetting(typed).toUcs4();
     if (digits.isEmpty() || digits.size() > groupPeerLimitMaxChars) {
         return 0;
     }
@@ -69,7 +102,7 @@ bool isGroupFull(int peers, int limit)
 
 QString cleanGroupPassword(const QString& typed)
 {
-    return typed.trimmed();
+    return trimGroupSetting(typed);
 }
 
 QByteArray groupPasswordBytes(const QString& typed)
@@ -159,6 +192,136 @@ QHash<QByteArray, QByteArray> GroupPasswords::parseStore(const QString& stored)
         passwords.insert(chatId, password);
     }
     return passwords;
+}
+
+GroupInvitation::Step GroupInvitation::invited(const QString& from)
+{
+    if (!waits) {
+        card = from;
+        return {{Action::Card}, QString()};
+    }
+    // 9.5 and rule 8: the answer the join waits for, taken by itself with the password held, once.
+    Step step{{Action::TakeByItself}, held.isNull() ? QStringLiteral("") : held};
+    waits = false;
+    inviter = from;
+    line.clear();
+    asks = false;
+    return step;
+}
+
+GroupInvitation::Step GroupInvitation::join(const QString& typed)
+{
+    // 9.1: Join (nothing typed), or Join with a password; white space only is Join.
+    const QString clean = typed.isNull() ? QString() : cleanGroupPassword(typed);
+    if (!groupPasswordFits(clean)) {
+        return {{Action::RefuseTooLong}, QString()};
+    }
+    const QString password = !clean.isEmpty() ? clean : held;
+    held = password;
+    inviter = card;
+    waits = false;
+    line.clear();
+    asks = false;
+    return {{Action::Take}, password.isNull() ? QStringLiteral("") : password};
+}
+
+void GroupInvitation::refused(bool forPassword)
+{
+    if (!forPassword) {
+        asks = false;
+        return;
+    }
+    // 9.2: never taken again by itself (rule 2); the password refused is dropped, the join waits
+    // no more.
+    held.clear();
+    waits = false;
+    line.clear();
+    asks = true;
+}
+
+GroupInvitation::Step GroupInvitation::enter(const QString& typed)
+{
+    // 9.3: a password is needed, as the group refused ours.
+    const QString clean = cleanGroupPassword(typed);
+    if (!groupPasswordFits(clean)) {
+        return {{Action::RefuseTooLong}, QString()};
+    }
+    if (clean.isEmpty()) {
+        return {{Action::RefuseEmpty}, QString()};
+    }
+    held = clean;
+    waits = true;
+    line = inviter;
+    asks = false;
+    return {{Action::Leave, Action::JoinById}, clean};
+}
+
+void GroupInvitation::reset()
+{
+    held.clear();
+    waits = false;
+    line.clear();
+    asks = false;
+}
+
+bool GroupInvitation::isEmpty() const
+{
+    return held.isEmpty() && !waits && card.isEmpty() && inviter.isEmpty() && !asks
+           && line.isEmpty();
+}
+
+QString WaitingGroupJoins::store(const QHash<QByteArray, QString>& lines)
+{
+    QStringList stored;
+    for (auto it = lines.constBegin(); it != lines.constEnd(); ++it) {
+        QString entry = QString::fromLatin1(it.key().toHex()).toUpper();
+        if (!it.value().isEmpty()) {
+            entry += QLatin1Char(' ') + it.value().toUpper();
+        }
+        stored.append(entry);
+    }
+    stored.sort();
+    return stored.join(QLatin1Char('\n'));
+}
+
+QHash<QByteArray, QString> WaitingGroupJoins::parseStore(const QString& stored)
+{
+    // A key of a contact: 32 bytes, in hex.
+    constexpr int keySize = 32;
+    QHash<QByteArray, QString> lines;
+    for (const QString& entry : stored.split(QLatin1Char('\n'))) {
+        const QStringList parts = entry.trimmed().split(QLatin1Char(' '));
+        if (parts.isEmpty() || parts.size() > 2) {
+            continue;
+        }
+        const QByteArray chatId = fromWholeHex(parts.at(0));
+        const QByteArray key = parts.size() == 2 ? fromWholeHex(parts.at(1)) : QByteArray();
+        if (chatId.size() != chatIdSize || (parts.size() == 2 && key.size() != keySize)
+            || lines.contains(chatId)) {
+            continue;
+        }
+        lines.insert(chatId, QString::fromLatin1(key.toHex()).toUpper());
+    }
+    return lines;
+}
+
+GroupSettingsView groupSettingsView(bool founder, bool connected, bool hasPassword, int peerLimit,
+                                    int peers, bool asksPassword)
+{
+    GroupSettingsView view;
+    // The founder is refused by nobody (rule 4).
+    const bool refused = asksPassword && !founder;
+    view.password = refused       ? GroupSettingsView::Password::Refused
+                    : hasPassword ? GroupSettingsView::Password::Set
+                                  : GroupSettingsView::Password::None;
+    view.opens = founder;
+    view.enabled = founder && connected;
+    view.enterPassword = refused;
+    view.limit = std::max(0, peerLimit);
+    view.limitRow = founder || view.limit > 0;
+    view.passwordNote = founder;
+    view.full = isGroupFull(peers, view.limit);
+    return view;
 }
 
 bool NewMemberHistorySetting::offered(const QByteArray& groupChatId, bool founder)

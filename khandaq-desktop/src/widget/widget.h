@@ -861,12 +861,23 @@ private:
     void acceptAirRequest(const QString& requestId);
     /** Decline on a card: it leaves at once, and a toast can bring it back for five seconds. */
     void declineAirRequest(const QString& requestId);
-    void joinAirInvite(const QString& inviteId);
+    /**
+     * KHANDAQ (GRP-10): typedPassword is what Join with a password was given; null for Join
+     * (docs/GROUP-SETTINGS.md section 4, rules 8 and 9.1).
+     */
+    void joinAirInvite(const QString& inviteId, const QString& typedPassword = QString());
+    /**
+     * KHANDAQ (GRP-10, rule 9.1): Join with a password on the card of an invitation: the field
+     * Group password, "If the founder set one", refused past 32 bytes, and Join.
+     */
+    void askInvitePassword(const QString& requestId);
     /**
      * Accepts the invitation, whose card (@a inviteId; none when empty) goes once its group is
-     * joined. False when toxcore refused it now.
+     * joined. False when toxcore refused it now. KHANDAQ (GRP-10): with the password typed on the
+     * card, null for none typed.
      */
-    bool acceptGroupInvite(const GroupInvite& inviteInfo, const QString& inviteId);
+    bool acceptGroupInvite(const GroupInvite& inviteInfo, const QString& inviteId,
+                           const QString& typedPassword = QString());
     void showAirEntryMenu(const QString& entryId, const QPoint& globalPos);
     /**
      * KHANDAQ (wave 1, 30.11.2026): Pin or Unpin of a row's menu: Saved Messages by its flag, any

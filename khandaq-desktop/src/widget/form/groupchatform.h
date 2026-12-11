@@ -286,6 +286,11 @@ private:
      */
     Air::LocalStore::MemberContact contactOf(const QString& memberKey) const;
     /**
+     * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join after Enter
+     * password waits for an invitation, the line that asks for one; empty otherwise.
+     */
+    QString joinWaitsText() const;
+    /**
      * KHANDAQ (inbox #81): the photos of the contacts behind these members, by the member's key,
      * for their tiles; a member without one, or whose contact went, keeps the initials. The name
      * stays the one they have in the group.

@@ -82,6 +82,8 @@ private slots:
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
     void a_wrong_group_password_is_refused_once_and_the_right_one_lets_us_in();
     void a_full_group_is_not_asked_again_at_once();
+    void an_invitation_refused_for_its_password_takes_one_entered_after();
+    void a_password_typed_on_an_invitation_lets_us_in();
     void a_file_goes_on_from_where_it_stopped_once_the_friend_is_back();
     void an_offer_of_a_file_partly_here_goes_on_from_what_is_here();
     void an_offer_of_a_file_all_here_ends_quietly();
@@ -1299,6 +1301,136 @@ void TestCore::a_full_group_is_not_asked_again_at_once()
     QCOMPARE(log.refusals().size(), 1);
 
     bob->removeGroup(static_cast<int>(groupNumberOn(*bob, chatId)));
+    alice->removeGroup(group);
+}
+
+namespace {
+/** KHANDAQ (GRP-10): the invitations a node shows as cards, told by its loop. */
+class InviteLog : public QObject
+{
+public:
+    explicit InviteLog(Core& core)
+    {
+        connect(&core, &Core::groupInviteReceived, this,
+                [this](const GroupInvite& invite) {
+                    const QMutexLocker locker{&lock};
+                    invites.append(invite);
+                },
+                Qt::DirectConnection);
+    }
+
+    QList<GroupInvite> cards()
+    {
+        const QMutexLocker locker{&lock};
+        return invites;
+    }
+
+private:
+    QMutex lock;
+    QList<GroupInvite> invites;
+};
+} // namespace
+
+/**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9; the cases i2 and i3): Alice's group by
+ * invitation only has a password. Bob takes her invitation without one; her node refuses him for
+ * it, and that is said once. The group began by an invitation never synced, so Enter password takes
+ * another password (before, only a group joined by its ID did, and Bob was told the refusal with
+ * nothing to do about it). The join by its ID with it waits for an invitation, naming Alice; no
+ * member answers the request of a join by its ID for a private group (packet 184). Alice's next
+ * invitation is taken by itself with the password, with no card, and Bob is in; nothing of the join
+ * is kept then.
+ */
+void TestCore::an_invitation_refused_for_its_password_takes_one_entered_after()
+{
+    const QVector<uint32_t> aliceFriends = alice->getFriendList();
+    QCOMPARE(aliceFriends.size(), 1);
+    const int group =
+        alice->createGroup(QStringLiteral("Locked invitation"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    QVERIFY(alice->setGroupPassword(group, QStringLiteral("right")));
+    const QByteArray chatId =
+        alice->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    GroupJoinLog log(*bob, chatId);
+    InviteLog invites(*bob);
+
+    QVERIFY(alice->groupInviteFriend(aliceFriends.first(), group));
+    QTRY_COMPARE_WITH_TIMEOUT(invites.cards().size(), 1, bootstrap_timeout);
+    QVERIFY(bob->joinGroupchat(invites.cards().first()) != std::numeric_limits<uint32_t>::max());
+    QTRY_COMPARE_WITH_TIMEOUT(log.refusals().size(), 1, bootstrap_timeout);
+    QVERIFY(log.refusals().first() == Air::GroupRefusal::InvalidPassword);
+    QVERIFY(bob->groupTakesPassword(chatId));
+    QVERIFY(!bob->groupSyncedHere(chatId));
+    QVERIFY(!bob->groupJoinWaits(chatId));
+
+    // Enter password: the instance the invitation began goes, and the group is joined by its ID.
+    const int joinsBefore = log.joins();
+    QVERIFY(bob->joinGroupByChatId(chatId, QStringLiteral(" right "))
+            != std::numeric_limits<uint32_t>::max());
+    QTRY_VERIFY_WITH_TIMEOUT(log.joins() > joinsBefore, connected_message_wait);
+    QString inviterKey;
+    QVERIFY(bob->groupJoinWaits(chatId, &inviterKey));
+    QCOMPARE(inviterKey, alice->getSelfPublicKey().toString());
+    QCOMPARE(bob->getUnsyncedGroupPasswords(),
+             Air::GroupPasswords::store({{chatId, QByteArray("right")}}));
+    QCOMPARE(bob->getWaitingGroupJoins(), Air::WaitingGroupJoins::store({{chatId, inviterKey}}));
+    QVERIFY(!bob->groupTakesPassword(chatId));
+    for (int i = 0; i < 5; ++i) {
+        QTest::qWait(connected_message_wait / 5);
+        QVERIFY(groupConnectionOn(*bob, chatId) != 1);
+    }
+
+    // Alice invites him again: the answer the join waits for, taken by itself.
+    QVERIFY(alice->groupInviteFriend(aliceFriends.first(), group));
+    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, bootstrap_timeout);
+    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, bootstrap_timeout);
+    QCOMPARE(invites.cards().size(), 1);
+    QCOMPARE(log.refusals().size(), 1);
+    const int bobGroup = static_cast<int>(groupNumberOn(*bob, chatId));
+    QCOMPARE(bob->getGroupPassword(bobGroup), QStringLiteral("right"));
+    QTRY_VERIFY_WITH_TIMEOUT(bob->groupSyncedHere(chatId), connected_message_wait);
+    QTRY_COMPARE_WITH_TIMEOUT(bob->getUnsyncedGroupPasswords(), QString(), connected_message_wait);
+    QCOMPARE(bob->getWaitingGroupJoins(), QString());
+    QVERIFY(!bob->groupJoinWaits(chatId));
+
+    bob->removeGroup(bobGroup);
+    alice->removeGroup(group);
+}
+
+/**
+ * KHANDAQ (GRP-10, section 4, rule 9.1; the case i4): Join with a password on the card takes the
+ * invitation with the password typed, its white space around it off, and Bob is in at once, refused
+ * by nobody. A password past 32 bytes takes nothing.
+ */
+void TestCore::a_password_typed_on_an_invitation_lets_us_in()
+{
+    const QVector<uint32_t> aliceFriends = alice->getFriendList();
+    QCOMPARE(aliceFriends.size(), 1);
+    const int group =
+        alice->createGroup(QStringLiteral("Typed password"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    QVERIFY(alice->setGroupPassword(group, QStringLiteral("right")));
+    const QByteArray chatId =
+        alice->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    GroupJoinLog log(*bob, chatId);
+    InviteLog invites(*bob);
+
+    QVERIFY(alice->groupInviteFriend(aliceFriends.first(), group));
+    QTRY_COMPARE_WITH_TIMEOUT(invites.cards().size(), 1, bootstrap_timeout);
+    QCOMPARE(bob->joinGroupchat(invites.cards().first(), QString(33, QLatin1Char('x'))),
+             std::numeric_limits<uint32_t>::max());
+    QVERIFY(groupNumberOn(*bob, chatId) == std::numeric_limits<uint32_t>::max());
+    QVERIFY(bob->joinGroupchat(invites.cards().first(), QStringLiteral(" right\t"))
+            != std::numeric_limits<uint32_t>::max());
+    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, bootstrap_timeout);
+    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, bootstrap_timeout);
+    QVERIFY(log.refusals().isEmpty());
+    const int bobGroup = static_cast<int>(groupNumberOn(*bob, chatId));
+    QCOMPARE(bob->getGroupPassword(bobGroup), QStringLiteral("right"));
+    // Held until the group synced (section 2, rule 6), then gone.
+    QTRY_COMPARE_WITH_TIMEOUT(bob->getUnsyncedGroupPasswords(), QString(), connected_message_wait);
+
+    bob->removeGroup(bobGroup);
     alice->removeGroup(group);
 }
 

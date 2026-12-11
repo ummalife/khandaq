@@ -579,6 +579,12 @@ public:
     QString getUnsyncedGroupPasswords() const;
     void setUnsyncedGroupPasswords(const QString& stored);
     /**
+     * KHANDAQ (GRP-10, 12.12.2026): those of the joins that wait for an invitation after Enter
+     * password, with the contact their line names (Air::WaitingGroupJoins), in a key of their own.
+     */
+    QString getWaitingGroupJoins() const;
+    void setWaitingGroupJoins(const QString& stored);
+    /**
      * KHANDAQ (beta feedback 2026-11-22): the groups with a name of our own (Core), which a rename
      * of the profile leaves as they are and a join gives back to them (Air::GroupSelfNames).
      */
@@ -1086,6 +1092,7 @@ private:
     QString pendingGroupLeaves;
     QString unsyncedGroupJoins;
     QString unsyncedGroupPasswords;
+    QString waitingGroupJoins;
     QString groupSelfNames;
 
     static CompatibleRecursiveMutex bigLock;

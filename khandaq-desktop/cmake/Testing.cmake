@@ -220,6 +220,11 @@ auto_test(model airgroupselfname "" "")
 auto_test(model airgroupsettings "" "")
 target_compile_definitions(test_airgroupsettings PRIVATE
   KHANDAQ_GROUP_SETTINGS_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_vectors.json")
+# KHANDAQ (GRP-10): an invitation to a group with a password, and what the settings say of the
+# password and the limit, against version 2 of the vectors.
+auto_test(model airgroupinvitation "" "")
+target_compile_definitions(test_airgroupinvitation PRIVATE
+  KHANDAQ_GROUP_SETTINGS_V2_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_v2_vectors.json")
 auto_test(model airhistorysync "" "")
 # KHANDAQ (parity CNT-03): the codes of a picture against tools/links/qr_vectors.json.
 auto_test(model airqr "" "")
@@ -454,6 +459,9 @@ auto_test(widget airstartlock "" "")
 # KHANDAQ (task 18, D3): when the lock is due.
 auto_test(model autolock "" "")
 auto_test(widget airgroupviews "" "")
+# KHANDAQ (GRP-10): the `view` cases of version 2 of docs/GROUP-SETTINGS.md through the dossier.
+target_compile_definitions(test_airgroupviews PRIVATE
+  KHANDAQ_GROUP_SETTINGS_V2_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_v2_vectors.json")
 # KHANDAQ (task 19A, 03.12.2026): what one presence event of a group costs, in groups of 128 and
 # 1000 members, within bounds: a read that changed nothing says nothing, a storm of joins is read a
 # few times, and a member who comes or goes touches their own row of the dossier.

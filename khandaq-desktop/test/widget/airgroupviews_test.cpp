@@ -42,6 +42,10 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -375,6 +379,11 @@ private slots:
     void aPasswordIsSavedOnlyWhenItFits();
     void aMemberLimitIsANumberFrom1To65535();
     void theSettingsWaitWhileTheGroupIsDisconnected();
+    void thePasswordAndTheLimitComeRightAfterWhoCanJoin();
+    void theSettingsSayWhatTheViewVectorsSay();
+    void aJoinThatWaitsSaysWhoToAskForAnInvitation();
+    void thePasswordPromptTakesWhatFitsAndJoins();
+    void aGroupThatNeverSyncedSharesNoKey();
     void theSettingsAMemberReadsStandWhole();
     void aMemberIsToldWhoWritesInTheGroup();
     void theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked();
@@ -1476,13 +1485,20 @@ void TestAirGroupViews::theFounderChangesTheSettingsAndTheMembersReadThem()
                                     "groupPasswordField", "groupPasswordSave",
                                     "groupPasswordRemove", "groupLimitField",
                                     "groupLimitSave"};
-    const char* const words[] = {"groupVoice", "groupPassword", "groupLimit"};
+    const char* const words[] = {"groupVoice", "groupLimit"};
     for (const char* const control : controls) {
         QVERIFY2(part<QWidget>(dossier, control)->isVisibleTo(dossier), control);
     }
     for (const char* const word : words) {
         QVERIFY2(!part<QWidget>(dossier, word)->isVisibleTo(dossier), word);
     }
+    // KHANDAQ (GRP-10, GROUP-SETTINGS.md section 6): Set or None for the founder too, the field
+    // under it.
+    QVERIFY(part<QWidget>(dossier, "groupPassword")->isVisibleTo(dossier));
+    QCOMPARE(part<QLabel>(dossier, "groupPassword")->text(),
+             AirStrings::text(Text::GroupPasswordSet));
+    QCOMPARE(part<AirButton>(dossier, "groupPasswordRemove")->text(),
+             AirStrings::text(Text::GroupPasswordRemove));
     QVERIFY(part<QAbstractButton>(dossier, "groupVoiceAll")->isChecked());
     QVERIFY(part<AirSwitch>(dossier, "groupTopicLock")->isChecked());
     QVERIFY(showsText(dossier, AirStrings::text(Text::GroupNameLock)));
@@ -1746,6 +1762,281 @@ void TestAirGroupViews::theSettingsWaitWhileTheGroupIsDisconnected()
     dossier->setInfo(info);
     QVERIFY(part<QWidget>(dossier, "groupVoiceFounder")->isEnabled());
     QVERIFY(!part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+}
+
+/**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6): the password and the member limit stand
+ * right after Who can join and before Who can write, for the founder and for a member alike.
+ */
+void TestAirGroupViews::thePasswordAndTheLimitComeRightAfterWhoCanJoin()
+{
+    QWidget host;
+    host.resize(1100, 1400);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    for (const Air::GroupRole role : {Air::GroupRole::Founder, Air::GroupRole::Member}) {
+        info.selfRole = role;
+        dossier->setInfo(info);
+        dossier->open();
+        const bool founder = role == Air::GroupRole::Founder;
+        const auto top = [dossier](const char* name) {
+            return part<QWidget>(dossier, name)->mapTo(dossier, QPoint()).y();
+        };
+        const int join = top(founder ? "groupPrivacySwitch" : "groupPrivacy");
+        const int password = top("groupPassword");
+        const int limit = top(founder ? "groupLimitField" : "groupLimit");
+        const int write = top(founder ? "groupVoiceAll" : "groupVoice");
+        const QString tops =
+            QStringLiteral("%1 %2 %3 %4").arg(join).arg(password).arg(limit).arg(write);
+        QVERIFY2(join < password && password < limit && limit < write, qPrintable(tops));
+        // The founder's field stands under the value.
+        if (founder) {
+            QVERIFY(password < top("groupPasswordField"));
+            QVERIFY(top("groupPasswordField") < limit);
+        }
+        dossier->close();
+    }
+}
+
+/**
+ * KHANDAQ (GRP-10): every `view` case of tools/groups/group_settings_v2_vectors.json through the
+ * settings of the dossier: the value of Group password, Enter password, the founder's place of the
+ * password and its controls on or off, the row of the limit and its number, and the notes.
+ */
+void TestAirGroupViews::theSettingsSayWhatTheViewVectorsSay()
+{
+    QFile file(QStringLiteral(KHANDAQ_GROUP_SETTINGS_V2_VECTORS));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QJsonArray views = QJsonDocument::fromJson(file.readAll())
+                                 .object()
+                                 .value(QStringLiteral("cases"))
+                                 .toObject()
+                                 .value(QStringLiteral("view"))
+                                 .toArray();
+    QCOMPARE(views.size(), 11);
+    QWidget host;
+    host.resize(700, 1200);
+    auto* const setup = new AirGroupSetup(&host);
+    setup->resize(600, 1100);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    for (const QJsonValue& value : views) {
+        const QJsonObject c = value.toObject();
+        const QByteArray name = c.value(QStringLiteral("name")).toString().toUtf8();
+        const QJsonObject group = c.value(QStringLiteral("group")).toObject();
+        const QJsonObject expected = c.value(QStringLiteral("expect")).toObject();
+        AirGroupSetupInfo info;
+        info.founder = group.value(QStringLiteral("founder")).toBool();
+        info.connected = group.value(QStringLiteral("connected")).toBool();
+        const QString password = group.value(QStringLiteral("password")).toString();
+        info.hasPassword = !password.isEmpty();
+        // As the conversation hands it: the password itself to the founder alone.
+        info.password = info.founder ? password : QString();
+        info.peerLimit = group.value(QStringLiteral("peerLimit")).toInt();
+        info.peers = group.value(QStringLiteral("peers")).toInt();
+        info.asksPassword = group.value(QStringLiteral("asksPassword")).toBool();
+        setup->revert();
+        setup->setInfo(info);
+
+        const QJsonArray rows = expected.value(QStringLiteral("rows")).toArray();
+        const QJsonObject passwordRow = rows.at(0).toObject();
+        const QString shown = passwordRow.value(QStringLiteral("value")).toString();
+        auto* const valueLabel = part<QLabel>(setup, "groupPassword");
+        QVERIFY2(valueLabel->isVisibleTo(setup), name.constData());
+        const Text valueWords = shown == QLatin1String("set")       ? Text::GroupPasswordSet
+                                : shown == QLatin1String("refused") ? Text::GroupBadPassword
+                                                                    : Text::GroupPasswordNone;
+        QVERIFY2(valueLabel->text() == AirStrings::text(valueWords), name.constData());
+        QVERIFY2(part<QWidget>(setup, "groupPasswordEnter")->isVisibleTo(setup)
+                     == passwordRow.value(QStringLiteral("enterPassword")).toBool(),
+                 name.constData());
+        const bool opens = passwordRow.value(QStringLiteral("opens")).toBool();
+        const bool enabled = passwordRow.value(QStringLiteral("enabled")).toBool();
+        auto* const field = part<AirSecretField>(setup, "groupPasswordField");
+        QVERIFY2(field->isVisibleTo(setup) == opens, name.constData());
+        QVERIFY2(field->text() == (opens ? password : QString()), name.constData());
+        if (opens) {
+            QVERIFY2(field->isEnabled() == enabled, name.constData());
+            QVERIFY2(part<QWidget>(setup, "groupPasswordRemove")->isVisibleTo(setup)
+                         == !password.isEmpty(),
+                     name.constData());
+        }
+
+        const bool limitRow = rows.size() == 2;
+        QVERIFY2(part<QWidget>(setup, "groupLimit")->parentWidget()->isVisibleTo(setup) == limitRow,
+                 name.constData());
+        if (limitRow) {
+            const QJsonValue number = rows.at(1).toObject().value(QStringLiteral("value"));
+            const QString said = number.isNull() ? QString() : QString::number(number.toInt());
+            if (opens) {
+                QVERIFY2(part<AirTextField>(setup, "groupLimitField")->text() == said,
+                         name.constData());
+                QVERIFY2(part<QWidget>(setup, "groupLimitField")->isEnabled() == enabled,
+                         name.constData());
+            } else {
+                QVERIFY2(part<QLabel>(setup, "groupLimit")->text()
+                             == AirStrings::appNumber(number.toInt()),
+                         name.constData());
+            }
+        }
+        QStringList notes;
+        if (part<QWidget>(setup, "groupPasswordNote")->isVisibleTo(setup)) {
+            notes.append(QStringLiteral("passwordNote"));
+        }
+        auto* const limitNote = part<QLabel>(setup, "groupLimitNote");
+        if (limitNote->isVisibleTo(setup)
+            && limitNote->text() == AirStrings::text(Text::GroupLimitFull)) {
+            notes.append(QStringLiteral("full"));
+        }
+        QStringList expectedNotes;
+        for (const QJsonValue& note : expected.value(QStringLiteral("notes")).toArray()) {
+            expectedNotes.append(note.toString());
+        }
+        QVERIFY2(notes == expectedNotes, qPrintable(QString::fromUtf8(name) + QLatin1Char(' ')
+                                                    + notes.join(QLatin1Char(','))));
+    }
+}
+
+/**
+ * KHANDAQ (GRP-10, section 4, rule 9.4): while the join after Enter password waits, Group password
+ * says who to ask for an invitation, to a member; nothing of the kind otherwise.
+ */
+void TestAirGroupViews::aJoinThatWaitsSaysWhoToAskForAnInvitation()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    info.selfRole = Air::GroupRole::Member;
+    info.setup.password.clear();
+    info.setup.hasPassword = true;
+    dossier->setInfo(info);
+    dossier->open();
+    auto* const waits = part<QLabel>(dossier, "groupPasswordWaits");
+    QVERIFY(!waits->isVisibleTo(dossier));
+
+    info.setup.joinWaits = AirStrings::groupJoinWaitsText(QStringLiteral("Amina"));
+    dossier->setInfo(info);
+    QVERIFY(waits->isVisibleTo(dossier));
+    QCOMPARE(waits->text(), AirStrings::text(Text::GroupAskInviter)
+                                .arg(QStringLiteral("⁨Amina⁩")));
+    QVERIFY(part<QWidget>(dossier, "groupPassword")->mapTo(dossier, QPoint()).y()
+            < waits->mapTo(dossier, QPoint()).y());
+    info.setup.joinWaits = AirStrings::groupJoinWaitsText(QString());
+    dossier->setInfo(info);
+    QCOMPARE(waits->text(), AirStrings::text(Text::GroupAskMember));
+
+    // The founder is refused by nobody, and waits for no invitation.
+    info.selfRole = Air::GroupRole::Founder;
+    dossier->setInfo(info);
+    QVERIFY(!waits->isVisibleTo(dossier));
+}
+
+/**
+ * KHANDAQ (GRP-10, section 4, rules 9.1 and 9.3): Join with a password takes an empty field (it is
+ * Join); Enter password does not. Past 32 bytes, once the white space around it is off, Join is
+ * off and the field says why; Join hands over what was typed. A group this device synced says
+ * first that it is joined again as a new member.
+ */
+void TestAirGroupViews::thePasswordPromptTakesWhatFitsAndJoins()
+{
+    QWidget host;
+    host.resize(900, 700);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    using Kind = AirGroupPasswordPrompt::Kind;
+    QVERIFY(AirGroupPasswordPrompt::canJoin(QString(), Kind::Invitation));
+    QVERIFY(AirGroupPasswordPrompt::canJoin(QStringLiteral("   "), Kind::Invitation));
+    QVERIFY(!AirGroupPasswordPrompt::canJoin(QStringLiteral("   "), Kind::Enter));
+    QVERIFY(!AirGroupPasswordPrompt::canJoin(QString(33, QLatin1Char('x')), Kind::Invitation));
+    QVERIFY(AirGroupPasswordPrompt::canJoin(QStringLiteral(" ") + QString(32, QLatin1Char('x'))
+                                                + QStringLiteral("\t"),
+                                            Kind::Enter));
+    // 16 Arabic letters are 32 bytes; 17 are 34.
+    QVERIFY(AirGroupPasswordPrompt::canJoin(QString(16, QChar(0x0628)), Kind::Enter));
+    QVERIFY(!AirGroupPasswordPrompt::canJoin(QString(17, QChar(0x0628)), Kind::Enter));
+
+    for (const Kind kind : {Kind::Invitation, Kind::Enter, Kind::EnterAsNewMember}) {
+        QStringList joined;
+        AirDialog* const dialog = AirGroupPasswordPrompt::ask(
+            &host, kind, [&joined](const QString& typed) { joined.append(typed); });
+        QVERIFY(dialog);
+        QTRY_VERIFY(dialog->isVisible());
+        auto* const verb = dialog->findChild<AirButton*>(QStringLiteral("dialogConfirm"));
+        auto* const field = part<AirSecretField>(dialog, "groupPasswordPromptField");
+        auto* const note = part<QLabel>(dialog, "groupPasswordPromptNote");
+        QVERIFY(verb);
+        QCOMPARE(verb->text(), AirStrings::text(Text::InviteJoin));
+        QCOMPARE(field->edit()->echoMode(), QLineEdit::Password);
+        QCOMPARE(field->edit()->placeholderText(), AirStrings::text(Text::JoinPasswordHint));
+        QCOMPARE(field->edit()->accessibleName(), AirStrings::text(Text::GroupPassword));
+        QVERIFY(showsText(dialog, AirStrings::text(kind == Kind::Invitation
+                                                       ? Text::InviteJoinPassword
+                                                       : Text::GroupEnterPassword)));
+        QCOMPARE(showsText(dialog, AirStrings::text(Text::GroupRejoinNewMember)),
+                 kind == Kind::EnterAsNewMember);
+        QCOMPARE(verb->isEnabled(), kind == Kind::Invitation);
+        QVERIFY(!note->isVisibleTo(dialog));
+
+        QTest::keyClicks(field->edit(), QString(33, QLatin1Char('x')));
+        QVERIFY(!verb->isEnabled());
+        QVERIFY(note->isVisibleTo(dialog));
+        QCOMPARE(note->text(), AirStrings::text(Text::GroupPasswordTooLong));
+        QTest::keyClick(field->edit(), Qt::Key_Return);
+        QVERIFY(joined.isEmpty());
+        QTest::keyClick(field->edit(), Qt::Key_Backspace);
+        QVERIFY(verb->isEnabled());
+        QVERIFY(!note->isVisibleTo(dialog));
+        QTest::keyClick(field->edit(), Qt::Key_Return);
+        QCOMPARE(joined, QStringList{QString(32, QLatin1Char('x'))});
+        QTRY_VERIFY(host.findChildren<AirDialog*>().isEmpty());
+    }
+}
+
+/**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6, rule 6): before the group synced here toxcore
+ * holds a default privacy, public, which is none of the group's: the key is neither shown nor
+ * copied nor shared, and Who can join waits; once it synced, the group's privacy is said.
+ */
+void TestAirGroupViews::aGroupThatNeverSyncedSharesNoKey()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    info.selfRole = Air::GroupRole::Member;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.privacyKnown = false;
+    info.setup.peerLimit = 0;
+    dossier->setInfo(info);
+    dossier->open();
+    for (const char* const hidden :
+         {"groupKey", "groupCopyKey", "groupKeyHidden", "groupPrivacyNote", "groupLimit"}) {
+        QVERIFY2(!part<QWidget>(dossier, hidden)->isVisibleTo(dossier), hidden);
+    }
+    QVERIFY(!showsText(dossier, AirStrings::groupPrivacyText(Air::GroupPrivacy::Open)));
+    QCOMPARE(part<QLabel>(dossier, "groupPrivacy")->text(),
+             AirStrings::text(Text::NetworkTitleConnecting));
+    QVERIFY(part<QWidget>(dossier, "groupPrivacy")->isVisibleTo(dossier));
+    // Its copy gives nothing either, however it is reached.
+    QApplication::clipboard()->setText(QStringLiteral("before"));
+    part<AirButton>(dossier, "groupCopyKey")->click();
+    QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("before"));
+
+    info.privacyKnown = true;
+    info.setup.peerLimit = 100;
+    dossier->setInfo(info);
+    QVERIFY(part<QWidget>(dossier, "groupKey")->isVisibleTo(dossier));
+    QVERIFY(part<QWidget>(dossier, "groupCopyKey")->isVisibleTo(dossier));
+    QCOMPARE(part<QLabel>(dossier, "groupPrivacy")->text(),
+             AirStrings::groupPrivacyText(Air::GroupPrivacy::Open));
+    QVERIFY(part<QWidget>(dossier, "groupPrivacyNote")->isVisibleTo(dossier));
 }
 
 /**

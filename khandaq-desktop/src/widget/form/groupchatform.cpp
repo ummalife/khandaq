@@ -837,7 +837,11 @@ void GroupChatForm::refreshMembers()
     if (right == Air::ComposeRight::Write) {
         composer->setReadOnly(QString(), QString());
         const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
-        composer->setHint(AirStrings::groupHintText(hint), hint.dot);
+        // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join after Enter
+        // password waits for an invitation, who to ask for one, in place of the words of offline.
+        const QString waits =
+            hint.kind == Air::GroupHint::Kind::Offline ? joinWaitsText() : QString();
+        composer->setHint(waits.isEmpty() ? AirStrings::groupHintText(hint) : waits, hint.dot);
     } else {
         const bool founderOnly = right == Air::ComposeRight::FounderOnly;
         const bool nobody = Air::askable(members, founderOnly).isEmpty();
@@ -935,16 +939,31 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     if (info.selfName.isEmpty()) {
         info.selfName = core.getUsername();
     }
-    info.privacy = airPrivacy(core.getGroupPrivacyState(groupNumber));
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6, rule 6): toxcore holds a default before
+    // the group synced here, public, which is no privacy of the group: none is known then, and the
+    // key is shared by nothing (rule 38: a privacy that cannot be read is not public).
+    const bool synced = core.groupSyncedHere(group->getPersistentId().getByteArray());
+    info.privacyKnown = synced;
+    info.privacy = synced ? airPrivacy(core.getGroupPrivacyState(groupNumber))
+                          : Air::GroupPrivacy::InviteOnly;
     // KHANDAQ (inbox #13, 27.11): with selfRole, whether the dossier offers Rename.
     info.topicLocked = core.getGroupTopicLock(groupNumber) == TOX_GROUP_TOPIC_LOCK_ENABLED;
     // KHANDAQ (parity GRP-05): toxcore takes a change while the group is connected or connects.
     info.setup.connected = core.getGroupConnection(groupNumber) >= 0;
-    info.setup.password = core.getGroupPassword(groupNumber);
-    info.setup.peerLimit = core.getGroupPeerLimit(groupNumber);
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6, rules 1 and 5): Set or None to everyone,
+    // the password itself to the founder alone; read from toxcore each time, kept nowhere else.
+    const QString password = core.getGroupPassword(groupNumber);
+    info.setup.hasPassword = !password.isEmpty();
+    if (selfRole == Air::GroupRole::Founder) {
+        info.setup.password = password;
+    }
+    // KHANDAQ (GRP-10, section 3, rule 2, and section 6): before the group synced toxcore holds
+    // its own default, not the group's limit: no number then.
+    info.setup.peerLimit = synced ? core.getGroupPeerLimit(groupNumber) : 0;
     info.setup.peers = static_cast<int>(core.getGroupNumberPeers(groupNumber));
     info.systemMessages = chatLog.systemMessageCount();
     info.setup.asksPassword = core.groupTakesPassword(group->getPersistentId().getByteArray());
+    info.setup.joinWaits = joinWaitsText();
     // KHANDAQ (inbox #137, 04.12.2026): the history for new members as this device holds it.
     info.setup.newMemberHistory =
         airLocal ? airLocal->newMemberHistorySetting(group->getPersistentId().getByteArray())
@@ -978,6 +997,18 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     }
     info.memberPhotos = memberPhotos(members);
     return info;
+}
+
+QString GroupChatForm::joinWaitsText() const
+{
+    QString inviterKey;
+    if (!core.groupJoinWaits(group->getPersistentId().getByteArray(), &inviterKey)) {
+        return QString();
+    }
+    // The contact whose invitation was taken, while they are one; else a member (rule 9.4).
+    const Friend* const inviter =
+        inviterKey.isEmpty() ? nullptr : friendList.findFriend(ToxPk(inviterKey));
+    return AirStrings::groupJoinWaitsText(inviter ? inviter->getDisplayedName() : QString());
 }
 
 Air::LocalStore::MemberContact GroupChatForm::contactOf(const QString& memberKey) const

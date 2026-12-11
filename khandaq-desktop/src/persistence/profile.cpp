@@ -386,8 +386,16 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
         settings.setUnsyncedGroupPasswords(stored);
         settings.savePersonal();
     });
+    // KHANDAQ (GRP-10): and those of them that wait for an invitation after Enter password.
+    connect(core.get(), &Core::waitingGroupJoinsChanged, this, [this](const QString& stored) {
+        if (isRemoved) {
+            return;
+        }
+        settings.setWaitingGroupJoins(stored);
+        settings.savePersonal();
+    });
     core->rejoinStoredGroups(settings.getUnsyncedGroupJoins(),
-                             settings.getUnsyncedGroupPasswords());
+                             settings.getUnsyncedGroupPasswords(), settings.getWaitingGroupJoins());
     // react to avatar changes
     connect(core.get(), &Core::friendAvatarRemoved, this, &Profile::removeAvatar);
     connect(core.get(), &Core::friendAvatarChanged, this, &Profile::setFriendAvatar);
@@ -559,6 +567,7 @@ Profile::~Profile()
     // in the save (Core::rejoinStoredGroups); read after the save, it was in neither, and lost.
     const QString unsyncedGroupJoins = core->getUnsyncedGroupJoins();
     const QString unsyncedGroupPasswords = core->getUnsyncedGroupPasswords();
+    const QString waitingGroupJoins = core->getWaitingGroupJoins();
     onSaveToxSave();
     settings.setPendingGroupLeaves(core->getPendingGroupLeaves());
     // KHANDAQ (task 18 S2, 09.12.2026): the loop of the core ends here, once nothing more is read of it. The members go
@@ -568,6 +577,7 @@ Profile::~Profile()
     core->stop();
     settings.setUnsyncedGroupJoins(unsyncedGroupJoins);
     settings.setUnsyncedGroupPasswords(unsyncedGroupPasswords);
+    settings.setWaitingGroupJoins(waitingGroupJoins);
     settings.savePersonal();
     settings.sync();
     settings.unloadPersonal(*this);

@@ -76,6 +76,8 @@ signals:
     void backgroundMenuRequested(const QPoint& globalPos);
     void requestAccepted(const QString& requestId);
     void requestDeclined(const QString& requestId);
+    /** KHANDAQ (GRP-10): Join with a password on the card of an invitation. */
+    void requestJoinWithPassword(const QString& requestId);
     /** KHANDAQ (parity CNT-07): Delete over the chats chosen in the list, in its order. */
     void chosenChatsDeleteRequested(const QStringList& entryIds);
 

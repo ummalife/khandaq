@@ -1314,6 +1314,18 @@ void Core::onGroupInvite(Tox* tox, uint32_t friendId, const uint8_t* inviteData,
         core->sendGroupKey(friendId, memberOf, Air::GroupKeyReason::AlreadyMember);
         return;
     }
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.5): the answer the join by its ID
+    // after Enter password waits for, taken by itself with the password held, once, however long
+    // after it comes.
+    if (core->groupJoinWaits(data.left(TOX_GROUP_CHAT_ID_SIZE))) {
+        qDebug() << "An NGC group invite is taken by itself for the join that waits for it";
+        // Once: a second answer to the request of that join is not taken as well.
+        forgetFriendAssistedJoin(data.left(TOX_GROUP_CHAT_ID_SIZE));
+        if (core->joinGroupchat(inviteInfo) == std::numeric_limits<uint32_t>::max()) {
+            qWarning() << "The invite the join waited for could not be taken";
+        }
+        return;
+    }
     if (core->autoAcceptRequestedGroupInvite(inviteInfo)) {
         return; // we asked for this invite ourselves (friend-assisted join)
     }
@@ -1594,7 +1606,17 @@ void Core::onGroupJoinFail(Tox* tox, uint32_t groupId, Tox_Group_Join_Fail failT
     if (reason != Air::GroupRefusal::Unknown) {
         forgetFriendAssistedJoin(chatId);
     }
-    if (core->groupJoinRefusals.note(chatId, reason, groupSynced(tox, groupId), monotonicMs())) {
+    const bool told =
+        core->groupJoinRefusals.note(chatId, reason, groupSynced(tox, groupId), monotonicMs());
+    // KHANDAQ (GRP-10, section 4, rule 9.2): refused for its password, the password held is
+    // dropped and a join that waited waits no more; Enter password is offered.
+    const bool forPassword = reason == Air::GroupRefusal::InvalidPassword;
+    if (forPassword || core->groupInvitations.contains(chatId)) {
+        const Air::GroupInvitation before = core->groupInvitations.value(chatId);
+        core->groupInvitations[chatId].refused(forPassword);
+        core->groupInvitationStepped(chatId, before);
+    }
+    if (told) {
         emit core->groupJoinRefused(chatId, static_cast<int>(reason));
     }
 }
@@ -2389,12 +2411,15 @@ void Core::leaveStoredGroups(const QString& stored)
     }
 }
 
-void Core::rejoinStoredGroups(const QString& stored, const QString& passwords)
+void Core::rejoinStoredGroups(const QString& stored, const QString& passwords,
+                              const QString& waiting)
 {
     QMutexLocker ml{&coreLoopLock};
 
     const QHash<QByteArray, QByteArray> storedPasswords =
         Air::GroupPasswords::parseStore(passwords);
+    // KHANDAQ (GRP-10, section 4, rule 9.6): and a join after Enter password waits again.
+    const QHash<QByteArray, QString> storedWaiting = Air::WaitingGroupJoins::parseStore(waiting);
     for (const QByteArray& chatId : Air::PendingGroupLeaves::parseStore(stored)) {
         const uint8_t* const id = reinterpret_cast<const uint8_t*>(chatId.constData());
         Tox_Err_Group_State_Queries stateError;
@@ -2420,8 +2445,16 @@ void Core::rejoinStoredGroups(const QString& stored, const QString& passwords)
         // KHANDAQ (inbox #74): the key this join gave us.
         noteGroupSelfKey(groupNumber);
         unsyncedGroupJoins.append(chatId);
-        if (!password.isEmpty()) {
-            unsyncedGroupPasswords.insert(chatId, password);
+        Air::GroupInvitation invitation;
+        invitation.held = QString::fromUtf8(password);
+        const auto waits = storedWaiting.constFind(chatId);
+        if (waits != storedWaiting.constEnd()) {
+            invitation.waits = true;
+            invitation.inviter = waits.value();
+            invitation.line = waits.value();
+        }
+        if (!invitation.isEmpty()) {
+            groupInvitations.insert(chatId, invitation);
         }
         // Friends come online later: their invite is asked for then as well.
         requestGroupInviteFromFriends(chatId);
@@ -2433,6 +2466,10 @@ void Core::rejoinStoredGroups(const QString& stored, const QString& passwords)
     const QString keptPasswords = getUnsyncedGroupPasswords();
     if (keptPasswords != passwords) {
         emit unsyncedGroupPasswordsChanged(keptPasswords);
+    }
+    const QString keptWaiting = getWaitingGroupJoins();
+    if (keptWaiting != waiting) {
+        emit waitingGroupJoinsChanged(keptWaiting);
     }
 }
 
@@ -2448,7 +2485,45 @@ QString Core::getUnsyncedGroupPasswords() const
 {
     QMutexLocker ml{&coreLoopLock};
 
-    return Air::GroupPasswords::store(unsyncedGroupPasswords);
+    QHash<QByteArray, QByteArray> passwords;
+    for (auto it = groupInvitations.constBegin(); it != groupInvitations.constEnd(); ++it) {
+        if (!it->held.isEmpty()) {
+            passwords.insert(it.key(), it->held.toUtf8());
+        }
+    }
+    return Air::GroupPasswords::store(passwords);
+}
+
+QString Core::getWaitingGroupJoins() const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    QHash<QByteArray, QString> lines;
+    for (auto it = groupInvitations.constBegin(); it != groupInvitations.constEnd(); ++it) {
+        if (it->waits) {
+            lines.insert(it.key(), it->line);
+        }
+    }
+    return Air::WaitingGroupJoins::store(lines);
+}
+
+bool Core::groupSyncedHere(const QByteArray& chatId) const
+{
+    return groupWeAreIn(chatId) != std::numeric_limits<uint32_t>::max();
+}
+
+bool Core::groupJoinWaits(const QByteArray& chatId, QString* inviterKey) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const auto it = groupInvitations.constFind(chatId);
+    if (it == groupInvitations.constEnd() || !it->waits) {
+        return false;
+    }
+    if (inviterKey) {
+        *inviterKey = it->line;
+    }
+    return true;
 }
 
 /**
@@ -2460,20 +2535,43 @@ void Core::forgetUnsyncedGroupJoin(const QByteArray& chatId)
     if (!chatId.isEmpty() && unsyncedGroupJoins.removeAll(chatId) > 0) {
         emit unsyncedGroupJoinsChanged(getUnsyncedGroupJoins());
     }
-    keepGroupPassword(chatId, QByteArray());
+    // KHANDAQ (GRP-10, section 2, rule 6): nor anything of its invitations.
+    if (groupInvitations.contains(chatId)) {
+        const Air::GroupInvitation before = groupInvitations.take(chatId);
+        groupInvitationStepped(chatId, before);
+    }
 }
 
 void Core::keepGroupPassword(const QByteArray& chatId, const QByteArray& password)
 {
-    if (unsyncedGroupPasswords.value(chatId) == password) {
+    const Air::GroupInvitation before = groupInvitations.value(chatId);
+    const QString held = QString::fromUtf8(password);
+    if (before.held == held) {
         return;
     }
-    if (password.isEmpty()) {
-        unsyncedGroupPasswords.remove(chatId);
-    } else {
-        unsyncedGroupPasswords.insert(chatId, password);
+    groupInvitations[chatId].held = held;
+    groupInvitationStepped(chatId, before);
+}
+
+QByteArray Core::heldGroupPassword(const QByteArray& chatId) const
+{
+    return groupInvitations.value(chatId).held.toUtf8();
+}
+
+void Core::groupInvitationStepped(const QByteArray& chatId, const Air::GroupInvitation& before)
+{
+    const auto it = groupInvitations.constFind(chatId);
+    const Air::GroupInvitation now =
+        it == groupInvitations.constEnd() ? Air::GroupInvitation() : it.value();
+    if (it != groupInvitations.constEnd() && now.isEmpty()) {
+        groupInvitations.remove(chatId);
     }
-    emit unsyncedGroupPasswordsChanged(getUnsyncedGroupPasswords());
+    if (now.held != before.held) {
+        emit unsyncedGroupPasswordsChanged(getUnsyncedGroupPasswords());
+    }
+    if (now.waits != before.waits || (now.waits && now.line != before.line)) {
+        emit waitingGroupJoinsChanged(getWaitingGroupJoins());
+    }
 }
 
 void Core::restoreGroupSelfNames(const QString& stored)
@@ -3538,10 +3636,16 @@ void Core::notePrivateGroupText(const QByteArray& groupChatId, const ToxPk& auth
  * and groupInviteAcceptFailed says when it is not. One joined by its ID stays while the inviter
  * is away: the invite is refused at once then.
  */
-uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
+uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo, const QString& typedPassword)
 {
     QMutexLocker ml{&coreLoopLock};
 
+    // KHANDAQ (GRP-10, section 2, rule 1): a password past 32 bytes is refused as it is typed, and
+    // nothing is taken or left for it.
+    if (!typedPassword.isNull() && !Air::groupPasswordFits(typedPassword)) {
+        qWarning() << "joinGroupchat: a password too long";
+        return std::numeric_limits<uint32_t>::max();
+    }
     const uint32_t friendId = inviteInfo.getFriendId();
     const QByteArray invite = inviteInfo.getInvite();
     const uint8_t* const inviteData = reinterpret_cast<const uint8_t*>(invite.constData());
@@ -3553,8 +3657,9 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
     // The invite starts with the chat id.
     if (invite.size() >= TOX_GROUP_CHAT_ID_SIZE) {
         const QByteArray chatId = invite.left(TOX_GROUP_CHAT_ID_SIZE);
-        const uint32_t leavingNum = replaceLeavingGroup(chatId, [this, inviteInfo] {
-            acceptDeferredGroupInvite(inviteInfo, std::numeric_limits<uint32_t>::max());
+        const uint32_t leavingNum = replaceLeavingGroup(chatId, [this, inviteInfo, typedPassword] {
+            acceptDeferredGroupInvite(inviteInfo, std::numeric_limits<uint32_t>::max(),
+                                      typedPassword);
         });
         if (leavingNum != std::numeric_limits<uint32_t>::max()) {
             return leavingNum;
@@ -3592,8 +3697,8 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
             if (tox_group_leave(tox.get(), existingNum, nullptr, 0, &leaveError)) {
                 qDebug() << "Group" << existingNum << "that never synced is replaced by an invite";
                 exitingGroups.insert(static_cast<int>(existingNum), QByteArray());
-                joinsAfterGroupLeaves.push_back([this, inviteInfo, existingNum] {
-                    acceptDeferredGroupInvite(inviteInfo, existingNum);
+                joinsAfterGroupLeaves.push_back([this, inviteInfo, existingNum, typedPassword] {
+                    acceptDeferredGroupInvite(inviteInfo, existingNum, typedPassword);
                 });
                 return existingNum;
             }
@@ -3606,9 +3711,24 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
     // had there of our own.
     const ToxString cSelfName(groupSelfNameFor(invite.left(TOX_GROUP_CHAT_ID_SIZE)));
     // KHANDAQ (parity GRP-05): and the password of its join by its ID that waits for the first
-    // sync, which this invitation answers.
-    const QByteArray password = unsyncedGroupPasswords.value(invite.left(TOX_GROUP_CHAT_ID_SIZE));
-    groupJoinRefusals.forget(invite.left(TOX_GROUP_CHAT_ID_SIZE));
+    // sync, which this invitation answers. KHANDAQ (GRP-10, section 4, rules 8 and 9): the one
+    // typed on the card first; while the join after Enter password waits, the invitation is the
+    // answer it waits for, taken by itself.
+    const QByteArray inviteChatId = invite.left(TOX_GROUP_CHAT_ID_SIZE);
+    const Air::GroupInvitation stepBefore = groupInvitations.value(inviteChatId);
+    Air::GroupInvitation& invitation = groupInvitations[inviteChatId];
+    const QString inviterKey = getFriendPublicKey(friendId).toString();
+    Air::GroupInvitation::Step step;
+    if (typedPassword.isNull() && invitation.waits) {
+        step = invitation.invited(inviterKey);
+    } else {
+        invitation.card = inviterKey;
+        step = invitation.join(typedPassword);
+        invitation.card.clear();
+    }
+    const QByteArray password = step.password.toUtf8();
+    groupInvitationStepped(inviteChatId, stepBefore);
+    groupJoinRefusals.forget(inviteChatId);
 
     qDebug() << QString("Accepting NGC group invite from friend %1").arg(friendId);
     Tox_Err_Group_Invite_Accept error;
@@ -3617,6 +3737,14 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
                                 cSelfName.size(), passwordData(password),
                                 static_cast<size_t>(password.size()), &error);
     if (!PARSE_ERR(error) || groupNum == std::numeric_limits<uint32_t>::max()) {
+        // KHANDAQ (GRP-10): nothing was taken: the steps of the invitation are as they were.
+        const Air::GroupInvitation taken = groupInvitations.value(inviteChatId);
+        if (stepBefore.isEmpty()) {
+            groupInvitations.remove(inviteChatId);
+        } else {
+            groupInvitations.insert(inviteChatId, stepBefore);
+        }
+        groupInvitationStepped(inviteChatId, taken);
         // 0.2.56: toxcore keeps the group it began when it could not tell the inviter, who is away
         // (gc_accept_invite): none of the group ever learns of it, and a join by its ID would take
         // it for the group. It is left; toxcore lets go of it at its next turn.
@@ -3665,9 +3793,10 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
  * that number (groupRejoinFailed). Called with coreLoopLock held, after the tox_iterate that
  * deleted the other instance (iterateTox).
  */
-void Core::acceptDeferredGroupInvite(const GroupInvite& inviteInfo, uint32_t joinedByIdNum)
+void Core::acceptDeferredGroupInvite(const GroupInvite& inviteInfo, uint32_t joinedByIdNum,
+                                     const QString& typedPassword)
 {
-    if (joinGroupchat(inviteInfo) != std::numeric_limits<uint32_t>::max()) {
+    if (joinGroupchat(inviteInfo, typedPassword) != std::numeric_limits<uint32_t>::max()) {
         return;
     }
     qWarning() << "A group invite accepted after another instance of its group went failed";
@@ -3675,8 +3804,11 @@ void Core::acceptDeferredGroupInvite(const GroupInvite& inviteInfo, uint32_t joi
     if (joinedByIdNum != std::numeric_limits<uint32_t>::max()) {
         // After the next tox_iterate: the group the refused accept began, which joinGroupchat
         // left, holds the chat id until then, and toxcore joins no chat id it holds.
-        joinsAfterGroupLeaves.push_back([this, chatId, joinedByIdNum] {
-            if (joinGroupByChatId(chatId) == std::numeric_limits<uint32_t>::max()) {
+        // KHANDAQ (GRP-10): with the password it was joined with; joined with none, its join would
+        // drop it (keepGroupPassword) and be refused again.
+        const QString held = QString::fromUtf8(heldGroupPassword(chatId));
+        joinsAfterGroupLeaves.push_back([this, chatId, joinedByIdNum, held] {
+            if (joinGroupByChatId(chatId, held) == std::numeric_limits<uint32_t>::max()) {
                 qWarning() << "A group left for a refused invite could not be joined again";
                 emit groupRejoinFailed(chatId, joinedByIdNum);
             }
@@ -3782,12 +3914,14 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId, const QString& typedP
 uint32_t Core::rejoinWithPassword(uint32_t groupNumber, const QByteArray& chatId,
                                   const QByteArray& password)
 {
-    if (password.isEmpty() || password == groupPassword(tox.get(), groupNumber)) {
+    // KHANDAQ (GRP-10, section 4, rule 9.3): after a refusal for its password, Enter password joins
+    // by the ID with the one typed, the same one too: the person asks for it again.
+    const bool asks = groupJoinRefusals.asksPassword(chatId);
+    if (password.isEmpty() || (!asks && password == groupPassword(tox.get(), groupNumber))) {
         return std::numeric_limits<uint32_t>::max();
     }
     // One we are in is joined again only after a refusal for its password: it may only be offline.
-    if ((groupSynced(tox.get(), groupNumber) && !groupJoinRefusals.asksPassword(chatId))
-        || !canRejoinByChatId(groupNumber, chatId)) {
+    if ((groupSynced(tox.get(), groupNumber) && !asks) || !canRejoinByChatId(groupNumber)) {
         return std::numeric_limits<uint32_t>::max();
     }
     Tox_Err_Group_Leave error;
@@ -3798,19 +3932,34 @@ uint32_t Core::rejoinWithPassword(uint32_t groupNumber, const QByteArray& chatId
     qDebug() << "Group" << groupNumber << "is joined again with another password";
     exitingGroups.insert(static_cast<int>(groupNumber), QByteArray());
     const QString typed = QString::fromUtf8(password);
+    if (asks) {
+        // KHANDAQ (GRP-10, rules 9.3 to 9.5): the join waits for an invitation, taken by itself
+        // with this password, while its line names the contact whose invitation was taken last.
+        const Air::GroupInvitation before = groupInvitations.value(chatId);
+        groupInvitations[chatId].enter(typed);
+        groupInvitationStepped(chatId, before);
+    }
     joinsAfterGroupLeaves.push_back([this, chatId, typed, groupNumber] {
         if (joinGroupByChatId(chatId, typed) == std::numeric_limits<uint32_t>::max()) {
             qWarning() << "A group left for another password could not be joined again";
+            // Nothing waits for an invitation into a group whose row goes.
+            if (groupInvitations.contains(chatId)) {
+                const Air::GroupInvitation before = groupInvitations.take(chatId);
+                groupInvitationStepped(chatId, before);
+            }
             emit groupRejoinFailed(chatId, groupNumber);
         }
     });
     return groupNumber;
 }
 
-bool Core::canRejoinByChatId(uint32_t groupNumber, const QByteArray& chatId) const
+bool Core::canRejoinByChatId(uint32_t groupNumber) const
 {
+    // KHANDAQ (GRP-10, section 4, rule 6): a group that never synced loses nothing, whether a join
+    // by its ID began it or an invitation did (rule 9.3): before, only the first took another
+    // password.
     if (!groupSynced(tox.get(), groupNumber)) {
-        return unsyncedGroupJoins.contains(chatId);
+        return true;
     }
     Tox_Err_Group_State_Queries error;
     const auto privacy = tox_group_get_privacy_state(tox.get(), groupNumber, &error);
@@ -3829,7 +3978,7 @@ bool Core::groupTakesPassword(const QByteArray& chatId) const
         tox.get(), reinterpret_cast<const uint8_t*>(chatId.constData()), &error);
     return error == TOX_ERR_GROUP_STATE_QUERIES_OK
            && groupNumber != std::numeric_limits<uint32_t>::max() && !ignoresGroup(groupNumber)
-           && canRejoinByChatId(groupNumber, chatId);
+           && canRejoinByChatId(groupNumber);
 }
 
 uint32_t Core::joinGroupByChatIdHex(const QString& hexId, const QString& password)

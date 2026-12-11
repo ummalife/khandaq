@@ -101,10 +101,16 @@ public:
         /** A card: its two buttons, Accept or Join, then Decline. */
         QString acceptName;
         QString declineName;
+        /**
+         * KHANDAQ (GRP-10): the card of an invitation has a third, Join with a password, under
+         * them; empty for a request.
+         */
+        QString passwordName;
         /** Where it stands, in the coordinates of the viewport. */
         QRect rect;
         QRect acceptRect;
         QRect declineRect;
+        QRect passwordRect;
         /** The conversation open on the right. */
         bool open = false;
         /** The keyboard cursor stands on it. */
@@ -119,6 +125,8 @@ public:
         Line,
         Accept,
         Decline,
+        /** KHANDAQ (GRP-10): Join with a password. */
+        Password,
     };
     /** The ids of the lines in the order they stand, without those on their way out. */
     QStringList spokenIds() const;
@@ -136,6 +144,8 @@ signals:
     void messageActivated(const QString& chatId);
     void requestAccepted(const QString& requestId);
     void requestDeclined(const QString& requestId);
+    /** KHANDAQ (GRP-10): Join with a password on the card of an invitation. */
+    void requestJoinWithPassword(const QString& requestId);
     void favoriteToggled(const QString& entryId, bool favorite);
     void entryMenuRequested(const QString& entryId, const QPoint& globalPos);
     void backgroundMenuRequested(const QPoint& globalPos);
@@ -204,6 +214,8 @@ private:
         Menu,
         Accept,
         Decline,
+        /** KHANDAQ (GRP-10): Join with a password, on the card of an invitation. */
+        Password,
     };
 
     struct Hit
@@ -271,6 +283,8 @@ private:
     QRect menuRect(const QRect& row) const;
     QRect acceptRect(const Line& line, const QRect& row) const;
     QRect declineRect(const Line& line, const QRect& row) const;
+    /** KHANDAQ (GRP-10): an empty rect on the card of a request, which has no such button. */
+    QRect passwordRect(const Line& line, const QRect& row) const;
 
     void paintHeader(QPainter& painter, const Line& line, const QRect& row, qint64 time) const;
     void paintRequest(QPainter& painter, const Line& line, const QRect& row) const;

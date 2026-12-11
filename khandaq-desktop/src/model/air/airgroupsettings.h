@@ -23,6 +23,7 @@
 #include <QHash>
 #include <QList>
 #include <QString>
+#include <QVector>
 #include <QtGlobal>
 
 /**
@@ -50,6 +51,16 @@ int groupPeerLimit(const QString& typed);
 
 /** No new member gets in while as many peers are in the group as its limit allows. */
 bool isGroupFull(int peers, int limit);
+
+/**
+ * KHANDAQ (GRP-10, 12.12.2026): white space as docs/GROUP-SETTINGS.md section 2, rule 2 says it:
+ * Unicode Zs, Zl and Zp, and U+0009 to U+000D. QString::trimmed() takes U+0085 as well, which the
+ * other clients keep: the same typed password was another one here.
+ */
+bool isGroupSettingSpace(uint ucs4);
+
+/** The text without that white space around it; inside it, everything stays as typed. */
+QString trimGroupSetting(const QString& typed);
 
 /** The password as it is set and as it is joined with: without the spaces around it. */
 QString cleanGroupPassword(const QString& typed);
@@ -123,6 +134,130 @@ QString store(const QHash<QByteArray, QByteArray>& passwords);
 QHash<QByteArray, QByteArray> parseStore(const QString& stored);
 
 } // namespace GroupPasswords
+
+/**
+ * KHANDAQ (GRP-10, 12.12.2026): one group joined by an invitation, step by step, as
+ * docs/GROUP-SETTINGS.md section 4, rules 8 and 9, and section 2, rule 6 say, and as
+ * tools/groups/build_group_settings_v2.py runs its `invitation` cases (objcTox's
+ * OCTGroupPasswordJoin on iOS):
+ *
+ * - An invitation waits as a card; while the join by its ID that Enter password began waits, it is
+ *   the answer that join waits for, taken by itself with the password held, once (9.5).
+ * - Join takes it with what was typed (Join with a password), else with the password held for the
+ *   group, else with none (rule 8); past 32 bytes nothing is taken (section 2, rule 1).
+ * - A refusal for the password drops the password held and offers Enter password (9.2).
+ * - Enter password leaves the instance and joins the group by its ID with the password typed, which
+ *   is held; the join waits for an invitation while the line of 9.4 names the contact whose
+ *   invitation was taken last (9.3, 9.4).
+ * - The group synced, or left: nothing of this is kept (reset).
+ *
+ * Whether a refusal is told, and when it is asked again, are GroupJoinRefusals'. Inviters are the
+ * keys of the contacts, as text. Never logged: it holds a password.
+ */
+class GroupInvitation
+{
+public:
+    /** What the client does at a step (the `actions` of the vectors). */
+    enum class Action
+    {
+        /** The invitation waits as a card. */
+        Card,
+        /** The invitation is taken (Join). */
+        Take,
+        /** Taken by itself: the answer a join waits for. */
+        TakeByItself,
+        /** The instance the invitation began is left. */
+        Leave,
+        /** The group is joined by its ID. */
+        JoinById,
+        /** Refused as typed: past 32 bytes. */
+        RefuseTooLong,
+        /** Refused as typed: Enter password takes none. */
+        RefuseEmpty,
+    };
+
+    struct Step
+    {
+        QVector<Action> actions;
+        /** What toxcore is given, empty for none; null when nothing is taken or joined. */
+        QString password;
+    };
+
+    /** The password held beside the chat id: typed on an invitation, or of a join by its ID. */
+    QString held;
+    /** A join by its ID waits for an invitation, taken by itself (9.5). */
+    bool waits = false;
+    /** Who sent the invitation on the card. */
+    QString card;
+    /** Who sent the invitation taken last. */
+    QString inviter;
+    /** The last refusal was for the password: Enter password is offered (9.2). */
+    bool asks = false;
+    /** 9.4: who the line asks while the join by its ID waits; empty for a member. */
+    QString line;
+
+    /** An invitation from that contact came. */
+    Step invited(const QString& from);
+    /** Join (typed null) or Join with a password on the card. */
+    Step join(const QString& typed);
+    /** The members refused the group, for its password or for another reason. */
+    void refused(bool forPassword);
+    /** Enter password, offered after a refusal for the password only. */
+    Step enter(const QString& typed);
+    /** The group synced, or was left. */
+    void reset();
+    /** Nothing is held, waits, is offered or names anyone. */
+    bool isEmpty() const;
+};
+
+/**
+ * KHANDAQ (GRP-10): the joins of 9.3 that wait, kept with the profile beside the joins by ID
+ * (Core::getUnsyncedGroupJoins), one per line: the chat id in hex, and, when the line of 9.4 names
+ * a contact, a space and that contact's key in hex. A start of the app joins the group by its ID
+ * again and waits again (9.6).
+ */
+namespace WaitingGroupJoins {
+
+QString store(const QHash<QByteArray, QString>& lines);
+/** What store() wrote. A line that holds no chat id, or a key that is not one, is skipped. */
+QHash<QByteArray, QString> parseStore(const QString& stored);
+
+} // namespace WaitingGroupJoins
+
+/**
+ * KHANDAQ (GRP-10, 12.12.2026): what the settings of a group say of its password and its member
+ * limit (docs/GROUP-SETTINGS.md section 6, the `view` cases): right after Who can join, before Who
+ * can write, to everyone in the group.
+ */
+struct GroupSettingsView
+{
+    enum class Password
+    {
+        None,
+        Set,
+        /** The members refused ours, and the group takes another: Enter password (rule 4). */
+        Refused,
+    };
+
+    Password password = Password::None;
+    /** The row opens the place of the password, or the field of the limit: the founder's. */
+    bool opens = false;
+    /** The founder's controls take a change: the group is connected. */
+    bool enabled = false;
+    /** Enter password stands with the value. */
+    bool enterPassword = false;
+    /** The row of the limit is there: for the founder, or while there is a number. */
+    bool limitRow = false;
+    /** 0: no number, toxcore does not know it. */
+    int limit = 0;
+    /** The notes, in order: "New members will need the password...", then the full group's. */
+    bool passwordNote = false;
+    bool full = false;
+};
+
+/** asksPassword: the members refused our password and the group takes another. */
+GroupSettingsView groupSettingsView(bool founder, bool connected, bool hasPassword, int peerLimit,
+                                    int peers, bool asksPassword);
 
 /**
  * KHANDAQ (inbox #137, 04.12.2026): what the settings of a group offer of History for new members

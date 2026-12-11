@@ -1533,6 +1533,16 @@ enum class Text
     // note or circle starts by itself.
     PlayNextVoice,
     PlayNextVideo,
+    // KHANDAQ (GRP-10, 12.12.2026, docs/GROUP-SETTINGS.md section 4, rule 9): Join with a password
+    // on the card of an invitation, and the line while the join by the group's ID waits.
+    InviteJoinPassword,
+    GroupAskInviter,
+    GroupAskMember,
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6, rule 1): the founder's button in the place
+    // of the password, in the contract's words.
+    GroupPasswordRemove,
+    // KHANDAQ (GRP-10, section 4, rule 6): Enter password in a group this device synced.
+    GroupRejoinNewMember,
 };
 
 /** The translation context of every Air string. */
@@ -1934,6 +1944,13 @@ QString groupHeaderText(const Air::GroupReach& reach);
  * connection to the group, alone, nobody online, or our own node away. Empty while someone gets it.
  */
 QString groupHintText(const Air::GroupHint& hint);
+/**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join by the group's ID
+ * after Enter password waits for an invitation, "If the group does not open, ask Amina to invite
+ * you again.", the contact whose invitation was taken isolated; with no contact to name (empty),
+ * "... ask a member ...".
+ */
+QString groupJoinWaitsText(const QString& inviterName);
 /**
  * KHANDAQ (inbox #105): the heading of the members in the dossier. Of an open group how many rows
  * the list has, all this device has seen; else who gets a message, or the members for one who may

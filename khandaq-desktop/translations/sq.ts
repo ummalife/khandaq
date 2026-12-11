@@ -7212,6 +7212,31 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>Settings, About: the row and its button that check for a newer version at once</comment>
         <translation>Kontrollo për përditësime</translation>
     </message>
+    <message>
+        <source>Join with a password</source>
+        <comment>group invitation card button, and the title over its field: joins the group with the password the founder set</comment>
+        <translation>Bashkohu me fjalëkalim</translation>
+    </message>
+    <message>
+        <source>If the group does not open, ask %1 to invite you again.</source>
+        <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation: %1 is the contact whose invitation was taken</comment>
+        <translation>Nëse grupi nuk hapet, kërkojini %1 t’ju ftojë sërish.</translation>
+    </message>
+    <message>
+        <source>If the group does not open, ask a member to invite you again.</source>
+        <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation, when no contact can be named</comment>
+        <translation>Nëse grupi nuk hapet, kërkojini një anëtari t’ju ftojë sërish.</translation>
+    </message>
+    <message>
+        <source>Remove the password</source>
+        <comment>group dossier: the founder&apos;s button under the password field; the group has no password then</comment>
+        <translation>Hiq fjalëkalimin</translation>
+    </message>
+    <message>
+        <source>You join the group again as a new member: its history stays on this device, your role in it does not.</source>
+        <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
+        <translation>Bashkoheni sërish me grupin si anëtar i ri: historiku mbetet në këtë pajisje, roli juaj në grup jo.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -147,6 +147,7 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircontroller.h"
 #include "src/widget/air/aireditmenu.h"
+#include "src/widget/air/airgroupsetup.h"
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/aircircleplayer.h"
@@ -165,6 +166,7 @@
 #include "src/widget/air/airpanels.h"
 #include "src/widget/air/airsettingspage.h"
 #include "src/widget/air/airsource.h"
+#include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airupdateband.h"
 #include "src/widget/air/airupdateflow.h"
 #include "src/widget/air/airvideoplayer.h"
@@ -4257,12 +4259,14 @@ void Widget::onContactGroupKeyKnown(const QString& groupKey, const QString& cont
     }
 }
 
-bool Widget::acceptGroupInvite(const GroupInvite& inviteInfo, const QString& inviteId)
+bool Widget::acceptGroupInvite(const GroupInvite& inviteInfo, const QString& inviteId,
+                               const QString& typedPassword)
 {
     // toxcore's invitation starts with the chat id.
     const QByteArray& invite = inviteInfo.getInvite();
     if (invite.size() < GroupId::size) {
-        return core->joinGroupchat(inviteInfo) != std::numeric_limits<uint32_t>::max();
+        return core->joinGroupchat(inviteInfo, typedPassword)
+               != std::numeric_limits<uint32_t>::max();
     }
     const GroupId groupId(invite.left(GroupId::size));
     if (invitesJoining.contains(groupId)) {
@@ -4271,7 +4275,7 @@ bool Widget::acceptGroupInvite(const GroupInvite& inviteInfo, const QString& inv
     }
     // Before the accept: the group joined at once is said within it (onGroupJoined).
     invitesJoining.insert(groupId, inviteId);
-    if (core->joinGroupchat(inviteInfo) != std::numeric_limits<uint32_t>::max()) {
+    if (core->joinGroupchat(inviteInfo, typedPassword) != std::numeric_limits<uint32_t>::max()) {
         return true;
     }
     invitesJoining.remove(groupId);
@@ -4371,7 +4375,24 @@ void Widget::clearGroupHistory(const GroupId& groupId)
 
 void Widget::askGroupPassword(const GroupId& groupId)
 {
-    openJoinGroup(groupId.toString());
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rules 6 and 9.3): the field of Join with a
+    // password, its Join off while empty, in place of joining by key: a group begun by an
+    // invitation shows no key, and one by invitation only never does. A group this device synced
+    // is joined as a new member, which the person is told first.
+    const QByteArray chatId = groupId.getByteArray();
+    if (!core->groupTakesPassword(chatId)) {
+        return;
+    }
+    const AirGroupPasswordPrompt::Kind kind = core->groupSyncedHere(chatId)
+                                                  ? AirGroupPasswordPrompt::Kind::EnterAsNewMember
+                                                  : AirGroupPasswordPrompt::Kind::Enter;
+    AirGroupPasswordPrompt::ask(this, kind, [this, groupId](const QString& typed) {
+        if (core->joinGroupByChatId(groupId.getByteArray(), typed)
+            == std::numeric_limits<uint32_t>::max()) {
+            AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorJoinGroupTitle),
+                              AirStrings::text(AirStrings::Text::TryAgain));
+        }
+    });
 }
 
 void Widget::onGroupJoinByIdPrompt()
@@ -7381,6 +7402,8 @@ void Widget::setupAir()
     connect(airController, &AirController::entryMenuRequested, this, &Widget::showAirEntryMenu);
     connect(airController, &AirController::requestAccepted, this, &Widget::acceptAirRequest);
     connect(airController, &AirController::requestDeclined, this, &Widget::declineAirRequest);
+    connect(airController, &AirController::requestJoinWithPassword, this,
+            &Widget::askInvitePassword);
     connect(airController, &AirController::backgroundMenuRequested, this,
             &Widget::showAirBackgroundMenu);
     // KHANDAQ (parity CNT-07, 10.12.2026): Delete over the chats chosen in the list.
@@ -7775,7 +7798,7 @@ void Widget::declineAirRequest(const QString& requestId)
         });
 }
 
-void Widget::joinAirInvite(const QString& inviteId)
+void Widget::joinAirInvite(const QString& inviteId, const QString& typedPassword)
 {
     const Air::LocalStore::WaitingInvite invite = airLocal->invite(inviteId);
     if (invite.isNull()) {
@@ -7794,8 +7817,8 @@ void Widget::joinAirInvite(const QString& inviteId)
         airController->lightRequest(Air::Request::invitationId(inviteId));
         return;
     }
-    if (!acceptGroupInvite(GroupInvite(inviter->getId(), invite.data, invite.groupName),
-                           inviteId)) {
+    if (!acceptGroupInvite(GroupInvite(inviter->getId(), invite.data, invite.groupName), inviteId,
+                           typedPassword)) {
         AirDialog::notice(this, AirStrings::text(Text::ErrorJoinGroupTitle),
                           AirStrings::text(Text::TryAgain));
         return;
@@ -7806,6 +7829,34 @@ void Widget::joinAirInvite(const QString& inviteId)
     } else {
         airLocal->removeInvite(inviteId);
     }
+}
+
+void Widget::askInvitePassword(const QString& requestId)
+{
+    const QString prefix = Air::Request::invitationId(QString());
+    if (!airLocal || !requestId.startsWith(prefix)) {
+        return;
+    }
+    const QString inviteId = requestId.mid(prefix.size());
+    const Air::LocalStore::WaitingInvite invite = airLocal->invite(inviteId);
+    const Friend* const inviter =
+        invite.isNull() ? nullptr : friendList->findFriend(ToxPk(invite.inviterKey));
+    if (!inviter) {
+        // Gone meanwhile: Join says so, as it would.
+        joinAirInvite(inviteId);
+        return;
+    }
+    // toxcore joins through the inviter: while they are away the card lights up with the words
+    // that say so (E21), before anything is typed for nothing.
+    if (!airSource->reachOf(*inviter).isLive()) {
+        airController->lightRequest(requestId);
+        return;
+    }
+    // An empty field is Join (9.1): the password held for the group, else none.
+    AirGroupPasswordPrompt::ask(this, AirGroupPasswordPrompt::Kind::Invitation,
+                                [this, inviteId](const QString& typed) {
+                                    joinAirInvite(inviteId, typed);
+                                });
 }
 
 void Widget::followNewContact()
@@ -8336,7 +8387,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * press <name> | drag <object name> <x1> <y1> <x2> <y2> | type <text> | hours <title>|<hours ago,...> |
  * notedelete|noteedit <text> |
  * newcontact [text] | toxlink <tox:...> | fill <object name>|<text> | key <key> | focuslist |
- * card accept|decline <words> | newgroup [contact] | joingroup [text] | private <member> |
+ * card accept|decline|password <words> | newgroup [contact] | joingroup [text] | private <member> |
  * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path>[|<path>...] |
  * forwardfile <title>|<path> |
  * memberwrite <group title>|<key>|<text> | membermenu <key> |
@@ -8615,10 +8666,24 @@ void Widget::runShotScript(const QString& path)
                         break;
                     }
                 }
+                // KHANDAQ (GRP-10): or a password field, the place of a group's password and its
+                // question.
+                AirSecretField* secret = nullptr;
+                for (AirSecretField* candidate :
+                     findChildren<AirSecretField*>(rest.section('|', 0, 0).trimmed())) {
+                    if (!field && candidate->isVisible()) {
+                        secret = candidate;
+                        break;
+                    }
+                }
                 if (field) {
                     field->edit()->setFocus();
                     field->edit()->selectAll();
                     field->edit()->insertPlainText(rest.section('|', 1));
+                } else if (secret) {
+                    secret->edit()->setFocus();
+                    secret->edit()->selectAll();
+                    secret->edit()->insert(rest.section('|', 1));
                 } else {
                     qWarning() << "No field to fill:" << rest;
                 }
@@ -8806,8 +8871,8 @@ void Widget::runShotScript(const QString& path)
                     QCoreApplication::sendEvent(airList->viewport(), &release);
                 }
             } else if (command == QStringLiteral("card")) {
-                // card accept|decline <words>: answers the request or invitation card whose
-                // message, group name or key starts with the words, as its button does.
+                // card accept|decline|password <words>: answers the request or invitation card
+                // whose message, group name or key starts with the words, as its button does.
                 const QString verb = rest.section(' ', 0, 0);
                 const QString words = rest.section(' ', 1).trimmed();
                 QString requestId;
@@ -8823,6 +8888,9 @@ void Widget::runShotScript(const QString& path)
                     qWarning() << "No card:" << rest;
                 } else if (verb == QStringLiteral("accept")) {
                     acceptAirRequest(requestId);
+                } else if (verb == QStringLiteral("password")) {
+                    // KHANDAQ (GRP-10): Join with a password on an invitation's card.
+                    askInvitePassword(requestId);
                 } else {
                     declineAirRequest(requestId);
                 }

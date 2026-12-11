@@ -141,8 +141,9 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         }
     }
 
-    /// The keyboard of any emoji comes up behind the expand button of the bar, and the field rises onto it: the menu
-    /// rises with the field, the card gives way and scrolls, and the message keeps two lines.
+    /// A keyboard comes up while the menu is open, and the field rises onto it: the menu rises with the field, the card
+    /// gives way and scrolls, and the message keeps two lines. (The expand button of the bar raised such a keyboard, the
+    /// one of any emoji, until B2: its list takes the place of the bar and the card now.)
     func testTheMenuOfAVeryLongMessageRisesOverTheKeyboard() {
         runChecks {
             let screen = try conversation([Entry(text: "Thank you, I will read it tonight.", isOutgoing: true),
@@ -190,6 +191,114 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             try openMenu(onEntry: later.count, of: screen)
             verify(screen)
         }
+    }
+
+    // MARK: B2, the full list of emoji
+
+    /// KHANDAQ (B2, tester 11.12.2026): the expand button of the bar opened the full list of emoji as a keyboard while
+    /// the bar, the message and the card stayed: the menu and the list stood one under another over the chat. Now the
+    /// list takes the place of the bar and the card, under the message, over the same dim. A long message whose
+    /// beginning is near the top of the screen.
+    func testTheFullListTakesThePlaceOfTheBarAndTheCard() {
+        runChecks {
+            let screen = try conversation([Entry(text: "Thank you, I will read it tonight.", isOutgoing: true),
+                                           Entry(text: ChatContextMenuSnapshotTest.veryLongText, isOutgoing: false)],
+                                          style: .light)
+            try openMenu(onEntry: 1, of: screen)
+            try expandTheBar(of: screen)
+            let parts = try assertOneSurface(of: screen)
+            XCTAssertEqual(parts.list.frame.height, ChatReactionPopup.fullListHeight, "the whole list, the message cut")
+            verify(screen)
+        }
+    }
+
+    /// The newest message of ours, just over the field, in the dark: the message rises for the list to stay over it.
+    func testTheFullListUnderTheNewestMessageInTheDark() {
+        runChecks {
+            let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.shortText, isOutgoing: true)], style: .dark)
+            let message = try openMenu(onEntry: 0, of: screen)
+            try expandTheBar(of: screen)
+            let parts = try assertOneSurface(of: screen)
+            XCTAssertEqual(parts.message.frame.size, message.size, "the message whole")
+            XCTAssertEqual(parts.list.frame.height, ChatReactionPopup.fullListHeight)
+            verify(screen)
+        }
+    }
+
+    /// An emoji of the list is the reaction, and the menu goes with the list.
+    func testAnEmojiOfTheFullListIsTheReactionAndTheMenuCloses() {
+        runChecks {
+            let later = ChatContextMenuSnapshotTest.later
+            let screen = try conversation(later + [Entry(text: ChatContextMenuSnapshotTest.shortText, isOutgoing: false)],
+                                          style: .light)
+            var picked: [String] = []
+            try openMenu(onEntry: later.count, of: screen, onPick: { picked.append($0) })
+            try expandTheBar(of: screen)
+            let panel = try XCTUnwrap(ChatContextMenuSnapshotTest.views(of: EmojiKeyboardView.self, in: screen.host).first,
+                                      "no list")
+            let grid = try XCTUnwrap(ChatContextMenuSnapshotTest.views(of: UICollectionView.self, in: panel).first)
+            let rose = try XCTUnwrap(panel.emojis.firstIndex(of: "🌹"))
+            grid.delegate?.collectionView?(grid, didSelectItemAt: IndexPath(item: rose, section: 0))
+            XCTAssertEqual(picked, ["🌹"])
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            XCTAssertNil(menuBackdrop(of: screen), "the dim, the message and the list are gone")
+        }
+    }
+
+    /// Taps the expand button at the end of the bar, and waits for the motion of the menu to end: the bar and the card
+    /// fade out and leave (on a busy machine their fade can take longer than it says), 5 s at most.
+    private func expandTheBar(of screen: Screen) throws {
+        let bar = try XCTUnwrap(ChatContextMenuSnapshotTest.views(of: ChatReactionBar.self, in: screen.host).first, "no bar")
+        let expand = try XCTUnwrap(ChatContextMenuSnapshotTest.views(of: UIButton.self, in: bar).last)
+        expand.sendActions(for: .touchUpInside)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        let deadline = Date().addingTimeInterval(5)
+        while bar.superview != nil, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+    }
+
+    /// One surface over the dim: the message and under it the list, between the navigation bar and the field; no bar,
+    /// no card, no field for a keyboard.
+    @discardableResult
+    private func assertOneSurface(of screen: Screen) throws -> (message: UIView, list: UIView) {
+        let backdrop = try XCTUnwrap(menuBackdrop(of: screen), "no menu")
+        let parts = backdrop.subviews.filter { !$0.isHidden && $0.alpha > 0.01 }
+        // What is still drawn: a part fading out has left once it is transparent.
+        XCTAssertEqual(ChatContextMenuSnapshotTest.views(of: ChatReactionBar.self, in: screen.host).filter { $0.alpha > 0.01 }.count,
+                       0, "the bar stayed")
+        XCTAssertEqual(ChatContextMenuSnapshotTest.views(of: UIView.self, in: screen.host)
+                        .filter { $0.accessibilityIdentifier == "chat.menu.card" && $0.alpha > 0.01 }.count, 0, "the card stayed")
+        XCTAssertEqual(ChatContextMenuSnapshotTest.views(of: UITextField.self, in: screen.host).count, 0,
+                       "a field for a keyboard")
+        XCTAssertEqual(parts.count, 2, "the message and the list alone: \(parts)")
+        let list = try XCTUnwrap(parts.last)
+        XCTAssertEqual(list.accessibilityIdentifier, "chat.reaction.list")
+        XCTAssertEqual(ChatContextMenuSnapshotTest.views(of: EmojiKeyboardView.self, in: list).count, 1)
+        let message = try XCTUnwrap(parts.first)
+        XCTAssertGreaterThanOrEqual(message.frame.minY, ChatContextMenuSnapshotTest.safeArea.top)
+        XCTAssertLessThanOrEqual(message.frame.maxY, list.frame.minY)
+        XCTAssertLessThanOrEqual(list.frame.maxY, screen.field.frame.minY)
+        return (message, list)
+    }
+
+    /// The dim of the menu over the log and the field; nil once the menu is gone.
+    private func menuBackdrop(of screen: Screen) -> UIView? {
+        guard let backdrop = screen.host.subviews.last, backdrop !== screen.table, backdrop !== screen.field else {
+            return nil
+        }
+        return backdrop
+    }
+
+    private static func views<T: UIView>(of type: T.Type, in view: UIView) -> [T] {
+        var found: [T] = []
+        for subview in view.subviews {
+            if let match = subview as? T {
+                found.append(match)
+            }
+            found.append(contentsOf: views(of: type, in: subview))
+        }
+        return found
     }
 
     /// The text views of the log find their links a moment after their text is set (data detectors); a picture taken
@@ -291,7 +400,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     /// Opens the menu of the entry at `row` as ChatPrivateController.presentContextPopup does, with its actions, and
     /// gives where the log shows the message.
     @discardableResult
-    private func openMenu(onEntry row: Int, of screen: Screen) throws -> CGRect {
+    private func openMenu(onEntry row: Int, of screen: Screen,
+                          onPick: @escaping (String) -> Void = { _ in }) throws -> CGRect {
         let cell = try XCTUnwrap(screen.table.cellForRow(at: IndexPath(row: row, section: 0)) as? AirEntryTextCell)
         let entry = try XCTUnwrap(log).entries[row]
         let isOutgoing = entry.isOutgoing
@@ -315,7 +425,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         let popup = ChatReactionPopup()
         cell.willShowMenu()
         popup.presentMenu(in: screen.host, aroundRect: rect, currentEmoji: "👍", dark: screen.style == .dark,
-                          actions: actions, bubbleSnapshot: snapshot, keepingAbove: logBottom, footer: footer, onPick: { _ in })
+                          actions: actions, bubbleSnapshot: snapshot, keepingAbove: logBottom, footer: footer, onPick: onPick)
         self.popup = popup
         assertTheMenuStandsOverTheField(of: screen)
         return rect

@@ -143,7 +143,7 @@ because they share a category; the coordinator confirmed the change (9.5).
 | iOS emoji panel (`EmojiKeyboardView`) | Never offered | Never offered |
 | iOS system keyboard | Cannot be filtered by an app; what it types goes through the composer (6.3) | Typed as the person chose |
 | Quick reactions | Never offered | The faces go |
-| iOS reaction picker (the expand button) | Opens the iOS emoji panel, filtered, as the keyboard of its field, instead of the system keyboard; an emoji typed there otherwise is taken only when the rules offer it | Same |
+| iOS reaction picker (the expand button) | Opens the iOS emoji panel, filtered, in the place of the quick reactions and the card of the menu, under the message (B2, 12.12.2026; it was the keyboard of a hidden field, which came up under the menu that stayed); no keyboard, so nothing is typed there | Same |
 | iOS push previews (the notification extension) | Not drawn: the extension carries the rules and reads the setting from the Keychain (`living`, mirrored by the app at each start and switch) | Same |
 | Messages: bubbles, reply quotes, the pinned bar, the chat list preview, notifications, group names and topics, status lines | Not drawn (`drawn`) | Not drawn |
 | Reactions on a message | Not drawn, not counted | Not drawn, not counted |

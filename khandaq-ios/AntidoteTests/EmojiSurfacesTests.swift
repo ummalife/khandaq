@@ -109,23 +109,30 @@ final class EmojiSurfacesTests: CellSnapshotTest {
     }
 
     /// The expand button of the reaction bar opens our panel, which the rules filter, not the system's emoji keyboard.
+    /// KHANDAQ (B2, 12.12.2026): the panel in the place of the bar, not as the keyboard of a hidden field; a pick from it
+    /// is the reaction.
     func testAReactionIsPickedFromThePanel() throws {
         hide(true)
         let host = UIView()
         put(host, size: CGSize(width: 390, height: 800))
         let popup = ChatReactionPopup()
+        var picked: [String] = []
         popup.present(in: host, aboveRect: CGRect(x: 40, y: 400, width: 200, height: 40), currentEmoji: nil,
-                      dark: false, onPick: { _ in })
+                      dark: false, onPick: { picked.append($0) })
         defer {
             popup.dismiss(animated: false)
         }
         let bar = try XCTUnwrap(EmojiSurfacesTests.views(of: ChatReactionBar.self, in: host).first)
         let expand = try XCTUnwrap(EmojiSurfacesTests.views(of: UIButton.self, in: bar).last)
         expand.sendActions(for: .touchUpInside)
-        let field = try XCTUnwrap(EmojiSurfacesTests.views(of: UITextField.self, in: host).first)
-        XCTAssertTrue(field.inputView is EmojiKeyboardView, "the panel, not the system keyboard")
-        XCTAssertFalse(field.delegate?.textField?(field, shouldChangeCharactersIn: NSRange(location: 0, length: 0),
-                                                  replacementString: "🍺") ?? true)
+        XCTAssertEqual(EmojiSurfacesTests.views(of: UITextField.self, in: host).count, 0, "no field, no keyboard")
+        let panel = try XCTUnwrap(EmojiSurfacesTests.views(of: EmojiKeyboardView.self, in: host).first, "the panel")
+        XCTAssertFalse(panel.emojis.contains("🍺"))
+        XCTAssertEqual(panel.emojis.filter { kind($0) != "shown" }, [], "removed or living in the list with the setting on")
+        let grid = try XCTUnwrap(EmojiSurfacesTests.views(of: UICollectionView.self, in: panel).first)
+        let fire = try XCTUnwrap(panel.emojis.firstIndex(of: "🔥"))
+        grid.delegate?.collectionView?(grid, didSelectItemAt: IndexPath(item: fire, section: 0))
+        XCTAssertEqual(picked, ["🔥"])
     }
 
     private static func views<T: UIView>(of type: T.Type, in view: UIView) -> [T] {

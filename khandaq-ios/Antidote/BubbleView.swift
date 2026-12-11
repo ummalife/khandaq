@@ -1205,8 +1205,9 @@ struct ChatContextMenuAction {
 /// rest of it ran on under the field (tester, iOS 1.4.34). The message keeps its place while the whole menu fits there;
 /// otherwise the menu moves the least it has to. A message taller than the room left between the bar and the card
 /// shows its beginning and fades out at its bottom, never narrower and never scaled. In a room too short
-/// for the whole card (a small phone, the keyboard of any emoji) the card gives way and scrolls, so the message keeps
-/// two lines. Pure geometry, so the tests check it without a screen (ChatContextMenuLayoutTest).
+/// for the whole card (a small phone, a keyboard) the card gives way and scrolls, so the message keeps two lines. Pure
+/// geometry, so the tests check it without a screen (ChatContextMenuLayoutTest). KHANDAQ (B2, 12.12.2026): the full
+/// list of emoji of the expand button stands as the card does, in the place of the bar and the card.
 /// KHANDAQ (wave 1, 30.11.2026): how the long-press menu comes and goes, on the motion tokens: it comes from 0.96 of its
 /// size and transparent in the state time, the message rising from where the log shows it, and goes by fading in the
 /// tap time. With Reduce Motion it only fades, within 120 ms, and the message does not move.
@@ -1305,9 +1306,9 @@ struct ChatContextMenuLayout {
 }
 
 /// Presents a `ChatReactionBar` as a floating overlay anchored above (or below) a message bubble,
-/// with a tap-catcher backdrop. Also handles "expand" → arbitrary-emoji entry via a hidden
-/// emoji-keyboard text field. One instance per chat controller.
-final class ChatReactionPopup: NSObject, UITextFieldDelegate {
+/// with a tap-catcher backdrop. Also handles "expand": the full list of emoji in the place of the bar and the card
+/// (showFullList). One instance per chat controller.
+final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
     private var backdrop: UIView?
     private var bar: ChatReactionBar?
     private var menuCard: UIView?
@@ -1323,7 +1324,10 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     private var menuBottomLimit: CGFloat?
     private var menuLayout: ChatContextMenuLayout?
     private var actionHandlers: [() -> Void] = []
-    private var emojiField: UITextField?
+    /// KHANDAQ (B2, 12.12.2026): the full list of emoji once the expand button of the bar was tapped, in the place of
+    /// the bar and the card; the theme the menu was opened in, which the list takes.
+    private var fullList: UIView?
+    private var menuDark = false
     private var pickHandler: ((String) -> Void)?
     private var dismissHandler: (() -> Void)?
 
@@ -1337,17 +1341,20 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
                  onPick: @escaping (String) -> Void) {
         dismiss(animated: false)
         pickHandler = onPick
+        menuDark = dark
+        // The full list of emoji stands under the message (showFullList).
+        menuMessage = rect
 
         let backdrop = UIView(frame: host.bounds)
         backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         backdrop.backgroundColor = UIColor.black.withAlphaComponent(0.28) // Telegram-style dim
-        backdrop.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(backdropTapped)))
+        backdrop.addGestureRecognizer(backdropTap())
         host.addSubview(backdrop)
         self.backdrop = backdrop
 
         let bar = ChatReactionBar(currentEmoji: currentEmoji, dark: dark)
         bar.onPick = { [weak self] emoji in self?.finish(with: emoji) }
-        bar.onExpand = { [weak self] in self?.showEmojiKeyboard() }
+        bar.onExpand = { [weak self] in self?.showFullList() }
         bar.layer.shadowColor = UIColor.black.cgColor
         bar.layer.shadowOpacity = 0.22
         bar.layer.shadowRadius = 12
@@ -1415,11 +1422,12 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         dismiss(animated: false)
         pickHandler = onPick
         dismissHandler = onDismiss
+        menuDark = dark
 
         let backdrop = UIView(frame: host.bounds)
         backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         backdrop.backgroundColor = UIColor.black.withAlphaComponent(0.28)
-        backdrop.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(backdropTapped)))
+        backdrop.addGestureRecognizer(backdropTap())
         host.addSubview(backdrop)
         self.backdrop = backdrop
 
@@ -1451,7 +1459,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         let bar: ChatReactionBar? = showsReactions ? ChatReactionBar(currentEmoji: currentEmoji, dark: dark) : nil
         if let bar = bar {
             bar.onPick = { [weak self] emoji in self?.finish(with: emoji) }
-            bar.onExpand = { [weak self] in self?.showEmojiKeyboard() }
+            bar.onExpand = { [weak self] in self?.showFullList() }
             bar.layer.shadowColor = UIColor.black.cgColor
             bar.layer.shadowOpacity = 0.22
             bar.layer.shadowRadius = 12
@@ -1609,9 +1617,9 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         view.center = CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    /// KHANDAQ (inbox #56, 29.11.2026): a keyboard that comes up while the menu is open (the one of any emoji, behind the
-    /// expand button of the bar) would stand over its lower part, and the field rises onto it (keyboardLayoutGuide):
-    /// the bottom of the room rises with the field, and goes back down with it.
+    /// KHANDAQ (inbox #56, 29.11.2026): a keyboard that comes up or goes while the menu is open would stand over its lower
+    /// part, and the field rises onto it (keyboardLayoutGuide): the bottom of the room rises with the field, and goes
+    /// back down with it. (The emoji of the expand button were such a keyboard until B2, 12.12.2026.)
     @objc func keyboardWillChangeFrame(_ notification: Notification) {
         let info = notification.userInfo ?? [:]
         guard let host = backdrop?.superview, menuCard != nil, let screen = host.window?.windowScene?.screen,
@@ -1673,7 +1681,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         let contentH = rowH * CGFloat(actions.count) + footerH
         let container = UIView()
         container.accessibilityIdentifier = "chat.menu.card"
-        container.backgroundColor = dark ? UIColor(white: 0.16, alpha: 0.98) : UIColor(white: 0.98, alpha: 0.98)
+        container.backgroundColor = ChatReactionPopup.cardFill(dark: dark)
         container.layer.cornerRadius = KQRadius.sheet
         container.layer.masksToBounds = false
         container.layer.shadowColor = KQColor.shadow.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).cgColor
@@ -1810,53 +1818,113 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
 
     @objc private func backdropTapped() { dismiss(animated: true) }
 
+    /// The tap on the dim that closes the menu.
+    private func backdropTap() -> UITapGestureRecognizer {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(backdropTapped))
+        tap.delegate = self
+        return tap
+    }
+
+    /// A touch of the full list is the list's (an emoji, or a scroll of it): the dim does not take it as a tap beside it.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let list = fullList, let touched = touch.view else {
+            return true
+        }
+        return !touched.isDescendant(of: list)
+    }
+
     private func finish(with emoji: String) {
         let handler = pickHandler
         dismiss(animated: true)
         handler?(emoji)
     }
 
-    private func showEmojiKeyboard() {
-        guard let backdrop = backdrop else { return }
-        // a visually-hidden but on-screen field so the keyboard reliably comes up.
-        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the keyboard is our emoji panel, which offers only what the rules
-        // offer with this device's setting: the system's emoji keyboard cannot be filtered by an app.
-        let field = EmojiOnlyTextField(frame: CGRect(x: 20, y: backdrop.bounds.midY, width: 2, height: 20))
-        let panel = EmojiKeyboardView(theme: ThemeAppearance.resolvedTheme(), forReaction: true)
-        panel.onPick = { [weak self, weak field] emoji in
-            field?.resignFirstResponder()
+    /// The height of the full list of emoji: five rows of the panel and the top of the sixth, which says that it scrolls.
+    static let fullListHeight: CGFloat = 248
+    /// The widest the list goes (a tablet, a phone on its side): about the bar of the seven quick reactions.
+    static let fullListMaxWidth: CGFloat = 400
+
+    /// KHANDAQ (B2, tester 11.12.2026): the expand button of the bar opens the full list of emoji in the place of the bar
+    /// and the card, under the message, over the same dim: one surface at a time. A pick puts the reaction on the
+    /// message and closes it all; a tap on the dim closes it all. The list was the keyboard of a hidden field, which came
+    /// up while the bar, the message and the card stayed, so the menu and the list stood one under another over the
+    /// chat. KHANDAQ (task 27, docs/DESIGN-emoji.md): the list is our emoji panel, which offers only what the rules offer
+    /// with this device's setting.
+    private func showFullList() {
+        guard let backdrop = backdrop, let host = backdrop.superview, fullList == nil else {
+            return
+        }
+        let going = [bar, menuCard].compactMap { $0 }
+        bar = nil
+        menuCard = nil
+        menuRows = nil
+        actionHandlers = []
+
+        // Between the sides of the screen, at most about as wide as the bar of seven.
+        let room = host.bounds.width - host.safeAreaInsets.left - host.safeAreaInsets.right
+            - 2 * ChatContextMenuLayout.sideMargin
+        let list = ChatReactionPopup.fullListCard(dark: menuDark, width: min(room, ChatReactionPopup.fullListMaxWidth)) { [weak self] emoji in
             self?.finish(with: emoji)
         }
-        field.inputView = panel
-        field.delegate = self
-        field.autocorrectionType = .no
-        field.autocapitalizationType = .none
-        field.tintColor = .clear
-        field.textColor = .clear
-        field.backgroundColor = .clear
-        backdrop.addSubview(field)
-        emojiField = field
-        DispatchQueue.main.async {
-            field.becomeFirstResponder()
+        backdrop.addSubview(list)
+        fullList = list
+        menuCard = list
+        menuCardSize = list.bounds.size
+
+        // The list stands at once where it goes; the message moves to its place over it as the menu's motion says.
+        let layout = ChatContextMenuLayout(bounds: host.bounds, safeArea: host.safeAreaInsets, bottomLimit: menuBottomLimit,
+                                           message: menuMessage, barSize: nil, cardSize: menuCardSize)
+        place(list, at: layout.cardFrame)
+        let goingMotion = ChatMenuMotion.going(reduceMotion: UIAccessibilityIsReduceMotionEnabled())
+        UIView.animate(withDuration: goingMotion.duration, delay: 0, options: [.curveEaseOut], animations: {
+            going.forEach { $0.alpha = 0 }
+        }, completion: { _ in
+            going.forEach { $0.removeFromSuperview() }
+        })
+        let appearing = ChatMenuMotion.appearing(reduceMotion: UIAccessibilityIsReduceMotionEnabled())
+        if appearing.movesMessage {
+            UIView.animate(withDuration: appearing.duration, delay: 0, options: [.beginFromCurrentState], animations: {
+                self.placeMenu(in: host, bottomLimit: self.menuBottomLimit)
+            }, completion: nil)
         }
+        else {
+            placeMenu(in: host, bottomLimit: menuBottomLimit)
+        }
+        ChatReactionPopup.appear([list], message: nil, messageFrom: .identity, completion: nil)
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, list)
     }
 
-    // capture the first emoji typed (a hardware keyboard, the system's emoji picker), apply it when the rules offer it
-    func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange,
-                   replacementString string: String) -> Bool {
-        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let emoji = trimmed.first.map(String.init), !emoji.isEmpty, EmojiShown.offered(emoji) {
-            textField.resignFirstResponder()
-            finish(with: emoji)
-        }
-        return false
+    /// The fill of the card of the actions, and of the full list of emoji, on a light or a dark menu.
+    static func cardFill(dark: Bool) -> UIColor {
+        return dark ? UIColor(white: 0.16, alpha: 0.98) : UIColor(white: 0.98, alpha: 0.98)
+    }
+
+    /// The full list of emoji on a card as the card of the actions is drawn: its fill, its radius and its lift.
+    private static func fullListCard(dark: Bool, width: CGFloat, onPick: @escaping (String) -> Void) -> UIView {
+        let card = UIView(frame: CGRect(x: 0, y: 0, width: width, height: fullListHeight))
+        card.accessibilityIdentifier = "chat.reaction.list"
+        card.backgroundColor = cardFill(dark: dark)
+        card.layer.cornerRadius = KQRadius.sheet
+        card.layer.masksToBounds = false
+        card.layer.shadowColor = KQColor.shadow.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).cgColor
+        card.layer.shadowOpacity = 1
+        card.layer.shadowOffset = CGSize(width: KQElevation.lift.x, height: KQElevation.lift.y)
+        card.layer.shadowRadius = KQElevation.lift.blur / 2
+
+        let panel = EmojiKeyboardView(theme: ThemeAppearance.resolvedTheme(), forReaction: true)
+        panel.backgroundColor = .clear
+        panel.frame = card.bounds
+        panel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        panel.layer.cornerRadius = KQRadius.sheet
+        panel.clipsToBounds = true
+        panel.onPick = onPick
+        card.addSubview(panel)
+        return card
     }
 
     func dismiss(animated: Bool) {
         NotificationCenter.default.removeObserver(self, name: NSNotification.Name.UIKeyboardWillChangeFrame, object: nil)
-        emojiField?.resignFirstResponder()
-        emojiField?.removeFromSuperview()
-        emojiField = nil
+        fullList = nil
         pickHandler = nil
         actionHandlers = []
         let onDismiss = dismissHandler
@@ -1928,16 +1996,6 @@ private final class ChatMenuFadeView: UIView {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         setNeedsLayout()
-    }
-}
-
-/// A text field that opens directly on the emoji keyboard (Telegram-style "expand" for any emoji).
-final class EmojiOnlyTextField: UITextField {
-    override var textInputMode: UITextInputMode? {
-        for mode in UITextInputMode.activeInputModes where mode.primaryLanguage == "emoji" {
-            return mode
-        }
-        return super.textInputMode
     }
 }
 

@@ -1524,10 +1524,13 @@ final class EmojiKeyboardView: UIView {
         bottomBar.addSubview(backspaceButton)
         abcButton.isHidden = forReaction
         backspaceButton.isHidden = forReaction
+        // KHANDAQ (B2, 12.12.2026): the list of a reaction (ChatReactionPopup.showFullList) is emoji alone, with no
+        // empty band under them.
+        bottomBar.isHidden = forReaction
 
         bottomBar.snp.makeConstraints {
             $0.leading.trailing.bottom.equalToSuperview()
-            $0.height.equalTo(44)
+            $0.height.equalTo(forReaction ? 0 : 44)
         }
         collectionView.snp.makeConstraints {
             $0.top.leading.trailing.equalToSuperview()

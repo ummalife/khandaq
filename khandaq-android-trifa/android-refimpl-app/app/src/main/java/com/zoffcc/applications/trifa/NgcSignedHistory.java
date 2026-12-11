@@ -321,6 +321,15 @@ final class NgcSignedHistory
             {
                 return;
             }
+            // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): as its unsigned copy, only in a public
+            // group or from the server of our open session (rule 27).
+            final String syncer = HelperGroup.tox_group_peer_get_public_key__wrapper(groupNum, peerId);
+            if (!NgcHistoryPrivacy.takesRecent(groupNum, NewMemberHistoryClient.accept(groupIdentifier, syncer,
+                                                                                        st.timestamp)
+                                                         == NewMemberHistory.ACCEPT_SESSION))
+            {
+                return;
+            }
             final byte[] groupId = NgcHskStore.fromHex(groupIdentifier);
             if (groupId == null || groupId.length != NgcHistSig.GROUP_ID_SIZE)
             {

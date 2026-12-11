@@ -2483,7 +2483,8 @@ OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent, Ai
         line.size->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         line.size->setText(sizeText);
         rowLayout->addWidget(line.size, 0, Qt::AlignVCenter);
-        // KHANDAQ (parity MED-02, 10.12.2026): a photo is cropped and turned before it goes, as on the phones.
+        // KHANDAQ (parity MED-02, 10.12.2026): a photo is cropped and turned, drawn and written on (11.12.2026) before
+        // it goes, as on the phones.
         if (edits && AirPhotoEdits::takes(path)) {
             auto* const edit = new AirIconButton(QStringLiteral("edit"), row);
             edit->setObjectName(QStringLiteral("filePhotoEdit"));
@@ -2582,7 +2583,7 @@ void OutgoingFileList::editLine(int index)
         return;
     }
     const QPointer<OutgoingFileList> self(this);
-    edits->edit(lines.at(index).edit, files.at(index), [self, index](const QString& now) {
+    edits->chooseEdit(lines.at(index).edit, files.at(index), [self, index](const QString& now) {
         OutgoingFileList* const list = self.data();
         if (!list || index >= list->lines.size()) {
             return;
@@ -2789,7 +2790,8 @@ OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
     remove->setToolTip(AirStrings::text(Text::AlbumRemoveItem));
     tile.remove = remove;
     QWidget* const box = tile.box;
-    // KHANDAQ (parity MED-02, 10.12.2026): a photo is cropped and turned before it goes, as on the phones.
+    // KHANDAQ (parity MED-02, 10.12.2026): a photo is cropped and turned, drawn and written on (11.12.2026) before it
+    // goes, as on the phones.
     if (edits && !videoFormat(path) && AirPhotoEdits::takes(path)) {
         auto* const edit = new CornerMark(tile.box, QStringLiteral("edit"));
         edit->setObjectName(QStringLiteral("albumPhotoEdit"));
@@ -2868,7 +2870,7 @@ void OutgoingAlbum::editItem(int index)
     }
     const QPointer<OutgoingAlbum> self(this);
     QWidget* const box = tiles.at(index).box;
-    edits->edit(tiles.at(index).edit, tiles.at(index).path, [self, box](const QString& now) {
+    edits->chooseEdit(tiles.at(index).edit, tiles.at(index).path, [self, box](const QString& now) {
         OutgoingAlbum* const album = self.data();
         if (!album) {
             return;

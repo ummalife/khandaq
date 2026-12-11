@@ -197,7 +197,10 @@ around: the rest of its colour dialog and its file dialog (Windows and Linux), t
 character. The editor of a photo before it goes (MED-02, 10.12.2026) is the desktop's own, not a library's, so it says the
 phones' words: Edit photo, Crop and rotate, Original, Rotate, Set back (the name iOS gives the reset of its crop), Cancel
 and Done, and "Couldn't edit photo"; it is a media screen, on `lock-top` in both themes with its words in `fixed-white`,
-as the call screens are.
+as the call screens are. Its second editor, Draw and write (11.12.2026), is that screen too and says Android's words:
+Draw and write, Text, Add text, Type the words, OK, Undo and the names of its six colours. Those are Android's own
+(white, black, red `#E53935`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`): colours of the drawing, which goes
+with the photo, and not of the interface, so no token names them.
 
 **The buttons of a dialog or a sheet, on every client** (decision X-8 of 10.12.2026). The button that acts is its verb
 in `ink`: `on-ink` on the ink plate (`kq-btn-ink`) where the platform draws a dialog's buttons as plates (the

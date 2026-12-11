@@ -260,6 +260,8 @@ target_compile_definitions(test_airexchange PRIVATE
   KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
 # KHANDAQ (parity MED-02, 10.12.2026): the crop and the turns of a photo before it goes, and the file that goes.
 auto_test(model airphotoedit "" "")
+# KHANDAQ (parity MED-02, 11.12.2026): Draw and write: the lines, the words, the copy drawn on.
+auto_test(model airphotomarkup "" "")
 auto_test(model airwallpaper "" "")
 target_compile_definitions(test_airwallpaper PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"

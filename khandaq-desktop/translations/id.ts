@@ -6971,19 +6971,9 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <translation>Kirim pesan</translation>
     </message>
     <message>
-        <source>Edit photo</source>
-        <comment>dialog before files go: the button on the line or the square of a photo that opens the editor of the photo, Crop and rotate</comment>
-        <translation>Edit foto</translation>
-    </message>
-    <message>
         <source>Couldn&apos;t edit photo</source>
         <comment>toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written</comment>
         <translation>Tidak dapat mengedit foto</translation>
-    </message>
-    <message>
-        <source>Crop and rotate</source>
-        <comment>the editor of a photo before it goes: its title, between Cancel and Done</comment>
-        <translation>Pangkas dan putar</translation>
     </message>
     <message>
         <source>Crop</source>
@@ -7064,6 +7054,91 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <source>Open in another app</source>
         <comment>the viewer of a video: its menu, plays the file in the player of the system</comment>
         <translation>Buka di aplikasi lain</translation>
+    </message>
+    <message>
+        <source>Edit photo</source>
+        <comment>dialog before files go: the button on the line or the square of a photo that opens the menu of its editors, Crop and rotate and Draw and write</comment>
+        <translation>Edit foto</translation>
+    </message>
+    <message>
+        <source>Crop and rotate</source>
+        <comment>the editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>Pangkas dan putar</translation>
+    </message>
+    <message>
+        <source>Draw and write</source>
+        <comment>the second editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>Gambar dan tulis</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>Draw and write: what a screen reader says for the photo drawn on, where the arrow keys move the words put last</comment>
+        <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>Draw and write: closes it and keeps the photo as it was before it opened</comment>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>Draw and write: closes it, and the photo goes with what was drawn and written on it</comment>
+        <translation>Selesai</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>Draw and write: takes back the last line or words put on the photo</comment>
+        <translation>Urungkan</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <comment>Draw and write: the button that puts words on the photo, asking for them first</comment>
+        <translation>Teks</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <comment>Draw and write: the title of the question that asks for the words to put on the photo</comment>
+        <translation>Tambahkan teks</translation>
+    </message>
+    <message>
+        <source>Type the words</source>
+        <comment>Draw and write: the placeholder of the field of Add text</comment>
+        <translation>Ketik teks</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>Draw and write: puts the words typed in Add text in the middle of the photo</comment>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Putih</translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Hitam</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Merah</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Kuning</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Hijau</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Biru</translation>
     </message>
 </context>
 <context>

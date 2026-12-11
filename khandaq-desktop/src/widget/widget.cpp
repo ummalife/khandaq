@@ -8333,7 +8333,8 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * wait <ms> | size <w> <h> | theme system|light|dark | lang <code> | filter <name> |
  * query <text> | open <title> | send <title>|<text> | favorite|unfavorite <title> |
  * compact on|off | settings [section] | reveal <object name> | add | click <object name> |
- * press <name> | type <text> | hours <title>|<hours ago,...> | notedelete|noteedit <text> |
+ * press <name> | drag <object name> <x1> <y1> <x2> <y2> | type <text> | hours <title>|<hours ago,...> |
+ * notedelete|noteedit <text> |
  * newcontact [text] | toxlink <tox:...> | fill <object name>|<text> | key <key> | focuslist |
  * card accept|decline <words> | newgroup [contact] | joingroup [text] | private <member> |
  * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path>[|<path>...] |
@@ -8718,6 +8719,40 @@ void Widget::runShotScript(const QString& path)
                     QTimer::singleShot(0, button, &QAbstractButton::click);
                 } else {
                     qWarning() << "Nothing to press:" << rest;
+                }
+            } else if (command == QStringLiteral("drag")) {
+                // KHANDAQ (parity MED-02, 11.12.2026): drag <object name> <x1> <y1> <x2> <y2>: the left button
+                // pressed at the first point of the widget so named that shows, moved there in eight steps to the
+                // second and let go, the points in fractions of its width and height (a line drawn on a photo).
+                QWidget* target = nullptr;
+                for (QWidget* const candidate : findChildren<QWidget*>(rest.section(' ', 0, 0))) {
+                    if (candidate->isVisible()) {
+                        target = candidate;
+                        break;
+                    }
+                }
+                if (target) {
+                    const auto point = [target, &rest](int first) {
+                        return QPoint(qRound(target->width() * rest.section(' ', first, first).toDouble()),
+                                      qRound(target->height() * rest.section(' ', first + 1, first + 1).toDouble()));
+                    };
+                    const QPoint from = point(1);
+                    const QPoint to = point(3);
+                    QMouseEvent press(QEvent::MouseButtonPress, from, target->mapToGlobal(from), Qt::LeftButton,
+                                      Qt::LeftButton, Qt::NoModifier);
+                    QCoreApplication::sendEvent(target, &press);
+                    constexpr int steps = 8;
+                    for (int step = 1; step <= steps; ++step) {
+                        const QPoint at = from + (to - from) * step / steps;
+                        QMouseEvent move(QEvent::MouseMove, at, target->mapToGlobal(at), Qt::NoButton,
+                                         Qt::LeftButton, Qt::NoModifier);
+                        QCoreApplication::sendEvent(target, &move);
+                    }
+                    QMouseEvent release(QEvent::MouseButtonRelease, to, target->mapToGlobal(to), Qt::LeftButton,
+                                        Qt::NoButton, Qt::NoModifier);
+                    QCoreApplication::sendEvent(target, &release);
+                } else {
+                    qWarning() << "Nothing to drag:" << rest;
                 }
             } else if (command == QStringLiteral("type")) {
                 // type <text>: the message field of the open conversation; \n starts a new line.

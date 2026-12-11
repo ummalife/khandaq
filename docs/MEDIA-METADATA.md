@@ -238,7 +238,7 @@ bytes leave, with the place, the device and the dates.
 | Camera | kept (the camera app's file, with the place when it records one) | re-encoded by UIKit | n/a (MED-07) |
 | Album | kept | re-encoded | kept |
 | Crop, turn | **uCrop copies the place, the make, the model and the dates into the crop** | re-encoded (TOCropViewController) | clean since MED-02 on the desktop: a new JPEG of the pixels with the photo's RGB colour profile alone, upright (`Air::PhotoEdit`) |
-| Drawing | clean (Bitmap.compress, read) | re-encoded | none yet |
+| Drawing | clean (Bitmap.compress, read) | re-encoded | clean since MED-02 on the desktop (11.12.2026): a new JPEG of the pixels drawn on with the photo's RGB colour profile alone, upright (`Air::PhotoMarkup`, written as `Air::PhotoEdit` writes a crop) |
 | Share into Khandaq | kept | re-encoded to one chat; **kept to several chats** | n/a |
 | As a file | kept (and a picture picked with File goes through the photo preview) | kept | kept |
 | Forward | kept (the bytes as they came) | kept | kept |

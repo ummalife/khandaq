@@ -451,7 +451,8 @@ public:
 
     /**
      * KHANDAQ (parity MED-02, 10.12.2026): with edits, a photo on a line of its own has Edit photo at the end of it,
-     * which opens the editor of the photo (AirPhotoEdits::edit); its edit then takes the photo's place in the list.
+     * which opens the menu of its editors, Crop and rotate and Draw and write (AirPhotoEdits::chooseEdit, 11.12.2026);
+     * its edit then takes the photo's place in the list.
      */
     explicit OutgoingFileList(const QStringList& paths, QWidget* parent = nullptr,
                               AirPhotoEdits* edits = nullptr);
@@ -463,7 +464,7 @@ public:
     QStringList paths() const;
     /** KHANDAQ (parity MED-02): the Edit photo buttons, for the keyboard of the dialog (AirDialog::addFocusable). */
     QVector<QWidget*> editControls() const;
-    /** KHANDAQ (parity MED-02): opens the editor on the photo of the line at index, as its button does. */
+    /** KHANDAQ (parity MED-02): opens the menu of the editors of the photo of the line at index, as its button does. */
     void editLine(int index);
 
 signals:
@@ -519,7 +520,8 @@ public:
 
     /**
      * KHANDAQ (parity MED-02, 10.12.2026): with edits, the square of a photo has Edit photo in its top start corner,
-     * which opens the editor of the photo (AirPhotoEdits::edit); its edit then takes the photo's place.
+     * which opens the menu of its editors (AirPhotoEdits::chooseEdit, 11.12.2026); its edit then takes the photo's
+     * place.
      */
     explicit OutgoingAlbum(const QStringList& paths, QWidget* parent = nullptr, AirPhotoEdits* edits = nullptr);
     ~OutgoingAlbum() override;
@@ -548,7 +550,7 @@ public:
     void setCaption(const QString& words);
     /** KHANDAQ (parity MED-02): the Edit photo marks, for the keyboard of the dialog (AirDialog::addFocusable). */
     QVector<QWidget*> editControls() const;
-    /** KHANDAQ (parity MED-02): opens the editor on the photo at index, as the mark of its square does. */
+    /** KHANDAQ (parity MED-02): opens the menu of the editors of the photo at index, as the mark of its square does. */
     void editItem(int index);
 
 signals:

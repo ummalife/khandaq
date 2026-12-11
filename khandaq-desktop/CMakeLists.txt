@@ -482,6 +482,8 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (parity MED-02, 10.12.2026): crop and rotate a photo before it goes.
   src/model/air/airphotoedit.cpp
   src/model/air/airphotoedit.h
+  src/model/air/airphotomarkup.cpp
+  src/model/air/airphotomarkup.h
   # KHANDAQ (task 16, stage 3): the chat wallpapers, the port of derive.py's backgrounds.
   src/model/air/airwallpaper.cpp
   src/model/air/airwallpaper.h

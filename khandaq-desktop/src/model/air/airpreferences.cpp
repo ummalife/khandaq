@@ -106,11 +106,11 @@ QString folderLabel(const QString& folder, const QString& downloads, const QStri
     return QDir::toNativeSeparators(shown);
 }
 
-QStringList hiddenKeys(const QStringList& blackList)
+QStringList hiddenKeys(const QStringList& stored)
 {
     QStringList keys;
-    for (const QString& entry : blackList) {
-        const QString key = entry.trimmed();
+    for (const QString& entry : stored) {
+        const QString key = entry.trimmed().toUpper();
         if (!key.isEmpty() && !keys.contains(key)) {
             keys.append(key);
         }
@@ -118,12 +118,12 @@ QStringList hiddenKeys(const QStringList& blackList)
     return keys;
 }
 
-QStringList withoutHiddenKey(const QStringList& blackList, const QString& key)
+QStringList withoutHiddenKey(const QStringList& stored, const QString& key)
 {
-    const QString wanted = key.trimmed();
+    const QString wanted = key.trimmed().toUpper();
     QStringList kept;
-    for (const QString& entry : blackList) {
-        if (entry.trimmed() != wanted) {
+    for (const QString& entry : stored) {
+        if (entry.trimmed().toUpper() != wanted) {
             kept.append(entry);
         }
     }

@@ -456,6 +456,10 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
         connect(airLocal, &AirLocal::changed, this, [this](const ToxPk& friendPk) {
             if (friendPk == f->getPublicKey()) {
                 headLater.start();
+                // KHANDAQ (10.12.2026): an open dossier says the mute chosen from its menu.
+                if (dossier->isOpen()) {
+                    dossier->setInfo(dossierInfo());
+                }
             }
         });
         // KHANDAQ (inbox #81): a member behind the person was kept: the group they are online in.
@@ -681,7 +685,11 @@ AirDossierInfo ChatForm::dossierInfo() const
                                        : Air::Reach::awayLongAgo();
     info.link = Air::linkState(reach);
     info.network = airSource ? airSource->networkState() : Air::NetworkState::Direct;
-    info.muted = airLocal && airLocal->isMuted(friendPk);
+    // KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): until when it is muted, and its sound.
+    if (airLocal) {
+        info.mutedUntil = airLocal->mutedUntil(friendPk);
+        info.chatSound = airLocal->chatSound(friendPk);
+    }
     info.wallpaper = AirWallpaperPage::chatValueOf(settings.getDrawnChatWallpaperOf(wallpaperKey()));
     info.waiting = queueLog ? static_cast<int>(queueLog->queuedMessages().size()) : 0;
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();

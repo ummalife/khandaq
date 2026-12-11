@@ -377,6 +377,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airresumelog.h
   src/model/air/airgroup.cpp
   src/model/air/airgroup.h
+  src/model/air/airgroupattention.cpp
+  src/model/air/airgroupattention.h
   src/model/air/airgroupcontact.cpp
   src/model/air/airgroupcontact.h
   src/model/air/airgroupfilequeue.cpp

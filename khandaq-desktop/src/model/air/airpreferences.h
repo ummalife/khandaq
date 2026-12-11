@@ -109,13 +109,14 @@ QString folderLabel(const QString& folder, const QString& downloads, const QStri
                     const QString& home, bool tildeForHome);
 
 /**
- * The keys whose messages and voice this device hides in every group (Hide their messages in a
- * group dossier), as Settings > Privacy lists them: each once, in the order they were hidden,
- * without the blank lines the old free-text field of the list could leave.
+ * The keys whose messages this profile keeps and does not show in any group (Hide their messages
+ * in a group dossier, docs/DESIGN-group-mentions-hidden.md section 3), as Settings > Privacy lists
+ * them: each once, in upper case as toxcore gives a key, in the order they were hidden, without
+ * the blank lines the old free-text field of the list could leave.
  */
-QStringList hiddenKeys(const QStringList& blackList);
+QStringList hiddenKeys(const QStringList& stored);
 /** The list with key shown again: every entry that holds it goes, however it was spaced. */
-QStringList withoutHiddenKey(const QStringList& blackList, const QString& key);
+QStringList withoutHiddenKey(const QStringList& stored, const QString& key);
 
 /**
  * KHANDAQ (task 25, batch 0): the language of the set (tools/site-i18n/languages.json, through the

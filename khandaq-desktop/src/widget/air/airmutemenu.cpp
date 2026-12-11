@@ -239,4 +239,25 @@ void attach(ChatFormHeader& header, const Chat& chat)
     follow();
 }
 
+QString stateText(qint64 mutedUntil, const QString& chatSound, qint64 now, const QLocale& locale)
+{
+    if (Air::Sounds::mutedAt(mutedUntil, now)) {
+        if (mutedUntil >= Air::Sounds::mutedForever) {
+            return AirStrings::text(Text::NotificationsMuted);
+        }
+        const QDateTime until = QDateTime::fromSecsSinceEpoch(mutedUntil);
+        const QString when = until.date() == QDateTime::fromSecsSinceEpoch(now).date()
+                                 ? locale.toString(until.time(), QLocale::ShortFormat)
+                                 : locale.toString(until, QLocale::ShortFormat);
+        return AirStrings::text(Text::NotificationsMutedUntil).arg(when);
+    }
+    return AirStrings::text(Air::Sounds::silentChat(chatSound) ? Text::NotificationsSoundOff
+                                                                : Text::NotificationsOn);
+}
+
+qint64 stateChangesAt(qint64 mutedUntil, qint64 now)
+{
+    return mutedUntil > now && mutedUntil < Air::Sounds::mutedForever ? mutedUntil : 0;
+}
+
 } // namespace AirMuteMenu

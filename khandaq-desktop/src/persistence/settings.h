@@ -113,7 +113,8 @@ class Settings : public QObject,
                    typingNotificationChanged FINAL)
     Q_PROPERTY(bool sendReadReceipts READ getSendReadReceipts WRITE setSendReadReceipts NOTIFY
                    sendReadReceiptsChanged FINAL)
-    Q_PROPERTY(QStringList blackList READ getBlackList WRITE setBlackList NOTIFY blackListChanged FINAL)
+    Q_PROPERTY(QStringList hiddenMembers READ getHiddenMembers WRITE setHiddenMembers NOTIFY
+                   hiddenMembersChanged FINAL)
 
     // Audio
     Q_PROPERTY(QString inDev READ getInDev WRITE setInDev NOTIFY inDevChanged FINAL)
@@ -748,9 +749,10 @@ public:
     bool getLockErase() const;
     void setLockErase(bool enabled);
 
-    QStringList getBlackList() const override;
-    void setBlackList(const QStringList& blist) override;
-    SIGNAL_IMPL(Settings, blackListChanged, QStringList const& blist)
+    QStringList getHiddenMembers() const override;
+    /** KHANDAQ (GRP-09): kept as Air::hiddenKeys cleans them. */
+    void setHiddenMembers(const QStringList& keys) override;
+    SIGNAL_IMPL(Settings, hiddenMembersChanged, QStringList const& keys)
 
     bool getShowGroupJoinLeaveMessages() const override;
     void setShowGroupJoinLeaveMessages(bool newValue) override;
@@ -943,7 +945,14 @@ private:
     bool busySound;
     bool inChatSounds;
     QString soundSet;
+    /**
+     * KHANDAQ (GRP-08, 10.12.2026): of the open profile (Notifications/groupMentionsOnly, kept
+     * the other way round); until one is open, and for a profile that has none yet, what
+     * khandaq.ini held for every profile before (legacyGroupAlwaysNotify, written back as it was
+     * read).
+     */
     bool groupAlwaysNotify;
+    QVariant legacyGroupAlwaysNotify;
     bool nameColors;
 
     bool forceTCP;
@@ -997,7 +1006,12 @@ private:
     int lockInterval = 60;
     bool lockErase = false;
     Db::syncType dbSyncType;
-    QStringList blackList;
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): Privacy/hiddenMembers of the profile. Before, the same keys
+     * were Privacy/blackList, which dropped what they sent; a profile without the new list takes
+     * them from there once.
+     */
+    QStringList hiddenMembers;
 
     // Audio
     QString inDev;

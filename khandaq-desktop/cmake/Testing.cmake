@@ -402,6 +402,10 @@ auto_test(model sessionchatlog "" "")
 # KHANDAQ (group notify parity, 2026-11-20): which texts relayed from a group's history count unread.
 # KHANDAQ (inbox #74): with the resources, for the offline Core of OwnGroupLedger's tests.
 auto_test(model chathistory "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (GRP-08, GRP-09, 10.12.2026): the cases of docs/DESIGN-group-mentions-hidden.md.
+auto_test(model groupattention "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+target_compile_definitions(test_groupattention PRIVATE
+  KHANDAQ_ATTENTION_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/attention_vectors.json")
 auto_test(model notes "" "")
 # KHANDAQ (power, 01.12.2026): when the app looks whether nobody is at the computer.
 auto_test(model airautoaway "" "")

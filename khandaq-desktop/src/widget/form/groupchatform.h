@@ -127,6 +127,10 @@ public:
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /** Test builds only: asks about an action on the member with this name, as their menu does. */
     void askMemberActionForShots(const QString& name, Air::MemberAction action);
+    /** Test builds only: the menu of the member with this key, as a click on their name opens it. */
+    void memberMenuForShots(const QString& memberKey);
+    /** Test builds only: Hide their messages or Show their messages, as their menu does it. */
+    void hideMemberForShots(const QString& memberKey, bool hidden);
 #endif
 
 signals:
@@ -347,6 +351,13 @@ private:
     void inviteContacts(const QVector<Air::InviteCandidate>& chosen);
     void askToWrite();
     void showPrivate(const QString& name, const QString& peerKey);
+    /**
+     * KHANDAQ (GRP-09): Hide their messages or Show their messages of the member menu, with its
+     * toast.
+     */
+    void setMemberHidden(const Air::GroupMember& member, bool hidden);
+    /** KHANDAQ (GRP-09): the private messages with the member as the thread shows them. */
+    QVector<Air::LocalStore::PrivateLine> privateLinesShown(const QString& peerKey) const;
     /** Whether the private messages may be answered: not while you are an observer. */
     void refreshPrivateRight();
     void sendPrivate(const QString& peerKey, const QString& text);

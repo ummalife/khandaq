@@ -161,6 +161,14 @@ public:
 
     /** A message or a file arrived in a conversation that is not in front of the user. */
     void noteUnread(const QString& entryId);
+    /** KHANDAQ (GRP-09): how many arrived in the conversation as its row counts them; 0 for none. */
+    int unreadCount(const QString& entryId) const;
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): count of those it counts are read now (the messages of a
+     * member hidden here, docs/DESIGN-group-mentions-hidden.md 3.3 rule 2); with none left, the row
+     * has no unread messages any more.
+     */
+    void dropUnread(const QString& entryId, int count);
     /**
      * KHANDAQ (beta ideas 2026-11-20): what arrived while a conversation was not in front, as its
      * row counts it, taken as it opens (Widget::openDialog): the count starts again from none.

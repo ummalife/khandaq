@@ -135,6 +135,7 @@
   "desktop:Air|New reaction|notification and band: someone reacted to your message, when message text is not shown": "新回应",
   "desktop:Air|None|Settings, Network: value of the Internet row": "未连接",
   "desktop:Air|Normal|Settings, Notifications, Notification content: who wrote and the words": "正常",
+  "desktop:Air|On|dossier, Notifications: the chat notifies as usual (the phones' value of the Notifications row)": "已开启",
   "desktop:Air|Open menu for %1|what a screen reader says for the name of a member in a line of a group nobody wrote, as \"Amina has joined the group\": it opens the member's menu, as a click on it does; %1 is the name": "打开 {1} 的菜单",
   "desktop:Air|Open the conversation|member menu and a member's private messages: the member is a contact already": "打开对话",
   "desktop:Air|Open the group|the verb of the question of opening a group to anyone with its key": "开放群组",

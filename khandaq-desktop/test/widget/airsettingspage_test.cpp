@@ -25,6 +25,7 @@
 
 #include "src/chatlog/chatlinecontent.h"
 #include "src/core/toxid.h"
+#include "src/model/air/airconversation.h"
 #include "src/model/air/airderive.h"
 #include "src/model/air/airlanguagelist.h"
 #include "src/model/air/airphoto.h"
@@ -221,6 +222,7 @@ private slots:
     void eachSectionHoldsItsOwnRows();
     void statusChangesAreNoSettingAnyMore();
     void privacyListsReadReceiptsFirst();
+    void hiddenInGroupsNamesEachMemberAndTheirGroup();
     void showThatImTypingIsKeptAtOnce();
     void theLockLeadsPrivacyAndShowsItsRowsOnceSet();
     void theSecondSpaceShowsOnlyItsOwnLockRows();
@@ -504,6 +506,44 @@ void TestAirSettingsPage::privacyListsReadReceiptsFirst()
     QVERIFY(receipts >= 0);
     QVERIFY(typing >= 0);
     QVERIFY(receipts < typing);
+}
+
+/**
+ * KHANDAQ (GRP-09, 10.12.2026, docs/DESIGN-group-mentions-hidden.md 3.2.2): Hidden in groups names
+ * each member as this device knows them, with the group it knows them in, over the start of their
+ * key; one it knows nothing of as the log names them, "Member #" and the start of their key.
+ */
+void TestAirSettingsPage::hiddenInGroupsNamesEachMemberAndTheirGroup()
+{
+    const QString known = QString(64, QLatin1Char('B'));
+    const QString unknown = QString(64, QLatin1Char('C'));
+    settings->setHiddenMembers({known, unknown});
+    page->setHiddenMemberFinder([known](const QString& key) {
+        AirHiddenMembers::Who who;
+        if (key == known) {
+            who.name = QStringLiteral("Mariam");
+            who.group = QStringLiteral("Family");
+        }
+        return who;
+    });
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QWidget* const privacy = pane(QStringLiteral("privacy"));
+    QVERIFY(privacy);
+    const auto texts = [privacy](const QString& name) {
+        QStringList found;
+        for (const QLabel* const label : privacy->findChildren<QLabel*>(name)) {
+            found << label->text();
+        }
+        return found;
+    };
+    QCOMPARE(texts(QStringLiteral("showMemberName")),
+             (QStringList{QStringLiteral("Mariam"), Air::unnamedAuthorName(unknown)}));
+    QCOMPARE(texts(QStringLiteral("showMemberGroup")), QStringList{QStringLiteral("Family")});
+    const QStringList words = wordsIn(QStringLiteral("privacy"));
+    QVERIFY(words.contains(QStringLiteral("BBBB BBBB")));
+    QVERIFY(words.contains(QStringLiteral("CCCC CCCC")));
+    QVERIFY(!words.contains(Air::keyLines(known)));
+    settings->setHiddenMembers({});
 }
 
 /**

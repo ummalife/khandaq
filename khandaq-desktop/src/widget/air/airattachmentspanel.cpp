@@ -582,12 +582,15 @@ void AirAttachmentsPanel::follow(const IChatLog& log, bool byTime_)
         return read ? read->attachments(place, count, byTime_) : QVector<Air::Attachment>();
     });
     connect(&log, &IChatLog::itemUpdated, this, &AirAttachmentsPanel::filesChanged);
-    connect(&log, &IChatLog::cleared, this, [this] {
-        // Every entry went: the tab is read again from the newest.
+    // Every entry went, or a member was hidden or shown again (GRP-09): the tab is read again
+    // from the newest.
+    const auto readAgain = [this] {
         if (isOpen()) {
             showKind(shownKind);
         }
-    });
+    };
+    connect(&log, &IChatLog::cleared, this, readAgain);
+    connect(&log, &IChatLog::shownChanged, this, readAgain);
 }
 
 void AirAttachmentsPanel::setTimeFormat(const QString& format)

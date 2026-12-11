@@ -528,7 +528,7 @@ void TestChatHistory::open()
     history->sync();
     chatHistory.reset();
     dispatcher.reset(new GroupMessageDispatcher(*group, MessageProcessor(*processorParams),
-                                                idHandler, groupSender, *settings));
+                                                idHandler, groupSender));
     chatHistory.reset(new ChatHistory(*group, history.get(), idHandler, *settings, *dispatcher,
                                       friendList, groupList, &entryStore));
     told.clear();
@@ -1768,7 +1768,7 @@ void TestChatHistory::aMemberConfirmsOurTextOnceAfterARestartToo()
 void TestChatHistory::aConversationWithoutItsHistoryKeepsNoConfirmer()
 {
     GroupMessageDispatcher unkeptDispatcher(*group, MessageProcessor(*processorParams), idHandler,
-                                            groupSender, *settings);
+                                            groupSender);
     ChatHistory unkept(*group, nullptr, idHandler, *settings, unkeptDispatcher, friendList,
                        groupList, &entryStore);
     unkeptDispatcher.sendMessage(false, QStringLiteral("Kept nowhere"));

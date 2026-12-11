@@ -268,6 +268,10 @@ here, never CC-BY-SA or a license we cannot name.
     - A muted chat: no sound, no popup notification, no band and no taskbar alert; its unread count
       stays. "Turn off sound": the popup shows, silently. The mute menu (rule 11) is added to the
       context menus of the friend and group lists, which have none today, and to the chat's header.
+    - The dossiers of a contact and of a group hold **Mute notifications**, which opens the same menu,
+      and under it the value of the dossier's row of rule 11 ("On", "Sound off", "Muted until 18:30",
+      "Muted"), which changes by itself when a mute for a time ends (10.12.2026: a group's dossier had a
+      switch that muted for good).
     - `Air::LocalStore` keeps `mutedUntil` and `sound` per chat, keyed as `muted` is.
 16. **Strings.** Without long dashes, without "100%" and without the one-character ellipsis (the
     redesign's banned glyphs). `<set>`, `<time>` and `<name>` are filled in. The time is the clock time

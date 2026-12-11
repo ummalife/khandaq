@@ -74,8 +74,25 @@ public:
     ChatLogIdx getNextIdx() const override;
     std::vector<DateChatLogIdxPair> getDateIdxs(const QDate& startDate, size_t maxDates) const override;
     void addSystemMessage(const SystemMessage& message) override;
+    /** KHANDAQ (GRP-09): an entry of a member hidden here is kept, and not shown (hidesEntry). */
     bool isShown(ChatLogIdx idx) const override;
     bool isCancelled(ChatLogIdx idx) const override;
+    /** KHANDAQ (GRP-09, 10.12.2026): without the reactions of the members hidden here. */
+    Air::EntryMarks shownMarks(const Air::EntryMarks& marks) const override;
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): whether the message or the file at idx is of a member this
+     * profile hides in a group (Settings::getHiddenMembers): it is kept with what comes to it
+     * (edits, deletions, reactions), and the log, its search, its files, the row of the chat and
+     * its counts leave it out (docs/DESIGN-group-mentions-hidden.md 3.3 rule 1).
+     */
+    bool hidesEntry(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): how many of the unread entries of a group, the newest unread
+     * of them, are of member: what hiding them takes back from the count (3.3 rule 2). Our own,
+     * the lines of the system, relayed files and the entries of the other members hidden here
+     * counted nothing; the count of the row says how many there are.
+     */
+    int unreadOf(const ToxPk& member, int unread) const;
     /**
      * KHANDAQ (28.11.2026, inbox #10): those the history keeps (History::addDeletedTarget) and
      * those of this run, a deletion of a text not loaded among them.
@@ -288,7 +305,8 @@ private slots:
      * (Air::classifyRelayedText): one entry on our side, "You", at the time the ledger has, sent,
      * never queued or sent again, neither unread nor alerting; nothing when the history keeps our
      * copy of it already. Nobody's otherwise: as onMessageSynced keeps a text whose author
-     * nothing proves, under "Author not confirmed", unless its key is among the hidden members.
+     * nothing proves, under "Author not confirmed"; one under the key of a member hidden here is
+     * kept and not shown (GRP-09).
      */
     void onOwnTextSynced(const ToxPk& author, const Message& message, const QByteArray& words,
                          uint32_t messageId);
@@ -319,8 +337,15 @@ private slots:
      * entry of theirs. An author it does not list keeps the names shown.
      */
     void showCurrentAuthorNames();
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): the members hidden in the profile now (hidesEntry,
+     * shownMarks); a change shows or hides their entries at once (shownChanged).
+     */
+    void readHiddenMembers(const QStringList& keys);
 
 private:
+    /** KHANDAQ (GRP-09): an author of a group this profile hides; never in a chat of a person. */
+    bool hidesAuthor(const ToxPk& author) const;
     void ensureIdxInSessionChatLog(ChatLogIdx idx) const;
     void loadHistoryIntoSessionChatLog(ChatLogIdx start) const;
     void dispatchUnsentMessages(IMessageDispatcher& messageDispatcher);
@@ -528,6 +553,9 @@ private:
     std::function<bool(qint64)> badgeUnseenAt;
     /** A conversation between two people, not a group. */
     bool friendChat = false;
+    /** KHANDAQ (GRP-09): readHiddenMembers, by key and as the reactions keep their actors. */
+    QSet<ToxPk> hiddenAuthors;
+    QSet<QString> hiddenActors;
     /**
      * KHANDAQ (0.2.63): authors of entries here kept without a name, which the group may come to
      * know (nameUnnamedAuthors). Filled by the loading of the history too, hence mutable.

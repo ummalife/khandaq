@@ -25,7 +25,6 @@
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airownsent.h"
 #include "src/persistence/settings.h"
-#include "src/persistence/igroupsettings.h"
 #include "src/friendlist.h"
 #include "util/interface.h"
 
@@ -125,33 +124,6 @@ MockGroupMessageSender::sendGroupMessage(int groupId, const QString& message, ui
     return result;
 }
 
-class MockGroupSettings : public QObject, public IGroupSettings
-{
-    Q_OBJECT
-
-public:
-    QStringList getBlackList() const override;
-    void setBlackList(const QStringList& blist) override;
-    SIGNAL_IMPL(MockGroupSettings, blackListChanged, QStringList const& blist)
-
-    bool getShowGroupJoinLeaveMessages() const override { return true; };
-    void setShowGroupJoinLeaveMessages(bool newValue) override { std::ignore = newValue; };
-    SIGNAL_IMPL(MockGroupSettings, showGroupJoinLeaveMessagesChanged, bool show)
-
-private:
-    QStringList blacklist;
-};
-
-QStringList MockGroupSettings::getBlackList() const
-{
-    return blacklist;
-}
-
-void MockGroupSettings::setBlackList(const QStringList& blist)
-{
-    blacklist = blist;
-}
-
 class TestGroupMessageDispatcher : public QObject
 {
     Q_OBJECT
@@ -166,13 +138,12 @@ private slots:
     void aTextWaitsWhileNobodyElseIsInTheGroup();
     void aMentionOfUsNeedsTheHandleOurNameGives();
     void testSelfReceive();
-    void testBlacklist();
     void messagesCarryTheIdsToxcoreGaveThem();
     void aShownMessageIsConfirmedToItsAuthor();
     void aRelayedTextKeepsItsTimeAndAlertsNobody();
     void aRelayedTextIsConfirmedOnlyWhenItsAuthorRelayedIt();
     void aLiveCopyThatProvesARelayedTextIsConfirmedOnce();
-    void aMemberConfirmsOurTextUnlessHiddenHere();
+    void aMemberConfirmsOurTextWhateverThisProfileHides();
     void aLongTextGoesInPartsWithinTheGroupLimit();
     void whatWaitedGoesInOrderAGraceAfterAMemberJoins();
     void whatWaitedGoesOnceTheGroupConnects();
@@ -221,7 +192,6 @@ private slots:
 
 private:
     // All unique_ptrs to make construction/init() easier to manage
-    std::unique_ptr<MockGroupSettings> groupSettings;
     std::unique_ptr<MockGroupQuery> groupQuery;
     std::unique_ptr<MockCoreIdHandler> coreIdHandler;
     std::unique_ptr<Group> g;
@@ -269,7 +239,6 @@ TestGroupMessageDispatcher::TestGroupMessageDispatcher() {}
 void TestGroupMessageDispatcher::init()
 {
     friendList = std::unique_ptr<FriendList>(new FriendList());
-    groupSettings = std::unique_ptr<MockGroupSettings>(new MockGroupSettings());
     groupQuery = std::unique_ptr<MockGroupQuery>(new MockGroupQuery());
     coreIdHandler = std::unique_ptr<MockCoreIdHandler>(new MockCoreIdHandler());
     g = std::unique_ptr<Group>(
@@ -281,7 +250,7 @@ void TestGroupMessageDispatcher::init()
     messageProcessor = std::unique_ptr<MessageProcessor>(new MessageProcessor(*sharedProcessorParams));
     groupMessageDispatcher = std::unique_ptr<GroupMessageDispatcher>(
         new GroupMessageDispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
-                                   *groupSettings, testGraceMs));
+                                   testGraceMs));
 
     connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::messageSent, this,
             &TestGroupMessageDispatcher::onMessageSent);
@@ -423,21 +392,6 @@ void TestGroupMessageDispatcher::testSelfReceive()
 }
 
 /**
- * @brief Tests that messages from blacklisted peers do not get propogated from the dispatcher
- */
-void TestGroupMessageDispatcher::testBlacklist()
-{
-    uint8_t id[ToxPk::size] = {1};
-    auto otherPk = ToxPk(id);
-    groupMessageDispatcher->onMessageReceived(otherPk, false, "Test");
-    QVERIFY(receivedMessages.size() == 1);
-
-    groupSettings->setBlackList({otherPk.toString()});
-    groupMessageDispatcher->onMessageReceived(otherPk, false, "Test");
-    QVERIFY(receivedMessages.size() == 1);
-}
-
-/**
  * @brief The edits, deletions and reactions of a group point at the id toxcore gave a message
  * (stage 3, item 10): a sent message keeps the id tox_group_send_message handed back, a received
  * one the id of the callback, both as the packets carry them, four bytes big-endian.
@@ -470,7 +424,8 @@ void TestGroupMessageDispatcher::messagesCarryTheIdsToxcoreGaveThem()
 /**
  * @brief A received message that is shown goes back to its author as a delivery receipt with the
  * id toxcore gave it, as the Android and iOS clients confirm it. Nothing is confirmed for a message
- * of our own, of a blocked peer, or one without an id: there is nothing the author could match.
+ * of our own, or one without an id: there is nothing the author could match. KHANDAQ (GRP-09,
+ * 10.12.2026): a member hidden here is kept and confirmed as anyone: the dispatcher knows no list.
  */
 void TestGroupMessageDispatcher::aShownMessageIsConfirmedToItsAuthor()
 {
@@ -491,17 +446,18 @@ void TestGroupMessageDispatcher::aShownMessageIsConfirmedToItsAuthor()
     groupMessageDispatcher->onMessageReceived(ToxPk(selfId), false, "Ours", 0x0BADF00D);
     QCOMPARE(messageSender->receipts.size(), size_t{2});
 
-    groupSettings->setBlackList({author.toString()});
-    groupMessageDispatcher->onMessageReceived(author, false, "Blocked", 0x0BADF00D);
-    QCOMPARE(messageSender->receipts.size(), size_t{2});
-    QCOMPARE(receivedMessages.size(), size_t{3});
+    groupMessageDispatcher->onMessageReceived(author, false, "Hidden here", 0x0BADF00E);
+    QCOMPARE(messageSender->receipts.size(), size_t{3});
+    QCOMPARE(messageSender->receipts[2].messageId, uint32_t{0x0BADF00E});
+    QCOMPARE(receivedMessages.size(), size_t{4});
 }
 
 /**
  * @brief KHANDAQ (0.2.63): a text a member relays from the history of the group comes as
  * messageSynced, never messageReceived (nothing that alerts listens there), with the time it was
  * written and the id it had, and its author, who relayed it (K-01), is told it arrived. One that
- * names us, has no id or time, or comes from a blocked author is neither shown nor confirmed.
+ * names us or has no id or time is neither shown nor confirmed; one of a member hidden here is
+ * both (GRP-09).
  */
 void TestGroupMessageDispatcher::aRelayedTextKeepsItsTimeAndAlertsNobody()
 {
@@ -533,11 +489,13 @@ void TestGroupMessageDispatcher::aRelayedTextKeepsItsTimeAndAlertsNobody()
     groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("No id"), 0, written, true);
     groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("No time"), 8,
                                                     QDateTime(), true);
-    groupSettings->setBlackList({author.toString()});
-    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Blocked"), 9, written,
-                                                    true);
     QCOMPARE(synced.size(), size_t{1});
     QCOMPARE(messageSender->receipts.size(), size_t{1});
+    // KHANDAQ (GRP-09): kept and confirmed whatever this profile hides.
+    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Hidden here"), 9,
+                                                    written, true);
+    QCOMPARE(synced.size(), size_t{2});
+    QCOMPARE(messageSender->receipts.size(), size_t{2});
     QVERIFY(receivedMessages.empty());
 }
 
@@ -581,8 +539,8 @@ void TestGroupMessageDispatcher::aRelayedTextIsConfirmedOnlyWhenItsAuthorRelayed
  * @brief KHANDAQ (K-01, 30.11.2026, inbox #72): the author's own copy of a text relayed unproved
  * proves it (Core::groupSyncedTextProved, once per text). A live copy is confirmed to the author,
  * once, as iOS confirms every live text, kept or not; a copy the author relayed is not, as neither
- * phone confirms a copy of a row it keeps. None goes to us, to a hidden member, or for no id, and
- * nothing is shown again.
+ * phone confirms a copy of a row it keeps. None goes to us or for no id, one goes to a member
+ * hidden here (GRP-09), and nothing is shown again.
  */
 void TestGroupMessageDispatcher::aLiveCopyThatProvesARelayedTextIsConfirmedOnce()
 {
@@ -605,9 +563,10 @@ void TestGroupMessageDispatcher::aLiveCopyThatProvesARelayedTextIsConfirmedOnce(
 
     groupMessageDispatcher->onSyncedTextProved(author, 0, true);
     groupMessageDispatcher->onSyncedTextProved(coreIdHandler->getSelfPublicKey(), 0x0A0B0C0E, true);
-    groupSettings->setBlackList({author.toString()});
-    groupMessageDispatcher->onSyncedTextProved(author, 0x0A0B0C0F, true);
     QCOMPARE(messageSender->receipts.size(), size_t{1});
+    // KHANDAQ (GRP-09): whatever this profile hides.
+    groupMessageDispatcher->onSyncedTextProved(author, 0x0A0B0C0F, true);
+    QCOMPARE(messageSender->receipts.size(), size_t{2});
     QCOMPARE(synced, size_t{1});
     QVERIFY(receivedMessages.empty());
 }
@@ -615,10 +574,10 @@ void TestGroupMessageDispatcher::aLiveCopyThatProvesARelayedTextIsConfirmedOnce(
 /**
  * @brief KHANDAQ (30.11.2026): a member's delivery receipt (Core::groupDeliveryReceiptReceived) is
  * told as messageConfirmed, with the id as the texts carry it (Air::groupWireId). Not one from
- * either of our keys, from nobody, naming no text, or from a member whose messages are hidden
- * here: their texts show nothing, and they confirm nothing either.
+ * either of our keys, from nobody, or naming no text. KHANDAQ (GRP-09, 10.12.2026): a member hidden
+ * here confirms as anyone (docs/DESIGN-group-mentions-hidden.md 3.3 rule 7).
  */
-void TestGroupMessageDispatcher::aMemberConfirmsOurTextUnlessHiddenHere()
+void TestGroupMessageDispatcher::aMemberConfirmsOurTextWhateverThisProfileHides()
 {
     std::vector<std::pair<ToxPk, QByteArray>> confirmed;
     connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::messageConfirmed, this,
@@ -639,9 +598,8 @@ void TestGroupMessageDispatcher::aMemberConfirmsOurTextUnlessHiddenHere()
     groupMessageDispatcher->onDeliveryReceipt(member, 0);
     QCOMPARE(confirmed.size(), size_t{1});
 
-    groupSettings->setBlackList({member.toString()});
     groupMessageDispatcher->onDeliveryReceipt(member, 0x0A0B0C0E);
-    QCOMPARE(confirmed.size(), size_t{1});
+    QCOMPARE(confirmed.size(), size_t{2});
     // Nothing went back to anyone for a receipt.
     QVERIFY(messageSender->receipts.empty());
 }
@@ -657,8 +615,7 @@ void TestGroupMessageDispatcher::aLongTextGoesInPartsWithinTheGroupLimit()
     // The parameters Widget gives every group (groupMessageProcessorParams).
     MessageProcessor::SharedParams groupParams(Core::getMaxGroupMessageSize(), 10 * 1024 * 1024);
     MessageProcessor groupProcessor(groupParams);
-    GroupMessageDispatcher dispatcher(*g, groupProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings);
+    GroupMessageDispatcher dispatcher(*g, groupProcessor, *coreIdHandler, *messageSender);
     const int limit = static_cast<int>(Core::getMaxGroupMessageSize());
     QCOMPARE(limit, TOX_GROUP_MAX_MESSAGE_LENGTH);
 
@@ -801,7 +758,7 @@ void TestGroupMessageDispatcher::theWaitingPartsOfALongTextGoInOrder()
     MessageProcessor::SharedParams groupParams(Core::getMaxGroupMessageSize(), 10 * 1024 * 1024);
     MessageProcessor groupProcessor(groupParams);
     GroupMessageDispatcher dispatcher(*g, groupProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs);
+                                      testGraceMs);
     QString text;
     for (int i = 0; i < 400; ++i) {
         text += QStringLiteral("Part of the text %1, ").arg(i);
@@ -895,7 +852,7 @@ void TestGroupMessageDispatcher::aMemberWhoJoinsInTheGraceHasItInFull()
     // Long enough for the second member to join in it on a busy machine.
     constexpr int graceMs = 300;
     GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, graceMs);
+                                      graceMs);
     QElapsedTimer sinceSecond;
     sinceSecond.start();
     qint64 wentAfterSecondMs = -1;
@@ -951,7 +908,7 @@ void TestGroupMessageDispatcher::aTextWaitsWhileOurNodeIsNotOnline()
 {
     constexpr int quietMs = 150;
     GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs,
+                                      testGraceMs,
                                       GroupMessageDispatcher::captionStillMs,
                                       GroupMessageDispatcher::captionLongestMs, quietMs, 60 * 1000);
     int shown = 0;
@@ -1003,7 +960,7 @@ void TestGroupMessageDispatcher::whatWaitedGoesOnceTheMembersStopComingBack()
 {
     constexpr int quietMs = 300;
     GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs,
+                                      testGraceMs,
                                       GroupMessageDispatcher::captionStillMs,
                                       GroupMessageDispatcher::captionLongestMs, quietMs, 60 * 1000);
     dispatcher.setSelfOnline(false);
@@ -1037,7 +994,7 @@ void TestGroupMessageDispatcher::aStreamOfMembersHoldsWhatWaitedNoLongerThanTheL
     constexpr int quietMs = 400;
     constexpr int longestMs = 1000;
     GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs,
+                                      testGraceMs,
                                       GroupMessageDispatcher::captionStillMs,
                                       GroupMessageDispatcher::captionLongestMs, quietMs, longestMs);
     dispatcher.setSelfOnline(false);
@@ -1136,7 +1093,7 @@ void TestGroupMessageDispatcher::aCaptionGoesAloneOnceNothingMoves()
     // Long enough for a busy machine to tell of a move within it.
     constexpr int stillMs = 400;
     GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs, stillMs, 60 * 1000);
+                                      testGraceMs, stillMs, 60 * 1000);
     QElapsedTimer sinceMoved;
     qint64 wentAfterMovedMs = -1;
     connect(&dispatcher, &GroupMessageDispatcher::messageComplete, this,
@@ -1162,7 +1119,7 @@ void TestGroupMessageDispatcher::aCaptionWaitsNoLongerThanTheLongestTime()
 {
     constexpr int longestMs = 1000;
     GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs, 60 * 1000, longestMs);
+                                      testGraceMs, 60 * 1000, longestMs);
     dispatcher.sendCaption(false, "Our trip", QByteArrayLiteral("file-1"));
     dispatcher.filesMoved();
     QVERIFY(messageSender->sentTexts.empty());
@@ -1224,7 +1181,7 @@ void TestGroupMessageDispatcher::eachPartThatGoesIsKeptForTheLedgerAsItWent()
     MessageProcessor::SharedParams groupParams(Core::getMaxGroupMessageSize(), 10 * 1024 * 1024);
     MessageProcessor groupProcessor(groupParams);
     GroupMessageDispatcher dispatcher(family, groupProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs);
+                                      testGraceMs);
     messageSender->groupSelf = ToxPk(QByteArray(ToxPk::size, 's'));
     std::vector<Air::OwnSentText> went;
     connect(&dispatcher, &GroupMessageDispatcher::textWent, this,
@@ -1286,7 +1243,7 @@ void TestGroupMessageDispatcher::aTextThatWaitsIsKeptForTheLedgerOnceItGoes()
     Group family(1, chatId, QStringLiteral("Family"), false, QStringLiteral("me"), *groupQuery,
                  *coreIdHandler, *friendList);
     GroupMessageDispatcher dispatcher(family, *messageProcessor, *coreIdHandler, *messageSender,
-                                      *groupSettings, testGraceMs);
+                                      testGraceMs);
     messageSender->groupSelf = ToxPk(QByteArray(ToxPk::size, 's'));
     std::vector<Air::OwnSentText> went;
     connect(&dispatcher, &GroupMessageDispatcher::textWent, this,
@@ -1312,7 +1269,7 @@ void TestGroupMessageDispatcher::aTextThatWaitsIsKeptForTheLedgerOnceItGoes()
  * KHANDAQ (inbox #74): a text relayed under a key we had in the group is told as ownTextSynced
  * with the words it came with, the id and the time it names, for the ledger to tell whether it is
  * ours (ChatHistory). Never as a member's text, never alerting, and no receipt goes: nobody holds
- * that key any more. The hidden members do not count: the key is one of ours. One with no author,
+ * that key any more. One with no author,
  * id, time or words is nothing.
  */
 void TestGroupMessageDispatcher::aTextRelayedUnderAKeyWeHadIsToldForTheLedgerToTell()
@@ -1346,7 +1303,6 @@ void TestGroupMessageDispatcher::aTextRelayedUnderAKeyWeHadIsToldForTheLedgerToT
     QCOMPARE(ours[0].words, words);
     QCOMPARE(ours[0].id, uint32_t{0xDEADBEEF});
 
-    groupSettings->setBlackList({oldKey.toString()});
     groupMessageDispatcher->onSyncedOwnTextReceived(oldKey, QStringLiteral("Salam"), words, 7,
                                                     written);
     QCOMPARE(ours.size(), size_t{2});

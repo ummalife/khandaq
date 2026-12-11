@@ -5344,7 +5344,9 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
                 return;
             }
             if (!beginSender.isEmpty()
-                && !groupFileComesByItself(groupId, fileName, static_cast<qint64>(totalSize))) {
+                && (hidesGroupMember(beginSender)
+                    || !groupFileComesByItself(groupId, fileName,
+                                               static_cast<qint64>(totalSize)))) {
                 qDebug() << "NGC chunked file waits for a tap:" << fileName << totalSize << "bytes";
                 emit groupFileWaitsTap(static_cast<int>(groupId), beginSender, fileName,
                                        static_cast<qint64>(totalSize), msgId);
@@ -6640,6 +6642,21 @@ void Core::setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes)
     QMutexLocker ml{&coreLoopLock};
     groupFileMode = mode;
     groupFileLimitBytes = limitBytes;
+}
+
+void Core::setHiddenGroupMembers(const QStringList& keys)
+{
+    QMutexLocker ml{&coreLoopLock};
+    hiddenGroupMembers.clear();
+    for (const QString& key : keys) {
+        hiddenGroupMembers.insert(key.toUpper());
+    }
+}
+
+bool Core::hidesGroupMember(const ToxPk& member) const
+{
+    QMutexLocker ml{&coreLoopLock};
+    return hiddenGroupMembers.contains(member.toString());
 }
 
 bool Core::groupFileComesByItself(uint32_t groupId, const QString& fileName, qint64 fileSize) const

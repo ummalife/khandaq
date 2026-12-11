@@ -62,6 +62,10 @@ public:
     virtual bool getBusySound() const = 0;
     virtual void setBusySound(bool newValue) = 0;
 
+    /**
+     * Settings > Notifications, Only when someone mentions you (GRP-08), the other way round: true
+     * while the switch is off. KHANDAQ (10.12.2026): kept with each profile, as on the phones.
+     */
     virtual bool getGroupAlwaysNotify() const = 0;
     virtual void setGroupAlwaysNotify(bool newValue) = 0;
 };

@@ -1567,6 +1567,10 @@ const Source sources[] = {
     {Text::ChatsDelete, QT_TRANSLATE_NOOP3("Air", "Delete", "a button over the chat list while chats are chosen: asks, then deletes them")},
     {Text::ChatsDeleteTitle, QT_TRANSLATE_NOOP3("Air", "Delete selected chats (%1)?", "question before the chats chosen in the list are deleted: %1 how many")},
     {Text::ChatsDeleteMessage, QT_TRANSLATE_NOOP3("Air", "The conversations will be deleted from this device, and you will leave the selected groups.", "what deleting the chats chosen in the list does")},
+    {Text::NotificationsOn, QT_TRANSLATE_NOOP3("Air", "On", "dossier, Notifications: the chat notifies as usual (the phones' value of the Notifications row)")},
+    {Text::NotificationsSoundOff, QT_TRANSLATE_NOOP3("Air", "Sound off", "dossier, Notifications: the chat notifies without a sound (its own sound is No sound)")},
+    {Text::NotificationsMutedUntil, QT_TRANSLATE_NOOP3("Air", "Muted until %1", "dossier, Notifications: the chat is muted until %1, a clock time today or a date with a time")},
+    {Text::NotificationsMuted, QT_TRANSLATE_NOOP3("Air", "Muted", "dossier, Notifications: the chat is muted for good")},
 };
 // clang-format on
 

@@ -130,6 +130,7 @@
   "desktop:Air|Normal|Settings, Notifications, Notification content: who wrote and the words": "عادية",
   "desktop:Air|Offline|list section": "غير متصلين",
   "desktop:Air|Off|Settings, Appearance: text formatting choice, the text shows as it was written": "إيقاف",
+  "desktop:Air|On|dossier, Notifications: the chat notifies as usual (the phones' value of the Notifications row)": "مفعّلة",
   "desktop:Air|Password removed|You: toast after removing the password": "تمت إزالة كلمة المرور",
   "desktop:Air|Password|Settings, Privacy, Lock: the lock takes a password": "كلمة مرور",
   "desktop:Air|Privately to %1: other members don't see this|first line of our private message in the feed of a group: %1 is the member it went to": "خاص إلى {1}: لا يرى الأعضاء الآخرون هذا",

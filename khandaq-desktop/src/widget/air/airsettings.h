@@ -19,7 +19,10 @@
 
 #pragma once
 
+#include <QString>
 #include <QWidget>
+
+#include <functional>
 
 class AirLocal;
 class IGroupSettings;
@@ -52,17 +55,30 @@ private:
 };
 
 /**
- * Settings > Privacy > Hidden in groups: the members whose messages and voice this device stops
- * showing in every group (Hide their messages in a group dossier), by key as Blocked lists them,
- * each with Show their messages. The list is the one the group code filters by (blackList), kept
- * in the profile settings.
+ * Settings > Privacy > Hidden in groups: the members whose messages this device keeps and does not
+ * show, and whose voice it does not play, in every group (Hide their messages in a group dossier,
+ * docs/DESIGN-group-mentions-hidden.md section 3), each with Show their messages. The list is the
+ * profile's (Settings::getHiddenMembers). KHANDAQ (GRP-09, 10.12.2026): each member by their name
+ * as this device knows it, the group's name where it knows them, and the start of their key
+ * (3.2.2).
  */
 class AirHiddenMembers : public QWidget
 {
     Q_OBJECT
 public:
+    /** Who a hidden key is, as this device knows them; empty words for what it does not know. */
+    struct Who
+    {
+        QString name;
+        QString group;
+    };
+    using Finder = std::function<Who(const QString& key)>;
+
     explicit AirHiddenMembers(IGroupSettings& settings, QWidget* parent = nullptr);
     ~AirHiddenMembers() override;
+
+    /** How the list learns who each key is; it is drawn again with it. */
+    void setFinder(Finder finder);
 
 private:
     void rebuild();
@@ -70,6 +86,7 @@ private:
     void restyle();
 
     IGroupSettings& settings;
+    Finder finder;
     QLabel* title = nullptr;
     QLabel* value = nullptr;
     QLabel* sectionNote = nullptr;

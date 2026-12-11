@@ -36,7 +36,6 @@
 #include <functional>
 #include <vector>
 
-class IGroupSettings;
 
 /**
  * Sends the texts of a group. One the group does not take now (Air::groupTakesText) is shown and
@@ -74,8 +73,7 @@ public:
 
     /** settleQuietMs, settleLongestMs: those of Air::NodeReturn, shorter in the tests. */
     GroupMessageDispatcher(Group& g_, MessageProcessor processor, ICoreIdHandler& idHandler,
-                           ICoreGroupMessageSender& messageSender,
-                           const IGroupSettings& groupSettings, int graceMs = joinGraceMs,
+                           ICoreGroupMessageSender& messageSender, int graceMs = joinGraceMs,
                            int stillMs = captionStillMs, int longestMs = captionLongestMs,
                            int settleQuietMs = static_cast<int>(Air::NodeReturn::quietMs),
                            int settleLongestMs = static_cast<int>(Air::NodeReturn::longestMs));
@@ -135,7 +133,7 @@ public:
      * KHANDAQ (K-01, 30.11.2026, inbox #72): the author's own copy of a text relayed with its
      * author unproved came (Core::groupSyncedTextProved), which went without a receipt. A live
      * copy is confirmed to the author as any live text is; one the author relayed is not, as on
-     * Android and iOS. None goes to us, to a hidden member, or for no id.
+     * Android and iOS. None goes to us or for no id; a member hidden here gets theirs (GRP-09).
      */
     void onSyncedTextProved(const ToxPk& author, uint32_t wireId, bool live);
     /**
@@ -143,7 +141,7 @@ public:
      * had in it before the one we have now (Core::groupSyncedOwnTextReceived), its bytes as the
      * packet carried them: processed as a synced one and told as ownTextSynced, for the ledger
      * of what we sent to tell whether it is ours (ChatHistory::onOwnTextSynced). No delivery
-     * receipt goes, and the list of hidden members does not apply: the key is one of ours.
+     * receipt goes.
      */
     void onSyncedOwnTextReceived(const ToxPk& author, const QString& content,
                                  const QByteArray& words, uint32_t wireId,
@@ -151,7 +149,7 @@ public:
     /**
      * KHANDAQ (30.11.2026): a member got the text the group gave wireId
      * (Core::groupDeliveryReceiptReceived): told as messageConfirmed. Not one from nobody, from
-     * either of our keys, naming no text, or from a member whose messages are hidden here.
+     * either of our keys or naming no text; one of a member hidden here counts (GRP-09).
      */
     void onDeliveryReceipt(const ToxPk& member, uint32_t wireId);
     /**
@@ -197,7 +195,6 @@ private:
     MessageProcessor processor;
     ICoreIdHandler& idHandler;
     ICoreGroupMessageSender& messageSender;
-    const IGroupSettings& groupSettings;
     DispatchedMessageId nextMessageId{0};
     std::deque<WaitingText> waiting;
     QTimer graceTimer;

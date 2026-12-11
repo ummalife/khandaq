@@ -318,7 +318,9 @@ void Settings::loadGlobal()
         showWindow = s.value(openWindowOnMessageKey, false).toBool();
         notify = s.value("notify", true).toBool();
         desktopNotify = s.value("desktopNotify", true).toBool();
-        groupAlwaysNotify = s.value("groupAlwaysNotify", true).toBool();
+        // KHANDAQ (GRP-08, 10.12.2026): the computer's, from before each profile kept its own.
+        legacyGroupAlwaysNotify = s.value("groupAlwaysNotify");
+        groupAlwaysNotify = legacyGroupAlwaysNotify.isValid() ? legacyGroupAlwaysNotify.toBool() : true;
         groupchatPosition = s.value("groupchatPosition", true).toBool();
         separateWindow = s.value("separateWindow", false).toBool();
         dontGroupWindows = s.value("dontGroupWindows", false).toBool();
@@ -680,7 +682,11 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
         const int interval = ps.value("lockInterval", 60).toInt();
         lockInterval = LockTries::autolockIntervals().contains(interval) ? interval : 60;
         enableLogging = ps.value("enableLogging", true).toBool();
-        blackList = ps.value("blackList").toString().split('\n');
+        // KHANDAQ (GRP-09, 10.12.2026): the members hidden here; the keys of blackList, which
+        // dropped what they sent, stay hidden (docs/DESIGN-group-mentions-hidden.md 3.1).
+        const QVariant hidden = ps.value("hiddenMembers");
+        hiddenMembers = Air::hiddenKeys(
+            (hidden.isValid() ? hidden : ps.value("blackList")).toString().split('\n'));
     }
     ps.endGroup();
 
@@ -699,6 +705,15 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
         } else {
             notifyLevel = Air::Notify::levelOfHide(notifyHide);
             notifyNameless = notifyHide;
+        }
+        // KHANDAQ (GRP-08, 10.12.2026): Only when someone mentions you is the profile's; one
+        // without it takes what khandaq.ini held for every profile, a new one starts with it off.
+        const QVariant mentionsOnly = ps.value("groupMentionsOnly");
+        if (mentionsOnly.isValid()) {
+            groupAlwaysNotify = !mentionsOnly.toBool();
+        } else {
+            groupAlwaysNotify = newProfile || !legacyGroupAlwaysNotify.isValid()
+                                || legacyGroupAlwaysNotify.toBool();
         }
     }
     ps.endGroup();
@@ -1017,7 +1032,11 @@ void Settings::saveGlobal()
         s.setValue(openWindowOnMessageKey, showWindow);
         s.setValue("notify", notify);
         s.setValue("desktopNotify", desktopNotify);
-        s.setValue("groupAlwaysNotify", groupAlwaysNotify);
+        // KHANDAQ (GRP-08, 10.12.2026): as it was read, for the profiles that take it when they
+        // first open (loadPersonal).
+        if (legacyGroupAlwaysNotify.isValid()) {
+            s.setValue("groupAlwaysNotify", legacyGroupAlwaysNotify);
+        }
         s.setValue("separateWindow", separateWindow);
         s.setValue("dontGroupWindows", dontGroupWindows);
         s.setValue("groupchatPosition", groupchatPosition);
@@ -1229,7 +1248,7 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
         ps.setValue("blockScreenshots", blockScreenshots);
         ps.setValue("lockInterval", lockInterval);
         ps.setValue("enableLogging", enableLogging);
-        ps.setValue("blackList", blackList.join('\n'));
+        ps.setValue("hiddenMembers", hiddenMembers.join('\n'));
     }
     ps.endGroup();
 
@@ -1237,6 +1256,7 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     {
         ps.setValue("notifyLevel", static_cast<int>(notifyLevel));
         ps.setValue("notifyNameless", notifyNameless);
+        ps.setValue("groupMentionsOnly", !groupAlwaysNotify);
     }
     ps.endGroup();
 
@@ -2587,16 +2607,17 @@ void Settings::setLockErase(bool enabled)
     }
 }
 
-QStringList Settings::getBlackList() const
+QStringList Settings::getHiddenMembers() const
 {
     QMutexLocker locker{&bigLock};
-    return blackList;
+    return hiddenMembers;
 }
 
-void Settings::setBlackList(const QStringList& blist)
+void Settings::setHiddenMembers(const QStringList& keys)
 {
-    if (setVal(blackList, blist)) {
-        emit blackListChanged(blist);
+    const QStringList kept = Air::hiddenKeys(keys);
+    if (setVal(hiddenMembers, kept)) {
+        emit hiddenMembersChanged(kept);
     }
 }
 

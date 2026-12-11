@@ -642,6 +642,14 @@ public slots:
      */
     void setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes);
     /**
+     * KHANDAQ (GRP-09, 10.12.2026): the members the open profile hides (Settings::getHiddenMembers):
+     * a file of theirs makes no assembly at its BEGIN, whatever its size and the download setting,
+     * and waits for a tap (groupFileWaitsTap; docs/DESIGN-group-mentions-hidden.md 3.3 rule 5).
+     */
+    void setHiddenGroupMembers(const QStringList& keys);
+    /** KHANDAQ (GRP-09): whether member is among them. */
+    bool hidesGroupMember(const ToxPk& member) const;
+    /**
      * KHANDAQ (inbox #106, task 14): whether a file of a member of the group with that number comes
      * by itself at its BEGIN (setGroupFileRule), with room for it; Khandaq Community's never do.
      */
@@ -1511,6 +1519,8 @@ private:
     // default of a new installation until the window says it. Under coreLoopLock.
     Air::AttachmentMode groupFileMode = Air::AttachmentMode::Small;
     qint64 groupFileLimitBytes = Air::smallAttachmentDefault;
+    // KHANDAQ (GRP-09): setHiddenGroupMembers, by key in upper case. Under coreLoopLock.
+    QSet<QString> hiddenGroupMembers;
     // 0.2.57: whether the last packet of the pace was a resend, so that the two take turns.
     bool groupFileResendWent = false;
     // 0.2.60: the requests for files we do not hold, while the history says whether they are ours

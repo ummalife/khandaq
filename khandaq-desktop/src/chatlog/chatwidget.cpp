@@ -647,6 +647,9 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     seenEnd = chatLog_.getNextIdx();
     connect(&chatLog_, &IChatLog::itemUpdated, this, &ChatWidget::onMessageUpdated);
     connect(&chatLog_, &IChatLog::targetDeleted, this, &ChatWidget::onTargetDeleted);
+    // KHANDAQ (GRP-09, 10.12.2026): a member hidden or shown again: every line drawn is drawn
+    // anew, theirs folded or back in its place, the reactions with them.
+    connect(&chatLog_, &IChatLog::shownChanged, this, &ChatWidget::refreshNamedParts);
     connect(verticalScrollBar(), &QScrollBar::valueChanged, this, &ChatWidget::onScrollValueChanged);
     // KHANDAQ (beta ideas 2026-11-20): a scroll of the person's own (the wheel, the keys, the bar)
     // ends the rest on "Unread messages". KHANDAQ (29.11.2026, owner): one to the end of the chat
@@ -2997,7 +3000,9 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colori
 
     switch (item.getContentType()) {
     case ChatLogItem::ContentType::message: {
-        const auto& chatLogMessage = item.getContentAsMessage();
+        // KHANDAQ (GRP-09, 10.12.2026): without the reactions of the members hidden here.
+        ChatLogMessage chatLogMessage = item.getContentAsMessage();
+        chatLogMessage.marks = chatLog.shownMarks(chatLogMessage.marks);
 
         if (renderMessageRaw(look, item.getDisplayName(), chatLogMessage, chatMessage,
                              documentCache, smileyPack, settings, style)) {
@@ -3010,7 +3015,8 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colori
     case ChatLogItem::ContentType::fileTransfer: {
         const auto& file = item.getContentAsFile();
         if (!renderAlbum(idx, look, item, chatMessage)) {
-            renderFile(look, file.file, item.getTimestamp(), file.marks, chatMessage);
+            renderFile(look, file.file, item.getTimestamp(), chatLog.shownMarks(file.marks),
+                       chatMessage);
             tellSender(item, look.who, chatMessage);
         }
         break;
@@ -5376,7 +5382,7 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
         const ChatLogIdx at(static_cast<size_t>(part));
         if (part >= 0
             && chatLog.at(at).getContentType() == ChatLogItem::ContentType::fileTransfer) {
-            marks.append(chatLog.at(at).getContentAsFile().marks);
+            marks.append(chatLog.shownMarks(chatLog.at(at).getContentAsFile().marks));
         }
     }
     const ChatLogItem& first = chatLog.at(quotingIdx(idx));
@@ -5391,7 +5397,7 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
             // KHANDAQ (task 27, docs/DESIGN-emoji.md): as drawn, without the emoji the rules hide.
             caption = AirStrings::emojiLine(
                 AirStrings::transcriptWords(words.getContentAsMessage().message.content));
-            marks.append(words.getContentAsMessage().marks);
+            marks.append(chatLog.shownMarks(words.getContentAsMessage().marks));
             captionEdited = words.getContentAsMessage().marks.edited;
         }
     }

@@ -22,6 +22,7 @@
 #include "src/persistence/settings.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airmutemenu.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
@@ -124,6 +125,7 @@ private slots:
     void defaultPlaysTheSetOfTheSettings();
     void noSoundStopsThePreview();
     void turnOffSoundIsNoSoundAndBack();
+    void theDossierSaysUntilWhenItIsMuted();
 
 private:
     QMenu& menuFor();
@@ -352,6 +354,41 @@ void TestAirMuteMenu::turnOffSoundIsNoSoundAndBack()
     // Neither plays anything, nor mutes.
     QVERIFY(played.isEmpty());
     QVERIFY(!local->isMuted(chatKey));
+}
+
+/**
+ * KHANDAQ (10.12.2026, docs/SOUNDS.md rules 11 and 16): the line under Mute notifications in a
+ * dossier: On, Sound off, Muted until the clock time of a mute that ends today or the date and time
+ * of a later one, Muted for good; a mute that ended is none. It changes by itself at the end of a
+ * mute for a time, and at no other moment.
+ */
+void TestAirMuteMenu::theDossierSaysUntilWhenItIsMuted()
+{
+    using AirStrings::Text;
+    const QLocale locale(QLocale::English, QLocale::UnitedKingdom);
+    const QDateTime noon(QDate(2026, 12, 10), QTime(12, 0));
+    const qint64 now = noon.toSecsSinceEpoch();
+    const QString none = QString::fromLatin1(Air::Sounds::noSound);
+    QCOMPARE(AirMuteMenu::stateText(0, QString(), now, locale), AirStrings::text(Text::NotificationsOn));
+    QCOMPARE(AirMuteMenu::stateText(0, QStringLiteral("wood"), now, locale),
+             AirStrings::text(Text::NotificationsOn));
+    QCOMPARE(AirMuteMenu::stateText(0, none, now, locale), AirStrings::text(Text::NotificationsSoundOff));
+    const QDateTime evening(noon.date(), QTime(18, 30));
+    QCOMPARE(AirMuteMenu::stateText(evening.toSecsSinceEpoch(), QString(), now, locale),
+             AirStrings::text(Text::NotificationsMutedUntil)
+                 .arg(locale.toString(QTime(18, 30), QLocale::ShortFormat)));
+    const QDateTime later = noon.addDays(3);
+    QCOMPARE(AirMuteMenu::stateText(later.toSecsSinceEpoch(), none, now, locale),
+             AirStrings::text(Text::NotificationsMutedUntil)
+                 .arg(locale.toString(later, QLocale::ShortFormat)));
+    QCOMPARE(AirMuteMenu::stateText(Air::Sounds::mutedForever, QString(), now, locale),
+             AirStrings::text(Text::NotificationsMuted));
+    QCOMPARE(AirMuteMenu::stateText(now - 1, none, now, locale),
+             AirStrings::text(Text::NotificationsSoundOff));
+    QCOMPARE(AirMuteMenu::stateChangesAt(evening.toSecsSinceEpoch(), now), evening.toSecsSinceEpoch());
+    QCOMPARE(AirMuteMenu::stateChangesAt(Air::Sounds::mutedForever, now), qint64{0});
+    QCOMPARE(AirMuteMenu::stateChangesAt(now, now), qint64{0});
+    QCOMPARE(AirMuteMenu::stateChangesAt(0, now), qint64{0});
 }
 
 int main(int argc, char* argv[])

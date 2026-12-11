@@ -164,6 +164,11 @@ public class AirFragment extends Fragment
     private AirModel.NetworkState boundNetwork;
     private AirModel.NetworkState boundDescriptionNetwork;
     private Snackbar undoBar;
+    /** KHANDAQ (CNT-07, 12.12.2026): the chats chosen in the list, and the head over the rows that counts them. */
+    private final AirChatChoice choice = new AirChatChoice();
+    private View choiceBar;
+    private View choiceLine;
+    private TextView choiceCount;
     /** Cards declined while their toast still offers Undo: hidden, not yet removed (E12). */
     private final Set<String> declining = new HashSet<>();
 
@@ -220,6 +225,15 @@ public class AirFragment extends Fragment
         cancel = root.findViewById(R.id.air_cancel);
         pillsScroll = root.findViewById(R.id.air_pills_scroll);
         list = root.findViewById(R.id.air_list);
+        choiceBar = root.findViewById(R.id.air_choice_bar);
+        choiceLine = root.findViewById(R.id.air_choice_line);
+        choiceCount = root.findViewById(R.id.air_choice_count);
+        final View choiceCancel = root.findViewById(R.id.air_choice_cancel);
+        final View choiceDelete = root.findViewById(R.id.air_choice_delete);
+        AirUi.markAsButton(choiceCancel);
+        AirUi.markAsButton(choiceDelete);
+        choiceCancel.setOnClickListener(v -> endChoice());
+        choiceDelete.setOnClickListener(v -> askDeleteChosen());
 
         AirUi.markAsButton(you);
         AirUi.markAsButton(cancel);
@@ -349,6 +363,10 @@ public class AirFragment extends Fragment
             undoBar.dismiss();
             undoBar = null;
         }
+        choice.end();
+        choiceBar = null;
+        choiceLine = null;
+        choiceCount = null;
         list = null;
         adapter = null;
         footer = null;
@@ -379,6 +397,11 @@ public class AirFragment extends Fragment
             command.clearFocus();
             hideKeyboard();
         }
+        if (hidden)
+        {
+            // KHANDAQ (CNT-07): another tab of the screen ends a choice of chats, as leaving iOS's list does.
+            endChoice();
+        }
     }
 
     /**
@@ -398,6 +421,12 @@ public class AirFragment extends Fragment
     /** Back on Air: an active search or filter goes first, the way iOS's Cancel does. */
     boolean handleBackPress()
     {
+        // KHANDAQ (CNT-07): a choice of chats ends first, as its Cancel does.
+        if (choice.isActive())
+        {
+            endChoice();
+            return true;
+        }
         if (searching)
         {
             cancelSearch();
@@ -414,7 +443,7 @@ public class AirFragment extends Fragment
     /** Whether handleBackPress has something to end: the main screen takes Back only then. */
     boolean hasBackToHandle()
     {
-        return searching || filter != AirModel.Filter.ALL;
+        return choice.isActive() || searching || filter != AirModel.Filter.ALL;
     }
 
     private void updateBackCallback()
@@ -1394,6 +1423,7 @@ public class AirFragment extends Fragment
     private void setUpList(final Context context)
     {
         adapter = new AirAdapter(this);
+        adapter.setChoice(choice);
         appearanceShown = ProfileAppearance.generation();
         footer = new AirAdapter.EmptyFooter(this);
         commandIdRow = new AirAdapter.CommandIdRow(this);
@@ -1458,6 +1488,11 @@ public class AirFragment extends Fragment
             byId.put(entry.id, entry);
         }
         adapter.setContext(current.photos, byId);
+        // KHANDAQ (CNT-07): a chat chosen that the list no longer shows leaves the choice; none left ends it.
+        if (choice.keep(choosableIds(snapshot.rows)))
+        {
+            showChoice();
+        }
 
         final boolean firstLoad = !revealed && !snapshot.rows.isEmpty();
         if (firstLoad)
@@ -1752,12 +1787,26 @@ public class AirFragment extends Fragment
     @Override
     public void onOpen(final AirModel.Entry entry)
     {
+        // KHANDAQ (CNT-07): while chats are chosen a tap takes a chat in or out; the last one taken away ends it.
+        if (choice.isActive())
+        {
+            if (AirChatChoice.isChoosable(entry))
+            {
+                choice.toggle(entry.id);
+                showChoice();
+            }
+            return;
+        }
         openChat(entry.id);
     }
 
     @Override
     public void onOpenMessage(final AirModel.MessageHit hit)
     {
+        if (choice.isActive())
+        {
+            return;
+        }
         openChat(hit.chatId);
     }
 
@@ -1795,6 +1844,11 @@ public class AirFragment extends Fragment
     @Override
     public boolean onMenu(final View anchor, final AirModel.Entry entry)
     {
+        // KHANDAQ (CNT-07): while chats are chosen the rows have no menu, as on iOS and the desktop.
+        if (choice.isActive())
+        {
+            return true;
+        }
         if (entry.kind == AirModel.EntryKind.SAVED)
         {
             return showSavedMenu(anchor, entry);
@@ -1804,13 +1858,16 @@ public class AirFragment extends Fragment
         {
             return false;
         }
+        // KHANDAQ (X-1, 12.12.2026): Select starts choosing chats with this one (MESSAGE-MENU.md 5.1).
+        final Runnable select = AirChatChoice.isChoosable(entry) ? () -> startChoice(entry.id) : null;
         if (source.friend != null)
         {
-            return FriendListHolder.show_row_menu(anchor, source.friend);
+            return FriendListHolder.show_row_menu(anchor, source.friend, entry.kind != AirModel.EntryKind.CONTACT,
+                                                  select);
         }
         if (source.group != null)
         {
-            return GroupListHolder.show_row_menu(anchor, source.group);
+            return GroupListHolder.show_row_menu(anchor, source.group, select);
         }
         if (source.conference != null)
         {
@@ -1829,16 +1886,147 @@ public class AirFragment extends Fragment
         menu.inflate(R.menu.menu_saved_item);
         final MenuItem pin = menu.getMenu().findItem(R.id.item_toggle_pin);
         pin.setTitle(entry.pinned ? R.string.air_chat_unpin : R.string.air_chat_pin);
+        // KHANDAQ (X-1, 12.12.2026): then Select and Delete, every note going (MESSAGE-MENU.md 5.1).
+        AirRowActions.show(anchor.getContext(), menu.getMenu(),
+                           AirRowActions.items(AirRowMenu.Facts.saved(entry.pinned), true));
         menu.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.item_toggle_pin)
             {
                 ChatPins.toggleSavedFromMenu(anchor);
                 return true;
             }
+            if (item.getItemId() == R.id.item_select)
+            {
+                startChoice(entry.id);
+                return true;
+            }
+            if (item.getItemId() == R.id.item_delete)
+            {
+                AirRowActions.askDeleteSaved(anchor.getContext());
+                return true;
+            }
             return false;
         });
         menu.show();
         return true;
+    }
+
+    // ---- KHANDAQ (CNT-07, 12.12.2026): chats chosen in the list and deleted with one question ----
+
+    /** The rows of {@code rows} that can be chosen, by id, in the list's order. */
+    private static List<String> choosableIds(final List<AirModel.Row> rows)
+    {
+        final List<String> ids = new ArrayList<>();
+        for (final AirModel.Row row : rows)
+        {
+            if (row.type == AirModel.Row.Type.ENTRY && row.item != null && row.item.entry != null
+                && AirChatChoice.isChoosable(row.item.entry))
+            {
+                ids.add(row.item.entry.id);
+            }
+        }
+        return ids;
+    }
+
+    /** Select in the menu of a row: the choice starts with it, the keyboard of a search goes down. */
+    private void startChoice(final String entryId)
+    {
+        if (command != null && command.hasFocus())
+        {
+            command.clearFocus();
+            hideKeyboard();
+        }
+        choice.start(entryId);
+        showChoice();
+    }
+
+    private void endChoice()
+    {
+        if (!choice.isActive())
+        {
+            return;
+        }
+        choice.end();
+        showChoice();
+    }
+
+    /** The head over the rows says how many are chosen, the rows their marks; Back ends a choice going on. */
+    private void showChoice()
+    {
+        final boolean active = choice.isActive();
+        if (choiceBar != null)
+        {
+            choiceBar.setVisibility(active ? View.VISIBLE : View.GONE);
+            choiceLine.setVisibility(active ? View.VISIBLE : View.GONE);
+            choiceCount.setText(active ? getString(R.string.air_chats_selected_format, choice.count()) : "");
+        }
+        if (adapter != null)
+        {
+            adapter.choiceChanged();
+        }
+        updateBackCallback();
+    }
+
+    /** Delete over the list: iOS's question with the count; Cancel of it keeps the choice. */
+    private void askDeleteChosen()
+    {
+        final Context context = getContext();
+        if (context == null || !choice.isActive())
+        {
+            return;
+        }
+        final int count = choice.count();
+        AirQuestion.ask(context, getString(R.string.air_chats_delete_title_format, count),
+                        getString(R.string.air_chats_delete_message), getString(R.string.layout___delete), true,
+                        this::deleteChosen);
+    }
+
+    /**
+     * As MESSAGE-MENU.md 5.1 says Delete: a conversation with a person goes, the contact staying as a row with no
+     * conversation (AirRowActions.deleteConversation); a group is left and its history goes, as its Delete does
+     * (GroupListHolder.delete_group_now); every note of Saved Messages goes. A chat gone while the question was open is
+     * simply not found. The choice ends.
+     */
+    private void deleteChosen()
+    {
+        final Context context = getContext();
+        if (context == null || adapter == null || !choice.isActive())
+        {
+            return;
+        }
+        final List<String> order = new ArrayList<>();
+        for (final AirModel.Row row : adapter.getCurrentList())
+        {
+            if (row.type == AirModel.Row.Type.ENTRY && row.item != null && row.item.entry != null)
+            {
+                order.add(row.item.entry.id);
+            }
+        }
+        final List<String> chosen = choice.inOrder(order);
+        final Context app = context.getApplicationContext();
+        for (final String id : chosen)
+        {
+            if (AirRepository.SAVED_ID.equals(id))
+            {
+                AirRowActions.deleteSavedNotes(app);
+                continue;
+            }
+            final AirRepository.Source source = data.sources.get(id);
+            if (source == null)
+            {
+                continue;
+            }
+            if (source.friend != null)
+            {
+                AirRowActions.deleteConversation(app, source.friend.tox_public_key_string);
+            }
+            else if (source.group != null)
+            {
+                GroupListHolder.delete_group_now(source.group);
+            }
+        }
+        endChoice();
+        AirRepository.requestRefresh();
     }
 
     @Override

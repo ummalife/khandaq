@@ -2,9 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.graphics.drawable.GradientDrawable;
 import android.icu.text.ListFormatter;
 import android.text.Editable;
 import android.text.InputType;
@@ -24,7 +22,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -851,7 +848,7 @@ final class AirForwardPicker
             holder.line.setVisibility(TextUtils.isEmpty(line) ? View.GONE : View.VISIBLE);
             if (marks)
             {
-                drawCheck(context, holder.check, marked);
+                AirUi.drawRoundCheck(context, holder.check, marked);
             }
             holder.itemView.setContentDescription(TextUtils.isEmpty(line) ? chat.title : chat.title + ", " + line);
             holder.itemView.setAccessibilityDelegate(new View.AccessibilityDelegate()
@@ -895,28 +892,6 @@ final class AirForwardPicker
                 tile.photoView().setImageDrawable(null);
                 tile.showPhoto(false);
             }
-        }
-
-        /** The round check: a ring while not chosen; filled with the ink, with a check of the ink's own colour. */
-        private static void drawCheck(final Context context, final ImageView check, final boolean marked)
-        {
-            final Resources res = context.getResources();
-            final GradientDrawable round = new GradientDrawable();
-            round.setShape(GradientDrawable.OVAL);
-            if (marked)
-            {
-                round.setColor(AirUi.color(context, R.color.kq_ink));
-                check.setImageResource(R.drawable.kq_ic_check);
-                ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(AirUi.color(context, R.color.kq_on_ink)));
-            }
-            else
-            {
-                round.setColor(0);
-                round.setStroke(Math.max(1, Math.round(1.5f * res.getDisplayMetrics().density)),
-                                AirUi.color(context, R.color.kq_line_strong));
-                check.setImageDrawable(null);
-            }
-            check.setBackground(round);
         }
 
         @Override

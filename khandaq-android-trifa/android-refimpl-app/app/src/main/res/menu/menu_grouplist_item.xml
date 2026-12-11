@@ -1,25 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (X-1, 12.12.2026): the menu of a group's row (Khandaq Community's too) in the one order of
+     docs/MESSAGE-MENU.md 5.1: Pin or Unpin (ChatPins.bindMenuItem; none for Khandaq Community), Mute notifications
+     (ChatMuteMenu, at its order in the first category), then the secondary category: Add to favorites, Wallpaper, Info,
+     Select, Copy Group ID, Rename, and after a separator, in the danger colour, Leave the group and Delete. Which of
+     them a row shows is AirRowMenu's (AirRowActions.show). -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <!-- KHANDAQ (wave 1, 30.11.2026): Pin or Unpin, named by the state (ChatPins.bindMenuItem), first,
-         as in Telegram; then Mute notifications (ChatMuteMenu), then the rest. -->
-    <item
-        android:id="@+id/item_toggle_pin"
-        android:title="@string/air_chat_pin"
-        android:visible="false"
-        app:showAsAction="ifRoom|withText" />
-    <!-- KHANDAQ (wave 1): the secondary category puts these after Mute notifications, which ChatMuteMenu
-         adds in the menu's own category. -->
-    <group android:menuCategory="secondary">
+    <group android:id="@+id/row_menu_main">
         <item
-            android:id="@+id/item_info"
-            android:title="@string/layout___info"
-            android:visible="true"
+            android:id="@+id/item_toggle_pin"
+            android:title="@string/air_chat_pin"
+            android:visible="false"
             app:showAsAction="ifRoom|withText" />
+    </group>
+    <group
+        android:id="@+id/row_menu_main"
+        android:menuCategory="secondary">
         <item
             android:id="@+id/item_toggle_favorite"
             android:title="@string/chat_filter_add_favorite"
-            android:visible="true"
+            android:visible="false"
+            app:showAsAction="ifRoom|withText" />
+        <!-- KHANDAQ (task 16, stage 3, part 2): the group's own wallpaper (AirWallpaperActivity). -->
+        <item
+            android:id="@+id/item_wallpaper"
+            android:title="@string/air_wallpaper_chat"
+            android:visible="false"
+            app:showAsAction="ifRoom|withText" />
+        <item
+            android:id="@+id/item_info"
+            android:title="@string/layout___info"
+            android:visible="false"
+            app:showAsAction="ifRoom|withText" />
+        <!-- KHANDAQ (CNT-07): starts choosing chats with this one (AirFragment). -->
+        <item
+            android:id="@+id/item_select"
+            android:title="@string/air_chat_select"
+            android:visible="false"
+            app:showAsAction="ifRoom|withText" />
+        <!-- The group's key to the clipboard, for a group that shares it (the dossier's Copy). -->
+        <item
+            android:id="@+id/item_copy_group_id"
+            android:title="@string/air_row_copy_group_id"
+            android:visible="false"
+            app:showAsAction="ifRoom|withText" />
+        <!-- The group's name, while our role may change it (the group settings' name). -->
+        <item
+            android:id="@+id/item_rename"
+            android:title="@string/air_dossier_rename"
+            android:visible="false"
             app:showAsAction="ifRoom|withText" />
         <item
             android:id="@+id/item_dummy01"
@@ -28,15 +57,19 @@
             android:title="   ---   "
             android:visible="false"
             app:showAsAction="ifRoom" />
+    </group>
+    <group
+        android:id="@+id/row_menu_danger"
+        android:menuCategory="secondary">
         <item
             android:id="@+id/item_leave"
-            android:title="@string/layout___leave"
-            android:visible="true"
+            android:title="@string/air_group_leave"
+            android:visible="false"
             app:showAsAction="ifRoom|withText" />
         <item
             android:id="@+id/item_delete"
             android:title="@string/layout___delete"
-            android:visible="true"
+            android:visible="false"
             app:showAsAction="ifRoom|withText" />
     </group>
 </menu>

@@ -2,7 +2,9 @@ package com.zoffcc.applications.trifa;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -12,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -23,6 +26,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.widget.ImageViewCompat;
 
 import org.khandaq.messenger.R;
 
@@ -542,6 +546,30 @@ final class AirUi
             default:
                 return context.getString(R.string.air_delivery_sent);
         }
+    }
+
+    /**
+     * The round check of a chat that can be chosen (the forward picker, the chats chosen in the list): a ring while not
+     * chosen; filled with the ink, with a check of the ink's own colour.
+     */
+    static void drawRoundCheck(final Context context, final ImageView check, final boolean marked)
+    {
+        final GradientDrawable round = new GradientDrawable();
+        round.setShape(GradientDrawable.OVAL);
+        if (marked)
+        {
+            round.setColor(color(context, R.color.kq_ink));
+            check.setImageResource(R.drawable.kq_ic_check);
+            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_on_ink)));
+        }
+        else
+        {
+            round.setColor(0);
+            round.setStroke(Math.max(1, Math.round(1.5f * context.getResources().getDisplayMetrics().density)),
+                            color(context, R.color.kq_line_strong));
+            check.setImageDrawable(null);
+        }
+        check.setBackground(round);
     }
 
     /** KHANDAQ (0.2.60): whether a row of the list is Khandaq Community, whose tile is the app's icon. */

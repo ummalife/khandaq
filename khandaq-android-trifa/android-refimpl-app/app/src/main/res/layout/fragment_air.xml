@@ -235,6 +235,73 @@
     <!-- KHANDAQ (docs/NAMES.md §3.5): your name breaks the rules of names; Fix opens it. -->
     <include layout="@layout/air_name_legacy_band" />
 
+    <!-- KHANDAQ (CNT-07, 12.12.2026): the head over the rows while chats are chosen (AirFragment, AirChatChoice):
+         Cancel, how many are chosen, and Delete, which asks once for all of them; as the desktop's head, with the
+         words and the order of iOS's bar. -->
+    <LinearLayout
+        android:id="@+id/air_choice_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/kqSurface"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_space_8"
+        android:paddingEnd="@dimen/kq_space_8"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/air_choice_cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/air_bg_icon_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/kq_size_target_android"
+            android:paddingStart="@dimen/kq_space_8"
+            android:paddingEnd="@dimen/kq_space_8"
+            android:text="@string/cancel"
+            android:textAppearance="@style/TextAppearance.KQ.Label"
+            android:textColor="?attr/kqInk" />
+
+        <TextView
+            android:id="@+id/air_choice_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="@dimen/kq_space_8"
+            android:paddingEnd="@dimen/kq_space_8"
+            android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+            android:textColor="?attr/kqInk" />
+
+        <TextView
+            android:id="@+id/air_choice_delete"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/air_bg_icon_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/kq_size_target_android"
+            android:paddingStart="@dimen/kq_space_8"
+            android:paddingEnd="@dimen/kq_space_8"
+            android:text="@string/layout___delete"
+            android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+            android:textColor="?attr/kqDanger" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/air_choice_line"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/kq_stroke_hairline"
+        android:background="?attr/kqLine"
+        android:visibility="gone" />
+
     <com.zoffcc.applications.trifa.AirListView
         android:id="@+id/air_list"
         android:layout_width="match_parent"

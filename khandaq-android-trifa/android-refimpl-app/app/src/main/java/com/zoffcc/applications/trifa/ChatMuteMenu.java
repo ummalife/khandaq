@@ -123,12 +123,22 @@ final class ChatMuteMenu
     /** Adds "Mute notifications" with its items as a submenu at the end of a menu. */
     static void add(final Context context, final Menu menu, final Chat chat, final Runnable changed)
     {
+        add(context, menu, chat, changed, GROUP);
+    }
+
+    /**
+     * KHANDAQ (X-1, 12.12.2026): the block in the menu of a row of the chat list, in {@code group}, the group of the
+     * items around it: PopupMenu draws a separator between two groups, and the row's menu has one only before what
+     * cannot be taken back (docs/MESSAGE-MENU.md 5.1).
+     */
+    static void add(final Context context, final Menu menu, final Chat chat, final Runnable changed, final int group)
+    {
         if ((context == null) || (menu == null) || (chat == null) || (chat.key == null)
             || FavoritesChatHelper.isFavoritesChat(chat.key))
         {
             return;
         }
-        final SubMenu sub = menu.addSubMenu(GROUP, Menu.NONE, ORDER, R.string.air_mute_menu);
+        final SubMenu sub = menu.addSubMenu(group, Menu.NONE, ORDER, R.string.air_mute_menu);
         fill(context, sub, chat, changed);
     }
 

@@ -93,14 +93,18 @@ public class ChatSoundWiringTest
     @Test
     public void the_menus_hold_choose_sound_turn_off_sound_and_vibrate_only_and_the_store_keeps_them()
     {
-        final String[][] rows = {{"FriendListHolder.java", "CONTACT, f2.tox_public_key_string"},
-                {"GroupListHolder.java", "GROUP, f2.group_identifier"},
-                {"ConferenceListHolder.java", "CONFERENCE, f2.conference_identifier"}};
+        final String[][] rows = {{"FriendListHolder.java", "CONTACT, f2.tox_public_key_string",
+                                  "private static void show_row_menu_now(final View v, ",
+                                  ", null, R.id.row_menu_main); } menu.show();"},
+                {"GroupListHolder.java", "GROUP, f2.group_identifier",
+                 "private static void show_row_menu_now(final View v, ", ", null, R.id.row_menu_main); } menu.show();"},
+                {"ConferenceListHolder.java", "CONFERENCE, f2.conference_identifier",
+                 "static boolean show_row_menu(final View v, ", ", null); menu.show();"}};
         for (final String[] row : rows)
         {
-            assertTrue(row[0], flat(body(code("trifa/" + row[0]), "static boolean show_row_menu(final View v, "))
+            assertTrue(row[0], flat(body(code("trifa/" + row[0]), row[2]))
                     .contains("new ChatMuteMenu.Chat(ChatMuteStore.Kind." + row[1]
-                              + ", f2.muted_until, f2.chat_sound), null); menu.show();"));
+                              + ", f2.muted_until, f2.chat_sound)" + row[3]));
         }
         final String fill = flat(body(code("trifa/ChatMuteMenu.java"), "static void fill("));
         final int unmute = fill.indexOf("R.string.air_mute_unmute");

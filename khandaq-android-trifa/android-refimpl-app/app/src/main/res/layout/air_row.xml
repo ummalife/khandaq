@@ -15,6 +15,18 @@
     android:longClickable="true"
     android:minHeight="@dimen/kq_size_row_phone">
 
+    <!-- KHANDAQ (CNT-07, 12.12.2026): the round check of a chat while chats are chosen (AirAdapter.bindChoice): the
+         tile and the lines move aside for it. -->
+    <ImageView
+        android:id="@+id/air_row_check"
+        android:layout_width="@dimen/kq_size_badge"
+        android:layout_height="@dimen/kq_size_badge"
+        android:layout_gravity="start|center_vertical"
+        android:layout_marginStart="@dimen/kq_space_16"
+        android:importantForAccessibility="no"
+        android:scaleType="centerInside"
+        android:visibility="gone" />
+
     <com.zoffcc.applications.trifa.AirTileView
         android:id="@+id/air_row_tile"
         android:layout_width="@dimen/kq_size_tile_phone"

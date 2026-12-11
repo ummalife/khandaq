@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (CNT-07, X-1, 12.12.2026): choosing chats in the list and the menu of a chat's row
+         (docs/MESSAGE-MENU.md 5.1); the words of iOS and the desktop -->
+    <string name="air_chat_select">Выбрать</string>
+    <string name="air_chats_selected_format">Выбрано: %1$d</string>
+    <string name="air_chats_delete_title_format">Удалить выбранные чаты (%1$d)?</string>
+    <string name="air_chats_delete_message">Переписки удалятся с этого устройства, из выбранных групп вы выйдете.</string>
+    <string name="air_delete_chat_title">Удалить чат?</string>
+    <string name="air_delete_chat_message">Переписка удалится с этого устройства, контакт останется.</string>
+    <string name="air_row_invite_to_group">Пригласить в группу</string>
+    <string name="air_row_invite_new_group">В новую группу</string>
+    <string name="air_row_invite_group_format">Пригласить в группу \'%1$s\'</string>
+    <string name="air_row_invite_member_format">%1$s (уже в группе)</string>
+    <string name="air_row_copy_group_id">Копировать ID группы</string>
+    <string name="air_row_remove_contact">Удалить контакт</string>
+</resources>

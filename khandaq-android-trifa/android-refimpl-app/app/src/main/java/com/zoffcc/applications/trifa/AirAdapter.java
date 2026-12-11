@@ -20,6 +20,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.res.ResourcesCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.DiffUtil;
@@ -57,6 +60,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     private static final int TYPE_REQUEST = 1;
     private static final int TYPE_ENTRY = 2;
     private static final int TYPE_MESSAGE = 3;
+    /** KHANDAQ (CNT-07): a rebind of the marks of the chats chosen only, not of a row's photo and words. */
+    private static final Object PAYLOAD_CHOICE = new Object();
 
     private static final DiffUtil.ItemCallback<AirModel.Row> DIFF = new DiffUtil.ItemCallback<AirModel.Row>()
     {
@@ -78,6 +83,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     /** Entries by id: a found message borrows its chat's tile. */
     private Map<String, AirModel.Entry> entries = Collections.emptyMap();
     private String query = "";
+    /** KHANDAQ (CNT-07, 12.12.2026): the chats chosen in the list (AirFragment's); none while nothing is chosen. */
+    private AirChatChoice choice;
 
     AirAdapter(final Listener listener)
     {
@@ -90,6 +97,18 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     {
         this.photos = photos;
         this.entries = entries;
+    }
+
+    /** The chats chosen in the list, which the rows of chats mark while a choice goes on. */
+    void setChoice(final AirChatChoice next)
+    {
+        choice = next;
+    }
+
+    /** The choice started, changed or ended: the rows of chats draw their marks again, nothing else. */
+    void choiceChanged()
+    {
+        notifyItemRangeChanged(0, getItemCount(), PAYLOAD_CHOICE);
     }
 
     /** The highlighted words in found messages follow the line; rebinds only those rows. */
@@ -167,6 +186,21 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         {
             ((EntryHolder) holder).bind(row.item.entry);
         }
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, final int position,
+                                 @NonNull final List<Object> payloads)
+    {
+        if (!payloads.isEmpty() && payloads.stream().allMatch(payload -> payload == PAYLOAD_CHOICE))
+        {
+            if (holder instanceof EntryHolder)
+            {
+                ((EntryHolder) holder).bindChoice();
+            }
+            return;
+        }
+        super.onBindViewHolder(holder, position, payloads);
     }
 
     @Override
@@ -506,6 +540,11 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final TextView mention;
         final TextView unread;
         final ImageView pin;
+        /** KHANDAQ (CNT-07): the round check of a chat while chats are chosen. */
+        final ImageView check;
+        /** What TalkBack hears of the row while chats are chosen: a check box, ticked or not. */
+        private boolean markable;
+        private boolean marked;
         private AirModel.Entry entry;
         /** The density the row shows, so a bind in the same one lays nothing out again. */
         private String density;
@@ -527,6 +566,23 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             mention = view.findViewById(R.id.air_row_mention);
             unread = view.findViewById(R.id.air_row_unread);
             pin = view.findViewById(R.id.air_row_pin);
+            check = view.findViewById(R.id.air_row_check);
+            // One delegate for the holder's life: RecyclerView keeps the row's own delegate under its own, and reads
+            // the state of this moment through it.
+            ViewCompat.setAccessibilityDelegate(view, new AccessibilityDelegateCompat()
+            {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(@NonNull final View host,
+                                                              @NonNull final AccessibilityNodeInfoCompat info)
+                {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    if (markable)
+                    {
+                        info.setCheckable(true);
+                        info.setChecked(marked);
+                    }
+                }
+            });
             time.setFontFeatureSettings("tnum");
             transitText.setFontFeatureSettings("tnum");
             unread.setFontFeatureSettings("tnum");
@@ -653,6 +709,39 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             pin.setVisibility(next.pinMarkShows() ? View.VISIBLE : View.GONE);
 
             itemView.setContentDescription(AirUi.rowDescription(context, next));
+            bindChoice();
+        }
+
+        /**
+         * KHANDAQ (CNT-07, 12.12.2026): while chats are chosen every row moves aside for the marks, as the desktop's
+         * and iOS's do; a chat that can be chosen shows its round check, a chosen one stands on the selected ground,
+         * and TalkBack hears it as checkable and checked. A contact with no conversation has no mark.
+         */
+        void bindChoice()
+        {
+            final AirModel.Entry shown = entry;
+            if (shown == null)
+            {
+                return;
+            }
+            final Context context = itemView.getContext();
+            final boolean choosing = choice != null && choice.isActive();
+            final boolean choosable = choosing && AirChatChoice.isChoosable(shown);
+            final boolean chosen = choosable && choice.contains(shown.id);
+            check.setVisibility(choosing ? (choosable ? View.VISIBLE : View.INVISIBLE) : View.GONE);
+            if (choosable)
+            {
+                AirUi.drawRoundCheck(context, check, chosen);
+            }
+            final Resources res = context.getResources();
+            final int aside = choosing ? res.getDimensionPixelSize(R.dimen.kq_size_badge)
+                                         + res.getDimensionPixelSize(R.dimen.kq_space_12) : 0;
+            setMarginStart(tile, res.getDimensionPixelSize(R.dimen.kq_space_16) + aside);
+            setMarginStart(itemView.findViewById(R.id.air_row_lines),
+                           res.getDimensionPixelSize(R.dimen.air_text_start) + aside);
+            itemView.setActivated(chosen);
+            markable = choosable;
+            marked = chosen;
         }
     }
 

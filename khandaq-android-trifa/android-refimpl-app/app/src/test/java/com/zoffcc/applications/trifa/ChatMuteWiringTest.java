@@ -129,15 +129,20 @@ public class ChatMuteWiringTest
     @Test
     public void the_chat_menus_hold_mute_notifications_as_a_block_of_their_own()
     {
-        final String[][] rows = {{"FriendListHolder.java", "CONTACT, f2.tox_public_key_string"},
-                {"GroupListHolder.java", "GROUP, f2.group_identifier"},
-                {"ConferenceListHolder.java", "CONFERENCE, f2.conference_identifier"}};
+        // KHANDAQ (X-1, 12.12.2026): a person's and a group's rows build their menu once the facts are read
+        // (show_row_menu_now), Mute notifications in the group of the items around it, only where the row has it.
+        final String[][] rows = {{"FriendListHolder.java", "CONTACT, f2.tox_public_key_string",
+                                  "private static void show_row_menu_now(final View v, ",
+                                  ", null, R.id.row_menu_main); } menu.show();"},
+                {"GroupListHolder.java", "GROUP, f2.group_identifier",
+                 "private static void show_row_menu_now(final View v, ", ", null, R.id.row_menu_main); } menu.show();"},
+                {"ConferenceListHolder.java", "CONFERENCE, f2.conference_identifier",
+                 "static boolean show_row_menu(final View v, ", ", null); menu.show();"}};
         for (final String[] row : rows)
         {
-            final String menu = flat(body(code("trifa/" + row[0]), "static boolean show_row_menu(final View v, "));
+            final String menu = flat(body(code("trifa/" + row[0]), row[2]));
             final String line = "ChatMuteMenu.add(v.getContext(), menu.getMenu(), new ChatMuteMenu.Chat("
-                                + "ChatMuteStore.Kind." + row[1] + ", f2.muted_until, f2.chat_sound), null); "
-                                + "menu.show();";
+                                + "ChatMuteStore.Kind." + row[1] + ", f2.muted_until, f2.chat_sound)" + row[3];
             assertTrue(row[0], menu.contains(line));
             assertEquals(row[0], 1, count(menu, "ChatMuteMenu.add("));
         }

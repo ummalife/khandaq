@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (CNT-07, X-1, 12.12.2026): choosing chats in the list and the menu of a chat's row
+         (docs/MESSAGE-MENU.md 5.1); the words of iOS and the desktop -->
+    <string name="air_chat_select">选择</string>
+    <string name="air_chats_selected_format">已选择：%1$d</string>
+    <string name="air_chats_delete_title_format">删除所选的 %1$d 个聊天？</string>
+    <string name="air_chats_delete_message">这些对话将从这台设备上删除，你也会退出所选的群组。</string>
+    <string name="air_delete_chat_title">删除聊天？</string>
+    <string name="air_delete_chat_message">对话将从这台设备上删除，联系人会保留。</string>
+    <string name="air_row_invite_to_group">邀请加入群组</string>
+    <string name="air_row_invite_new_group">到新建群组</string>
+    <string name="air_row_invite_group_format">邀请进入群聊 \'%1$s\'</string>
+    <string name="air_row_invite_member_format">%1$s（已在群组中）</string>
+    <string name="air_row_copy_group_id">复制群组 ID</string>
+    <string name="air_row_remove_contact">删除联系人</string>
+</resources>

@@ -136,7 +136,7 @@ final class ChatFavoritesHelper
         return toggleFavoriteKey(context, conferenceKey(conference.conference_identifier));
     }
 
-    private static boolean toggleFavoriteKey(final Context context, final String key)
+    static boolean toggleFavoriteKey(final Context context, final String key)
     {
         if (TextUtils.isEmpty(key))
         {

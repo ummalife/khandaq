@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.khandaq.messenger.R;
@@ -53,6 +54,11 @@ public final class AirNewGroupActivity extends AirScreenActivity
      * its key and could not join it from any device. A new group is open; invitation only is the founder's choice.
      */
     static final String EXTRA_INVITE_ONLY = "org.khandaq.messenger.NEW_GROUP_INVITE_ONLY";
+    /**
+     * KHANDAQ (X-1, 12.12.2026): a contact chosen when the screen opens: To new group in the menu of their row
+     * (docs/MESSAGE-MENU.md 5.1, the desktop's newGroupRequested).
+     */
+    static final String EXTRA_CHOSEN_KEY = "org.khandaq.messenger.NEW_GROUP_CHOSEN_KEY";
 
     /** The search over the contacts shows from this many contacts on, as on iOS. */
     private static final int SEARCH_FROM = 8;
@@ -76,8 +82,18 @@ public final class AirNewGroupActivity extends AirScreenActivity
     /** Opens the screen with "By invitation only" or "Open to anyone with the group key" chosen. */
     static void open(final Context context, final boolean inviteOnly)
     {
+        open(context, inviteOnly, null);
+    }
+
+    /** As {@link #open(Context, boolean)}, with the contact of {@code chosenKey} chosen to be invited. */
+    static void open(final Context context, final boolean inviteOnly, @Nullable final String chosenKey)
+    {
         final Intent intent = new Intent(context, AirNewGroupActivity.class);
         intent.putExtra(EXTRA_INVITE_ONLY, inviteOnly);
+        if (chosenKey != null)
+        {
+            intent.putExtra(EXTRA_CHOSEN_KEY, chosenKey);
+        }
         context.startActivity(intent);
     }
 
@@ -92,6 +108,12 @@ public final class AirNewGroupActivity extends AirScreenActivity
     {
         super.onCreate(savedInstanceState);
         inviteOnly = getIntent().getBooleanExtra(EXTRA_INVITE_ONLY, false);
+        final String asked = getIntent().getStringExtra(EXTRA_CHOSEN_KEY);
+        if (savedInstanceState == null && asked != null)
+        {
+            // The keys of the candidates are upper case (AirGroupModel.InviteCandidate).
+            chosen.add(asked.trim().toUpperCase(Locale.ROOT));
+        }
         if (savedInstanceState != null)
         {
             inviteOnly = savedInstanceState.getBoolean(STATE_INVITE_ONLY, inviteOnly);

@@ -77,7 +77,7 @@ public class ChatControlsAnswerTest
     public void information_of_a_groups_row_opens_the_group_dossier()
     {
         final String row = ChatPinsTest.bare(ChatPinsTest.body(PresenceInTitleTest.read(JAVA + "GroupListHolder.java"),
-                                                               "static boolean show_row_menu("));
+                                                               "private static void show_row_menu_now("));
         final String info = row.substring(row.indexOf("caseR.id.item_info:"), row.indexOf("caseR.id.item_leave:"));
         assertFalse(info, info.contains("GroupInfoActivity"));
         assertTrue(info, info.contains("putExtra(MessageListActivity.EXTRA_OPEN_DOSSIER,true);"));

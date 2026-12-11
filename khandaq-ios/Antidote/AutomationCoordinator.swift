@@ -6,11 +6,6 @@ import Foundation
 import MobileCoreServices
 import os
 
-private struct Constants {
-    static let MaxFileSizeWiFi: OCTToxFileSize = 200 * 1024 * 1024
-    static let MaxFileSizeWWAN: OCTToxFileSize = 200 * 1024 * 1024
-}
-
 class AutomationCoordinator: NSObject {
     fileprivate weak var submanagerFiles: OCTSubmanagerFiles!
 
@@ -74,8 +69,8 @@ class AutomationCoordinator: NSObject {
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): a file of a member of a group follows the rule
         // of a phone too: the choice, Wi-Fi, 200 MiB, a voice note on any network. One it does not take waits in its row
-        // for a tap. A file of Khandaq Community comes and is held there until Show (KhandaqCommunity) up to 200 MiB, and
-        // one over it waits for a tap (AirAutoDownload.groupFileComes).
+        // for a tap. A file of another member of Khandaq Community waits for a tap under every choice, a voice note too
+        // (decision X-5, 10.12.2026, as on Android; AirAutoDownload.groupFileComes).
         submanagerGroups?.groupFileComesByItself = { [weak self] chat, fileName, fileSize in
             guard let self = self else {
                 return false
@@ -148,65 +143,19 @@ private extension AutomationCoordinator {
         }
     }
 
-    /// Whether the person's rule takes this file of theirs by itself now: the setting, the voice note
-    /// exemption and the size caps.
+    /// Whether the person's rule takes this file of theirs by itself now: the rule of a phone
+    /// (AirAutoDownload.personFileComes).
     func shouldAutoAccept(_ message: OCTMessageAbstract) -> Bool {
+        guard let file = message.messageFile else {
+            return false
+        }
         let usingWiFi = self.usingWiFi()
         os_log("AutomationCoordinator:usingWiFi=%d", usingWiFi)
 
-        // KHANDAQ (#156): voice notes are part of core messaging (Telegram-style) — fetched from
-        // accepted friends even when the attachment-autodownload setting says Never (the default until
-        // 0.2.57, still the person's choice to make), which would otherwise leave incoming voice bubbles
-        // permanently unloadable.
-        //
-        // KHANDAQ (internal audit 2026-08-22): the test is now the strict one, and the exemption is
-        // narrower than it was.
-        //
-        // It used to accept any name CONTAINING ".file.m4a" up to 20 MB, so `photo.file.m4a.jpg`
-        // qualified: a contact could push arbitrary content of any type onto the device, over
-        // cellular, while the user's setting said Never. The name comes from the sender and decides
-        // nothing on its own any more — the suffix must be exactly the one the sending side writes,
-        // and the size must be one a voice note actually has.
-        //
-        // The exemption also no longer overrides "Wi-Fi only". Never is about consent and is worth
-        // overriding for core messaging; Wi-Fi only is about the user's data plan, and silently
-        // spending someone's cellular allowance is not a thing to do on their behalf.
-        let isVoiceNote = VoiceMessageHelper.isAutoFetchableVoiceNote(
-            fileName: message.messageFile!.fileName,
-            fileSize: message.messageFile!.fileSize)
-
-        switch userDefaults.autodownloadImages {
-            case .Never:
-                if !isVoiceNote {
-                    return false
-                }
-            case .UsingWiFi:
-                if !usingWiFi {
-                    return false
-                }
-            case .Always:
-                break
-        }
-
-        // HINT: now we apply autodownload to all files, not only images
-        // if !UTTypeConformsTo(message.messageFile!.fileUTI as CFString? ?? "" as CFString, kUTTypeImage) {
-        //    // download images only
-        //    return
-        // }
-
-        // skip too large files
-        if usingWiFi {
-            if message.messageFile!.fileSize > Constants.MaxFileSizeWiFi {
-                return false
-            }
-        }
-        else {
-            if message.messageFile!.fileSize > Constants.MaxFileSizeWWAN {
-                return false
-            }
-        }
-
-        return true
+        return AirAutoDownload.personFileComes(choice: userDefaults.autodownloadImages,
+                                               onWiFi: usingWiFi,
+                                               fileName: file.fileName,
+                                               size: file.fileSize)
     }
 
     func usingWiFi() -> Bool
@@ -257,17 +206,28 @@ enum AirAutoDownload {
         }
     }
 
-    /// KHANDAQ (task 14, part 2): whether a file of a member of a group comes by itself. Khandaq Community's comes, to be
-    /// held until Show, up to 200 MiB under every choice, and one over it waits for a tap (KhandaqCommunity
-    /// .heldWhenItComes); any other group's follows the rule of a phone.
+    /// KHANDAQ (MED-17, parity audit 10.12): whether a person's file of theirs comes by itself: the rule of a phone, its
+    /// voice note known by its name and size (VoiceMessageHelper). A voice note comes under "Wi-Fi only" off Wi-Fi too, as
+    /// in a group and on Android: this path kept its own rule, which held a person's voice note there.
+    static func personFileComes(choice: UserDefaultsManager.AutodownloadImages,
+                                onWiFi: Bool,
+                                fileName: String?,
+                                size: OCTToxFileSize) -> Bool {
+        return phoneTakes(choice: choice,
+                          onWiFi: onWiFi,
+                          size: size,
+                          voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(fileName: fileName, fileSize: size))
+    }
+
+    /// KHANDAQ (task 14, part 2): whether a file of a member of a group comes by itself: the rule of a phone. A file of
+    /// another member of Khandaq Community never does, under every choice, a voice note too: it waits for a tap, which
+    /// fetches it (decision X-5, 10.12.2026, SPEC-community item 6, as on Android). It came and was held until Show up to
+    /// 200 MiB.
     static func groupFileComes(community: Bool,
                                choice: UserDefaultsManager.AutodownloadImages,
                                onWiFi: Bool,
                                size: OCTToxFileSize,
                                voiceNote: Bool) -> Bool {
-        if community {
-            return KhandaqCommunity.heldWhenItComes(Int64(size))
-        }
-        return phoneTakes(choice: choice, onWiFi: onWiFi, size: size, voiceNote: voiceNote)
+        return phoneTakes(choice: choice, onWiFi: onWiFi, size: size, voiceNote: voiceNote, community: community)
     }
 }

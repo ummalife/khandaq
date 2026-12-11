@@ -71,6 +71,7 @@ enum SpaceSingletons {
         SharedMediaHandoff.shared.forgetAll()
         VideoSendPreprocessor.shared.cancelAll()
         VideoSendProgressOverlay.shared.reset()
+        VideoPreparationBoard.shared.reset()
         FileTransferStallWatcher.shared.stopAll()
         SavedMessagesQueue.shared.dropWaiting()
         AirTransferLines.forgetAll()

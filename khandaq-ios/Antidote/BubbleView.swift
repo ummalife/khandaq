@@ -407,7 +407,6 @@ class BubbleView: UIView {
             return
         }
         detectsLinks = detects
-        textView.dataDetectorTypes = detects ? .all : []
         setNeedsText()
     }
     private var detectsLinks = true
@@ -616,9 +615,8 @@ class BubbleView: UIView {
         if detectsLinks && locationCoordinates == nil {
             // KHANDAQ (MSG-17): the links of the words, as Copy Link finds them (ChatMessageLinks.shown), where
             // docs/LINKS.md section 16 ends a web address: the system's took the sign of the sentence after it
-            // ("https://example.com/page:"). Its data detectors stay on, every type: they leave a link the words carry
-            // as it is and find the rest, a telephone, a time, a place (without the type of links, iOS 26 found no time
-            // in words that carry a link).
+            // ("https://example.com/page:"). KHANDAQ (decision X-4): these are all its links; the system's data
+            // detectors are off.
             for link in ChatMessageLinks.shown(in: words.string) {
                 text.addAttribute(.link, value: link.url, range: link.range)
             }
@@ -1000,7 +998,10 @@ class BubbleView: UIView {
         textView.backgroundColor = .clear
         textView.isEditable = false
         textView.isScrollEnabled = false
-        textView.dataDetectorTypes = .all
+        // KHANDAQ (decision X-4, 10.12.2026, docs/LINKS.md section 16): the words carry their links (ChatMessageLinks.shown),
+        // and the system's data detectors find nothing more: no telephone, time, date, place or domain without a scheme,
+        // which Android and the desktop do not link either.
+        textView.dataDetectorTypes = []
         textView.textContainerInset = .zero
         textView.textContainer.lineFragmentPadding = 0
         // KHANDAQ (inbox #96, 01.12.2026): the text view's links and its room for the meta take no long press.

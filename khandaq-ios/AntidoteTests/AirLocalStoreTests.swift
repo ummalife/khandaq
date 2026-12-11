@@ -87,6 +87,39 @@ class AirLocalStoreTests: XCTestCase {
         XCTAssertTrue(third.hasNoticeSent("file-\(AirLocalStore.noticeBeginLimit)"))
     }
 
+    /// KHANDAQ (decision X-5, 10.12.2026): the files of Khandaq Community a tap asked for come back after a restart,
+    /// hashed, the newest 512, until their bytes carry the mark of a file taken and they are forgotten.
+    func testTheCommunityFilesATapAskedForComeBackAfterARestartHashed() {
+        let directory = makeDirectory()
+        let sealing = FixedKeySealing()
+        let first = AirLocalStore(sealing: sealing)
+        first.attach(directory: directory)
+        let message = "6F1C2A3B-4D5E-4F60-8172-93A4B5C6D7E8"
+        XCTAssertFalse(first.isCommunityAsked(message))
+        first.markCommunityAsked(message)
+        first.markCommunityAsked("other-message")
+        XCTAssertTrue(first.isCommunityAsked(message.lowercased()))
+        first.flush()
+        XCTAssertFalse(fileText(directory).contains(message), "the id of a message is never in the clear")
+
+        let second = AirLocalStore(sealing: sealing)
+        second.attach(directory: directory)
+        XCTAssertTrue(second.isCommunityAsked(message))
+        second.forgetCommunityAsked([message])
+        XCTAssertFalse(second.isCommunityAsked(message))
+        XCTAssertTrue(second.isCommunityAsked("other-message"))
+        for index in 0 ..< AirLocalStore.communityAskedLimit {
+            second.markCommunityAsked("message-\(index)")
+        }
+        second.flush()
+        let third = AirLocalStore(sealing: sealing)
+        third.attach(directory: directory)
+        XCTAssertFalse(third.isCommunityAsked(message))
+        XCTAssertFalse(third.isCommunityAsked("other-message"), "the oldest went")
+        XCTAssertTrue(third.isCommunityAsked("message-0"))
+        XCTAssertTrue(third.isCommunityAsked("message-\(AirLocalStore.communityAskedLimit - 1)"))
+    }
+
     func testRemovingAContactDropsItsRefusedMessagesAndAKeyStaysBlocked() {
         let directory = makeDirectory()
         let sealing = FixedKeySealing()

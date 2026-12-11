@@ -425,6 +425,54 @@ class AirFileEntryTests: XCTestCase {
     /// docs/LARGE-FILES.md section 2: the cases of a phone in the shared vectors (autoDownload), which a file of a member
     /// of a group follows (AutomationCoordinator sets the rule for the group submanager).
     func testAPhoneTakesByItselfWhatItsChoiceAllows() throws {
+        var phone = 0
+        for c in try phoneAutoDownloadCases() {
+            phone += 1
+            let takes = AirAutoDownload.phoneTakes(choice: c.choice,
+                                                   onWiFi: c.onWiFi,
+                                                   size: c.size,
+                                                   voiceNote: c.voice,
+                                                   community: c.community)
+            XCTAssertEqual(takes, c.comes, c.text)
+        }
+        XCTAssertGreaterThanOrEqual(phone, 10)
+    }
+
+    /// KHANDAQ (MED-17, parity audit 10.12): a person's file follows the same cases as a group's (AutomationCoordinator
+    /// .shouldAutoAccept asks personFileComes), its voice note known by the name its sender gives it. It kept a rule of
+    /// its own, under which a voice note waited for a tap under "Wi-Fi only" off Wi-Fi, and an empty file came.
+    func testAPersonsFileComesByTheRuleOfAPhone() throws {
+        var person = 0
+        for c in try phoneAutoDownloadCases() where !c.community {
+            person += 1
+            let name = c.voice ? "Voice message.file.m4a" : "trip.mov"
+            XCTAssertEqual(AirAutoDownload.personFileComes(choice: c.choice, onWiFi: c.onWiFi, fileName: name, size: c.size),
+                           c.comes, c.text)
+        }
+        XCTAssertGreaterThanOrEqual(person, 10)
+        XCTAssertTrue(AirAutoDownload.personFileComes(choice: .UsingWiFi, onWiFi: false,
+                                                      fileName: "note.FILE.M4A", size: 90_000))
+        XCTAssertFalse(AirAutoDownload.personFileComes(choice: .UsingWiFi, onWiFi: false,
+                                                       fileName: "photo.file.m4a.jpg", size: 90_000),
+                       "the name decides what a voice note is, not a part of it")
+    }
+}
+
+// MARK: - Fixtures
+
+private extension AirFileEntryTests {
+    struct AutoDownloadCase {
+        let choice: UserDefaultsManager.AutodownloadImages
+        let onWiFi: Bool
+        let size: OCTToxFileSize
+        let voice: Bool
+        let community: Bool
+        let comes: Bool
+        let text: String
+    }
+
+    /// The cases of a phone in the shared vectors (tools/large-files, autoDownload).
+    func phoneAutoDownloadCases() throws -> [AutoDownloadCase] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests
             .deletingLastPathComponent()      // khandaq-ios
@@ -433,9 +481,7 @@ class AirFileEntryTests: XCTestCase {
         let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable")
         let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let cases = try XCTUnwrap(vectors["autoDownload"] as? [[String: Any]])
-        var phone = 0
-        for c in cases where (c["device"] as? String) == "phone" {
-            phone += 1
+        return try cases.filter { ($0["device"] as? String) == "phone" }.map { c in
             let choice: UserDefaultsManager.AutodownloadImages
             switch c["choice"] as? String {
                 case "never":
@@ -445,21 +491,16 @@ class AirFileEntryTests: XCTestCase {
                 default:
                     choice = .Always
             }
-            let size = try XCTUnwrap(c["size"] as? NSNumber).uint64Value
-            let takes = AirAutoDownload.phoneTakes(choice: choice,
-                                                   onWiFi: (c["onWifi"] as? Bool) ?? false,
-                                                   size: OCTToxFileSize(size),
-                                                   voiceNote: (c["voice"] as? Bool) ?? false,
-                                                   community: (c["community"] as? Bool) ?? false)
-            XCTAssertEqual(takes, (c["expect"] as? String) == "auto", "\(c)")
+            return AutoDownloadCase(choice: choice,
+                                    onWiFi: (c["onWifi"] as? Bool) ?? false,
+                                    size: OCTToxFileSize(try XCTUnwrap(c["size"] as? NSNumber).uint64Value),
+                                    voice: (c["voice"] as? Bool) ?? false,
+                                    community: (c["community"] as? Bool) ?? false,
+                                    comes: (c["expect"] as? String) == "auto",
+                                    text: "\(c)")
         }
-        XCTAssertGreaterThanOrEqual(phone, 10)
     }
-}
 
-// MARK: - Fixtures
-
-private extension AirFileEntryTests {
     func use(_ language: String) {
         AppLanguage.set(language)
         XCTAssertEqual(AppLanguage.current, language)
@@ -1018,13 +1059,57 @@ class VideoSendOwnershipTests: XCTestCase {
     /// What the input manager holds weakly: its submanagers and its screen.
     private var kept: [AnyObject] = []
 
+    private var lastChat: OCTChat?
+
     override func tearDown() {
         VideoSendProgressOverlay.shared.hide()
+        VideoPreparationBoard.shared.reset()
         drainMainQueue()
         directories.forEach { try? FileManager.default.removeItem(at: $0) }
         directories = []
         kept = []
+        lastChat = nil
         super.tearDown()
+    }
+
+    /// KHANDAQ (MED-14, parity audit 10.12.2026): a video sent is in its chat from Send on: its entry stands while it is
+    /// made smaller, by "Video" and its size, and goes once it went (the core's entry takes its place); no banner is put
+    /// over the log any more.
+    func testAVideoBeingMadeSmallerStandsInItsChatFromSendOn() throws {
+        let screen = try chatScreen()
+        let chatId = try XCTUnwrap(lastChat?.uniqueIdentifier)
+        let source = try clip()
+        let ended = expectation(description: "the video went")
+        var cancelled: Bool?
+        screen.enqueueVideoSend(from: source) { wasCancelled in
+            cancelled = wasCancelled
+            ended.fulfill()
+        }
+        let entry = try XCTUnwrap(VideoPreparationBoard.shared.entry(chatId: chatId), "no entry from Send on")
+        XCTAssertEqual(entry.fileName, String(localized: "media_label_video"))
+        XCTAssertEqual(entry.bytes, 64 * 1024)
+        drainMainQueue()
+        XCTAssertFalse(VideoSendProgressOverlay.shared.isShown, "a banner over the log")
+        wait(for: [ended], timeout: 20)
+        XCTAssertEqual(cancelled, false)
+        XCTAssertNil(VideoPreparationBoard.shared.entry(chatId: chatId), "the entry stayed after the video went")
+    }
+
+    /// Cancel on the entry stops its video, and the entry goes at once.
+    func testCancelOnTheEntryStopsItsVideo() throws {
+        let screen = try chatScreen()
+        let chatId = try XCTUnwrap(lastChat?.uniqueIdentifier)
+        let ended = expectation(description: "the preparation ended")
+        var cancelled: Bool?
+        screen.enqueueVideoSend(from: try clip()) { wasCancelled in
+            cancelled = wasCancelled
+            ended.fulfill()
+        }
+        let entry = try XCTUnwrap(VideoPreparationBoard.shared.entry(chatId: chatId))
+        VideoPreparationBoard.shared.cancel(entry.number)
+        XCTAssertNil(VideoPreparationBoard.shared.entry(chatId: chatId))
+        wait(for: [ended], timeout: 20)
+        XCTAssertEqual(cancelled, true, "a cancelled video went")
     }
 
     func testAChatScreenThatGoesAwayLeavesTheBannerOfAnotherChatUp() throws {
@@ -1127,6 +1212,7 @@ class VideoSendOwnershipTests: XCTestCase {
                                                                 encryptionKey: nil))
         let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
         realmManager.add(chat)
+        lastChat = chat
         let realm: RLMRealm = realmManager.realm
 
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
@@ -2321,5 +2407,329 @@ final class FileReofferTests: XCTestCase {
         XCTAssertEqual(asks.dueFileKeys().count, Int(kOCTFileReofferAsksLimit))
         XCTAssertFalse(asks.take(fileKey: "file0"))
         XCTAssertTrue(asks.take(fileKey: "file\(kOCTFileReofferAsksLimit)"))
+    }
+}
+
+/**
+ KHANDAQ (MED-14, parity audit 10.12.2026, docs/LARGE-FILES.md): a video of ours being made smaller stands in its chat
+ from Send on, as the entry of a file does on Android and the desktop: at the end of the log, drawn as a file of ours
+ under way, with the bar of the preparation and Cancel. It was a banner over the log. With TEST_RUNNER_MED14_SHOTS set to
+ a folder, pictures for the eyes: the banner it was and the entry it is, in a conversation with a person and in a group,
+ light and dark.
+ */
+final class VideoPreparationEntryTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+
+    override func tearDown() {
+        VideoPreparationBoard.shared.reset()
+        VideoSendProgressOverlay.shared.reset()
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testTheBoardKeepsOneEntryAChatAndSaysWhenItMoves() {
+        let board = VideoPreparationBoard.shared
+        var heard: [String] = []
+        let observer = NotificationCenter.default.addObserver(forName: VideoPreparationBoard.didChange, object: nil,
+                                                              queue: nil) { note in
+            heard.append(note.userInfo?["chatId"] as? String ?? "")
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        var cancels = 0
+        let first = board.start(chatId: "amina", fileName: "Video", bytes: 1_000, onCancel: { cancels += 1 })
+        let other = board.start(chatId: "group", fileName: "Video", bytes: 2_000, onCancel: {})
+        XCTAssertNotEqual(first, other)
+        XCTAssertEqual(board.entry(chatId: "amina"), VideoPreparationEntry(number: first, fileName: "Video", bytes: 1_000, progress: 0))
+
+        board.update(first, progress: 0.4)
+        board.update(first + 100, progress: 0.9)
+        drain()
+        XCTAssertEqual(board.entry(chatId: "amina")?.progress ?? 0, 0.4, accuracy: 0.001)
+        XCTAssertEqual(board.entry(chatId: "group")?.progress, 0, "the progress of one chat moved the entry of another")
+
+        board.end(other)
+        XCTAssertNil(board.entry(chatId: "group"))
+        XCTAssertNotNil(board.entry(chatId: "amina"))
+        board.cancel(first)
+        XCTAssertNil(board.entry(chatId: "amina"))
+        XCTAssertEqual(cancels, 1)
+        board.cancel(first)
+        XCTAssertEqual(cancels, 1, "a Cancel after the end stopped something")
+        XCTAssertEqual(heard, ["amina", "group", "amina", "group", "amina"])
+    }
+
+    /// The entry is a file of ours under way: "Video" with its size, "Preparing video..." in place of what moved, the bar
+    /// of the preparation, and Cancel alone.
+    func testTheEntryIsAFileOfOursUnderWayWithCancel() throws {
+        let view = VideoPreparationEntryView()
+        var cancelled = 0
+        let entry = VideoPreparationEntry(number: 1, fileName: "Video", bytes: 300_000_000, progress: 0.25)
+        view.show(entry, theme: ThemeAppearance.resolvedTheme(), width: 390) {
+            cancelled += 1
+        }
+        let words = labels(in: view.cell).compactMap { $0.text }
+        XCTAssertTrue(words.contains { $0.contains("Video") }, "\(words)")
+        XCTAssertTrue(words.contains { $0.contains(AirByteSize.text(300_000_000)) }, "\(words)")
+        XCTAssertTrue(words.contains { $0.contains(String(localized: "video_send_preparing")) }, "\(words)")
+        XCTAssertEqual(view.cell.transferActions, [.cancel])
+        view.cell.performTransferAction(.cancel)
+        XCTAssertEqual(cancelled, 1)
+        XCTAssertGreaterThan(view.systemLayoutSizeFitting(CGSize(width: 390, height: 0),
+                                                          withHorizontalFittingPriority: .required,
+                                                          verticalFittingPriority: .fittingSizeLevel).height, 20)
+    }
+
+    /// In a conversation with a person the entry stands at the end of the log while the video is prepared, its bar
+    /// moving, and goes when it ends.
+    func testAConversationShowsTheEntryAtTheEndOfItsLog() throws {
+        let shots = folderForShots()
+        for dark in [false, true] {
+            let (screen, chat) = try conversation(dark: dark)
+            let table = try XCTUnwrap(firstView(UITableView.self, in: screen.view))
+            if let shots = shots {
+                VideoSendProgressOverlay.shared.show(on: screen, message: String(localized: "video_send_preparing"))
+                settle(1)
+                try write(shots.appendingPathComponent("ios-med14-banner-person-\(dark ? "dark" : "light").png"))
+                VideoSendProgressOverlay.shared.reset()
+            }
+            let number = VideoPreparationBoard.shared.start(chatId: chat.uniqueIdentifier, fileName: "Video",
+                                                            bytes: 300_000_000, onCancel: {})
+            settle(0.3)
+            let shown = try XCTUnwrap(entryView(in: table), "no entry at the end of the log")
+            XCTAssertTrue(shown === screen.preparationEntry)
+            VideoPreparationBoard.shared.update(number, progress: 0.45)
+            settle(0.3)
+            XCTAssertTrue(entryView(in: table) === shown, "the entry was made again for its bar")
+            XCTAssertEqual(shown.entry?.progress ?? 0, 0.45, accuracy: 0.001)
+            if let shots = shots {
+                settle(1)
+                try write(shots.appendingPathComponent("ios-med14-entry-person-\(dark ? "dark" : "light").png"))
+            }
+            VideoPreparationBoard.shared.end(number)
+            settle(0.3)
+            XCTAssertNil(entryView(in: table), "the entry stayed after its video")
+            window?.rootViewController = nil
+            window?.isHidden = true
+        }
+    }
+
+    /// In a group the entry stands at the end of the log, over the note of the connection.
+    func testAGroupShowsTheEntryOverTheNoteOfItsConnection() throws {
+        let shots = folderForShots()
+        for dark in [false, true] {
+            let (screen, chat) = try group(dark: dark)
+            let table = try XCTUnwrap(screen.tableView)
+            XCTAssertNotNil(screen.connectionNote, "the group is connecting, and says so")
+            if let shots = shots {
+                VideoSendProgressOverlay.shared.show(on: screen, message: String(localized: "video_send_preparing"))
+                settle(1)
+                try write(shots.appendingPathComponent("ios-med14-banner-group-\(dark ? "dark" : "light").png"))
+                VideoSendProgressOverlay.shared.reset()
+            }
+            let number = VideoPreparationBoard.shared.start(chatId: chat.uniqueIdentifier, fileName: "Video",
+                                                            bytes: 150_000_000, onCancel: {})
+            VideoPreparationBoard.shared.update(number, progress: 0.7)
+            settle(0.4)
+            let shown = try XCTUnwrap(entryView(in: table), "no entry at the end of the log")
+            let note = try XCTUnwrap(screen.connectionNote)
+            XCTAssertTrue(note.isDescendant(of: try XCTUnwrap(table.tableHeaderView)), "the note of the connection went")
+            let entryFrame = shown.convert(shown.bounds, to: screen.view)
+            let noteFrame = note.convert(note.bounds, to: screen.view)
+            XCTAssertLessThanOrEqual(entryFrame.maxY, noteFrame.minY + 0.5, "the entry stands under the newest entry, over the note")
+            if let shots = shots {
+                settle(1)
+                try write(shots.appendingPathComponent("ios-med14-entry-group-\(dark ? "dark" : "light").png"))
+            }
+            VideoPreparationBoard.shared.end(number)
+            settle(0.3)
+            XCTAssertNil(entryView(in: table))
+            XCTAssertTrue(note.isDescendant(of: try XCTUnwrap(table.tableHeaderView)), "the note went with the entry")
+            window?.rootViewController = nil
+            window?.isHidden = true
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func folderForShots() -> URL? {
+        guard let path = ProcessInfo.processInfo.environment["MED14_SHOTS"], !path.isEmpty else {
+            return nil
+        }
+        let folder = URL(fileURLWithPath: path)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private func entryView(in table: UITableView) -> VideoPreparationEntryView? {
+        return table.tableHeaderView.flatMap { firstView(VideoPreparationEntryView.self, in: $0) }
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        if let found = view as? T {
+            return found
+        }
+        for subview in view.subviews {
+            if let found = firstView(type, in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private func labels(in view: UIView) -> [UILabel] {
+        return view.subviews.compactMap { $0 as? UILabel } + view.subviews.flatMap { labels(in: $0) }
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
+    }
+
+    /// Runs what the main queue holds now.
+    private func drain() {
+        let drained = expectation(description: "the main queue ran what was queued before")
+        DispatchQueue.main.async {
+            drained.fulfill()
+        }
+        wait(for: [drained], timeout: 2)
+    }
+
+    private func write(_ file: URL) throws {
+        let window = try XCTUnwrap(self.window)
+        window.layoutIfNeeded()
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: file)
+    }
+
+    private func show(_ screen: UIViewController, dark: Bool) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.overrideUserInterfaceStyle = dark ? .dark : .light
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        settle(0.6)
+    }
+
+    private func realmManager() throws -> OCTRealmManager {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("video-preparation-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let manager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                           encryptionKey: nil))
+        kept.append(manager)
+        return manager
+    }
+
+    private func text(_ words: String, ours: Bool, at date: TimeInterval, chat: OCTChat, sender: String?) throws -> OCTMessageAbstract {
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.senderUniqueIdentifier = ours ? nil : sender
+        message.dateInterval = date
+        message.sortTimestamp = date
+        let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = words
+        messageText.isDelivered = ours
+        message.messageText = messageText
+        return message
+    }
+
+    /// Amina's conversation with two texts, on a screen in a window.
+    private func conversation(dark: Bool) throws -> (ChatPrivateController, OCTChat) {
+        let manager = try realmManager()
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "2B6B", count: 16)
+        friend.capabilities2 = ""
+        manager.add(friend)
+        let chat = try XCTUnwrap(manager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = manager.realm
+        let start: TimeInterval = 1_800_000_000
+        realm.beginWriteTransaction()
+        realm.add(try text("As-salamu alaykum! The video of the lesson is coming", ours: true, at: start, chat: chat, sender: nil))
+        realm.add(try text("Wa alaykum as-salam, thank you", ours: false, at: start + 60, chat: chat,
+                           sender: friend.uniqueIdentifier))
+        chat.lastReadDateInterval = start + 120
+        try realm.commitWriteTransaction()
+        let user = OCTSubmanagerUserMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let delegate = QuietConversation()
+        kept += [user, chats, objects, files, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(), chat: chat, submanagerChats: chats,
+                                           submanagerObjects: objects, submanagerFiles: files, submanagerUser: user,
+                                           delegate: delegate)
+        try show(screen, dark: dark)
+        return (screen, chat)
+    }
+
+    /// A group still connecting, with a text of Amina's and one of ours, on a screen in a window.
+    private func group(dark: Bool) throws -> (ChatGroupController, OCTChat) {
+        let manager = try realmManager()
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 14
+        chat.groupName = "Book club"
+        chat.groupPeerCount = 2
+        manager.add(chat)
+        let realm: RLMRealm = manager.realm
+        let start: TimeInterval = 1_800_000_000
+        realm.beginWriteTransaction()
+        let theirs = try text("Salam, everyone", ours: false, at: start, chat: chat, sender: nil)
+        theirs.groupSenderPeerId = 7
+        theirs.messageText?.groupPeerName = "Amina"
+        realm.add(theirs)
+        realm.add(try text("The video of the lesson is coming", ours: true, at: start + 60, chat: chat, sender: nil))
+        chat.lastReadDateInterval = start + 120
+        try realm.commitWriteTransaction()
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        groups.connectingGroups.insert(chat.groupNumber)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietGroup()
+        kept += [groups, objects, friends, chats, user, delegate]
+        let screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(), chat: chat, submanagerGroups: groups,
+                                         submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
+                                         submanagerUser: user, delegate: delegate)
+        try show(screen, dark: dark)
+        return (screen, chat)
+    }
+
+    private final class QuietConversation: ChatPrivateControllerDelegate {
+        func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+        func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+        func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+        func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                          dataSource: QuickLookPreviewControllerDataSource,
+                                                          selectedIndex: Int) {}
+        func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+        func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+        func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+    }
+
+    private final class QuietGroup: ChatGroupControllerDelegate {
+        func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}
+        func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
+        func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
+        func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
     }
 }

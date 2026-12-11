@@ -159,6 +159,11 @@ class ChatGroupController: PortraitChatController {
     let groupMemberPhotos = AirMemberPhotos()
     var groupComposeRight: AirGroupComposeRight = .write
     var groupAirObservers: [NSObjectProtocol] = []
+    /// KHANDAQ (MED-14): the entry of a video of ours being made smaller, and the note of the connection, at the end of
+    /// the log (ChatLogEnd).
+    let preparationEntry = VideoPreparationEntryView()
+    var connectionNote: UIView?
+    private var logEndParts: [ObjectIdentifier] = []
     /// The mark each of our messages showed when last drawn, so a change cross-fades.
     var groupStatusMemory: [String: AirEntryStatus] = [:]
     /// KHANDAQ (26.11.2026): the members "@" offers above the field (AirMentionPicker.swift).
@@ -524,6 +529,16 @@ class ChatGroupController: PortraitChatController {
             self.handleVoicePlayerStateChange(notification)
         }
 
+        // KHANDAQ (MED-14): a video of ours being made smaller stands at the end of the log.
+        groupAirObservers.append(NotificationCenter.default.addObserver(forName: VideoPreparationBoard.didChange, object: nil,
+                                                                        queue: .main) { [weak self] note in
+            guard let self = self, self.mayHear(), !self.chat.isInvalidated,
+                  (note.userInfo?["chatId"] as? String) == self.chat.uniqueIdentifier else {
+                return
+            }
+            self.refreshLogEnd()
+        })
+
         // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this group from another app open its
         // send preview.
         groupAirObservers.append(NotificationCenter.default.addObserver(forName: SharedMediaHandoff.didChange, object: nil,
@@ -581,6 +596,8 @@ class ChatGroupController: PortraitChatController {
         submanagerGroups.refreshPeers(for: chat)
         updateLastReadDate()
         updateConnectionBanner()
+        // KHANDAQ (MED-14): a video of ours still being made smaller stands at the end of the log again.
+        refreshLogEnd()
         refreshGroupAir(animated: false)
         // The screens pushed from here show only the chevron, and so does this one over the list: a long
         // title would make UIKit fall back to the system "Back", which does not follow the in-app language.
@@ -1905,6 +1922,58 @@ extension ChatGroupController: UITableViewDelegate {
 
 }
 
+// KHANDAQ (inbox #106, task 14; decision X-5): the actions of a file of a member, which its entry and the cells of an
+// album take, and which the tests drive.
+extension ChatGroupController {
+    /// Download again of a file of a member: its sender is asked for it (docs/LARGE-FILES.md section 5, Retry). KHANDAQ
+    /// (decision X-5): in Khandaq Community (`community`) the tap makes the file the person's, so it never waits for Show.
+    static func memberFileFetch(_ message: OCTMessageAbstract, groups: OCTSubmanagerGroups,
+                                community: Bool = false) -> () -> Void {
+        return { [weak groups] in
+            if community {
+                KhandaqCommunity.markAsked(message)
+            }
+            do {
+                try groups?.fetchGroupFile(forMessage: message)
+            }
+            catch let error as NSError {
+                handleErrorWithType(.acceptIncomingFile, error: error)
+            }
+        }
+    }
+
+    /// KHANDAQ (inbox #106, task 14): Accept and Decline on a file of a member that waits for a tap, Cancel on one that
+    /// comes, Download again on one that stopped, was declined or was cancelled.
+    static func offerMemberFileActions(_ model: ChatGenericFileCellModel,
+                                       message: OCTMessageAbstract,
+                                       groups: OCTSubmanagerGroups,
+                                       community: Bool = false) {
+        guard let file = message.messageFile else {
+            return
+        }
+        let fetch = memberFileFetch(message, groups: groups, community: community)
+        let stop: () -> Void = { [weak groups] in
+            do {
+                try groups?.stopGroupFile(forMessage: message)
+            }
+            catch let error as NSError {
+                handleErrorWithType(.cancelFileTransfer, error: error)
+            }
+        }
+        switch file.fileType {
+            case .waitingConfirmation:
+                model.startLoadingHandle = fetch
+                model.cancelHandle = stop
+            case .loading:
+                model.cancelHandle = stop
+            case .canceled:
+                model.retryHandle = fetch
+            default:
+                break
+        }
+    }
+}
+
 private extension ChatGroupController {
     func fileCell(for message: OCTMessageAbstract,
                   messageFile: OCTMessageFile,
@@ -2077,8 +2146,11 @@ private extension ChatGroupController {
         // here while it comes, and asked for again once it stopped; nothing of it is said to the group. A file of
         // Khandaq Community held here has its own entry (KhandaqCommunity.shapeEntry).
         // KHANDAQ (task 24): one of Khandaq Community still coming has the actions of any other under way.
-        if !message.isOutgoing() && (hold == .none || hold == .coming) {
-            ChatGroupController.offerMemberFileActions(model, message: message, groups: submanagerGroups)
+        // KHANDAQ (decision X-5): one of Khandaq Community that waits for its tap has those of any other that waits, and
+        // the tap makes it the person's (KhandaqCommunity.markAsked).
+        if !message.isOutgoing() && (hold == .none || hold == .coming || hold == .waits) {
+            ChatGroupController.offerMemberFileActions(model, message: message, groups: submanagerGroups,
+                                                       community: KhandaqCommunity.isCommunity(chat))
         }
 
         if message.isOutgoing() && messageFile.fileType == .loading {
@@ -2161,7 +2233,7 @@ private extension ChatGroupController {
         // Accept: its name and size, nothing to see or play until the tap.
         // KHANDAQ (task 24): one that stopped before it was whole is asked for again, as in any other group.
         let retry = hold == .dropped && messageFile.fileType == .canceled
-            ? ChatGroupController.memberFileFetch(message, groups: submanagerGroups) : nil
+            ? ChatGroupController.memberFileFetch(message, groups: submanagerGroups, community: true) : nil
         KhandaqCommunity.shapeEntry(model, hold: hold, retry: retry) { [weak self] in
             self?.takeCommunityFile(message)
         }
@@ -2223,48 +2295,6 @@ private extension ChatGroupController {
         model.stoppedNote = LargeFileRules.stoppedNote(byYou: marks & OCTMessageFilePausedBy.userCancel.rawValue != 0,
                                                        appClosed: marks & OCTMessageFilePausedBy.appClosed.rawValue != 0,
                                                        senderOnline: senderOnline)
-    }
-
-    /// Download again of a file of a member: its sender is asked for it (docs/LARGE-FILES.md section 5, Retry).
-    static func memberFileFetch(_ message: OCTMessageAbstract, groups: OCTSubmanagerGroups) -> () -> Void {
-        return { [weak groups] in
-            do {
-                try groups?.fetchGroupFile(forMessage: message)
-            }
-            catch let error as NSError {
-                handleErrorWithType(.acceptIncomingFile, error: error)
-            }
-        }
-    }
-
-    /// KHANDAQ (inbox #106, task 14): Accept and Decline on a file of a member that waits for a tap, Cancel on one that
-    /// comes, Download again on one that stopped, was declined or was cancelled.
-    static func offerMemberFileActions(_ model: ChatGenericFileCellModel,
-                                       message: OCTMessageAbstract,
-                                       groups: OCTSubmanagerGroups) {
-        guard let file = message.messageFile else {
-            return
-        }
-        let fetch = memberFileFetch(message, groups: groups)
-        let stop: () -> Void = { [weak groups] in
-            do {
-                try groups?.stopGroupFile(forMessage: message)
-            }
-            catch let error as NSError {
-                handleErrorWithType(.cancelFileTransfer, error: error)
-            }
-        }
-        switch file.fileType {
-            case .waitingConfirmation:
-                model.startLoadingHandle = fetch
-                model.cancelHandle = stop
-            case .loading:
-                model.cancelHandle = stop
-            case .canceled:
-                model.retryHandle = fetch
-            default:
-                break
-        }
     }
 
     /// Accept on a file of Khandaq Community that waited: from now on it is a file like any other, with its
@@ -2505,9 +2535,39 @@ private extension ChatGroupController {
         submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
     }
 
+    /// KHANDAQ (MED-14): the end of the log: the entry of a video of ours being made smaller, then the note of the
+    /// connection. Only the bar moves while the entry stays.
+    func refreshLogEnd() {
+        guard let tableView = tableView, !chat.isInvalidated else {
+            return
+        }
+        var parts: [UIView] = []
+        if let entry = VideoPreparationBoard.shared.entry(chatId: chat.uniqueIdentifier) {
+            preparationEntry.show(entry, theme: theme, width: tableView.bounds.width) {
+                VideoPreparationBoard.shared.cancel(entry.number)
+            }
+            parts.append(preparationEntry)
+        }
+        else {
+            preparationEntry.clear()
+        }
+        if let note = connectionNote {
+            parts.append(note)
+        }
+        let installed = parts.map { ObjectIdentifier($0) }
+        guard installed != logEndParts || (parts.isEmpty && tableView.tableHeaderView != nil) else {
+            return
+        }
+        logEndParts = installed
+        ChatLogEnd.install(parts, in: tableView)
+    }
+
     func updateConnectionBanner() {
         guard !submanagerGroups.isGroupConnected(for: chat) else {
-            tableView.tableHeaderView = nil
+            if connectionNote != nil {
+                connectionNote = nil
+                refreshLogEnd()
+            }
             return
         }
 
@@ -2557,11 +2617,13 @@ private extension ChatGroupController {
         // Size the header from the label measured at the capped width — never clipped.
         let labelSize = label.sizeThatFits(CGSize(width: maxLabelWidth, height: .greatestFiniteMagnitude))
         let height = ceil(labelSize.height) + vInset * 2 + topGap * 2
-        container.frame = CGRect(x: 0, y: 0, width: tableView.bounds.width, height: max(height, 36))
-        container.layoutIfNeeded()
-        // KHANDAQ (#15): the table is vertically flipped, so flip the header back to keep it upright.
-        container.transform = tableView.transform
-        tableView.tableHeaderView = container
+        container.snp.makeConstraints {
+            $0.height.equalTo(max(height, 36))
+        }
+        // KHANDAQ (#15): the table is vertically flipped; ChatLogEnd flips the header back to keep it upright, under the
+        // entry of a video being prepared (MED-14).
+        connectionNote = container
+        refreshLogEnd()
     }
 
     func maybeLoadImageForCellAtPath(_ cell: UITableViewCell, indexPath: IndexPath) {

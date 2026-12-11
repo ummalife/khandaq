@@ -7372,6 +7372,67 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     return YES;
 }
 
+/// KHANDAQ (X-5): the row of a file the history sync of a group brought, under the name the members list gives its
+/// author; in Khandaq Community one that waits for a tap, its bytes gone (docs/LARGE-FILES.md section 2). On the main
+/// thread, where the Realm lives.
+- (nullable OCTMessageAbstract *)addSyncedGroupFileInChat:(OCTChat *)chat
+                                                 fileName:(NSString *)fileName
+                                                 filePath:(NSString *)filePath
+                                                 fileSize:(uint64_t)fileSize
+                                                  fileUTI:(NSString *)fileUTI
+                                                   peerId:(uint32_t)peerId
+                                                 peerName:(NSString *)peerName
+                                          senderPubkeyHex:(NSString *)senderPubkeyHex
+                                             msgIdHashHex:(NSString *)msgIdHashHex
+                                             dateInterval:(NSTimeInterval)dateInterval
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    // KHANDAQ (audit F-6): same as the synced-text path: never let the packet's peer name into
+    // the shared peer table. Prefer the name toxcore itself vouches for (resolved by the stable
+    // pubkey), and fall back to the packet's claim only when the author is not in our roster;
+    // either way it is frozen on this row alone.
+    // KHANDAQ (names, docs/NAMES.md §9): by the author's key first, as a text is.
+    NSString *rosterNameByKey = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
+    NSString *frozenPeerName = rosterNameByKey ?: peerName;
+
+    if (! rosterNameByKey && peerId > 0) {
+        NSString *rosterName = [self groupPeerNameByPubkeyForGroupNumber:(OCTToxGroupNumber)chat.groupNumber
+                                                                  peerId:peerId
+                                                                    chat:chat];
+
+        if (rosterName.length > 0) {
+            frozenPeerName = rosterName;
+        }
+    }
+
+    // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): a file a member relayed in Khandaq Community keeps nothing, as
+    // one of one packet: its entry waits for a tap, which asks its author for it (a REQUEST). One that names no
+    // author or no id of its file could never be asked for, and is not kept at all.
+    NSString *rowPath = filePath;
+    OCTMessageFileType rowType = OCTMessageFileTypeReady;
+    if ([OCTNewMemberHistory isCommunityChatId:chat.groupChatIdHex]) {
+        [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
+        if (senderPubkeyHex.length != 64 || msgIdHashHex.length != 64) {
+            return nil;
+        }
+        rowPath = @"";
+        rowType = OCTMessageFileTypeWaitingConfirmation;
+    }
+
+    return [realmManager addGroupSyncedMessageWithFileName:fileName
+                                                  fileSize:fileSize
+                                                  filePath:rowPath
+                                                  fileType:rowType
+                                                      chat:chat
+                                                    peerId:peerId
+                                                  peerName:frozenPeerName
+                                           senderPubkeyHex:senderPubkeyHex
+                                                   fileUTI:fileUTI
+                                        groupMsgIdHashHex:msgIdHashHex
+                                              dateInterval:dateInterval];
+}
+
 /// KHANDAQ (0.2.60): where the file this device sent the group with `msgIdHex` is, while it may go again to a member
 /// that missed chunks of it: our own row of the group's chat with that id, its file there, as long as it went and not
 /// changed since (OCTNgcGroupFileTransfer sentFileAtPath:servableWithSize:sentAt:); nil else. On the main thread: it
@@ -8774,35 +8835,16 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 return nil;
             }
 
-            // KHANDAQ (audit F-6): same as the synced-text path — never let the packet's peer name into
-            // the shared peer table. Prefer the name toxcore itself vouches for (resolved by the stable
-            // pubkey), and fall back to the packet's claim only when the author is not in our roster;
-            // either way it is frozen on this row alone.
-            // KHANDAQ (names, docs/NAMES.md §9): by the author's key first, as a text is.
-            NSString *rosterNameByKey = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
-            NSString *frozenPeerName = rosterNameByKey ?: peerName;
-
-            if (! rosterNameByKey && peerId > 0) {
-                NSString *rosterName = [self groupPeerNameByPubkeyForGroupNumber:(OCTToxGroupNumber)chat.groupNumber
-                                                                          peerId:peerId
-                                                                            chat:chat];
-
-                if (rosterName.length > 0) {
-                    frozenPeerName = rosterName;
-                }
-            }
-
-            return [realmManager addGroupSyncedMessageWithFileName:fileName
-                                                          fileSize:fileSize
-                                                          filePath:filePath
-                                                          fileType:OCTMessageFileTypeReady
-                                                              chat:chat
-                                                            peerId:peerId
-                                                          peerName:frozenPeerName
-                                                   senderPubkeyHex:senderPubkeyHex
-                                                           fileUTI:fileUTI
-                                                groupMsgIdHashHex:msgIdHashHex
-                                                      dateInterval:dateInterval];
+            return [self addSyncedGroupFileInChat:chat
+                                         fileName:fileName
+                                         filePath:filePath
+                                         fileSize:fileSize
+                                          fileUTI:fileUTI
+                                           peerId:peerId
+                                         peerName:peerName
+                                  senderPubkeyHex:senderPubkeyHex
+                                     msgIdHashHex:msgIdHashHex
+                                     dateInterval:dateInterval];
         }
         incomingFilesDirectoryBlock:^NSString *(uint32_t groupNumber) {
             __strong typeof(weakSelf) self = weakSelf;

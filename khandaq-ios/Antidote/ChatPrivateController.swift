@@ -181,6 +181,8 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (0.2.57): the conversation is on screen, from viewDidAppear to viewWillDisappear.
     fileprivate var isConversationOnScreen = false
     fileprivate var airObservers: [NSObjectProtocol] = []
+    /// KHANDAQ (MED-14): the entry of a video of ours being made smaller, at the end of the log (ChatLogEnd).
+    let preparationEntry = VideoPreparationEntryView()
 
     fileprivate struct DisplayMapKey: Equatable {
         let loaded: Int
@@ -629,6 +631,10 @@ class ChatPrivateController: PortraitChatController {
         }
 
         updateLastReadDate()
+        // KHANDAQ (MED-14): a video of ours still being made smaller stands at the end of the log again.
+        if managersAreThere {
+            refreshPreparationEntry()
+        }
         delegate?.chatPrivateControllerWillAppear(self)
     }
 
@@ -4221,6 +4227,14 @@ extension ChatPrivateController {
         airObservers.append(center.addObserver(forName: .chatNotificationsDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.refreshDossierIfNeeded()
         })
+        // KHANDAQ (MED-14): a video of ours being made smaller stands at the end of the log.
+        airObservers.append(center.addObserver(forName: VideoPreparationBoard.didChange, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, self.managersAreThere, !self.chat.isInvalidated,
+                  (note.userInfo?["chatId"] as? String) == self.chat.uniqueIdentifier else {
+                return
+            }
+            self.refreshPreparationEntry()
+        })
         airObservers.append(center.addObserver(forName: .airFailedSendsDidChange, object: nil, queue: .main) { [weak self] note in
             guard let self = self, (note.userInfo?["chatId"] as? String) == self.chat.uniqueIdentifier else {
                 return
@@ -4686,6 +4700,30 @@ extension ChatPrivateController {
                 }
                 // Gone here, and retracted on the person's device if a copy ever reached it.
                 submanagerChats.deleteMessage(forBoth: message)
+        }
+    }
+
+    // MARK: A video being prepared (KHANDAQ, MED-14)
+
+    /// The entry of a video of ours being made smaller, under the newest entry of the log; only its bar moves while it
+    /// stays.
+    func refreshPreparationEntry() {
+        guard let tableView = tableView, !chat.isInvalidated else {
+            return
+        }
+        guard let entry = VideoPreparationBoard.shared.entry(chatId: chat.uniqueIdentifier) else {
+            if preparationEntry.entry != nil {
+                preparationEntry.clear()
+                ChatLogEnd.install([], in: tableView)
+            }
+            return
+        }
+        let shownBefore = preparationEntry.entry?.number == entry.number && preparationEntry.superview != nil
+        preparationEntry.show(entry, theme: theme, width: tableView.bounds.width) {
+            VideoPreparationBoard.shared.cancel(entry.number)
+        }
+        if !shownBefore {
+            ChatLogEnd.install([preparationEntry], in: tableView)
         }
     }
 

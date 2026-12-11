@@ -132,7 +132,7 @@ names, order and place) belong to the settings work (task 19C); this is what eac
 
 - **The phone limit** is 200 MiB (209,715,200 bytes), said "200 MB": the v1 cap of a group file. In a group, a file
   every member can get (v1) comes by itself, and a v2 file waits for a tap on a phone. Constants: Android
-  `KHANDAQ_V1_FILE_TRANSFER_BYTES`; iOS `AutomationCoordinator.MaxFileSizeWiFi` and `MaxFileSizeWWAN`.
+  `KHANDAQ_V1_FILE_TRANSFER_BYTES`; iOS `AirAutoDownload.phoneLimit`.
 - **A computer's limit is the person's.** A computer has the disk for it, and no metered network to guard, so it has no
   Wi-Fi choice either. A size set over the cap counts as the cap. The field counts MB of 1,000,000 bytes, so its first
   200 MB is 200,000,000 bytes, 9.7 MB under the phone limit; both are said "200 MB".
@@ -160,7 +160,7 @@ Vectors: `autoDownload` (the phone limit and the voice note size are in `constan
 | Client | Today | Changes |
 |---|---|---|
 | Android | the rule, for a person's file and a group file (MED-17) | none |
-| iOS | the rule for a person's file and a group file (inbox #106); under Wi-Fi only no voice note of a person comes off Wi-Fi; Khandaq Community's comes and is held until Show up to 200 MiB, and one over it is fetched on the tap (part 2) | a voice note of a person comes on any network; Khandaq Community's up to 200 MiB is fetched on the tap, as on Android |
+| iOS | the rule for a person's file and a group file (inbox #106), the same function for both since 10.12 (MED-17: a voice note of a person comes on any network); Khandaq Community's waits for a tap whatever its size, a voice note too, and is fetched on it, the person's from then on (decision X-5, 10.12); one that came whole without a tap (one packet, or relayed by the history sync) keeps nothing and waits for the tap too, and a file of ours of one packet is kept for a member who asks, from the history too, by its path, and goes as a BEGIN and its one chunk; one that came by itself before waits for Show | none |
 | Desktop | the rule for a person's file and a group file (inbox #106); Khandaq Community's is fetched on the tap, as on Android, of any size (X-5, 10.12.2026; it came and was held until Show up to 200 MiB) | none |
 
 ## 3. Groups: the v2 offer

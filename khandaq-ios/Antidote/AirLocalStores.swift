@@ -330,6 +330,8 @@ final class AirLocalStore {
         var noticeBegins: [String]?
         /// KHANDAQ (task 14, part 2): the files of ours of v2 whose notice went, by id, hashed, oldest first.
         var noticesSent: [String]?
+        /// KHANDAQ (decision X-5): the files of Khandaq Community a tap asked for, by message, hashed, oldest first.
+        var communityAsked: [String]?
     }
 
     private var contacts: [String: Contact] = [:]
@@ -343,6 +345,12 @@ final class AirLocalStore {
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the files of ours of v2 whose notice for old members
     /// went, by their id, hashed, the newest noticeBeginLimit: Send again after a restart sends no second one.
     private var noticesSent: [String] = []
+    /// KHANDAQ (decision X-5, 10.12.2026, docs/LARGE-FILES.md section 2): the files of another member of Khandaq Community
+    /// a tap asked for (Accept, Download again), by the id of their message, hashed, the newest communityAskedLimit, until
+    /// their bytes carry the mark of a file taken (KhandaqCommunityFileKeeper): one is the person's as it comes, also
+    /// after a restart, and never waits for Show.
+    static let communityAskedLimit = 512
+    private var communityAsked: [String] = []
     private var community = CommunityMarks()
     private var secrets = Secrets()
     private var keyId: String?
@@ -384,6 +392,7 @@ final class AirLocalStore {
         mutesConverted = false
         noticeBegins = []
         noticesSent = []
+        communityAsked = []
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -407,6 +416,7 @@ final class AirLocalStore {
         mutesConverted = false
         noticeBegins = []
         noticesSent = []
+        communityAsked = []
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -475,6 +485,34 @@ final class AirLocalStore {
             noticesSent.removeFirst(noticesSent.count - AirLocalStore.noticeBeginLimit)
         }
         save()
+    }
+
+    // MARK: The files of Khandaq Community a tap asked for (KHANDAQ, decision X-5)
+
+    func isCommunityAsked(_ messageId: String) -> Bool {
+        return !communityAsked.isEmpty && communityAsked.contains(AirLocalStore.hashedKey(messageId))
+    }
+
+    func markCommunityAsked(_ messageId: String) {
+        let hashed = AirLocalStore.hashedKey(messageId)
+        guard !communityAsked.contains(hashed) else {
+            return
+        }
+        communityAsked.append(hashed)
+        if communityAsked.count > AirLocalStore.communityAskedLimit {
+            communityAsked.removeFirst(communityAsked.count - AirLocalStore.communityAskedLimit)
+        }
+        save()
+    }
+
+    /// The files whose bytes carry the mark of a file taken now.
+    func forgetCommunityAsked(_ messageIds: [String]) {
+        let hashed = Set(messageIds.map { AirLocalStore.hashedKey($0) })
+        let before = communityAsked.count
+        communityAsked.removeAll { hashed.contains($0) }
+        if communityAsked.count != before {
+            save()
+        }
     }
 
     // MARK: Marks from the dossier
@@ -983,6 +1021,7 @@ final class AirLocalStore {
         mutesConverted = file.mutesConverted ?? false
         noticeBegins = Array((file.noticeBegins ?? []).suffix(AirLocalStore.noticeBeginLimit))
         noticesSent = Array((file.noticesSent ?? []).suffix(AirLocalStore.noticeBeginLimit))
+        communityAsked = Array((file.communityAsked ?? []).suffix(AirLocalStore.communityAskedLimit))
         community = file.community ?? CommunityMarks()
         keyId = file.keyId
         guard let sealed = file.sealed else {
@@ -1035,7 +1074,8 @@ final class AirLocalStore {
                                 chats: chats.isEmpty ? nil : chats,
                                 mutesConverted: mutesConverted ? true : nil,
                                 noticeBegins: noticeBegins.isEmpty ? nil : noticeBegins,
-                                noticesSent: noticesSent.isEmpty ? nil : noticesSent)
+                                noticesSent: noticesSent.isEmpty ? nil : noticesSent,
+                                communityAsked: communityAsked.isEmpty ? nil : communityAsked)
         let secretsSnapshot = secrets
         let keep = unreadableSealed
         let sealing = self.sealing

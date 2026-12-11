@@ -6,6 +6,8 @@ import UIKit
 
 enum ThemeChrome {
     static let transitionDuration: TimeInterval = 0.35
+    /// KHANDAQ (decision X-8): the colour of the actions of an alert and of an action sheet.
+    static let dialogActionInk = KQColor.ink
 
     static func themedTableFooter(for theme: Theme) -> UIView {
         let footer = UIView()
@@ -32,6 +34,10 @@ enum ThemeChrome {
         // The link colour is ink, which turns near-white in the dark theme and swallows the white
         // knob; the switch token keeps the knob readable in both themes.
         UISwitch.appearance().onTintColor = KQColor.switchOn
+        // KHANDAQ (decision X-8, 10.12.2026): the actions of an alert and of an action sheet in ink, as the desktop draws
+        // the actions of its dialogs, never the system blue; a destructive one keeps the system's
+        // red, which UIKit draws whatever the tint.
+        UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = ThemeChrome.dialogActionInk
         UINavigationBar.appearance().tintColor = linkTextColor
         UINavigationBar.appearance().barTintColor = backgroundColor
         UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: textColor]

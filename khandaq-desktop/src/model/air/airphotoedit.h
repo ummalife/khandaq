@@ -165,10 +165,11 @@ enum class Step
  */
 bool editable(const QString& path);
 /**
- * The photo at path as the editor works on it (Air::Photo::upright at readLongest): in its own colours, with icc its
- * colour profile, when it has one that is carried; else turned to sRGB, icc empty. Null on failure, step saying.
+ * The photo at path as the editor works on it (Air::Photo::upright at longest, readLongest unless said: Draw and write
+ * reads it at longestSide, as Android's does): in its own colours, with icc its colour profile, when it has one that
+ * is carried; else turned to sRGB, icc empty. Null on failure, step saying.
  */
-QImage read(const QString& path, Step* step = nullptr, QByteArray* icc = nullptr);
+QImage read(const QString& path, Step* step = nullptr, QByteArray* icc = nullptr, int longest = readLongest);
 /**
  * Writes encoded(upright, edit, icc) into a folder of its own made under folder, named as the photo at original is
  * with ".jpg", so the edit goes under the photo's own name; its path, empty on failure (nothing left behind).

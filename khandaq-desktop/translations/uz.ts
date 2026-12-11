@@ -7003,19 +7003,9 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <translation>Xabar yozish</translation>
     </message>
     <message>
-        <source>Edit photo</source>
-        <comment>dialog before files go: the button on the line or the square of a photo that opens the editor of the photo, Crop and rotate</comment>
-        <translation>Rasmni tahrirlash</translation>
-    </message>
-    <message>
         <source>Couldn&apos;t edit photo</source>
         <comment>toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written</comment>
         <translation>Rasmni tahrirlab boʻlmadi</translation>
-    </message>
-    <message>
-        <source>Crop and rotate</source>
-        <comment>the editor of a photo before it goes: its title, between Cancel and Done</comment>
-        <translation>Kesish va burish</translation>
     </message>
     <message>
         <source>Crop</source>
@@ -7096,6 +7086,91 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <source>Open in another app</source>
         <comment>the viewer of a video: its menu, plays the file in the player of the system</comment>
         <translation>Boshqa ilovada ochish</translation>
+    </message>
+    <message>
+        <source>Edit photo</source>
+        <comment>dialog before files go: the button on the line or the square of a photo that opens the menu of its editors, Crop and rotate and Draw and write</comment>
+        <translation>Rasmni tahrirlash</translation>
+    </message>
+    <message>
+        <source>Crop and rotate</source>
+        <comment>the editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>Kesish va burish</translation>
+    </message>
+    <message>
+        <source>Draw and write</source>
+        <comment>the second editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>Chizish va yozish</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>Draw and write: what a screen reader says for the photo drawn on, where the arrow keys move the words put last</comment>
+        <translation>Rasm</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>Draw and write: closes it and keeps the photo as it was before it opened</comment>
+        <translation>Bekor qilish</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>Draw and write: closes it, and the photo goes with what was drawn and written on it</comment>
+        <translation>Tayyor</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>Draw and write: takes back the last line or words put on the photo</comment>
+        <translation>Ortga qaytarish</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <comment>Draw and write: the button that puts words on the photo, asking for them first</comment>
+        <translation>Matn</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <comment>Draw and write: the title of the question that asks for the words to put on the photo</comment>
+        <translation>Matn qoʻshish</translation>
+    </message>
+    <message>
+        <source>Type the words</source>
+        <comment>Draw and write: the placeholder of the field of Add text</comment>
+        <translation>Soʻzlarni yozing</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>Draw and write: puts the words typed in Add text in the middle of the photo</comment>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Oq</translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Qora</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Qizil</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Sariq</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Yashil</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Koʻk</translation>
     </message>
 </context>
 <context>

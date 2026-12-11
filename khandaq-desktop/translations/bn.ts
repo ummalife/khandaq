@@ -7003,19 +7003,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>মেসেজ পাঠান</translation>
     </message>
     <message>
-        <source>Edit photo</source>
-        <comment>dialog before files go: the button on the line or the square of a photo that opens the editor of the photo, Crop and rotate</comment>
-        <translation>ছবি সম্পাদনা করুন</translation>
-    </message>
-    <message>
         <source>Couldn&apos;t edit photo</source>
         <comment>toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written</comment>
         <translation>ছবি সম্পাদনা করা যায়নি</translation>
-    </message>
-    <message>
-        <source>Crop and rotate</source>
-        <comment>the editor of a photo before it goes: its title, between Cancel and Done</comment>
-        <translation>ক্রপ করুন ও ঘোরান</translation>
     </message>
     <message>
         <source>Crop</source>
@@ -7096,6 +7086,91 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Open in another app</source>
         <comment>the viewer of a video: its menu, plays the file in the player of the system</comment>
         <translation>অন্য অ্যাপে খুলুন</translation>
+    </message>
+    <message>
+        <source>Edit photo</source>
+        <comment>dialog before files go: the button on the line or the square of a photo that opens the menu of its editors, Crop and rotate and Draw and write</comment>
+        <translation>ছবি সম্পাদনা করুন</translation>
+    </message>
+    <message>
+        <source>Crop and rotate</source>
+        <comment>the editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>ক্রপ করুন ও ঘোরান</translation>
+    </message>
+    <message>
+        <source>Draw and write</source>
+        <comment>the second editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>আঁকুন ও লিখুন</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>Draw and write: what a screen reader says for the photo drawn on, where the arrow keys move the words put last</comment>
+        <translation>ছবি</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>Draw and write: closes it and keeps the photo as it was before it opened</comment>
+        <translation>বাতিল করুন</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>Draw and write: closes it, and the photo goes with what was drawn and written on it</comment>
+        <translation>হয়ে গেছে</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>Draw and write: takes back the last line or words put on the photo</comment>
+        <translation>পূর্বাবস্থায় ফেরান</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <comment>Draw and write: the button that puts words on the photo, asking for them first</comment>
+        <translation>লেখা</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <comment>Draw and write: the title of the question that asks for the words to put on the photo</comment>
+        <translation>লেখা যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Type the words</source>
+        <comment>Draw and write: the placeholder of the field of Add text</comment>
+        <translation>লেখা টাইপ করুন</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>Draw and write: puts the words typed in Add text in the middle of the photo</comment>
+        <translation>ঠিক আছে</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>সাদা</translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>কালো</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>লাল</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>হলুদ</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>সবুজ</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>নীল</translation>
     </message>
 </context>
 <context>

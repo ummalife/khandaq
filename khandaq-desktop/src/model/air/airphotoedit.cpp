@@ -470,7 +470,7 @@ bool editable(const QString& path)
     return suffix == QLatin1String("jpg") || suffix == QLatin1String("jpeg") || suffix == QLatin1String("png");
 }
 
-QImage read(const QString& path, Step* step, QByteArray* icc)
+QImage read(const QString& path, Step* step, QByteArray* icc, int longest)
 {
     // A profile that is carried keeps the photo's own colours; without one they are turned to sRGB.
     const QByteArray profile = iccOf(path);
@@ -478,7 +478,7 @@ QImage read(const QString& path, Step* step, QByteArray* icc)
         *icc = profile;
     }
     Air::Photo::Step photoStep = Air::Photo::Step::None;
-    const QImage picture = Air::Photo::upright(path, readLongest, profile.isEmpty(), &photoStep);
+    const QImage picture = Air::Photo::upright(path, longest, profile.isEmpty(), &photoStep);
     switch (photoStep) {
     case Air::Photo::Step::None:
         say(step, picture.isNull() ? Step::Decode : Step::None);

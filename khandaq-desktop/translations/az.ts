@@ -7003,19 +7003,9 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <translation>Mesaj yaz</translation>
     </message>
     <message>
-        <source>Edit photo</source>
-        <comment>dialog before files go: the button on the line or the square of a photo that opens the editor of the photo, Crop and rotate</comment>
-        <translation>Fotonu redaktə et</translation>
-    </message>
-    <message>
         <source>Couldn&apos;t edit photo</source>
         <comment>toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written</comment>
         <translation>Fotonu redaktə etmək alınmadı</translation>
-    </message>
-    <message>
-        <source>Crop and rotate</source>
-        <comment>the editor of a photo before it goes: its title, between Cancel and Done</comment>
-        <translation>Kəs və döndər</translation>
     </message>
     <message>
         <source>Crop</source>
@@ -7096,6 +7086,91 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <source>Open in another app</source>
         <comment>the viewer of a video: its menu, plays the file in the player of the system</comment>
         <translation>Başqa tətbiqdə aç</translation>
+    </message>
+    <message>
+        <source>Edit photo</source>
+        <comment>dialog before files go: the button on the line or the square of a photo that opens the menu of its editors, Crop and rotate and Draw and write</comment>
+        <translation>Fotonu redaktə et</translation>
+    </message>
+    <message>
+        <source>Crop and rotate</source>
+        <comment>the editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>Kəs və döndər</translation>
+    </message>
+    <message>
+        <source>Draw and write</source>
+        <comment>the second editor of a photo before it goes: its title, between Cancel and Done, and the item of the menu of Edit photo that opens it</comment>
+        <translation>Rəsm çək və yaz</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>Draw and write: what a screen reader says for the photo drawn on, where the arrow keys move the words put last</comment>
+        <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>Draw and write: closes it and keeps the photo as it was before it opened</comment>
+        <translation>Ləğv et</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>Draw and write: closes it, and the photo goes with what was drawn and written on it</comment>
+        <translation>Hazırdır</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>Draw and write: takes back the last line or words put on the photo</comment>
+        <translation>Geri al</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <comment>Draw and write: the button that puts words on the photo, asking for them first</comment>
+        <translation>Mətn</translation>
+    </message>
+    <message>
+        <source>Add text</source>
+        <comment>Draw and write: the title of the question that asks for the words to put on the photo</comment>
+        <translation>Mətn əlavə et</translation>
+    </message>
+    <message>
+        <source>Type the words</source>
+        <comment>Draw and write: the placeholder of the field of Add text</comment>
+        <translation>Mətni yazın</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>Draw and write: puts the words typed in Add text in the middle of the photo</comment>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Ağ</translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Qara</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Qırmızı</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Sarı</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Yaşıl</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
+        <translation>Göy</translation>
     </message>
 </context>
 <context>

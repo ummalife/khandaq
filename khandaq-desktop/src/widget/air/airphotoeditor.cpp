@@ -20,6 +20,7 @@
 #include "airphotoeditor.h"
 
 #include "src/model/air/airfilesteps.h"
+#include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -28,6 +29,7 @@
 #include "src/widget/translator.h"
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QFontMetrics>
 #include <QGridLayout>
@@ -35,10 +37,12 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QScreen>
+#include <QTextEdit>
 #include <QTransform>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -55,6 +59,7 @@ namespace Size = AirTokens::Size;
 namespace Space = AirTokens::Space;
 namespace Stroke = AirTokens::Stroke;
 namespace Edits = Air::PhotoEdit;
+namespace Markup = Air::PhotoMarkup;
 
 namespace {
 
@@ -80,6 +85,16 @@ constexpr int handleThickness = 3;
 constexpr qreal thirdsOpacity = 0.45;
 /** A control that cannot act now: how much of it shows. */
 constexpr qreal disabledOpacity = 0.4;
+
+/**
+ * Where the focus goes back to once an editor closes: the widget with the focus, or, while its window is not the
+ * active one (a menu that opened the editor just went, another app is in front), the one that has it in that window.
+ */
+QWidget* focusBefore(QWidget* window)
+{
+    QWidget* const focused = QApplication::focusWidget();
+    return focused ? focused : window->focusWidget();
+}
 
 /** picture turned turns quarters to the left (Air::PhotoEdit::applied turns the same way). */
 QImage turnedPicture(const QImage& picture, int turns)
@@ -515,6 +530,356 @@ CropView* viewOf(QWidget* view)
     return static_cast<CropView*>(view);
 }
 
+/** A swatch's ring: white and thick round the colour chosen, faint round the others, so black shows on the dark. */
+constexpr qreal chosenRing = 3;
+constexpr qreal faintRingOpacity = 0.5;
+
+/** A colour of the lines and the words: a round of it, ringed, under the photo. */
+class Swatch final : public QAbstractButton
+{
+public:
+    Swatch(QRgb colour_, QWidget* parent)
+        : QAbstractButton(parent)
+        , colour{colour_}
+    {
+        setCheckable(true);
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::TabFocus);
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(Size::control, Size::control);
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        return sizeHint();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        if (!isEnabled()) {
+            painter.setOpacity(disabledOpacity);
+        }
+        const qreal ring = isChecked() ? chosenRing : Stroke::strong;
+        const qreal inset = Stroke::focus + ring / 2.0 + 1;
+        QColor edge = dark(Color::FixedWhite);
+        if (!isChecked()) {
+            edge.setAlphaF(faintRingOpacity);
+        }
+        painter.setPen(QPen(edge, ring));
+        painter.setBrush(QColor::fromRgba(colour));
+        painter.drawEllipse(QRectF(rect()).adjusted(inset, inset, -inset, -inset));
+        if (AirPaint::keyboardFocus(this)) {
+            painter.setOpacity(1);
+            AirPaint::focusRing(painter, QRectF(rect()), Radius::round, dark(Color::Focus));
+        }
+    }
+
+private:
+    QRgb colour;
+};
+
+/**
+ * The photo drawn on. It draws the picture fitted into it and the marks over it, in the picture's pixels as the copy
+ * written has them. A drag that starts on the picture draws a line in the colour chosen, a click a dot; one that starts
+ * on words moves them. The arrows move the words put or moved last, Shift ten times as far.
+ */
+class MarkupView final : public QWidget
+{
+public:
+    explicit MarkupView(QWidget* parent)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("photoMarkupCanvas"));
+        setFocusPolicy(Qt::StrongFocus);
+        setMouseTracking(true);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    }
+
+    /** The picture at the size of the screen, the size of the photo it stands for, and the face of the words. */
+    void setPicture(const QImage& shown_, const QSize& full_, const QFont& face_)
+    {
+        shown = shown_;
+        full = full_;
+        face = face_;
+        cache = QPixmap();
+        update();
+    }
+
+    void setColour(QRgb colour_)
+    {
+        colour = colour_;
+    }
+
+    const QVector<Markup::Mark>& marksOf() const
+    {
+        return marks;
+    }
+
+    void addWords(const Markup::Mark& words)
+    {
+        marks.append(words);
+        lastWords = marks.size() - 1;
+        tell();
+    }
+
+    /** Takes the last mark back; whether there was one. */
+    bool undo()
+    {
+        if (marks.isEmpty()) {
+            return false;
+        }
+        dragged = -1;
+        marks.removeLast();
+        if (lastWords >= marks.size()) {
+            lastWords = -1;
+            for (int i = marks.size() - 1; i >= 0; --i) {
+                if (marks.at(i).kind == Markup::Mark::Kind::Words) {
+                    lastWords = i;
+                    break;
+                }
+            }
+        }
+        tell();
+        return true;
+    }
+
+    QPointF toScreen(const QPointF& inPicture) const
+    {
+        const QRectF where = place();
+        const qreal scale = scaleOf();
+        return where.topLeft() + inPicture * scale;
+    }
+
+    /** Told each time a mark is added or taken back. */
+    std::function<void()> changed;
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        const QRectF where = place();
+        if (shown.isNull() || where.isEmpty()) {
+            return;
+        }
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const qreal pixelRatio = devicePixelRatioF();
+        const QSize pixels = (where.size() * pixelRatio).toSize();
+        if (cache.isNull() || cache.size() != pixels) {
+            cache = QPixmap::fromImage(shown.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+            cache.setDevicePixelRatio(pixelRatio);
+        }
+        painter.drawPixmap(where.topLeft(), cache);
+
+        // The marks as the copy has them: in the picture's pixels, scaled to the screen, cut at its edges.
+        painter.save();
+        painter.setClipRect(where);
+        painter.translate(where.topLeft());
+        painter.scale(scaleOf(), scaleOf());
+        for (const Markup::Mark& mark : marks) {
+            Markup::paint(painter, mark, face);
+        }
+        if (drawing) {
+            Markup::paint(painter, stroke, face);
+        }
+        painter.restore();
+
+        if (AirPaint::keyboardFocus(this)) {
+            AirPaint::focusRing(painter, where.adjusted(-Stroke::focus - 1, -Stroke::focus - 1, Stroke::focus + 1,
+                                                        Stroke::focus + 1),
+                                0, dark(Color::Focus));
+        }
+    }
+
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QWidget::resizeEvent(event);
+        cache = QPixmap();
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        if (event->button() != Qt::LeftButton || full.isEmpty()) {
+            QWidget::mousePressEvent(event);
+            return;
+        }
+        setFocus(Qt::MouseFocusReason);
+        const QPointF at = toPicture(event->pos());
+        dragged = Markup::wordsAt(marks, at, face);
+        if (dragged >= 0) {
+            dragOffset = marks.at(dragged).at - at;
+            lastWords = dragged;
+            return;
+        }
+        if (!place().contains(event->pos())) {
+            return;
+        }
+        stroke = Markup::line(colour, full, at);
+        drawing = true;
+        update();
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override
+    {
+        const QPointF at = toPicture(event->pos());
+        if (dragged >= 0 && dragged < marks.size()) {
+            marks[dragged].at = Markup::keptOn(at + dragOffset, full);
+            update();
+            return;
+        }
+        if (drawing) {
+            // A point a pixel of the screen from the last one at least: a line as fine as the pointer went.
+            const QPointF step = (at - stroke.points.last()) * scaleOf();
+            if (std::abs(step.x()) + std::abs(step.y()) >= 1) {
+                stroke.points.append(at);
+                update();
+            }
+            return;
+        }
+        if (Markup::wordsAt(marks, at, face) >= 0) {
+            setCursor(Qt::SizeAllCursor);
+        } else {
+            setCursor(place().contains(event->pos()) ? Qt::CrossCursor : Qt::ArrowCursor);
+        }
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        if (event->button() != Qt::LeftButton) {
+            return;
+        }
+        dragged = -1;
+        if (drawing) {
+            drawing = false;
+            marks.append(stroke);
+            stroke = Markup::Mark();
+            tell();
+        }
+    }
+
+    void keyPressEvent(QKeyEvent* event) override
+    {
+        int dx = 0;
+        int dy = 0;
+        switch (event->key()) {
+        case Qt::Key_Left:
+            dx = -1;
+            break;
+        case Qt::Key_Right:
+            dx = 1;
+            break;
+        case Qt::Key_Up:
+            dy = -1;
+            break;
+        case Qt::Key_Down:
+            dy = 1;
+            break;
+        default:
+            QWidget::keyPressEvent(event);
+            return;
+        }
+        event->accept();
+        if (lastWords < 0 || lastWords >= marks.size()) {
+            return;
+        }
+        const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
+        const int step = Edits::keyStep(full) * (modifiers.testFlag(Qt::ShiftModifier) ? 10 : 1);
+        Markup::Mark& words = marks[lastWords];
+        words.at = Markup::keptOn(words.at + QPointF(dx * step, dy * step), full);
+        update();
+    }
+
+    void focusInEvent(QFocusEvent* event) override
+    {
+        QWidget::focusInEvent(event);
+        update();
+    }
+
+    void focusOutEvent(QFocusEvent* event) override
+    {
+        QWidget::focusOutEvent(event);
+        update();
+    }
+
+private:
+    /** Where the picture stands: fitted into the view, less the room round it, in the middle. */
+    QRectF place() const
+    {
+        const QRectF area = QRectF(rect()).adjusted(viewMargin, viewMargin, -viewMargin, -viewMargin);
+        if (full.isEmpty() || area.isEmpty()) {
+            return QRectF();
+        }
+        const qreal scale = std::min(area.width() / full.width(), area.height() / full.height());
+        const QSizeF size(full.width() * scale, full.height() * scale);
+        return QRectF(area.center() - QPointF(size.width() / 2.0, size.height() / 2.0), size);
+    }
+
+    qreal scaleOf() const
+    {
+        return full.isEmpty() ? 0 : place().width() / full.width();
+    }
+
+    QPointF toPicture(const QPointF& onScreen) const
+    {
+        const qreal scale = scaleOf();
+        return scale <= 0 ? QPointF() : (onScreen - place().topLeft()) / scale;
+    }
+
+    void tell()
+    {
+        update();
+        if (changed) {
+            changed();
+        }
+    }
+
+    QImage shown;
+    QSize full;
+    QFont face;
+    QPixmap cache;
+    QRgb colour = Markup::rgbOf(Markup::Colour::White);
+    QVector<Markup::Mark> marks;
+    /** The line being drawn, until the button is let go. */
+    Markup::Mark stroke;
+    bool drawing = false;
+    /** The words being dragged, and where the press took them. */
+    int dragged = -1;
+    QPointF dragOffset;
+    /** The words the arrows move: the ones put or moved last. */
+    int lastWords = -1;
+};
+
+MarkupView* markupOf(QWidget* view)
+{
+    return static_cast<MarkupView*>(view);
+}
+
+/** The name of a colour, as its swatch says it. */
+QString colourWords(Markup::Colour colour)
+{
+    switch (colour) {
+    case Markup::Colour::White:
+        return AirStrings::text(Text::PhotoMarkupWhite);
+    case Markup::Colour::Black:
+        return AirStrings::text(Text::PhotoMarkupBlack);
+    case Markup::Colour::Red:
+        return AirStrings::text(Text::PhotoMarkupRed);
+    case Markup::Colour::Yellow:
+        return AirStrings::text(Text::PhotoMarkupYellow);
+    case Markup::Colour::Green:
+        return AirStrings::text(Text::PhotoMarkupGreen);
+    case Markup::Colour::Blue:
+        return AirStrings::text(Text::PhotoMarkupBlue);
+    }
+    return QString();
+}
+
 } // namespace
 
 // ---- AirPhotoEditor ----
@@ -539,7 +904,7 @@ AirPhotoEditor::AirPhotoEditor(QWidget* window, const QImage& photo, const Edit&
     : QWidget(window)
     , picture{photo}
     , current{start}
-    , previousFocus{QApplication::focusWidget()}
+    , previousFocus{focusBefore(window)}
 {
     setObjectName(QStringLiteral("photoEditor"));
     setFocusPolicy(Qt::NoFocus);
@@ -832,6 +1197,366 @@ bool AirPhotoEditor::focusNextPrevChild(bool next)
     return true;
 }
 
+// ---- AirPhotoMarkupEditor ----
+
+AirPhotoMarkupEditor* AirPhotoMarkupEditor::open(QWidget* anchor, const QImage& photo,
+                                                 std::function<void(const QImage& drawn)> whenDone)
+{
+    QWidget* const window = AirWindow::of(anchor);
+    if (!window || photo.isNull()) {
+        return nullptr;
+    }
+    auto* const editor = new AirPhotoMarkupEditor(window, photo);
+    editor->onDone = std::move(whenDone);
+    editor->setGeometry(window->rect());
+    editor->show();
+    editor->raise();
+    editor->view->setFocus(Qt::OtherFocusReason);
+    return editor;
+}
+
+AirPhotoMarkupEditor::AirPhotoMarkupEditor(QWidget* window, const QImage& photo)
+    : QWidget(window)
+    , picture{photo}
+    , wordsFace{air().font(TextRole::Body)}
+    , previousFocus{focusBefore(window)}
+{
+    setObjectName(QStringLiteral("photoMarkup"));
+    setFocusPolicy(Qt::NoFocus);
+    setAttribute(Qt::WA_OpaquePaintEvent, true);
+
+    const int longest = previewLongest(window);
+    const QImage preview = std::max(picture.width(), picture.height()) > longest
+                               ? picture.scaled(longest, longest, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                               : picture;
+
+    auto* const column = new QVBoxLayout(this);
+    column->setContentsMargins(Space::s16, Space::s12, Space::s16, Space::s16);
+    column->setSpacing(Space::s12);
+
+    // Cancel at the start, the title in the middle whatever their widths, Done at the end, as in Crop and rotate.
+    auto* const bar = new QGridLayout();
+    bar->setContentsMargins(0, 0, 0, 0);
+    bar->setColumnStretch(0, 1);
+    bar->setColumnStretch(2, 1);
+    auto* const cancel_ = new MediaButton(MediaButton::Kind::Text, this);
+    cancel_->setObjectName(QStringLiteral("photoMarkupCancel"));
+    cancelButton = cancel_;
+    title = new QLabel(this);
+    title->setObjectName(QStringLiteral("photoMarkupTitle"));
+    title->setTextFormat(Qt::PlainText);
+    title->setAlignment(Qt::AlignCenter);
+    auto* const done_ = new MediaButton(MediaButton::Kind::Filled, this);
+    done_->setObjectName(QStringLiteral("photoMarkupDone"));
+    doneButton = done_;
+    bar->addWidget(cancelButton, 0, 0, Qt::AlignLeading | Qt::AlignVCenter);
+    bar->addWidget(title, 0, 1, Qt::AlignCenter);
+    bar->addWidget(doneButton, 0, 2, Qt::AlignTrailing | Qt::AlignVCenter);
+    column->addLayout(bar);
+
+    auto* const marking = new MarkupView(this);
+    view = marking;
+    column->addWidget(view, 1);
+
+    auto* const tools = new QHBoxLayout();
+    tools->setSpacing(Space::s8);
+    tools->addStretch(1);
+    int number = 0;
+    for (const Colour colour : Markup::colours()) {
+        auto* const swatch = new Swatch(Markup::rgbOf(colour), this);
+        swatch->setObjectName(QStringLiteral("photoColour%1").arg(++number));
+        tools->addWidget(swatch);
+        swatches.append(qMakePair(colour, static_cast<QAbstractButton*>(swatch)));
+        // The check follows the colour chosen (showMarks), not the click.
+        connect(swatch, &QAbstractButton::clicked, this, [this, colour] { choose(colour); });
+    }
+    tools->addSpacing(Space::s16);
+    auto* const text_ = new MediaButton(MediaButton::Kind::Chip, this);
+    text_->setObjectName(QStringLiteral("photoMarkupText"));
+    textButton = text_;
+    auto* const undo_ = new MediaButton(MediaButton::Kind::Chip, this);
+    undo_->setObjectName(QStringLiteral("photoMarkupUndo"));
+    undoButton = undo_;
+    tools->addWidget(textButton);
+    tools->addWidget(undoButton);
+    tools->addStretch(1);
+    column->addLayout(tools);
+
+    connect(cancelButton, &QAbstractButton::clicked, this, &AirPhotoMarkupEditor::cancel);
+    connect(doneButton, &QAbstractButton::clicked, this, &AirPhotoMarkupEditor::done);
+    connect(textButton, &QAbstractButton::clicked, this, &AirPhotoMarkupEditor::askForText);
+    connect(undoButton, &QAbstractButton::clicked, this, &AirPhotoMarkupEditor::undo);
+    marking->changed = [this] { showMarks(); };
+
+    window->installEventFilter(this);
+    Translator::registerHandler(std::bind(&AirPhotoMarkupEditor::retranslate, this), this);
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &AirPhotoMarkupEditor::restyle);
+    retranslate();
+    restyle();
+    marking->setPicture(preview, picture.size(), wordsFace);
+    choose(Colour::White);
+}
+
+AirPhotoMarkupEditor::~AirPhotoMarkupEditor()
+{
+    Translator::unregister(this);
+}
+
+QVector<AirPhotoMarkupEditor::Mark> AirPhotoMarkupEditor::marks() const
+{
+    return markupOf(view)->marksOf();
+}
+
+AirPhotoMarkupEditor::Colour AirPhotoMarkupEditor::colour() const
+{
+    return current;
+}
+
+QWidget* AirPhotoMarkupEditor::canvas() const
+{
+    return view;
+}
+
+QPointF AirPhotoMarkupEditor::onScreen(const QPointF& inPicture) const
+{
+    return markupOf(view)->toScreen(inPicture);
+}
+
+QFont AirPhotoMarkupEditor::face() const
+{
+    return wordsFace;
+}
+
+void AirPhotoMarkupEditor::choose(Colour colour)
+{
+    current = colour;
+    markupOf(view)->setColour(Markup::rgbOf(colour));
+    showMarks();
+}
+
+void AirPhotoMarkupEditor::askForText()
+{
+    if (closing || textDialog) {
+        return;
+    }
+    auto* const field = new AirTextField(AirTextField::Kind::Line);
+    field->setObjectName(QStringLiteral("photoMarkupTextField"));
+    field->setPlaceholder(AirStrings::text(Text::PhotoMarkupTextHint));
+    const QPointer<AirTextField> typed(field);
+    const QPointer<AirPhotoMarkupEditor> self(this);
+    AirDialog* const dialog = AirDialog::confirm(this, AirStrings::text(Text::PhotoMarkupAddText), QString(),
+                                                 AirStrings::text(Text::PhotoMarkupTextOk), AirDialog::Verb::Ink,
+                                                 [self, typed] {
+                                                     AirPhotoMarkupEditor* const editor = self.data();
+                                                     AirTextField* const words = typed.data();
+                                                     if (editor && words) {
+                                                         editor->addWords(words->text());
+                                                     }
+                                                 });
+    if (!dialog) {
+        delete field;
+        return;
+    }
+    textDialog = dialog;
+    // Asked again as soon as it is answered, not once it is gone.
+    connect(dialog, &AirDialog::finished, this, [this] { textDialog.clear(); });
+    dialog->setObjectName(QStringLiteral("photoMarkupAddText"));
+    dialog->setContent(field);
+    dialog->setVerbEnabled(false);
+    connect(field, &AirTextField::changed, dialog, [dialog, field] {
+        // No more than Android's field takes.
+        const QString text = field->text();
+        if (text.size() > Markup::mostTextChars) {
+            field->setText(Markup::withinLimit(text));
+        }
+        dialog->setVerbEnabled(!Markup::wordsOf(field->text()).isEmpty());
+    });
+    connect(field, &AirTextField::submitted, dialog, [dialog] { dialog->accept(); });
+    field->edit()->setFocus(Qt::OtherFocusReason);
+}
+
+void AirPhotoMarkupEditor::addWords(const QString& typed)
+{
+    const Mark words = Markup::words(Markup::rgbOf(current), typed, picture.size());
+    if (words.text.isEmpty()) {
+        return;
+    }
+    markupOf(view)->addWords(words);
+}
+
+void AirPhotoMarkupEditor::undo()
+{
+    markupOf(view)->undo();
+}
+
+void AirPhotoMarkupEditor::done()
+{
+    // Nothing drawn: the photo stays as it was, with no copy of it (Android).
+    close(!markupOf(view)->marksOf().isEmpty());
+}
+
+void AirPhotoMarkupEditor::cancel()
+{
+    close(false);
+}
+
+void AirPhotoMarkupEditor::showMarks()
+{
+    for (const auto& pair : swatches) {
+        pair.second->setChecked(pair.first == current);
+    }
+    const bool some = !markupOf(view)->marksOf().isEmpty();
+    if (!some && undoButton->hasFocus()) {
+        // The focus does not fall out of the editor with the button that goes off.
+        view->setFocus(Qt::OtherFocusReason);
+    }
+    undoButton->setEnabled(some);
+}
+
+void AirPhotoMarkupEditor::retranslate()
+{
+    cancelButton->setText(AirStrings::text(Text::PhotoMarkupCancel));
+    doneButton->setText(AirStrings::text(Text::PhotoMarkupDone));
+    title->setText(AirStrings::text(Text::PhotoMarkupTitle));
+    setAccessibleName(title->text());
+    view->setAccessibleName(AirStrings::text(Text::PhotoMarkupArea));
+    for (const auto& pair : swatches) {
+        const QString name = colourWords(pair.first);
+        pair.second->setAccessibleName(name);
+        pair.second->setToolTip(name);
+    }
+    textButton->setText(AirStrings::text(Text::PhotoMarkupText));
+    undoButton->setText(AirStrings::text(Text::PhotoMarkupUndo));
+    for (QAbstractButton* const button : findChildren<QAbstractButton*>()) {
+        button->updateGeometry();
+    }
+}
+
+void AirPhotoMarkupEditor::restyle()
+{
+    for (QAbstractButton* const button : findChildren<QAbstractButton*>()) {
+        button->setFont(air().font(TextRole::Label));
+        button->updateGeometry();
+    }
+    title->setFont(air().font(TextRole::Heading));
+    AirPaint::textColor(title, dark(Color::FixedWhite));
+    update();
+}
+
+void AirPhotoMarkupEditor::close(bool withDone)
+{
+    if (closing) {
+        return;
+    }
+    closing = true;
+    if (AirDialog* const asking = textDialog.data()) {
+        asking->cancel();
+    }
+    hide();
+    // Read once into a plain pointer (GCC's -Wnull-dereference, an error in the Windows build).
+    if (QWidget* const back = previousFocus.data()) {
+        back->setFocus(Qt::OtherFocusReason);
+    }
+    emit finished(withDone);
+    if (withDone && onDone) {
+        onDone(Markup::drawn(picture, markupOf(view)->marksOf(), wordsFace));
+    }
+    deleteLater();
+}
+
+void AirPhotoMarkupEditor::paintEvent(QPaintEvent*)
+{
+    QPainter painter(this);
+    painter.fillRect(rect(), dark(Color::LockTop));
+}
+
+void AirPhotoMarkupEditor::keyPressEvent(QKeyEvent* event)
+{
+    if (event->key() == Qt::Key_Escape) {
+        cancel();
+        return;
+    }
+    if (event->matches(QKeySequence::Undo)) {
+        undo();
+        return;
+    }
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        if (auto* const button = qobject_cast<QAbstractButton*>(QApplication::focusWidget())) {
+            if (isAncestorOf(button)) {
+                button->click();
+                return;
+            }
+        }
+        done();
+        return;
+    }
+    QWidget::keyPressEvent(event);
+}
+
+bool AirPhotoMarkupEditor::event(QEvent* event)
+{
+    // The keys of the editor before any shortcut of the window behind it (Undo of the Edit menu of macOS too).
+    if (event->type() == QEvent::ShortcutOverride) {
+        auto* const key = static_cast<QKeyEvent*>(event);
+        if (key->matches(QKeySequence::Undo)) {
+            event->accept();
+            return true;
+        }
+        switch (key->key()) {
+        case Qt::Key_Escape:
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+        case Qt::Key_Left:
+        case Qt::Key_Right:
+        case Qt::Key_Up:
+        case Qt::Key_Down:
+            event->accept();
+            return true;
+        default:
+            break;
+        }
+    }
+    return QWidget::event(event);
+}
+
+bool AirPhotoMarkupEditor::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == parentWidget() && event->type() == QEvent::Resize) {
+        setGeometry(parentWidget()->rect());
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+QVector<QWidget*> AirPhotoMarkupEditor::focusOrder() const
+{
+    QVector<QWidget*> order{cancelButton, doneButton, view};
+    for (const auto& pair : swatches) {
+        order.append(pair.second);
+    }
+    order.append(textButton);
+    if (undoButton->isEnabled()) {
+        order.append(undoButton);
+    }
+    return order;
+}
+
+bool AirPhotoMarkupEditor::focusNextPrevChild(bool next)
+{
+    // The keyboard stays in the editor while it is open, going round its controls.
+    const QVector<QWidget*> order = focusOrder();
+    int at = -1;
+    for (int i = 0; i < order.size(); ++i) {
+        if (order[i]->hasFocus()) {
+            at = i;
+            break;
+        }
+    }
+    const int count = order.size();
+    const int target = at < 0 ? 0 : (at + (next ? 1 : count - 1)) % count;
+    order[target]->setFocus(next ? Qt::TabFocusReason : Qt::BacktabFocusReason);
+    return true;
+}
+
 // ---- AirPhotoEdits ----
 
 AirPhotoEdits::AirPhotoEdits(const QString& folder_, QObject* parent)
@@ -844,6 +1569,9 @@ AirPhotoEdits::~AirPhotoEdits()
 {
     if (AirPhotoEditor* const editing = openEditor.data()) {
         editing->cancel();
+    }
+    if (AirPhotoMarkupEditor* const marking = openMarkup.data()) {
+        marking->cancel();
     }
     // What was written and did not go is removed.
     for (auto it = written.constBegin(); it != written.constEnd(); ++it) {
@@ -858,7 +1586,7 @@ bool AirPhotoEdits::takes(const QString& path)
 
 bool AirPhotoEdits::busy() const
 {
-    return !reading.isNull() || !openEditor.isNull();
+    return !reading.isNull() || !openEditor.isNull() || !openMarkup.isNull();
 }
 
 QString AirPhotoEdits::originalOf(const QString& path) const
@@ -870,6 +1598,11 @@ QString AirPhotoEdits::originalOf(const QString& path) const
 AirPhotoEditor* AirPhotoEdits::editor() const
 {
     return openEditor.data();
+}
+
+AirPhotoMarkupEditor* AirPhotoEdits::markup() const
+{
+    return openMarkup.data();
 }
 
 void AirPhotoEdits::keep(const QStringList& paths)
@@ -937,10 +1670,7 @@ void AirPhotoEdits::opened(QWidget* anchor, const QString& path, const Read& pho
                 written.insert(now, Written{original, made});
             }
             // The edit it replaces goes; the photo chosen is never touched.
-            if (path != now && written.contains(path)) {
-                written.remove(path);
-                Edits::discard(path);
-            }
+            let(path, now);
             if (onEdited) {
                 onEdited(now);
             }
@@ -959,4 +1689,124 @@ void AirPhotoEdits::opened(QWidget* anchor, const QString& path, const Read& pho
 void AirPhotoEdits::failed(QWidget* anchor)
 {
     AirToast::post(anchor, AirStrings::text(Text::PhotoEditFailed));
+}
+
+bool AirPhotoEdits::mark(QWidget* anchor, const QString& path, std::function<void(const QString& now)> onEdited)
+{
+    if (busy() || !anchor) {
+        return false;
+    }
+    auto* const watcher = new QFutureWatcher<Read>(this);
+    reading = watcher;
+    const QPointer<QWidget> where(anchor);
+    connect(watcher, &QFutureWatcher<Read>::finished, this, [this, watcher, where, path, onEdited] {
+        const Read photo = watcher->result();
+        watcher->deleteLater();
+        reading.clear();
+        if (!where) {
+            emit busyChanged();
+            return;
+        }
+        if (photo.picture.isNull()) {
+            failed(where.data());
+            emit busyChanged();
+            return;
+        }
+        QWidget* const anchorNow = where.data();
+        const QPointer<QWidget> back(anchorNow);
+        AirPhotoMarkupEditor* const opening = AirPhotoMarkupEditor::open(
+            anchorNow, photo.picture, [this, back, path, photo, onEdited](const QImage& drawn) {
+                // The drawing goes under the name of what it was drawn on, with the photo's colour profile.
+                const QString now = Edits::write(drawn, Edits::Edit(), folder, path, nullptr, photo.icc);
+                if (now.isEmpty()) {
+                    if (back) {
+                        failed(back.data());
+                    }
+                    return;
+                }
+                // A photo of its own now: a crop of it starts from it.
+                written.insert(now, Written{now, Edits::Edit()});
+                let(path, now);
+                if (onEdited) {
+                    onEdited(now);
+                }
+            });
+        if (!opening) {
+            failed(anchorNow);
+            emit busyChanged();
+            return;
+        }
+        openMarkup = opening;
+        connect(opening, &AirPhotoMarkupEditor::finished, this, [this] {
+            openMarkup.clear();
+            emit busyChanged();
+        });
+        emit busyChanged();
+    });
+    // What the line holds now, a crop included, as Android draws on the page's own file; at the size it goes at.
+    watcher->setFuture(QtConcurrent::run(&Air::fileReads(), [path] {
+        Read photo;
+        photo.picture = Edits::read(path, nullptr, &photo.icc, Edits::longestSide);
+        return photo;
+    }));
+    emit busyChanged();
+    return true;
+}
+
+bool AirPhotoEdits::chooseEdit(QWidget* anchor, const QString& path, std::function<void(const QString& now)> onEdited)
+{
+    if (busy() || !anchor) {
+        return false;
+    }
+    auto* const menu = new QMenu(anchor);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->setObjectName(QStringLiteral("photoEditMenu"));
+    QAction* const crop = menu->addAction(AirStrings::text(Text::PhotoCropTitle));
+    crop->setObjectName(QStringLiteral("photoEditCrop"));
+    QAction* const drawing = menu->addAction(AirStrings::text(Text::PhotoMarkupTitle));
+    drawing->setObjectName(QStringLiteral("photoEditMarkup"));
+    const QPointer<QWidget> where(anchor);
+    connect(crop, &QAction::triggered, this, [this, where, path, onEdited] {
+        if (QWidget* const from = where.data()) {
+            edit(from, path, onEdited);
+        }
+    });
+    connect(drawing, &QAction::triggered, this, [this, where, path, onEdited] {
+        if (QWidget* const from = where.data()) {
+            mark(from, path, onEdited);
+        }
+    });
+    // Under the button, from its start edge, as the menus of the other buttons.
+    const QRect button = anchor->rect();
+    const QPoint start = anchor->layoutDirection() == Qt::RightToLeft ? button.bottomRight() : button.bottomLeft();
+    menu->popup(anchor->mapToGlobal(start + QPoint(0, Space::s4)));
+    // Opened from the keyboard or not, Enter takes the first edit.
+    menu->setActiveAction(crop);
+    return true;
+}
+
+bool AirPhotoEdits::isBase(const QString& path) const
+{
+    for (auto it = written.constBegin(); it != written.constEnd(); ++it) {
+        if (it.key() != path && it->original == path) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void AirPhotoEdits::let(const QString& path, const QString& now)
+{
+    const auto found = written.constFind(path);
+    if (path == now || found == written.constEnd() || isBase(path)) {
+        return;
+    }
+    const QString base = found->original;
+    written.remove(path);
+    Edits::discard(path);
+    // The drawing a crop let go was made from, when the line does not hold it now and no other crop stands for it.
+    if (base != path && base != now && written.contains(base) && !isBase(base)) {
+        written.remove(base);
+        Edits::discard(base);
+    }
 }

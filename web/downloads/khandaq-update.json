@@ -35,18 +35,18 @@
           "version": "1.4.38"
         },
         "testflight": {
-          "build": 143036,
+          "build": 143039,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- Languages: 32 languages in Settings > Language, among them Turkish, Indonesian, Malay, Urdu, Persian, Hindi, Bengali, Uzbek, Kazakh, French, German, Spanish and Japanese; Match system follows the phone. Arabic, Urdu, Persian and Pashto read right to left.",
-            "ru": "- Языки: в «Настройки > Язык» 32 языка, среди них турецкий, индонезийский, малайский, урду, персидский, хинди, бенгальский, узбекский, казахский, французский, немецкий, испанский и японский; «Как в системе» следует языку телефона. Арабский, урду, персидский и пушту читаются справа налево."
+            "en": "- Private groups: a person can no longer join a private group through a member's phone without an invitation, and members' phones pass on the messages of the last 130 minutes in public groups only.",
+            "ru": "- Приватные группы: в приватную группу больше нельзя войти через телефон участника без приглашения, а сообщения последних 130 минут телефоны участников передают только в публичных группах."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-09",
+          "released": "2026-12-11",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.36"
+          "version": "1.4.39"
         }
       },
       "enabled": true
@@ -138,5 +138,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1796983084
+  "serial": 1797020302
 }

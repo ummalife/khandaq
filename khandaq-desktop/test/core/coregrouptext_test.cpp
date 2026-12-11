@@ -25,6 +25,8 @@
 #include <QSignalSpy>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+
 #include <tox/tox.h>
 
 #include <cstdint>
@@ -62,6 +64,8 @@ private slots:
     void aTextOfAnOpenServeTakesTheWindowOfItsSession();
     void theFirstRowOfAServeComingWithItsAnswerIsKept();
     void aPreviewLeavesTheIdOfItsPictureFree();
+    void theHistoryOfAGroupThatIsNotPublicComesOnlyFromTheServerOfOurSession();
+    void aPrivacyToxcoreCannotReadIsNotPublic();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
@@ -1032,6 +1036,66 @@ void TestCoreGroupText::aPreviewLeavesTheIdOfItsPictureFree()
                                      QByteArray(10, 'h'), when, QByteArray(32, '\x57'), true));
     core->closeHistorySession(group, 43);
     QCOMPARE(proved, (QVector<bool>{false, false, false, true, false}));
+}
+
+/**
+ * KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): the history of the last 130
+ * minutes comes in a public group only. In a private group a text a member relays (01 02) is
+ * dropped without a word, our own old key's too; only the server of the serve we opened, which
+ * serves a private group its founder made Visible (rule 14), is heard, and only while the session
+ * is open. The same texts in a public group are told.
+ */
+void TestCoreGroupText::theHistoryOfAGroupThatIsNotPublicComesOnlyFromTheServerOfOurSession()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int closed = core->createGroup(QStringLiteral("Family"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    const int open = core->createGroup(QStringLiteral("Open"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(closed >= 0);
+    QVERIFY(open >= 0);
+    QStringList told;
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&told](int, const ToxPk&, const QString& message) { told.append(message); });
+    const QByteArray maryam(ToxPk::size, 'm');
+    const ToxPk relayer(QByteArray(ToxPk::size, 'r'));
+    const ToxPk server(QByteArray(ToxPk::size, 's'));
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+
+    handText(*core, closed, syncText(maryam, now, QStringLiteral("Private"), '\x01', 1), relayer);
+    handText(*core, closed, syncText(maryam, now, QStringLiteral("Nobody"), '\x01', 2));
+    QVERIFY(told.isEmpty());
+    handText(*core, open, syncText(maryam, now, QStringLiteral("Public"), '\x01', 3), relayer);
+    QCOMPARE(told, QStringList{QStringLiteral("Public")});
+
+    // The serve of our session in the private group: its server is heard, nobody else.
+    core->openHistorySession(closed, server, 51, static_cast<qint64>(now) - 3600);
+    handText(*core, closed, syncText(maryam, now, QStringLiteral("Served"), '\x01', 4), server);
+    handText(*core, closed, syncText(maryam, now, QStringLiteral("Another"), '\x01', 5), relayer);
+    QCOMPARE(told, (QStringList{QStringLiteral("Public"), QStringLiteral("Served")}));
+    core->closeHistorySession(closed, 51);
+    handText(*core, closed, syncText(maryam, now, QStringLiteral("After"), '\x01', 6), server);
+    QCOMPARE(told.size(), 2);
+}
+
+/**
+ * KHANDAQ (11.12.2026, rule 38): a privacy toxcore cannot read, of a number it does not know,
+ * counts as not public for the history (Core::historyGroupPublic), where the screens read it as
+ * open (getGroupPrivacyState).
+ */
+void TestCoreGroupText::aPrivacyToxcoreCannotReadIsNotPublic()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int closed = core->createGroup(QStringLiteral("Family"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    const int open = core->createGroup(QStringLiteral("Open"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(closed >= 0);
+    QVERIFY(open >= 0);
+    const int unknown = std::max(closed, open) + 5;
+    QVERIFY(core->historyGroupPublic(open));
+    QVERIFY(!core->historyGroupPublic(closed));
+    QVERIFY(!core->historyGroupPublic(unknown));
+    QVERIFY(!core->isGroupPublic(unknown));
+    QCOMPARE(core->getGroupPrivacyState(unknown), TOX_GROUP_PRIVACY_STATE_PUBLIC);
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupText)

@@ -415,6 +415,15 @@ void TestNewMemberHistoryService::theLast130MinutesGoToWhoAsksOnceIn20Seconds()
     service->onHistoryAsked(groupNumber, ToxPk(key(10)));
     QTest::qWait(40);
     QCOMPARE(net->packetsOf(0x02, 0x01).size(), 4);
+    // KHANDAQ (11.12.2026, rule 38): one made private while its rows go gets no more of them.
+    QTest::qWait(300);
+    net->isPublic = true;
+    QSignalSpy stopped(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onHistoryAsked(groupNumber, ToxPk(key(11)));
+    net->isPublic = false;
+    QTRY_COMPARE(stopped.count(), 1);
+    QCOMPARE(net->packetsOf(0x02, 0x01).size(), 4);
+    QCOMPARE(stopped.at(0).at(2).toInt(), static_cast<int>(NMH::statusStopped));
 }
 
 /**

@@ -525,6 +525,12 @@ void NewMemberHistoryService::sendStep(const std::shared_ptr<Job>& job, const QB
         if (job->over) {
             return;
         }
+        // KHANDAQ (11.12.2026, rule 38): the rows of the last 130 minutes go only while the group
+        // is public: one made private while they go gets no more of them.
+        if (job->recent && !net.historyGroupPublic(job->group)) {
+            finishJob(job, true);
+            return;
+        }
         switch (net.sendHistoryPacket(job->group, job->asker, packet)) {
         case ICoreNewMemberHistory::Sent::Ok:
             ++job->packet;

@@ -3278,6 +3278,16 @@ Tox_Group_Privacy_State Core::getGroupPrivacyState(int groupId) const
     return error == TOX_ERR_GROUP_STATE_QUERIES_OK ? privacy : TOX_GROUP_PRIVACY_STATE_PUBLIC;
 }
 
+bool Core::isGroupPublic(int groupId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    Tox_Err_Group_State_Queries error;
+    const Tox_Group_Privacy_State privacy =
+        tox_group_get_privacy_state(tox.get(), static_cast<uint32_t>(groupId), &error);
+    return error == TOX_ERR_GROUP_STATE_QUERIES_OK && privacy == TOX_GROUP_PRIVACY_STATE_PUBLIC;
+}
+
 Tox_Group_Topic_Lock Core::getGroupTopicLock(int groupId) const
 {
     QMutexLocker ml{&coreLoopLock};
@@ -4617,6 +4627,12 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
         return;
     }
     const bool ofSession = sessionAccepts == Air::NewMemberHistory::acceptSession;
+    // KHANDAQ (11.12.2026, rule 38): outside the session of a serve, the history comes in a public
+    // group only; a private one is served only by the server of our session (Visible, rule 14).
+    if (!ofSession && !isGroupPublic(static_cast<int>(groupId))) {
+        qDebug() << "A text of the history of group" << groupId << "that is not public; dropped";
+        return;
+    }
     if (!ofSession && !Air::syncTimeAccepted(synced.time, QDateTime::currentSecsSinceEpoch())) {
         return;
     }
@@ -4730,8 +4746,9 @@ void Core::handleGroupDeliveryReceipt(uint32_t groupId, const ToxPk& member, con
 void Core::requestGroupHistory(uint32_t groupId, const ToxPk& peerPk)
 {
     const int group = static_cast<int>(groupId);
-    // As the phones: the history of a private group is neither asked nor served.
-    if (peerPk.isEmpty() || getGroupPrivacyState(group) != TOX_GROUP_PRIVACY_STATE_PUBLIC
+    // As the phones: the history of a private group is neither asked nor served. KHANDAQ (rule
+    // 38): nor of one whose privacy toxcore cannot read.
+    if (peerPk.isEmpty() || !isGroupPublic(group)
         || getGroupSelfRole(group) == TOX_GROUP_ROLE_OBSERVER) {
         return;
     }
@@ -4851,9 +4868,9 @@ void Core::handleGroupHistoryRequest(uint32_t groupId, uint32_t peerId)
 
     const int group = static_cast<int>(groupId);
     // As the phones: the last 130 minutes of a public group only, and nothing an observer could
-    // send (toxcore carries no custom packet of one).
-    if (getGroupPrivacyState(group) != TOX_GROUP_PRIVACY_STATE_PUBLIC
-        || getGroupSelfRole(group) == TOX_GROUP_ROLE_OBSERVER
+    // send (toxcore carries no custom packet of one). KHANDAQ (rule 38): a privacy toxcore cannot
+    // read is not public.
+    if (!isGroupPublic(group) || getGroupSelfRole(group) == TOX_GROUP_ROLE_OBSERVER
         || getGroupPeerRole(group, static_cast<int>(peerId)) == TOX_GROUP_ROLE_OBSERVER) {
         return;
     }
@@ -4894,7 +4911,7 @@ int Core::historyGroupNumber(const QByteArray& chatId) const
 
 bool Core::historyGroupPublic(int group) const
 {
-    return getGroupPrivacyState(group) == TOX_GROUP_PRIVACY_STATE_PUBLIC;
+    return isGroupPublic(group);
 }
 
 bool Core::historySelfFounder(int group) const
@@ -5587,6 +5604,11 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             return;
         }
         const bool ofSession = sessionAccepts == Air::NewMemberHistory::acceptSession;
+        // KHANDAQ (11.12.2026, rule 38): as a text of the history (handleSyncedGroupText).
+        if (!ofSession && !isGroupPublic(static_cast<int>(groupId))) {
+            qDebug() << "A file of the history of group" << groupId << "that is not public; dropped";
+            return;
+        }
         if (!ofSession && (tsSecs > nowSecs + 5 * 60 || tsSecs < nowSecs - 200 * 60)) {
             return;
         }

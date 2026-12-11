@@ -7889,10 +7889,10 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
         const ToxPk friendPk = friendWidget->getFriend()->getPublicKey();
         friendWidget->showContextMenu(globalPos, leadingFor(friendPk, true), afterWallpaper);
     } else if (auto* groupWidget = qobject_cast<GroupWidget*>(widget)) {
-        // A group by invitation only shares no key, as its dossier shows none.
+        // A group by invitation only shares no key, as its dossier shows none. KHANDAQ (11.12.2026):
+        // nor one whose privacy toxcore cannot read, which may be by invitation only.
         const int groupNumber = static_cast<int>(groupWidget->getGroup()->getId());
-        const bool sharesKey =
-            core->getGroupPrivacyState(groupNumber) != TOX_GROUP_PRIVACY_STATE_PRIVATE;
+        const bool sharesKey = core->isGroupPublic(groupNumber);
         const GroupId& groupId = groupWidget->getGroup()->getPersistentId();
         // Khandaq Community is pinned by the product: no Pin or Unpin for it.
         const bool community = Air::Community::isCommunity(groupId.getByteArray());

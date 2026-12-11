@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (CNT-07, X-1, 12.12.2026): choosing chats in the list and the menu of a chat's row
+         (docs/MESSAGE-MENU.md 5.1); the words of iOS and the desktop -->
+    <string name="air_chat_select">تحديد</string>
+    <string name="air_chats_selected_format">المحدد: %1$d</string>
+    <string name="air_chats_delete_title_format">حذف المحادثات المحددة (%1$d)؟</string>
+    <string name="air_chats_delete_message">ستُحذف المحادثات من هذا الجهاز، وستغادر المجموعات المحددة.</string>
+    <string name="air_delete_chat_title">حذف المحادثة؟</string>
+    <string name="air_delete_chat_message">ستُحذف المحادثة من هذا الجهاز، وتبقى جهة الاتصال.</string>
+    <string name="air_row_invite_to_group">دعوة لمجموعة</string>
+    <string name="air_row_invite_new_group">إلى مجموعة جديدة</string>
+    <string name="air_row_invite_group_format">إضافة إلى مجموعة \'%1$s\'</string>
+    <string name="air_row_invite_member_format">%1$s (في المجموعة بالفعل)</string>
+    <string name="air_row_copy_group_id">نسخ معرّف المجموعة</string>
+    <string name="air_row_remove_contact">حذف جهة الاتصال</string>
+</resources>

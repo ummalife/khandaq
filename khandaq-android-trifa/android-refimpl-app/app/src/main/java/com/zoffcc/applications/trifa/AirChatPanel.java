@@ -2604,7 +2604,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /** KHANDAQ (docs/NAMES.md §3.3): a Save that waits for a valid name, as the system draws a disabled button. */
-    private static final float DISABLED_ALPHA = 0.38f;
+    static final float DISABLED_ALPHA = 0.38f;
 
     /**
      * KHANDAQ (task 16, stage 3, part 2): the row Wallpaper of the dossier opens the screen of this chat's own
@@ -2767,7 +2767,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
      * takes the keyboard down itself before it closes (hideKeyboardFrom in its buttons; Back closes the
      * keyboard first), and a tap outside does not close it, as with an alert with a field on iOS.
      */
-    private static void showKeyboardWith(final AlertDialog dialog)
+    static void showKeyboardWith(final AlertDialog dialog)
     {
         final Window window = dialog.getWindow();
         if (window != null)
@@ -2783,7 +2783,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         hideKeyboardFrom(activity, dialogField);
     }
 
-    private static void hideKeyboardFrom(final Context context, final View dialogField)
+    static void hideKeyboardFrom(final Context context, final View dialogField)
     {
         final InputMethodManager input = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (input != null)
@@ -2807,7 +2807,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return dialogField(activity, text, multiLine);
     }
 
-    private static EditText dialogField(final Context context, final String text, final boolean multiLine)
+    static EditText dialogField(final Context context, final String text, final boolean multiLine)
     {
         final Resources res = context.getResources();
         final EditText input = new EditText(context);
@@ -2851,7 +2851,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return dialogBox(activity, content);
     }
 
-    private static View dialogBox(final Context context, final View content)
+    static View dialogBox(final Context context, final View content)
     {
         final Resources res = context.getResources();
         final FrameLayout box = new FrameLayout(context);

@@ -41,9 +41,12 @@ import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.GroupDB;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.List;
 
 import static com.zoffcc.applications.trifa.FriendListFragment.fl_loading_progressbar;
 import static com.zoffcc.applications.trifa.HelperFriend.delete_friend_all_files;
@@ -340,15 +343,46 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         return show_row_menu(v, this.group);
     }
 
-    /** KHANDAQ (redesign): the row's action menu, anchored to {@code v}; the old list and Air share it. */
+    /** The row's menu of the old list, without Select. */
     static boolean show_row_menu(final View v, final GroupDB f2)
+    {
+        return show_row_menu(v, f2, null);
+    }
+
+    /**
+     * KHANDAQ (redesign): the row's action menu, anchored to {@code v}; the old list and Air share it.
+     * KHANDAQ (X-1, 12.12.2026): its items are AirRowMenu's (docs/MESSAGE-MENU.md 5.1) for a group or Khandaq
+     * Community, by what toxcore and the profile say of it, read first off the main thread: whether we are still in it,
+     * whether our role may change its name, whether it shares its key; {@code select} starts choosing chats with this
+     * one, none hides Select.
+     */
+    static boolean show_row_menu(final View v, final GroupDB f2, @Nullable final Runnable select)
     {
         if (f2 == null)
         {
             return false;
         }
+        AirRowActions.readGroup(f2.group_identifier, facts -> {
+            if (v.isAttachedToWindow())
+            {
+                show_row_menu_now(v, f2, select, facts);
+            }
+        });
+        return true;
+    }
 
-        PopupMenu menu = new PopupMenu(v.getContext(), v);
+    private static void show_row_menu_now(final View v, final GroupDB f2, @Nullable final Runnable select,
+                                          final AirRowActions.GroupFacts known)
+    {
+        final Context context = v.getContext();
+        final String chatKey = ChatFavoritesHelper.groupKey(f2.group_identifier);
+        final AirRowMenu.Facts facts = AirRowMenu.Facts.group(KhandaqCommunity.isCommunity(f2.group_identifier),
+                                                              ChatPins.isPinned(ChatPins.prefs(context), chatKey),
+                                                              ChatFavoritesHelper.isFavorite(context, chatKey),
+                                                              known.joined, known.renames, known.sharesKey);
+        final List<AirRowMenu.Item> items = AirRowActions.items(facts, select != null);
+
+        PopupMenu menu = new PopupMenu(context, v);
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener()
         {
             @Override
@@ -365,6 +399,29 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                         intent.putExtra("group_id", f2.group_identifier);
                         intent.putExtra(MessageListActivity.EXTRA_OPEN_DOSSIER, true);
                         v.getContext().startActivity(intent);
+                        break;
+                    case R.id.item_wallpaper:
+                    {
+                        // KHANDAQ (X-1): the group's own wallpaper, titled with its name, as the dossier opens it.
+                        final String wallpaper = AirWallpapers.groupChat(f2.group_identifier);
+                        if (wallpaper != null)
+                        {
+                            v.getContext().startActivity(AirWallpaperActivity.forChat(v.getContext(), wallpaper,
+                                                                                      group_title_for_dialog(f2)));
+                        }
+                        break;
+                    }
+                    case R.id.item_select:
+                        if (select != null)
+                        {
+                            select.run();
+                        }
+                        break;
+                    case R.id.item_copy_group_id:
+                        AirRowActions.copyGroupId(v.getContext(), f2.group_identifier);
+                        break;
+                    case R.id.item_rename:
+                        AirRowActions.renameGroup(AirSheet.activityOf(v.getContext()), f2.group_identifier);
                         break;
                     case R.id.item_leave:
                         // leave group -----------------
@@ -402,15 +459,18 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         // KHANDAQ (wave 1): none for Khandaq Community, which the product pins (ChatPins.offersPin).
         ChatPins.bindMenuItem(menu.getMenu().findItem(R.id.item_toggle_pin), v.getContext(),
                               ChatFavoritesHelper.groupKey(f2.group_identifier));
+        // KHANDAQ (X-1): the items of this kind of row, in their one order (AirRowMenu), what cannot be taken back last.
+        AirRowActions.show(context, menu.getMenu(), items);
 
-        // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
-        ChatMuteMenu.add(v.getContext(), menu.getMenu(),
-                new ChatMuteMenu.Chat(ChatMuteStore.Kind.GROUP, f2.group_identifier, f2.muted_until,
-                                      f2.chat_sound), null);
+        // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11), in
+        // the group of the items around it (X-1); none for a group we left.
+        if (items.contains(AirRowMenu.Item.MUTE))
+        {
+            ChatMuteMenu.add(v.getContext(), menu.getMenu(),
+                    new ChatMuteMenu.Chat(ChatMuteStore.Kind.GROUP, f2.group_identifier, f2.muted_until,
+                                          f2.chat_sound), null, R.id.row_menu_main);
+        }
         menu.show();
-
-        return true;
-
     }
 
     static void show_confirm_group_leave_dialog(final View view, final GroupDB f2)
@@ -503,7 +563,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     }
 
     /** The group as its row names it, or the first characters of its ID when it has no name yet. */
-    private static String group_title_for_dialog(final GroupDB group)
+    static String group_title_for_dialog(final GroupDB group)
     {
         String title = null;
         if (group.group_identifier != null)
@@ -532,7 +592,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     }
 
     /** Leaves the group in toxcore and deletes it with its messages and files from this device. */
-    private static void delete_group_now(final GroupDB f2)
+    static void delete_group_now(final GroupDB f2)
     {
         if (f2.group_identifier != null)
         {

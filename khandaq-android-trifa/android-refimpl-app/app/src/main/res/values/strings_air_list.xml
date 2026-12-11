@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (CNT-07, X-1, 12.12.2026): choosing chats in the list and the menu of a chat's row
+         (docs/MESSAGE-MENU.md 5.1); the words of iOS and the desktop -->
+    <string name="air_chat_select">Select</string>
+    <string name="air_chats_selected_format">Selected: %1$d</string>
+    <string name="air_chats_delete_title_format">Delete selected chats (%1$d)?</string>
+    <string name="air_chats_delete_message">The conversations will be deleted from this device, and you will leave the selected groups.</string>
+    <string name="air_delete_chat_title">Delete the chat?</string>
+    <string name="air_delete_chat_message">The conversation will be deleted from this device; the contact stays.</string>
+    <string name="air_row_invite_to_group">Invite to group</string>
+    <string name="air_row_invite_new_group">To new group</string>
+    <string name="air_row_invite_group_format">Invite to group \'%1$s\'</string>
+    <string name="air_row_invite_member_format">%1$s (already in the group)</string>
+    <string name="air_row_copy_group_id">Copy Group ID</string>
+    <string name="air_row_remove_contact">Remove contact</string>
+</resources>

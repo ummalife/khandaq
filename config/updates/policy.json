@@ -10,7 +10,7 @@
     "ios": {
       "enabled": true,
       "channels": {
-        "appstore": {"build": 143038, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null},
+        "appstore": {"build": 143039, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null},
         "testflight": {"build": 143039, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
       }
     },

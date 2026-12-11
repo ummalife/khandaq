@@ -118,6 +118,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var albumLog = MediaAlbumLog.empty
     fileprivate var albumQuietTimer: Timer?
     fileprivate var voicePlayerObserver: NSObjectProtocol?
+    /// KHANDAQ (task 29, docs/PLAY-NEXT.md): voice notes and circles of this log play one after another.
+    fileprivate var playNext: PlayNextChain?
 
     fileprivate let timeFormatter: DateFormatter
     fileprivate let dateFormatter: DateFormatter
@@ -446,6 +448,7 @@ class ChatPrivateController: PortraitChatController {
             }
             self.keepReadingPlace()
         })
+        playNext = PlayNextChain(screen: self)
 
         replyController.restorePending(forChatId: chat.uniqueIdentifier, theme: theme)
         // KHANDAQ (inbox #109, MSG-20): a reply to a picture quotes the caption the log shows under it.
@@ -684,6 +687,8 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
         absenceMark.left()
         isConversationOnScreen = false
+        // KHANDAQ (task 29): leaving ends a wait for the next voice note or circle.
+        playNext?.stop()
         // KHANDAQ (task 19 B): what stands seen now is written before the chat leaves the screen.
         badgeJumps?.checkSeen()
         badgeJumps?.isOnScreen = false
@@ -5326,6 +5331,38 @@ extension ChatPrivateController: UISearchControllerDelegate {
 }
 
 /// KHANDAQ (inbox #53, 29.11.2026): what the steps of a search move through: the log of the matches.
+// KHANDAQ (task 29, docs/PLAY-NEXT.md): what the chain of voice notes and circles reads of this conversation.
+extension ChatPrivateController: PlayNextScreen {
+    var playNextTable: UITableView? {
+        return isViewLoaded ? tableView : nil
+    }
+
+    var playNextShown: Bool {
+        return managersAreThere && isConversationOnScreen && view.window != nil
+            && UIApplication.shared.applicationState != .background
+    }
+
+    var playNextHeld: PlayNext.How? {
+        if tableView?.isEditing == true || searchStepper.isOpen || !messageSearchQuery.isEmpty {
+            return .filtered
+        }
+        return chatInputView?.isRecording == true ? .record : nil
+    }
+
+    /// The next one the chain waits for the bytes of; read by the tests.
+    var playNextWaits: String? {
+        return playNext?.waitsFor
+    }
+
+    var playNextIsGroup: Bool {
+        return false
+    }
+
+    func playNextWaitsForTap(_ message: OCTMessageAbstract) -> Bool {
+        return false
+    }
+}
+
 extension ChatPrivateController: ChatSearchStepperHost {
     var searchMessages: Results<OCTMessageAbstract> {
         return messages

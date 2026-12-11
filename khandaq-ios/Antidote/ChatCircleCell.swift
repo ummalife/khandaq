@@ -171,15 +171,14 @@ final class ChatCircleCell: ChatGenericFileCell {
             player.togglePause()
         }
         else {
-            player.playWithSound(id: id, path: path, in: circleView)
+            player.playWithSound(id: id, path: path, in: circleView, theirs: incoming)
         }
     }
 
     /// The player began or ended playing this circle with sound: it grows to 280 or shrinks back, at once with reduced
-    /// motion; played to its end, its dot goes.
+    /// motion; played to its end, its dot goes (the player marks it played: KHANDAQ, task 29).
     private func playbackChanged(_ playing: VideoCircleView.Playback) {
-        if case .ended = playing, let id = circleId {
-            VideoCirclePlayed.shared.markPlayed(id)
+        if case .ended = playing {
             circleView.unread = false
         }
         let grow = playing == .withSound || playing == .paused
@@ -212,6 +211,10 @@ final class ChatCircleCell: ChatGenericFileCell {
         let measure = {
             table.performBatchUpdates(nil)
             self.layoutIfNeeded()
+            // KHANDAQ (task 29): grown at an edge of the log, it is brought at least half into view, where it plays.
+            if self.grown {
+                VideoCircleAutoplay.keepHalfShown(self.circleView, in: table)
+            }
         }
         if UIAccessibilityIsReduceMotionEnabled() {
             UIView.performWithoutAnimation(measure)
@@ -654,6 +657,12 @@ final class VideoCirclePlayer {
     private var endObserver: NSObjectProtocol?
     private var statusObservation: NSKeyValueObservation?
     private var voiceObserver: NSObjectProtocol?
+    /// KHANDAQ (task 29): the audio taken by another sound, or the headphones gone.
+    private var audioObservers: [NSObjectProtocol] = []
+    /// The circle that plays with sound is one of theirs: played to its end, it is marked played.
+    private var theirs = false
+    /// KHANDAQ (task 29): when the circle that plays with sound started or went on after a pause.
+    private var playingSince: Date?
     /// The circles whose file did not play: autoplay does not ask for them again.
     private(set) var notPlayable = Set<String>()
 
@@ -666,6 +675,14 @@ final class VideoCirclePlayer {
                 return
             }
             self.stopAll()
+        }
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md section 9): another sound takes the audio (a call of the phone, another app)
+        // or the headphones go: the circle that plays with sound pauses, as a second tap pauses it, and nothing follows.
+        audioObservers = PlayNext.observeAudioTakenAway { [weak self] in
+            guard let self = self, self.withSound, !self.isPaused else {
+                return
+            }
+            self.togglePause()
         }
     }
 
@@ -705,9 +722,10 @@ final class VideoCirclePlayer {
         view.showPlayback(.muted)
     }
 
-    /// From the start, with sound, once.
-    func playWithSound(id: String, path: String, in view: VideoCircleView) {
+    /// From the start, with sound, once. One of `theirs` played to its end is marked played (VideoCirclePlayed).
+    func playWithSound(id: String, path: String, in view: VideoCircleView, theirs: Bool = false) {
         stopAll()
+        self.theirs = theirs
         // The voice note's way of playing (ChatVoiceMessagePlayer): the playback session; a voice note stops.
         ChatVoiceMessagePlayer.shared.stop()
         let session = AVAudioSession.sharedInstance()
@@ -732,6 +750,7 @@ final class VideoCirclePlayer {
             self?.playedToTheEnd(id: id)
         }
         player.play()
+        playingSince = Date()
         view.showPlayback(.withSound)
     }
 
@@ -747,6 +766,7 @@ final class VideoCirclePlayer {
         }
         else {
             player.play()
+            playingSince = Date()
             view?.showPlayback(.withSound)
         }
     }
@@ -778,6 +798,7 @@ final class VideoCirclePlayer {
         currentId = nil
         withSound = false
         isPaused = false
+        theirs = false
         self.view = nil
         if wasPlaying {
             view?.attach(nil)
@@ -854,10 +875,18 @@ final class VideoCirclePlayer {
         guard currentId == id, withSound else {
             return
         }
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md section 5): the player marks it played, not the cell, which may be gone by
+        // then.
+        if theirs {
+            VideoCirclePlayed.shared.markPlayed(id)
+        }
+        let since = playingSince
         let view = self.view
         view?.showPlayback(.ended)
         stopAll()
         view?.showPlayback(.none)
+        // KHANDAQ (task 29): played with sound to its end by itself; the conversation starts the next (PlayNext).
+        PlayNext.tellPlayedToItsEnd(messageId: id, played: .circle, since: since, seekLeftMs: nil)
     }
 }
 
@@ -935,6 +964,10 @@ final class VideoCircleAutoplay {
     /// The conditions the next check reads; the tests put their own.
     static var conditions: () -> Conditions = { Conditions.now }
 
+    /// KHANDAQ (task 29, docs/PLAY-NEXT.md section 6, VIDEO-MESSAGES.md section 5): a circle plays with sound only while
+    /// at least half of it is on the screen; scrolled further away, it stops (it stopped under a quarter).
+    static let soundShown: CGFloat = 0.5
+
     /// The circle that autoplays among `candidates`, or none.
     static func choose(_ candidates: [Candidate], _ conditions: Conditions) -> String? {
         guard !conditions.reduceMotion, !conditions.lowPower, conditions.active, !conditions.soundPlays else {
@@ -996,7 +1029,7 @@ final class VideoCircleAutoplay {
         guard let table = table, let window = table.window else {
             return
         }
-        let screen = visibleRect(of: table, in: window)
+        let screen = VideoCircleAutoplay.visibleRect(of: table, in: window)
         var candidates: [Candidate] = []
         var cells: [String: ChatCircleCell] = [:]
         for case let cell as ChatCircleCell in table.visibleCells {
@@ -1013,7 +1046,7 @@ final class VideoCircleAutoplay {
         }
         let player = VideoCirclePlayer.shared
         if player.withSound, let id = player.currentId,
-           candidates.first(where: { $0.id == id }).map({ $0.shown < 0.25 }) ?? true {
+           candidates.first(where: { $0.id == id }).map({ $0.shown < VideoCircleAutoplay.soundShown }) ?? true {
             // Scrolled away: it stops and shrinks back.
             player.stopAll()
         }
@@ -1026,8 +1059,36 @@ final class VideoCircleAutoplay {
         }
     }
 
+    /// KHANDAQ (task 29, docs/PLAY-NEXT.md section 6): a circle that grew as it started with sound (a tap or the chain)
+    /// may stand under half on the screen at an edge of the log: a table turned upside down grows it upwards. The log
+    /// moves the least that shows it at least half (by a point more), so it plays on; never while a finger moves the log.
+    static func keepHalfShown(_ circle: VideoCircleView, in table: UITableView) {
+        guard let window = table.window, !table.isTracking, !table.isDragging, !table.isDecelerating else {
+            return
+        }
+        table.layoutIfNeeded()
+        let frame = circle.convert(circle.bounds, to: window)
+        let screen = visibleRect(of: table, in: window)
+        guard frame.height > 0, screen.height > 0 else {
+            return
+        }
+        let wanted = min(frame.height, screen.height) * soundShown + 1
+        let shown = max(0, min(frame.maxY, screen.maxY) - max(frame.minY, screen.minY))
+        guard shown < wanted else {
+            return
+        }
+        // Down the screen when it is cut at the top, up when it is cut at the bottom.
+        let down = frame.minY < screen.minY ? wanted - shown : shown - wanted
+        let insets = table.adjustedContentInset
+        let lowest = -insets.top
+        let highest = max(lowest, table.contentSize.height - table.bounds.height + insets.bottom)
+        // A table turned upside down moves its rows down the screen as its offset grows.
+        let y = table.contentOffset.y + (table.transform.d < 0 ? down : -down)
+        table.setContentOffset(CGPoint(x: table.contentOffset.x, y: min(max(y, lowest), highest)), animated: false)
+    }
+
     /// The part of the screen the log shows: the table less what stands over it (the bars, the field).
-    private func visibleRect(of table: UITableView, in window: UIWindow) -> CGRect {
+    private static func visibleRect(of table: UITableView, in window: UIWindow) -> CGRect {
         let frame = table.convert(table.bounds, to: window)
         let insets = table.adjustedContentInset
         // An inverted log (the newest row at the bottom) has its insets the other way round on the screen.

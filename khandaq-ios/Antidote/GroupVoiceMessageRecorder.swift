@@ -78,8 +78,8 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
         cancelRecording()
 
         // KHANDAQ (Android parity): starting a recording pauses any playing voice note,
-        // keeping its resume position.
-        ChatVoiceMessagePlayer.shared.pauseActive()
+        // keeping its resume position. KHANDAQ (task 29): and a circle that plays with sound; nothing follows either.
+        PlayNext.recordingStarts()
 
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(

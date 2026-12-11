@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Video poruka, %1$@, od: %2$@";
 
 "video_message_not_played" = "Još nije pogledano";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Sljedeća glasovna poruka";
+
+"play_next_circle_spoken" = "Sljedeća video poruka";

@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "ভিডিও মেসেজ, %1$@, %2$@-এর কাছ থেকে";
 
 "video_message_not_played" = "এখনো দেখা হয়নি";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "পরের ভয়েস মেসেজ";
+
+"play_next_circle_spoken" = "পরের ভিডিও মেসেজ";

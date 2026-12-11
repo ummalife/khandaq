@@ -1824,3 +1824,7 @@
 "video_message_failed" = "Не удалось записать видеосообщение.";
 "video_message_spoken_from_format" = "Видеосообщение, %1$@, от %2$@";
 "video_message_not_played" = "Ещё не просмотрено";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Следующее голосовое сообщение";
+"play_next_circle_spoken" = "Следующее видеосообщение";

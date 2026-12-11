@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "پیام ویدیویی، %1$@، از %2$@";
 
 "video_message_not_played" = "هنوز دیده نشده";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "پیام صوتی بعدی";
+
+"play_next_circle_spoken" = "پیام ویدیویی بعدی";

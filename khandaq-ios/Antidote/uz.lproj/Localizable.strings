@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Video xabar, %1$@, yuboruvchi: %2$@";
 
 "video_message_not_played" = "Hali koʻrilmagan";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Keyingi ovozli xabar";
+
+"play_next_circle_spoken" = "Keyingi video xabar";

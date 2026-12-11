@@ -174,6 +174,8 @@
 		KQVF8EFCBDA37C5318B00000 /* VideoMessageMoreShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVF8EFCBDA37C5318R00000 /* VideoMessageMoreShotsTests.swift */; };
 		KQVB2279BBFFA4DA7DB00000 /* VideoMessageRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVB2279BBFFA4DA7DR00000 /* VideoMessageRecordingTests.swift */; };
 		KQVVIDEOMESSAGEPLAB00000 /* VideoMessagePlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGEPLAR00000 /* VideoMessagePlaybackTests.swift */; };
+		KQPNXC011012000000000001 /* PlayNextChainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPNXC011012000000000002 /* PlayNextChainTests.swift */; };
+		KQPNXV011012000000000001 /* PlayNextVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPNXV011012000000000002 /* PlayNextVectorsTests.swift */; };
 		KQVVIDEOMESSAGETESB00000 /* VideoMessageTestSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGETESR00000 /* VideoMessageTestSource.swift */; };
 		KQVVIDEOMESSAGEVECB00000 /* VideoMessageVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGEVECR00000 /* VideoMessageVectorTests.swift */; };
 		KQVVIDEOMESSAGESHOB00000 /* VideoMessageShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */; };
@@ -598,6 +600,7 @@
 		KQVCHATCIRCLECELL0B00000 /* ChatCircleCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */; };
 		KQVVIDEOMESSAGESESB00000 /* VideoMessageSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */; };
 		KQVVIDEOMESSAGELOGB00000 /* VideoMessageLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */; };
+		KQPNXA011012000000000001 /* PlayNext.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPNXA011012000000000002 /* PlayNext.swift */; };
 		KQVVIDEOMESSAGERECB00000 /* VideoMessageRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGERECR00000 /* VideoMessageRecorder.swift */; };
 		KQVVIDEOMESSAGEWRIB00000 /* VideoMessageWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGEWRIR00000 /* VideoMessageWriter.swift */; };
 		KQVVIDEOMESSAGE000B00000 /* VideoMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGE000R00000 /* VideoMessage.swift */; };
@@ -961,6 +964,8 @@
 		KQVF8EFCBDA37C5318R00000 /* VideoMessageMoreShotsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageMoreShotsTests.swift; sourceTree = "<group>"; };
 		KQVB2279BBFFA4DA7DR00000 /* VideoMessageRecordingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageRecordingTests.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGEPLAR00000 /* VideoMessagePlaybackTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessagePlaybackTests.swift; sourceTree = "<group>"; };
+		KQPNXC011012000000000002 /* PlayNextChainTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PlayNextChainTests.swift; sourceTree = "<group>"; };
+		KQPNXV011012000000000002 /* PlayNextVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PlayNextVectorsTests.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGETESR00000 /* VideoMessageTestSource.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageTestSource.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGEVECR00000 /* VideoMessageVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageVectorTests.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageShotsTests.swift; sourceTree = "<group>"; };
@@ -1392,6 +1397,7 @@
 		KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatCircleCell.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageSession.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageLog.swift; sourceTree = "<group>"; };
+		KQPNXA011012000000000002 /* PlayNext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PlayNext.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGERECR00000 /* VideoMessageRecorder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageRecorder.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGEWRIR00000 /* VideoMessageWriter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageWriter.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGE000R00000 /* VideoMessage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessage.swift; sourceTree = "<group>"; };
@@ -1922,6 +1928,8 @@
 				KQVF8EFCBDA37C5318R00000 /* VideoMessageMoreShotsTests.swift */,
 				KQVB2279BBFFA4DA7DR00000 /* VideoMessageRecordingTests.swift */,
 				KQVVIDEOMESSAGEPLAR00000 /* VideoMessagePlaybackTests.swift */,
+				KQPNXC011012000000000002 /* PlayNextChainTests.swift */,
+				KQPNXV011012000000000002 /* PlayNextVectorsTests.swift */,
 				KQVVIDEOMESSAGETESR00000 /* VideoMessageTestSource.swift */,
 				KQVVIDEOMESSAGEVECR00000 /* VideoMessageVectorTests.swift */,
 				KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */,
@@ -1981,6 +1989,7 @@
 				KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */,
 				KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */,
 				KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */,
+				KQPNXA011012000000000002 /* PlayNext.swift */,
 				KQVVIDEOMESSAGERECR00000 /* VideoMessageRecorder.swift */,
 				KQVVIDEOMESSAGEWRIR00000 /* VideoMessageWriter.swift */,
 				KQVVIDEOMESSAGE000R00000 /* VideoMessage.swift */,
@@ -3037,6 +3046,7 @@
 				KQVCHATCIRCLECELL0B00000 /* ChatCircleCell.swift in Sources */,
 				KQVVIDEOMESSAGESESB00000 /* VideoMessageSession.swift in Sources */,
 				KQVVIDEOMESSAGELOGB00000 /* VideoMessageLog.swift in Sources */,
+				KQPNXA011012000000000001 /* PlayNext.swift in Sources */,
 				KQVVIDEOMESSAGERECB00000 /* VideoMessageRecorder.swift in Sources */,
 				KQVVIDEOMESSAGEWRIB00000 /* VideoMessageWriter.swift in Sources */,
 				KQVVIDEOMESSAGE000B00000 /* VideoMessage.swift in Sources */,
@@ -3379,6 +3389,8 @@
 				KQVF8EFCBDA37C5318B00000 /* VideoMessageMoreShotsTests.swift in Sources */,
 				KQVB2279BBFFA4DA7DB00000 /* VideoMessageRecordingTests.swift in Sources */,
 				KQVVIDEOMESSAGEPLAB00000 /* VideoMessagePlaybackTests.swift in Sources */,
+				KQPNXC011012000000000001 /* PlayNextChainTests.swift in Sources */,
+				KQPNXV011012000000000001 /* PlayNextVectorsTests.swift in Sources */,
 				KQVVIDEOMESSAGETESB00000 /* VideoMessageTestSource.swift in Sources */,
 				KQVVIDEOMESSAGEVECB00000 /* VideoMessageVectorTests.swift in Sources */,
 				KQVVIDEOMESSAGESHOB00000 /* VideoMessageShotsTests.swift in Sources */,

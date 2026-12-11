@@ -141,6 +141,8 @@ class ChatGroupController: PortraitChatController {
     fileprivate let mediaPixelSizeCache = NSCache<NSString, NSValue>()
     fileprivate var connectionStatusObserver: NSObjectProtocol?
     fileprivate var voicePlayerObserver: NSObjectProtocol?
+    /// KHANDAQ (task 29, docs/PLAY-NEXT.md): voice notes and circles of this log play one after another.
+    fileprivate var playNext: PlayNextChain?
     /// KHANDAQ (audit#2 finding 1): fires when a signature proves a row that is already on screen.
     fileprivate var signedHistoryVerdictObserver: NSObjectProtocol?
     fileprivate let ngcVideoOverlay = GroupNgcVideoOverlayView()
@@ -430,6 +432,7 @@ class ChatGroupController: PortraitChatController {
             }
             self.keepReadingPlace()
         })
+        playNext = PlayNextChain(screen: self)
         // When the newest message is ours it counts as scrolled to already, band or not: only a message sent once the
         // group is open brings the log down to it (scrollToNewestIfOwnOutgoing). The first notification of the list
         // ran an animated scroll at every open, took the log from the band, a search hit or a quote back down to the
@@ -1232,6 +1235,8 @@ class ChatGroupController: PortraitChatController {
         // KHANDAQ (04.12.2026, iOS batch 6): leaving once its managers went, the screen only stops its poll: the mark of
         // what was read, the live audio and video and the draft below read the managers. mayHear() stopped listening,
         // and with it the frame of the log that waited (stopListening): nothing is put on the log.
+        // KHANDAQ (task 29): leaving ends a wait for the next voice note or circle.
+        playNext?.stop()
         guard mayHear() else {
             stopIncomingVideoMonitoring()
             isConversationOnScreen = false
@@ -2856,6 +2861,39 @@ private extension ChatGroupController {
                 self?.applyInlinePreview(image, durationText: nil, isVideo: false, to: cell)
             }
         }
+    }
+}
+
+// KHANDAQ (task 29, docs/PLAY-NEXT.md): what the chain of voice notes and circles reads of this group.
+extension ChatGroupController: PlayNextScreen {
+    var playNextTable: UITableView? {
+        return isViewLoaded ? tableView : nil
+    }
+
+    var playNextShown: Bool {
+        return managersAreThere && isConversationOnScreen && view.window != nil
+            && UIApplication.shared.applicationState != .background
+    }
+
+    var playNextHeld: PlayNext.How? {
+        if tableView?.isEditing == true || searchStepper.isOpen || !messageSearchQuery.isEmpty {
+            return .filtered
+        }
+        return chatInputView?.isRecording == true ? .record : nil
+    }
+
+    /// The next one the chain waits for the bytes of; read by the tests.
+    var playNextWaits: String? {
+        return playNext?.waitsFor
+    }
+
+    var playNextIsGroup: Bool {
+        return true
+    }
+
+    /// In Khandaq Community a file of another member is fetched on a tap and shown on Show (LARGE-FILES.md section 2).
+    func playNextWaitsForTap(_ message: OCTMessageAbstract) -> Bool {
+        return KhandaqCommunity.fileHold(of: message, in: chat) != .none
     }
 }
 

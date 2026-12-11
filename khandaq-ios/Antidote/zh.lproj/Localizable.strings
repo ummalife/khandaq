@@ -1808,3 +1808,7 @@
 "video_message_failed" = "无法录制视频消息。";
 "video_message_spoken_from_format" = "视频消息，%1$@，来自 %2$@";
 "video_message_not_played" = "尚未播放";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "下一条语音消息";
+"play_next_circle_spoken" = "下一条视频消息";

@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Ìfiránṣẹ́ fídíò, %1$@, láti ọ̀dọ̀ %2$@";
 
 "video_message_not_played" = "A kò tíì wò ó";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Ìfiránṣẹ́ ohùn tó kàn";
+
+"play_next_circle_spoken" = "Ìfiránṣẹ́ fídíò tó kàn";

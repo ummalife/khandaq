@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Wideo habar, %1$@, iberen: %2$@";
 
 "video_message_not_played" = "Entek görülmedi";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Indiki sesli habar";
+
+"play_next_circle_spoken" = "Indiki wideo habar";

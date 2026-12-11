@@ -24,7 +24,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * <li>no transfer starts from a row whose copy is not complete ({@link #isReadyToOffer});</li>
  * <li>how far each running copy is, and its cancel, by message id ({@link Registry});</li>
  * <li>a caption goes once the copies of its Send have ended, and only when one of their files was queued
- * ({@link Batch}).</li>
+ * ({@link Batch});</li>
+ * <li>KHANDAQ (MED-25, docs/MEDIA-METADATA.md): the whole part of a photo or a video sent as media is cleaned before
+ * it takes its place, and takes a media item's name ({@link Finish}, OutgoingMedia.finish).</li>
  * </ul>
  * Nothing here touches Android, so the JVM tests run it as the phone does.
  */
@@ -49,7 +51,12 @@ final class OutgoingFilePreparation
     {
         DONE,
         CANCELLED,
-        FAILED
+        FAILED,
+        /**
+         * KHANDAQ (MED-25): a photo or a video that cannot be sent as media (docs/MEDIA-METADATA.md section 6): no copy
+         * goes; the send offers it as a file (OutgoingMedia.offerAsFile).
+         */
+        REFUSED
     }
 
     /** How a copy ended, and the bytes it wrote. */
@@ -57,13 +64,73 @@ final class OutgoingFilePreparation
     {
         final Outcome outcome;
         final long bytes;
+        /** KHANDAQ (MED-25): where a complete copy lies: its reserved place, or a media item's name in its folder. */
+        final File file;
+        /** KHANDAQ (MED-25): the bytes of the copy are not those read (metadata went): a hash of them is not theirs. */
+        final boolean changed;
 
         Result(final Outcome outcome, final long bytes)
         {
+            this(outcome, bytes, null, false);
+        }
+
+        Result(final Outcome outcome, final long bytes, final File file, final boolean changed)
+        {
             this.outcome = outcome;
             this.bytes = bytes;
+            this.file = file;
+            this.changed = changed;
         }
     }
+
+    /**
+     * KHANDAQ (MED-25): what becomes of the whole part file of a copy before it takes its place: a photo or a video sent
+     * as media is cleaned where it lies (OutgoingMedia.finish).
+     */
+    interface Finish
+    {
+        Finished apply(File part) throws IOException;
+    }
+
+    /** KHANDAQ (MED-25): what a {@link Finish} made of a part. */
+    static final class Finished
+    {
+        /** Not to go as media, nor as it is: the send offers it as a file. */
+        final boolean refused;
+        /** Its bytes changed. */
+        final boolean changed;
+        /** "photo" or "video" for a media item's name, null to keep the reserved name. */
+        final String stem;
+        final String extension;
+
+        private Finished(final boolean refused, final boolean changed, final String stem, final String extension)
+        {
+            this.refused = refused;
+            this.changed = changed;
+            this.stem = stem;
+            this.extension = extension;
+        }
+
+        /** Not media (a document, a voice note): as it is, under its name. */
+        static Finished asItIs()
+        {
+            return new Finished(false, false, null, null);
+        }
+
+        /** Media, cleaned ({@code changed} when that changed a byte), named by {@code stem} unless it is null. */
+        static Finished media(final boolean changed, final String stem, final String extension)
+        {
+            return new Finished(false, changed, ((stem == null) || (extension == null)) ? null : stem, extension);
+        }
+
+        static Finished refused()
+        {
+            return new Finished(true, false, null, null);
+        }
+    }
+
+    /** Tries for a media item's name when the one drawn is taken in the folder of the copy. */
+    private static final int NAME_TRIES = 8;
 
     /** Told the bytes copied so far after every step, on the copying thread. */
     interface ProgressListener
@@ -98,6 +165,17 @@ final class OutgoingFilePreparation
      */
     static Result copy(final InputStream in, final File part, final File copy, final long limitBytes,
                        final Job job, final ProgressListener progress)
+    {
+        return copy(in, part, copy, limitBytes, job, progress, null);
+    }
+
+    /**
+     * As above; KHANDAQ (MED-25) {@code finish}, when not null, runs on the whole part before it takes its place: a
+     * photo or a video sent as media is cleaned (docs/MEDIA-METADATA.md), and moved onto a media item's name in the
+     * folder of {@code copy} instead, its reserved place then removed ({@link Result#file}); refused, it ends REFUSED.
+     */
+    static Result copy(final InputStream in, final File part, final File copy, final long limitBytes,
+                       final Job job, final ProgressListener progress, final Finish finish)
     {
         if (job.isCancelled())
         {
@@ -138,10 +216,48 @@ final class OutgoingFilePreparation
             {
                 return new Result(Outcome.FAILED, copied);
             }
+            final Finished finished = (finish == null) ? null : finish.apply(part);
+            if ((finished != null) && finished.refused)
+            {
+                return new Result(Outcome.REFUSED, copied);
+            }
+            if (job.isCancelled())
+            {
+                return new Result(Outcome.CANCELLED, copied);
+            }
+            final long bytes = (finished == null) ? copied : part.length();
+            if (bytes < 1L)
+            {
+                return new Result(Outcome.FAILED, bytes);
+            }
+            final boolean changed = (finished != null) && finished.changed;
+            if ((finished != null) && (finished.stem != null))
+            {
+                final File named = mediaPlace(copy, finished);
+                if (named != null)
+                {
+                    // Onto the media item's name, which was claimed empty; the reserved place is not the copy's now.
+                    try
+                    {
+                        Files.move(part.toPath(), named.toPath(), StandardCopyOption.REPLACE_EXISTING,
+                                   StandardCopyOption.ATOMIC_MOVE);
+                    }
+                    catch (IOException | RuntimeException e)
+                    {
+                        //noinspection ResultOfMethodCallIgnored
+                        named.delete();
+                        throw e;
+                    }
+                    moved = true;
+                    //noinspection ResultOfMethodCallIgnored
+                    copy.delete();
+                    return new Result(Outcome.DONE, bytes, named, changed);
+                }
+            }
             // One rename in the same folder: the reserved place goes from empty to complete, never in between.
             Files.move(part.toPath(), copy.toPath(), StandardCopyOption.ATOMIC_MOVE);
             moved = true;
-            return new Result(Outcome.DONE, copied);
+            return new Result(Outcome.DONE, bytes, copy, changed);
         }
         catch (IOException | RuntimeException e)
         {
@@ -155,6 +271,31 @@ final class OutgoingFilePreparation
                 part.delete();
             }
         }
+    }
+
+    /**
+     * KHANDAQ (MED-25): a media item's name in the folder of {@code copy}, claimed empty so that no other copy is
+     * written over; the reserved name itself when it has that form already and the extension. Null when none could be
+     * claimed: the copy keeps its reserved place.
+     */
+    private static File mediaPlace(final File copy, final Finished finished) throws IOException
+    {
+        final String name = copy.getName();
+        if (OutgoingMedia.isMediaName(name) && name.startsWith(finished.stem + "_")
+            && name.endsWith("." + finished.extension))
+        {
+            return null;
+        }
+        for (int attempt = 0; attempt < NAME_TRIES; attempt++)
+        {
+            final File named = new File(copy.getParentFile(), OutgoingMedia.mediaName(finished.stem,
+                                                                                        finished.extension));
+            if (named.createNewFile())
+            {
+                return named;
+            }
+        }
+        return null;
     }
 
     /** One copy: how far it is, of how much, and whether it was cancelled. */

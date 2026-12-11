@@ -44,10 +44,12 @@ public class SoundWiringTest
             }
         }
         // No retry, resend, delivery watchdog or service loop is among them.
+        // KHANDAQ (MED-25): and the Send of a photo or a video offered as a file when it cannot go as media.
         assertEquals(new TreeSet<>(Arrays.asList("AirForwardPicker.java", "ConferenceMessageListActivity.java",
                                                  "FavoritesChatHelper.java", "GroupMessageListActivity.java",
                                                  "MediaSendPreviewHelper.java", "MessageListActivity.java",
-                                                 "ShareActivity.java")), found);
+                                                 "OutgoingMedia.java", "ShareActivity.java")), found);
+        assertEquals(2, count(code("OutgoingMedia.java"), SENT));
         // KHANDAQ (task 26): and a circle that goes, in each chat (circle_host), as a voice note.
         assertEquals(5, count(code("MessageListActivity.java"), SENT));
         assertEquals(6, count(code("GroupMessageListActivity.java"), SENT));

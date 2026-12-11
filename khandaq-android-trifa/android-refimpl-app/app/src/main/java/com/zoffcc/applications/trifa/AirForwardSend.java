@@ -130,6 +130,11 @@ final class AirForwardSend
         /** KHANDAQ (task 26): the tag of a circle, whose forward is a new circle of its length and side; else null. */
         @Nullable
         VideoMessages.Tag circle;
+        /**
+         * KHANDAQ (MED-25): a file shared into Khandaq as a photo or a video, whatever its name says: it goes as media
+         * (docs/MEDIA-METADATA.md section 1).
+         */
+        boolean sharedMedia;
 
         Ready(final AirForwardTargets.Fact.Kind kind, final boolean gone, final String toSaved, final String toPeople,
               final List<File> files, final List<String> names, final List<Boolean> videos,
@@ -280,6 +285,11 @@ final class AirForwardSend
         /** KHANDAQ (task 26): the tag of a circle forwarded; null for anything else. */
         @Nullable
         VideoMessages.Tag circle;
+        /**
+         * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): a file that came as a file (no photo, video or circle by
+         * its name, not shared as one) is forwarded as a file, byte for byte; anything else goes as media.
+         */
+        boolean asFile;
 
         Piece(final Kind kind, final String text, final List<File> files, final List<String> names,
               final List<Boolean> videos)
@@ -355,6 +365,9 @@ final class AirForwardSend
                     final Ready message = ready.get(send.message);
                     final Piece file = new Piece(Piece.Kind.FILE, "", message.files, message.names, message.videos);
                     file.circle = message.circle;
+                    file.asFile = (message.circle == null) && !message.sharedMedia && !message.names.isEmpty()
+                                  && (LargeFileRules.kindBeforeBytes(message.names.get(0))
+                                      == LargeFileRules.TheirFileKind.FILE);
                     pieces.add(file);
                     break;
                 }
@@ -461,6 +474,7 @@ final class AirForwardSend
         final List<File> files = new ArrayList<>();
         final List<String> names = new ArrayList<>();
         final List<Boolean> videos = new ArrayList<>();
+        final List<Boolean> each = new ArrayList<>();
         boolean media = true;
         for (final Uri uri : uris)
         {
@@ -471,7 +485,9 @@ final class AirForwardSend
             }
             files.add(copy);
             names.add(copy.getName());
-            media &= MediaSendPreviewHelper.isPreviewableMedia(context, uri);
+            final boolean previewable = MediaSendPreviewHelper.isPreviewableMedia(context, uri);
+            media &= previewable;
+            each.add(previewable);
             videos.add(MediaSendPreviewHelper.isVideoUri(context, uri));
         }
         final List<Ready> ready = new ArrayList<>();
@@ -480,9 +496,11 @@ final class AirForwardSend
             ready.add(Ready.album(files, names, videos, null));
             return ready;
         }
-        for (final File file : files)
+        for (int index = 0; index < files.size(); index++)
         {
-            ready.add(Ready.file(file, file.getName()));
+            final Ready one = Ready.file(files.get(index), files.get(index).getName());
+            one.sharedMedia = each.get(index);
+            ready.add(one);
         }
         return ready;
     }
@@ -675,9 +693,11 @@ final class AirForwardSend
                 {
                     continue;
                 }
-                MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
-                                                          MediaSendPreviewHelper.TARGET_FRIEND, friend, null,
-                                                          planOf(piece, uris), publicKey);
+                // KHANDAQ (MED-25): a file goes as a file; a photo, a video, an album and a circle as media.
+                OutgoingMedia.sendingAsFiles(piece.asFile ? uris : null,
+                        () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
+                                                                        MediaSendPreviewHelper.TARGET_FRIEND, friend,
+                                                                        null, planOf(piece, uris), publicKey));
                 went = true;
             }
             return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));
@@ -710,9 +730,11 @@ final class AirForwardSend
                 {
                     continue;
                 }
-                MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
-                                                          MediaSendPreviewHelper.TARGET_GROUP, -1, groupId,
-                                                          planOf(piece, uris), null);
+                // KHANDAQ (MED-25): a file goes as a file; a photo, a video, an album and a circle as media.
+                OutgoingMedia.sendingAsFiles(piece.asFile ? uris : null,
+                        () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
+                                                                        MediaSendPreviewHelper.TARGET_GROUP, -1,
+                                                                        groupId, planOf(piece, uris), null));
                 went = true;
             }
             return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));

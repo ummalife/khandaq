@@ -116,7 +116,8 @@ public class GroupOutgoingCopyTest
         final String send = body(read(JAVA + "GroupMessageListActivity.java"),
                                  "static GroupOutgoingFileHandle add_outgoing_file(Context c, String groupid, String filepath, String filename, Uri uri, long file_size_manual, boolean real_file_path, boolean update_message_view, boolean use_file_size_manual, final boolean startTransferImmediately,");
         final int row = send.indexOf("insert_into_group_message_db(m, true)");
-        final int copy = send.indexOf("GroupOutgoingCopy.copy(m, filepath, filename, copy, size_at_send)");
+        // KHANDAQ (MED-25): with what makes a photo or a video media of the whole copy (OutgoingMedia.finish).
+        final int copy = send.indexOf("GroupOutgoingCopy.copy(m, filepath, filename, copy, size_at_send,");
         final int start = send.indexOf("send_group_file(m)");
         assertTrue(send, row > 0 && copy > row && start > copy);
         // The copy made before the row is gone from the send.

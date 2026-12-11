@@ -34,6 +34,7 @@ import java.util.List;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.IntentCompat;
 import androidx.core.os.BundleCompat;
@@ -189,6 +190,14 @@ public class MediaSendPreviewActivity extends KqActivity
             }
             // KHANDAQ (owner task 4): "Group" on sends two to twenty as one album; off, each as a file of its own.
             result.putExtra(MediaSendPreviewHelper.EXTRA_GROUPED, groupSwitch.isChecked());
+            // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): what was picked with File and not edited here goes as
+            // a file; a crop or a drawing is a picture made anew, and goes as media.
+            final ArrayList<Uri> asFiles = asFilesOf(uris, getIntent().getParcelableArrayListExtra(
+                    MediaSendPreviewHelper.EXTRA_AS_FILES));
+            if (!asFiles.isEmpty())
+            {
+                result.putParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_AS_FILES, asFiles);
+            }
             setResult(Activity.RESULT_OK, result);
             finish();
         };
@@ -703,6 +712,27 @@ public class MediaSendPreviewActivity extends KqActivity
         {
             sayEditFailed();
         }
+    }
+
+    /**
+     * KHANDAQ (MED-25): the items of {@code uris} that were picked with File ({@code pickedAsFiles}) and are still
+     * there: an edited page holds the edit's copy instead, and one added from the gallery was never among them.
+     */
+    static ArrayList<Uri> asFilesOf(final List<Uri> uris, @Nullable final List<Uri> pickedAsFiles)
+    {
+        final ArrayList<Uri> out = new ArrayList<>();
+        if ((uris == null) || (pickedAsFiles == null))
+        {
+            return out;
+        }
+        for (final Uri uri : uris)
+        {
+            if ((uri != null) && pickedAsFiles.contains(uri))
+            {
+                out.add(uri);
+            }
+        }
+        return out;
     }
 
     /** The page edited takes the edit's copy in place, the crop's or the drawing's. */

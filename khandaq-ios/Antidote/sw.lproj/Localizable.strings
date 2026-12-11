@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Ujumbe wa sauti unaofuata";
 
 "play_next_circle_spoken" = "Ujumbe wa video unaofuata";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Jiunge kwa nenosiri";
+
+"air_group_password_if_set" = "Ikiwa mwanzilishi aliliweka";
+
+"air_group_enter_password" = "Weka nenosiri";
+
+"air_group_rejoin_new_member" = "Unajiunga tena na kikundi kama mwanachama mpya: historia inabaki kwenye kifaa hiki, nafasi yako katika kikundi haibaki.";
+
+"air_group_ask_inviter_format" = "Ikiwa kikundi hakifunguki, mwombe %@ akualike tena.";
+
+"air_group_ask_member" = "Ikiwa kikundi hakifunguki, mwombe mwanachama akualike tena.";

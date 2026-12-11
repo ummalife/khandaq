@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Sljedeća glasovna poruka";
 
 "play_next_circle_spoken" = "Sljedeća video poruka";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Pridruži se lozinkom";
+
+"air_group_password_if_set" = "Ako ju je osnivač postavio";
+
+"air_group_enter_password" = "Unesite lozinku";
+
+"air_group_rejoin_new_member" = "Ponovo se pridružujete grupi kao novi član: historija ostaje na ovom uređaju, vaša uloga u grupi ne.";
+
+"air_group_ask_inviter_format" = "Ako se grupa ne otvori, zamolite %@ da vas ponovo pozove.";
+
+"air_group_ask_member" = "Ako se grupa ne otvori, zamolite nekog člana da vas ponovo pozove.";

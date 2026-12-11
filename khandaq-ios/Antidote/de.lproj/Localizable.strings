@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Nächste Sprachnachricht";
 
 "play_next_circle_spoken" = "Nächste Videonachricht";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Mit Passwort beitreten";
+
+"air_group_password_if_set" = "Falls der Gründer eines festgelegt hat";
+
+"air_group_enter_password" = "Passwort eingeben";
+
+"air_group_rejoin_new_member" = "Sie treten der Gruppe erneut als neues Mitglied bei: Der Verlauf bleibt auf diesem Gerät, Ihre Rolle in der Gruppe nicht.";
+
+"air_group_ask_inviter_format" = "Wenn sich die Gruppe nicht öffnet, bitten Sie %@, Sie erneut einzuladen.";
+
+"air_group_ask_member" = "Wenn sich die Gruppe nicht öffnet, bitten Sie ein Mitglied, Sie erneut einzuladen.";

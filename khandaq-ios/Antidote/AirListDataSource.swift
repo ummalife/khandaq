@@ -905,6 +905,9 @@ private extension AirListDataSource {
                 cell.onDecline = { [weak self] in
                     self?.decline(request)
                 }
+                cell.onJoinWithPassword = { [weak self] in
+                    self?.joinGroupWithPassword(inviteId: request.id)
+                }
             case .entry(let entry):
                 (cell as? AirRowCell)?.configure(with: entry, photo: photo(for: entry.id, data: entry.avatarData))
             case .message(let hit):
@@ -985,9 +988,21 @@ private extension AirListDataSource {
         }
     }
 
+    /// KHANDAQ (GRP-10, section 4, rule 9.1): the field, then the invitation taken with what was typed.
+    func joinGroupWithPassword(inviteId: String) {
+        guard AirGroupInvites.shared.item(id: inviteId) != nil else {
+            return
+        }
+        let alert = AirGroupPasswordPrompt.make(kind: .invitation) { [weak self] typed in
+            self?.joinGroup(inviteId: inviteId, typedPassword: typed)
+        }
+        delegate?.airList(self, present: alert)
+    }
+
     /// toxcore joins through the contact who sent the invitation: it fails while they are offline,
-    /// and then the card stays for another try.
-    func joinGroup(inviteId: String) {
+    /// and then the card stays for another try. KHANDAQ (GRP-10, rule 8): with what was typed, else the password
+    /// objcTox keeps for the group, else none.
+    func joinGroup(inviteId: String, typedPassword: String? = nil) {
         guard let invite = AirGroupInvites.shared.item(id: inviteId) else {
             return
         }
@@ -996,10 +1011,10 @@ private extension AirListDataSource {
             return
         }
         do {
-            let chat = try submanagerGroups.acceptGroupInvite(fromFriendNumber: inviter.friendNumber,
-                                                              invite: invite.data,
-                                                              groupName: invite.groupName.isEmpty ? nil : invite.groupName,
-                                                              password: nil)
+            let chat = try submanagerGroups.joinGroupInvite(fromFriendNumber: inviter.friendNumber,
+                                                            invite: invite.data,
+                                                            groupName: invite.groupName.isEmpty ? nil : invite.groupName,
+                                                            typedPassword: typedPassword)
             AirGroupInvites.shared.remove(id: inviteId)
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, !chat.isInvalidated else {

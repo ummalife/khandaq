@@ -835,7 +835,7 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     @objc private func settingsTapped() {
-        let controller = GroupInfoController(chat: chat, submanagerGroups: submanagerGroups)
+        let controller = GroupInfoController(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         navigationController?.pushViewController(controller, animated: true)
     }
 

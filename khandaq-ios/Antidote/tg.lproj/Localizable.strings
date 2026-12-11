@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Паёми овозии навбатӣ";
 
 "play_next_circle_spoken" = "Паёми видеоии навбатӣ";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Бо парол ҳамроҳ шудан";
+
+"air_group_password_if_set" = "Агар асосгузор гузошта бошад";
+
+"air_group_enter_password" = "Паролро ворид кунед";
+
+"air_group_rejoin_new_member" = "Шумо ба гурӯҳ боз ҳамчун узви нав ҳамроҳ мешавед: таърих дар ҳамин дастгоҳ мемонад, нақши шумо дар гурӯҳ не.";
+
+"air_group_ask_inviter_format" = "Агар гурӯҳ кушода нашавад, аз %@ хоҳиш кунед, ки шуморо боз даъват кунад.";
+
+"air_group_ask_member" = "Агар гурӯҳ кушода нашавад, аз яке аз аъзоён хоҳиш кунед, ки шуморо боз даъват кунад.";

@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Keyingi ovozli xabar";
 
 "play_next_circle_spoken" = "Keyingi video xabar";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Parol bilan qoʻshilish";
+
+"air_group_password_if_set" = "Agar asoschi oʻrnatgan boʻlsa";
+
+"air_group_enter_password" = "Parolni kiriting";
+
+"air_group_rejoin_new_member" = "Guruhga yana yangi a’zo sifatida qoʻshilasiz: tarix shu qurilmada qoladi, guruhdagi rolingiz saqlanmaydi.";
+
+"air_group_ask_inviter_format" = "Guruh ochilmasa, %@ ismli kishidan sizni qayta taklif qilishini soʻrang.";
+
+"air_group_ask_member" = "Guruh ochilmasa, a’zolardan biridan sizni qayta taklif qilishini soʻrang.";

@@ -15,6 +15,8 @@ final class GroupInfoController: AirScrollController {
     let chat: OCTChat
 
     private weak var submanagerGroups: OCTSubmanagerGroups!
+    /// KHANDAQ (GRP-10): the contacts, for the name in the line of 9.4.
+    private weak var submanagerObjects: OCTSubmanagerObjects?
 
     private var selfName = ""
     private var topic = ""
@@ -38,9 +40,10 @@ final class GroupInfoController: AirScrollController {
     private let historyFailure = AirKit.note("")
     private var privacyToken: RLMNotificationToken?
 
-    init(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) {
+    init(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects? = nil) {
         self.chat = chat
         self.submanagerGroups = submanagerGroups
+        self.submanagerObjects = submanagerObjects
         super.init(nibName: nil, bundle: nil)
         hidesBottomBarWhenPushed = true
         title = String(localized: "air_group_settings")
@@ -203,6 +206,29 @@ final class GroupInfoController: AirScrollController {
             row.accessibilityTraits = UIAccessibilityTraitStaticText
             row.accessibilityIdentifier = "air.group.settings.join"
             addSection(String(localized: "air_group_settings_join"), rows: [row])
+
+            // KHANDAQ (GRP-10, section 6, rule 4, and section 4, rule 9.4): a group that refused our password says so as
+            // the value of Group password, with Enter password; while the join by its ID that took another waits, the
+            // line under it asks the inviter.
+            let offers = submanagerGroups.groupOffersPasswordEntry(for: chat)
+            let line = AirGroupPasswordJoinLine.text(for: chat, submanagerGroups: submanagerGroups,
+                                                     submanagerObjects: submanagerObjects)
+            if offers || line != nil {
+                let passwordRow = AirSettingRow(title: String(localized: "group_password_header"),
+                                                value: offers ? String(localized: "group_join_fail_invalid_password")
+                                                              : String(localized: "air_group_settings_password_set"),
+                                                opens: offers)
+                passwordRow.accessibilityIdentifier = "air.group.settings.password"
+                if offers {
+                    passwordRow.accessibilityHint = String(localized: "air_group_enter_password")
+                    passwordRow.addTarget(self, action: #selector(enterPasswordTapped), for: .touchUpInside)
+                }
+                else {
+                    passwordRow.isUserInteractionEnabled = false
+                    passwordRow.accessibilityTraits = UIAccessibilityTraitStaticText
+                }
+                addSection(nil, rows: [passwordRow], note: offers ? nil : line)
+            }
         }
 
         // Who can write.
@@ -367,6 +393,17 @@ final class GroupInfoController: AirScrollController {
         }
         let words = AirGroupTopicWords(chat: chat)
         open(words.fieldKind, value: words.initialValue(topic: topic, chat: chat))
+    }
+
+    /// The row says the line of 9.4 once the join by its ID began.
+    @objc private func enterPasswordTapped() {
+        AirGroupPasswordEntry.present(on: self, chat: chat, submanagerGroups: submanagerGroups) { [weak self] in
+            guard let self = self, self.isViewLoaded, !self.chat.isInvalidated else {
+                return
+            }
+            self.reload()
+            self.build()
+        }
     }
 
     @objc private func passwordTapped() {

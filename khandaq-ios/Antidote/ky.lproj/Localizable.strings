@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Кийинки үн билдирүү";
 
 "play_next_circle_spoken" = "Кийинки видео билдирүү";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Сырсөз менен кошулуу";
+
+"air_group_password_if_set" = "Эгер негиздөөчү аны койгон болсо";
+
+"air_group_enter_password" = "Сырсөздү киргизиңиз";
+
+"air_group_rejoin_new_member" = "Топко кайра жаңы мүчө катары кошуласыз: тарых ушул түзмөктө калат, топтогу ролуңуз сакталбайт.";
+
+"air_group_ask_inviter_format" = "Топ ачылбаса, %@ деген кишиден сизди кайра чакырышын сураңыз.";
+
+"air_group_ask_member" = "Топ ачылбаса, мүчөлөрдүн биринен сизди кайра чакырышын сураңыз.";

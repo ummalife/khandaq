@@ -33,6 +33,7 @@
 #import "OCTNgcGroupLiveVideo.h"
 #import "OCTGroupPendingLeaves.h"
 #import "OCTGroupJoinRefusals.h"
+#import "OCTGroupPasswordJoin.h"
 #import "OCTGroupMessageTombstones.h"
 #import "OCTGroupOwnKeys.h"
 #import "OCTGroupOwnSentLedger.h"
@@ -91,6 +92,9 @@ static const NSTimeInterval kOCTGroupInviteMemberMinIntervalSec = 60.0;
 // KHANDAQ (QA live, F11): the chat ids of the leaves that wait for their notice's resends (OCTGroupPendingLeaves),
 // in the profile's ngc key-value table, so that a leave cut short by a kill or a crash is done at the next start.
 static NSString *const kOCTGroupPendingLeavesStoreKey = @"kqpendingleaves";
+// KHANDAQ (GRP-10): the steps of an invitation of each group, kept between starts (docs/GROUP-SETTINGS.md section 2,
+// rule 6, and section 4, rule 9.6), one row a group: this prefix and its chat id in lower case.
+static NSString *const kOCTGroupPasswordJoinStorePrefix = @"kqpwjoin:";
 // KHANDAQ (#25): opening a group chat forces an immediate reconnect of a stalled group instead of
 // waiting up to 90s for the maintenance tick. Rate-limited so rapid open/close can't hammer.
 static const NSTimeInterval kOCTGroupForegroundReconnectMinIntervalSec = 5.0;
@@ -164,6 +168,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @property (nonatomic, strong, readonly) OCTGroupJoinRefusals *groupJoinRefusals;
 // The retry of the refused groups that waits; a later one replaces it. Main thread.
 @property (nonatomic, assign) NSUInteger refusedGroupsRetryGeneration;
+// KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rules 8 and 9): the steps of an invitation of each group, by chat
+// id in lower case, read from the profile at first use. Main thread.
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, OCTGroupPasswordJoin *> *groupPasswordJoins;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *pendingFriendAssistedJoins;
 // KHANDAQ (join by ID): chat id (lowercase) -> when we last took an invite to it (ms).
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupInviteAcceptedMs;
@@ -313,6 +320,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _groupFileWakesSent = [NSMutableSet set];
     _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
     _groupJoinRefusals = [OCTGroupJoinRefusals new];
+    _groupPasswordJoins = [NSMutableDictionary dictionary];
     _groupContactOffersSeenAt = [NSMutableDictionary dictionary];
     _groupInviteMemberSentAt = [NSMutableDictionary dictionary];
     _groupResendSettles = [NSMutableDictionary dictionary];
@@ -568,6 +576,15 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                    password:(NSString *)password
                                       error:(NSError **)error
 {
+    return [self joinGroupWithChatIdHex:chatIdHex peerName:peerName password:password announceJoin:YES error:error];
+}
+
+- (OCTToxGroupNumber)joinGroupWithChatIdHex:(NSString *)chatIdHex
+                                   peerName:(NSString *)peerName
+                                   password:(NSString *)password
+                               announceJoin:(BOOL)announceJoin
+                                      error:(NSError **)error
+{
     NSString *normalizedChatIdHex = [self normalizedGroupChatIdHexString:chatIdHex];
 
     if (normalizedChatIdHex.length != 64) {
@@ -629,10 +646,240 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         [realmManager updateGroupPassword:password forChat:chat];
     }
 
+    // KHANDAQ (GRP-10, rule 8): an invitation into the group is taken with the password of this join.
+    NSString *keptPassword = [OCTGroupPasswordJoin cleanPassword:password ?: @"" fits:NULL];
+
+    if (keptPassword.length > 0) {
+        OCTGroupPasswordJoin *passwordJoin = [self passwordJoinForChatIdHex:normalizedChatIdHex];
+        passwordJoin.held = keptPassword;
+        [self savePasswordJoinForChatIdHex:normalizedChatIdHex];
+    }
+
     [self bootstrapGroupConnectionForChat:chat groupNumber:groupNumber];
     [self sendGroupInviteRequestToFriendsForChatIdHex:normalizedChatIdHex];
-    [self addGroupSystemMessageWithFormatKey:@"group_system_you_joined" argument:nil toChat:chat];
+
+    if (announceJoin) {
+        [self addGroupSystemMessageWithFormatKey:@"group_system_you_joined" argument:nil toChat:chat];
+    }
+
     return groupNumber;
+}
+
+#pragma mark - GRP-10: an invitation to a group with a password
+
+/// KHANDAQ (GRP-10): the steps of an invitation of the group of `chatIdHex`, read from the profile at first use.
+- (OCTGroupPasswordJoin *)passwordJoinForChatIdHex:(NSString *)chatIdHex
+{
+    NSString *key = chatIdHex.lowercaseString ?: @"";
+    OCTGroupPasswordJoin *join = self.groupPasswordJoins[key];
+
+    if (! join) {
+        NSString *stored = key.length == 64
+            ? [[self.dataSource managerGetRealmManager] ngcValueForKey:[kOCTGroupPasswordJoinStorePrefix stringByAppendingString:key]]
+            : nil;
+        join = [OCTGroupPasswordJoin fromSerialized:stored];
+        self.groupPasswordJoins[key] = join;
+    }
+
+    return join;
+}
+
+/// Keeps what the steps of the group keep between starts (the password, a join that waits, its line); a row with
+/// nothing to keep goes.
+- (void)savePasswordJoinForChatIdHex:(NSString *)chatIdHex
+{
+    NSString *key = chatIdHex.lowercaseString;
+
+    if (key.length != 64) {
+        return;
+    }
+
+    OCTGroupPasswordJoin *join = self.groupPasswordJoins[key];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *storeKey = [kOCTGroupPasswordJoinStorePrefix stringByAppendingString:key];
+
+    if (join.held.length > 0 || join.waits || join.line.length > 0 || join.inviter.length > 0) {
+        [realmManager setNgcValue:[join serialized] forKey:storeKey];
+    }
+    else {
+        [realmManager removeNgcValueForKey:storeKey];
+    }
+}
+
+/// The group synced, or was left: nothing of its invitation is kept (section 2, rule 6; 9.6).
+- (void)forgetPasswordJoinForChatIdHex:(NSString *)chatIdHex
+{
+    NSString *key = chatIdHex.lowercaseString;
+
+    if (key.length != 64) {
+        return;
+    }
+
+    [self.groupPasswordJoins removeObjectForKey:key];
+    [[self.dataSource managerGetRealmManager] removeNgcValueForKey:[kOCTGroupPasswordJoinStorePrefix stringByAppendingString:key]];
+}
+
+- (BOOL)isPasswordJoinWaitingForChatIdHex:(NSString *)chatIdHex
+{
+    return chatIdHex.length == 64 && [self passwordJoinForChatIdHex:chatIdHex].waits;
+}
+
+- (nullable OCTChat *)joinGroupInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
+                                           inviteData:(NSData *)inviteData
+                                            groupName:(nullable NSString *)groupName
+                                        typedPassword:(nullable NSString *)typedPassword
+                                                error:(NSError **)error
+{
+    NSString *chatIdHex = [self normalizedGroupChatIdHexString:[self chatIdHexFromInviteData:inviteData]].lowercaseString;
+
+    if (chatIdHex.length != 64) {
+        return [self acceptGroupInviteFromFriendNumber:friendNumber
+                                            inviteData:inviteData
+                                             groupName:groupName
+                                              password:nil
+                                                 error:error];
+    }
+
+    // 9.1 and rule 8: what was typed, else the password kept for the group, else none; past 32 bytes, nothing.
+    OCTGroupPasswordJoin *passwordJoin = [self passwordJoinForChatIdHex:chatIdHex];
+    NSString *inviterKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    passwordJoin.card = inviterKey.length > 0 ? inviterKey.uppercaseString : passwordJoin.card;
+    OCTGroupInvitationStep *step = [passwordJoin joinTyped:typedPassword];
+
+    if ([step.actions containsObject:kOCTGroupInvitationRefuseTooLong]) {
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupInviteAcceptTooLong
+                                     description:@"Cannot accept group invite"
+                                   failureReason:@"Password is too long"];
+        }
+        return nil;
+    }
+
+    [self savePasswordJoinForChatIdHex:chatIdHex];
+
+    return [self acceptGroupInviteFromFriendNumber:friendNumber
+                                        inviteData:inviteData
+                                         groupName:groupName
+                                          password:step.password.length > 0 ? step.password : nil
+                                      announceJoin:YES
+                                             error:error];
+}
+
+/// KHANDAQ (GRP-10, section 4, rule 6): whether this device has the group's shared state (its name is never empty
+/// then), and whether toxcore reports it public (a privacy it cannot read is not public). On the tox queue.
+- (void)passwordEntryFactsForChat:(OCTChat *)chat synced:(BOOL *)synced isPublic:(BOOL *)isPublic
+{
+    __block BOOL hasState = NO;
+    __block BOOL open = NO;
+    NSString *chatIdHex = [self joinRefusalChatIdHexForChat:chat];
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        OCTToxGroupNumber groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
+
+        if (groupNumber == kOCTToxGroupNumberFailure) {
+            return;
+        }
+
+        hasState = [tox groupNameForGroupNumber:groupNumber error:nil].length > 0;
+        NSError *privacyError = nil;
+        const OCTToxGroupPrivacyState privacy = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
+        open = privacyError == nil && privacy == OCTToxGroupPrivacyStatePublic;
+    }];
+
+    if (synced) {
+        *synced = hasState;
+    }
+
+    if (isPublic) {
+        *isPublic = open || (! hasState && chat.groupPrivacyState == (int32_t)OCTToxGroupPrivacyStatePublic);
+    }
+}
+
+- (BOOL)groupOffersPasswordEntryForChat:(OCTChat *)chat
+{
+    NSString *chatIdHex = [self joinRefusalChatIdHexForChat:chat];
+
+    if (chatIdHex.length != 64 || ! [self passwordJoinForChatIdHex:chatIdHex].asks) {
+        return NO;
+    }
+
+    // Rule 6: a group that never synced loses nothing; one this device is in is joined as a new member; a group by
+    // invitation only that synced cannot be joined by its ID, so nothing is offered there.
+    BOOL synced = NO;
+    BOOL isPublic = NO;
+    [self passwordEntryFactsForChat:chat synced:&synced isPublic:&isPublic];
+
+    return ! synced || isPublic;
+}
+
+- (BOOL)groupPasswordEntryRejoinsAsNewMemberForChat:(OCTChat *)chat
+{
+    BOOL synced = NO;
+    [self passwordEntryFactsForChat:chat synced:&synced isPublic:NULL];
+    return synced;
+}
+
+- (BOOL)enterGroupPassword:(NSString *)typedPassword forChat:(OCTChat *)chat error:(NSError **)error
+{
+    NSString *chatIdHex = [self joinRefusalChatIdHexForChat:chat];
+
+    if (! [self groupOffersPasswordEntryForChat:chat]) {
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupJoinPassword
+                                     description:@"Cannot join group"
+                                   failureReason:@"Enter password is not offered for this group"];
+        }
+        return NO;
+    }
+
+    // 9.3: with a password, the client leaves the instance it has and joins the group by its ID with it.
+    OCTGroupPasswordJoin *passwordJoin = [self passwordJoinForChatIdHex:chatIdHex];
+    OCTGroupInvitationStep *step = [passwordJoin enterTyped:typedPassword ?: @""];
+
+    if (! [step.actions containsObject:kOCTGroupInvitationJoinById]) {
+        if (error) {
+            const BOOL tooLong = [step.actions containsObject:kOCTGroupInvitationRefuseTooLong];
+            *error = [OCTTox createErrorWithCode:tooLong ? OCTToxErrorGroupJoinTooLong : OCTToxErrorGroupJoinPassword
+                                     description:@"Cannot join group"
+                                   failureReason:tooLong ? @"Password is too long" : @"Password is empty"];
+        }
+        return NO;
+    }
+
+    [self savePasswordJoinForChatIdHex:chatIdHex];
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        OCTToxGroupNumber groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
+
+        if (groupNumber == kOCTToxGroupNumberFailure) {
+            return;
+        }
+
+        // toxcore keeps a group it was asked to leave until its next iterate, and refuses a join of it until then.
+        [tox groupLeaveWithGroupNumber:groupNumber partMessage:nil error:nil];
+        [tox iterateOnce];
+    }];
+
+    OCTLogInfo(@"NGC group joined again by its ID with a password typed chatId=%@", chatIdHex);
+    const OCTToxGroupNumber joined = [self joinGroupWithChatIdHex:chatIdHex
+                                                         peerName:[self defaultGroupPeerName]
+                                                         password:step.password
+                                                     announceJoin:NO
+                                                            error:error];
+
+    return joined != kOCTToxGroupNumberFailure;
+}
+
+- (nullable NSString *)groupPasswordJoinInviterKeyForChat:(OCTChat *)chat
+{
+    NSString *chatIdHex = [self joinRefusalChatIdHexForChat:chat];
+
+    if (chatIdHex.length != 64) {
+        return nil;
+    }
+
+    OCTGroupPasswordJoin *passwordJoin = [self passwordJoinForChatIdHex:chatIdHex];
+    return passwordJoin.waits ? (passwordJoin.line ?: @"") : nil;
 }
 
 - (BOOL)leaveGroupWithNumber:(OCTToxGroupNumber)groupNumber
@@ -3995,6 +4242,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         if (status > 0) {
             // KHANDAQ (parity GRP-05): they let us in; a refusal from now on is said again.
             [self.groupJoinRefusals forgetChatIdHex:[self joinRefusalChatIdHexForChat:chat]];
+            // KHANDAQ (GRP-10, section 2, rule 6): synced, nothing of its invitation is kept.
+            [self forgetPasswordJoinForChatIdHex:[self joinRefusalChatIdHexForChat:chat]];
             [self clearPendingFriendAssistedJoinForChatIdHex:chat.groupChatIdHex];
             [self flushPendingGroupMessagesForChat:chat];
         }
@@ -4225,7 +4474,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // join was waiting for, so take it without asking. The group itself cannot be looked up here: tox
     // lists a group only once a peer has answered. Invites arrive serially on this queue, so noting it
     // here keeps a second friend's answer from being taken as well.
-    const BOOL autoAccept = [self isFriendAssistedJoinPendingForChatIdHex:chatIdHex];
+    // KHANDAQ (GRP-10, 9.5): and the one a join by its ID after Enter password waits for, however long after it comes.
+    const BOOL passwordJoinWaits = [self isPasswordJoinWaitingForChatIdHex:chatIdHex];
+    const BOOL autoAccept = [self isFriendAssistedJoinPendingForChatIdHex:chatIdHex] || passwordJoinWaits;
 
     if (autoAccept) {
         [self noteGroupInviteAcceptedForChatIdHex:chatIdHex];
@@ -4243,6 +4494,26 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             return;
         }
 
+        NSString *inviterKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil].uppercaseString;
+
+        if (passwordJoinWaits) {
+            // 9.5: taken by itself with the password kept, once; the line of 9.4 goes.
+            OCTGroupPasswordJoin *passwordJoin = [self passwordJoinForChatIdHex:chatIdHex];
+            OCTGroupInvitationStep *step = [passwordJoin invitedFrom:inviterKey ?: @""];
+            [self savePasswordJoinForChatIdHex:chatIdHex];
+            [self.groupJoinRefusals forgetChatIdHex:chatIdHex];
+            NSError *error = nil;
+            OCTChat *chat = [self acceptGroupInviteFromFriendNumber:friendNumber
+                                                         inviteData:inviteData
+                                                          groupName:groupName
+                                                           password:step.password.length > 0 ? step.password : nil
+                                                       announceJoin:NO
+                                                              error:&error];
+            OCTLogInfo(@"NGC group invite taken by itself for the join after Enter password friend=%d chatId=%@ ok=%d error=%@",
+                       friendNumber, chatIdHex, chat != nil, error);
+            return;
+        }
+
         if (autoAccept) {
             [self acceptFriendAssistedInviteFromFriendNumber:friendNumber
                                                   inviteData:inviteData
@@ -4250,6 +4521,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                    chatIdHex:chatIdHex];
             return;
         }
+
+        // 9.1: the invitation waits as a card, whose Join takes it with the password kept for the group.
+        [[self passwordJoinForChatIdHex:chatIdHex] invitedFrom:inviterKey ?: @""];
 
         id<OCTSubmanagerGroupsDelegate> delegate = self.delegate;
 
@@ -6851,6 +7125,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                      reason:reason
                                                      member:member
                                                       nowMs:[self joinRefusalNowMs]];
+    // KHANDAQ (GRP-10, 9.2): refused for its password, the password kept is dropped, a join that waited waits no more,
+    // and Enter password is offered.
+    [[self passwordJoinForChatIdHex:chatIdHex] refusedForPassword:(reason == OCTGroupRefusalInvalidPassword)];
+    [self savePasswordJoinForChatIdHex:chatIdHex];
     [self scheduleRefusedGroupsRetry];
 
     if (told) {
@@ -7159,7 +7437,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         return NO;
     }
 
-    const BOOL joinByIdPending = [self isFriendAssistedJoinPendingForChatIdHex:chatIdHex];
+    const BOOL joinByIdPending = [self isFriendAssistedJoinPendingForChatIdHex:chatIdHex] ||
+                                 [self isPasswordJoinWaitingForChatIdHex:chatIdHex.lowercaseString];
     __block BOOL drop = NO;
 
     [self performSyncOnToxQueue:^(OCTTox *tox) {
@@ -7169,7 +7448,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             return;
         }
 
-        if (joinByIdPending) {
+        // KHANDAQ (GRP-10, 9.2 and the case i16): an instance that never synced (no shared state, no name) is no
+        // membership: one the members refused for its password waits for another invitation, a card again.
+        const BOOL synced = [tox groupNameForGroupNumber:groupNumber error:nil].length > 0;
+
+        if (joinByIdPending || ! synced) {
             int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
             uint32_t peerCount = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
 
@@ -9688,6 +9971,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 {
     // KHANDAQ (parity GRP-05): a group we leave is not asked again, and a later join of it starts afresh.
     [self.groupJoinRefusals forgetChatIdHex:[self joinRefusalChatIdHexForChat:chat]];
+    // KHANDAQ (GRP-10): nor is anything of its invitation kept.
+    [self forgetPasswordJoinForChatIdHex:[self joinRefusalChatIdHexForChat:chat]];
 }
 
 - (void)notifyGroupJoinDidFail:(OCTToxGroupJoinFail)failType forChat:(OCTChat *)chat
@@ -10732,7 +11017,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
 
-    NSString *password = storedChat.groupPassword.length > 0 ? storedChat.groupPassword : nil;
+    // KHANDAQ (GRP-10, rule 8): the password kept for this join, else the one the chat holds.
+    NSString *kept = [self passwordJoinForChatIdHex:chatIdHex].held;
+    NSString *password = kept.length > 0 ? kept : (storedChat.groupPassword.length > 0 ? storedChat.groupPassword : nil);
     NSError *error = nil;
     OCTChat *chat = [self acceptGroupInviteFromFriendNumber:friendNumber
                                                  inviteData:inviteData

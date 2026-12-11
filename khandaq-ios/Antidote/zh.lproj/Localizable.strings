@@ -1815,3 +1815,16 @@
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "下一条语音消息";
 "play_next_circle_spoken" = "下一条视频消息";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "使用密码加入";
+
+"air_group_password_if_set" = "如果创建者设置了密码";
+
+"air_group_enter_password" = "输入密码";
+
+"air_group_rejoin_new_member" = "您将以新成员身份重新加入群组：历史记录会留在此设备上，但您在群组中的角色不会保留。";
+
+"air_group_ask_inviter_format" = "如果群组打不开，请让 %@ 再次邀请您。";
+
+"air_group_ask_member" = "如果群组打不开，请让一位成员再次邀请您。";

@@ -120,6 +120,38 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
                                                password:(nullable NSString *)password
                                                   error:(NSError **)error;
 
+/**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rules 8 and 9.1): Join (`typedPassword` nil) or Join with a password
+ * on an invitation. It is taken with what was typed, its white space around taken off, else with the password kept for
+ * the group (a join of it by its ID that waits for its first sync), else with none. A password past 32 bytes takes
+ * nothing: nil with OCTToxErrorGroupInviteAcceptTooLong.
+ */
+- (nullable OCTChat *)joinGroupInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
+                                           inviteData:(NSData *)inviteData
+                                            groupName:(nullable NSString *)groupName
+                                        typedPassword:(nullable NSString *)typedPassword
+                                                error:(NSError **)error;
+
+/// KHANDAQ (GRP-10, section 4, rules 6 and 9.2): whether Enter password is offered for the chat's group now: its
+/// members refused it for its password last, and it never synced on this device, or it is public.
+- (BOOL)groupOffersPasswordEntryForChat:(OCTChat *)chat;
+
+/// KHANDAQ (GRP-10, section 4, rule 6): whether Enter password joins the group as a new member: this device synced
+/// it. The history stays, the role does not; the person is told so before.
+- (BOOL)groupPasswordEntryRejoinsAsNewMemberForChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (GRP-10, section 4, rules 6 and 9.3): Enter password. Leaves the instance this device has of the group and
+ * joins the group by its ID with the password typed, white space around it taken off, which is kept beside the chat
+ * id; an invitation into the group is taken by itself with it then. NO with an error when it is not offered, empty or
+ * past 32 bytes, or when toxcore refuses the join.
+ */
+- (BOOL)enterGroupPassword:(NSString *)typedPassword forChat:(OCTChat *)chat error:(NSError **)error;
+
+/// KHANDAQ (GRP-10, section 4, rule 9.4): while a join of the group by its ID after Enter password waits for an
+/// invitation, the key of the contact whose invitation was taken last ("" when there was none); nil when none waits.
+- (nullable NSString *)groupPasswordJoinInviterKeyForChat:(OCTChat *)chat;
+
 - (BOOL)inviteFriendWithNumber:(OCTToxFriendNumber)friendNumber
                  toGroupNumber:(OCTToxGroupNumber)groupNumber
                          error:(NSError **)error;

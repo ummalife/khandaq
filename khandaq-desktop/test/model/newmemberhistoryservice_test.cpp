@@ -22,15 +22,26 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/air/airnewmemberhistory.h"
 
+#include <QBuffer>
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QFile>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
 #include <memory>
+
+#ifndef KHANDAQ_MEDIA_METADATA_VECTORS
+#error "KHANDAQ_MEDIA_METADATA_VECTORS names tools/media-metadata/media_metadata_vectors.json (cmake/Testing.cmake)"
+#endif
 
 // KHANDAQ (inbox #137, 04.12.2026): the history for new members on the desktop
 // (docs/DESIGN-history-new-members.md) over a toxcore that is faked: what the server answers and
@@ -228,6 +239,7 @@ private slots:
     void aPreviewAndAVoiceNoteOfTheServeAreKept();
     void aPreviewAndAVoiceNoteStoredCountAsRowsOfTheServe();
     void theSettingIsTheFoundersAloneAndTheirsIsTold();
+    void aPhotoGoesToANewMemberClean();
 
 private:
     std::unique_ptr<Air::LocalStore> store;
@@ -687,6 +699,101 @@ void TestNewMemberHistoryService::theSettingIsTheFoundersAloneAndTheirsIsTold()
     QTRY_COMPARE(net->packetsOf(NMH::pktSetting).size(), 2);
     QVERIFY(!net->sent.last().toGroup);
     QCOMPARE(net->sent.last().to, ToxPk(key(6)));
+}
+
+namespace {
+/** The vectors' camera photo and the same cleaned (tools/media-metadata). */
+QPair<QByteArray, QByteArray> cameraPhoto()
+{
+    QFile file(QStringLiteral(KHANDAQ_MEDIA_METADATA_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    const QJsonObject vectors = QJsonDocument::fromJson(file.readAll()).object();
+    const QJsonObject kase = vectors.value(QStringLiteral("jpeg")).toArray().first().toObject();
+    return qMakePair(QByteArray::fromHex(kase.value(QStringLiteral("inHex")).toString().toLatin1()),
+                     QByteArray::fromHex(kase.value(QStringLiteral("expectHex")).toString().toLatin1()));
+}
+} // namespace
+
+/**
+ * KHANDAQ (MED-25, docs/MEDIA-METADATA.md sections 1 and 4): a photo goes to a new member clean: a small one whole as
+ * the vectors clean it, a larger one as a preview without the comment and the Exif of its source.
+ */
+void TestNewMemberHistoryService::aPhotoGoesToANewMemberClean()
+{
+    const QPair<QByteArray, QByteArray> camera = cameraPhoto();
+    QVERIFY(camera.first.contains("41") && camera.first.contains("KQ-7 Pro"));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString small = dir.filePath(QStringLiteral("IMG_1.jpg"));
+    {
+        QFile out(small);
+        QVERIFY(out.open(QIODevice::WriteOnly) && out.write(camera.first) == camera.first.size());
+    }
+    // A photo too large to go whole: noise, so its JPEG stays large, with a comment and the camera's Exif.
+    QImage noise(700, 500, QImage::Format_RGB32);
+    quint32 seed = 7;
+    for (int y = 0; y < noise.height(); ++y) {
+        for (int x = 0; x < noise.width(); ++x) {
+            seed = seed * 1664525u + 1013904223u;
+            noise.setPixel(x, y, qRgb(static_cast<int>(seed >> 24), static_cast<int>((seed >> 16) & 0xFF),
+                                      static_cast<int>((seed >> 8) & 0xFF)));
+        }
+    }
+    QByteArray encoded;
+    QBuffer buffer(&encoded);
+    QVERIFY(buffer.open(QIODevice::WriteOnly));
+    QVERIFY(noise.save(&buffer, "JPEG", 95));
+    const QByteArray comment = QByteArray("\xFF\xFE\x00\x1Ataken at the old harbour", 28);
+    const int exifStart = camera.first.indexOf(QByteArray("\xFF\xE1", 2));
+    const int exifLength = (static_cast<uchar>(camera.first.at(exifStart + 2)) << 8)
+                           + static_cast<uchar>(camera.first.at(exifStart + 3)) + 2;
+    const QByteArray large =
+        encoded.left(2) + camera.first.mid(exifStart, exifLength) + comment + encoded.mid(2);
+    QVERIFY(large.size() > NMH::wholeFileMax);
+    const QString big = dir.filePath(QStringLiteral("IMG_2.jpg"));
+    {
+        QFile out(big);
+        QVERIFY(out.open(QIODevice::WriteOnly) && out.write(large) == large.size());
+    }
+
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    NewMemberHistoryService::ServedRow first;
+    first.timeMs = now - 2 * 3600 * 1000;
+    first.author = key(7);
+    first.authorName = QStringLiteral("Author 7");
+    first.isFile = true;
+    first.fileId = QByteArray(32, '\x21');
+    first.fileName = QStringLiteral("IMG_1.jpg");
+    first.filePath = small;
+    first.fileSize = camera.first.size();
+    NewMemberHistoryService::ServedRow second = first;
+    second.timeMs = now - 3600 * 1000;
+    second.fileId = QByteArray(32, '\x22');
+    second.fileName = QStringLiteral("IMG_2.jpg");
+    second.filePath = big;
+    second.fileSize = large.size();
+    rows = {first, second};
+    store->holdNewMemberHistory(chatId, NMH::settingVisible);
+    QSignalSpy ended(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onPacket(groupNumber, ToxPk(key(9)),
+                      NMH::request(78, now / 1000 - NMH::windowSeconds, 0, NMH::mostRows, 0), false);
+    QTRY_COMPARE(ended.count(), 1);
+
+    const QVector<QByteArray> whole = net->packetsOf(0x03, 0x01);
+    QCOMPARE(whole.size(), 1);
+    QVERIFY(whole.first().endsWith(camera.second));
+    QVERIFY(!whole.first().contains("KQ-7 Pro"));
+    QVERIFY(!whole.first().contains("harbour"));
+    const QVector<QByteArray> previews = net->packetsOf(NMH::pktPreview);
+    QCOMPARE(previews.size(), 1);
+    const NMH::Preview preview = NMH::readPreview(previews.first());
+    QVERIFY(preview.ok);
+    QVERIFY(Air::MediaClean::isClean(preview.jpeg));
+    QVERIFY(!preview.jpeg.contains("harbour"));
+    QVERIFY(!preview.jpeg.contains("KQ-7 Pro"));
+    QVERIFY(!preview.jpeg.contains("Exif"));
 }
 
 QTEST_GUILESS_MAIN(TestNewMemberHistoryService)

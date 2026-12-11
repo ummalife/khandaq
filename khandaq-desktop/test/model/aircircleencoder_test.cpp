@@ -19,6 +19,7 @@
 
 #include "src/model/air/aircircleencoder.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/air/airvideomessage.h"
 #include "src/model/air/airvoicedecoder.h"
@@ -291,6 +292,10 @@ void TestAirCircleEncoder::aCircleIsH264AndAacInMp4ThePlayersRead()
     QVERIFY(bytes.size() <= capBytes);
     QCOMPARE(topBoxes(bytes), (QStringList{QStringLiteral("ftyp"), QStringLiteral("moov"),
                                            QStringLiteral("mdat")}));
+    // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 8): clean as it is written; the cleaning before it goes keeps it.
+    QVERIFY(Air::MediaClean::isClean(bytes));
+    QVERIFY(Air::MediaClean::cleanFile(path));
+    QCOMPARE(bytesOf(path), bytes);
     QCOMPARE(bytes.mid(8, 4), QByteArray("isom"));
     const QByteArray moov = boxBody(bytes, "moov");
     QVERIFY(!moov.contains("udta"));

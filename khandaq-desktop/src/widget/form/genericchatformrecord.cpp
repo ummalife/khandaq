@@ -30,6 +30,7 @@
 #include "src/chatlog/chatwidget.h"
 #include "src/model/air/aircircleencoder.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/air/airvideomessage.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
@@ -403,6 +404,12 @@ void GenericChatForm::finishCircle(bool toPreview)
             CircleWritten written;
             written.outcome = AirCircleEncoder::write(recorded->video, recorded->samples,
                                                       recorded->sampleRate, path);
+            // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 8): a circle is media and is cleaned as any; the
+            // encoder writes no place, no device and no date, so this changes nothing unless the encoder does.
+            if (written.outcome == AirCircleEncoder::Outcome::Written && !Air::MediaClean::cleanFile(path)) {
+                QFile::remove(path);
+                written.outcome = AirCircleEncoder::Outcome::Failed;
+            }
             if (written.outcome == AirCircleEncoder::Outcome::Written) {
                 // The tag says the length the file says, so the tail of a group's BEGIN made
                 // from the file (Air::BeginTail::ofFile) says the same (docs/LARGE-FILES.md 11.3).

@@ -1752,6 +1752,8 @@
   "Send a message": "ئۇچۇر يوللاش",
   "Send a screenshot": "ئېكران رەسىمى يوللاش",
   "Send again": "قايتا يوللاش",
+  "Send as a file": "ھۆججەت سۈپىتىدە يوللاش",
+  "Send as files": "ھۆججەتلەر سۈپىتىدە يوللاش",
   "Send files": "ھۆججەتلەرنى يوللاش",
   "Send in a personal chat": "شەخسىي سۆھبەتتە يوللاش",
   "Send it to people who want to add you.": "ئۇنى سىزنى قوشماقچى بولغان كىشىلەرگە يوللاڭ.",
@@ -2702,6 +2704,7 @@
    "other": "توردىكى {1} ئالاقىداشتىن سىزنى كىرگۈزۈش سورىلىدۇ. پەقەت ئوچۇق گۇرۇپپىلار."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} نى ئوقۇغىلى بولمىدى. ھۆججەتنىڭ يەنىلا شۇ يەردە ئىكەنلىكىنى ۋە ئېچىلىدىغانلىقىنى تەكشۈرۈڭ.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} دىن ئورۇن، ئۈسكۈنە ۋە چېسلانى ئۆچۈرگىلى بولمىدى. ھۆججەت سۈپىتىدە ئۇلار بىلەن بىللە يوللىنىدۇ.",
   "{1} d ago": {
    "one": "{1} كۈن بۇرۇن",
    "other": "{1} كۈن بۇرۇن"

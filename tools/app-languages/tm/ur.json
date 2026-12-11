@@ -1754,6 +1754,8 @@
   "Send a message": "پیغام بھیجیں",
   "Send a screenshot": "اسکرین شاٹ بھیجیں",
   "Send again": "دوبارہ بھیجیں",
+  "Send as a file": "فائل کے طور پر بھیجیں",
+  "Send as files": "فائلوں کے طور پر بھیجیں",
   "Send files": "فائلیں بھیجیں",
   "Send in a personal chat": "ذاتی چیٹ میں بھیجیں",
   "Send it to people who want to add you.": "یہ ان لوگوں کو بھیجیں جو آپ کو شامل کرنا چاہتے ہیں۔",
@@ -2702,6 +2704,7 @@
    "other": "آن لائن {1} رابطوں سے آپ کو اندر لینے کو کہا جائے گا۔ صرف کھلے گروپس۔"
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} پڑھی نہیں جا سکی۔ دیکھیں کہ فائل ابھی موجود ہے اور کھولی جا سکتی ہے۔",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} سے مقام، ڈیوائس اور تاریخیں ہٹائی نہیں جا سکیں۔ فائل کے طور پر یہ ان کے ساتھ جائے گی۔",
   "{1} d ago": {
    "one": "{1} دن پہلے",
    "other": "{1} دن پہلے"

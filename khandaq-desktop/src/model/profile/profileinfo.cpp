@@ -21,6 +21,7 @@
 
 #include "src/persistence/locklevel.h"
 #include "src/core/core.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/air/airyou.h"
 #include "src/nexus.h"
 #include "src/persistence/credentialstore.h"
@@ -49,7 +50,10 @@ QByteArray picToPng(const QImage& pic)
     buffer.open(QIODevice::WriteOnly);
     pic.save(&buffer, "PNG");
     buffer.close();
-    return bytes;
+    // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 4): Qt keeps the text of the picture read (a PNG's tEXt and
+    // iTXt, XMP with a place among them; a JPEG's comments) and writes it again; an avatar goes to every friend.
+    QByteArray clean;
+    return Air::MediaClean::strip(bytes, &clean) ? clean : QByteArray();
 }
 /**
  * @brief Remove characters not supported for profile name from string.

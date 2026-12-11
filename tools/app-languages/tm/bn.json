@@ -1755,6 +1755,8 @@
   "Send a message": "মেসেজ পাঠান",
   "Send a screenshot": "স্ক্রিনশট পাঠান",
   "Send again": "আবার পাঠান",
+  "Send as a file": "ফাইল হিসেবে পাঠান",
+  "Send as files": "ফাইল হিসেবে পাঠান",
   "Send files": "ফাইল পাঠান",
   "Send in a personal chat": "ব্যক্তিগত চ্যাটে পাঠান",
   "Send it to people who want to add you.": "যাঁরা আপনাকে যোগ করতে চান, তাঁদের এটি পাঠান।",
@@ -2701,6 +2703,7 @@
    "other": "অনলাইনে থাকা {1} জন কন্টাক্টকে আপনাকে ঢুকতে দিতে বলা হবে। শুধু উন্মুক্ত গ্রুপের জন্য।"
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} পড়া যায়নি। ফাইলটি এখনো আছে এবং খোলা যায় কি না দেখুন।",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} থেকে লোকেশন, ডিভাইস ও তারিখ মুছে ফেলা যায়নি। ফাইল হিসেবে পাঠালে এগুলোসহ যাবে।",
   "{1} d ago": {
    "one": "{1} দিন আগে",
    "other": "{1} দিন আগে"

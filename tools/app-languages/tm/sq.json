@@ -1781,6 +1781,8 @@
   "Send a message": "Dërgo një mesazh",
   "Send a screenshot": "Dërgo një pamje ekrani",
   "Send again": "Dërgo sërish",
+  "Send as a file": "Dërgoje si skedar",
+  "Send as files": "Dërgoji si skedarë",
   "Send files": "Dërgo skedarë",
   "Send in a personal chat": "Dërgo në një bisedë personale",
   "Send it to people who want to add you.": "Dërgojeni te njerëzit që duan t’ju shtojnë.",
@@ -2718,6 +2720,7 @@
    "other": "{1} kontakte në linjë do të pyeten t’ju lejojnë të hyni. Vetëm grupe të hapura."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} nuk mund të lexohej. Kontrolloni që skedari të jetë ende aty dhe të mund të hapet.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Vendndodhja, pajisja dhe datat nuk u hoqën dot nga {1}. Si skedar, dërgohet bashkë me to.",
   "{1} d ago": {
    "one": "{1} ditë më parë",
    "other": "{1} ditë më parë"

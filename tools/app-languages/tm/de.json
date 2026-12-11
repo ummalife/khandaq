@@ -1812,6 +1812,8 @@
   "Send a message": "Nachricht senden",
   "Send a screenshot": "Bildschirmfoto senden",
   "Send again": "Erneut senden",
+  "Send as a file": "Als Datei senden",
+  "Send as files": "Als Dateien senden",
   "Send files": "Dateien senden",
   "Send in a personal chat": "In einem persönlichen Chat senden",
   "Send it to people who want to add you.": "Senden Sie sie an Menschen, die mit Ihnen in Kontakt treten möchten.",
@@ -2755,6 +2757,7 @@
    "other": "{1} Kontakte, die online sind, werden gebeten, Sie hereinzulassen. Nur offene Gruppen."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} konnte nicht gelesen werden. Prüfen Sie, ob die Datei noch da ist und sich öffnen lässt.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Standort, Gerät und Datum konnten nicht aus {1} entfernt werden. Als Datei wird es mit ihnen gesendet.",
   "{1} d ago": {
    "one": "vor {1} Tg.",
    "other": "vor {1} Tg."

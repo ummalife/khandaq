@@ -1762,6 +1762,8 @@
   "Send a message": "Билдирүү жазуу",
   "Send a screenshot": "Скриншот жөнөтүү",
   "Send again": "Кайра жөнөтүү",
+  "Send as a file": "Файл катары жөнөтүү",
+  "Send as files": "Файлдар катары жөнөтүү",
   "Send files": "Файлдарды жөнөтүү",
   "Send in a personal chat": "Жеке маекке жөнөтүү",
   "Send it to people who want to add you.": "Аны сизди кошкусу келген адамдарга жөнөтүңүз.",
@@ -2707,6 +2709,7 @@
    "other": "Онлайн болгон {1} контакттан сизди киргизүү суралат. Ачык топтор үчүн гана."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} файлын окуу мүмкүн болгон жок. Файлдын ордунда экенин жана ачылаарын текшериңиз.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} ичинен жайгашкан жерди, түзмөктү жана даталарды өчүрүү мүмкүн болгон жок. Файл катары алар менен кошо жөнөтүлөт.",
   "{1} d ago": {
    "one": "{1} күн мурун",
    "other": "{1} күн мурун"

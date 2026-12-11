@@ -269,9 +269,15 @@ target_compile_definitions(test_airnewmemberhistory PRIVATE
   KHANDAQ_NEW_MEMBER_HISTORY_VECTORS="${KHANDAQ_NEW_MEMBER_HISTORY_VECTORS}")
 # KHANDAQ (inbox #137, 04.12.2026): the serve and the request of that history, over a fake toxcore.
 auto_test(model newmemberhistoryservice "" "")
+target_compile_definitions(test_newmemberhistoryservice PRIVATE
+  KHANDAQ_MEDIA_METADATA_VECTORS="${CMAKE_SOURCE_DIR}/../tools/media-metadata/media_metadata_vectors.json")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")
+# KHANDAQ (MED-25): what a photo or a video sent as media keeps, on every case of media_metadata_vectors.json.
+auto_test(model airmediaclean "" "")
+target_compile_definitions(test_airmediaclean PRIVATE
+  KHANDAQ_MEDIA_METADATA_VECTORS="${CMAKE_SOURCE_DIR}/../tools/media-metadata/media_metadata_vectors.json")
 # KHANDAQ (task 14): the numbers of files up to 2 GB, on the vectors every client reads.
 auto_test(model airlargefiles "" "")
 target_compile_definitions(test_airlargefiles PRIVATE
@@ -467,6 +473,10 @@ auto_test(widget translator "" "")
 auto_test(widget chattraylanguage "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (task 19C, SET-06): the sections of Settings, in the order and under the names of every client.
 auto_test(widget airsettingspage "res/air.qrc" "") # the Plex faces of the text preview
+# KHANDAQ (MED-25): the photos and videos the dialog before files go sends, clean, and Send as files.
+auto_test(widget mediasend "${${PROJECT_NAME}_RESOURCES}" "mock_library") # a group's form, its icons
+target_compile_definitions(test_mediasend PRIVATE
+  KHANDAQ_MEDIA_METADATA_VECTORS="${CMAKE_SOURCE_DIR}/../tools/media-metadata/media_metadata_vectors.json")
 # KHANDAQ (task 16, stage 5): Export appearance and Import appearance on the device's own path.
 auto_test(widget airappearanceexchange "res/air.qrc" "") # the Plex faces and the icons
 target_compile_definitions(test_airappearanceexchange PRIVATE

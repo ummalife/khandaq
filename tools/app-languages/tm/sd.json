@@ -1753,6 +1753,8 @@
   "Send a message": "پيغام موڪليو",
   "Send a screenshot": "اسڪرين شاٽ موڪليو",
   "Send again": "ٻيهر موڪليو",
+  "Send as a file": "فائل طور موڪليو",
+  "Send as files": "فائلن طور موڪليو",
   "Send files": "فائلون موڪليو",
   "Send in a personal chat": "ذاتي چيٽ ۾ موڪليو",
   "Send it to people who want to add you.": "ان کي انهن ماڻهن ڏانهن موڪليو جيڪي اوهان کي شامل ڪرڻ چاهين ٿا.",
@@ -2701,6 +2703,7 @@
    "other": "{1} آن لائين رابطن کي اوهان کي اندر آڻڻ لاءِ چيو ويندو. صرف کليل گروپ."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} نه پڙهجي سگھي. جانچيو ته فائل اڃا اتي آهي ۽ کلي سگھي ٿي.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} مان مقام، ڊوائيس ۽ تاريخون هٽائي نه سگهيون. فائل طور اهي به ان سان گڏ ويندا.",
   "{1} d ago": {
    "one": "{1} ڏينهن اڳ",
    "other": "{1} ڏينهن اڳ"

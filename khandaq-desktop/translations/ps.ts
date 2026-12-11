@@ -6957,6 +6957,21 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>what deleting the chats chosen in the list does</comment>
         <translation>چټونه به له دې وسیلې ړنګ شي، او تاسو به له ټاکل شویو ګروپونو څخه ووځئ.</translation>
     </message>
+    <message>
+        <source>%1 couldn&apos;t be cleaned of its location, device and dates. As a file, it goes with them.</source>
+        <comment>why a photo or a video did not go as one: %1 the file name; the location, the device and the dates its camera wrote in it could not be taken out, and the dialog offers to send it as a file, as it is</comment>
+        <translation>له %1 څخه موقعیت، وسیله او نېټې لرې نه شوې. د فایل په توګه له دوی سره ځي.</translation>
+    </message>
+    <message>
+        <source>Send as files</source>
+        <comment>dialog before files go, when a photo or a video is among two or more files: the button between Add more and Send that sends every file as it is, a photo or a video with the location, the device and the dates its camera wrote in it; Send sends photos and videos without them</comment>
+        <translation>د فایلونو په توګه لېږل</translation>
+    </message>
+    <message>
+        <source>Send as a file</source>
+        <comment>the same button for one file; and the button that sends as a file, as it is, a photo or a video that could not be cleaned of its location, device and dates</comment>
+        <translation>د فایل په توګه لېږل</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

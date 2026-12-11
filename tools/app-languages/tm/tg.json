@@ -1745,6 +1745,8 @@
   "Send a message": "Навиштани паём",
   "Send a screenshot": "Фиристодани акси экран",
   "Send again": "Аз нав фиристодан",
+  "Send as a file": "Ҳамчун файл фиристодан",
+  "Send as files": "Ҳамчун файлҳо фиристодан",
   "Send files": "Фиристодани файлҳо",
   "Send in a personal chat": "Фиристодан дар чати шахсӣ",
   "Send it to people who want to add you.": "Онро ба касоне фиристед, ки мехоҳанд шуморо илова кунанд.",
@@ -2679,6 +2681,7 @@
    "other": "Аз {1} мухотаби дар шабака буда хоҳиш карда мешавад, ки шуморо ворид кунанд. Танҳо гурӯҳҳои кушода."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1}-ро хондан нашуд. Санҷед, ки файл ҳанӯз ҳаст ва кушода мешавад.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Аз {1} ҷойгиршавӣ, дастгоҳ ва санаҳоро тоза кардан нашуд. Ҳамчун файл бо онҳо фиристода мешавад.",
   "{1} d ago": "{1} рӯз пеш",
   "{1} did not send it again. It may no longer be on their device.": "{1} онро дубора нафиристод. Шояд он дигар дар дастгоҳи ӯ набошад.",
   "{1} digits": "{1} рақам",

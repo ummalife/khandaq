@@ -61,6 +61,7 @@ private slots:
     void aFileThatIsNoPictureIsSaidSo();
     void aLargePictureIsScaledUntilToxCanSendIt();
     void aSmallPictureKeepsItsSize();
+    void aPhotoLeavesItsTextBehind();
 };
 
 void TestProfileInfo::noPathIsNoPhoto()
@@ -130,6 +131,37 @@ void TestProfileInfo::aSmallPictureKeepsItsSize()
     QImage made;
     QVERIFY(made.loadFromData(photo));
     QCOMPARE(made.size(), QSize(100, 80));
+}
+
+/**
+ * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 4): Qt keeps the text of a picture it reads (a PNG's tEXt, zTXt and
+ * iTXt, a JPEG's comments) and writes it again; a profile photo goes to every friend without it.
+ */
+void TestProfileInfo::aPhotoLeavesItsTextBehind()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QImage photo(60, 40, QImage::Format_RGB32);
+    photo.fill(QColor(200, 90, 40));
+    photo.setText(QStringLiteral("XML:com.adobe.xmp"),
+                  QStringLiteral("<x:xmpmeta><rdf:Description exif:GPSLatitude=\"41,0.492N\"/></x:xmpmeta>"));
+    photo.setText(QStringLiteral("Comment"), QStringLiteral("taken at the old harbour"));
+    for (const char* format : {"PNG", "JPEG"}) {
+        const QString path = dir.filePath(QStringLiteral("me.") + QString::fromLatin1(format).toLower());
+        QVERIFY(photo.save(path, format));
+        QFile written(path);
+        QVERIFY(written.open(QIODevice::ReadOnly));
+        QVERIFY2(written.readAll().contains("harbour"), format);
+        QByteArray avatar;
+        QCOMPARE(ProfileInfo::readAvatar(path, avatar), IProfileInfo::SetAvatarResult::OK);
+        QVERIFY(isPng(avatar));
+        QVERIFY2(!avatar.contains("harbour"), format);
+        QVERIFY2(!avatar.contains("GPSLatitude"), format);
+        QVERIFY2(!avatar.contains("tEXt") && !avatar.contains("iTXt") && !avatar.contains("zTXt"), format);
+        QImage made;
+        QVERIFY(made.loadFromData(avatar));
+        QCOMPARE(made.size(), QSize(60, 40));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestProfileInfo)

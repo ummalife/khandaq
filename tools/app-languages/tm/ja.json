@@ -1752,6 +1752,8 @@
   "Send a message": "メッセージを送信",
   "Send a screenshot": "スクリーンショットを送信",
   "Send again": "もう一度送信",
+  "Send as a file": "ファイルとして送信",
+  "Send as files": "ファイルとして送信",
   "Send files": "ファイルを送信",
   "Send in a personal chat": "個別チャットで送信",
   "Send it to people who want to add you.": "あなたを追加したい人に送ってください。",
@@ -2684,6 +2686,7 @@
    "other": "オンラインの連絡先{1}人に、参加の受け入れを依頼します。公開グループのみ。"
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1}を読み取れませんでした。ファイルがまだあり、開けるか確認してください。",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} から位置情報、デバイス、日付を削除できませんでした。ファイルとして送信すると、これらも一緒に送られます。",
   "{1} d ago": "{1}日前",
   "{1} did not send it again. It may no longer be on their device.": "{1}から再送されませんでした。相手の端末にもう残っていない可能性があります。",
   "{1} digits": "{1}桁",

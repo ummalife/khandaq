@@ -1767,6 +1767,8 @@
   "Send a message": "Aika saƙo",
   "Send a screenshot": "Aika hoton allo",
   "Send again": "Sake aikawa",
+  "Send as a file": "Aika a matsayin fayil",
+  "Send as files": "Aika a matsayin fayiloli",
   "Send files": "Aika fayiloli",
   "Send in a personal chat": "Aika a keɓaɓɓiyar hira",
   "Send it to people who want to add you.": "Ku aika shi ga mutanen da ke son ƙara ku.",
@@ -2707,6 +2709,7 @@
    "other": "Za a roƙi abokan hulɗa {1} da ke kan layi su bari ku shiga. Rukunoni a buɗe kawai."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "Ba a iya karanta {1} ba. Ku tabbatar fayil ɗin yana nan kuma ana iya buɗe shi.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Ba a iya cire wuri, na'ura da kwanakin wata daga {1} ba. A matsayin fayil, zai tafi tare da su.",
   "{1} d ago": {
    "one": "kwana {1} da ya wuce",
    "other": "kwana {1} da suka wuce"

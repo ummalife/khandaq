@@ -890,6 +890,12 @@ private:
     void sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
                      const QStringList& chosen, const QString& comment);
     /**
+     * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): sendForward of items whose photos and videos are their
+     * clean copies already, or that go as files.
+     */
+    void sendForwardPrepared(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
+                             const QStringList& chosen, const QString& comment);
+    /**
      * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): Send in a personal chat on
      * the question before a long send to a group: a picker of people only, one of them, and the
      * files with the caption of the send go to the one chosen as a person's files

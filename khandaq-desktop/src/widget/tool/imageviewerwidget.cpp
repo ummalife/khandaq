@@ -107,7 +107,9 @@ ImageViewerWidget::ImageViewerWidget(const QString& imagePath, QWidget* parent)
             && (static_cast<qint64>(dims.width()) * static_cast<qint64>(dims.height()) > kMaxPixels
                 || dims.width() > kMaxSide || dims.height() > kMaxSide);
         if (!implausible) {
-            original.load(imagePath);
+            // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 3): upright by its orientation tag, as the bubble draws it.
+            probe.setAutoTransform(true);
+            original = QPixmap::fromImage(probe.read());
         }
         // Left null otherwise: applyZoom() below already handles an empty pixmap, so the viewer
         // opens empty rather than taking the process down.
@@ -292,7 +294,9 @@ void ImageViewerWidget::showItem(int index)
             && (static_cast<qint64>(dims.width()) * dims.height() > 64LL * 1000 * 1000
                 || dims.width() > 16384 || dims.height() > 16384);
         if (!implausible) {
-            original.load(path);
+            // KHANDAQ (MED-25): upright by its orientation tag, as the bubble draws it.
+            probe.setAutoTransform(true);
+            original = QPixmap::fromImage(probe.read());
         }
     }
     if (counter) {

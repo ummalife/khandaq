@@ -1772,6 +1772,8 @@
   "Send a message": "Хабар жазу",
   "Send a screenshot": "Скриншот жіберу",
   "Send again": "Тағы жіберу",
+  "Send as a file": "Файл ретінде жіберу",
+  "Send as files": "Файлдар ретінде жіберу",
   "Send files": "Файлдарды жіберу",
   "Send in a personal chat": "Жеке чатта жіберу",
   "Send it to people who want to add you.": "Оны сізді қосқысы келетін адамдарға жіберіңіз.",
@@ -2717,6 +2719,7 @@
    "other": "Сізді кіргізуді желідегі {1} контактіден сұраймыз. Тек ашық топтар үшін."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} файлын оқу мүмкін болмады. Файлдың әлі бар екенін және ашылатынын тексеріңіз.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} ішінен орналасқан жерді, құрылғыны және күндерді өшіру мүмкін болмады. Файл ретінде олармен бірге жіберіледі.",
   "{1} d ago": {
    "one": "{1} күн бұрын",
    "other": "{1} күн бұрын"

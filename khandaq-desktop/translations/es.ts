@@ -6957,6 +6957,21 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
         <comment>what deleting the chats chosen in the list does</comment>
         <translation>Las conversaciones se eliminarán de este dispositivo y saldrás de los grupos seleccionados.</translation>
     </message>
+    <message>
+        <source>%1 couldn&apos;t be cleaned of its location, device and dates. As a file, it goes with them.</source>
+        <comment>why a photo or a video did not go as one: %1 the file name; the location, the device and the dates its camera wrote in it could not be taken out, and the dialog offers to send it as a file, as it is</comment>
+        <translation>No se pudieron quitar la ubicación, el dispositivo y las fechas de %1. Como archivo, se envía con ellos.</translation>
+    </message>
+    <message>
+        <source>Send as files</source>
+        <comment>dialog before files go, when a photo or a video is among two or more files: the button between Add more and Send that sends every file as it is, a photo or a video with the location, the device and the dates its camera wrote in it; Send sends photos and videos without them</comment>
+        <translation>Enviar como archivos</translation>
+    </message>
+    <message>
+        <source>Send as a file</source>
+        <comment>the same button for one file; and the button that sends as a file, as it is, a photo or a video that could not be cleaned of its location, device and dates</comment>
+        <translation>Enviar como archivo</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

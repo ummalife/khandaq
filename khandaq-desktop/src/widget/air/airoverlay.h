@@ -68,9 +68,10 @@ public:
 
     /**
      * One more way on: a plain button between Cancel and the verb ("Call without video"). It runs
-     * onChoice and closes the dialog.
+     * onChoice and closes the dialog. KHANDAQ (MED-25): the button, to be turned off and on as the
+     * verb is (setVerbEnabled).
      */
-    void addChoice(const QString& text, std::function<void()> onChoice);
+    QWidget* addChoice(const QString& text, std::function<void()> onChoice);
 
     /**
      * KHANDAQ (beta ideas 2026-11-20): what the question is about, under its words: the files a

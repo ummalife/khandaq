@@ -6925,6 +6925,21 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <comment>what deleting the chats chosen in the list does</comment>
         <translation>Perbualan akan dipadam daripada peranti ini, dan anda akan keluar daripada kumpulan yang dipilih.</translation>
     </message>
+    <message>
+        <source>%1 couldn&apos;t be cleaned of its location, device and dates. As a file, it goes with them.</source>
+        <comment>why a photo or a video did not go as one: %1 the file name; the location, the device and the dates its camera wrote in it could not be taken out, and the dialog offers to send it as a file, as it is</comment>
+        <translation>Lokasi, peranti dan tarikh tidak dapat dibuang daripada %1. Sebagai fail, ia dihantar bersamanya.</translation>
+    </message>
+    <message>
+        <source>Send as files</source>
+        <comment>dialog before files go, when a photo or a video is among two or more files: the button between Add more and Send that sends every file as it is, a photo or a video with the location, the device and the dates its camera wrote in it; Send sends photos and videos without them</comment>
+        <translation>Hantar sebagai fail</translation>
+    </message>
+    <message>
+        <source>Send as a file</source>
+        <comment>the same button for one file; and the button that sends as a file, as it is, a photo or a video that could not be cleaned of its location, device and dates</comment>
+        <translation>Hantar sebagai fail</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -261,7 +261,7 @@ AirDialog* AirDialog::notice(QWidget* anchor, const QString& title, const QStrin
     return dialog;
 }
 
-void AirDialog::addChoice(const QString& text, std::function<void()> onChoice)
+QWidget* AirDialog::addChoice(const QString& text, std::function<void()> onChoice)
 {
     auto* const button = new AirButton(AirButton::Kind::Plain, card);
     button->setObjectName(QStringLiteral("dialogChoice%1").arg(choiceButtons.size()));
@@ -281,6 +281,7 @@ void AirDialog::addChoice(const QString& text, std::function<void()> onChoice)
         }
     });
     place();
+    return button;
 }
 
 void AirDialog::setContent(QWidget* content)

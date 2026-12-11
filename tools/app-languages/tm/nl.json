@@ -1803,6 +1803,8 @@
   "Send a message": "Bericht versturen",
   "Send a screenshot": "Schermafbeelding versturen",
   "Send again": "Opnieuw versturen",
+  "Send as a file": "Als bestand versturen",
+  "Send as files": "Als bestanden versturen",
   "Send files": "Bestanden versturen",
   "Send in a personal chat": "Versturen in een persoonlijke chat",
   "Send it to people who want to add you.": "Stuur hem naar mensen die je willen toevoegen.",
@@ -2739,6 +2741,7 @@
    "other": "{1} contacten die online zijn, worden gevraagd je binnen te laten. Alleen open groepen."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} kon niet worden gelezen. Controleer of het bestand er nog is en kan worden geopend.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Locatie, apparaat en datums konden niet uit {1} worden verwijderd. Als bestand gaat het met deze gegevens mee.",
   "{1} d ago": {
    "one": "{1} d geleden",
    "other": "{1} d geleden"

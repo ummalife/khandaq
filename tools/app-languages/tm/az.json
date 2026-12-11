@@ -1773,6 +1773,8 @@
   "Send a message": "Mesaj yaz",
   "Send a screenshot": "Ekran şəkli göndər",
   "Send again": "Yenidən göndər",
+  "Send as a file": "Fayl kimi göndər",
+  "Send as files": "Fayllar kimi göndər",
   "Send files": "Faylları göndər",
   "Send in a personal chat": "Şəxsi çatda göndər",
   "Send it to people who want to add you.": "Onu sizi əlavə etmək istəyən insanlara göndərin.",
@@ -2709,6 +2711,7 @@
    "other": "Onlayn olan {1} kontaktdan sizi içəri buraxması xahiş ediləcək. Yalnız açıq qruplar üçün."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} oxuna bilmədi. Faylın hələ yerində olduğunu və açıla bildiyini yoxlayın.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} faylından məkan, cihaz və tarixləri silmək mümkün olmadı. Fayl kimi onlarla birlikdə gedəcək.",
   "{1} d ago": {
    "one": "{1} gün əvvəl",
    "other": "{1} gün əvvəl"

@@ -187,6 +187,12 @@ public:
      */
     void sendFilesFrom(const QStringList& paths, const QString& caption, bool asAlbum);
     /**
+     * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 6): says over anchor that the photos and videos at refused could
+     * not be cleaned of their location, device and dates, and offers to send them as files, as they are: asFiles.
+     * Nothing for none.
+     */
+    static void offerAsFiles(QWidget* anchor, const QStringList& refused, std::function<void()> asFiles);
+    /**
      * KHANDAQ (inbox #122): whether a message of this chat a forward took is still there, read at
      * Send: not deleted since, and its files still on this device.
      */
@@ -507,6 +513,17 @@ protected:
      * through sendPreparedAlbum.
      */
     void offerAlbum(const QStringList& paths);
+    /**
+     * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): Send of that dialog. Each photo and video among paths
+     * (Air::MediaClean::isMediaName) goes as its clean copy (Air::MediaClean::prepare, off the main thread), every
+     * other file as it is, in their order, through sendPreparedFiles; what cannot be cleaned is offered as a file
+     * (offerAsFiles). Without a photo or a video, at once.
+     */
+    void sendAsMedia(const QStringList& paths);
+    /** KHANDAQ (MED-25): the same for the dialog of an album, through sendPreparedAlbum. */
+    void sendAlbumAsMedia(const QStringList& paths, const QString& caption, bool asAlbum);
+    /** KHANDAQ (MED-25): where the clean copies go, in the media folder of the space. */
+    QString sentMediaFolder() const;
     /**
      * KHANDAQ (beta feedback 2026-11-22): Add more of that dialog: the system dialog again, in the
      * folder of the last file listed; the files chosen there join those listed, and they are asked

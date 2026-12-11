@@ -1755,6 +1755,8 @@
   "Send a message": "Mesaj gönder",
   "Send a screenshot": "Ekran görüntüsü gönder",
   "Send again": "Yeniden gönder",
+  "Send as a file": "Dosya olarak gönder",
+  "Send as files": "Dosya olarak gönder",
   "Send files": "Dosyaları gönder",
   "Send in a personal chat": "Bire bir sohbette gönder",
   "Send it to people who want to add you.": "Bunu sizi eklemek isteyenlere gönderin.",
@@ -2702,6 +2704,7 @@
    "other": "Çevrimiçi {1} kişiden sizi içeri alması istenecek. Yalnızca açık gruplar."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} okunamadı. Dosyanın hâlâ yerinde olduğundan ve açılabildiğinden emin olun.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} dosyasından konum, cihaz ve tarih bilgileri kaldırılamadı. Dosya olarak bunlarla birlikte gönderilir.",
   "{1} d ago": {
    "one": "{1} gün önce",
    "other": "{1} gün önce"

@@ -22,6 +22,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmediaclean.h"
 
 #include <QBuffer>
 #include <QCryptographicHash>
@@ -96,10 +97,16 @@ QByteArray previewOf(const QString& path, int* width, int* height)
         if (!writer.write(image)) {
             return QByteArray();
         }
-        if (jpeg.size() <= NMH::previewMax) {
+        // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 4): what Qt writes of the text of the picture (a
+        // comment of its source) goes: the preview of a photo is media too.
+        QByteArray clean;
+        if (!Air::MediaClean::strip(jpeg, &clean)) {
+            return QByteArray();
+        }
+        if (clean.size() <= NMH::previewMax) {
             *width = image.width();
             *height = image.height();
-            return jpeg;
+            return clean;
         }
     }
     return QByteArray();
@@ -418,7 +425,13 @@ QVector<QByteArray> NewMemberHistoryService::packetsOf(const Job& job, const Ser
         break;
     }
     case NMH::formWhole: {
-        const QByteArray bytes = fileBytes(row.filePath, Air::syncFileMaxBytes);
+        QByteArray bytes = fileBytes(row.filePath, Air::syncFileMaxBytes);
+        // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): a photo or a video goes on to a new member clean, as a
+        // forward does; one that cannot be cleaned does not go.
+        if (Air::MediaClean::isMediaName(row.fileName)) {
+            QByteArray clean;
+            bytes = Air::MediaClean::strip(bytes, &clean) ? clean : QByteArray();
+        }
         const QByteArray packet = Air::syncFilePacket(row.fileId, row.author, time,
                                                       row.authorName, row.fileName, bytes);
         if (!packet.isEmpty()) {

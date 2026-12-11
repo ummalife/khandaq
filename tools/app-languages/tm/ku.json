@@ -1761,6 +1761,8 @@
   "Send a message": "Peyamekê bişînin",
   "Send a screenshot": "Wêneyekî ekranê bişînin",
   "Send again": "Dîsa bişînin",
+  "Send as a file": "Wek pel bişînin",
+  "Send as files": "Wek pel bişînin",
   "Send files": "Pelan bişînin",
   "Send in a personal chat": "Di sohbeteke kesane de bişînin",
   "Send it to people who want to add you.": "Wê ji kesên ku dixwazin we zêde bikin re bişînin.",
@@ -2706,6 +2708,7 @@
    "other": "Dê ji {1} têkiliyên serhêl were xwestin ku we bihêlin hundir. Tenê komên vekirî."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "Xwendina {1} bi ser neket. Kontrol bikin ka pel hîn li wir e û dikare were vekirin.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Cih, amûr û dîrok ji {1} nehatin rakirin. Wek pel, ew bi wan re diçe.",
   "{1} d ago": {
    "one": "{1} roj berê",
    "other": "{1} roj berê"

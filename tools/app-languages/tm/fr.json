@@ -1807,6 +1807,8 @@
   "Send a message": "Envoyer un message",
   "Send a screenshot": "Envoyer une capture d’écran",
   "Send again": "Renvoyer",
+  "Send as a file": "Envoyer comme fichier",
+  "Send as files": "Envoyer comme fichiers",
   "Send files": "Envoyer des fichiers",
   "Send in a personal chat": "Envoyer dans une conversation privée",
   "Send it to people who want to add you.": "Envoyez-le aux personnes qui veulent vous ajouter.",
@@ -2765,6 +2767,7 @@
    "other": "{1} contacts en ligne seront sollicités pour vous faire entrer. Groupes ouverts uniquement."
   },
   "{1} could not be read. Check that the file is still there and can be opened.": "Impossible de lire {1}. Vérifiez que le fichier est toujours là et qu’il peut être ouvert.",
+  "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Impossible de retirer la localisation, l’appareil et les dates de {1}. Envoyé comme fichier, il les garde.",
   "{1} d ago": {
    "many": "il y a {1} j",
    "one": "il y a {1} j",

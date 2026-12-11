@@ -166,6 +166,7 @@ private slots:
     void aChunkedFileThatComesPrivatelyArrives();
     void aChunkedFileThatComesBothWaysArrivesOnce();
     void aRelayedFileThatNamesUsIsDroppedWithoutBurningItsId();
+    void aRelayedFileInAGroupThatIsNotPublicIsDropped();
     void theFilesSeenGoWithTheCore();
     void aChunkedFileShowsFromItsBegin();
     void aBeginThatComesAgainChangesNothing();
@@ -579,6 +580,38 @@ void TestCoreGroupFile::aRelayedFileThatNamesUsIsDroppedWithoutBurningItsId()
     // KHANDAQ (05.12.2026, K-01): the member who relayed it is not the author it names: nothing
     // proves that author, and its entry says "Author not confirmed".
     QCOMPARE(proved, (QVector<bool>{false}));
+}
+
+/**
+ * KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): a file of the history (01 03)
+ * in a group that is not public is dropped without burning its id; in a public group it comes.
+ */
+void TestCoreGroupFile::aRelayedFileInAGroupThatIsNotPublicIsDropped()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int closed = core->createGroup(QStringLiteral("Family"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    const int open = core->createGroup(QStringLiteral("Open"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(closed >= 0);
+    QVERIFY(open >= 0);
+    QVector<int> groups;
+    connect(core.get(), &Core::groupFileReceived, this,
+            [&groups](int group, const ToxPk&, const QString&, const QByteArray&, const QDateTime&,
+                      bool, const QByteArray&, bool) { groups.append(group); },
+            Qt::DirectConnection);
+    const QByteArray msgId(32, 'p');
+    const QByteArray member(32, '\x5a');
+    const QByteArray bytes = fileBytes(2000);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t closedPeer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(closed), &selfError) + 1;
+    const uint32_t openPeer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(open), &selfError) + 1;
+    hand(*core, closed, closedPeer, syncPacket(msgId, member, QStringLiteral("a.png"), bytes),
+         true);
+    QVERIFY(groups.isEmpty());
+    hand(*core, open, openPeer, syncPacket(msgId, member, QStringLiteral("a.png"), bytes), true);
+    QCOMPARE(groups, QVector<int>{open});
 }
 
 void TestCoreGroupFile::theFilesSeenGoWithTheCore()

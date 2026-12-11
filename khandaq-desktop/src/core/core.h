@@ -235,6 +235,13 @@ public:
     Tox_Group_Voice_State getGroupVoiceState(int groupId) const;
     Tox_Group_Privacy_State getGroupPrivacyState(int groupId) const;
     /**
+     * KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): whether toxcore reports the
+     * group as public. A privacy it cannot read (a number it does not know) counts as not public,
+     * where getGroupPrivacyState shows such a group as open: the history of the last 130 minutes
+     * goes and comes in public groups only.
+     */
+    bool isGroupPublic(int groupId) const;
+    /**
      * KHANDAQ (inbox #13, 27.11): whether the founder and the moderators alone may set the topic,
      * so rename the group (Air::canRenameGroup). Unknown leaves a rename to toxcore, as on Android.
      */

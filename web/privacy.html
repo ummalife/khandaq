@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Privacy Policy</h1>
-  <p class="doc-date">Last updated: 10 December 2026</p>
+  <p class="doc-date">Last updated: 12 December 2026</p>
 
   <p>Khandaq is a free, open-source, peer-to-peer messenger built on the <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a> protocol. It is engineered so that <strong>we cannot read your messages even if we wanted to</strong>. This policy explains, in plain language, what that means.</p>
 
@@ -170,6 +170,11 @@
     <li>Media you explicitly <strong>save to your gallery</strong> is the exception. It is written into the phone’s shared photo and file storage (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> and <em>Download/Khandaq</em> on Android, the Photos app on iOS), which is outside the app and therefore survives uninstalling Khandaq. Delete those items from your gallery or file manager if you want them gone.</li>
     <li><strong>Encrypted at rest.</strong> On Android and iOS your profile and message history are always stored encrypted, and on Android so are received files. If you set a password, the key is derived from it; if you continue without one, the app makes a random key and keeps it in the phone’s protected key store (the Android Keystore; on iOS, the keychain, on this device only). The desktop app encrypts your profile and history only if you set a password. If you turn on the lock and choose that your profile opens only with the PIN, that key, or on a computer that password, is kept only sealed under the lock’s PIN or password, and the recovery key the app shows you once opens it as well. Khandaq never transmits your password, your PIN, your recovery key or that key anywhere.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Photos and videos you send</h2>
+  <p>A photo or a video you send as a photo or a video (from your gallery or camera, in an album, after cropping or drawing on it, shared into Khandaq from another app, or forwarded) leaves your device without the information cameras and phones write into the file: no location, no make, model or serial number of the phone, camera or lens, no owner’s name, no date or time it was taken, no editing software, no comments or other embedded data such as XMP, and no thumbnail or other pictures stored inside a JPEG. Only what is needed to show it stays: which way up it is and its colour profile. A HEIC or AVIF photo also keeps the smaller copies and other pictures stored with it (such as its depth or HDR map) and a title or description written into it, and a video in WebM, Matroska or AVI goes as it is. A file you send as a file (with File on a phone, with Send as files on a computer) is not cleaned and may carry whatever it contains. From Android 0.2.108, iOS 1.4.39 and the desktop app 0.2.108.</p>
 
   <h2>How the network works</h2>
   <ul>

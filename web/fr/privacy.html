@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Politique de confidentialité</h1>
-  <p class="doc-date">Dernière mise à jour&nbsp;: 10 décembre 2026</p>
+  <p class="doc-date">Dernière mise à jour&nbsp;: 12 décembre 2026</p>
   <p class="small">Ceci est une traduction de la <a href="/privacy.html" hreflang="en">version anglaise</a>. En cas de divergence, la version anglaise fait foi.</p>
 
   <p>Khandaq est une messagerie gratuite, open source et en pair à pair, fondée sur le protocole <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>. Elle est conçue pour que <strong>nous ne puissions pas lire vos messages, même si nous le voulions</strong>. Cette politique explique, en termes simples, ce que cela signifie.</p>
@@ -171,6 +171,11 @@
     <li>Les médias que vous choisissez expressément d’<strong>enregistrer dans votre galerie</strong> font exception. Ils sont écrits dans l’espace partagé des photos et des fichiers du téléphone (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> et <em>Download/Khandaq</em> sur Android, l’application Photos sur iOS), qui se trouve hors de l’application et survit donc à la désinstallation de Khandaq. Supprimez ces éléments depuis votre galerie ou votre gestionnaire de fichiers si vous voulez qu’ils disparaissent.</li>
     <li><strong>Chiffrement au repos.</strong> Sur Android et iOS, votre profil et l’historique de vos messages sont toujours stockés chiffrés, de même que les fichiers reçus sur Android. Si vous définissez un mot de passe, la clé en est dérivée&nbsp;; si vous continuez sans mot de passe, l’application génère une clé aléatoire et la conserve dans le magasin de clés protégé du téléphone (l’Android Keystore&nbsp;; sur iOS, le trousseau, sur cet appareil uniquement). L’application pour ordinateur ne chiffre votre profil et votre historique que si vous définissez un mot de passe. Si vous activez le verrouillage et choisissez que votre profil ne s’ouvre qu’avec le code PIN, seule une version scellée de cette clé (ou, sur ordinateur, de ce mot de passe) est conservée, sous le code PIN ou le mot de passe du verrouillage, et la clé de récupération que l’application vous montre une seule fois l’ouvre également. Khandaq ne transmet jamais votre mot de passe, votre code PIN, votre clé de récupération ni cette clé, nulle part.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Photos et vidéos que vous envoyez</h2>
+  <p>Une photo ou une vidéo que vous envoyez comme photo ou vidéo (depuis votre galerie ou votre appareil photo, dans un album, après l’avoir recadrée ou avoir dessiné dessus, partagée dans Khandaq depuis une autre application, ou transférée) quitte votre appareil sans les informations que les appareils photo et les téléphones écrivent dans le fichier&nbsp;: pas de localisation, pas de marque, de modèle ni de numéro de série du téléphone, de l’appareil photo ou de l’objectif, pas de nom de propriétaire, pas de date ni d’heure de prise de vue, pas de logiciel d’édition, pas de commentaires ni d’autres données intégrées comme XMP, et pas de miniature ni d’autres images stockées à l’intérieur d’un JPEG. Seul reste ce qui est nécessaire pour l’afficher&nbsp;: son orientation et son profil de couleur. Une photo HEIC ou AVIF conserve aussi les copies plus petites et les autres images stockées avec elle (comme sa carte de profondeur ou sa carte HDR) ainsi qu’un titre ou une description inscrits dans la photo, et une vidéo en WebM, Matroska ou AVI part telle quelle. Un fichier que vous envoyez comme fichier (avec «&nbsp;Fichier&nbsp;» sur téléphone, avec «&nbsp;Envoyer comme fichiers&nbsp;» sur ordinateur) n’est pas débarrassé de ces informations et peut emporter tout ce qu’il contient. À partir d’Android 0.2.108, d’iOS 1.4.39 et de l’application pour ordinateur 0.2.108.</p>
 
   <h2>Comment fonctionne le réseau</h2>
   <ul>

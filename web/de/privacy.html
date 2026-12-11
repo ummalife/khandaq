@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Datenschutzerklärung</h1>
-  <p class="doc-date">Zuletzt aktualisiert: 10. Dezember 2026</p>
+  <p class="doc-date">Zuletzt aktualisiert: 12. Dezember 2026</p>
   <p class="small">Dies ist eine Übersetzung der <a href="/privacy.html" hreflang="en">englischen Fassung</a>. Bei Abweichungen gilt die englische Fassung.</p>
 
   <p>Khandaq ist ein kostenloser Open-Source-Messenger, der Peer-to-Peer arbeitet und auf dem <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>-Protokoll aufbaut. Er ist so konstruiert, dass <strong>wir Ihre Nachrichten nicht lesen können, selbst wenn wir wollten</strong>. Diese Erklärung beschreibt in einfacher Sprache, was das bedeutet.</p>
@@ -171,6 +171,11 @@
     <li>Eine Ausnahme sind Medien, die Sie ausdrücklich <strong>in Ihrer Galerie speichern</strong>. Sie werden in den gemeinsamen Foto- und Dateispeicher des Smartphones geschrieben (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> und <em>Download/Khandaq</em> unter Android, die Fotos-App unter iOS), der außerhalb der App liegt und daher eine Deinstallation von Khandaq übersteht. Löschen Sie diese Dateien in Ihrer Galerie oder Ihrem Dateimanager, wenn Sie sie entfernen möchten.</li>
     <li><strong>Verschlüsselt gespeichert.</strong> Unter Android und iOS werden Ihr Profil und Ihr Nachrichtenverlauf immer verschlüsselt gespeichert, unter Android auch empfangene Dateien. Wenn Sie ein Passwort festlegen, wird der Schlüssel daraus abgeleitet; machen Sie ohne Passwort weiter, erzeugt die App einen zufälligen Schlüssel und legt ihn im geschützten Schlüsselspeicher des Smartphones ab (im Android Keystore; unter iOS im Schlüsselbund, nur auf diesem Gerät). Die Desktop-App verschlüsselt Ihr Profil und Ihren Verlauf nur, wenn Sie ein Passwort festlegen. Wenn Sie die Sperre einschalten und festlegen, dass sich Ihr Profil nur mit der PIN öffnet, wird dieser Schlüssel, auf einem Computer dieses Passwort, nur mit der PIN oder dem Passwort der Sperre versiegelt aufbewahrt, und dieses Siegel öffnet auch der Wiederherstellungsschlüssel, den die App Ihnen einmal zeigt. Khandaq überträgt Ihr Passwort, Ihre PIN, Ihren Wiederherstellungsschlüssel oder diesen Schlüssel niemals irgendwohin.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Fotos und Videos, die Sie senden</h2>
+  <p>Ein Foto oder Video, das Sie als Foto oder Video senden (aus Ihrer Galerie oder von Ihrer Kamera, in einem Album, nachdem Sie es zugeschnitten oder darauf gezeichnet haben, aus einer anderen App in Khandaq geteilt oder weitergeleitet), verlässt Ihr Gerät ohne die Angaben, die Kameras und Smartphones in die Datei schreiben: ohne Standort, ohne Hersteller, Modell oder Seriennummer des Smartphones, der Kamera oder des Objektivs, ohne den Namen des Besitzers, ohne Datum oder Uhrzeit der Aufnahme, ohne Bearbeitungssoftware, ohne Kommentare oder andere eingebettete Daten wie XMP und ohne Vorschaubild oder andere Bilder, die in einem JPEG gespeichert sind. Erhalten bleibt nur, was zur Anzeige nötig ist: seine Ausrichtung und sein Farbprofil. Ein HEIC- oder AVIF-Foto behält außerdem die kleineren Kopien und anderen Bilder, die mit ihm gespeichert sind (etwa seine Tiefenkarte oder HDR-Karte), sowie einen Titel oder eine Beschreibung, die darin eingetragen ist, und ein Video im Format WebM, Matroska oder AVI wird so gesendet, wie es ist. Eine Datei, die Sie als Datei senden (mit „Datei“ auf einem Smartphone, mit „Als Dateien senden“ auf einem Computer), wird nicht von diesen Angaben bereinigt und kann alles mit sich führen, was sie enthält. Ab Android 0.2.108, iOS 1.4.39 und der Desktop-App 0.2.108.</p>
 
   <h2>So funktioniert das Netzwerk</h2>
   <ul>

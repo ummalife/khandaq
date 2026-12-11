@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Gizlilik Politikası</h1>
-  <p class="doc-date">Son güncelleme: 10 Aralık 2026</p>
+  <p class="doc-date">Son güncelleme: 12 Aralık 2026</p>
   <p class="small">Bu metin <a href="/privacy.html" hreflang="en">İngilizce sürümün</a> çevirisidir. İkisi arasında fark olursa İngilizce sürüm geçerlidir.</p>
 
   <p>Khandaq, <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a> protokolü üzerine kurulmuş, ücretsiz, açık kaynaklı ve eşler arası bir mesajlaşma uygulamasıdır. <strong>İstesek bile mesajlarınızı okuyamayacağımız</strong> şekilde tasarlanmıştır. Bu politika, bunun ne anlama geldiğini sade bir dille açıklar.</p>
@@ -171,6 +171,11 @@
     <li>Bunun istisnası, açıkça <strong>galerinize kaydettiğiniz</strong> medyadır. Bu medya telefonun ortak fotoğraf ve dosya depolama alanına yazılır (Android’de <em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> ve <em>Download/Khandaq</em>, iOS’ta Fotoğraflar uygulaması); bu alan uygulamanın dışında olduğu için Khandaq kaldırıldığında silinmez. Bu öğelerin silinmesini istiyorsanız onları galerinizden ya da dosya yöneticinizden silin.</li>
     <li><strong>Depolanan veriler şifrelidir.</strong> Android ve iOS’ta profiliniz ve mesaj geçmişiniz her zaman şifreli olarak saklanır; Android’de aldığınız dosyalar da öyle. Parola belirlerseniz anahtar bu paroladan türetilir; parolasız devam ederseniz uygulama rastgele bir anahtar oluşturur ve onu telefonun korumalı anahtar deposunda tutar (Android’de Android Keystore; iOS’ta yalnızca bu cihazda kalan anahtar zinciri). Masaüstü uygulaması profilinizi ve geçmişinizi yalnızca parola belirlerseniz şifreler. Kilidi etkinleştirir ve profilinizin yalnızca PIN ile açılmasını seçerseniz, bu anahtar (bilgisayarda ise o parola) yalnızca kilidin PIN’i ya da parolasıyla mühürlenmiş olarak saklanır; uygulamanın size bir kez gösterdiği kurtarma anahtarı da onu açabilir. Khandaq parolanızı, PIN’inizi, kurtarma anahtarınızı ya da bu anahtarı hiçbir yere iletmez.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Gönderdiğiniz fotoğraflar ve videolar</h2>
+  <p>Fotoğraf ya da video olarak gönderdiğiniz bir fotoğraf ya da video (galerinizden ya da kameranızdan, bir albümde, kırpıldıktan ya da üzerine çizim yapıldıktan sonra, başka bir uygulamadan Khandaq’a paylaşılarak ya da iletilerek), kameraların ve telefonların dosyaya yazdığı bilgiler olmadan cihazınızdan çıkar: dosyada konum; telefonun, kameranın ya da objektifin markası, modeli ya da seri numarası; sahibinin adı; çekildiği tarih ya da saat; düzenleme yazılımı; yorumlar ya da XMP gibi diğer gömülü veriler ve bir JPEG’in içinde saklanan küçük resim ya da diğer görseller bulunmaz. Yalnızca onu göstermek için gerekenler kalır: hangi tarafının yukarıda olduğu ve renk profili. HEIC ya da AVIF biçimindeki bir fotoğraf, onunla birlikte saklanan daha küçük kopyaları ve diğer görselleri (derinlik ya da HDR haritası gibi) ve içine yazılmış bir başlığı ya da açıklamayı da korur; WebM, Matroska ya da AVI biçimindeki bir video ise olduğu gibi gönderilir. Dosya olarak gönderdiğiniz bir dosya (telefonda “Dosya” ile, bilgisayarda “Dosya olarak gönder” ile) bu bilgilerden arındırılmaz ve içinde ne varsa taşıyabilir. Bu, Android 0.2.108, iOS 1.4.39 ve masaüstü uygulaması 0.2.108 sürümlerinden itibaren geçerlidir.</p>
 
   <h2>Ağ nasıl çalışır</h2>
   <ul>

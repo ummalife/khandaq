@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Privacybeleid</h1>
-  <p class="doc-date">Laatst bijgewerkt: 10 december 2026</p>
+  <p class="doc-date">Laatst bijgewerkt: 12 december 2026</p>
   <p class="small">Dit is een vertaling van de <a href="/privacy.html" hreflang="en">Engelse versie</a>. Waar de twee verschillen, geldt de Engelse versie.</p>
 
   <p>Khandaq is een gratis, opensource peer-to-peer-messenger, gebouwd op het <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>-protocol. De app is zo ontworpen dat <strong>wij je berichten niet kunnen lezen, zelfs niet als we dat zouden willen</strong>. Dit beleid legt in gewone taal uit wat dat betekent.</p>
@@ -171,6 +171,11 @@
     <li>De uitzondering zijn media die je zelf uitdrukkelijk <strong>in je galerij bewaart</strong>. Die worden weggeschreven naar de gedeelde foto- en bestandsopslag van de telefoon (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> en <em>Download/Khandaq</em> op Android, de Foto’s-app op iOS). Die opslag ligt buiten de app en blijft dus bestaan als je Khandaq verwijdert. Verwijder die items uit je galerij of bestandsbeheer als je ze kwijt wilt.</li>
     <li><strong>Versleuteld opgeslagen.</strong> Op Android en iOS worden je profiel en berichtgeschiedenis altijd versleuteld opgeslagen, en op Android geldt dat ook voor ontvangen bestanden. Stel je een wachtwoord in, dan wordt de sleutel daarvan afgeleid; ga je verder zonder wachtwoord, dan maakt de app een willekeurige sleutel en bewaart die in de beveiligde sleutelopslag van de telefoon (de Android Keystore; op iOS de sleutelhanger, alleen op dit apparaat). De desktopapp versleutelt je profiel en geschiedenis alleen als je een wachtwoord instelt. Zet je de vergrendeling aan en kies je dat je profiel alleen met de pincode opent, dan wordt die sleutel, of op een computer dat wachtwoord, alleen nog verzegeld onder de pincode of het wachtwoord van de vergrendeling bewaard, en opent de herstelsleutel die de app je één keer laat zien hem ook. Khandaq stuurt je wachtwoord, je pincode, je herstelsleutel en die sleutel nooit ergens naartoe.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Foto’s en video’s die je verstuurt</h2>
+  <p>Een foto of een video die je als foto of als video verstuurt (uit je galerij of van je camera, in een album, nadat je hem hebt bijgesneden of erop hebt getekend, vanuit een andere app via Khandaq gedeeld, of doorgestuurd) verlaat je apparaat zonder de informatie die camera’s en telefoons in het bestand schrijven: geen locatie, geen merk, model of serienummer van de telefoon, camera of lens, geen naam van de eigenaar, geen datum of tijd van opname, geen bewerkingssoftware, geen opmerkingen of andere ingebedde gegevens zoals XMP, en geen miniatuur of andere afbeeldingen die in een JPEG zijn opgeslagen. Alleen wat nodig is om hem te tonen, blijft behouden: welke kant boven is en het kleurprofiel. Een HEIC- of AVIF-foto behoudt daarnaast de kleinere kopieën en andere afbeeldingen die erbij zijn opgeslagen (zoals de dieptekaart of HDR-kaart) en een titel of beschrijving die erin is geschreven, en een video in WebM, Matroska of AVI wordt verstuurd zoals hij is. Een bestand dat je als bestand verstuurt (met “Bestand” op een telefoon, met “Als bestanden versturen” op een computer) wordt niet opgeschoond en kan alles met zich meedragen wat erin zit. Vanaf Android 0.2.108, iOS 1.4.39 en de desktopapp 0.2.108.</p>
 
   <h2>Hoe het netwerk werkt</h2>
   <ul>

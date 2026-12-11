@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Fariinta codka ee xigta";
 
 "play_next_circle_spoken" = "Fariinta fiidiyowga ee xigta";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Ku biir eray sir ah";
+
+"air_group_password_if_set" = "Haddii aasaasuhu dejiyay";
+
+"air_group_enter_password" = "Geli erayga sirta ah";
+
+"air_group_rejoin_new_member" = "Waxaad mar kale ugu biiraysaa kooxda xubin cusub ahaan: taariikhdu waxay ku jirtaa qalabkan, doorkaaga kooxdana ma jiro.";
+
+"air_group_ask_inviter_format" = "Haddii kooxdu aanay furmin, ka codso %@ inuu mar kale ku casuumo.";
+
+"air_group_ask_member" = "Haddii kooxdu aanay furmin, ka codso xubin inuu mar kale ku casuumo.";

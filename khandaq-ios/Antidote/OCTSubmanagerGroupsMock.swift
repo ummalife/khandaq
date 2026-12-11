@@ -357,6 +357,27 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return chat(forGroupNumber: OCTToxGroupNumber(number)) ?? OCTChat()
     }
 
+    func joinGroupInvite(fromFriendNumber friendNumber: OCTToxFriendNumber, invite inviteData: Data!, groupName: String?,
+                         typedPassword: String?) throws -> OCTChat {
+        return try acceptGroupInvite(fromFriendNumber: friendNumber, invite: inviteData, groupName: groupName, password: typedPassword)
+    }
+
+    func groupOffersPasswordEntry(for chat: OCTChat!) -> Bool {
+        return false
+    }
+
+    func groupPasswordEntryRejoinsAsNewMember(for chat: OCTChat!) -> Bool {
+        return false
+    }
+
+    func enterGroupPassword(_ typedPassword: String!, for chat: OCTChat!) throws {
+        // nop
+    }
+
+    func groupPasswordJoinInviterKey(for chat: OCTChat!) -> String? {
+        return nil
+    }
+
     func inviteFriend(withNumber friendNumber: OCTToxFriendNumber, toGroupNumber groupNumber: OCTToxGroupNumber) throws {
         // nop
     }

@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Mesazhi zanor tjetër";
 
 "play_next_circle_spoken" = "Mesazhi video tjetër";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Bashkohu me fjalëkalim";
+
+"air_group_password_if_set" = "Nëse themeluesi ka vendosur një";
+
+"air_group_enter_password" = "Shkruani fjalëkalimin";
+
+"air_group_rejoin_new_member" = "Bashkoheni sërish me grupin si anëtar i ri: historiku mbetet në këtë pajisje, roli juaj në grup jo.";
+
+"air_group_ask_inviter_format" = "Nëse grupi nuk hapet, kërkojini %@ t’ju ftojë sërish.";
+
+"air_group_ask_member" = "Nëse grupi nuk hapet, kërkojini një anëtari t’ju ftojë sërish.";

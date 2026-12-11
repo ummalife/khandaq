@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Saƙon murya na gaba";
 
 "play_next_circle_spoken" = "Saƙon bidiyo na gaba";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Shiga da kalmar sirri";
+
+"air_group_password_if_set" = "Idan wanda ya kafa ya saka ɗaya";
+
+"air_group_enter_password" = "Shigar da kalmar sirri";
+
+"air_group_rejoin_new_member" = "Za ku sake shiga rukunin a matsayin sabon memba: tarihin zai kasance a wannan naʼurar, matsayinku a rukunin ba zai kasance ba.";
+
+"air_group_ask_inviter_format" = "Idan rukunin bai buɗe ba, ku roƙi %@ ya sake gayyatar ku.";
+
+"air_group_ask_member" = "Idan rukunin bai buɗe ba, ku roƙi wani memba ya sake gayyatar ku.";

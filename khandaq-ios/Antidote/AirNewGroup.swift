@@ -480,3 +480,180 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
         onCancel?()
     }
 }
+
+// MARK: - GRP-10: an invitation to a group with a password
+
+/// KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rules 6 and 9): the field of a group's password, asked on an
+/// invitation (Join with a password) and after the members refused the group for its password (Enter password): Group
+/// password, its placeholder "If the founder set one", refused as it is typed past 32 bytes (the white space around it
+/// does not count, section 2), and Join. objcTox takes the white space off.
+enum AirGroupPasswordPrompt {
+    enum Kind: Equatable {
+        /// Join with a password on an invitation: an empty field is Join.
+        case invitation
+        /// Enter password: Join stays off while the field is empty, the group has a password as it refused ours;
+        /// `newMember`: the person is told first that the group is joined as a new member (rule 6).
+        case enter(newMember: Bool)
+    }
+
+    /// Whether the field takes `typed`: at most 32 bytes once the white space around it is off.
+    static func takes(_ typed: String) -> Bool {
+        var fits: ObjCBool = false
+        _ = OCTGroupPasswordJoin.cleanPassword(typed, fits: &fits)
+        return fits.boolValue
+    }
+
+    /// Whether Join is on for what the field holds.
+    static func canJoin(_ typed: String, kind: Kind) -> Bool {
+        guard takes(typed) else {
+            return false
+        }
+        if kind == .invitation {
+            return true
+        }
+        return !OCTGroupPasswordJoin.cleanPassword(typed, fits: nil).isEmpty
+    }
+
+    static func title(for kind: Kind) -> String {
+        return String(localized: kind == .invitation ? "air_invite_join_password" : "air_group_enter_password")
+    }
+
+    static func message(for kind: Kind) -> String? {
+        return kind == .enter(newMember: true) ? String(localized: "air_group_rejoin_new_member") : nil
+    }
+
+    /// The question with the field: `onJoin` gets what was typed.
+    static func make(kind: Kind, onJoin: @escaping (String) -> Void) -> UIAlertController {
+        let alert = UIAlertController(title: title(for: kind), message: message(for: kind), preferredStyle: .alert)
+        let guardian = FieldGuard(kind: kind)
+        alert.addTextField { field in
+            field.isSecureTextEntry = true
+            field.placeholder = String(localized: "air_group_password_if_set")
+            field.accessibilityLabel = String(localized: "group_password_header")
+            field.accessibilityIdentifier = "air.groupPassword.field"
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+            field.spellCheckingType = .no
+            field.returnKeyType = .join
+            field.delegate = guardian
+            field.addTarget(guardian, action: #selector(FieldGuard.changed(_:)), for: .editingChanged)
+        }
+        let join = UIAlertAction(title: String(localized: "air_invite_join"), style: .default) { [weak alert] _ in
+            // The field's delegate lives as long as the answers do.
+            _ = guardian
+            onJoin(alert?.textFields?.first?.text ?? "")
+        }
+        join.isEnabled = canJoin("", kind: kind)
+        guardian.join = join
+        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel) { _ in
+            _ = guardian
+        })
+        alert.addAction(join)
+        alert.preferredAction = join
+        return alert
+    }
+
+    /// Refuses a keystroke that would take the password past 32 bytes, and turns Join on and off.
+    private final class FieldGuard: NSObject, UITextFieldDelegate {
+        let kind: Kind
+        weak var join: UIAlertAction?
+
+        init(kind: Kind) {
+            self.kind = kind
+            super.init()
+        }
+
+        func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+            let current = textField.text ?? ""
+            guard let swiftRange = Range(range, in: current) else {
+                return false
+            }
+            return AirGroupPasswordPrompt.takes(current.replacingCharacters(in: swiftRange, with: string))
+        }
+
+        @objc func changed(_ field: UITextField) {
+            join?.isEnabled = AirGroupPasswordPrompt.canJoin(field.text ?? "", kind: kind)
+        }
+    }
+}
+
+/// KHANDAQ (GRP-10, section 4, rules 6 and 9.3): Enter password for the chat's group where objcTox offers it: the
+/// field, then objcTox leaves the instance and joins the group by its ID with the password.
+enum AirGroupPasswordEntry {
+    /// `presenter` nil: over what is on screen; `onEntered`: after objcTox began the join by the group's ID.
+    static func present(on presenter: UIViewController?, chat: OCTChat, submanagerGroups: OCTSubmanagerGroups,
+                        onEntered: (() -> Void)? = nil) {
+        guard !chat.isInvalidated, submanagerGroups.groupOffersPasswordEntry(for: chat) else {
+            return
+        }
+        let kind = AirGroupPasswordPrompt.Kind.enter(newMember: submanagerGroups.groupPasswordEntryRejoinsAsNewMember(for: chat))
+        let alert = AirGroupPasswordPrompt.make(kind: kind) { [weak chat] typed in
+            guard let chat = chat, !chat.isInvalidated else {
+                return
+            }
+            do {
+                try submanagerGroups.enterGroupPassword(typed, for: chat)
+                onEntered?()
+            }
+            catch let error as NSError {
+                handleErrorWithType(.acceptGroupInvite, error: error)
+            }
+        }
+        if let presenter = presenter {
+            presenter.present(alert, animated: true, completion: nil)
+        }
+        else {
+            UIAlertController.presentOverVisible(alert)
+        }
+    }
+}
+
+extension AirGroupPasswordEntry {
+    /// The refusal for the password (told once, section 4, rule 4) with Enter password where objcTox offers it; nil
+    /// where it does not, and the refusal is told without it.
+    static func refusal(message: String, chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> UIAlertController? {
+        guard !chat.isInvalidated, submanagerGroups.groupOffersPasswordEntry(for: chat) else {
+            return nil
+        }
+        let alert = UIAlertController(title: message, message: nil, preferredStyle: .alert)
+        let enter = UIAlertAction(title: String(localized: "air_group_enter_password"), style: .default) { [weak chat] _ in
+            guard let chat = chat else {
+                return
+            }
+            present(on: nil, chat: chat, submanagerGroups: submanagerGroups)
+        }
+        alert.addAction(enter)
+        alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .cancel, handler: nil))
+        alert.preferredAction = enter
+        return alert
+    }
+}
+
+/// KHANDAQ (GRP-10, section 4, rule 9.4): while a join of the group by its ID after Enter password waits for an
+/// invitation (a group by invitation only answers no request for one), what the chat says in place of the words of
+/// `offline` (docs/MEMBERS.md) and what its settings say under Group password; nil while no such join waits.
+enum AirGroupPasswordJoinLine {
+    /// `inviterKey`: what objcTox says (nil: no join waits; "": no invitation was taken); `contactName`: the name of the
+    /// contact of that key while they are one.
+    static func text(inviterKey: String?, contactName: String?) -> String? {
+        guard inviterKey != nil else {
+            return nil
+        }
+        if let name = contactName, !name.isEmpty {
+            return String(localized: "air_group_ask_inviter_format", NameDisplay.isolate(name))
+        }
+        return String(localized: "air_group_ask_member")
+    }
+
+    static func text(for chat: OCTChat, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects?) -> String? {
+        guard !chat.isInvalidated, let key = submanagerGroups.groupPasswordJoinInviterKey(for: chat) else {
+            return nil
+        }
+        var name: String?
+        if !key.isEmpty, let objects = submanagerObjects {
+            let found = objects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", key))
+            name = found.count > 0 ? found.firstObject.displayName : nil
+        }
+        return text(inviterKey: key, contactName: name)
+    }
+}

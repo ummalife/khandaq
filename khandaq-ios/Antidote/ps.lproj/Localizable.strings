@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "بل غږیز پیغام";
 
 "play_next_circle_spoken" = "بل ویډیويي پیغام";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "په پاسورډ سره ورګډېدل";
+
+"air_group_password_if_set" = "که بنسټګر ټاکلی وي";
+
+"air_group_enter_password" = "پاسورډ ولیکئ";
+
+"air_group_rejoin_new_member" = "تاسو بیا ګروپ ته د نوي غړي په توګه ورګډېږئ: تاریخچه په دې وسیله پاتې کېږي، په ګروپ کې ستاسو رول نه.";
+
+"air_group_ask_inviter_format" = "که ګروپ خلاص نه شو، له %@ وغواړئ چې بیا مو راوبولي.";
+
+"air_group_ask_member" = "که ګروپ خلاص نه شو، له یوه غړي وغواړئ چې بیا مو راوبولي.";

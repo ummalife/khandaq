@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "اگلا آواز سنیہا";
 
 "play_next_circle_spoken" = "اگلا ویڈیو سنیہا";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "پاس ورڈ نال شامل ہووو";
+
+"air_group_password_if_set" = "جے بانی نے رکھیا ہووے";
+
+"air_group_enter_password" = "پاس ورڈ پاؤ";
+
+"air_group_rejoin_new_member" = "تسیں گروپ وچ فیر نویں ممبر وانگ شامل ہو جاؤ گے: تاریخ ایس ڈیوائس تے رہوے گی، گروپ وچ تہاڈا کردار نئیں۔";
+
+"air_group_ask_inviter_format" = "جے گروپ نہ کھلے تاں %@ نوں آکھو کہ تہانوں فیر سدے۔";
+
+"air_group_ask_member" = "جے گروپ نہ کھلے تاں کسے ممبر نوں آکھو کہ تہانوں فیر سدے۔";

@@ -492,6 +492,9 @@
 		KQLEAVE00000000000000001 /* GroupLeaveNoticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */; };
 		KQPLEAVE0000000000000001 /* GroupPendingLeaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */; };
 		KQSELFNM0000000000000001 /* GroupSelfNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */; };
+		KQPWPROM0000000000000001 /* GroupPasswordPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */; };
+		KQINVSCR0000000000000001 /* GroupInvitationScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */; };
+		KQINVPWD0000000000000001 /* GroupInvitationPasswordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */; };
 		KQJNREFU0000000000000001 /* GroupJoinRefusalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQJNREFU0000000000000002 /* GroupJoinRefusalTests.swift */; };
 		KQHSTPRV0000000000000001 /* GroupHistoryPrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHSTPRV0000000000000002 /* GroupHistoryPrivacyTests.swift */; };
 		KQINVREQ0000000000000001 /* GroupInviteRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */; };
@@ -1293,6 +1296,9 @@
 		KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupLeaveNoticeTests.swift; sourceTree = "<group>"; };
 		KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPendingLeaveTests.swift; sourceTree = "<group>"; };
 		KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSelfNameTests.swift; sourceTree = "<group>"; };
+		KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPasswordPromptTests.swift; sourceTree = "<group>"; };
+		KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationScreensTests.swift; sourceTree = "<group>"; };
+		KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationPasswordTests.swift; sourceTree = "<group>"; };
 		KQJNREFU0000000000000002 /* GroupJoinRefusalTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupJoinRefusalTests.swift; sourceTree = "<group>"; };
 		KQHSTPRV0000000000000002 /* GroupHistoryPrivacyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHistoryPrivacyTests.swift; sourceTree = "<group>"; };
 		KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInviteRequestTests.swift; sourceTree = "<group>"; };
@@ -1680,6 +1686,9 @@
 				KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */,
 				KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */,
 				KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */,
+				KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */,
+				KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */,
+				KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */,
 				KQJNREFU0000000000000002 /* GroupJoinRefusalTests.swift */,
 				KQHSTPRV0000000000000002 /* GroupHistoryPrivacyTests.swift */,
 				KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */,
@@ -3518,6 +3527,9 @@
 				KQLEAVE00000000000000001 /* GroupLeaveNoticeTests.swift in Sources */,
 				KQPLEAVE0000000000000001 /* GroupPendingLeaveTests.swift in Sources */,
 				KQSELFNM0000000000000001 /* GroupSelfNameTests.swift in Sources */,
+				KQPWPROM0000000000000001 /* GroupPasswordPromptTests.swift in Sources */,
+				KQINVSCR0000000000000001 /* GroupInvitationScreensTests.swift in Sources */,
+				KQINVPWD0000000000000001 /* GroupInvitationPasswordTests.swift in Sources */,
 				KQJNREFU0000000000000001 /* GroupJoinRefusalTests.swift in Sources */,
 				KQHSTPRV0000000000000001 /* GroupHistoryPrivacyTests.swift in Sources */,
 				KQINVREQ0000000000000001 /* GroupInviteRequestTests.swift in Sources */,

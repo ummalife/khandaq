@@ -356,6 +356,8 @@ final class AirRequestCell: UITableViewCell {
 
     var onAccept: (() -> Void)?
     var onDecline: (() -> Void)?
+    /// KHANDAQ (GRP-10, section 4, rule 9.1): an invitation's Join with a password.
+    var onJoinWithPassword: (() -> Void)?
 
     private let card = UIView()
     private let tagLabel = UILabel()
@@ -364,6 +366,9 @@ final class AirRequestCell: UITableViewCell {
     private let keyLabel = UILabel()
     private let acceptButton = AirButton(style: .ink, title: String(localized: "contact_request_accept"))
     private let declineButton = AirButton(style: .normal, title: String(localized: "contact_request_decline"))
+    private let passwordButton = AirQuietButton(title: String(localized: "air_invite_join_password"))
+    /// The button at its own width under Join and Decline; hidden on any card but an invitation.
+    private lazy var passwordLine = AirKit.leading(passwordButton)
     private let actions = UIStackView()
     private let actionsTail = UIView()
     private let tagLine = UIStackView()
@@ -409,6 +414,9 @@ final class AirRequestCell: UITableViewCell {
         declineButton.accessibilityIdentifier = "air.request.decline"
         acceptButton.addTarget(self, action: #selector(acceptPressed), for: .touchUpInside)
         declineButton.addTarget(self, action: #selector(declinePressed), for: .touchUpInside)
+        passwordButton.accessibilityIdentifier = "air.invite.joinWithPassword"
+        passwordButton.addTarget(self, action: #selector(joinWithPasswordPressed), for: .touchUpInside)
+        passwordLine.isHidden = true
 
         tagLine.addArrangedSubview(tagLabel)
         tagLine.addArrangedSubview(timeLabel)
@@ -417,7 +425,7 @@ final class AirRequestCell: UITableViewCell {
         actions.spacing = KQSpace.x8
         arrangeForTextSize()
 
-        let stack = UIStackView(arrangedSubviews: [tagLine, messageLabel, keyLabel, actions])
+        let stack = UIStackView(arrangedSubviews: [tagLine, messageLabel, keyLabel, actions, passwordLine])
         stack.axis = .vertical
         stack.spacing = KQSpace.x8
         card.addSubview(stack)
@@ -441,6 +449,7 @@ final class AirRequestCell: UITableViewCell {
         super.prepareForReuse()
         onAccept = nil
         onDecline = nil
+        onJoinWithPassword = nil
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -465,6 +474,7 @@ final class AirRequestCell: UITableViewCell {
 
     func configure(with request: AirRequest) {
         timeLabel.text = request.timeText
+        passwordLine.isHidden = true
         if case let .group(name, inviter, inviterOnline) = request.kind {
             configureInvite(group: name, inviter: inviter, inviterOnline: inviterOnline)
             return
@@ -507,6 +517,7 @@ final class AirRequestCell: UITableViewCell {
         acceptButton.setTitle(String(localized: "air_invite_join"))
         acceptButton.accessibilityIdentifier = "air.invite.join"
         declineButton.accessibilityIdentifier = "air.invite.decline"
+        passwordLine.isHidden = false
         messageLabel.font = KQFont.font(.body, weight: 600)
         messageLabel.text = group
         messageLabel.isHidden = false
@@ -568,6 +579,10 @@ final class AirRequestCell: UITableViewCell {
 
     @objc private func declinePressed() {
         onDecline?()
+    }
+
+    @objc private func joinWithPasswordPressed() {
+        onJoinWithPassword?()
     }
 }
 

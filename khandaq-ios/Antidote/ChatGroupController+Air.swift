@@ -168,7 +168,15 @@ extension ChatGroupController {
         }
         else {
             setGroupReadOnly(false)
-            chatInputView.hintView?.setHint(AirComposeHint.ownNode(AirSelfNetwork.state) ?? reach.hint, animated: animated)
+            // KHANDAQ (GRP-10, section 4, rule 9.4): while a join by its ID after Enter password waits, its line in
+            // place of the words of offline.
+            var hint = reach.hint
+            if reach.hintKind == .offline,
+               let line = AirGroupPasswordJoinLine.text(for: chat, submanagerGroups: submanagerGroups,
+                                                        submanagerObjects: submanagerObjects) {
+                hint = AirComposeHint(text: line, dot: .transit)
+            }
+            chatInputView.hintView?.setHint(AirComposeHint.ownNode(AirSelfNetwork.state) ?? hint, animated: animated)
             updateGroupComposeLimit()
         }
         updateGroupTitleWidth()

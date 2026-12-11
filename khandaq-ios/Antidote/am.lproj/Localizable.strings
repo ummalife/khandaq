@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "ቀጣዩ የድምፅ መልእክት";
 
 "play_next_circle_spoken" = "ቀጣዩ የቪዲዮ መልእክት";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "በይለፍ ቃል ተቀላቀል";
+
+"air_group_password_if_set" = "መሥራቹ ካዘጋጁት";
+
+"air_group_enter_password" = "የይለፍ ቃል ያስገቡ";
+
+"air_group_rejoin_new_member" = "ቡድኑን እንደ አዲስ አባል እንደገና ይቀላቀላሉ፦ ታሪኩ በዚህ መሣሪያ ላይ ይቆያል፣ በቡድኑ ያለዎት ሚና ግን አይቆይም።";
+
+"air_group_ask_inviter_format" = "ቡድኑ ካልተከፈተ፣ %@ እንደገና እንዲጋብዝዎት ይጠይቁ።";
+
+"air_group_ask_member" = "ቡድኑ ካልተከፈተ፣ አንድ አባል እንደገና እንዲጋብዝዎት ይጠይቁ።";

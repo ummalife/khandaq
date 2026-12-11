@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Sonraki sesli mesaj";
 
 "play_next_circle_spoken" = "Sonraki görüntülü mesaj";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Parolayla katıl";
+
+"air_group_password_if_set" = "Kurucu belirlediyse";
+
+"air_group_enter_password" = "Parolayı girin";
+
+"air_group_rejoin_new_member" = "Gruba yeni üye olarak yeniden katılırsınız: geçmiş bu cihazda kalır, gruptaki rolünüz kalmaz.";
+
+"air_group_ask_inviter_format" = "Grup açılmazsa %@ adlı kişiden sizi yeniden davet etmesini isteyin.";
+
+"air_group_ask_member" = "Grup açılmazsa bir üyeden sizi yeniden davet etmesini isteyin.";

@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Volgend spraakbericht";
 
 "play_next_circle_spoken" = "Volgend videobericht";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Deelnemen met een wachtwoord";
+
+"air_group_password_if_set" = "Als de oprichter er een heeft ingesteld";
+
+"air_group_enter_password" = "Wachtwoord invoeren";
+
+"air_group_rejoin_new_member" = "Je neemt opnieuw deel aan de groep als nieuw lid: de geschiedenis blijft op dit apparaat, je rol in de groep niet.";
+
+"air_group_ask_inviter_format" = "Als de groep niet opent, vraag %@ om je opnieuw uit te nodigen.";
+
+"air_group_ask_member" = "Als de groep niet opent, vraag een lid om je opnieuw uit te nodigen.";

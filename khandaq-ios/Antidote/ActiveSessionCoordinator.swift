@@ -1048,6 +1048,14 @@ extension ActiveSessionCoordinator: OCTSubmanagerGroupsDelegate {
                 message = String(localized: "group_join_failed")
         }
 
+        // KHANDAQ (GRP-10, section 4, rules 6 and 9.2): a refusal for the password, told once, with a way to give
+        // another where objcTox offers it.
+        if failType == .invalidPassword,
+           let alert = AirGroupPasswordEntry.refusal(message: message, chat: chat, submanagerGroups: submanager) {
+            UIAlertController.presentOverVisible(alert)
+            return
+        }
+
         UIAlertController.showErrorWithMessage(message, retryBlock: nil)
     }
 }
@@ -1580,12 +1588,14 @@ private extension ActiveSessionCoordinator {
                                  NameDisplay.isolate(resolvedGroupName) as NSString)
 
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "group_invite_accept"), style: .default) { [unowned self] _ in
+        // KHANDAQ (GRP-10, section 4, rules 8 and 9.1): taken with the password objcTox keeps for the group, or with
+        // the one typed.
+        let take: (String?) -> Void = { [unowned self] typed in
             do {
-                let chat = try self.toxManager.groups.acceptGroupInvite(fromFriendNumber: friendNumber,
-                                                                        invite: inviteData,
-                                                                        groupName: groupName,
-                                                                        password: nil)
+                let chat = try self.toxManager.groups.joinGroupInvite(fromFriendNumber: friendNumber,
+                                                                      invite: inviteData,
+                                                                      groupName: groupName,
+                                                                      typedPassword: typed)
                 DispatchQueue.main.async {
                     self.showChat(chat)
                 }
@@ -1593,6 +1603,14 @@ private extension ActiveSessionCoordinator {
             catch let error as NSError {
                 handleErrorWithType(.acceptGroupInvite, error: error)
             }
+        }
+        alert.addAction(UIAlertAction(title: String(localized: "group_invite_accept"), style: .default) { _ in
+            take(nil)
+        })
+        alert.addAction(UIAlertAction(title: String(localized: "air_invite_join_password"), style: .default) { _ in
+            UIAlertController.presentOverVisible(AirGroupPasswordPrompt.make(kind: .invitation) { typed in
+                take(typed)
+            })
         })
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
 

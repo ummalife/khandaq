@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Peyama dengî ya din";
 
 "play_next_circle_spoken" = "Peyama vîdyoyî ya din";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Bi şîfreyê tevlî bibin";
+
+"air_group_password_if_set" = "Heke damezrîner yek danîbe";
+
+"air_group_enter_password" = "Şîfreyê binivîsin";
+
+"air_group_rejoin_new_member" = "Hûn dîsa wek endamekî nû tevlî komê dibin: dîrok li ser vê amûrê dimîne, rola we di komê de namîne.";
+
+"air_group_ask_inviter_format" = "Heke kom venebe, ji %@ bixwazin ku we dîsa vexwîne.";
+
+"air_group_ask_member" = "Heke kom venebe, ji endamekî bixwazin ku we dîsa vexwîne.";

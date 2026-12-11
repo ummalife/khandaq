@@ -1830,3 +1830,16 @@
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Next voice message";
 "play_next_circle_spoken" = "Next video message";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Join with a password";
+
+"air_group_password_if_set" = "If the founder set one";
+
+"air_group_enter_password" = "Enter password";
+
+"air_group_rejoin_new_member" = "You join the group again as a new member: its history stays on this device, your role in it does not.";
+
+"air_group_ask_inviter_format" = "If the group does not open, ask %@ to invite you again.";
+
+"air_group_ask_member" = "If the group does not open, ask a member to invite you again.";

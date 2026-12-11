@@ -1137,3 +1137,7 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (void)retryRefusedGroupsAtMs:(int64_t)nowMs;
 - (void)tox:(nullable OCTTox *)tox groupJoinFail:(OCTToxGroupJoinFail)failType groupNumber:(OCTToxGroupNumber)groupNumber;
 @end
+
+// 11.12.2026 (GRP-10, docs/GROUP-SETTINGS.md section 4, rules 8 and 9): the steps of an invitation as objcTox runs them,
+// from their own header (Foundation only).
+#import <objcTox/OCTGroupPasswordJoin.h>

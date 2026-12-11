@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Indiki sesli habar";
 
 "play_next_circle_spoken" = "Indiki wideo habar";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Parol bilen goşul";
+
+"air_group_password_if_set" = "Esaslandyryjy goýan bolsa";
+
+"air_group_enter_password" = "Paroly giriziň";
+
+"air_group_rejoin_new_member" = "Topara täze agza hökmünde täzeden goşulýarsyňyz: taryh şu enjamda galýar, toparda rolüňiz galmaýar.";
+
+"air_group_ask_inviter_format" = "Topar açylmasa, %@ atly adamdan sizi täzeden çagyrmagyny haýyş ediň.";
+
+"air_group_ask_member" = "Topar açylmasa, agzalaryň birinden sizi täzeden çagyrmagyny haýyş ediň.";

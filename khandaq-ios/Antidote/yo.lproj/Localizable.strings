@@ -3324,3 +3324,16 @@
 "play_next_voice_spoken" = "Ìfiránṣẹ́ ohùn tó kàn";
 
 "play_next_circle_spoken" = "Ìfiránṣẹ́ fídíò tó kàn";
+
+/* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
+"air_invite_join_password" = "Dara pọ̀ pẹ̀lú ọ̀rọ̀ aṣínà";
+
+"air_group_password_if_set" = "Tí olùdásílẹ̀ bá ṣètò ọ̀kan";
+
+"air_group_enter_password" = "Ẹ tẹ ọ̀rọ̀ aṣínà";
+
+"air_group_rejoin_new_member" = "Ẹ ó tún dara pọ̀ mọ́ ẹgbẹ́ náà gẹ́gẹ́ bí ọmọ ẹgbẹ́ tuntun: ìtàn rẹ̀ máa wà lórí ẹ̀rọ yìí, ipa yín nínú ẹgbẹ́ kò ní wà.";
+
+"air_group_ask_inviter_format" = "Tí ẹgbẹ́ náà kò bá ṣí, ẹ ní kí %@ tún pè yín.";
+
+"air_group_ask_member" = "Tí ẹgbẹ́ náà kò bá ṣí, ẹ ní kí ọmọ ẹgbẹ́ kan tún pè yín.";

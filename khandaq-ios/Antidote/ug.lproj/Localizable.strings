@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "سىنلىق ئۇچۇر، %1$@، %2$@ دىن";
 
 "video_message_not_played" = "تېخى كۆرۈلمىگەن";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "كېيىنكى ئاۋازلىق ئۇچۇر";
+
+"play_next_circle_spoken" = "كېيىنكى سىنلىق ئۇچۇر";

@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "የቪዲዮ መልእክት፣ %1$@፣ ከ%2$@";
 
 "video_message_not_played" = "ገና አልታየም";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "ቀጣዩ የድምፅ መልእክት";
+
+"play_next_circle_spoken" = "ቀጣዩ የቪዲዮ መልእክት";

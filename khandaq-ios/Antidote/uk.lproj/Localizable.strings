@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Відеоповідомлення, %1$@, від %2$@";
 
 "video_message_not_played" = "Ще не переглянуто";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Наступне голосове повідомлення";
+
+"play_next_circle_spoken" = "Наступне відеоповідомлення";

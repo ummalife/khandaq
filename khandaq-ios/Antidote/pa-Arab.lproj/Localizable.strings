@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "ویڈیو سنیہا، %1$@، %2$@ ولوں";
 
 "video_message_not_played" = "اجے نہیں چلایا گیا";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "اگلا آواز سنیہا";
+
+"play_next_circle_spoken" = "اگلا ویڈیو سنیہا";

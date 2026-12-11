@@ -89,9 +89,23 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
     // a meaningful progress for a partially-played note.
     private var savedPositions = [String: TimeInterval]()
     private var knownDurations = [String: TimeInterval]()
+    /// KHANDAQ (task 29, docs/PLAY-NEXT.md): what the last seek by hand of a note left of it to play, in ms; an end
+    /// reached when less than PlayNext.handSeekTailMs was left is the hand's, and starts nothing.
+    private var handSeekLeftMs = [String: Int]()
+    /// KHANDAQ (task 29): when the note that plays last started or went on after a pause.
+    private var playingSince: Date?
+
+    /// KHANDAQ (task 29): the audio taken by another sound, or the headphones gone.
+    private var audioObservers: [NSObjectProtocol] = []
 
     private override init() {
         super.init()
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md section 9): another sound takes the audio (a call of the phone, another app)
+        // or the headphones go: the note pauses where it is, as a tap pauses it, and nothing follows it. The system pauses
+        // it itself for an interruption; the loudspeaker would have gone on with it after the headphones.
+        audioObservers = PlayNext.observeAudioTakenAway { [weak self] in
+            self?.pauseActive()
+        }
     }
 
     /// The UI tests, and the unit tests, hear nothing: they run on a Mac someone uses.
@@ -142,6 +156,11 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
             return nil
         }
         return speed(isAudioFile: activeIsAudioFile)
+    }
+
+    /// KHANDAQ (task 29): a note or an audio file plays now (not paused, not at its end).
+    var isPlaying: Bool {
+        return player?.isPlaying == true
     }
 
     /// The rate the note that plays goes at; nil while none does. Read by the tests.
@@ -195,6 +214,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
             }
             else {
                 player.play()
+                playingSince = Date()
             }
             postState(for: messageId, player: player)
             updateTimer(for: player)
@@ -244,6 +264,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         }
 
         audioPlayer.play()
+        playingSince = Date()
 
         player = audioPlayer
         activeMessageId = messageId
@@ -288,6 +309,14 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         stop()
         savedPositions.removeAll()
         knownDurations.removeAll()
+        handSeekLeftMs.removeAll()
+    }
+
+    private static func milliseconds(_ seconds: TimeInterval) -> Int {
+        guard seconds.isFinite else {
+            return 0
+        }
+        return max(0, Int((seconds * 1_000).rounded()))
     }
 
     /// KHANDAQ: pause whatever is playing, remembering its spot (recording starts, etc).
@@ -312,11 +341,13 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
             // or a WAV set at its end started over and played on (AVAudioPlayer); only an M4A ended.
             if player.isPlaying, MediaSeek.clamped(fraction) >= 1 {
                 player.pause()
-                audioPlayerDidFinishPlaying(player, successfully: true)
+                // KHANDAQ (task 29): moved to its end by hand, nothing of it left to play: the end is the hand's.
+                finish(player, failed: false, seekLeftMs: 0)
                 return
             }
             MediaSeek.seek(player, toFraction: fraction)
             savedPositions[messageId] = player.currentTime
+            handSeekLeftMs[messageId] = Self.milliseconds(player.duration - player.currentTime)
             postState(for: messageId, player: player)
             return
         }
@@ -332,6 +363,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         }
         let target = MediaSeek.time(atFraction: fraction, duration: total)
         savedPositions[messageId] = target
+        handSeekLeftMs[messageId] = Self.milliseconds(total - target)
         NotificationCenter.default.post(
             name: .chatVoiceMessagePlayerStateDidChange,
             object: self,
@@ -345,13 +377,29 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         guard let messageId = activeMessageId else {
             return
         }
+        // KHANDAQ (task 29): the end of its file reached by playing, with what the last seek by hand left to play.
+        finish(player, failed: !flag, seekLeftMs: handSeekLeftMs[messageId])
+    }
+
+    /// The note or the audio file that played is at its end: the next play starts it from the beginning. KHANDAQ (task 29,
+    /// docs/PLAY-NEXT.md): an end the player reached by playing is told (PlayNext.playedToItsEnd), with what the last
+    /// seek by hand left of it; one a finger moved it to leaves nothing, and is told as such; a file that failed is not.
+    private func finish(_ player: AVAudioPlayer, failed: Bool, seekLeftMs: Int?) {
+        guard let messageId = activeMessageId else {
+            return
+        }
 
         // finished: forget the resume spot so the next play starts from the beginning
         savedPositions[messageId] = nil
+        handSeekLeftMs[messageId] = nil
         player.currentTime = 0
         postState(for: messageId, player: player)
         progressTimer?.invalidate()
         progressTimer = nil
+        if !failed {
+            PlayNext.tellPlayedToItsEnd(messageId: messageId, played: activeIsAudioFile ? .audioFile : .voice,
+                                        since: playingSince, seekLeftMs: seekLeftMs)
+        }
     }
 
     private func updateTimer(for player: AVAudioPlayer) {

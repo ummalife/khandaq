@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Peyama vîdyoyî, %1$@, ji %2$@";
 
 "video_message_not_played" = "Hîn nehatiye lêdan";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Peyama dengî ya din";
+
+"play_next_circle_spoken" = "Peyama vîdyoyî ya din";

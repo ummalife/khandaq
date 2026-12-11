@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Video mesaj, %1$@, göndərən: %2$@";
 
 "video_message_not_played" = "Hələ baxılmayıb";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Növbəti səsli mesaj";
+
+"play_next_circle_spoken" = "Növbəti video mesaj";

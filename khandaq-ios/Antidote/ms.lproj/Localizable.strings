@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Mesej video, %1$@, daripada %2$@";
 
 "video_message_not_played" = "Belum dimainkan";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Mesej suara seterusnya";
+
+"play_next_circle_spoken" = "Mesej video seterusnya";

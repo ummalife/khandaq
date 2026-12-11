@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Mesazh video, %1$@, nga %2$@";
 
 "video_message_not_played" = "Ende pa u parë";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Mesazhi zanor tjetër";
+
+"play_next_circle_spoken" = "Mesazhi video tjetër";

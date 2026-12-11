@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Ujumbe wa video, %1$@, kutoka %2$@";
 
 "video_message_not_played" = "Bado haujachezwa";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Ujumbe wa sauti unaofuata";
+
+"play_next_circle_spoken" = "Ujumbe wa video unaofuata";

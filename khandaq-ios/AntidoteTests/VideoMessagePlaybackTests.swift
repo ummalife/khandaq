@@ -224,7 +224,8 @@ final class VideoMessagePlaybackTests: XCTestCase {
         try waitFor("played to its end", timeout: Double(world.clipSeconds) + 4) { !theirs.circleView.unread }
         XCTAssertTrue(theirs.circleView.unreadDot.isHidden)
         XCTAssertTrue(VideoCirclePlayed.shared.isPlayed(world.theirs.uniqueIdentifier))
-        XCTAssertFalse(player.withSound, "it stopped")
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md): ours, the next circle below, starts by itself; this one stopped.
+        XCTAssertFalse(player.playsWithSound(id: world.theirs.uniqueIdentifier), "it stopped")
         XCTAssertEqual(theirs.picture?.size.width, 200, "and shrank back")
     }
 

@@ -1808,3 +1808,7 @@
 "video_message_failed" = "تعذّر تسجيل رسالة الفيديو.";
 "video_message_spoken_from_format" = "رسالة فيديو، %1$@، من %2$@";
 "video_message_not_played" = "لم يُشاهَد بعد";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "الرسالة الصوتية التالية";
+"play_next_circle_spoken" = "رسالة الفيديو التالية";

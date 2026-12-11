@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "Videomessaggio, %1$@, da %2$@";
 
 "video_message_not_played" = "Non ancora visto";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "Messaggio vocale successivo";
+
+"play_next_circle_spoken" = "Videomessaggio successivo";

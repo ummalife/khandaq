@@ -172,6 +172,9 @@ final class VideoMessageSession {
 
     private func startRecording() {
         dismissPreview(discard: true)
+        // KHANDAQ (task 29, docs/PLAY-NEXT.md section 9): a circle's recording pauses what plays, as a voice note's does,
+        // and nothing follows it.
+        PlayNext.recordingStarts()
         let recorder: VideoMessageRecorder
         do {
             recorder = try VideoMessageRecorder()

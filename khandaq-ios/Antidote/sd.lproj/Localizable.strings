@@ -3314,3 +3314,8 @@
 "video_message_spoken_from_format" = "وڊيو پيغام، %1$@، %2$@ کان";
 
 "video_message_not_played" = "اڃا نه هلايو ويو";
+
+/* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
+"play_next_voice_spoken" = "ايندڙ آوازي پيغام";
+
+"play_next_circle_spoken" = "ايندڙ وڊيو پيغام";

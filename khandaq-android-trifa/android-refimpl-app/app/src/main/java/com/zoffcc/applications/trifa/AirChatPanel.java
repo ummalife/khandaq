@@ -24,12 +24,9 @@ import android.os.Looper;
 import android.os.Process;
 import android.text.Editable;
 import android.text.InputType;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.format.DateFormat;
-import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -1797,10 +1794,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             labels.add(activity.getString(R.string.air_tray_edit));
             actions.add(() -> editTrayItem(item));
         }
-        final SpannableString cancel = new SpannableString(activity.getString(R.string.air_tray_cancel));
-        cancel.setSpan(new ForegroundColorSpan(AirUi.color(activity, R.color.kq_danger)), 0, cancel.length(),
-                       Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        labels.add(cancel);
+        labels.add(AirUi.inDanger(activity, activity.getString(R.string.air_tray_cancel)));
         actions.add(() -> cancelTrayItem(id));
         final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                 .setItems(labels.toArray(new CharSequence[0]), (d, which) -> actions.get(which).run())

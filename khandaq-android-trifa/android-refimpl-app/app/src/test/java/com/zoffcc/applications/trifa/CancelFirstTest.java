@@ -91,9 +91,9 @@ public class CancelFirstTest
     @Test
     public void the_question_of_a_messages_deletion_starts_on_cancel() throws IOException
     {
+        // Shown the way of every dialog of the design, as destructive (DeleteQuestionInDangerTest).
         final String scope = bare(method("ToolbarActionMode.java", "private void showDeleteScopeFor1on1("));
-        assertTrue(scope.contains(
-                "AirUi.startOnCancel(scope.getButton(android.content.DialogInterface.BUTTON_NEGATIVE));"));
+        assertTrue(scope.contains("AirUi.showDialog(context,scope,true);"));
     }
 
     /** The source of a method of the app's code, from its signature to the line that closes it. */

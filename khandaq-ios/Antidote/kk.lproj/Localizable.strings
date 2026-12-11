@@ -24,19 +24,19 @@
 "create_account_go_button" = "Жасау";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Құлыпты ашу үшін PIN-кодты енгізіңіз";
+"pin_enter_to_unlock" = "PIN-кодыңызды енгізіңіз";
 
 /* PIN screen text */
-"pin_set" = "PIN-код орнату";
+"pin_set" = "PIN-код орнатыңыз";
 
 /* PIN screen text */
-"pin_confirm" = "PIN-кодты растау";
+"pin_confirm" = "PIN-кодты қайталаңыз";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-кодтар сәйкес келмеді. Қайталап көріңіз";
+"pin_do_not_match" = "PIN-кодтар сәйкес келмейді. Оны қайта орнатыңыз.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN-код қате";
+"pin_incorrect" = "PIN-код қате.";
 
 /* PIN pad delete key */
 "pin_delete" = "Жою";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Профиль осы құрылғыда қалады және қайтадан құпиясөзсіз, тек осында ашылады.";
 
-"air_pin_set_note" = "Қатарынан бес рет қате енгізгеннен кейін енгізу күтеді, әр жолы ұзағырақ.";
+"air_pin_set_note" = "%1$ld цифрлы PIN-код таңдаңыз. Кейін оны %2$ld цифрлы немесе құпиясөз етуге болады.";
 
 "air_pin_entered_format" = "Енгізілді: %1$ld / %2$ld";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Контакт сұрауын жіберу";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN-код";
+"air_security_pin" = "Қолданба құлпы";
 
-"air_security_pin" = "PIN-код сұрау";
-
-"air_security_pin_note" = "Khandaq-қа оралғанда ол PIN-код сұрайды.";
+"air_security_pin_note" = "Khandaq ашылғанда, сіз оны құлыптағанда және төмендегі уақыт өткенде PIN-код немесе құпиясөз сұрайды.";
 
 "air_security_lock" = "Қолданба құлпы";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Жаңа PIN-код";
 
 "air_lock_changed" = "Құлып өзгертілді.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN-код немесе құпиясөз";
+
+"air_lock_format_six" = "%ld цифр";
+
+"air_lock_format_four" = "%ld цифр";
+
+"air_lock_format_password" = "Құпиясөз";
+
+"air_lock_format_title" = "Мынаған ауыстыру: %@";
+
+"air_lock_format_message" = "Жаңа қалпына келтіру кілтін аласыз; кез келген бұрынғы кілт ештеңені ашпайтын болады.";
+
+"air_lock_change" = "Өзгерту";
+
+"air_lock_change_password" = "Құлып құпиясөзін өзгерту";
+
+"air_lock_new_password" = "Жаңа құпиясөз";
+
+"air_lock_repeat_password" = "Құпиясөзді қайталаңыз";
+
+"air_lock_password_mismatch" = "Құпиясөздер сәйкес келмейді. Оны қайта орнатыңыз.";
+
+"air_lock_forgot_password" = "Құпиясөзді ұмыттыңыз ба?";
+
+"air_lock_set_password" = "Құпиясөз орнату";
+
+"air_lock_current_password" = "Ағымдағы құпиясөзді енгізіңіз";
+
+"air_lock_erase_after_ten" = "%ld қате әрекеттен кейін барлығын жою";
+
+"air_lock_erase_after_ten_detail" = "Қатарынан он қате әрекеттен кейін Khandaq осы құрылғыда сақтайтын барлығы жойылады.";
+
+"air_lock_remaining" = "Осы құрылғыдағы барлығы жойылғанға дейін қалған әрекеттер: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Жаңа хабар";

@@ -24,19 +24,19 @@
 "create_account_go_button" = "Bẹ̀rẹ̀";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Ẹ tẹ PIN yín láti ṣí i";
+"pin_enter_to_unlock" = "Ẹ tẹ PIN yín";
 
 /* PIN screen text */
 "pin_set" = "Ṣètò PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Jẹ́rìí sí PIN";
+"pin_confirm" = "Ẹ tún PIN tẹ̀";
 
 /* PIN screen error */
-"pin_do_not_match" = "Àwọn PIN kò bá ara wọn mu. Ẹ tún gbìyànjú";
+"pin_do_not_match" = "Àwọn PIN kò bá ara wọn mu. Ẹ tún un ṣètò.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN kò tọ̀nà";
+"pin_incorrect" = "PIN kò tọ̀nà.";
 
 /* PIN pad delete key */
 "pin_delete" = "Pa rẹ́";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profáìlì náà yóò wà lórí ẹ̀rọ yìí, yóò sì tún ṣí láìsí ọ̀rọ̀ aṣínà, níbí nìkan.";
 
-"air_pin_set_note" = "Lẹ́yìn ìgbìyànjú márùn-ún tí kò tọ̀nà léraléra, títẹ̀ yóò dúró, yóò sì pẹ́ sí i ní ìgbà kọ̀ọ̀kan.";
+"air_pin_set_note" = "Ẹ yan PIN tí ó ní ẹyọ nọ́ńbà %1$ld. Lẹ́yìn náà ẹ lè sọ ọ́ di ẹyọ nọ́ńbà %2$ld tàbí ọ̀rọ̀ aṣínà.";
 
 "air_pin_entered_format" = "A ti tẹ %1$ld nínú %2$ld";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Fi ìbéèrè olùbásọ̀rọ̀ ránṣẹ́";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Títìpa áàpù";
 
-"air_security_pin" = "Béèrè PIN";
-
-"air_security_pin_note" = "Khandaq yóò béèrè PIN nígbà tí ẹ bá padà sí i.";
+"air_security_pin_note" = "Khandaq ń béèrè PIN tàbí ọ̀rọ̀ aṣínà nígbà tí ó bá ṣí, nígbà tí ẹ bá tì í pa àti lẹ́yìn àkókò tí ó wà nísàlẹ̀.";
 
 "air_security_lock" = "Títìpa áàpù";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "PIN tuntun";
 
 "air_lock_changed" = "A ti yí títìpa padà.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN tàbí ọ̀rọ̀ aṣínà";
+
+"air_lock_format_six" = "Ẹyọ nọ́ńbà %ld";
+
+"air_lock_format_four" = "Ẹyọ nọ́ńbà %ld";
+
+"air_lock_format_password" = "Ọ̀rọ̀ aṣínà";
+
+"air_lock_format_title" = "Yí i padà sí: %@";
+
+"air_lock_format_message" = "Ẹ ó gba kọ́kọ́rọ́ ìgbàpadà tuntun; kọ́kọ́rọ́ èyíkéyìí tí ẹ ti ní tẹ́lẹ̀ kò ní ṣí nǹkan kan mọ́.";
+
+"air_lock_change" = "Yí i padà";
+
+"air_lock_change_password" = "Yí ọ̀rọ̀ aṣínà títìpa padà";
+
+"air_lock_new_password" = "Ọ̀rọ̀ aṣínà tuntun";
+
+"air_lock_repeat_password" = "Ẹ tún ọ̀rọ̀ aṣínà tẹ̀";
+
+"air_lock_password_mismatch" = "Àwọn ọ̀rọ̀ aṣínà kò bá ara wọn mu. Ẹ tún un ṣètò.";
+
+"air_lock_forgot_password" = "Ṣé ẹ gbàgbé ọ̀rọ̀ aṣínà?";
+
+"air_lock_set_password" = "Ṣètò ọ̀rọ̀ aṣínà";
+
+"air_lock_current_password" = "Ẹ tẹ ọ̀rọ̀ aṣínà ti ìsinsìnyí";
+
+"air_lock_erase_after_ten" = "Pa á rẹ́ lẹ́yìn ìgbìyànjú %ld tí kò tọ̀nà";
+
+"air_lock_erase_after_ten_detail" = "Lẹ́yìn ìgbìyànjú mẹ́wàá tí kò tọ̀nà léraléra, a ó pa gbogbo ohun tí Khandaq tọ́jú sórí ẹ̀rọ yìí rẹ́.";
+
+"air_lock_remaining" = "Ìgbìyànjú tí ó kù kí a tó pa gbogbo nǹkan rẹ́ lórí ẹ̀rọ yìí: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Ìfiránṣẹ́ tuntun";

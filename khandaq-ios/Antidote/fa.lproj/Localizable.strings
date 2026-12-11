@@ -24,19 +24,19 @@
 "create_account_go_button" = "ساخت";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "برای باز کردن قفل، PIN خود را وارد کنید";
+"pin_enter_to_unlock" = "PIN خود را وارد کنید";
 
 /* PIN screen text */
-"pin_set" = "تنظیم PIN";
+"pin_set" = "یک PIN تنظیم کنید";
 
 /* PIN screen text */
-"pin_confirm" = "تأیید PIN";
+"pin_confirm" = "PIN را تکرار کنید";
 
 /* PIN screen error */
-"pin_do_not_match" = "PINها یکسان نبودند. دوباره تلاش کنید";
+"pin_do_not_match" = "PINها یکسان نیستند. دوباره تنظیمش کنید.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN نادرست است";
+"pin_incorrect" = "PIN اشتباه است.";
 
 /* PIN pad delete key */
 "pin_delete" = "حذف";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "پروفایل روی این دستگاه می‌ماند و دوباره بدون رمز عبور باز می‌شود، فقط اینجا.";
 
-"air_pin_set_note" = "پس از پنج تلاش نادرست پیاپی، باید صبر کنید و هر بار مدت انتظار بیشتر می‌شود.";
+"air_pin_set_note" = "یک PIN %1$ld رقمی انتخاب کنید. بعداً می‌توانید آن را %2$ld رقمی یا رمز عبور کنید.";
 
 "air_pin_entered_format" = "%1$ld از %2$ld وارد شده";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "ارسال درخواست مخاطب";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "قفل برنامه";
 
-"air_security_pin" = "درخواست PIN";
-
-"air_security_pin_note" = "Khandaq هنگام بازگشت شما PIN را می‌خواهد.";
+"air_security_pin_note" = "Khandaq هنگام باز شدن، وقتی آن را قفل می‌کنید و پس از مدت زمان زیر، PIN یا رمز عبور می‌خواهد.";
 
 "air_security_lock" = "قفل برنامه";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "PIN جدید";
 
 "air_lock_changed" = "قفل تغییر کرد.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN یا رمز عبور";
+
+"air_lock_format_six" = "%ld رقم";
+
+"air_lock_format_four" = "%ld رقم";
+
+"air_lock_format_password" = "رمز عبور";
+
+"air_lock_format_title" = "تغییر به: %@";
+
+"air_lock_format_message" = "یک کلید بازیابی جدید می‌گیرید؛ هر کلیدی که پیش‌تر داشتید دیگر چیزی را باز نمی‌کند.";
+
+"air_lock_change" = "تغییر";
+
+"air_lock_change_password" = "تغییر رمز عبور قفل";
+
+"air_lock_new_password" = "رمز عبور جدید";
+
+"air_lock_repeat_password" = "رمز عبور را تکرار کنید";
+
+"air_lock_password_mismatch" = "رمزهای عبور یکسان نیستند. دوباره تنظیمش کنید.";
+
+"air_lock_forgot_password" = "رمز عبور را فراموش کرده‌اید؟";
+
+"air_lock_set_password" = "تنظیم رمز عبور";
+
+"air_lock_current_password" = "رمز عبور فعلی را وارد کنید";
+
+"air_lock_erase_after_ten" = "پاک کردن پس از %ld تلاش نادرست";
+
+"air_lock_erase_after_ten_detail" = "پس از ده تلاش نادرست پیاپی، همهٔ چیزهایی که Khandaq روی این دستگاه نگه می‌دارد پاک می‌شوند.";
+
+"air_lock_remaining" = "تلاش‌های باقی‌مانده پیش از پاک شدن همه‌چیز روی این دستگاه: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "پیام جدید";

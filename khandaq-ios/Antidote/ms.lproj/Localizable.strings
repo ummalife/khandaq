@@ -24,19 +24,19 @@
 "create_account_go_button" = "Mula";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Masukkan PIN anda untuk membuka kunci";
+"pin_enter_to_unlock" = "Masukkan PIN anda";
 
 /* PIN screen text */
 "pin_set" = "Tetapkan PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Sahkan PIN";
+"pin_confirm" = "Ulang PIN";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN tidak sepadan. Cuba lagi";
+"pin_do_not_match" = "PIN tidak sepadan. Tetapkan sekali lagi.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN salah";
+"pin_incorrect" = "PIN salah.";
 
 /* PIN pad delete key */
 "pin_delete" = "Padam";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profil kekal pada peranti ini dan dibuka semula tanpa kata laluan, di sini sahaja.";
 
-"air_pin_set_note" = "Selepas lima cubaan salah berturut-turut, kemasukan perlu menunggu, lebih lama setiap kali.";
+"air_pin_set_note" = "Pilih PIN %1$ld digit. Kemudian anda boleh menukarnya kepada %2$ld digit atau kata laluan.";
 
 "air_pin_entered_format" = "%1$ld daripada %2$ld dimasukkan";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Hantar permintaan kenalan";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Kunci aplikasi";
 
-"air_security_pin" = "Minta PIN";
-
-"air_security_pin_note" = "Khandaq meminta PIN apabila anda kembali kepadanya.";
+"air_security_pin_note" = "Khandaq meminta PIN atau kata laluan apabila dibuka, apabila anda menguncinya dan selepas tempoh di bawah.";
 
 "air_security_lock" = "Kunci aplikasi";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "PIN baharu";
 
 "air_lock_changed" = "Kunci aplikasi telah ditukar.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN atau kata laluan";
+
+"air_lock_format_six" = "%ld digit";
+
+"air_lock_format_four" = "%ld digit";
+
+"air_lock_format_password" = "Kata laluan";
+
+"air_lock_format_title" = "Tukar kepada: %@";
+
+"air_lock_format_message" = "Anda mendapat kunci pemulihan baharu; mana-mana kunci sebelum ini tidak akan membuka apa-apa.";
+
+"air_lock_change" = "Tukar";
+
+"air_lock_change_password" = "Tukar kata laluan kunci aplikasi";
+
+"air_lock_new_password" = "Kata laluan baharu";
+
+"air_lock_repeat_password" = "Ulang kata laluan";
+
+"air_lock_password_mismatch" = "Kata laluan tidak sepadan. Tetapkan sekali lagi.";
+
+"air_lock_forgot_password" = "Terlupa kata laluan?";
+
+"air_lock_set_password" = "Tetapkan kata laluan";
+
+"air_lock_current_password" = "Masukkan kata laluan semasa";
+
+"air_lock_erase_after_ten" = "Padam selepas %ld cubaan salah";
+
+"air_lock_erase_after_ten_detail" = "Selepas sepuluh cubaan salah berturut-turut, segala-galanya yang disimpan oleh Khandaq pada peranti ini akan dipadam.";
+
+"air_lock_remaining" = "Cubaan yang tinggal sebelum segala-galanya pada peranti ini dipadam: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Mesej baharu";

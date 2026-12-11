@@ -24,19 +24,19 @@
 "create_account_go_button" = "ጀምር";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "ለመክፈት PIN ያስገቡ";
+"pin_enter_to_unlock" = "PINዎን ያስገቡ";
 
 /* PIN screen text */
 "pin_set" = "PIN ያዘጋጁ";
 
 /* PIN screen text */
-"pin_confirm" = "PINን ያረጋግጡ";
+"pin_confirm" = "PINን ይድገሙ";
 
 /* PIN screen error */
-"pin_do_not_match" = "PINኖቹ አይዛመዱም። እንደገና ይሞክሩ";
+"pin_do_not_match" = "PINኖቹ አይዛመዱም። እንደገና ያዘጋጁት።";
 
 /* PIN screen error */
-"pin_incorrect" = "የተሳሳተ PIN";
+"pin_incorrect" = "የተሳሳተ PIN።";
 
 /* PIN pad delete key */
 "pin_delete" = "ሰርዝ";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "መገለጫው በዚህ መሣሪያ ላይ ይቆያል፣ እዚህ ብቻ ያለ የይለፍ ቃል እንደገና ይከፈታል።";
 
-"air_pin_set_note" = "በተከታታይ ከአምስት የተሳሳቱ ሙከራዎች በኋላ ማስገባት ይቆያል፣ በእያንዳንዱ ጊዜ ለረጅም ጊዜ።";
+"air_pin_set_note" = "ባለ %1$ld አሃዝ PIN ይምረጡ። በኋላ ባለ %2$ld አሃዝ ወይም የይለፍ ቃል ማድረግ ይችላሉ።";
 
 "air_pin_entered_format" = "%1$ld ከ%2$ld ገብቷል";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "የእውቂያ ጥያቄ ላክ";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "የመተግበሪያ መቆለፊያ";
 
-"air_security_pin" = "PIN ጠይቅ";
-
-"air_security_pin_note" = "ወደ Khandaq ሲመለሱ PIN ይጠይቃል።";
+"air_security_pin_note" = "Khandaq ሲከፈት፣ ሲቆልፉት እና ከታች ካለው ጊዜ በኋላ PIN ወይም የይለፍ ቃል ይጠይቃል።";
 
 "air_security_lock" = "የመተግበሪያ መቆለፊያ";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "አዲስ PIN";
 
 "air_lock_changed" = "መቆለፊያው ተቀይሯል።";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN ወይም የይለፍ ቃል";
+
+"air_lock_format_six" = "%ld አሃዞች";
+
+"air_lock_format_four" = "%ld አሃዞች";
+
+"air_lock_format_password" = "የይለፍ ቃል";
+
+"air_lock_format_title" = "ወደ %@ ይቀየር?";
+
+"air_lock_format_message" = "አዲስ የመልሶ ማግኛ ቁልፍ ያገኛሉ፤ ማንኛውም ቀደም ያለ ቁልፍ ምንም አይከፍትም።";
+
+"air_lock_change" = "ቀይር";
+
+"air_lock_change_password" = "የመቆለፊያ የይለፍ ቃል ቀይር";
+
+"air_lock_new_password" = "አዲስ የይለፍ ቃል";
+
+"air_lock_repeat_password" = "የይለፍ ቃሉን ይድገሙ";
+
+"air_lock_password_mismatch" = "የይለፍ ቃላቱ አይዛመዱም። እንደገና ያዘጋጁት።";
+
+"air_lock_forgot_password" = "የይለፍ ቃልዎን ረሱት?";
+
+"air_lock_set_password" = "የይለፍ ቃል አዘጋጅ";
+
+"air_lock_current_password" = "የአሁኑን የይለፍ ቃል ያስገቡ";
+
+"air_lock_erase_after_ten" = "ከ%ld የተሳሳቱ ሙከራዎች በኋላ ደምስስ";
+
+"air_lock_erase_after_ten_detail" = "በተከታታይ ከአሥር የተሳሳቱ ሙከራዎች በኋላ Khandaq በዚህ መሣሪያ ላይ የሚያስቀምጠው ሁሉ ይደመሰሳል።";
+
+"air_lock_remaining" = "በዚህ መሣሪያ ላይ ያለው ሁሉ ከመደምሰሱ በፊት የቀሩ ሙከራዎች፦ %ld።";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "አዲስ መልእክት";

@@ -121,10 +121,12 @@ final class LockSession {
         return support.appendingPathComponent("lock", isDirectory: true)
     }
 
-    /// The lock of this phone, with the PIN record of the profile that is open.
+    /// The lock of this phone, with the PIN record of the profile that is open. KHANDAQ (SEC-01; DESIGN-spaces.md 6):
+    /// the wrong tries erase after ten in a row when the person turned that on (LockEraseAfterTen), read at every try.
     static func app(oldPin: LockOldPin) -> LockSession {
         return LockSession(vaultURL: lockFolder().appendingPathComponent("vault.bin"),
-                           state: LockStateStore.app(eraseOn: false), primitives: SodiumLockPrimitives(),
+                           state: LockStateStore.app(eraseOn: LockEraseAfterTen.isOn),
+                           primitives: SodiumLockPrimitives(),
                            binding: EnclaveSessionBinding(), clock: DeviceLockClock(), oldPin: oldPin,
                            vaultOn: vaultOn, biometric: KeychainBiometricStore())
     }
@@ -318,6 +320,55 @@ final class LockSession {
     }
 
     /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 7.2): why next may not become the PIN or password of the open main space in
+     another format: "weak" for a PIN of the weak list, one that is not a PIN of that format, or a password the rule
+     refuses; nil when it may. The vault is made again in the new format (changeFormat), so no other slot can open with
+     it; nothing here needs the binding. As Android's LockSession.formatRefusal.
+     */
+    static func formatRefusal(_ next: String, format: UInt8) -> String? {
+        if format == LockVault.formatPassword {
+            return LockVault.passwordProblem(next) != nil ? "weak" : nil
+        }
+        guard format == LockVault.formatFour || format == LockVault.formatSix,
+              let pin = LockVault.normalizePin(next, length: Int(format)) else {
+            return "weak"
+        }
+        return LockVault.weakReason(pin) != nil ? "weak" : nil
+    }
+
+    /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 7.2, 11, 13.3): another input format for the open main space, as Android's
+     LockSession.changeFormat and the desktop's LockSetup::changeFormat. Every slot needs its PIN again in the new
+     format, so the vault is made again: a new salt and the format in its header, the main slot sealed under next with
+     the SK and the level it had (key.bin and the biometric copy still open with that SK), recovery slot 0 under a new
+     recovery key (the header changed, so the key before opens nothing), and every other slot drawn anew: a second
+     space's would need its own PIN, so the caller erases its folder. The new recovery key, to be shown once, or nil
+     when the vault, the input, the binding or the file refuses; the vault in force is then left as it was.
+     */
+    func changeFormat(_ main: LockVault.Slot, to next: String, format: UInt8) -> Data? {
+        guard let vault = vault(), let old = LockVault.readHeader(vault), main.index == 0,
+              main.kind == LockVault.kindMain, LockSession.formatRefusal(next, format: format) == nil,
+              let input = LockVault.normalizeInput(next, format: format), binding.ensureKey() else {
+            return nil
+        }
+        let binder = binding.binder
+        let head = LockVault.headerBytes(LockVault.Header(passes: old.passes, memoryKiB: old.memoryKiB,
+                                                          salt: primitives.random(LockVault.saltSize),
+                                                          binding: binder.binding, format: format))
+        let level: UInt8 = main.level == 2 ? 2 : 1
+        let key = primitives.random(LockVault.recoveryKeySize)
+        let plain = LockVault.slotPlain(kind: LockVault.kindMain, level: level, spaceId: main.spaceId, sk: main.sk)
+        guard let slot = sealMain(header: head, input: input, binder: binder, sk: main.sk, level: level),
+              let recovery = LockVault.sealSlot(primitives, header: head, kind: LockVault.recovery, index: 0,
+                                                key: LockVault.recoverySlotKey(key, index: 0),
+                                                nonce: primitives.random(LockVault.nonceSize), plain: plain),
+              write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, recovery, nil])) else {
+            return nil
+        }
+        return key
+    }
+
+    /**
      The lock taken away: the vault, the wrong tries, the binding's key and the old record; without the vault, the
      record and its wrong tries. Then the lock's folder, when nothing else is in it.
      */
@@ -440,18 +491,58 @@ final class LockSession {
     /**
      What a recovery key opens (11): both recovery slots tried, without Argon2id and without the binding, so that it
      still works once the key store lost the binding's key. The text is read as LockVault.readRecovery reads it (case,
-     spaces and hyphens, O for 0, I and L for 1, Arabic-Indic digits). A recovery key that opens counts as a right PIN for
-     section 6; one that does not opens nothing and counts for nothing, as it has 128 bits of its own.
+     spaces and hyphens, O for 0, I and L for 1, Arabic-Indic digits). KHANDAQ (SEC-01): through attemptRecovery, on the
+     counter of section 6: a key that opens counts as a right PIN, a key that reads and opens nothing as a wrong one.
      */
     func recover(_ text: String) -> LockVault.Slot? {
-        guard let vault = vault(), let key = LockVault.readRecovery(text),
-              let slot = LockVault.unlockWithRecovery(primitives, vault: vault, recoveryKey: key) else {
-            return nil
-        }
+        return attemptRecovery(text).result.opened
+    }
+
+    /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 6, 11): a recovery key typed at Forgot PIN, as Android's attemptRecovery and the
+     desktop's LockSession::attemptRecovery: refused by a wait before it is read, like a PIN; a text that is no recovery
+     key (its length, a character or its check byte) is a slip of the keys, said so (notKey) and counted for nothing; a
+     key that reads is tried on both recovery slots and counted on the one counter, right or wrong.
+     */
+    func attemptRecovery(_ text: String) -> (result: Result, notKey: Bool) {
         var lock = state.load()
-        _ = lock.attempt(boot: clock.boot, mono: clock.monotonic, wall: clock.wall, right: true)
+        let left = lock.show(boot: clock.boot, mono: clock.monotonic, wall: clock.wall)
+        if left > 0 {
+            state.save(lock)
+            return (Result(opened: nil, right: false, refusedByWait: true, noAnswer: false, wait: left, remaining: -1,
+                           erase: false), false)
+        }
+        guard let key = LockVault.readRecovery(text) else {
+            state.save(lock)
+            return (Result(opened: nil, right: false, refusedByWait: false, noAnswer: false, wait: 0, remaining: -1,
+                           erase: false), true)
+        }
+        let opened = vault().flatMap { LockVault.unlockWithRecovery(primitives, vault: $0, recoveryKey: key) }
+        let counted = lock.attempt(boot: clock.boot, mono: clock.monotonic, wall: clock.wall, right: opened != nil)
         state.save(lock)
-        return slot
+        return (Result(opened: opened, right: opened != nil, refusedByWait: false, noAnswer: false, wait: counted.wait,
+                       remaining: counted.remaining, erase: counted.erase), false)
+    }
+
+    /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 6, 11): the profile's password typed at Forgot PIN, as Android's attemptPassword
+     and the desktop's LockSession::attemptPassword: refused by a wait before check runs, like a PIN; then its answer is
+     counted on the one counter, right or wrong, so a forgotten PIN buys no endless guesses at the password. It opens no
+     slot: the lock is made anew after it.
+     */
+    func attemptPassword(_ check: () -> Bool) -> Result {
+        var lock = state.load()
+        let left = lock.show(boot: clock.boot, mono: clock.monotonic, wall: clock.wall)
+        if left > 0 {
+            state.save(lock)
+            return Result(opened: nil, right: false, refusedByWait: true, noAnswer: false, wait: left, remaining: -1,
+                          erase: false)
+        }
+        let right = check()
+        let counted = lock.attempt(boot: clock.boot, mono: clock.monotonic, wall: clock.wall, right: right)
+        state.save(lock)
+        return Result(opened: nil, right: right, refusedByWait: false, noAnswer: false, wait: counted.wait,
+                      remaining: counted.remaining, erase: counted.erase)
     }
 
     /**

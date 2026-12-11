@@ -24,19 +24,19 @@
 "create_account_go_button" = "Vai";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Inserisci il PIN per sbloccare";
+"pin_enter_to_unlock" = "Inserisci il PIN";
 
 /* PIN screen text */
-"pin_set" = "Imposta PIN";
+"pin_set" = "Imposta un PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Conferma PIN";
+"pin_confirm" = "Ripeti il PIN";
 
 /* PIN screen error */
-"pin_do_not_match" = "I PIN non corrispondono. Riprova";
+"pin_do_not_match" = "I PIN non corrispondono. Impostalo di nuovo.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN errato";
+"pin_incorrect" = "PIN errato.";
 
 /* PIN pad delete key */
 "pin_delete" = "Elimina";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Il profilo resta su questo dispositivo e si riapre senza password, solo qui.";
 
-"air_pin_set_note" = "Dopo cinque tentativi errati di seguito, dovrai attendere, ogni volta più a lungo.";
+"air_pin_set_note" = "Scegli un PIN di %1$ld cifre. In seguito potrai passare a %2$ld cifre o a una password.";
 
 "air_pin_entered_format" = "%1$ld di %2$ld inseriti";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Invia una richiesta di contatto";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Blocco app";
 
-"air_security_pin" = "Chiedi un PIN";
-
-"air_security_pin_note" = "Khandaq chiede il PIN quando ci torni.";
+"air_security_pin_note" = "Khandaq chiede un PIN o una password all’apertura, quando lo blocchi e dopo il tempo indicato qui sotto.";
 
 "air_security_lock" = "Blocco app";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Nuovo PIN";
 
 "air_lock_changed" = "Il blocco è stato modificato.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN o password";
+
+"air_lock_format_six" = "%ld cifre";
+
+"air_lock_format_four" = "%ld cifre";
+
+"air_lock_format_password" = "Password";
+
+"air_lock_format_title" = "Passa a: %@";
+
+"air_lock_format_message" = "Ricevi una nuova chiave di recupero; qualsiasi chiave precedente non aprirà più nulla.";
+
+"air_lock_change" = "Cambia";
+
+"air_lock_change_password" = "Cambia la password del blocco";
+
+"air_lock_new_password" = "Nuova password";
+
+"air_lock_repeat_password" = "Ripeti la password";
+
+"air_lock_password_mismatch" = "Le password non corrispondono. Impostala di nuovo.";
+
+"air_lock_forgot_password" = "Password dimenticata?";
+
+"air_lock_set_password" = "Imposta una password";
+
+"air_lock_current_password" = "Inserisci la password attuale";
+
+"air_lock_erase_after_ten" = "Cancella tutto dopo %ld tentativi errati";
+
+"air_lock_erase_after_ten_detail" = "Dopo dieci tentativi errati di seguito, viene cancellato tutto ciò che Khandaq conserva su questo dispositivo.";
+
+"air_lock_remaining" = "Tentativi rimasti prima che tutto su questo dispositivo venga cancellato: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Nuovo messaggio";

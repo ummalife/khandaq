@@ -24,19 +24,19 @@
 "create_account_go_button" = "Yaratish";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Qulfni ochish uchun PIN-kodni kiriting";
+"pin_enter_to_unlock" = "PIN-kodingizni kiriting";
 
 /* PIN screen text */
-"pin_set" = "PIN-kod oʻrnatish";
+"pin_set" = "PIN-kod oʻrnating";
 
 /* PIN screen text */
-"pin_confirm" = "PIN-kodni tasdiqlang";
+"pin_confirm" = "PIN-kodni takrorlang";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-kodlar mos kelmadi. Qayta urinib koʻring";
+"pin_do_not_match" = "PIN-kodlar mos kelmadi. Uni qayta oʻrnating.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN-kod notoʻgʻri";
+"pin_incorrect" = "PIN-kod notoʻgʻri.";
 
 /* PIN pad delete key */
 "pin_delete" = "Oʻchirish";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profil shu qurilmada qoladi va yana parolsiz, faqat shu yerda ochiladi.";
 
-"air_pin_set_note" = "Ketma-ket beshta notoʻgʻri urinishdan soʻng kiritish vaqtincha toʻxtatiladi, har safar uzoqroq muddatga.";
+"air_pin_set_note" = "%1$ld ta raqamli PIN-kod tanlang. Keyinroq uni %2$ld ta raqamli qilishingiz yoki parolga almashtirishingiz mumkin.";
 
 "air_pin_entered_format" = "%2$ld tadan %1$ld tasi kiritildi";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Kontakt soʻrovini yuborish";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN-kod";
+"air_security_pin" = "Ilova qulfi";
 
-"air_security_pin" = "PIN-kod soʻrash";
-
-"air_security_pin_note" = "Khandaq’ga qaytganingizda u PIN-kodni soʻraydi.";
+"air_security_pin_note" = "Khandaq ochilganda, uni qulflaganingizda va quyidagi vaqt oʻtgach PIN-kod yoki parol soʻraydi.";
 
 "air_security_lock" = "Ilova qulfi";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Yangi PIN-kod";
 
 "air_lock_changed" = "Qulf oʻzgartirildi.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN-kod yoki parol";
+
+"air_lock_format_six" = "%ld ta raqam";
+
+"air_lock_format_four" = "%ld ta raqam";
+
+"air_lock_format_password" = "Parol";
+
+"air_lock_format_title" = "Oʻzgartirish: %@";
+
+"air_lock_format_message" = "Siz yangi tiklash kaliti olasiz; har qanday oldingi kalit hech narsani ochmay qoʻyadi.";
+
+"air_lock_change" = "Oʻzgartirish";
+
+"air_lock_change_password" = "Qulf parolini oʻzgartirish";
+
+"air_lock_new_password" = "Yangi parol";
+
+"air_lock_repeat_password" = "Parolni takrorlang";
+
+"air_lock_password_mismatch" = "Parollar mos kelmadi. Uni qayta oʻrnating.";
+
+"air_lock_forgot_password" = "Parolni unutdingizmi?";
+
+"air_lock_set_password" = "Parol oʻrnatish";
+
+"air_lock_current_password" = "Joriy parolni kiriting";
+
+"air_lock_erase_after_ten" = "%ld ta notoʻgʻri urinishdan keyin oʻchirish";
+
+"air_lock_erase_after_ten_detail" = "Ketma-ket oʻnta notoʻgʻri urinishdan keyin Khandaq bu qurilmada saqlaydigan hamma narsa oʻchiriladi.";
+
+"air_lock_remaining" = "Bu qurilmadagi hamma narsa oʻchirilishigacha qolgan urinishlar: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Yangi xabar";

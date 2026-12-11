@@ -171,6 +171,10 @@ final class LockForgotFlow: NSObject {
     var finished: (LockVault.Slot?) -> Void = { _ in }
     /// Erase everything began (the lock is gone already, LockErase.begin): the caller leaves for a new start.
     var erased: () -> Void = {}
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6): a wrong profile password or recovery key, or one a wait refused, with its
+    /// words, answered by the lock it was typed at as a wrong try: the words, the tries left, the wait and the erase
+    /// after ten. Without one, the words alone.
+    var wrongTry: ((LockSession.Result, String, EnterPinController) -> Void)?
     /// Shows a new recovery key over the screen given, then answers; a test answers by itself.
     var showKey: (Data, UIViewController, @escaping () -> Void) -> Void = { key, presenter, done in
         AirRecoveryKeyController.present(key, over: presenter, done: done)
@@ -198,7 +202,7 @@ final class LockForgotFlow: NSObject {
 
     /// The ways out, over the lock screen.
     func offer(over controller: EnterPinController) {
-        let sheet = UIAlertController(title: String(localized: "air_lock_forgot"),
+        let sheet = UIAlertController(title: EnterPinController.forgotTitle(format: controller.format),
                                       message: String(localized: "air_lock_forgot_message"),
                                       preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: String(localized: "air_lock_use_recovery"), style: .default) { [weak self] _ in
@@ -241,14 +245,19 @@ final class LockForgotFlow: NSObject {
         let session = self.session()
         let recovered = self.recovered
         PinAuthorizationCoordinator.work.async { [weak self] in
-            let opened = session.recover(typed)
-            let goesOn = opened.map(recovered)
+            // KHANDAQ (SEC-01; DESIGN-spaces.md 6): on the one counter; a slip of the keys counts for nothing.
+            let attempt = session.attemptRecovery(typed)
+            let goesOn = attempt.result.opened.map(recovered)
             DispatchQueue.main.async {
                 guard let self = self, self.window.rootViewController === controller else {
                     return
                 }
-                guard let opened = opened else {
+                if attempt.notKey {
                     controller.refuse(String(localized: "air_lock_not_recovery"))
+                    return
+                }
+                guard let opened = attempt.result.opened else {
+                    self.wrong(attempt.result, words: String(localized: "air_lock_not_recovery"), at: controller)
                     return
                 }
                 guard goesOn == true else {
@@ -276,25 +285,36 @@ final class LockForgotFlow: NSObject {
     }
 
     /// The profile's password typed at `controller`: right, a new PIN is asked; the answer not before answerFloor.
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6, 11): tried on the one counter of wrong tries (LockSession.attemptPassword).
     func useProfilePassword(_ typed: String, over controller: EnterPinController) {
         guard let check = passwordCheck() else {
             return
         }
         let sent = ProcessInfo.processInfo.systemUptime
+        let session = self.session()
         PinAuthorizationCoordinator.work.async { [weak self] in
-            let same = check(typed)
+            let result = session.attemptPassword { check(typed) }
             let early = sent + LockForgotFlow.answerFloor - ProcessInfo.processInfo.systemUptime
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
                 guard let self = self, self.window.rootViewController === controller else {
                     return
                 }
-                guard same else {
-                    controller.refuse(String(localized: "air_lock_wrong_password"))
+                guard result.right else {
+                    self.wrong(result, words: String(localized: "air_lock_wrong_password"), at: controller)
                     return
                 }
                 self.passwordAccepted(typed)
                 self.setNewPin(after: nil)
             }
+        }
+    }
+
+    /// A wrong try of Forgot PIN, answered by the lock it was typed at (wrongTry), or in its words alone.
+    private func wrong(_ result: LockSession.Result, words: String, at controller: EnterPinController) {
+        if let answer = wrongTry {
+            answer(result, words, controller)
+        } else if !result.refusedByWait {
+            controller.refuse(words)
         }
     }
 
@@ -356,7 +376,7 @@ final class LockForgotFlow: NSObject {
             newPin = step
             let again = EnterPinController(theme: ThemeAppearance.systemTheme(), state: .validatePin(validPin: pin),
                                            lock: true, format: controller.format)
-            again.topText = String(localized: "pin_confirm")
+            again.topText = EnterPinController.repeatTitle(format: controller.format)
             again.delegate = self
             window.rootViewController = again
             return
@@ -423,7 +443,8 @@ extension LockForgotFlow: EnterPinControllerDelegate {
             return
         }
         setNewPin(after: step.opened)
-        (window.rootViewController as? EnterPinController)?.refuse(String(localized: "pin_do_not_match"))
+        (window.rootViewController as? EnterPinController)?
+            .refuse(EnterPinController.mismatchWords(format: controller.format))
     }
 
     func enterPinController(_ controller: EnterPinController, entered: String) {

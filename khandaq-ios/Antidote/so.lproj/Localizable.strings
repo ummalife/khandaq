@@ -24,19 +24,19 @@
 "create_account_go_button" = "Bilow";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Geli PIN-kaaga si aad u furto";
+"pin_enter_to_unlock" = "Geli PIN-kaaga";
 
 /* PIN screen text */
 "pin_set" = "Deji PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Xaqiiji PIN-ka";
+"pin_confirm" = "Ku celi PIN-ka";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-yadu isma waafaqin. Isku day mar kale";
+"pin_do_not_match" = "PIN-yadu isma waafaqaan. Mar kale deji.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN khaldan";
+"pin_incorrect" = "PIN khaldan.";
 
 /* PIN pad delete key */
 "pin_delete" = "Tirtir";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profile-ku qalabkan ayuu ku jirayaa, wuxuuna mar kale furmayaa eray sir ah la'aan, halkan oo keliya.";
 
-"air_pin_set_note" = "Shan isku day oo khaldan oo isku xiga kadib, gelintu way sugaysaa, mar walba in ka dheer.";
+"air_pin_set_note" = "Dooro PIN %1$ld tiro ah. Mar dambe waad ka dhigi kartaa %2$ld tiro ama eray sir ah.";
 
 "air_pin_entered_format" = "%1$ld ka mid ah %2$ld ayaa la geliyay";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Dir codsi xiriir";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Qufulka app-ka";
 
-"air_security_pin" = "Weydii PIN";
-
-"air_security_pin_note" = "Khandaq wuxuu weydiinayaa PIN-ka marka aad ku soo noqoto.";
+"air_security_pin_note" = "Khandaq wuxuu weydiinayaa PIN ama eray sir ah marka uu furmo, marka aad qufusho iyo waqtiga hoose kadib.";
 
 "air_security_lock" = "Qufulka app-ka";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "PIN cusub";
 
 "air_lock_changed" = "Qufulka waa la beddelay.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN ama eray sir ah";
+
+"air_lock_format_six" = "%ld tiro";
+
+"air_lock_format_four" = "%ld tiro";
+
+"air_lock_format_password" = "Erayga sirta ah";
+
+"air_lock_format_title" = "U beddel: %@";
+
+"air_lock_format_message" = "Waxaad helaysaa furaha soo celinta ee cusub; fure kasta oo hore waxba ma furi doono.";
+
+"air_lock_change" = "Beddel";
+
+"air_lock_change_password" = "Beddel erayga sirta ah ee qufulka";
+
+"air_lock_new_password" = "Erayga sirta ah ee cusub";
+
+"air_lock_repeat_password" = "Ku celi erayga sirta ah";
+
+"air_lock_password_mismatch" = "Erayada sirta ahi isma waafaqaan. Mar kale deji.";
+
+"air_lock_forgot_password" = "Ma illaawday erayga sirta ah?";
+
+"air_lock_set_password" = "Deji eray sir ah";
+
+"air_lock_current_password" = "Geli erayga sirta ah ee hadda";
+
+"air_lock_erase_after_ten" = "Tirtir %ld isku day oo khaldan kadib";
+
+"air_lock_erase_after_ten_detail" = "Toban isku day oo khaldan oo isku xiga kadib, wax kasta oo Khandaq ku hayo qalabkan waa la tirtirayaa.";
+
+"air_lock_remaining" = "Isku dayada haray ka hor inta aan wax walba laga tirtirin qalabkan: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Fariin cusub";

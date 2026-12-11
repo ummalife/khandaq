@@ -157,7 +157,9 @@ class EnterPinController: UIViewController {
         logoView.isHidden = !showLogo
         logoView.isAccessibilityElement = false
 
-        forgotButton.setTitle(String(localized: "air_lock_forgot"), for: .normal)
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 7.1): "Forgot password?" when the lock takes a password, as on Android
+        // and the desktop.
+        forgotButton.setTitle(EnterPinController.forgotTitle(format: format), for: .normal)
         forgotButton.titleLabel?.font = KQFont.font(.label)
         forgotButton.titleLabel?.adjustsFontForContentSizeCategory = true
         forgotButton.tintColor = isLock ? KQColor.fixedWhite : KQColor.ink
@@ -252,6 +254,21 @@ class EnterPinController: UIViewController {
             descriptionText = words
             resetEnteredPin()
         }
+    }
+
+    /// "Forgot PIN?", or "Forgot password?" for a lock that takes a password.
+    static func forgotTitle(format: UInt8) -> String {
+        return String(localized: format == LockVault.formatPassword ? "air_lock_forgot_password" : "air_lock_forgot")
+    }
+
+    /// KHANDAQ (SEC-01): the title of the repetition of a new PIN, or of a new lock password.
+    static func repeatTitle(format: UInt8) -> String {
+        return String(localized: format == LockVault.formatPassword ? "air_lock_repeat_password" : "pin_confirm")
+    }
+
+    /// KHANDAQ (SEC-01): the words when the repetition differs.
+    static func mismatchWords(format: UInt8) -> String {
+        return String(localized: format == LockVault.formatPassword ? "air_lock_password_mismatch" : "pin_do_not_match")
     }
 
     @objc private func closeTapped() {

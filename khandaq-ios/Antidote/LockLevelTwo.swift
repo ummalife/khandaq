@@ -143,6 +143,9 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
     private let onOpened: (URL?) -> Void
     /// KHANDAQ (task 18, I11): Erase everything was held here; the lock is gone already (LockErase.begin).
     var onErased: () -> Void = {}
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6): the erase that the tenth wrong try in a row begins with erasing on; a test
+    /// gives one on folders of its own.
+    var lockErase: () -> LockErase = { LockErase.app }
     /// KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): the second space's PIN opened its slot here: the second space opens
     /// with the secret of its key.bin, and the main space stays closed.
     var onSecond: (LockVault.Slot, Data) -> Void = { _, _ in }
@@ -242,12 +245,20 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
             self?.forgotFinished(opened)
         }
         flow.erased = { [weak self] in
-            self?.waitTimer?.invalidate()
-            self?.waitTimer = nil
-            LockLevelTwo.drop()
-            self?.onErased()
+            self?.leaveForErase()
+        }
+        flow.wrongTry = { [weak self] result, words, controller in
+            self?.answered(result, secret: nil, controller: controller, wrongWords: words)
         }
         return flow
+    }
+
+    /// The lock is gone already (LockErase.begin): the start leaves for a new one, which erases the rest.
+    private func leaveForErase() {
+        waitTimer?.invalidate()
+        waitTimer = nil
+        LockLevelTwo.drop()
+        onErased()
     }
 
     /// The new PIN set after Forgot PIN: a recovery key's slot opens key.bin now; the password is held already.
@@ -280,10 +291,14 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
         }
     }
 
-    /// A wait of section 6: said, counted down with the keys off, then the keys back.
-    private func wait(_ seconds: Int64, controller: EnterPinController) {
+    /// A wait of section 6: said, counted down with the keys off, then the keys back. KHANDAQ (SEC-01; 7.3): the tries
+    /// left before an erase, when there are any to say, stand after its words while it runs.
+    private func wait(_ seconds: Int64, controller: EnterPinController, triesLeft: String? = nil) {
         var left = seconds
-        controller.showWait(PinAuthorizationCoordinator.waitWords(left))
+        let shown: (Int64) -> String = { seconds in
+            PinAuthorizationCoordinator.withTriesLeft(PinAuthorizationCoordinator.waitWords(seconds), triesLeft)
+        }
+        controller.showWait(shown(left))
         waitTimer?.invalidate()
         waitTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self, weak controller] timer in
             left -= 1
@@ -294,7 +309,7 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
                 controller?.descriptionText = nil
                 return
             }
-            controller.descriptionText = PinAuthorizationCoordinator.waitWords(left)
+            controller.descriptionText = shown(left)
         }
     }
 }
@@ -321,7 +336,10 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
         }
     }
 
-    private func answered(_ result: LockSession.Result, secret: Data?, controller: EnterPinController) {
+    /// `wrongWords`: the words of a wrong try of Forgot PIN (the profile's password, a recovery key) in place of the
+    /// lock's own.
+    private func answered(_ result: LockSession.Result, secret: Data?, controller: EnterPinController,
+                          wrongWords: String? = nil) {
         guard window.rootViewController === controller else {
             return
         }
@@ -345,11 +363,24 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
             return
         }
         if !result.refusedByWait {
-            controller.refuse(String(localized: controller.format == LockVault.formatPassword
-                                         ? "air_lock_wrong_password" : "pin_incorrect"))
+            let password = controller.format == LockVault.formatPassword
+            let triesLeft = result.remaining >= 0 ? PinAuthorizationCoordinator.remainingWords(result.remaining) : nil
+            controller.refuse(wrongWords.map { PinAuthorizationCoordinator.withTriesLeft($0, triesLeft) }
+                ?? PinAuthorizationCoordinator.wrongWords(password: password, remaining: result.remaining))
+        }
+        if result.erase {
+            // KHANDAQ (SEC-01; DESIGN-spaces.md 6): the tenth wrong try in a row with erasing on: the lock goes first,
+            // then the start leaves to erase the rest, as after Erase everything held here.
+            guard lockErase().begin(session) else {
+                controller.descriptionText = String(localized: "air_lock_erase_failed")
+                return
+            }
+            leaveForErase()
+            return
         }
         if result.wait > 0 {
-            wait(result.wait, controller: controller)
+            wait(result.wait, controller: controller,
+                 triesLeft: result.remaining >= 0 ? PinAuthorizationCoordinator.remainingWords(result.remaining) : nil)
         }
     }
 }

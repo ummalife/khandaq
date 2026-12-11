@@ -24,19 +24,19 @@
 "create_account_go_button" = "Fillo";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Shkruani PIN-in për të shkyçur";
+"pin_enter_to_unlock" = "Shkruani PIN-in";
 
 /* PIN screen text */
-"pin_set" = "Vendos PIN-in";
+"pin_set" = "Vendosni një PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Konfirmo PIN-in";
+"pin_confirm" = "Përsëriteni PIN-in";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-et nuk përputhen. Provoni sërish";
+"pin_do_not_match" = "PIN-et nuk përputhen. Vendoseni sërish.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN i pasaktë";
+"pin_incorrect" = "PIN i gabuar.";
 
 /* PIN pad delete key */
 "pin_delete" = "Fshi";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profili mbetet në këtë pajisje dhe hapet sërish pa fjalëkalim, vetëm këtu.";
 
-"air_pin_set_note" = "Pas pesë përpjekjesh të gabuara radhazi, futja bllokohet përkohësisht, çdo herë më gjatë.";
+"air_pin_set_note" = "Zgjidhni një PIN me %1$ld shifra. Më vonë mund ta bëni me %2$ld shifra ose fjalëkalim.";
 
 "air_pin_entered_format" = "%1$ld nga %2$ld të futura";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Dërgo një kërkesë kontakti";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Kyçja e aplikacionit";
 
-"air_security_pin" = "Kërko PIN";
-
-"air_security_pin_note" = "Khandaq kërkon PIN-in kur ktheheni në të.";
+"air_security_pin_note" = "Khandaq kërkon një PIN ose fjalëkalim kur hapet, kur e kyçni dhe pas kohës më poshtë.";
 
 "air_security_lock" = "Kyçja e aplikacionit";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "PIN-i i ri";
 
 "air_lock_changed" = "Kyçja u ndryshua.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN ose fjalëkalim";
+
+"air_lock_format_six" = "%ld shifra";
+
+"air_lock_format_four" = "%ld shifra";
+
+"air_lock_format_password" = "Fjalëkalimi";
+
+"air_lock_format_title" = "Ndrysho në: %@";
+
+"air_lock_format_message" = "Merrni një çelës të ri rikuperimi; çdo çelës i mëparshëm nuk do të hapë më asgjë.";
+
+"air_lock_change" = "Ndrysho";
+
+"air_lock_change_password" = "Ndrysho fjalëkalimin e kyçjes";
+
+"air_lock_new_password" = "Fjalëkalimi i ri";
+
+"air_lock_repeat_password" = "Përsëriteni fjalëkalimin";
+
+"air_lock_password_mismatch" = "Fjalëkalimet nuk përputhen. Vendoseni sërish.";
+
+"air_lock_forgot_password" = "Keni harruar fjalëkalimin?";
+
+"air_lock_set_password" = "Vendos një fjalëkalim";
+
+"air_lock_current_password" = "Shkruani fjalëkalimin aktual";
+
+"air_lock_erase_after_ten" = "Fshi gjithçka pas %ld përpjekjesh të gabuara";
+
+"air_lock_erase_after_ten_detail" = "Pas dhjetë përpjekjesh të gabuara radhazi, fshihet gjithçka që Khandaq mban në këtë pajisje.";
+
+"air_lock_remaining" = "Përpjekje të mbetura para se të fshihet gjithçka në këtë pajisje: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Mesazh i ri";

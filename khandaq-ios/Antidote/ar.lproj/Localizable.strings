@@ -21,15 +21,15 @@
 "create_account_go_button" = "إبدأ";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "أدخل رقم PIN الخاص بك للفتح";
+"pin_enter_to_unlock" = "أدخل رمز PIN";
 /* PIN screen text */
-"pin_set" = "تعيين PIN";
+"pin_set" = "تعيين رمز PIN";
 /* PIN screen text */
-"pin_confirm" = "تأكيد PIN";
+"pin_confirm" = "أعد إدخال رمز PIN";
 /* PIN screen error */
-"pin_do_not_match" = "الأرقام غير مطابقة. حاول ثانية";
+"pin_do_not_match" = "رمزا PIN غير متطابقين. عيّنه من جديد.";
 /* PIN screen error */
-"pin_incorrect" = "PIN غير صحيح";
+"pin_incorrect" = "رمز PIN غير صحيح.";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "الكثير من المحاولات الفاشلة. لقد تم تسجيل خروجك.";
 /* PIN screen screen */
@@ -1518,7 +1518,7 @@
 "air_export_needs_password_title" = "عيّن كلمة مرور أولًا";
 "air_export_needs_password_message" = "الملف الشخصي دون كلمة مرور لا يُفتح إلا بمفتاح هذا الجهاز، فلن يُفتح ملفه على جهاز آخر. عيّن كلمة مرور، وبها يُفتح الملف.";
 "air_you_logout_message_device" = "يبقى الملف الشخصي على هذا الجهاز ويُفتح مجددًا دون كلمة مرور، هنا فقط.";
-"air_pin_set_note" = "بعد خمس محاولات خاطئة متتالية ينتظر الإدخال لبعض الوقت، وتطول المدة في كل مرة.";
+"air_pin_set_note" = "اختر رمز PIN من %1$ld أرقام. يمكنك لاحقًا جعله %2$ld أرقام أو كلمة مرور.";
 "air_pin_entered_format" = "أُدخل %1$ld من %2$ld";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1581,11 +1581,10 @@
 "air_cmd_member_note" = "إرسال طلب اتصال";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "رمز PIN";
-"air_security_pin" = "طلب رمز PIN";
-"air_security_pin_note" = "يطلب Khandaq رمز PIN عند عودتك إليه.";
+"air_security_pin" = "قفل التطبيق";
+"air_security_pin_note" = "يطلب Khandaq رمز PIN أو كلمة مرور عند فتحه وعند قفله وبعد المدة المحددة أدناه.";
 "air_security_lock" = "القفل";
-"air_security_lock_now" = "فورًا";
+"air_security_lock_now" = "فورا";
 "air_security_lock_1m" = "بعد دقيقة";
 "air_security_lock_5m" = "بعد 5 دقائق";
 "air_security_lock_15m" = "بعد 15 دقيقة";
@@ -1718,6 +1717,24 @@
 "air_lock_current_pin" = "أدخل رمز PIN الحالي";
 "air_lock_new_pin" = "رمز PIN الجديد";
 "air_lock_changed" = "تم تغيير القفل.";
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "رمز PIN أو كلمة المرور";
+"air_lock_format_six" = "%ld أرقام";
+"air_lock_format_four" = "%ld أرقام";
+"air_lock_format_password" = "كلمة المرور";
+"air_lock_format_title" = "التغيير إلى: %@";
+"air_lock_format_message" = "ستحصل على مفتاح استرداد جديد، ولن يفتح أي مفتاح سابق أي شيء.";
+"air_lock_change" = "تغيير";
+"air_lock_change_password" = "تغيير كلمة مرور القفل";
+"air_lock_new_password" = "كلمة المرور الجديدة";
+"air_lock_repeat_password" = "أعد إدخال كلمة المرور";
+"air_lock_password_mismatch" = "كلمتا المرور غير متطابقتين. عيّنها من جديد.";
+"air_lock_forgot_password" = "نسيت كلمة المرور؟";
+"air_lock_set_password" = "تعيين كلمة مرور";
+"air_lock_current_password" = "أدخل كلمة المرور الحالية";
+"air_lock_erase_after_ten" = "المسح بعد %ld محاولات خاطئة";
+"air_lock_erase_after_ten_detail" = "بعد عشر محاولات خاطئة متتالية يُمسح كل ما يحفظه Khandaq على هذا الجهاز.";
+"air_lock_remaining" = "المحاولات المتبقية قبل مسح كل شيء على هذا الجهاز: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "رسالة جديدة";

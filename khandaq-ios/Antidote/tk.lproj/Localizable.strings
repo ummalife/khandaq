@@ -24,19 +24,19 @@
 "create_account_go_button" = "Döret";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Gulpy açmak üçin PIN kodyňyzy giriziň";
+"pin_enter_to_unlock" = "PIN kodyňyzy giriziň";
 
 /* PIN screen text */
 "pin_set" = "PIN kod goýuň";
 
 /* PIN screen text */
-"pin_confirm" = "PIN kody tassyklaň";
+"pin_confirm" = "PIN kody gaýtalaň";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN kodlar gabat gelmedi. Täzeden synanyşyň";
+"pin_do_not_match" = "PIN kodlar gabat gelmeýär. Ony täzeden goýuň.";
 
 /* PIN screen error */
-"pin_incorrect" = "Nädogry PIN kod";
+"pin_incorrect" = "Nädogry PIN kod.";
 
 /* PIN pad delete key */
 "pin_delete" = "Poz";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profil bu enjamda galýar we diňe şu ýerde ýene parolsyz açylýar.";
 
-"air_pin_set_note" = "Yzly-yzyna bäş nädogry synanyşykdan soň girizmek her gezek has uzak wagtlap garaşdyrylýar.";
+"air_pin_set_note" = "%1$ld sifrli PIN kod saýlaň. Soňra ony %2$ld sifrli ýa-da parol edip bilersiňiz.";
 
 "air_pin_entered_format" = "Girizildi: %1$ld / %2$ld";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Kontakt haýyşyny iber";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN kod";
+"air_security_pin" = "Programma gulpy";
 
-"air_security_pin" = "PIN kod soramak";
-
-"air_security_pin_note" = "Khandaq-a gaýdyp geleniňizde, ol PIN kody soraýar.";
+"air_security_pin_note" = "Khandaq açylanda, siz ony gulplanyňyzda we aşakdaky wagtdan soň PIN kod ýa-da parol soraýar.";
 
 "air_security_lock" = "Programma gulpy";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Täze PIN kod";
 
 "air_lock_changed" = "Gulp üýtgedildi.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN kod ýa-da parol";
+
+"air_lock_format_six" = "%ld sifrli";
+
+"air_lock_format_four" = "%ld sifrli";
+
+"air_lock_format_password" = "Parol";
+
+"air_lock_format_title" = "Şuňa üýtget: %@";
+
+"air_lock_format_message" = "Täze dikeldiş açaryny alarsyňyz; islendik öňki açar hiç zady açmaz.";
+
+"air_lock_change" = "Üýtget";
+
+"air_lock_change_password" = "Gulp parolyny üýtget";
+
+"air_lock_new_password" = "Täze parol";
+
+"air_lock_repeat_password" = "Paroly gaýtalaň";
+
+"air_lock_password_mismatch" = "Parollar gabat gelmeýär. Ony täzeden goýuň.";
+
+"air_lock_forgot_password" = "Paroly unutdyňyzmy?";
+
+"air_lock_set_password" = "Parol goý";
+
+"air_lock_current_password" = "Häzirki paroly giriziň";
+
+"air_lock_erase_after_ten" = "%ld nädogry synanyşykdan soň pozmak";
+
+"air_lock_erase_after_ten_detail" = "Yzly-yzyna on nädogry synanyşykdan soň Khandaq-yň bu enjamda saklaýan ähli zady pozulýar.";
+
+"air_lock_remaining" = "Bu enjamdaky ähli zat pozulmazdan öň galan synanyşyklar: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Täze habar";

@@ -648,7 +648,7 @@ final class GroupPrivateHistoryTwinTests: XCTestCase {
     }
 
     func testAPrivateMessageServedAsHistoryIsNotStoredAsAPublicOne() throws {
-        let bed = try GroupTestBed(peerName: "AZ iOS")
+        let bed = try GroupTestBed(peerName: "AZ iOS", privacy: .public)
         self.bed = bed
         let sent = UInt32(Date().timeIntervalSince1970 - 600)
         try storePrivate("Only for you", from: borisKey, at: TimeInterval(sent), in: bed)
@@ -665,7 +665,7 @@ final class GroupPrivateHistoryTwinTests: XCTestCase {
     /// Our own private message to a member is known by the member's key too, but it is ours: the member's own message
     /// with those words is not taken for it.
     func testOurPrivateMessageToAMemberDoesNotHideTheirWords() throws {
-        let bed = try GroupTestBed(peerName: "AZ iOS")
+        let bed = try GroupTestBed(peerName: "AZ iOS", privacy: .public)
         self.bed = bed
         let sent = UInt32(Date().timeIntervalSince1970 - 600)
         try storePrivate("Salam", from: nil, to: borisKey, at: TimeInterval(sent), in: bed)

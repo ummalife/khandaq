@@ -869,7 +869,7 @@ final class GroupRelayedHistoryTests: XCTestCase {
     // MARK: - Helpers
 
     private func makeBed() throws -> GroupTestBed {
-        let bed = try GroupTestBed(peerName: "Member")
+        let bed = try GroupTestBed(peerName: "Member", privacy: .public)
         self.bed = bed
         return bed
     }

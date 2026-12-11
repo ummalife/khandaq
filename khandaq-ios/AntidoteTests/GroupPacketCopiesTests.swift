@@ -601,7 +601,7 @@ final class GroupPacketCopiesTests: XCTestCase {
     /// The groups and the friends submanagers on a bed of their own with its group «Book club», a stand-in for Tox that
     /// lists Amina, Yusuf and Bilal (and `others`) and keeps every packet that goes, and the store of the exchange.
     private func copiesWorld(others: [MembersTox.Peer] = []) throws -> CopiesWorld {
-        let bed = try GroupTestBed(peerName: "AZ iOS", groupName: "Book club")
+        let bed = try GroupTestBed(peerName: "AZ iOS", groupName: "Book club", privacy: .public)
         beds.append(bed)
         let ownKey = try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group).uppercased()
         let peers = [MembersTox.Peer(peerId: aminaPeer, key: aminaKey, name: "Amina", role: .user, online: true),

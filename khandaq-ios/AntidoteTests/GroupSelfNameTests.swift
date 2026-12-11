@@ -91,14 +91,16 @@ final class GroupTestBed {
         return impl as AnyObject as! OCTSubmanagerGroups
     }
 
-    init(peerName: String, groupName: String = "Tester 21.11") throws {
+    /// `privacy`: a private group by default (nothing is announced); a public one for what toxcore and the clients do
+    /// only there, as the history sync (docs/DESIGN-history-new-members.md, rule 38).
+    init(peerName: String, groupName: String = "Tester 21.11", privacy: OCTToxGroupPrivacyState = .private) throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("group-test-bed-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
 
         let tox = try GroupTestBed.makeTox(savedData: nil)
         var error: NSError?
-        let group = tox.groupNew(with: .private, groupName: groupName, peerName: peerName, error: &error)
+        let group = tox.groupNew(with: privacy, groupName: groupName, peerName: peerName, error: &error)
         if let error = error {
             throw error
         }
@@ -119,7 +121,7 @@ final class GroupTestBed {
         self.chat = realmManager.getOrCreateGroupChat(withGroupNumber: group,
                                                       chatIdHex: chatIdHex,
                                                       groupName: groupName,
-                                                      privacyState: .private)
+                                                      privacyState: privacy)
         self.profile = profile
         self.impl = try GroupTestBed.makeGroups(profile: profile)
     }

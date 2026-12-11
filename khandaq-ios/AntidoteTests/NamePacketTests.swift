@@ -208,7 +208,7 @@ final class NamePacketTests: XCTestCase {
     // MARK: - Helpers
 
     private func makeBed() throws -> GroupTestBed {
-        let bed = try GroupTestBed(peerName: "AZ iOS")
+        let bed = try GroupTestBed(peerName: "AZ iOS", privacy: .public)
         self.bed = bed
         return bed
     }

@@ -15,8 +15,13 @@ on Android, iOS and the desktop; and what the privacy policy says about it. The 
     python3 -I tools/media-metadata/build_media_metadata_vectors.py --report FILE   # what it holds, is it clean
     python3 -I tools/media-metadata/build_media_metadata_vectors.py --clean IN OUT  # cleaned as a client must
 
-Decided on 10 December 2026 (photo-metadata audit of wave 10.12). Section 10 is what each client does today and what
-it changes; section 11 lists what this contract leaves open.
+Decided on 10 December 2026 (photo-metadata audit of wave 10.12). **Version 2**, decided on 12 December 2026 after the
+privacy policy named the exceptions of version 1 (#1254), takes them away: a HEIF or an AVIF keeps only the picture it
+shows (section 3.5.1), a WebM, Matroska or AVI video is not media (section 6), and a file chosen with File goes byte
+for byte on every client (section 1). Section 10 is what each client does and what it changes (version 2 at its end);
+section 11 lists what this contract leaves open. Until all three clients ship version 2 they do what version 1 says,
+and so does the privacy policy (section 9). The cases of version 2 are vector groups of their own, `heif` and
+`otherVideos`, so that the tests of a client still on version 1 stay green; its port of version 2 runs them.
 
 ## 1. Media and files
 
@@ -28,9 +33,11 @@ copy for sending is offered, whatever made it.
 
 A send is a **file** when the person chose a document: the File entry of the attach menu (MED-23), the Files app or a
 document picker, "Open in" Khandaq from another app, a file forwarded as a file. A file goes byte for byte, with
-whatever it holds: the person chose the document, and a photographer who sends an original wants its data. A file
-whose name says a picture is still drawn as one by the receiver (docs/LARGE-FILES.md section 11.1); that does not
-make it media at the sender.
+whatever it holds: the person chose the document, and a photographer who sends an original wants its data. It goes
+so on every client, to a person and to a group alike, up to the limit of the chat (docs/LARGE-FILES.md); one over
+that limit is refused with it, never made smaller (version 2: iOS made a large video chosen with File for a group
+smaller, section 11). A file whose name says a picture is still drawn as one by the receiver (docs/LARGE-FILES.md
+section 11.1); that does not make it media at the sender.
 
 Forwarding keeps what the message was: a photo that came as media is cleaned again when it is forwarded (cleaning a
 clean file changes nothing, section 5), so metadata that an older client left in it is not passed on to a third
@@ -130,20 +137,77 @@ offset and no item location has to be counted again, and a video of 2 GB is clea
   `com.apple.quicktime.location.ISO6709`, `.make`, `.model`, `.software`, `.creationdate`; iTunes-style items) and
   `uuid` (XMP, a camera's own data) are blanked.
 - The creation and modification times of `mvhd`, `tkhd` and `mdhd` become 0 (version 0: 4 bytes each; version 1: 8).
-- **A track that is not a picture or a sound** (its `mdia/hdlr` says another handler than `vide` or `soun`): a track of
-  timed metadata (an iPhone's `mebx`, a GoPro's GPS, a drone's places), a timecode (a time of day), text, chapters. Its
-  `trak` is blanked and the bytes of its samples, as its sample table names them (`stsz` or `stz2`, `stsc`, `stco` or
-  `co64`), become 0. A sample outside the media data (`mdat`), or a fragmented file with such a track, cannot be
-  cleaned in place (section 6).
-- **At the top**: `udta`, `uuid` and `prft` (a wall-clock time) are blanked; a `meta` too, unless its handler is `pict`:
-  that is the picture of a HEIF or an AVIF, whose items are cleaned instead:
-- **A HEIF or AVIF picture**: every item of type `Exif`, `mime` (XMP) or `uri ` is emptied where its `iloc` places it
-  (in the file or in `idat`): an Exif item takes `rules.emptyExifItemHex` (a TIFF header offset of 0 and a TIFF with an
-  empty directory) followed by zeros, any other zeros. The picture, its thumbnails, its turn (`irot`, `imir`), its
-  colour (`colr`) and every other property stay. An item in another file, of an extent of no length or past its place
-  cannot be cleaned (section 6).
+- **A track that is not a picture or a sound** (its `mdia/hdlr` says another handler than `vide`, `pict` or `soun`,
+  `rules.bmffKeptHandlers`): a track of timed metadata (an iPhone's `mebx`, a GoPro's GPS, a drone's places), a
+  timecode (a time of day), text, chapters. Its `trak` is blanked and the bytes of its samples, as its sample table
+  names them (`stsz` or `stz2`, `stsc`, `stco` or `co64`), become 0. A sample outside the media data (`mdat`), or a
+  fragmented file with such a track, cannot be cleaned in place (section 6). `pict` is the track of an image
+  sequence, the frames of an animated AVIF (version 2): version 1 dropped it, and an animated AVIF made by libheif
+  then kept one frame in ffmpeg and showed another picture than its own in ImageIO (checked on 12 December 2026).
+- **At the top**: `udta`, `uuid`, `prft` (a wall-clock time) and `mpvd` are blanked. `mpvd` holds the video of a
+  motion photo in a HEIF or an AVIF (Google's Motion Photo format: an MP4 with a place, a device and a date of its own),
+  as the video after a JPEG's EOI does (section 3.1); version 2. A `meta` is blanked too, unless its handler is `pict`:
+  that is the picture of a HEIF or an AVIF, cleaned by section 3.5.1.
 - Everything else stays as it is: the samples of the picture and the sound, the sample descriptions with their colour
   boxes, the edit lists, the track header's matrix (the turn of a video).
+
+### 3.5.1 A HEIF or an AVIF picture
+
+The picture a viewer shows is the primary item (`pitm`) and what it is made of. Every other item is metadata or
+another picture, and goes (version 2; version 1 emptied the metadata items alone). The reference reads the meta
+(`heif_layout`): the items and their types (`iinf`), their places (`iloc`), the primary item, the references between
+items (`iref`), the properties (`ipco`) and the items each belongs to (`ipma`), the entity groups (`grpl`) and the
+item data (`idat`). Its items then fall in three sets (`heif_parts`, vectors `heif`, `expectKept` and
+`expectDropped`):
+
+- **Kept**: the primary item; every item a kept item takes as an input (a reference `dimg`, `rules.heifInputs`: the
+  tiles of a grid, the inputs of an overlay or of a tone map); every auxiliary picture of a kept item (a reference
+  `auxl` from it to a kept item, `rules.heifAuxiliary`) whose `auxC` says it is the transparency
+  (`rules.heifKeptAuxiliaryTypes`); until the set grows no more. A file whose primary item is missing, or is a
+  metadata item, cannot be cleaned.
+- **Metadata**: every item of type `Exif`, `mime` (XMP) or `uri ` (`rules.heifEmptiedItems`), as in version 1.
+- **Dropped**: every other item: a thumbnail (`thmb`), an auxiliary picture that is not the transparency (a depth or
+  disparity map, Apple's HDR gain map, a portrait or a segmentation matte), a tone map (`tmap`) and its gain map, the
+  other eye of a stereo pair, the other pictures of a burst or a collection.
+
+What is written, in place and in this order (`clean_heif`):
+
+1. The bytes of every metadata and every dropped item, where `iloc` places them (in the file or in `idat`), become
+   zeros; an Exif item begins with `rules.emptyExifItemHex` (a TIFF header offset of 0 and a TIFF with an empty
+   directory).
+2. The `infe` of every dropped item says it is hidden (bit 0 of its flags, `rules.heifHiddenFlag`), as the tiles of a
+   grid already are: no viewer lists it as a picture of its own (vectors `expectHidden`).
+3. Every reference from a dropped item takes the type `free` (`rules.heifDroppedReference`), its items and its length
+   as they were: no viewer takes the zeros for a thumbnail, a depth map or a gain map. A reference from a metadata
+   item (`cdsc`) stays (vectors `expectReferences`, `type from>to`).
+4. Every entity group that names a dropped item (the `altr` of a tone map and its picture, a `ster` pair, a burst) is
+   blanked.
+5. Every user description property (`udes`, `rules.heifDescriptions`: a language, a title, a description and tags)
+   keeps its version and its flags, and every other byte of it becomes 0: its four texts are empty, its length is the
+   same. It is not blanked to free space: an association marked essential to a property a reader does not know makes
+   it refuse the item.
+
+So these go besides the Exif and the XMP: the thumbnail (which may show what a crop cut away, as a JPEG's does), the
+depth map and the mattes (the shape of the people in it), the HDR gain map (the photo is drawn in standard range, as a
+JPEG is after section 3.1), the other pictures, a title and a description. The picture, its tiles, its transparency,
+its turn (`irot`, `imir`), its colour (`colr`: an ICC profile or `nclx`) and every other property stay. A primary
+item that is a tone map keeps its gain map, as an input of the picture shown; no phone is known to write one so.
+
+What stays of a dropped item: its entry in `iinf` and `iloc` (removing one would move every byte after it), its
+properties in `ipco` and its associations in `ipma`. They say its size, its codec's configuration and what kind of
+auxiliary picture it was, not what it showed; and an image item stripped of its properties breaks the rule that every
+image item has its size (`ispe`), which a reader may check for every item, shown or not.
+
+Not cleaned in place (section 6): a file with an item placed in another file, built from another item's bytes
+(construction method 2) or of an extent of no length (to the end) or past its place; a byte to empty that is a byte of
+a kept item; an association that names a property past `ipco`; a box of the meta cut short.
+
+Checked on 12 December 2026 on a Mac: a HEIC that ImageIO wrote with a thumbnail, a disparity map, Apple's HDR gain
+map, an orientation of 6, GPS, a make and a date, and HEIC and AVIF files that libheif 1.23 (`heif-enc`) wrote with
+transparency, a thumbnail with its own transparency, a description, and a grid of 8 tiles, cleaned by the reference.
+ImageIO and libheif draw the same pixels as before, the same way up, with the transparency; neither finds a thumbnail,
+a depth map or a gain map any more (version 1 left all three); libheif reads an empty description; exiftool finds no
+Exif, XMP or GPS, only the ICC profile and the boxes.
 
 ## 4. Pictures made anew
 
@@ -171,10 +235,24 @@ When the walk of section 3 cannot read a file (`expectUnreadable` in the vectors
 - **A video** of kind `bmff` that cannot be cleaned in place is written again by the system's muxer with its picture
   and its sound only (iOS `AVAssetExportSession` with a passthrough preset, Android `MediaExtractor` and `MediaMuxer`,
   no new dependency), and that is cleaned.
-- **A video in WebM, Matroska or AVI** goes as it is in this version: no phone camera writes one, and no client can
-  write them again without a new library (section 11).
+- **A video of kind `other`** (WebM, Matroska, AVI, an MPEG transport stream, ...) is not media (version 2): no
+  client cleans one in place, and none can write it again without a new library. It is offered as a file, as below
+  (vectors `otherVideos`). Version 1 sent a WebM, Matroska or AVI video as it was, under a media name.
 - What cannot be decoded or written again is **not sent as media**: the client says that the photo or the video could
-  not be prepared, and offers to send it as a file.
+  not be prepared, and offers to send it as a file. Sent so, it goes byte for byte under its own name; the receiver
+  draws it by that name (docs/LARGE-FILES.md section 11.1), so a WebM, a Matroska or an AVI video is still drawn as a
+  video, as before.
+
+Why WebM, Matroska and AVI are offered as files and not cleaned in place: no phone camera writes one, and AVFoundation
+reads neither WebM nor Matroska (checked on macOS on 12 December 2026), so an iPhone cannot even play one; they come
+from other apps: a browser's recording, OBS, a muxer that turned a phone's video into one (ffmpeg writes the phone's
+place into Tags and its date into DateUTC), an old camera. What they hold lies in places a rule of a few lines does not
+reach: Matroska's Tags, Attachments, Chapters, Info (a date, a title, the software, file names) and the names of its
+tracks, in elements whose size may be unknown (a browser's live recording), under a CRC-32 that a change breaks, with
+the blocks of a subtitle track among the frames; an AVI's LIST INFO and IDIT, a camera's Exif in `strd`, a maker's
+own LIST, a text stream in `movi`. The receiver sees the same video either way; the person sees one question before it
+goes, as for any video that cannot be prepared. Section 11 keeps the outline of an in-place rule for when such videos
+prove common.
 
 ## 7. Names
 
@@ -193,7 +271,7 @@ The stem and the extension are read from the bytes of the item as it goes, after
 | `bmff` with a top-level `meta` (a full box) whose handler is `pict`: a HEIF or an AVIF photo | `photo_`, extension `avif` when the major brand is `avif` or `avis`, else `heic` |
 | `bmff` without one, and with a track of its movie whose handler is `vide` | `video_`, extension `mov` when the major brand is `qt  ` or the file has no `ftyp` (an older QuickTime file), `3gp` when it starts with `3g` (3GPP, 3GPP2), else `mp4` |
 | `bmff` with neither (sound alone: a voice note, a song) | no photo or video: it is not media, and keeps its name |
-| `other` (section 6) | a picture encoded anew is `photo_` with `jpg` (`png` with transparency); a WebM, Matroska or AVI video is `video_` with the extension of its source |
+| `other` (section 6) | a picture encoded anew is `photo_` with `jpg` (`png` with transparency); a video is not media and, sent as a file, keeps its name (version 1 named a WebM, Matroska or AVI video `video_` with the extension of its source) |
 
 The major brand is the first four bytes of the first `ftyp` at the top of the file. A circle keeps the name of its own
 contract (docs/VIDEO-MESSAGES.md section 2).
@@ -221,11 +299,24 @@ web/privacy.html (and every translation of it) says, in a section of its own aft
 > computer) is not cleaned and may carry whatever it contains. From Android 0.2.108, iOS 1.4.39 and the desktop app
 > 0.2.108.
 
-It says what this contract leaves as well as what it takes: a HEIF or an AVIF keeps its thumbnails, its other
-pictures (a gain map, a depth map) and its `udes` (sections 3.5 and 11), a WebM, Matroska or AVI video goes as it is
-(section 6), and a file is not cleaned but may not go byte for byte (iOS makes a large video chosen with File smaller
-for a group). A change of this contract that takes any of them away changes this paragraph, in every language, in
-the same pull request.
+It says what version 1 of this contract leaves as well as what it takes: a HEIF or an AVIF keeps its thumbnails, its
+other pictures (a gain map, a depth map) and its `udes`, a WebM, Matroska or AVI video goes as it is, and a file is
+not cleaned but may not go byte for byte (iOS makes a large video chosen with File smaller for a group). Version 2
+takes all three away (sections 3.5.1, 6 and 1). The paragraph and the policy keep these words, which say what the
+clients that shipped do, until the last of the three clients ships version 2; the pull request of that release
+changes them, in every language, to the text below, whose last sentence names the versions of that release:
+
+> **Photos and videos you send.** A photo or a video you send as a photo or a video (from your gallery or camera, in
+> an album, after cropping or drawing on it, shared into Khandaq from another app, or forwarded) leaves your device
+> without the information cameras and phones write into the file: no location, no make, model or serial number of the
+> phone, camera or lens, no owner's name, no date or time it was taken, no editing software, no title, description,
+> comments or other embedded data such as XMP, and no thumbnail or other pictures stored inside it, such as a depth or
+> HDR map. Only what is needed to show it stays: which way up it is and its colour profile. A file you send as a file
+> (with File on a phone, with Send as files on a computer, or when Khandaq cannot clean a photo or a video and you
+> choose to send it as a file) is not cleaned and may carry whatever it contains.
+
+Any other change of this contract that takes something more away, or leaves something more, changes this paragraph,
+in every language, in the same pull request.
 
 ## 10. The clients on 10 December 2026, and what changes
 
@@ -263,6 +354,48 @@ every media item (section 1), and its receivers honour the orientation:
   on the preview of the history for new members; the viewer (`ImageViewerWidget`) reads a picture with
   `setAutoTransform(true)`, as the bubble does: it draws a photo with an orientation tag on its side today.
 
+### What version 2 changes in each client
+
+Lines are those of origin/master `b2083338f` (12 December 2026). Each port adds the tests of the vector groups `heif`
+(15 cases) and `otherVideos` (3); its tests of version 1 stay as they are, every count included. Every change is used
+by hand on the platform before its mark in docs/PARITY.md (MED-26) becomes `yes`; MED-25, the rule of version 1,
+stays `yes`.
+
+- **Android**
+  - `MediaMetadata.java:836` `BLANKED_TOP` takes `mpvd`; `:840` `KEPT_HANDLERS` takes `pict`; next to `:842` the
+    constants of section 3.5.1 (`dimg`, `auxl`, the two transparency types, `udes`, the hidden flag, `free`).
+  - `MediaMetadata.java:1195-1352` (`Place`, `cleanHeif`): read `pitm`, `iref`, `iprp` (`ipco`, every `ipma`) and
+    `grpl` besides `iinf`, `iloc` and `idat`; the kept, metadata and dropped sets; the place of every item checked;
+    the patches of section 3.5.1 in their order. `:1354-1360`, the comment of `bmffPatches`, says `mpvd`.
+  - `OutgoingMedia.java:278-289`: a video of kind other is `Finished.refused()`, so the send asks to send it as a file
+    (`offerAsFile`); `isWebmMatroskaOrAvi` (`:623-647`) and `extensionOf` (`:649`) go; the class comment `:52-53`.
+  - Tests: `MediaMetadataVectorsTest.java` runs `heif` and `otherVideos`; `OutgoingMediaTest.java:349-360` expects a
+    WebM to be refused.
+- **iOS**
+  - `MediaMetadata.swift:671` `blankedTop` takes `mpvd`; `:675` `keptHandlers` takes `pict`; next to `:677` the
+    constants of section 3.5.1.
+  - `MediaMetadata.swift:944-1043` (`heifItems`, `cleanHEIF`) as Android's `cleanHeif`; the edits in their order.
+  - `OutgoingMedia.swift:155-170`: a video of kind other is `.refused` (it tried `.rewrite` for one that is not EBML
+    or AVI; Android and the desktop write no video of kind other again, so neither does iOS); `:198-199`:
+    `cleanInPlace` gives `.refused` for kind other; `goesAsItIs` (`:307-317`) and `sourceExtension` (`:62-67`) go;
+    the comment `:112`.
+  - File in a group (section 1, main's decision in section 11): `ChatGroupInputViewManager.swift:376-394` sends a
+    video chosen with File as any file, by `sendFileAtPath`, refused over `AirFileLimits.groupCapBytes` (no more
+    `VideoSendPreprocessor.maxInputBytes`), without the preparation; `VideoSendPreprocessor.swift:130-136` and
+    `:196-202`: `asMedia` has no caller left with false and goes.
+  - Tests: `MediaMetadataVectorTests.swift` runs `heif` and `otherVideos`; `OutgoingMediaTests.swift:262-267`
+    expects a WebM to be refused; `:121-127` (a video chosen with File in a group) checks the file is not prepared.
+- **Desktop**
+  - `airmediaclean.cpp:1003`: a track of the handler `pict` stays; `:1200`: `mpvd` is blanked at the top.
+  - `airmediaclean.cpp:1045-1186` (`emptyExifItem`, `heifItems`, `cleanHeif`) as Android's `cleanHeif`.
+  - `airmediaclean.h:109-113` `Outcome::AsItIs` goes, with its words in the comment of `prepare` (`:127-135`);
+    `airmediaclean.cpp:1444-1454` (`asItIsExtension`) and `:1829-1835` go: a video of kind other ends `Refused`,
+    which `genericchatform.cpp:150` and `widget.cpp:8237` already offer as a file.
+  - Tests: `airmediaclean_test.cpp` runs `heif` and `otherVideos`; `aWebmGoesAsItIs` (`:131`, `:432-449`) expects
+    `Refused`.
+- **Then**: section 9 and web/privacy.html (37 languages) take the short text, in the pull request of the release
+  that is the last of the three to ship version 2.
+
 ## 11. Open
 
 - **The desktop's File.** A computer's attach menu has File and Screenshot (MED-23), so on the desktop every photo is
@@ -271,11 +404,33 @@ every media item (section 1), and its receivers honour the orientation:
 - **A picture picked with File on Android** goes through the photo preview for its caption since #171; by section 1 it
   is a file and goes as it is.
 - **The names of section 7** change what a receiver sees in the list of files of a chat.
-- **WebM, Matroska and AVI** are not cleaned (section 6).
-- **HDR.** The gain map of an HDR JPEG goes with MPF and what follows EOI, so the receiver draws the photo in standard
-  range; a HEIF keeps its gain map (an item of the picture, not metadata).
+- **WebM, Matroska and AVI** are offered as files (section 6). Should they prove common (a desktop's screen
+  recordings in OBS's Matroska), cleaning them in place is a version of its own, outlined so: in Matroska, the
+  Segment's Tags, Attachments and Chapters, Info's DateUTC, Title and file names, and a track's Name become Void
+  elements of the same size (an ID `EC` and a size of the right length), MuxingApp and WritingApp an empty text of
+  zeros (they must be there), a CRC-32 of an element so changed a Void too, and a Seek that points at a Void a Void;
+  a Cluster of unknown size is walked to its end; a track that is not video or audio makes the file not cleanable.
+  In an AVI (each RIFF, `AVI ` and `AVIX`), only `hdrl` (`avih`, `strl` with `strh`, `strf`, `indx`, `vprp`, `odml`),
+  `movi` and `idx1` stay, every other chunk and LIST becoming JUNK of the same size; a stream that is not `vids` or
+  `auds` makes the file not cleanable.
+- **HDR.** The gain map of an HDR JPEG goes with MPF and what follows EOI, and in version 2 a HEIF's and an AVIF's go
+  too (section 3.5.1): every photo is drawn in standard range at the receiver. HDR would need a rule of its own: a
+  gain map made anew from the picture as it goes, not one written with the original.
 - **A calibrated ICC profile** that names its device stays (section 3).
-- **A HEIF's `udes`** (a property of a title and a description) stays: blanking a property would shift the indices
-  of its associations.
-- The cleaned HEIF was decoded on macOS (ImageIO) to the same pixels; Android's and iOS's decoders are checked by
-  their own tests with the vectors.
+- **Newer HEIF properties.** Later editions of HEIF add properties that may hold a time or where a camera stood; they
+  stay. No phone is known to write one; a file seen with one gets a vector and a rule.
+- **Auxiliary video tracks** (`auxv`, the transparency of an animated AVIF, a depth track) go with their samples as any
+  track that is not a picture or a sound: an animated AVIF with transparency arrives opaque. Keeping its transparency
+  means reading the type of the track's `auxi`, as section 3.5.1 reads an item's `auxC`.
+- **File in a group on iOS** (main's decision; section 1 and section 10 say byte for byte). A video chosen with File for
+  a group is made smaller today when it is over 8 MiB, over 1280 pixels on its longer side or over 2 minutes, and
+  refused over 500 MiB or 10 minutes (`VideoSendPreprocessor.swift:105-111`, `:319`); Android and the desktop send it
+  byte for byte up to the group's limit (200 MiB while groups take v1 files, docs/LARGE-FILES.md), and iOS already does
+  so for a person. Byte for byte: one rule for a file everywhere, the original's quality, no export to wait for, and the
+  short policy text holds (an export copies the asset's metadata, its place and its date included, unless it is
+  cleaned). Against it: a video between 200 MiB and 500 MiB chosen with File is refused for a group instead of being
+  shrunk (sent from the gallery it is still made smaller and cleaned), and every member downloads the original's size
+  (the question of a long send, docs/LARGE-FILES.md section 3, already asks first when it would take over 15 minutes).
+- The cleaned HEIF and AVIF files of section 3.5.1 were decoded on macOS by ImageIO and libheif; Android's decoder
+  was not run on them, nor were iOS's and the desktop's own builds: their tests with the vectors and a file by hand on
+  each platform check them.

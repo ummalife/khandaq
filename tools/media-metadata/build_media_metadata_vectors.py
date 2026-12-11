@@ -10,7 +10,9 @@ read.
 Every "expect" is written by hand where it is a fact a person can check (an orientation, the parts that stay) and is
 what the reference says; --check also fails when the file differs from what this script writes. The pictures in the
 cases are tiny and made of plain bytes: a 16 x 8 JPEG (baseline, progressive, with restart markers), a PNG, a GIF and
-a WebP, all made once on a Mac without any metadata and kept here as hex, with metadata added by this script.
+a WebP, all made once on a Mac without any metadata and kept here as hex, with metadata added by this script. The ISO
+files (an MP4, HEIF and AVIF pictures of version 2) and the WebM, Matroska and AVI videos are boxes and elements this
+script writes around stand-ins for their coded pictures: cleaning decodes nothing.
 """
 import json
 import struct
@@ -346,12 +348,23 @@ def strip_webp(data):
 BMFF_FIRST = (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip")
 MOVIE_CONTAINERS = (b"trak", b"mdia", b"minf", b"stbl", b"edts", b"dinf", b"mvex", b"moof", b"traf")
 BLANKED = (b"udta", b"meta", b"uuid")          # in the movie, a track, a fragment
-BLANKED_TOP = (b"udta", b"uuid", b"prft")      # at the top; a top-level meta is blanked unless it is a picture's
+# At the top; a top-level meta is blanked unless it is a picture's. mpvd: the video of a motion photo in a HEIF or an
+# AVIF (Google's Motion Photo format), which goes as the video after a JPEG's EOI goes.
+BLANKED_TOP = (b"udta", b"uuid", b"prft", b"mpvd")
 TIMED = (b"mvhd", b"tkhd", b"mdhd")            # their creation and modification times become 0
-KEPT_HANDLERS = (b"vide", b"soun")             # the tracks that stay; every other track goes with its samples
+# The tracks that stay: a picture (vide; pict, the pictures of an image sequence such as an animated AVIF) and a sound;
+# every other track goes with its samples.
+KEPT_HANDLERS = (b"vide", b"soun", b"pict")
 HEIF_HANDLER = b"pict"
 HEIF_BLANKED_ITEMS = (b"Exif", b"mime", b"uri ")
 EMPTY_EXIF_ITEM = b"\x00\x00\x00\x00" + b"MM\x00\x2a" + struct.pack(">I", 8) + b"\x00\x00" + b"\x00\x00\x00\x00"
+HEIF_INPUTS = b"dimg"          # what a derived picture (a grid of tiles, an overlay, a tone map) is made of
+HEIF_AUXILIARY = b"auxl"       # an auxiliary picture of an item: its transparency, a depth map, a gain map, a matte
+# The auxiliary pictures that stay (by the type of their auxC): the transparency of the picture.
+HEIF_ALPHA = (b"urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", b"urn:mpeg:hevc:2015:auxid:1")
+HEIF_DESCRIPTIONS = (b"udes",)  # properties of words a person wrote (a title, a description, tags): their text goes
+HEIF_HIDDEN = 1                # the flag of an infe that says its item is not to be shown
+DROPPED_REFERENCE = b"free"    # the type a reference from a dropped item takes: no reader follows it
 
 
 def bmff_boxes(data, start, end):
@@ -486,24 +499,102 @@ def clean_movie_box(data, out, box, dropped):
             clean_movie_box(data, out, found, dropped)
 
 
-def heif_items(data, meta):
-    """{item_id: type} of a picture's iinf and {item_id: (method, reference, base, [(offset, length)])} of its iloc."""
-    types, places = {}, {}
+def need(box, upto):
+    """Unreadable when a field that ends at upto lies past the end of its box."""
+    if upto > box[4]:
+        raise Unreadable(f"{box[0]!r} at {box[1]} too short")
+
+
+def uint(data, at, size):
+    return int.from_bytes(data[at:at + size], "big")
+
+
+class HeifLayout:
+    """What clean_heif reads in a picture's meta (section 3.5): the type and the infe of each item (iinf), its place
+    (iloc), the primary item (pitm), the references between items (iref), the properties (ipco) and which an item has
+    (ipma), the entity groups (grpl) and the item data box (idat)."""
+
+    def __init__(self):
+        self.types = {}          # item: type
+        self.infes = {}          # item: where its infe's body (version, flags) starts
+        self.places = {}         # item: (method, reference, base, [(offset, length)])
+        self.primary = None
+        self.references = []     # (box, type, from, [to])
+        self.ipco = None
+        self.properties = []     # the boxes of ipco, in order: property index k is properties[k - 1]; 0 is none
+        self.associations = {}   # item: [property index]
+        self.groups = []         # (box, [entity])
+        self.idat = None
+
+
+def heif_layout(data, meta):
+    """The HeifLayout of a picture's meta (a full box); Unreadable when one of its boxes cannot be walked."""
+    layout = HeifLayout()
+    types, places = layout.types, layout.places
     start = meta[1] + meta[2] + 4
     for box in bmff_boxes(data, start, meta[4]):
         at = box[1] + box[2]
-        if box[0] == b"iinf":
+        if box[0] in (b"pitm", b"iref", b"iinf"):
+            need(box, at + 4)  # a full box: its version and flags
+        if box[0] == b"pitm" and layout.primary is None:
+            size = 2 if data[at] == 0 else 4
+            need(box, at + 4 + size)
+            layout.primary = uint(data, at + 4, size)
+        elif box[0] == b"idat" and layout.idat is None:
+            layout.idat = box
+        elif box[0] == b"iref":
+            size = 2 if data[at] == 0 else 4
+            for reference in bmff_boxes(data, at + 4, box[4]):
+                p = reference[1] + reference[2]
+                need(reference, p + size + 2)
+                count = u16(data, p + size)
+                need(reference, p + size + 2 + count * size)
+                layout.references.append((reference, reference[0], uint(data, p, size),
+                                          [uint(data, p + size + 2 + k * size, size) for k in range(count)]))
+        elif box[0] == b"iprp":
+            for inner in bmff_boxes(data, at, box[4]):
+                body = inner[1] + inner[2]
+                if inner[0] == b"ipco" and layout.ipco is None:
+                    layout.ipco = inner
+                    layout.properties = bmff_boxes(data, body, inner[4])
+                elif inner[0] == b"ipma":
+                    need(inner, body + 8)
+                    version, wide = data[body], data[body + 3] & 1
+                    p = body + 8
+                    for _ in range(u32(data, body + 4)):
+                        size = 2 if version < 1 else 4
+                        need(inner, p + size + 1)
+                        item, count = uint(data, p, size), data[p + size]
+                        p += size + 1
+                        need(inner, p + count * (2 if wide else 1))
+                        for _ in range(count):
+                            layout.associations.setdefault(item, []).append(
+                                u16(data, p) & 0x7FFF if wide else data[p] & 0x7F)
+                            p += 2 if wide else 1
+        elif box[0] == b"grpl":
+            for group in bmff_boxes(data, at, box[4]):
+                if group[0] in (b"free", b"skip"):
+                    continue
+                p = group[1] + group[2]
+                need(group, p + 12)
+                count = u32(data, p + 8)
+                need(group, p + 12 + 4 * count)
+                layout.groups.append((group, [u32(data, p + 12 + 4 * k) for k in range(count)]))
+        elif box[0] == b"iinf":
             version = data[at]
             first = at + 4 + (2 if version == 0 else 4)
             for infe in bmff_boxes(data, first, box[4]):
                 p = infe[1] + infe[2]
+                need(infe, p + 6)
                 v = data[p]
                 if v >= 2:
                     item = u16(data, p + 4) if v == 2 else u32(data, p + 4)
+                    need(infe, (p + 12) if v == 2 else (p + 14))
                     kind = bytes(data[p + 8:p + 12] if v == 2 else data[p + 10:p + 14])
                 else:
                     item, kind = u16(data, p + 4), b"mime"
                 types[item] = kind
+                layout.infes[item] = p
         elif box[0] == b"iloc":
             version = data[at]
             offset_size, length_size = data[at + 4] >> 4, data[at + 4] & 15
@@ -530,43 +621,119 @@ def heif_items(data, meta):
                 places[item] = (method, reference, base, extents)
             if p > box[4]:
                 raise Unreadable("iloc goes past its box")
-    return types, places
+    if any(k > len(layout.properties) for indices in layout.associations.values() for k in indices):
+        raise Unreadable("an association names a property past ipco")
+    return layout
+
+
+def heif_type_of_auxiliary(data, layout, item):
+    """The type of the auxC property of an item (its URN up to its NUL), or None when it has none."""
+    for index in layout.associations.get(item, []):
+        if index == 0:
+            continue
+        prop = layout.properties[index - 1]
+        if prop[0] == b"auxC":
+            body = prop[1] + prop[2] + 4
+            return bytes(data[body:prop[4]]).split(b"\x00", 1)[0] if body <= prop[4] else b""
+    return None
+
+
+def heif_kept(data, layout):
+    """The items of the picture shown (section 3.5): the primary item, every item an item of the set takes as an input
+    (dimg: the tiles of a grid, the inputs of an overlay or a tone map), and every auxiliary picture of an item of the
+    set (auxl) that is its transparency (HEIF_ALPHA), until the set grows no more."""
+    if layout.primary is None or layout.types.get(layout.primary, HEIF_BLANKED_ITEMS[0]) in HEIF_BLANKED_ITEMS:
+        raise Unreadable("a picture without a primary item that is a picture")
+    kept, grown = {layout.primary}, True
+    while grown:
+        grown = False
+        for _, kind, source, targets in layout.references:
+            if kind == HEIF_INPUTS and source in kept:
+                more = set(targets) - kept
+            elif (kind == HEIF_AUXILIARY and source not in kept and kept & set(targets)
+                  and heif_type_of_auxiliary(data, layout, source) in HEIF_ALPHA):
+                more = {source}
+            else:
+                continue
+            if more:
+                kept |= more
+                grown = True
+    return kept
+
+
+def heif_ranges(data, layout, item):
+    """[(start, end)] of the bytes of an item in the file; Unreadable when they are not all in it: in another file,
+    built from another item (construction method 2), or of an extent of no length (to the end) or past its place."""
+    method, reference, base, extents = layout.places[item]
+    idat = layout.idat
+    if reference != 0 or method not in (0, 1) or (method == 1 and idat is None):
+        raise Unreadable(f"item {item} is not in this file")
+    lo, hi = (0, len(data)) if method == 0 else (idat[1] + idat[2], idat[4])
+    ranges = []
+    for offset, length in extents:
+        begin = lo + base + offset
+        if length == 0 or begin + length > hi:
+            raise Unreadable(f"item {item} has an extent of no length or past its place")
+        ranges.append((begin, begin + length))
+    return ranges
+
+
+def heif_parts(data, meta):
+    """(layout, kept, metadata, dropped) of a picture's meta: its HeifLayout, the items of the picture shown, the
+    metadata items (Exif, XMP, any mime or uri item) and every other item: a thumbnail, an auxiliary picture other than
+    the transparency (a depth map, a gain map, a matte), a tone map, another picture."""
+    layout = heif_layout(data, meta)
+    kept = heif_kept(data, layout)
+    metadata = {item for item, kind in layout.types.items() if kind in HEIF_BLANKED_ITEMS}
+    dropped = set(layout.types) - kept - metadata
+    return layout, kept - metadata, metadata, dropped
 
 
 def clean_heif(data, out, meta):
-    """A picture's metadata items (Exif, XMP and any other mime or uri item) emptied in place: an Exif item takes
-    EMPTY_EXIF_ITEM and zeros, any other zeros. The picture, its turn (irot, imir) and its colour (colr) stay."""
-    types, places = heif_items(data, meta)
-    idat = child(data, (meta[0], meta[1], meta[2] + 4, meta[3], meta[4]), b"idat")
-    for item, kind in sorted(types.items()):
-        if kind not in HEIF_BLANKED_ITEMS:
-            continue
+    """A HEIF or AVIF picture cleaned in place (section 3.5), in this order:
+    1. the bytes of every metadata item and every dropped item (heif_parts) emptied where iloc places them: an Exif
+       item takes EMPTY_EXIF_ITEM and zeros, any other zeros; every item with a place must be in this file, and no byte
+       emptied may be a byte of a kept item;
+    2. every dropped item hidden (HEIF_HIDDEN in the flags of its infe);
+    3. every reference from a dropped item (iref) takes the type DROPPED_REFERENCE;
+    4. every entity group (grpl) that names a dropped item becomes free space;
+    5. the text of every description property (udes) becomes zeros: every byte after its version and flags.
+    The picture, its tiles, its transparency, its turn (irot, imir), its colour (colr) and every other property stay."""
+    layout, kept, metadata, dropped = heif_parts(data, meta)
+    places = {item: heif_ranges(data, layout, item) for item in sorted(layout.places)}
+    kept_ranges = [r for item in sorted(kept) for r in places.get(item, [])]
+    for item in sorted(metadata | dropped):
         if item not in places:
             raise Unreadable(f"item {item} has no place")
-        method, reference, base, extents = places[item]
-        if reference != 0 or method not in (0, 1) or (method == 1 and idat is None):
-            raise Unreadable(f"item {item} is not in this file")
-        lo, hi = (0, len(data)) if method == 0 else (idat[1] + idat[2], idat[4])
-        ranges = []
-        for offset, length in extents:
-            begin = lo + base + offset
-            if length == 0 or begin + length > hi:
-                raise Unreadable(f"item {item} has an extent of no length or past its place")
-            ranges.append((begin, begin + length))
+        ranges = places[item]
+        if any(a < kb and ka < b for a, b in ranges for ka, kb in kept_ranges):
+            raise Unreadable(f"item {item} shares bytes with the picture")
         total = sum(b - a for a, b in ranges)
-        fill = (EMPTY_EXIF_ITEM if kind == b"Exif" and total >= len(EMPTY_EXIF_ITEM) else b"")
+        fill = (EMPTY_EXIF_ITEM if layout.types[item] == b"Exif" and total >= len(EMPTY_EXIF_ITEM) else b"")
         fill += bytes(total - len(fill))
         k = 0
         for a, b in ranges:
             out[a:b] = fill[k:k + b - a]
             k += b - a
+    for item in sorted(dropped):
+        out[layout.infes[item] + 3] |= HEIF_HIDDEN
+    for reference, _, source, _ in layout.references:
+        if source in dropped:
+            out[reference[1] + 4:reference[1] + 8] = DROPPED_REFERENCE
+    for group, entities in layout.groups:
+        if dropped & set(entities):
+            blank(out, group)
+    for prop in layout.properties:
+        if prop[0] in HEIF_DESCRIPTIONS:
+            body = prop[1] + prop[2] + 4
+            out[body:prop[4]] = bytes(max(0, prop[4] - body))
 
 
 def strip_bmff(data):
     """An ISO base media file as it may go (section 3.5): the same length, every offset where it was. In the movie, each
     track and each fragment, udta, meta and uuid become free space; the times of mvhd, tkhd and mdhd become 0; a track
-    that is not a picture or a sound becomes free space and its samples zeros. At the top, udta, uuid and prft become
-    free space, and a meta too unless it is a picture's (HEIF, AVIF), whose metadata items are emptied (clean_heif)."""
+    that is not a picture or a sound becomes free space and its samples zeros. At the top, udta, uuid, prft and mpvd
+    become free space, and a meta too unless it is a picture's (HEIF, AVIF), which is cleaned by clean_heif."""
     out = bytearray(data)
     top = bmff_boxes(data, 0, len(data))
     dropped = []
@@ -935,7 +1102,8 @@ def stbl(sizes, offsets, per_chunk, wide=False, entry=b"avc1"):
 
 
 def trak(track_id, handler, sizes, offsets, per_chunk, version=0, wide=False, extra=b""):
-    entry = {b"vide": b"avc1", b"soun": b"mp4a", b"meta": b"mebx", b"tmcd": b"tmcd"}.get(handler, b"text")
+    entry = {b"vide": b"avc1", b"soun": b"mp4a", b"meta": b"mebx", b"tmcd": b"tmcd", b"pict": b"av01"}.get(handler,
+                                                                                                         b"text")
     minf = box(b"minf", box(b"dinf", full(b"dref", 0, struct.pack(">I", 0)))
                + stbl(sizes, offsets, per_chunk, wide, entry))
     return box(b"trak", tkhd(track_id, version) + box(b"mdia", mdhd(version) + hdlr(handler) + minf) + extra)
@@ -1037,6 +1205,187 @@ def phone_heic(exif_in_idat=False, xmp=True):
     meta = build(0)
     mdat = box(b"mdat", b"".join(body for _, _, body in file_items))
     return ftyp + build(len(ftyp) + len(meta)) + mdat
+
+
+def ispe(width, height):
+    return full(b"ispe", 0, struct.pack(">II", width, height))
+
+
+def aux_type(urn):
+    return full(b"auxC", 0, urn + b"\x00")
+
+
+def user_description(lang, name, description, tags):
+    return full(b"udes", 0, b"\x00".join((lang, name, description, tags)) + b"\x00")
+
+
+HVCC = box(b"hvcC", b"\x01" + bytes(22))          # stand-ins for a decoder's configuration
+AV1C = box(b"av1C", b"\x81\x00\x0c\x00")
+COLR = box(b"colr", b"prof" + icc_profile())
+IROT = box(b"irot", b"\x01")
+HEVC_DEPTH = b"urn:mpeg:hevc:2015:auxid:2"
+AVIF_ALPHA = HEIF_ALPHA[0]
+AVIF_DEPTH = b"urn:mpeg:mpegB:cicp:systems:auxiliary:depth"
+APPLE_GAIN_MAP = b"urn:com:apple:photo:2020:aux:hdrgainmap"
+HEIF_EXIF = struct.pack(">I", 6) + EXIF_ID + camera_tiff(orientation=1, thumbnail=b"")
+GRID_1X2 = b"\x00\x00\x00\x01" + struct.pack(">HH", 32, 16)  # one row of two tiles, 32 x 16
+
+
+def heif_photo(items, properties, associations, references=(), groups=(), primary=1, brand=b"heic", in_idat=(),
+               hidden=(), wide=False, methods=None, same_place=None, movie=None):
+    """A HEIF or AVIF photo as a phone or an encoder writes one. items: [(item, type, body)]; properties: the boxes of
+    ipco (index 1 first); associations: {item: [index, negative for an essential one]}; references: [(type, from,
+    [to])]; groups: [(type, group, [entity])]; the bodies of the items in in_idat lie in idat, the others in mdat in
+    their order; hidden: items whose infe says so; wide: 32-bit item IDs (pitm, infe and iref of version 1 or 3, ipma
+    of version 1 with two-byte associations, iloc of version 2); methods: {item: construction method} written in
+    iloc; same_place: {item: another item whose place it is given}; primary None: no pitm; movie: a function of where
+    the samples start that gives a moov, put after the meta, and the samples, put in mdat after the items. The coded
+    pictures are stand-ins (cleaning decodes nothing)."""
+    methods, same_place = methods or {}, same_place or {}
+    idw = 4 if wide else 2
+
+    def ident(value):
+        return value.to_bytes(idw, "big")
+
+    def infe(item, kind):
+        name = b"\x00" + (b"application/rdf+xml\x00" if kind == b"mime" else b"")
+        return full(b"infe", 3 if wide else 2, ident(item) + b"\x00\x00" + kind + name,
+                    flags=HEIF_HIDDEN if item in hidden else 0)
+
+    def build(mdat_at):
+        places, at, inner = {}, mdat_at + 8, 0
+        for item, _, body in items:
+            if item in in_idat:
+                places[item] = (1, inner, len(body))
+                inner += len(body)
+            else:
+                places[item] = (0, at, len(body))
+                at += len(body)
+        for item, other in same_place.items():
+            places[item] = places[other]
+        entries = b"".join(ident(item) + struct.pack(">HH", methods.get(item, places[item][0]), 0)
+                           + struct.pack(">IHII", 0, 1, places[item][1], places[item][2]) for item, _, _ in items)
+        iloc = full(b"iloc", 2 if wide else 1, bytes([0x44, 0x40]) + len(items).to_bytes(idw, "big") + entries)
+        iinf = full(b"iinf", 1 if wide else 0, len(items).to_bytes(4 if wide else 2, "big")
+                    + b"".join(infe(item, kind) for item, kind, _ in items))
+        iref = (full(b"iref", 1 if wide else 0, b"".join(box(kind, ident(source) + struct.pack(">H", len(targets))
+                                                             + b"".join(ident(t) for t in targets))
+                                                         for kind, source, targets in references))
+                if references else b"")
+        def association(k):
+            if wide:
+                return struct.pack(">H", abs(k) | (0x8000 if k < 0 else 0))
+            return bytes([abs(k) | (0x80 if k < 0 else 0)])
+
+        ipma = full(b"ipma", 1 if wide else 0, struct.pack(">I", len(associations)) + b"".join(
+            ident(item) + bytes([len(indices)]) + b"".join(association(k) for k in indices)
+            for item, indices in sorted(associations.items())), flags=1 if wide else 0)
+        grpl = (box(b"grpl", b"".join(full(kind, 0, struct.pack(">II", group, len(entities))
+                                           + b"".join(struct.pack(">I", e) for e in entities))
+                                      for kind, group, entities in groups)) if groups else b"")
+        idat = box(b"idat", b"".join(body for item, _, body in items if item in in_idat)) if in_idat else b""
+        pitm = full(b"pitm", 1 if wide else 0, ident(primary)) if primary is not None else b""
+        return full(b"meta", 0, hdlr(HEIF_HANDLER) + pitm + iinf + iref + iloc
+                    + box(b"iprp", box(b"ipco", b"".join(properties)) + ipma) + grpl + idat)
+
+    ftyp = box(b"ftyp", brand + b"\x00\x00\x00\x00mif1" + brand)
+    bodies = b"".join(body for item, _, body in items if item not in in_idat)
+    moov_length = len(movie(0)[0]) if movie else 0
+    mdat_at = len(ftyp) + len(build(0)) + moov_length
+    moov, samples = movie(mdat_at + 8 + len(bodies)) if movie else (b"", b"")
+    return ftyp + build(mdat_at) + moov + box(b"mdat", bodies + samples)
+
+
+def iphone_heic(thumbnail_in_idat=False):
+    """A HEIF photo as an iPhone writes one: the picture, a thumbnail (of the picture before an edit cropped it, as an
+    editor may leave it), the Exif and the XMP, a depth map and an HDR gain map with an XMP of its own."""
+    items = [(1, b"hvc1", b"\x00\x00\x00\x10hevc primary picture"),
+             (2, b"hvc1", b"\x00\x00\x00\x10hevc thumbnail with the cropped-out face"),
+             (3, b"Exif", HEIF_EXIF), (4, b"mime", XMP),
+             (5, b"hvc1", b"\x00\x00\x00\x10hevc depth map of the scene"),
+             (6, b"hvc1", b"\x00\x00\x00\x10hevc HDR gain map"),
+             (7, b"mime", b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><HDRGainMapVersion>65536</HDRGainMapVersion>'
+                          b'</x:xmpmeta>')]
+    properties = [HVCC, ispe(16, 8), COLR, IROT, ispe(8, 4), aux_type(HEVC_DEPTH), aux_type(APPLE_GAIN_MAP)]
+    associations = {1: [-1, 2, 3, -4], 2: [-1, 5], 5: [-1, 5, 6], 6: [-1, 5, 7]}
+    references = [(b"thmb", 2, [1]), (b"cdsc", 3, [1]), (b"cdsc", 4, [1]), (b"auxl", 5, [1]), (b"auxl", 6, [1]),
+                  (b"cdsc", 7, [6])]
+    return heif_photo(items, properties, associations, references, in_idat={2} if thumbnail_in_idat else ())
+
+
+def grid_heic():
+    """A HEIF photo whose picture is a grid of two tiles (hidden, as a phone writes them), with a thumbnail."""
+    items = [(1, b"grid", GRID_1X2), (2, b"hvc1", b"hevc tile 1 of 2"), (3, b"hvc1", b"hevc tile 2 of 2"),
+             (4, b"hvc1", b"hevc thumbnail"), (5, b"Exif", HEIF_EXIF)]
+    properties = [HVCC, ispe(16, 8), ispe(32, 16), COLR, IROT, ispe(8, 4)]
+    associations = {1: [3, 4, -5], 2: [-1, 2], 3: [-1, 2], 4: [-1, 6]}
+    references = [(b"dimg", 1, [2, 3]), (b"thmb", 4, [1]), (b"cdsc", 5, [1])]
+    return heif_photo(items, properties, associations, references, in_idat={1}, hidden={2, 3})
+
+
+def alpha_avif():
+    """An AVIF photo with transparency (an auxiliary picture of the type alpha, premultiplied) and a depth map."""
+    items = [(1, b"av01", b"av1 colour picture"), (2, b"av01", b"av1 alpha plane"), (3, b"av01", b"av1 depth map")]
+    properties = [AV1C, ispe(16, 8), COLR, aux_type(AVIF_ALPHA), aux_type(AVIF_DEPTH)]
+    associations = {1: [-1, 2, 3], 2: [-1, 2, 4], 3: [-1, 2, 5]}
+    references = [(b"auxl", 2, [1]), (b"auxl", 3, [1]), (b"prem", 1, [2])]
+    return heif_photo(items, properties, associations, references, brand=b"avif")
+
+
+def described_heic():
+    """A HEIF photo with a title, a description and tags a person wrote (udes)."""
+    items = [(1, b"hvc1", b"\x00\x00\x00\x10hevc primary picture")]
+    properties = [HVCC, ispe(16, 8), user_description(b"en", b"Our street",
+                                                      b"Behind the old harbour, at my aunt's house", b"family,home")]
+    return heif_photo(items, properties, {1: [-1, 2, 3]})
+
+
+def gain_map_avif():
+    """An AVIF photo with an HDR gain map as ISO 21496-1 puts it: a tone map item (tmap) made of the picture and the
+    gain map (dimg), in an alternative group (altr) with the picture, which is the primary item."""
+    items = [(1, b"av01", b"av1 standard range picture"), (2, b"av01", b"av1 gain map"),
+             (3, b"tmap", b"\x00tone map metadata of ISO 21496-1")]
+    properties = [AV1C, ispe(16, 8), ispe(8, 4), COLR]
+    associations = {1: [-1, 2, 4], 2: [-1, 3], 3: [2, 4]}
+    return heif_photo(items, properties, associations, [(b"dimg", 3, [1, 2])], groups=[(b"altr", 100, [3, 1])],
+                      brand=b"avif", hidden={2})
+
+
+def wide_heic():
+    """iphone_heic's thumbnail and Exif with item IDs of 32 bits: infe 3, pitm, iref and ipma of version 1, ipma with
+    two-byte associations, iloc of version 2."""
+    items = [(70001, b"hvc1", b"\x00\x00\x00\x10hevc primary picture"),
+             (70002, b"hvc1", b"\x00\x00\x00\x10hevc thumbnail with the cropped-out face"),
+             (70003, b"Exif", HEIF_EXIF)]
+    properties = [HVCC, ispe(16, 8), COLR, IROT, ispe(8, 4)]
+    associations = {70001: [-1, 2, 3, -4], 70002: [-1, 5]}
+    return heif_photo(items, properties, associations, [(b"thmb", 70002, [70001]), (b"cdsc", 70003, [70001])],
+                      primary=70001, wide=True)
+
+
+def motion_heic():
+    """A motion photo in HEIF (Google's Motion Photo format): a photo and, in a top-level mpvd box after it, the video
+    of the moments around it, an MP4 with the place, the device and the date of its own."""
+    return phone_heic() + box(b"mpvd", phone_mp4(extra_tracks=False))
+
+
+def animated_avif():
+    """An animated AVIF (major brand avis): a still as its primary item and the frames in a track of the handler pict,
+    with the place, the device and the date in the movie's udta."""
+    frames = [b"av1 frame 1 of 2", b"av1 frame 2 of 2"]
+
+    def movie(at):
+        return (box(b"moov", mvhd() + trak(1, b"pict", [len(f) for f in frames], [at], 2) + udta_camera()),
+                b"".join(frames))
+
+    return heif_photo([(1, b"av01", b"av1 still picture")], [AV1C, ispe(16, 8)], {1: [-1, 2]}, brand=b"avis",
+                      movie=movie)
+
+
+def reference_cut_short(data):
+    """`data` with the count of its first thmb reference made 3, past its box."""
+    at = data.index(b"thmb") + 4 + 2
+    return data[:at] + struct.pack(">H", 3) + data[at + 2:]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1297,6 +1646,153 @@ def bmff_cases():
     ]
 
 
+def picture_meta(data):
+    return next(found for found in bmff_boxes(data, 0, len(data)) if found[0] == b"meta")
+
+
+def heif_facts(data):
+    """What a person checks in a cleaned picture: the items whose infe says hidden, and the references as
+    "type from>to,to", in their order."""
+    layout = heif_layout(data, picture_meta(data))
+    hidden = sorted(item for item, at in layout.infes.items() if data[at + 3] & HEIF_HIDDEN)
+    references = [f"{kind.decode('latin-1')} {source}>{','.join(str(t) for t in targets)}"
+                  for _, kind, source, targets in layout.references]
+    return hidden, references
+
+
+def heif_case(what, data, kept, dropped, hidden=None, references=None, **more):
+    """A case of section 3.5 for a picture: the items kept and dropped (heif_parts) and, after cleaning, the items
+    hidden and the references, each written by hand."""
+    _, got_kept, _, got_dropped = heif_parts(data, picture_meta(data))
+    assert (sorted(got_kept), sorted(got_dropped)) == (kept, dropped), (what, got_kept, got_dropped)
+    case = strip_case(what, data, **more)
+    case.update({"expectKept": kept, "expectDropped": dropped})
+    made = bytes.fromhex(case["expectHex"])
+    got_hidden, got_references = heif_facts(made)
+    if hidden is not None:
+        assert got_hidden == hidden, (what, got_hidden)
+        case["expectHidden"] = hidden
+    if references is not None:
+        assert got_references == references, (what, got_references)
+        case["expectReferences"] = references
+    return case
+
+
+def heif_cases():
+    """Version 2 of section 3.5 for a HEIF or an AVIF picture: what it is made of stays, every other picture goes."""
+    meta_parts = ["ftyp", "meta", "meta/hdlr", "meta/pitm", "meta/iinf", "meta/iref", "meta/iloc", "meta/iprp"]
+    cleaned_iphone = strip_bmff(iphone_heic())
+    return [
+        heif_case("a HEIF photo from a phone: its thumbnail, its depth map and its HDR gain map become zeros and "
+                  "hidden, their references free; the Exif and the XMPs are emptied; the picture, its colour and its "
+                  "turn stay",
+                  iphone_heic(), kept=[1], dropped=[2, 5, 6], hidden=[2, 5, 6],
+                  references=["free 2>1", "cdsc 3>1", "cdsc 4>1", "free 5>1", "free 6>1", "cdsc 7>6"],
+                  expect_parts=meta_parts + ["mdat"]),
+        heif_case("the same with the thumbnail in idat", iphone_heic(thumbnail_in_idat=True), kept=[1],
+                  dropped=[2, 5, 6], hidden=[2, 5, 6]),
+        heif_case("a cleaned HEIF photo is left as it is", cleaned_iphone, kept=[1], dropped=[2, 5, 6],
+                  hidden=[2, 5, 6]),
+        heif_case("a picture that is a grid: its tiles stay (hidden, as they were), its thumbnail goes",
+                  grid_heic(), kept=[1, 2, 3], dropped=[4], hidden=[2, 3, 4],
+                  references=["dimg 1>2,3", "free 4>1", "cdsc 5>1"]),
+        heif_case("an AVIF with transparency and a depth map: the transparency stays, the depth map goes",
+                  alpha_avif(), kept=[1, 2], dropped=[3], hidden=[3],
+                  references=["auxl 2>1", "free 3>1", "prem 1>2"]),
+        heif_case("a title, a description and tags (udes) become empty text of the same length", described_heic(),
+                  kept=[1], dropped=[], hidden=[], references=[]),
+        heif_case("an AVIF with an ISO 21496-1 gain map: the tone map and the gain map go, their alternative group "
+                  "becomes free space; the photo is drawn in standard range", gain_map_avif(), kept=[1],
+                  dropped=[2, 3], hidden=[2, 3], references=["free 3>1,2"],
+                  expect_parts=["ftyp", "meta", "meta/hdlr", "meta/pitm", "meta/iinf", "meta/iref", "meta/iloc",
+                                "meta/iprp", "meta/grpl", "mdat"]),
+        heif_case("item IDs of 32 bits", wide_heic(), kept=[70001], dropped=[70002], hidden=[70002],
+                  references=["free 70002>70001", "cdsc 70003>70001"]),
+        heif_case("a motion photo: the video in mpvd becomes free space", motion_heic(), kept=[1], dropped=[],
+                  expect_parts=["ftyp", "meta", "meta/hdlr", "meta/pitm", "meta/iinf", "meta/iloc", "meta/iprp",
+                                "mdat", "free"]),
+        heif_case("an animated AVIF: its track of pictures (pict) stays with its frames; the udta of its movie becomes "
+                  "free space and the times 0", animated_avif(), kept=[1], dropped=[],
+                  expect_parts=["ftyp", "meta", "meta/hdlr", "meta/pitm", "meta/iinf", "meta/iloc", "meta/iprp",
+                                "moov", "moov/mvhd", "moov/trak", "moov/trak/tkhd", "moov/trak/mdia",
+                                "moov/trak/mdia/mdhd", "moov/trak/mdia/hdlr", "moov/trak/mdia/minf",
+                                "moov/trak/mdia/minf/dinf", "moov/trak/mdia/minf/dinf/dref",
+                                "moov/trak/mdia/minf/stbl", "moov/trak/mdia/minf/stbl/stsd",
+                                "moov/trak/mdia/minf/stbl/stts", "moov/trak/mdia/minf/stbl/stsc",
+                                "moov/trak/mdia/minf/stbl/stsz", "moov/trak/mdia/minf/stbl/stco", "moov/free", "mdat"]),
+        strip_case("a picture without a primary item: cannot be cleaned",
+                   heif_photo([(1, b"hvc1", b"hevc picture")], [HVCC, ispe(16, 8)], {1: [-1, 2]}, primary=None),
+                   expect_unreadable=True),
+        strip_case("a thumbnail whose bytes are the picture's: cannot be cleaned",
+                   heif_photo([(1, b"hvc1", b"hevc picture"), (2, b"hvc1", b"hevc thumbnail")], [HVCC, ispe(16, 8)],
+                              {1: [-1, 2], 2: [-1, 2]}, [(b"thmb", 2, [1])], same_place={2: 1}),
+                   expect_unreadable=True),
+        strip_case("an association with a property past ipco: cannot be cleaned",
+                   heif_photo([(1, b"hvc1", b"hevc picture")], [HVCC, ispe(16, 8)], {1: [-1, 2, 9]}),
+                   expect_unreadable=True),
+        strip_case("a picture built from another item's bytes (construction method 2): cannot be cleaned",
+                   heif_photo([(1, b"hvc1", b"hevc picture"), (2, b"hvc1", b"hevc thumbnail")], [HVCC, ispe(16, 8)],
+                              {1: [-1, 2], 2: [-1, 2]}, [(b"thmb", 2, [1])], methods={1: 2}),
+                   expect_unreadable=True),
+        strip_case("a reference that names more items than its box holds: cannot be cleaned",
+                   reference_cut_short(iphone_heic()), expect_unreadable=True),
+    ]
+
+
+def ebml(ident, payload):
+    """An EBML element (WebM, Matroska): its ID, its size as a variable-length integer, its payload."""
+    for length in range(1, 9):
+        if len(payload) < (1 << (7 * length)) - 1:
+            return ident + (len(payload) | (1 << (7 * length))).to_bytes(length, "big") + payload
+    raise ValueError("too long")
+
+
+def riff_chunk(fourcc, payload):
+    return fourcc + struct.pack("<I", len(payload)) + payload + b"\x00" * (len(payload) & 1)
+
+
+def matroska(doc_type=b"matroska", codec=b"V_MPEG4/ISO/AVC"):
+    """A WebM or Matroska video as a muxer writes one after a phone's video: the date (DateUTC), the title, the
+    software, and the place in Tags."""
+    date = (1_796_105_730 - 978_307_200) * 1_000_000_000  # 2026-12-01 06:15:30 UTC in nanoseconds since 2001
+    header = ebml(b"\x1a\x45\xdf\xa3", ebml(b"\x42\x86", b"\x01") + ebml(b"\x42\xf7", b"\x01")
+                  + ebml(b"\x42\xf2", b"\x04") + ebml(b"\x42\xf3", b"\x08") + ebml(b"\x42\x82", doc_type)
+                  + ebml(b"\x42\x87", b"\x04") + ebml(b"\x42\x85", b"\x02"))
+    info = ebml(b"\x15\x49\xa9\x66", ebml(b"\x2a\xd7\xb1", b"\x0f\x42\x40") + ebml(b"\x4d\x80", b"Lavf61.7.100")
+                + ebml(b"\x57\x41", b"KQ-7 Pro Camera 17.2") + ebml(b"\x44\x61", date.to_bytes(8, "big"))
+                + ebml(b"\x7b\xa9", b"At the old harbour"))
+    tracks = ebml(b"\x16\x54\xae\x6b", ebml(b"\xae", ebml(b"\xd7", b"\x01") + ebml(b"\x83", b"\x01")
+                                                 + ebml(b"\x86", codec)))
+    cluster = ebml(b"\x1f\x43\xb6\x75", ebml(b"\xe7", b"\x00") + ebml(b"\xa3", b"\x81\x00\x00\x80picture1"))
+    tags = ebml(b"\x12\x54\xc3\x67", ebml(b"\x73\x73", ebml(b"\x67\xc8", ebml(b"\x45\xa3", b"LOCATION")
+                                                                  + ebml(b"\x44\x87", b"+41.0082+028.9784/"))))
+    return header + ebml(b"\x18\x53\x80\x67", info + tracks + cluster + tags)
+
+
+def camera_avi():
+    """An AVI as a camera writes one: the date of the recording (IDIT), and the date and the device in LIST INFO."""
+    strl = riff_chunk(b"LIST", b"strl" + riff_chunk(b"strh", b"vidsMJPG" + bytes(48)) + riff_chunk(b"strf", bytes(40)))
+    hdrl = riff_chunk(b"LIST", b"hdrl" + riff_chunk(b"avih", bytes(56)) + strl
+                      + riff_chunk(b"IDIT", b"TUE DEC 01 09:15:30 2026\n\x00"))
+    info = riff_chunk(b"LIST", b"INFO" + riff_chunk(b"ICRD", b"2026-12-01\x00") + riff_chunk(b"ISFT", b"KQ-7 Pro\x00"))
+    movi = riff_chunk(b"LIST", b"movi" + riff_chunk(b"00dc", b"\xff\xd8mjpeg frame\xff\xd9"))
+    body = b"AVI " + hdrl + info + movi + riff_chunk(b"idx1", b"00dc" + struct.pack("<III", 0x10, 4, 16))
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def other_video_cases():
+    """Section 6: a video whose bytes are of kind other (WebM, Matroska, AVI) is not cleaned and is no media: offered
+    as a file, it goes byte for byte under its own name."""
+    files = [("a WebM video (EBML, DocType webm)", matroska(b"webm", b"V_VP9")),
+             ("a Matroska video (EBML, DocType matroska)", matroska()), ("an AVI video from a camera", camera_avi())]
+    out = []
+    for what, data in files:
+        assert kind_of(data) == "other" and media_name(data) is None, what
+        out.append({"what": what, "hex": data.hex(), "expectKind": "other", "expectStem": None,
+                    "expectExtension": None})
+    return out
+
+
 def kinds():
     files = [("JPEG", BASE_JPEG), ("PNG", BASE_PNG), ("GIF", BASE_GIF), ("WebP", BASE_WEBP), ("MP4", phone_mp4()),
              ("HEIF", phone_heic()), ("a QuickTime file that starts with wide", box(b"wide") + box(b"mdat")),
@@ -1388,6 +1884,10 @@ def vectors():
             "bmffZeroedTimes": [b.decode() for b in TIMED], "bmffKeptHandlers": [b.decode() for b in KEPT_HANDLERS],
             "heifHandler": HEIF_HANDLER.decode(), "heifEmptiedItems": [b.decode() for b in HEIF_BLANKED_ITEMS],
             "emptyExifItemHex": EMPTY_EXIF_ITEM.hex(),
+            "heifInputs": HEIF_INPUTS.decode(), "heifAuxiliary": HEIF_AUXILIARY.decode(),
+            "heifKeptAuxiliaryTypes": [t.decode() for t in HEIF_ALPHA],
+            "heifDescriptions": [d.decode() for d in HEIF_DESCRIPTIONS], "heifHiddenFlag": HEIF_HIDDEN,
+            "heifDroppedReference": DROPPED_REFERENCE.decode(),
         },
         "kinds": kinds(),
         "orientation": orientation_cases(),
@@ -1398,6 +1898,8 @@ def vectors():
         "bmff": bmff_cases(),
         "clean": clean_cases(),
         "names": name_cases(),
+        "heif": heif_cases(),
+        "otherVideos": other_video_cases(),
     }
 
 
@@ -1406,9 +1908,14 @@ def report(data):
     try:
         made = strip(data)
         name = media_name(made)
-        return {"kind": kind, "bytes": len(data), "parts": parts(data), "orientation": orientation_of(data),
-                "clean": made == data, "partsAfterCleaning": parts(made),
-                "mediaName": f"{name[0]}_XXXXXXXX.{name[1]}" if name else None}
+        out = {"kind": kind, "bytes": len(data), "parts": parts(data), "orientation": orientation_of(data),
+               "clean": made == data, "partsAfterCleaning": parts(made),
+               "mediaName": f"{name[0]}_XXXXXXXX.{name[1]}" if name else None}
+        if kind == "bmff" and holds(data) == "picture":
+            layout, kept, metadata, dropped = heif_parts(data, picture_meta(data))
+            out["pictureItems"] = {"primary": layout.primary, "kept": sorted(kept), "metadata": sorted(metadata),
+                                   "dropped": sorted(dropped)}
+        return out
     except Unreadable as error:
         return {"kind": kind, "bytes": len(data), "clean": False, "unreadable": str(error)}
 

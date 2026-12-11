@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Politika privatnosti</h1>
-  <p class="doc-date">Posljednje ažuriranje: 10. decembar 2026.</p>
+  <p class="doc-date">Posljednje ažuriranje: 12. decembar 2026.</p>
   <p class="small">Ovo je prijevod <a href="/privacy.html" hreflang="en">verzije na engleskom jeziku</a>. U slučaju razlika važi verzija na engleskom jeziku.</p>
 
   <p>Khandaq je besplatna peer-to-peer aplikacija za dopisivanje otvorenog koda, zasnovana na protokolu <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>. Napravljena je tako da <strong>mi ne možemo čitati vaše poruke ni kad bismo to htjeli</strong>. Ova politika jednostavnim jezikom objašnjava šta to znači.</p>
@@ -171,6 +171,11 @@
     <li>Izuzetak su mediji koje izričito <strong>sačuvate u galeriju</strong>. Oni se zapisuju u zajednički prostor telefona za fotografije i datoteke (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> i <em>Download/Khandaq</em> na Androidu, aplikacija Photos na iOS-u), koji je izvan aplikacije i zato ostaje i nakon što deinstalirate Khandaq. Ako želite da ih nema, izbrišite te stavke iz galerije ili upravitelja datoteka.</li>
     <li><strong>Šifrovano čuvanje.</strong> Na Androidu i iOS-u vaš profil i historija poruka uvijek se čuvaju šifrovani, a na Androidu i primljene datoteke. Ako postavite lozinku, ključ se izvodi iz nje; ako nastavite bez nje, aplikacija pravi nasumičan ključ i čuva ga u zaštićenom spremištu ključeva na telefonu (Android Keystore; na iOS-u keychain, samo za ovaj uređaj). Aplikacija za računare šifruje profil i historiju samo ako postavite lozinku. Ako uključite zaključavanje i izaberete da se profil otvara samo PIN-om, taj ključ, odnosno na računaru ta lozinka, čuva se samo zapečaćen PIN-om ili lozinkom zaključavanja, a otvara ga i ključ za oporavak koji vam aplikacija jednom prikaže. Khandaq nikad nigdje ne šalje vašu lozinku, vaš PIN, vaš ključ za oporavak ni taj ključ.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Fotografije i video snimci koje šaljete</h2>
+  <p>Fotografija ili video koji šaljete kao fotografiju ili video (iz vaše galerije ili s kamere, u albumu, nakon izrezivanja ili crtanja po njemu, podijeljen u Khandaq iz druge aplikacije ili proslijeđen) napušta vaš uređaj bez podataka koje kamere i telefoni upisuju u datoteku: bez lokacije, bez proizvođača, modela ili serijskog broja telefona, kamere ili objektiva, bez imena vlasnika, bez datuma ili vremena snimanja, bez softvera za uređivanje, bez komentara ili drugih ugrađenih podataka poput XMP-a i bez minijature ili drugih slika pohranjenih unutar JPEG-a. Ostaje samo ono što je potrebno za prikaz: orijentacija i profil boja. Fotografija u formatu HEIC ili AVIF također zadržava manje kopije i druge slike pohranjene uz nju (kao što su njena mapa dubine ili HDR mapa) te naslov ili opis upisan u nju, a video u formatu WebM, Matroska ili AVI šalje se onakav kakav jeste. Datoteka koju šaljete kao datoteku (opcijom „Datoteka“ na telefonu, opcijom „Pošalji kao datoteke“ na računaru) ne čisti se od tih podataka i može nositi sve što sadrži. Od verzije 0.2.108 za Android, 1.4.39 za iOS i 0.2.108 za aplikaciju za računare.</p>
 
   <h2>Kako mreža radi</h2>
   <ul>

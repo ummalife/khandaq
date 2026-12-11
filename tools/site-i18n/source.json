@@ -1700,7 +1700,7 @@
    ]
   },
   {
-   "key": "Last updated: 10 December 2026",
+   "key": "Last updated: 12 December 2026",
    "where": [
     "privacy.html: main#main > article.wrap > p.doc-date"
    ],
@@ -1771,6 +1771,20 @@
    "where": [
     "privacy.html: main#main > article.wrap > ul > li"
    ]
+  },
+  {
+   "key": "Photos and videos you send",
+   "where": [
+    "privacy.html: h2#media"
+   ],
+   "note": "A heading of the privacy policy: what the apps take out of a photo or a video before it is sent (MED-25)."
+  },
+  {
+   "key": "A photo or a video you send as a photo or a video (from your gallery or camera, in an album, after cropping or drawing on it, shared into Khandaq from another app, or forwarded) leaves your device without the information cameras and phones write into the file: no location, no make, model or serial number of the phone, camera or lens, no owner’s name, no date or time it was taken, no editing software, no comments or other embedded data such as XMP, and no thumbnail or other pictures stored inside a JPEG. Only what is needed to show it stays: which way up it is and its colour profile. A HEIC or AVIF photo also keeps the smaller copies and other pictures stored with it (such as its depth or HDR map) and a title or description written into it, and a video in WebM, Matroska or AVI goes as it is. A file you send as a file (with File on a phone, with Send as files on a computer) is not cleaned and may carry whatever it contains. From Android {0}, iOS {1} and the desktop app {2}.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ],
+   "note": "Privacy policy, section Photos and videos you send (docs/MEDIA-METADATA.md section 9): a legal text, say exactly this, no more. 'make' is the manufacturer. 'which way up it is' is the orientation. 'in a JPEG' qualifies only the thumbnail and the other pictures. A HEIC or AVIF photo keeps its thumbnails, other pictures (depth, HDR) and a title or description; a WebM, Matroska or AVI video goes unchanged. File (the attach menu entry on a phone) and Send as files (the button on a computer) are the app's own labels: use the app's words. 'may carry': a file is not cleaned, but it can be made smaller. {0} is the Android version, {1} the iOS one, {2} the desktop one."
   },
   {
    "key": "How the network works",

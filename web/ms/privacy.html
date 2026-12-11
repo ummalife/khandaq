@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Dasar Privasi</h1>
-  <p class="doc-date">Kemas kini terakhir: 10 Disember 2026</p>
+  <p class="doc-date">Kemas kini terakhir: 12 Disember 2026</p>
   <p class="small">Ini ialah terjemahan daripada <a href="/privacy.html" hreflang="en">versi bahasa Inggeris</a>. Jika terdapat perbezaan antara kedua-duanya, versi bahasa Inggeris yang terpakai.</p>
 
   <p>Khandaq ialah aplikasi pemesejan rakan ke rakan (peer-to-peer) yang percuma dan sumber terbuka, dibina di atas protokol <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>. Ia direka bentuk supaya <strong>kami tidak dapat membaca mesej anda walaupun kami mahu</strong>. Dasar ini menerangkan maksudnya dalam bahasa yang mudah.</p>
@@ -171,6 +171,11 @@
     <li>Pengecualiannya ialah media yang anda sendiri pilih untuk <strong>disimpan ke galeri</strong>. Media itu ditulis ke storan foto dan fail kongsi telefon (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> dan <em>Download/Khandaq</em> pada Android, aplikasi Foto pada iOS), yang berada di luar aplikasi dan oleh itu kekal walaupun Khandaq dinyahpasang. Padam item tersebut daripada galeri atau pengurus fail jika anda mahu ia dibuang.</li>
     <li><strong>Disulitkan semasa disimpan.</strong> Pada Android dan iOS, profil dan sejarah mesej anda sentiasa disimpan dalam bentuk tersulit, dan pada Android begitu juga fail yang diterima. Jika anda menetapkan kata laluan, kunci dijana daripadanya; jika anda meneruskan tanpa kata laluan, aplikasi menjana kunci rawak dan menyimpannya dalam stor kunci telefon yang dilindungi (Android Keystore; pada iOS, rantai kunci, pada peranti ini sahaja). Aplikasi desktop menyulitkan profil dan sejarah anda hanya jika anda menetapkan kata laluan. Jika anda menghidupkan kunci aplikasi dan memilih supaya profil anda hanya dibuka dengan PIN, kunci penyulitan itu, atau pada komputer, kata laluan itu, hanya disimpan dalam keadaan termeterai di bawah PIN atau kata laluan kunci aplikasi, dan kunci pemulihan yang dipaparkan oleh aplikasi sekali kepada anda juga boleh membukanya. Khandaq tidak pernah menghantar kata laluan anda, PIN anda, kunci pemulihan anda atau kunci itu ke mana-mana.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Foto dan video yang anda hantar</h2>
+  <p>Foto atau video yang anda hantar sebagai foto atau video (daripada galeri atau kamera anda, dalam album, selepas anda memangkasnya atau melukis di atasnya, dikongsi ke Khandaq daripada aplikasi lain, atau dimajukan) keluar daripada peranti anda tanpa maklumat yang ditulis oleh kamera dan telefon ke dalam fail: tiada lokasi, tiada jenama, model atau nombor siri telefon, kamera atau lensa, tiada nama pemilik, tiada tarikh atau masa ia diambil, tiada perisian penyuntingan, tiada komen atau data terbenam lain seperti XMP, dan tiada lakaran kecil atau gambar lain yang disimpan di dalam JPEG. Yang kekal hanyalah apa yang diperlukan untuk memaparkannya: orientasinya (bahagian mana yang di atas) dan profil warnanya. Foto HEIC atau AVIF juga mengekalkan salinan yang lebih kecil dan gambar lain yang disimpan bersamanya (seperti peta kedalaman atau peta HDR-nya) serta tajuk atau keterangan yang ditulis di dalamnya, dan video dalam WebM, Matroska atau AVI dihantar sebagaimana adanya. Fail yang anda hantar sebagai fail (dengan “Fail” pada telefon, dengan “Hantar sebagai fail” pada komputer) tidak dibersihkan daripada data tersebut dan mungkin membawa apa sahaja yang terkandung di dalamnya. Berlaku mulai Android 0.2.108, iOS 1.4.39 dan aplikasi desktop 0.2.108.</p>
 
   <h2>Cara rangkaian berfungsi</h2>
   <ul>

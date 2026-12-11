@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Politika e privatësisë</h1>
-  <p class="doc-date">Përditësuar së fundi: 10 dhjetor 2026</p>
+  <p class="doc-date">Përditësuar së fundi: 12 dhjetor 2026</p>
   <p class="small">Ky është përkthim i <a href="/privacy.html" hreflang="en">versionit në anglisht</a>. Aty ku ato ndryshojnë mes tyre, vlen versioni në anglisht.</p>
 
   <p>Khandaq është një aplikacion mesazhesh falas, me kod të hapur dhe peer-to-peer, i ndërtuar mbi protokollin <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>. Ai është projektuar në mënyrë që <strong>ne të mos mund t’i lexojmë mesazhet tuaja edhe sikur ta donim</strong>. Kjo politikë shpjegon me fjalë të thjeshta se çfarë do të thotë kjo.</p>
@@ -171,6 +171,11 @@
     <li>Përjashtim bëjnë mediat që ju vetë i <strong>ruani në galeri</strong>. Ato shkruhen në hapësirën e përbashkët të telefonit për foto dhe skedarë (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> dhe <em>Download/Khandaq</em> në Android, aplikacioni Photos në iOS), e cila është jashtë aplikacionit dhe për këtë arsye mbetet edhe pas çinstalimit të Khandaq. Nëse doni t’i hiqni, fshijini nga galeria ose nga menaxheri i skedarëve.</li>
     <li><strong>Enkriptimi i të dhënave të ruajtura.</strong> Në Android dhe iOS, profili dhe historiku i mesazheve ruhen gjithmonë të enkriptuar, dhe në Android po ashtu edhe skedarët e marrë. Nëse vendosni fjalëkalim, çelësi rrjedh prej tij; nëse vazhdoni pa fjalëkalim, aplikacioni krijon një çelës të rastësishëm dhe e mban në ruajtësin e mbrojtur të çelësave të telefonit (Android Keystore; në iOS, keychain, vetëm në këtë pajisje). Aplikacioni për kompjuter e enkripton profilin dhe historikun vetëm nëse vendosni fjalëkalim. Nëse aktivizoni kyçjen dhe zgjidhni që profili të hapet vetëm me PIN, ai çelës, ose në kompjuter ai fjalëkalim, ruhet vetëm i mbyllur me PIN-in ose fjalëkalimin e kyçjes, dhe e hap gjithashtu çelësi i rikuperimit që aplikacioni jua tregon një herë. Khandaq nuk e transmeton kurrë askund fjalëkalimin tuaj, PIN-in tuaj, çelësin tuaj të rikuperimit apo atë çelës.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Fotot dhe videot që dërgoni</h2>
+  <p>Një foto ose një video që e dërgoni si foto ose video (nga galeria ose kamera juaj, në një album, pasi e keni prerë ose keni vizatuar mbi të, e ndarë në Khandaq nga një aplikacion tjetër, ose e përcjellë) largohet nga pajisja juaj pa të dhënat që kamerat dhe telefonat shkruajnë në skedar: pa vendndodhje, pa prodhuesin, modelin apo numrin serial të telefonit, kamerës ose objektivit, pa emrin e pronarit, pa datën apo orën kur është bërë, pa softuerin e redaktimit, pa komente apo të dhëna të tjera të integruara si XMP, dhe pa miniaturë apo imazhe të tjera të ruajtura brenda një skedari JPEG. Mbetet vetëm ajo që nevojitet për ta shfaqur: orientimi dhe profili i ngjyrave. Një foto HEIC ose AVIF mban gjithashtu kopjet më të vogla dhe imazhet e tjera të ruajtura bashkë me të (si harta e saj e thellësisë ose harta HDR) dhe një titull ose përshkrim të shkruar në të, dhe një video në WebM, Matroska ose AVI dërgohet ashtu siç është. Një skedar që e dërgoni si skedar (me „Skedar“ në telefon, me „Dërgoji si skedarë“ në kompjuter) nuk pastrohet nga këto të dhëna dhe mund të bartë gjithçka që përmban. Nga Android 0.2.108, iOS 1.4.39 dhe aplikacioni për kompjuter 0.2.108.</p>
 
   <h2>Si funksionon rrjeti</h2>
   <ul>

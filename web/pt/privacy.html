@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Política de Privacidade</h1>
-  <p class="doc-date">Última atualização: 10 de dezembro de 2026</p>
+  <p class="doc-date">Última atualização: 12 de dezembro de 2026</p>
   <p class="small">Esta é uma tradução da <a href="/privacy.html" hreflang="en">versão em inglês</a>. Em caso de divergência, prevalece a versão em inglês.</p>
 
   <p>O Khandaq é um mensageiro gratuito, de código aberto e peer-to-peer, construído sobre o protocolo <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>. Ele foi projetado de forma que <strong>nós não conseguimos ler suas mensagens, mesmo que quiséssemos</strong>. Esta política explica, em linguagem simples, o que isso significa.</p>
@@ -171,6 +171,11 @@
     <li>A exceção são as mídias que você explicitamente <strong>salva na sua galeria</strong>. Elas são gravadas no armazenamento compartilhado de fotos e arquivos do celular (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> e <em>Download/Khandaq</em> no Android, o app Fotos no iOS), que fica fora do app e, por isso, continua existindo depois que você desinstala o Khandaq. Exclua esses itens da galeria ou do gerenciador de arquivos se quiser que eles sumam.</li>
     <li><strong>Criptografia em repouso.</strong> No Android e no iOS, seu perfil e seu histórico de mensagens são sempre armazenados criptografados, e no Android os arquivos recebidos também. Se você definir uma senha, a chave é derivada dela; se continuar sem senha, o app gera uma chave aleatória e a guarda no armazenamento protegido de chaves do celular (o Android Keystore; no iOS, o keychain, somente neste dispositivo). O app para computador criptografa seu perfil e seu histórico somente se você definir uma senha. Se você ativar o bloqueio e escolher que o seu perfil só abra com o PIN, essa chave (ou, no computador, essa senha) fica guardada apenas lacrada sob o PIN ou a senha do bloqueio, e a chave de recuperação que o app mostra a você uma única vez também a abre. O Khandaq nunca transmite sua senha, seu PIN, sua chave de recuperação nem essa chave para lugar nenhum.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Fotos e vídeos que você envia</h2>
+  <p>Uma foto ou um vídeo que você envia como foto ou vídeo (da sua galeria ou câmera, em um álbum, depois de cortá-lo ou de desenhar nele, compartilhado no Khandaq a partir de outro app, ou encaminhado) sai do seu dispositivo sem as informações que câmeras e celulares gravam no arquivo: sem localização, sem marca, modelo ou número de série do celular, da câmera ou da lente, sem o nome do proprietário, sem data ou hora da captura, sem software de edição, sem comentários ou outros dados incorporados, como XMP, e sem miniatura ou outras imagens armazenadas dentro de um JPEG. Fica só o que é necessário para exibi-lo: sua orientação e seu perfil de cor. Uma foto HEIC ou AVIF também mantém as cópias menores e outras imagens armazenadas com ela (como seu mapa de profundidade ou mapa HDR) e um título ou uma descrição gravados nela, e um vídeo em WebM, Matroska ou AVI vai como está. Um arquivo que você envia como arquivo (com “Arquivo” no celular, com “Enviar como arquivos” no computador) não tem essas informações removidas e pode levar tudo o que contiver. A partir do Android 0.2.108, do iOS 1.4.39 e do app para computador 0.2.108.</p>
 
   <h2>Como a rede funciona</h2>
   <ul>

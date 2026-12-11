@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Informativa sulla privacy</h1>
-  <p class="doc-date">Ultimo aggiornamento: 10 dicembre 2026</p>
+  <p class="doc-date">Ultimo aggiornamento: 12 dicembre 2026</p>
   <p class="small">Questa è una traduzione della <a href="/privacy.html" hreflang="en">versione inglese</a>. In caso di differenze, prevale la versione inglese.</p>
 
   <p>Khandaq è un’app di messaggistica peer-to-peer gratuita e open source, basata sul protocollo <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>. È progettata in modo che <strong>non possiamo leggere i tuoi messaggi nemmeno se lo volessimo</strong>. Questa informativa spiega, in parole semplici, cosa significa.</p>
@@ -171,6 +171,11 @@
     <li>Fanno eccezione i contenuti multimediali che <strong>salvi esplicitamente nella galleria</strong>. Vengono scritti nello spazio condiviso del telefono per foto e file (<em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> e <em>Download/Khandaq</em> su Android, l’app Foto su iOS), che si trova fuori dall’app e quindi resta anche dopo la disinstallazione di Khandaq. Se vuoi che spariscano, eliminali dalla galleria o dal file manager.</li>
     <li><strong>Crittografia dei dati archiviati.</strong> Su Android e iOS il tuo profilo e la cronologia dei messaggi sono sempre conservati in forma crittografata, e su Android lo sono anche i file ricevuti. Se imposti una password, la chiave deriva da essa; se prosegui senza, l’app crea una chiave casuale e la conserva nell’archivio protetto delle chiavi del telefono (l’Android Keystore; su iOS, il portachiavi, solo su questo dispositivo). L’app desktop crittografa profilo e cronologia solo se imposti una password. Se attivi il blocco e scegli che il tuo profilo si apra solo con il PIN, quella chiave, o sul computer quella password, viene conservata solo sigillata sotto il PIN o la password del blocco, e la apre anche la chiave di recupero che l’app ti mostra una sola volta. Khandaq non trasmette mai la tua password, il tuo PIN, la tua chiave di recupero o quella chiave da nessuna parte.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Foto e video che invii</h2>
+  <p>Una foto o un video che invii come foto o come video (dalla galleria o dalla fotocamera, in un album, dopo averlo ritagliato o averci disegnato sopra, condiviso in Khandaq da un’altra app oppure inoltrato) lascia il tuo dispositivo senza le informazioni che fotocamere e telefoni scrivono nel file: niente posizione, niente marca, modello o numero di serie del telefono, della fotocamera o dell’obiettivo, niente nome del proprietario, niente data o ora in cui è stato scattato o girato, niente software di modifica, niente commenti o altri dati incorporati come XMP, e niente miniatura o altre immagini memorizzate all’interno di un JPEG. Resta solo ciò che serve per mostrarlo: il suo orientamento e il suo profilo colore. Una foto HEIC o AVIF conserva inoltre le copie più piccole e le altre immagini salvate insieme a essa (come la sua mappa di profondità o HDR) e un titolo o una descrizione scritti al suo interno, e un video in WebM, Matroska o AVI viene inviato così com’è. Un file che invii come file (con “File” sul telefono, con “Invia come file” sul computer) non viene ripulito e può portare con sé qualsiasi cosa contenga. A partire da Android 0.2.108, da iOS 1.4.39 e dall’app desktop 0.2.108.</p>
 
   <h2>Come funziona la rete</h2>
   <ul>

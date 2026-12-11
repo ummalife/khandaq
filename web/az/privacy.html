@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Məxfilik siyasəti</h1>
-  <p class="doc-date">Son yenilənmə: 10 dekabr 2026</p>
+  <p class="doc-date">Son yenilənmə: 12 dekabr 2026</p>
   <p class="small">Bu, <a href="/privacy.html" hreflang="en">ingilis dilindəki versiyanın</a> tərcüməsidir. İki versiya arasında fərq olduqda ingilis dilindəki versiya əsas götürülür.</p>
 
   <p>Khandaq <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a> protokolu üzərində qurulmuş pulsuz, açıq mənbəli, peer-to-peer messencerdir. O elə hazırlanıb ki, <strong>istəsək belə, mesajlarınızı oxuya bilmərik</strong>. Bu siyasət bunun nə demək olduğunu sadə dillə izah edir.</p>
@@ -171,6 +171,11 @@
     <li>İstisna açıq şəkildə <strong>qalereyaya saxladığınız</strong> mediadır. O, telefonun ümumi foto və fayl yaddaşına yazılır (Android-də <em>Pictures/Khandaq</em>, <em>Movies/Khandaq</em> və <em>Download/Khandaq</em>, iOS-da «Şəkillər» tətbiqi), bu yaddaş tətbiqdən kənardadır və buna görə Khandaq silindikdən sonra da qalır. Onların yox olmasını istəyirsinizsə, həmin faylları qalereyadan və ya fayl menecerindən silin.</li>
     <li><strong>Saxlanma zamanı şifrələnir.</strong> Android və iOS-da profiliniz və mesaj tarixçəniz həmişə şifrələnmiş şəkildə saxlanılır, Android-də isə qəbul edilmiş fayllar da. Parol təyin etsəniz, açar ondan törədilir; parolsuz davam etsəniz, tətbiq təsadüfi açar yaradır və onu telefonun qorunan açar anbarında saxlayır (Android Keystore; iOS-da isə yalnız bu cihaza bağlı keychain). Masaüstü tətbiqi profilinizi və tarixçənizi yalnız parol təyin etdikdə şifrələyir. Kilidi yandırıb profilinizin yalnız PIN ilə açılmasını seçsəniz, həmin açar, kompüterdə isə həmin parol yalnız kilidin PIN-i və ya parolu ilə möhürlənmiş şəkildə saxlanılır; tətbiqin sizə bir dəfə göstərdiyi bərpa açarı da onu aça bilir. Khandaq parolunuzu, PIN-inizi, bərpa açarınızı və ya həmin açarı heç vaxt heç yerə ötürmür.</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">Göndərdiyiniz foto və videolar</h2>
+  <p>Foto və ya video kimi göndərdiyiniz foto və ya video (qalereyadan və ya kameradan, albomda, kəsildikdən və ya üzərində rəsm çəkildikdən sonra, başqa tətbiqdən Khandaq-a paylaşılaraq və ya yönləndirilərək) cihazınızı kameraların və telefonların fayla yazdığı məlumatlar olmadan tərk edir: onda məkan; telefonun, kameranın və ya obyektivin istehsalçısı, modeli və ya seriya nömrəsi; sahibinin adı; çəkildiyi tarix və ya vaxt; redaktə proqramı; şərhlər və ya XMP kimi digər daxil edilmiş məlumatlar, həmçinin JPEG faylının içində saxlanılan miniatür və ya digər şəkillər olmur. Yalnız onu göstərmək üçün lazım olanlar qalır: hansı tərəfinin yuxarıda olduğu və rəng profili. HEIC və ya AVIF formatında olan foto həm də onunla birlikdə saxlanılan daha kiçik nüsxələri və digər şəkilləri (məsələn, dərinlik və ya HDR xəritəsini), eləcə də ona yazılmış başlığı və ya təsviri saxlayır, WebM, Matroska və ya AVI formatında olan video isə olduğu kimi göndərilir. Fayl kimi göndərdiyiniz fayl (telefonda «Fayl», kompüterdə «Fayllar kimi göndər» ilə) bu məlumatlardan təmizlənmir və içində nə varsa, onu daşıya bilər. Bu, Android 0.2.108, iOS 1.4.39 və masaüstü tətbiqi 0.2.108 versiyalarından başlayaraq belədir.</p>
 
   <h2>Şəbəkə necə işləyir</h2>
   <ul>

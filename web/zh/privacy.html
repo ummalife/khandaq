@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>隐私政策</h1>
-  <p class="doc-date">最后更新：2026 年 12 月 10 日</p>
+  <p class="doc-date">最后更新：2026 年 12 月 12 日</p>
   <p class="small">本文是<a href="/privacy.html" hreflang="en">英文版</a>的译本。如两者有出入，以英文版为准。</p>
 
   <p>Khandaq 是基于 <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a> 协议的免费、开源、点对点通讯软件。它的设计确保了<strong>即使我们想读你的消息，也无法读取</strong>。本政策用通俗的语言说明这意味着什么。</p>
@@ -171,6 +171,11 @@
     <li>你明确<strong>保存到相册</strong>的媒体文件是个例外。它们会写入手机的共享照片和文件存储（Android 上为 <em>Pictures/Khandaq</em>、<em>Movies/Khandaq</em> 和 <em>Download/Khandaq</em>，iOS 上为“照片”应用），这些位置在应用之外，因此卸载 Khandaq 后仍会保留。如果你想删除它们，请在相册或文件管理器中删除。</li>
     <li><strong>静态加密。</strong>在 Android 和 iOS 上，你的档案和消息记录始终加密存储；在 Android 上，收到的文件也是如此。如果你设置了密码，密钥由密码派生；如果你不设密码继续，应用会生成一个随机密钥，并保存在手机受保护的密钥存储中（Android 上为 Android Keystore；iOS 上为钥匙串，且仅限本设备）。桌面版应用只有在你设置了密码时才会加密你的档案和聊天记录。如果你开启应用锁，并选择让档案只能用 PIN 码打开，该密钥（在电脑上则是该密码）只会以锁的 PIN 码或密码封装的形式保存，应用只向你显示一次的恢复密钥也能将其打开。Khandaq 绝不会把你的密码、PIN 码、恢复密钥或该密钥传输到任何地方。</li>
   </ul>
+
+  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
+       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <h2 id="media">你发送的照片和视频</h2>
+  <p>你作为照片或视频发送的照片或视频（来自你的相册或相机、与其他照片或视频一起作为相册发送、经过裁剪或涂鸦、从其他应用分享到 Khandaq，或是转发的），离开你的设备时不带有相机和手机写入文件的信息：没有位置，没有手机、相机或镜头的制造商、型号或序列号，没有所有者姓名，没有拍摄日期或时间，没有编辑软件，没有注释或 XMP 等其他嵌入数据，也没有 JPEG 文件内部存储的缩略图或其他图片。只保留显示它所需的信息：哪一边朝上，以及它的颜色配置文件。HEIC 或 AVIF 照片还会保留与它一起存储的较小副本和其他图片（例如它的深度图或 HDR 图），以及写入其中的标题或描述；WebM、Matroska 或 AVI 格式的视频则按原样发送。你作为文件发送的文件（在手机上用“文件”，在电脑上用“以文件形式发送”）不会经过这种清理，可能带有它所包含的任何内容。从 Android 0.2.108、iOS 1.4.39 和桌面版应用 0.2.108 起适用。</p>
 
   <h2>网络如何运作</h2>
   <ul>

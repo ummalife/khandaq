@@ -207,19 +207,25 @@ own, and cleaning it zeroes that date as well.
 
 ## 9. The privacy policy
 
-web/privacy.html (and every translation of it) says in "Data stored on your device" or a section of its own, once
-every client does what this contract says, and not before (as the policy's other "DEPLOY ORDER" notes do):
+web/privacy.html (and every translation of it) says, in a section of its own after "Data stored on your device"
+(`id="media"`, published on 12 December 2026, once every client did what this contract says):
 
 > **Photos and videos you send.** A photo or a video you send as a photo or a video (from your gallery or camera, in
 > an album, after cropping or drawing on it, shared into Khandaq from another app, or forwarded) leaves your device
 > without the information cameras and phones write into the file: no location, no make, model or serial number of the
 > phone, camera or lens, no owner's name, no date or time it was taken, no editing software, no comments or other
-> embedded data such as XMP, and no thumbnails or other pictures stored inside it. Only what is needed to show it
-> stays: which way up it is and its colour profile. A file you send with File goes exactly as it is on your device,
-> with whatever it contains. From Android 0.2.N, iOS 1.4.N and the desktop app 0.2.N.
+> embedded data such as XMP, and no thumbnail or other pictures stored inside a JPEG. Only what is needed to show it
+> stays: which way up it is and its colour profile. A HEIC or AVIF photo also keeps the smaller copies and other
+> pictures stored with it (such as its depth or HDR map) and a title or description written into it, and a video in
+> WebM, Matroska or AVI goes as it is. A file you send as a file (with File on a phone, with Send as files on a
+> computer) is not cleaned and may carry whatever it contains. From Android 0.2.108, iOS 1.4.39 and the desktop app
+> 0.2.108.
 
-Until then the policy says nothing it cannot keep: today its line "Location: only when you choose to send your
-position" holds for the permission, not for the location a camera wrote into a photo that leaves as it is.
+It says what this contract leaves as well as what it takes: a HEIF or an AVIF keeps its thumbnails, its other
+pictures (a gain map, a depth map) and its `udes` (sections 3.5 and 11), a WebM, Matroska or AVI video goes as it is
+(section 6), and a file is not cleaned but may not go byte for byte (iOS makes a large video chosen with File smaller
+for a group). A change of this contract that takes any of them away changes this paragraph, in every language, in
+the same pull request.
 
 ## 10. The clients on 10 December 2026, and what changes
 

@@ -33,12 +33,16 @@ public:
     IGroupSettings(IGroupSettings&&) = default;
     IGroupSettings& operator=(IGroupSettings&&) = default;
 
-    virtual QStringList getBlackList() const = 0;
-    virtual void setBlackList(const QStringList& blist) = 0;
+    /**
+     * KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md section 3): the members whose messages
+     * this profile keeps and does not show (Hide their messages), by key, upper case, each once.
+     */
+    virtual QStringList getHiddenMembers() const = 0;
+    virtual void setHiddenMembers(const QStringList& keys) = 0;
 
     virtual bool getShowGroupJoinLeaveMessages() const = 0;
     virtual void setShowGroupJoinLeaveMessages(bool newValue) = 0;
 
-    DECLARE_SIGNAL(blackListChanged, QStringList const& blist);
+    DECLARE_SIGNAL(hiddenMembersChanged, QStringList const& keys);
     DECLARE_SIGNAL(showGroupJoinLeaveMessagesChanged, bool show);
 };

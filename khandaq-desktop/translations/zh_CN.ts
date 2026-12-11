@@ -6686,6 +6686,26 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>全选</translation>
     </message>
     <message>
+        <source>On</source>
+        <comment>dossier, Notifications: the chat notifies as usual (the phones&apos; value of the Notifications row)</comment>
+        <translation>已开启</translation>
+    </message>
+    <message>
+        <source>Sound off</source>
+        <comment>dossier, Notifications: the chat notifies without a sound (its own sound is No sound)</comment>
+        <translation>无声音</translation>
+    </message>
+    <message>
+        <source>Muted until %1</source>
+        <comment>dossier, Notifications: the chat is muted until %1, a clock time today or a date with a time</comment>
+        <translation>已静音至 %1</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <comment>dossier, Notifications: the chat is muted for good</comment>
+        <translation>已静音</translation>
+    </message>
+    <message>
         <source>%1, %2</source>
         <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
         <translation>%1，%2</translation>

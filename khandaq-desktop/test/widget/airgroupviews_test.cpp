@@ -2012,7 +2012,8 @@ void TestAirGroupViews::theDossierSaysTheGroupsWallpaperAfterNotifications()
         const QWidget* const widget = dossier->findChild<QWidget*>(QLatin1String(name));
         return widget ? widget->mapTo(dossier, QPoint()).y() : -1;
     };
-    QVERIFY(top("groupWallpaper") > top("groupMute"));
+    QVERIFY(top("groupNotifications") > 0);
+    QVERIFY(top("groupWallpaper") > top("groupNotifications"));
     QVERIFY(top("groupWallpaper") < top("groupFiles"));
     QSignalSpy asked(dossier, &AirGroupDossier::wallpaperRequested);
     wallpaper->click();

@@ -1578,6 +1578,14 @@ void AirSettingsPage::closeColours()
     refresh();
 }
 
+void AirSettingsPage::setHiddenMemberFinder(
+    std::function<AirHiddenMembers::Who(const QString& key)> finder)
+{
+    if (hiddenMembers) {
+        hiddenMembers->setFinder(std::move(finder));
+    }
+}
+
 AirColoursPage* AirSettingsPage::yourColours() const
 {
     return coloursPage;
@@ -2083,7 +2091,8 @@ void AirSettingsPage::buildNotifications()
 
     QVBoxLayout* const groups =
         group(page, words(Text::SettingsGroupsTitle), QStringLiteral("groups"));
-    // Kept inverted in the settings file, so that files of older builds keep their meaning.
+    // KHANDAQ (GRP-08, 10.12.2026): the profile's, as on the phones (Settings::getGroupAlwaysNotify,
+    // the other way round).
     switchRow(
         groups, words(Text::SettingsMentionsOnly), words(Text::SettingsMentionsOnlyDetail),
         [this] { return !settings.getGroupAlwaysNotify(); },
@@ -2192,7 +2201,8 @@ void AirSettingsPage::buildPrivacy()
     blocked->addWidget(new AirBlockedKeys(airLocal, page.content));
 
     QVBoxLayout* const hidden = group(page, nullptr, QStringLiteral("hidden"));
-    hidden->addWidget(new AirHiddenMembers(settings, page.content));
+    hiddenMembers = new AirHiddenMembers(settings, page.content);
+    hidden->addWidget(hiddenMembers);
     page.column->addStretch(1);
 }
 

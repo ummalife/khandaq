@@ -6723,6 +6723,26 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <translation>Seleziona tutto</translation>
     </message>
     <message>
+        <source>On</source>
+        <comment>dossier, Notifications: the chat notifies as usual (the phones&apos; value of the Notifications row)</comment>
+        <translation>Attive</translation>
+    </message>
+    <message>
+        <source>Sound off</source>
+        <comment>dossier, Notifications: the chat notifies without a sound (its own sound is No sound)</comment>
+        <translation>Senza suono</translation>
+    </message>
+    <message>
+        <source>Muted until %1</source>
+        <comment>dossier, Notifications: the chat is muted until %1, a clock time today or a date with a time</comment>
+        <translation>Silenziate fino a %1</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <comment>dossier, Notifications: the chat is muted for good</comment>
+        <translation>Silenziato</translation>
+    </message>
+    <message>
         <source>Chat windows</source>
         <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
         <translation>Finestre delle chat</translation>

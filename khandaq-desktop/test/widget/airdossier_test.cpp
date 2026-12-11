@@ -20,9 +20,11 @@
 #include "src/widget/air/airdossier.h"
 #include "src/model/air/airattachments.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airsounds.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
@@ -485,8 +487,8 @@ void TestAirDossier::clearHistoryAsksAndNamesWhatIsNotSentYet()
 
 /**
  * KHANDAQ (task 19C, CNT-14): Notifications in the dossier is Mute notifications, which asks the
- * chat for the menu of the list and of the bell, in place of a switch that only muted for good;
- * the line under it says while the conversation is muted.
+ * chat for the menu of the list and of the bell, in place of a switch that only muted for good.
+ * KHANDAQ (10.12.2026): the line under it says how things stand, until when a mute lasts too.
  */
 void TestAirDossier::muteNotificationsOpensTheMenuOfTheBell()
 {
@@ -507,15 +509,15 @@ void TestAirDossier::muteNotificationsOpensTheMenuOfTheBell()
         QFAIL("The dossier has no Mute notifications");
     }
     QCOMPARE(mute->text(), AirStrings::text(Text::MuteNotifications));
-    const auto noteShown = [dossier] {
+    const auto noteShown = [dossier](const QString& words) {
         for (const QLabel* const label : dossier->findChildren<QLabel*>()) {
-            if (label->text() == AirStrings::text(Text::DossierMutedNote)) {
+            if (label->text() == words) {
                 return label->isVisibleTo(dossier);
             }
         }
         return false;
     };
-    QVERIFY(!noteShown());
+    QVERIFY(noteShown(AirStrings::text(Text::NotificationsOn)));
 
     QSignalSpy asked(dossier, &AirDossier::notificationsMenuRequested);
     mute->click();
@@ -524,9 +526,18 @@ void TestAirDossier::muteNotificationsOpensTheMenuOfTheBell()
     const QPoint at = asked.at(0).at(0).toPoint();
     QCOMPARE(at, mute->mapToGlobal(QPoint(0, mute->height())));
 
-    info.muted = true;
+    info.mutedUntil = Air::Sounds::mutedForever;
     dossier->setInfo(info);
-    QVERIFY(noteShown());
+    QVERIFY(noteShown(AirStrings::text(Text::NotificationsMuted)));
+    // For a time: until when, and the line goes back to On by itself once it ends.
+    const QDateTime soon = QDateTime::currentDateTime().addSecs(2);
+    info.mutedUntil = soon.toSecsSinceEpoch();
+    dossier->setInfo(info);
+    QVERIFY(noteShown(AirMuteMenu::stateText(info.mutedUntil, QString(),
+                                             QDateTime::currentSecsSinceEpoch(),
+                                             Translator::locale())));
+    QVERIFY(!noteShown(AirStrings::text(Text::NotificationsOn)));
+    QTRY_VERIFY_WITH_TIMEOUT(noteShown(AirStrings::text(Text::NotificationsOn)), 5000);
 }
 
 /**

@@ -176,6 +176,8 @@ void AirSource::watchFriend(Friend& frnd, std::shared_ptr<IChatLog> chatLog)
         connect(entry.log.get(), &IChatLog::itemUpdated, this, &AirSource::changed);
         // KHANDAQ (task 19C, CNT-12): Clear history in the dossier empties the row's words too.
         connect(entry.log.get(), &IChatLog::cleared, this, &AirSource::changed);
+        // KHANDAQ (GRP-09): the row shows the newest message the log shows.
+        connect(entry.log.get(), &IChatLog::shownChanged, this, &AirSource::changed);
     }
     watched.insert(id, entry);
     restoreUnread(id);
@@ -210,6 +212,8 @@ void AirSource::watchGroup(Group& group, std::shared_ptr<IChatLog> chatLog)
     if (entry.log) {
         connect(entry.log.get(), &IChatLog::itemUpdated, this, &AirSource::changed);
         connect(entry.log.get(), &IChatLog::cleared, this, &AirSource::changed);
+        // KHANDAQ (GRP-09): the row shows the newest message the log shows.
+        connect(entry.log.get(), &IChatLog::shownChanged, this, &AirSource::changed);
     }
     watched.insert(id, entry);
     restoreUnread(id);
@@ -877,6 +881,31 @@ QPixmap AirSource::avatar(const QString& photoKey) const
 QPixmap AirSource::selfAvatar() const
 {
     return ownAvatar;
+}
+
+int AirSource::unreadCount(const QString& entryId) const
+{
+    return unread.value(entryId, 0);
+}
+
+void AirSource::dropUnread(const QString& entryId, int count)
+{
+    const auto it = unread.find(entryId);
+    if (count <= 0 || it == unread.end()) {
+        return;
+    }
+    if (it.value() > count) {
+        it.value() -= count;
+    } else {
+        unread.erase(it);
+        unreadSince.remove(entryId);
+        const auto chat = watched.constFind(entryId);
+        if (Chat* const shown = chat == watched.cend() ? nullptr : chat->chat.data()) {
+            shown->setEventFlag(false);
+        }
+    }
+    keepUnread(entryId);
+    emit changed();
 }
 
 void AirSource::noteUnread(const QString& entryId)

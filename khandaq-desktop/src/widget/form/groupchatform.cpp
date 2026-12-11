@@ -37,6 +37,7 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airpreferences.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/groupmessagedispatcher.h"
@@ -83,6 +84,7 @@
 #include <QPushButton>
 #include <QUrl>
 
+#include <algorithm>
 #include <tuple>
 
 using AirText = AirStrings::Text;
@@ -242,11 +244,20 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
             dossier->setInfo(dossierInfo());
         }
     });
-    connect(dossier, &AirGroupDossier::muteChanged, this, [this](bool muted) {
-        if (airLocal) {
-            airLocal->setMuted(ToxPk(group->getPersistentId().getByteArray()), muted);
-        }
-    });
+    // KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): Mute notifications in the dossier opens the
+    // menu of the bell, with its times and the group's sound, as the contact's dossier does.
+    connect(dossier, &AirGroupDossier::notificationsMenuRequested, this,
+            [this](const QPoint& globalPos) {
+                if (!airLocal) {
+                    return;
+                }
+                QMenu muteMenu(dossier);
+                AirMuteMenu::fill(muteMenu,
+                                  AirMuteMenu::Chat{airLocal,
+                                                    ToxPk(group->getPersistentId().getByteArray())},
+                                  dossier);
+                muteMenu.exec(globalPos);
+            });
     connect(dossier, &AirGroupDossier::leaveRequested, this,
             [this] { emit leaveRequested(group->getPersistentId()); });
     connect(dossier, &AirGroupDossier::memberActionRequested, this, &GroupChatForm::applyMemberAction);
@@ -283,23 +294,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                                          .arg(Names::isolate(member.name)));
                 refreshMembers();
             });
-    connect(dossier, &AirGroupDossier::memberHideRequested, this,
-            [this](const Air::GroupMember& member, bool hidden) {
-                if (member.publicKey.isEmpty()) {
-                    return;
-                }
-                // The list toxcore's callbacks and the dispatcher read: messages and voice of a
-                // key on it are dropped as they come.
-                QStringList blackList = settings.getBlackList();
-                blackList.removeAll(member.publicKey);
-                if (hidden) {
-                    blackList.append(member.publicKey);
-                }
-                settings.setBlackList(blackList);
-                AirToast::post(this, AirStrings::text(hidden ? AirText::GroupMemberHidden
-                                                             : AirText::GroupMemberShown)
-                                         .arg(Names::isolate(member.name)));
-            });
+    connect(dossier, &AirGroupDossier::memberHideRequested, this, &GroupChatForm::setMemberHidden);
     connect(dossier, &AirGroupDossier::inviteRequested, this, &GroupChatForm::inviteContacts);
     connect(dossier, &AirGroupDossier::privacyChangeRequested, this, &GroupChatForm::setPrivacy);
     // KHANDAQ (parity GRP-05): the other settings of the founder.
@@ -448,7 +443,13 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                     later();
                 }
             });
-    settings.connectTo_blackListChanged(this, [later](QStringList const&) { later(); });
+    settings.connectTo_hiddenMembersChanged(this, [this, later](QStringList const&) {
+        later();
+        // KHANDAQ (GRP-09): the private messages with a member hidden or shown again.
+        if (privateThread->isOpen()) {
+            privateThread->setLines(privateLinesShown(privateThread->peerKey()));
+        }
+    });
 
     // KHANDAQ (0.2.57): Report, after the actions of every conversation; prepareChatMenu shows it
     // on a message of someone else only.
@@ -511,7 +512,7 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
                 [this](const QString& changedGroup, const QString& peerKey) {
                     if (changedGroup == groupKey() && privateThread->isOpen()
                         && privateThread->peerKey() == peerKey) {
-                        privateThread->setLines(airLocal->privateLines(changedGroup, peerKey));
+                        privateThread->setLines(privateLinesShown(peerKey));
                     }
                 });
         // KHANDAQ (26.11.2026): a member who became a contact is offered as one from now on.
@@ -522,6 +523,10 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
         connect(airLocal, &AirLocal::memberContactsChanged, this,
                 [this] { memberContactCache.clear(); });
         connect(airLocal, &AirLocal::changed, this, [this](const ToxPk& contactPk) {
+            // KHANDAQ (10.12.2026): an open dossier says the mute chosen from its menu.
+            if (contactPk == ToxPk(group->getPersistentId().getByteArray()) && dossier->isOpen()) {
+                dossier->setInfo(dossierInfo());
+            }
             if (memberContactCache.keeps(contactPk.toString())) {
                 memberContactCache.clear();
                 refreshLater.start();
@@ -567,6 +572,28 @@ bool GroupChatForm::offersRename() const
 }
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK
+void GroupChatForm::memberMenuForShots(const QString& memberKey)
+{
+    const QPoint at = mapToGlobal(rect().center());
+    QTimer::singleShot(0, this, [this, memberKey, at] {
+        const QString name = group->resolveToxPk(ToxPk(memberKey));
+        showMemberMenu(memberKey,
+                       Air::authorUnnamed(name, memberKey) ? Air::unnamedAuthorName(memberKey)
+                                                           : name,
+                       at);
+    });
+}
+
+void GroupChatForm::hideMemberForShots(const QString& memberKey, bool hidden)
+{
+    Air::GroupMember member;
+    member.publicKey = memberKey;
+    // As the transcript names them: a member toxcore does not list is "Member #" and their key.
+    const QString name = group->resolveToxPk(ToxPk(memberKey));
+    member.name = Air::authorUnnamed(name, memberKey) ? Air::unnamedAuthorName(memberKey) : name;
+    setMemberHidden(member, hidden);
+}
+
 void GroupChatForm::askMemberActionForShots(const QString& name, Air::MemberAction action)
 {
     for (const Air::GroupMember& member : members) {
@@ -922,7 +949,7 @@ AirGroupInfo GroupChatForm::dossierInfo() const
         airLocal ? airLocal->newMemberHistorySetting(group->getPersistentId().getByteArray())
                  : Air::NewMemberHistory::settingUnknown;
     info.members = members;
-    const QStringList blackList = settings.getBlackList();
+    const QStringList hiddenMembers = settings.getHiddenMembers();
     for (const Air::GroupMember& member : members) {
         if (member.publicKey.isEmpty()) {
             continue;
@@ -930,11 +957,16 @@ AirGroupInfo GroupChatForm::dossierInfo() const
         if (airLocal && airLocal->isMuted(ToxPk(member.publicKey))) {
             info.mutedMembers.insert(member.publicKey);
         }
-        if (blackList.contains(member.publicKey)) {
+        if (hiddenMembers.contains(member.publicKey)) {
             info.hiddenMembers.insert(member.publicKey);
         }
     }
-    info.muted = airLocal && airLocal->isMuted(ToxPk(group->getPersistentId().getByteArray()));
+    // KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): until when it is muted, and its sound.
+    if (airLocal) {
+        const ToxPk groupPk(group->getPersistentId().getByteArray());
+        info.mutedUntil = airLocal->mutedUntil(groupPk);
+        info.chatSound = airLocal->chatSound(groupPk);
+    }
     info.candidates = inviteCandidates();
     for (const Air::GroupMember& member : members) {
         const Air::LocalStore::MemberContact contact =
@@ -1237,11 +1269,45 @@ void GroupChatForm::showPrivate(const QString& name, const QString& peerKey)
     dossier->close();
     privateThread->showMember(name, peerKey);
     privateThread->setContact(!contactOf(peerKey).isNull());
-    privateThread->setLines(airLocal ? airLocal->privateLines(groupKey(), peerKey)
-                                     : QVector<Air::LocalStore::PrivateLine>());
+    privateThread->setLines(privateLinesShown(peerKey));
     refreshPrivateRight();
     privateThread->open();
     privateThread->focusField();
+}
+
+void GroupChatForm::setMemberHidden(const Air::GroupMember& member, bool hidden)
+{
+    if (member.publicKey.isEmpty()) {
+        return;
+    }
+    // KHANDAQ (GRP-09, 10.12.2026): their messages are kept and not shown, their voice not played,
+    // in every group (docs/DESIGN-group-mentions-hidden.md section 3).
+    QStringList hiddenMembers = Air::withoutHiddenKey(settings.getHiddenMembers(), member.publicKey);
+    if (hidden) {
+        hiddenMembers.append(member.publicKey);
+    }
+    settings.setHiddenMembers(hiddenMembers);
+    AirToast::post(this, AirStrings::text(hidden ? AirText::GroupMemberHidden
+                                                 : AirText::GroupMemberShown)
+                             .arg(Names::isolate(member.name)));
+}
+
+QVector<Air::LocalStore::PrivateLine> GroupChatForm::privateLinesShown(const QString& peerKey) const
+{
+    if (!airLocal) {
+        return {};
+    }
+    QVector<Air::LocalStore::PrivateLine> lines = airLocal->privateLines(groupKey(), peerKey);
+    // KHANDAQ (GRP-09, 10.12.2026): a member hidden here: theirs are kept and not shown, ours
+    // stay (docs/DESIGN-group-mentions-hidden.md 3.3 rule 1).
+    if (settings.getHiddenMembers().contains(peerKey.toUpper())) {
+        lines.erase(std::remove_if(lines.begin(), lines.end(),
+                                   [](const Air::LocalStore::PrivateLine& line) {
+                                       return !line.ours;
+                                   }),
+                    lines.end());
+    }
+    return lines;
 }
 
 void GroupChatForm::refreshPrivateRight()
@@ -2150,7 +2216,7 @@ void GroupChatForm::showMemberMenu(const QString& memberKey, const QString& abse
         if (airLocal && airLocal->isMuted(key)) {
             info.mutedMembers.insert(member.publicKey);
         }
-        if (settings.getBlackList().contains(member.publicKey)) {
+        if (settings.getHiddenMembers().contains(member.publicKey)) {
             info.hiddenMembers.insert(member.publicKey);
         }
         const Air::LocalStore::MemberContact contact = contactOf(member.publicKey);

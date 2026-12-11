@@ -21,7 +21,6 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/names/namerules.h"
-#include "src/persistence/igroupsettings.h"
 
 #include <QtCore>
 
@@ -34,15 +33,13 @@ constexpr int GroupMessageDispatcher::captionLongestMs;
 
 GroupMessageDispatcher::GroupMessageDispatcher(Group& g_, MessageProcessor processor_,
                                                ICoreIdHandler& idHandler_,
-                                               ICoreGroupMessageSender& messageSender_,
-                                               const IGroupSettings& groupSettings_, int graceMs,
+                                               ICoreGroupMessageSender& messageSender_, int graceMs,
                                                int stillMs, int longestMs, int settleQuietMs,
                                                int settleLongestMs)
     : group(g_)
     , processor(processor_)
     , idHandler(idHandler_)
     , messageSender(messageSender_)
-    , groupSettings(groupSettings_)
     , captionLongest(longestMs)
     , nodeReturn(settleQuietMs, settleLongestMs)
 {
@@ -369,16 +366,14 @@ void GroupMessageDispatcher::onMessageReceived(const ToxPk& sender, bool isActio
         return;
     }
 
-    if (groupSettings.getBlackList().contains(sender.toString())) {
-        qDebug() << "onGroupMessageReceived: Filtered:" << sender.toString();
-        return;
-    }
-
+    // KHANDAQ (GRP-09, 10.12.2026): a member hidden here is kept as anyone, and confirmed as
+    // anyone, so that nothing tells them (docs/DESIGN-group-mentions-hidden.md 3.3 rule 7); the
+    // log does not show them (ChatHistory::isShown).
     Message message = processor.processIncomingCoreMessage(isAction, content);
     markMentionOfUs(message);
     if (wireId != 0) {
         message.wireId = Air::groupWireId(wireId);
-        // Only a message that is shown here is confirmed: none from ourselves or a blocked peer.
+        // Every message kept here is confirmed: none of ours.
         messageSender.sendGroupDeliveryReceipt(static_cast<int>(group.getId()), sender, wireId);
     }
     emit messageReceived(sender, message);
@@ -388,13 +383,9 @@ void GroupMessageDispatcher::onSyncedMessageReceived(const ToxPk& author, const 
                                                      uint32_t wireId, const QDateTime& sentAt,
                                                      bool authorProved)
 {
-    // Core drops a record that names us, or one without an id; as a live one, a blocked author's
-    // is not shown, nor confirmed.
+    // Core drops a record that names us, or one without an id; as a live one, a hidden member's
+    // is kept and confirmed (onMessageReceived).
     if (author == idHandler.getSelfPublicKey() || wireId == 0 || !sentAt.isValid()) {
-        return;
-    }
-    if (groupSettings.getBlackList().contains(author.toString())) {
-        qDebug() << "onSyncedMessageReceived: Filtered:" << author.toString();
         return;
     }
 
@@ -417,8 +408,7 @@ void GroupMessageDispatcher::onSyncedTextProved(const ToxPk& author, uint32_t wi
     // its relayed copy went without a receipt. The author's relayed copy gets none either, as
     // neither phone confirms a copy of a row it keeps already; the live one gets the receipt of
     // any live text (onMessageReceived), as iOS confirms every live text, kept or not.
-    if (!live || wireId == 0 || author == idHandler.getSelfPublicKey()
-        || groupSettings.getBlackList().contains(author.toString())) {
+    if (!live || wireId == 0 || author == idHandler.getSelfPublicKey()) {
         return;
     }
     messageSender.sendGroupDeliveryReceipt(static_cast<int>(group.getId()), author, wireId);
@@ -441,12 +431,9 @@ void GroupMessageDispatcher::onSyncedOwnTextReceived(const ToxPk& author, const 
 
 void GroupMessageDispatcher::onDeliveryReceipt(const ToxPk& member, uint32_t wireId)
 {
-    // Core drops those of nobody and ours; as their texts, a blocked member's receipts count for
-    // nothing here.
+    // Core drops those of nobody and ours. KHANDAQ (GRP-09, 10.12.2026): a hidden member's count
+    // as anyone's (docs/DESIGN-group-mentions-hidden.md 3.3 rule 7).
     if (member.isEmpty() || wireId == 0 || member == idHandler.getSelfPublicKey()) {
-        return;
-    }
-    if (groupSettings.getBlackList().contains(member.toString())) {
         return;
     }
     if (member == messageSender.getGroupSelfPublicKey(static_cast<int>(group.getId()))) {

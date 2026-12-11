@@ -20,6 +20,7 @@
 #pragma once
 
 #include "src/widget/air/airlockflow.h"
+#include "src/widget/air/airsettings.h"
 
 #include "src/model/air/airnetwork.h"
 #include "src/widget/air/airstrings.h"
@@ -127,6 +128,11 @@ public:
     void setNode(AirSource* source, std::function<void()> reconnect);
     /** KHANDAQ (task 16, stage 2b, part 3): the page of Your colours, in the stack beside the sections. */
     AirColoursPage* yourColours() const;
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): how Privacy > Hidden in groups learns who each hidden key is
+     * (AirHiddenMembers::setFinder).
+     */
+    void setHiddenMemberFinder(std::function<AirHiddenMembers::Who(const QString& key)> finder);
     /** KHANDAQ (task 16, stage 3): the page of Chat wallpaper, in the stack beside the sections. */
     AirWallpaperPage* chatWallpaper() const;
     /** KHANDAQ (task 16, stage 5): the pages of Export appearance and Import appearance, beside the sections. */
@@ -375,6 +381,8 @@ private:
     QWidget* previewRoom = nullptr;
     /** Your colours, in the stack beside the sections. */
     AirColoursPage* coloursPage = nullptr;
+    /** KHANDAQ (GRP-09): Privacy > Hidden in groups (setHiddenMemberFinder). */
+    AirHiddenMembers* hiddenMembers = nullptr;
     /** Chat wallpaper, in the stack beside the sections. */
     AirWallpaperPage* wallpaperPage = nullptr;
     /** Export appearance and Import appearance, in the stack beside the sections. */

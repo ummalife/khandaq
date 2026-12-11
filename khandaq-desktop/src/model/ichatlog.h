@@ -271,6 +271,17 @@ public:
     virtual void removeSystemMessages() {}
 
     /**
+     * @brief KHANDAQ (GRP-09, 10.12.2026): the marks of an entry as the log shows them: the
+     * reactions of a member hidden here are kept and not shown
+     * (docs/DESIGN-group-mentions-hidden.md 3.3 rule 4)
+     * @param[in] marks the marks the entry keeps
+     */
+    virtual Air::EntryMarks shownMarks(const Air::EntryMarks& marks) const
+    {
+        return marks;
+    }
+
+    /**
      * @brief KHANDAQ (parity MSG-14): the files of the conversation before place, count at most,
      * the newest first as its transcript stands them (Air::standsBefore); nothing loads for it
      */
@@ -376,6 +387,11 @@ signals:
      */
     void cleared();
     void itemUpdated(ChatLogIdx idx);
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): which entries and reactions the log shows changed at once (a
+     * member hidden or shown again): isShown, isCancelled and shownMarks say it now.
+     */
+    void shownChanged();
     /** KHANDAQ (28.11.2026, inbox #10): deletedTargets took a message deleted now. */
     void targetDeleted();
 };

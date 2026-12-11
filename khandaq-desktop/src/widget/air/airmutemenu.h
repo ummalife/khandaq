@@ -21,6 +21,7 @@
 
 #include "src/core/toxpk.h"
 
+#include <QLocale>
 #include <QPointer>
 #include <QString>
 
@@ -84,5 +85,19 @@ void askUntil(const Chat& chat, QWidget* anchor);
  * through while chat is muted (task 19A).
  */
 void attach(ChatFormHeader& header, const Chat& chat);
+
+/**
+ * KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): what Notifications says in a chat's dossier, read
+ * with the clock of now (seconds since 1970) as every mute is: "Muted until <time>" while it is
+ * muted for a time, "Muted" while it is muted for good, otherwise "Sound off" while the chat has no
+ * sound of its own (rule 10) and "On". The time is the clock time for a mute that ends today and
+ * the date with the time for a later one, as locale writes them (rule 16).
+ */
+QString stateText(qint64 mutedUntil, const QString& chatSound, qint64 now, const QLocale& locale);
+/**
+ * When stateText of a chat muted until mutedUntil next says something else by itself, in seconds
+ * since 1970: the end of a mute for a time still ahead of now; 0 for none.
+ */
+qint64 stateChangesAt(qint64 mutedUntil, qint64 now);
 
 } // namespace AirMuteMenu

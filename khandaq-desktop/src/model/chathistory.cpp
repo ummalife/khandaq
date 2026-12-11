@@ -177,6 +177,10 @@ ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& c
         connect(group, &Group::peerListRefreshed, this, &ChatHistory::showCurrentAuthorNames);
         connect(group, &Group::numPeersChanged, this, &ChatHistory::showCurrentAuthorNames);
         connect(group, &Group::shownNamesChanged, this, &ChatHistory::showCurrentAuthorNames);
+        // KHANDAQ (GRP-09, 10.12.2026): the members hidden here are kept and not shown.
+        readHiddenMembers(settings.getHiddenMembers());
+        connect(&settings, &Settings::hiddenMembersChanged, this,
+                &ChatHistory::readHiddenMembers);
     }
 
     // Defer messageSent callback until we finish firing off all our unsent messages.
@@ -637,9 +641,7 @@ void ChatHistory::onOwnTextSynced(const ToxPk& author, const Message& message,
                                  author.getByteArray(), words);
     if (verdict != Air::RelayedText::Ours) {
         // KHANDAQ (K-01): anybody may put the key we had on any words; nothing proves them ours.
-        if (settings.getBlackList().contains(author.toString())) {
-            return;
-        }
+        // KHANDAQ (GRP-09): one under the key of a member hidden here is kept, and not shown.
         qDebug() << "A text relayed under a key we had in the group is not in our ledger; its"
                  << "author is not confirmed";
         onMessageSynced(author, message, false);
@@ -950,8 +952,8 @@ void ChatHistory::onMessageConfirmed(const ToxPk& member, const QByteArray& wire
 
 bool ChatHistory::isShown(ChatLogIdx idx) const
 {
-    // Cancelled here, or deleted by its author.
-    if (cancelledIdx.contains(idx.get()) || !sessionChatLog.isShown(idx)) {
+    // Cancelled here, or deleted by its author, or of a member hidden here.
+    if (cancelledIdx.contains(idx.get()) || !sessionChatLog.isShown(idx) || hidesEntry(idx)) {
         return false;
     }
 
@@ -965,7 +967,109 @@ bool ChatHistory::isShown(ChatLogIdx idx) const
 
 bool ChatHistory::isCancelled(ChatLogIdx idx) const
 {
-    return cancelledIdx.contains(idx.get()) || sessionChatLog.isCancelled(idx);
+    // KHANDAQ (GRP-09): a hidden member's entry is gone for the row, the search and the saved log
+    // too, while it is hidden.
+    return cancelledIdx.contains(idx.get()) || sessionChatLog.isCancelled(idx) || hidesEntry(idx);
+}
+
+bool ChatHistory::hidesAuthor(const ToxPk& author) const
+{
+    return !friendChat && !author.isEmpty() && hiddenAuthors.contains(author);
+}
+
+bool ChatHistory::hidesEntry(ChatLogIdx idx) const
+{
+    if (friendChat || hiddenAuthors.isEmpty() || idx < getFirstIdx() || idx >= getNextIdx()) {
+        return false;
+    }
+    const ChatLogItem& item = at(idx);
+    // Their joins, leaves and names make the lines of the group as before (3.3 rule 7).
+    return item.getContentType() != ChatLogItem::ContentType::systemMessage
+           && hidesAuthor(item.getSender());
+}
+
+Air::EntryMarks ChatHistory::shownMarks(const Air::EntryMarks& marks) const
+{
+    if (hiddenActors.isEmpty() || marks.reactions.isEmpty()) {
+        return marks;
+    }
+    Air::EntryMarks shown = marks;
+    shown.reactions.clear();
+    for (const Air::Reaction& reaction : marks.reactions) {
+        Air::Reaction kept = reaction;
+        kept.actors.clear();
+        for (const QString& actor : reaction.actors) {
+            if (!hiddenActors.contains(actor)) {
+                kept.actors.append(actor);
+            }
+        }
+        if (!kept.actors.isEmpty()) {
+            shown.reactions.append(kept);
+        }
+    }
+    return shown;
+}
+
+void ChatHistory::readHiddenMembers(const QStringList& keys)
+{
+    if (friendChat) {
+        return;
+    }
+    QSet<ToxPk> authors;
+    QSet<QString> actors;
+    for (const QString& key : keys) {
+        // An entry of the old free-text list that is no key hides nobody.
+        if (!Air::LocalStore::isPublicKey(key)) {
+            continue;
+        }
+        authors.insert(ToxPk(key));
+        actors.insert(Air::LocalStore::hashedKey(key));
+    }
+    if (authors == hiddenAuthors) {
+        return;
+    }
+    hiddenAuthors = authors;
+    hiddenActors = actors;
+    // Section 3.4: everything of theirs comes back at once, in its place; and goes so.
+    emit shownChanged();
+}
+
+int ChatHistory::unreadOf(const ToxPk& member, int unread) const
+{
+    if (friendChat || member.isEmpty() || unread <= 0) {
+        return 0;
+    }
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    const QStringList ours = ourBadgeKeys();
+    // The entries the count stands for are the newest that counted; a few more are read for
+    // those between them that counted nothing.
+    const size_t first = getFirstIdx().get();
+    const size_t readAtMost = static_cast<size_t>(unread) * 2 + 64;
+    size_t read = 0;
+    int left = unread;
+    int theirs = 0;
+    for (size_t index = getNextIdx().get(); index-- > first && left > 0 && read < readAtMost;) {
+        ++read;
+        const ChatLogIdx idx(index);
+        if (cancelledIdx.contains(index) || sessionChatLog.isCancelled(idx)) {
+            continue;
+        }
+        const ChatLogItem& item = at(idx);
+        const ToxPk sender = item.getSender();
+        if (item.getContentType() == ChatLogItem::ContentType::systemMessage || sender == self
+            || ours.contains(sender.toString()) || (sender != member && hidesAuthor(sender))) {
+            continue;
+        }
+        if (item.getContentType() == ChatLogItem::ContentType::fileTransfer
+            && item.getContentAsFile().file.relayed) {
+            continue;
+        }
+        --left;
+        if (sender == member) {
+            ++theirs;
+        }
+    }
+    return theirs;
 }
 
 bool ChatHistory::toggleOwnReaction(ChatLogIdx idx, const QString& emoji, QString* ownAfter)
@@ -1209,8 +1313,33 @@ void ChatHistory::removeSystemMessages()
 QVector<Air::Attachment> ChatHistory::attachments(const Air::AttachmentPlace& place, int count,
                                                   bool byTime) const
 {
-    return canUseHistory() ? history->getAttachments(chat.getPersistentId(), place, count, byTime)
-                           : sessionChatLog.attachments(place, count, byTime);
+    const auto read = [this, byTime](const Air::AttachmentPlace& from, int most) {
+        return canUseHistory() ? history->getAttachments(chat.getPersistentId(), from, most, byTime)
+                               : sessionChatLog.attachments(from, most, byTime);
+    };
+    if (friendChat || hiddenAuthors.isEmpty() || count <= 0) {
+        return read(place, count);
+    }
+    // KHANDAQ (GRP-09, 10.12.2026): the files of a member hidden here are kept and not listed;
+    // the page reads on past them, so that a short page still means the end.
+    QVector<Air::Attachment> kept;
+    Air::AttachmentPlace from = place;
+    for (;;) {
+        const QVector<Air::Attachment> page = read(from, count);
+        for (const Air::Attachment& file : page) {
+            if (!Air::LocalStore::isPublicKey(file.author.toUpper())
+                || !hidesAuthor(ToxPk(file.author.toUpper()))) {
+                kept.append(file);
+                if (kept.size() == count) {
+                    return kept;
+                }
+            }
+        }
+        if (page.size() < count) {
+            return kept;
+        }
+        from = Air::AttachmentPlace(page.last());
+    }
 }
 
 QVector<Air::DeletedTarget> ChatHistory::deletedTargets() const
@@ -1253,7 +1382,8 @@ void ChatHistory::entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& ke
                 continue;
             }
             const ChatLogItem item = datedItem(dated, friendChat);
-            if (keep(item)) {
+            // KHANDAQ (GRP-09): nor an entry of a member hidden here.
+            if (!hidesAuthor(item.getSender()) && keep(item)) {
                 // KHANDAQ (29.11.2026, review): by its row: its index costs a count of the
                 // history, which idxOf makes for the one a search settles on.
                 take(DatedPlace(held, dated.id.get(), !privateEntryOf(item).isNull()), item);
@@ -1552,8 +1682,9 @@ void ChatHistory::noteMention(const ToxPk& author, const Message& message)
     Air::MentionFacts facts;
     facts.group = true;
     facts.ours = author == coreIdHandler.getSelfPublicKey() || ours.contains(author.toString());
-    // A blocked member's texts never reach the conversation (GroupMessageDispatcher), nor does a
-    // private message come this way (addPrivateEntry).
+    // KHANDAQ (GRP-09): a hidden member's text is kept and makes no mark (3.3 rule 2). A private
+    // message does not come this way (addPrivateEntry).
+    facts.authorBlocked = hidesAuthor(author);
     facts.keyListed = Air::keyListed(message.content, ours);
     facts.repliesToUs = Air::repliesToUs(message.content, ours);
     if (!Air::mentionsUs(facts)) {
@@ -1581,8 +1712,11 @@ void ChatHistory::noteEffect(const ToxPk& sender, const Air::MessageEffect& effe
         badgeBook->drop(chatKey(), key);
         return;
     case Change::Reacted: {
-        // A blocked key or a member whose messages are hidden here changes nothing
-        // (Widget::onFriendMessageEffect, Widget::onGroupMessageEffect).
+        // KHANDAQ (GRP-09): a reaction of a member hidden here is kept and makes no mark (3.3
+        // rules 2 and 4); those they made before went as they were hidden (ChatBadgeBook::dropActor).
+        if (hidesAuthor(sender)) {
+            return;
+        }
         const bool fromUs = sender == coreIdHandler.getSelfPublicKey()
                             || (!selfKey.isEmpty() && sender == selfKey);
         const QString actor = Air::LocalStore::hashedKey(sender.toString());
@@ -1610,6 +1744,7 @@ void ChatHistory::noteEffect(const ToxPk& sender, const Air::MessageEffect& effe
         facts.group = true;
         facts.ours = result.author == coreIdHandler.getSelfPublicKey()
                      || ours.contains(result.author.toString());
+        facts.authorBlocked = hidesAuthor(result.author);
         facts.keyListed = Air::keyListed(effect.text, ours);
         facts.repliesToUs = Air::repliesToUs(effect.text, ours);
         const qint64 timeMs = result.timestamp.toMSecsSinceEpoch();

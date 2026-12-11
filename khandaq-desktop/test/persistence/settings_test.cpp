@@ -106,6 +106,8 @@ private slots:
     void erasingAfterTenWrongTriesIsForTheComputer();
     void aProfileWithoutALevelTakesTheOneOfHideMessageText();
     void aPersonsColoursAreInForceWhileTheyAreTheTheme();
+    void onlyWhenSomeoneMentionsYouIsEachProfiles();
+    void theMembersHiddenBeforeStayHidden();
 
 private:
     QString iniPath() const;
@@ -1119,6 +1121,77 @@ void TestSettings::aProfileWithoutALevelTakesTheOneOfHideMessageText()
     QVERIFY(openProfile(settings, QStringLiteral("broken"), false));
     QCOMPARE(settings.getNotifyLevel(), Level::Normal);
     QVERIFY(!settings.getNotifyNameless());
+}
+
+/**
+ * KHANDAQ (GRP-08, 10.12.2026): Only when someone mentions you is kept with each profile, as on
+ * the phones. A profile that has none yet takes what khandaq.ini held for every profile before,
+ * which stays there as it was for the others; a new profile starts with it off.
+ */
+void TestSettings::onlyWhenSomeoneMentionsYouIsEachProfiles()
+{
+    writeIni(QStringLiteral("GUI"), QStringLiteral("groupAlwaysNotify"), false);
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+        QVERIFY(!settings.getGroupAlwaysNotify());
+        settings.setGroupAlwaysNotify(true);
+        QVERIFY(saveProfile(settings, QStringLiteral("old")));
+        settings.saveGlobal();
+    }
+    QCOMPARE(storedPersonal(QStringLiteral("old"), QStringLiteral("Notifications"),
+                            QStringLiteral("groupMentionsOnly"))
+                 .toBool(),
+             false);
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("GUI/groupAlwaysNotify")).toBool(), false);
+    }
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("other"), false));
+    QVERIFY(!settings.getGroupAlwaysNotify());
+    QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+    QVERIFY(settings.getGroupAlwaysNotify());
+    QVERIFY(openProfile(settings, QStringLiteral("new"), true));
+    QVERIFY(settings.getGroupAlwaysNotify());
+    settings.setGroupAlwaysNotify(false);
+    QVERIFY(saveProfile(settings, QStringLiteral("new")));
+    QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+    QVERIFY(settings.getGroupAlwaysNotify());
+    QVERIFY(openProfile(settings, QStringLiteral("new"), false));
+    QVERIFY(!settings.getGroupAlwaysNotify());
+}
+
+/**
+ * KHANDAQ (GRP-09, 10.12.2026): the members a profile hid before (Privacy/blackList, which
+ * dropped what they sent) stay hidden in its own list, cleaned; the old list is not written again.
+ */
+void TestSettings::theMembersHiddenBeforeStayHidden()
+{
+    const QString first = QString(64, QLatin1Char('a'));
+    const QString second = QString(64, QLatin1Char('B'));
+    writePersonal(QStringLiteral("old"), QStringLiteral("Privacy"), QStringLiteral("blackList"),
+                  QStringLiteral(" ") + first + QStringLiteral("\n\n") + second);
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+    QCOMPARE(settings.getHiddenMembers(), (QStringList{first.toUpper(), second}));
+    QSignalSpy changed(&settings, &Settings::hiddenMembersChanged);
+    settings.setHiddenMembers({second, second.toLower()});
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(settings.getHiddenMembers(), QStringList{second});
+    QVERIFY(saveProfile(settings, QStringLiteral("old")));
+    QVERIFY(!storedPersonal(QStringLiteral("old"), QStringLiteral("Privacy"),
+                            QStringLiteral("blackList"))
+                 .isValid());
+    QVERIFY(openProfile(settings, QStringLiteral("other"), true));
+    QVERIFY(settings.getHiddenMembers().isEmpty());
+    QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+    QCOMPARE(settings.getHiddenMembers(), QStringList{second});
+    // Shown again, none: the old list does not come back.
+    settings.setHiddenMembers({});
+    QVERIFY(saveProfile(settings, QStringLiteral("old")));
+    QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+    QVERIFY(settings.getHiddenMembers().isEmpty());
 }
 
 int main(int argc, char* argv[])

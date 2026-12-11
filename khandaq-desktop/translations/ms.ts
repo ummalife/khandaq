@@ -6691,6 +6691,26 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <translation>Pilih Semua</translation>
     </message>
     <message>
+        <source>On</source>
+        <comment>dossier, Notifications: the chat notifies as usual (the phones&apos; value of the Notifications row)</comment>
+        <translation>Hidup</translation>
+    </message>
+    <message>
+        <source>Sound off</source>
+        <comment>dossier, Notifications: the chat notifies without a sound (its own sound is No sound)</comment>
+        <translation>Bunyi dimatikan</translation>
+    </message>
+    <message>
+        <source>Muted until %1</source>
+        <comment>dossier, Notifications: the chat is muted until %1, a clock time today or a date with a time</comment>
+        <translation>Disenyapkan sehingga %1</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <comment>dossier, Notifications: the chat is muted for good</comment>
+        <translation>Disenyapkan</translation>
+    </message>
+    <message>
         <source>Chat windows</source>
         <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
         <translation>Tetingkap sembang</translation>

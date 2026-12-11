@@ -27,6 +27,7 @@
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airgroupviews.h"
+#include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airownname.h"
 #include "src/widget/air/airoverlay.h"
@@ -48,6 +49,8 @@
 #include <QScrollBar>
 #include <QStyle>
 #include <QTextEdit>
+
+#include <algorithm>
 
 using AirStrings::Text;
 using AirTokens::Color;
@@ -249,16 +252,16 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     setup = new AirGroupSetup(pageWidget);
     right->addWidget(setup);
 
-    // Notifications.
+    // Notifications. KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): Mute notifications opens the
+    // menu of the list and of the bell, with its times and the group's sound, as the contact's
+    // dossier and the phones' do, in place of a switch that could only mute for good; the line
+    // under it says how things stand ("Muted until 18:30").
     body = section(right, &notifyTitle);
-    auto* const muteRow = new QHBoxLayout();
-    muteLabel = makeLabel(TextRole::Body, Color::Ink, pageWidget, false);
-    muteSwitch = new AirSwitch(pageWidget);
-    muteSwitch->setObjectName(QStringLiteral("groupMute"));
-    muteRow->addWidget(muteLabel, 1);
-    muteRow->addWidget(muteSwitch);
-    body->addLayout(muteRow);
+    muteButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    muteButton->setObjectName(QStringLiteral("groupNotifications"));
+    body->addWidget(muteButton, 0, Qt::AlignLeading);
     mutedNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    mutedNote->setObjectName(QStringLiteral("groupNotificationsState"));
     body->addWidget(mutedNote);
 
     // KHANDAQ (task 16, stage 3, part 2): Wallpaper, a section after Notifications: its button says
@@ -385,11 +388,11 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
         close();
         emit passwordAsked();
     });
-    connect(muteSwitch, &AirSwitch::toggled, this, [this](bool muted) {
-        info.muted = muted;
-        mutedNote->setText(AirStrings::text(muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
-        emit muteChanged(muted);
+    connect(muteButton, &AirButton::clicked, this, [this] {
+        emit notificationsMenuRequested(muteButton->mapToGlobal(QPoint(0, muteButton->height())));
     });
+    muteEnds.setSingleShot(true);
+    connect(&muteEnds, &QTimer::timeout, this, &AirGroupDossier::showMuteState);
     connect(filesButton, &AirButton::clicked, attachmentsPanel, &AirAttachmentsPanel::openOnFiles);
     connect(attachmentsPanel, &AirAttachmentsPanel::fileOpenRequested, this,
             &AirGroupDossier::fileOpenRequested);
@@ -508,9 +511,7 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     systemButton->setText(
         AirStrings::text(Text::GroupRemoveSystem).arg(AirStrings::appNumber(info.systemMessages)));
     systemButton->setVisible(info.systemMessages > 0);
-    const QSignalBlocker blocker(muteSwitch);
-    muteSwitch->setChecked(info.muted);
-    mutedNote->setText(AirStrings::text(info.muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
+    showMuteState();
     // None given: the group has no wallpaper of its own. A screen reader hears Wallpaper, then its value.
     const QString wallpaper =
         info.wallpaper.isEmpty() ? AirStrings::text(Text::WallpaperSameAsAll) : info.wallpaper;
@@ -552,8 +553,8 @@ void AirGroupDossier::retranslate()
     filesButton->setText(AirStrings::text(Text::DossierFilesTitle));
     clearButton->setText(AirStrings::text(Text::GroupClearHistory));
     historyNote->setText(AirStrings::text(Text::GroupHistoryNote));
-    muteLabel->setText(AirStrings::text(Text::DossierMute));
-    muteSwitch->setAccessibleName(muteLabel->text());
+    muteButton->setText(AirStrings::text(Text::MuteNotifications));
+    showMuteState();
     leaveButton->setText(AirStrings::text(Text::GroupLeave));
     leaveNote->setText(AirStrings::text(Text::GroupLeaveNote));
     alignToStart(page(), layoutDirection());
@@ -601,7 +602,6 @@ void AirGroupDossier::restyle()
         {inviteWhy, TextRole::Caption, Color::Ink3},
         {notifyTitle, TextRole::Label, Color::Ink3},
         {wallpaperTitle, TextRole::Label, Color::Ink3},
-        {muteLabel, TextRole::Body, Color::Ink},
         {mutedNote, TextRole::Caption, Color::Ink2},
         {historyTitle, TextRole::Label, Color::Ink3},
         {historyNote, TextRole::Caption, Color::Ink2},
@@ -619,6 +619,20 @@ void AirGroupDossier::restyle()
         AirPaint::textColor(selfNameNote, air().color(Color::Danger));
     }
     update();
+}
+
+
+void AirGroupDossier::showMuteState()
+{
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    mutedNote->setText(
+        AirMuteMenu::stateText(info.mutedUntil, info.chatSound, now, Translator::locale()));
+    muteEnds.stop();
+    const qint64 ends = AirMuteMenu::stateChangesAt(info.mutedUntil, now);
+    if (ends > 0) {
+        // QTimer counts in int milliseconds: an end further off is looked at again after a day.
+        muteEnds.start(static_cast<int>(std::min<qint64>((ends - now) * 1000 + 50, 24LL * 3600 * 1000)));
+    }
 }
 
 void AirGroupDossier::refreshMembers()

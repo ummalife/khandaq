@@ -27,6 +27,7 @@
 #include <QHash>
 #include <QPixmap>
 #include <QSet>
+#include <QTimer>
 #include <QVector>
 
 class AirAttachmentsPanel;
@@ -82,7 +83,12 @@ struct AirGroupInfo
     QSet<QString> mutedMembers;
     /** The keys of the members whose messages and voice this device does not show. */
     QSet<QString> hiddenMembers;
-    bool muted = false;
+    /**
+     * KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): the group's muted_until and its own sound, which
+     * the line under Mute notifications says (AirMuteMenu::stateText).
+     */
+    qint64 mutedUntil = 0;
+    QString chatSound;
     /** The contacts the Invite list offers. */
     QVector<Air::InviteCandidate> candidates;
     /**
@@ -155,7 +161,11 @@ public:
 
 signals:
     void renameRequested();
-    void muteChanged(bool muted);
+    /**
+     * KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): Mute notifications was clicked; the group opens
+     * its menu, the one of the list and of the bell (AirMuteMenu), at globalPos.
+     */
+    void notificationsMenuRequested(const QPoint& globalPos);
     /** Leaving was confirmed. */
     void leaveRequested();
     /** A change of role or a removal was confirmed. */
@@ -202,6 +212,8 @@ private:
     QVBoxLayout* section(QBoxLayout* column, QLabel** title);
     void retranslate();
     void restyle();
+    /** KHANDAQ (10.12.2026): the line under Mute notifications, as things stand now. */
+    void showMuteState();
     void refreshMembers();
     /** KHANDAQ (inbox #81): each row shows the photo of the contact behind its member, if any. */
     void showMemberPhotos();
@@ -299,9 +311,10 @@ private:
     AirButton* clearButton = nullptr;
     QLabel* historyNote = nullptr;
     QLabel* notifyTitle = nullptr;
-    QLabel* muteLabel = nullptr;
-    AirSwitch* muteSwitch = nullptr;
+    AirButton* muteButton = nullptr;
     QLabel* mutedNote = nullptr;
+    /** The line says it again when a mute for a time ends, for which nothing else runs. */
+    QTimer muteEnds;
     QLabel* wallpaperTitle = nullptr;
     AirButton* wallpaperButton = nullptr;
 

@@ -37,13 +37,15 @@ document gets fixed.
    the line under it **Other group messages are counted without a sound or a notification.** It is off by default.
    While **Notify about new messages** is off (or the notification level is Off, DESIGN-spaces.md 9.2) the switch is
    shown disabled with the value it keeps.
-2. **Stored** on this device, one switch for all groups, never sent:
+2. **Stored** with the profile on this device, one switch for all its groups, never sent:
    - Android: the app's preferences (one set per space, so per profile), key `khandaq_group_mentions_only`, boolean,
      default `false`;
    - iOS: `UserDefaults` under `user-info/group-mentions-only`, default `false`, and in the push extension's shared
      record (as the sound set, docs/SOUNDS.md rule 14), since the extension decides on a push alone;
-   - the desktop: `GUI/groupAlwaysNotify` of the settings file, kept inverted (`true` = the switch off) so that files
-     of older builds keep their meaning; it is the computer's, for every profile on it.
+   - the desktop: `Notifications/groupMentionsOnly` of the profile's settings (`<profile>.ini`), boolean. Before
+     10.12.2026 it was the computer's, `GUI/groupAlwaysNotify` of `khandaq.ini`, kept inverted (`true` = the switch
+     off): a profile without its own value takes that one the first time it opens, a new profile starts with the
+     switch off, and `khandaq.ini` keeps the old value as it was for older builds and the other profiles.
 3. **With the switch on**, a text, file, voice message, video message or album that comes to a group and does not
    mention us is counted unread as any other (the chat list's count, the unread line of the log), but makes no sound,
    no vibration, no system notification, no in-app band, no tray or taskbar mark and no flash. It does not count for
@@ -78,7 +80,7 @@ The desktop put the member's key on qTox's `blackList` (Privacy/blackList of the
 everything of that key as it came: never stored, so "Show their messages" brought nothing back, while their messages
 of before stayed in the log. A person who hides someone expects their messages, old ones included, to go from the
 log, and Show to bring them all back. Decision of 10.12 (coordinator): hiding is a filter of what is **shown**, not a
-drop of what comes. The desktop moves to it (section 6).
+drop of what comes. The desktop moved to it on 10.12.2026 (section 6); what it dropped before is not on the device.
 
 ### 3.2 Where
 
@@ -96,7 +98,9 @@ drop of what comes. The desktop moves to it (section 6).
      `<group chat id, lowercase hex>:<member key, uppercase hex>`; the encrypted backup and the full export carry it
      with the database;
    - iOS: chosen by its port and written here by it;
-   - the desktop: the profile's settings, Privacy/blackList (member keys, one per line), as today.
+   - the desktop: the profile's settings, `Privacy/hiddenMembers` (member keys in upper case, one per line). A
+     profile without it takes, once, the keys of `Privacy/blackList`, the list of before, which is not written
+     again; qTox's blackList had no other use.
 
 ### 3.3 While a member is hidden
 
@@ -143,6 +147,7 @@ was marked read becomes unread again.
    iOS delivers it passive and without a sound. A group `reaction` preview alerts as before. When Tox then brings the
    message, the rules of section 2 decide.
 3. GRP-09 needs no field: section 3.3 rule 8 keeps the hidden member's device from waking us.
+4. The desktop has no push (docs/PUSH_PREVIEWS.md): it sends no preview, so no `m`, and keeps no 190/03 set.
 
 ## 5. Cases
 
@@ -163,7 +168,7 @@ preview, 5 sender and 2 wakes cases):
 
 | Client | GRP-08 | GRP-09 |
 |---|---|---|
-| Desktop | as this document (rules 2.1 to 2.9 are its behaviour) | drops on arrival: moves to section 3 (store and filter the log, the row, the counts and marks; files wait for a tap; Show brings back) |
+| Desktop | as this document, per profile since 10.12.2026 | as this document since 10.12.2026 (`ChatHistory` keeps and filters, `test_groupattention` runs the arrival and log cases) |
 | Android | this wave | this wave |
 | iOS | this wave | this wave |
 

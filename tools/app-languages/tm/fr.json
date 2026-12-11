@@ -53,6 +53,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Verrouillage de l’application",
   "desktop:Air|Off|Settings, Appearance: text formatting choice, the text shows as it was written": "Désactivée",
   "desktop:Air|On|Settings, Appearance: the value of the Your colours row while they are the theme": "Activées",
+  "desktop:Air|On|dossier, Notifications: the chat notifies as usual (the phones' value of the Notifications row)": "Activées",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Ouvrir Réglages Système",
   "desktop:Air|Remove|dialog before photos go: the control on a photo or video that takes it out of what goes": "Retirer",
   "ios:Localizable:air_call_camera": "Caméra",

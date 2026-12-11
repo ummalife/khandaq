@@ -106,6 +106,7 @@
 #include "src/model/owngroupledger.h"
 #include "src/model/air/airautoaway.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airgroupattention.h"
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
@@ -1623,6 +1624,8 @@ void Widget::onCoreChanged(Core& core_)
     });
     connect(&settings, &Settings::autoSaveEnabledChanged, this, [this] { pushGroupFileRule(); });
     connect(&settings, &Settings::autoAcceptMaxSizeChanged, this, [this] { pushGroupFileRule(); });
+    // KHANDAQ (GRP-09, 10.12.2026): and a file of a member hidden here waits for a tap.
+    core->setHiddenGroupMembers(settings.getHiddenMembers());
     connect(core, &Core::groupFileWaitsTap, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName, qint64 fileSize,
                    const QByteArray& fileId) {
@@ -2003,6 +2006,30 @@ AirSettingsPage& Widget::settingsScreen()
             new AVForm(audio, core->getAv(), cameraSource, &settings, &settings, style);
         settingsPage = new AirSettingsPage(settings, &profile, *profileInfo, *airLocal, callsForm,
                                            updateCheck.get());
+        // KHANDAQ (GRP-09, 10.12.2026): Hidden in groups names each member as this device knows
+        // them, with the group it knows them in (docs/DESIGN-group-mentions-hidden.md 3.2.2).
+        settingsPage->setHiddenMemberFinder([this](const QString& key) {
+            AirHiddenMembers::Who who;
+            if (!Air::LocalStore::isPublicKey(key)) {
+                return who;
+            }
+            const ToxPk member(key);
+            for (const Group* const group : groupList->getAllGroups()) {
+                QString name;
+                if (group->getPeerList().contains(member)) {
+                    name = group->resolveToxPk(member);
+                }
+                if (name.isEmpty() && airLocal) {
+                    name = airLocal->knownMemberName(group->getPersistentId().toString(), key);
+                }
+                if (!name.isEmpty()) {
+                    who.name = Names::sanitizeDisplayText(name);
+                    who.group = group->getDisplayedName();
+                    break;
+                }
+            }
+            return who;
+        });
         connect(settingsPage, &AirSettingsPage::trayIconChanged, this, &Widget::updateIcons);
         connect(settingsPage, &AirSettingsPage::restartRequested, this,
                 &Widget::restartApplication);
@@ -3468,6 +3495,50 @@ bool Widget::groupReactionAlert(const GroupId& groupId, const ToxPk& reactor, co
     return true;
 }
 
+bool Widget::hidesMember(const ToxPk& member) const
+{
+    return !member.isEmpty() && settings.getHiddenMembers().contains(member.toString());
+}
+
+bool Widget::groupInFront(const GroupId& groupId) const
+{
+    ContentDialog* const contentDialog = contentDialogManager->getGroupDialog(groupId);
+    const QWidget* const currentWindow =
+        contentDialog != nullptr ? contentDialog->window() : window();
+    const bool hasActive = contentDialog != nullptr
+                               ? contentDialogManager->isChatActive(groupId)
+                               : groupWidgets.value(groupId) == activeChatroomWidget;
+    return hasActive && !isMinimized() && currentWindow->isActiveWindow() && !isLocked();
+}
+
+void Widget::onHiddenMembersChanged(const QStringList& keys)
+{
+    // Section 3.3 rule 2: hiding marks their unread messages read and takes the marks they made,
+    // in every group; showing again makes nothing unread.
+    for (const QString& key : keys) {
+        if (hiddenMembersKnown.contains(key) || !Air::LocalStore::isPublicKey(key)) {
+            continue;
+        }
+        if (badgeBook) {
+            badgeBook->dropActor(Air::LocalStore::hashedKey(key));
+        }
+        const ToxPk member(key);
+        for (auto it = groupChatLogs.cbegin(); it != groupChatLogs.cend(); ++it) {
+            const QString entryId = AirSource::groupEntryId(it.key());
+            const int unread = airSource ? airSource->unreadCount(entryId) : 0;
+            if (unread > 0 && it.value()) {
+                airSource->dropUnread(
+                    entryId,
+                    std::static_pointer_cast<ChatHistory>(it.value())->unreadOf(member, unread));
+            }
+        }
+    }
+    hiddenMembersKnown = keys;
+    if (core) {
+        core->setHiddenGroupMembers(keys);
+    }
+}
+
 void Widget::showFriendBand(QWidget* front, const Friend& f, const QString& text,
                             const QString& filename, Air::Notify::Event event)
 {
@@ -4382,8 +4453,8 @@ void Widget::onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const
 {
     const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
     const auto chatLog = groupChatLogs.find(groupId);
-    // A member whose messages are hidden on this device changes nothing here either.
-    if (chatLog == groupChatLogs.end() || settings.getBlackList().contains(author.toString())) {
+    // KHANDAQ (GRP-09): a member hidden here is kept and confirmed as anyone.
+    if (chatLog == groupChatLogs.end()) {
         return;
     }
     const int named = std::static_pointer_cast<ChatHistory>(chatLog.value())
@@ -4511,8 +4582,10 @@ void Widget::onGroupMessageEffect(int groupnumber, const ToxPk& sender, const QB
     }
     const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
     const auto chatLog = groupChatLogs.find(groupId);
-    // A member whose messages are hidden on this device changes nothing here either.
-    if (chatLog == groupChatLogs.end() || settings.getBlackList().contains(sender.toString())) {
+    // KHANDAQ (GRP-09, 10.12.2026): what a member hidden here edits, deletes or reacts with is
+    // kept as anyone's (docs/DESIGN-group-mentions-hidden.md 3.3 rule 4); their reactions are not
+    // shown (ChatHistory::shownMarks) and tell nobody.
+    if (chatLog == groupChatLogs.end()) {
         return;
     }
     const auto result = std::static_pointer_cast<ChatHistory>(chatLog.value())
@@ -4524,7 +4597,7 @@ void Widget::onGroupMessageEffect(int groupnumber, const ToxPk& sender, const QB
     // member, whom toxcore vouches for; the history a member relays carries texts and files and
     // never a reaction, and none of ours either (Core drops a record that names us).
     // KHANDAQ (task 27): a reaction the rules hide does not alert.
-    if (result.reactedToOwn && EmojiShown::offered(effect.emoji)) {
+    if (result.reactedToOwn && EmojiShown::offered(effect.emoji) && !hidesMember(sender)) {
         groupReactionAlert(groupId, sender, reactionWords(effect, result));
     }
 }
@@ -4556,8 +4629,8 @@ void Widget::onGroupFileReplyReceived(int groupnumber, const ToxPk& sender,
     }
     const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
     const auto chatLog = groupChatLogs.find(groupId);
-    // A member whose messages are hidden on this device has no file here either.
-    if (chatLog == groupChatLogs.end() || settings.getBlackList().contains(sender.toString())) {
+    // KHANDAQ (GRP-09): kept for a file of a member hidden here too, which is kept.
+    if (chatLog == groupChatLogs.end()) {
         return;
     }
     std::static_pointer_cast<ChatHistory>(chatLog.value())->applyFileReply(sender, reply);
@@ -4568,8 +4641,7 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
 {
     const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
     Group* const group = groupList->findGroup(groupId);
-    // A member whose messages are hidden on this device is not heard privately either.
-    if (!group || !airLocal || settings.getBlackList().contains(peerPk.toString())) {
+    if (!group || !airLocal) {
         return;
     }
     const QString text = isAction ? ChatForm::ACTION_PREFIX + message : message;
@@ -4579,6 +4651,14 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     entry.peerKey = peerPk.toString();
     entry.peerName = group->resolveToxPk(peerPk);
     addPrivateFeedEntry(groupId, peerPk, text, entry);
+    // KHANDAQ (GRP-09, 10.12.2026): one of a member hidden here is kept, and not shown, read and
+    // telling nobody (docs/DESIGN-group-mentions-hidden.md 3.3).
+    Air::GroupAttention::Arrival privateArrival;
+    privateArrival.kind = Air::GroupAttention::Kind::Private;
+    privateArrival.hidden = hidesMember(peerPk);
+    if (!Air::GroupAttention::attentionOf(privateArrival).counts) {
+        return;
+    }
 
     const QSharedPointer<GroupChatForm> form = groupChatForms.value(groupId);
     const bool muted = airLocal->isMuted(ToxPk(groupId.getByteArray())) || airLocal->isMuted(peerPk);
@@ -4594,6 +4674,12 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
         arrival.notified = false;
         playChatSound(arrival);
         return;
+    }
+    // KHANDAQ (GRP-08, 10.12.2026): it counts unread on the row of the group as a message of the
+    // group does, muted or not, unless the feed it stands in is in front.
+    if (!groupInFront(groupId)) {
+        group->setEventFlag(true);
+        airSource->noteUnread(AirSource::groupEntryId(groupId));
     }
     if (muted) {
         return;
@@ -4656,8 +4742,7 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
     const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
     Group* const group = groupList->findGroup(groupId);
     const QString memberKey = member.toString();
-    // A member whose messages are hidden on this device is not heard over the group either.
-    if (!group || !airLocal || !core || settings.getBlackList().contains(memberKey)) {
+    if (!group || !airLocal || !core) {
         return;
     }
     const ToxId contactId(address);
@@ -4692,8 +4777,9 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
         return;
     }
 
-    // An offer: from a blocked person it goes the way their requests go.
-    if (airLocal->isBlocked(contactPk)) {
+    // An offer: from a blocked person it goes the way their requests go. KHANDAQ (GRP-09): one of
+    // a member hidden here is not taken either (docs/DESIGN-group-mentions-hidden.md 3.3 rule 7).
+    if (airLocal->isBlocked(contactPk) || hidesMember(member)) {
         return;
     }
     if (friendList->findFriend(contactPk)) {
@@ -5085,6 +5171,19 @@ uint32_t nextReceivedGroupFileNumber()
 
 } // namespace
 
+void Widget::alertGroupFile(const GroupId& groupId, const ToxPk& sender, const QString& fileName)
+{
+    Air::GroupAttention::Arrival arrival;
+    arrival.kind = Air::GroupAttention::Kind::File;
+    arrival.mentionsOnly = !settings.getGroupAlwaysNotify();
+    arrival.hidden = hidesMember(sender);
+    const Air::GroupAttention::Attention attention = Air::GroupAttention::attentionOf(arrival);
+    if (attention.counts) {
+        newGroupMessageAlert(groupId, sender, groupFileWords(fileName), attention.notifies, false,
+                             false, true);
+    }
+}
+
 QString Widget::groupDownloadDir(const Group* g) const
 {
     QString base = settings.getGlobalAutoAcceptDir();
@@ -5225,15 +5324,6 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         stopGroupFileArrival(fileId);
         return;
     }
-    // KHANDAQ (0.2.57, review): a member whose messages are hidden on this device sends no file
-    // here either, as GroupMessageDispatcher drops their messages: no entry, no Accept, no unread
-    // count, nothing held in Khandaq Community to push the files of others out.
-    if (settings.getBlackList().contains(sender.toString())) {
-        qDebug() << "onGroupFileReceived: a file of a member whose messages are hidden; dropped";
-        dropGroupFileBytes(bytes);
-        stopGroupFileArrival(fileId);
-        return;
-    }
     // KHANDAQ (beta feedback 2026-11-22): a file its sender deleted, relayed again by a member who
     // missed the deletion, or still coming when it came, is neither written nor shown.
     if (deletedInGroup(groupId, sender, Air::MessageEffect::Anchor::File, fileId)) {
@@ -5370,8 +5460,7 @@ void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
         qDebug() << "onGroupFileReceived: synced row, storing without a notification"
                  << "(attribution to" << sender.toString().left(8) << "is unauthenticated)";
     } else if (!arrived) {
-        newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
-                             settings.getGroupAlwaysNotify(), false, false, true);
+        alertGroupFile(groupId, sender, fileName);
     }
 }
 
@@ -5396,10 +5485,13 @@ bool Widget::leaveGroupFileForTap(int groupnumber, const ToxPk& sender, const QS
                       && (sender == core->getSelfPublicKey()
                           || sender == core->getGroupSelfPublicKey(groupnumber));
     // KHANDAQ (MED-17): the downloads rule of every group, Khandaq Community's among them
-    // (Core::groupFileComesByItself), for a file whole as for one of chunks.
+    // (Core::groupFileComesByItself), for a file whole as for one of chunks. KHANDAQ (GRP-09,
+    // 10.12.2026): a file of a member hidden here always waits for a tap
+    // (docs/DESIGN-group-mentions-hidden.md 3.3 rule 5).
     if (wantedGroupFiles.contains(fileId) || ours
-        || core->groupFileComesByItself(static_cast<uint32_t>(groupnumber), fileName,
-                                        bytes.size)) {
+        || (!hidesMember(sender)
+            && core->groupFileComesByItself(static_cast<uint32_t>(groupnumber), fileName,
+                                            bytes.size))) {
         return false;
     }
     dropGroupFileBytes(bytes);
@@ -5665,11 +5757,10 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
                                  bool authorUnconfirmed)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
-    // No entry for a file whose sender toxcore cannot name yet, nor one of a member whose
-    // messages are hidden, nor one its sender deleted: onGroupFileReceived makes its entry, or
-    // drops it, once it is here.
+    // No entry for a file whose sender toxcore cannot name yet, nor one its sender deleted:
+    // onGroupFileReceived makes its entry, or drops it, once it is here. KHANDAQ (GRP-09): one of
+    // a member hidden here has its entry, which the log does not show.
     if (fileId.isEmpty() || sender.isEmpty() || !groupList->findGroup(groupId)
-        || settings.getBlackList().contains(sender.toString())
         || deletedInGroup(groupId, sender, Air::MessageEffect::Anchor::File, fileId)) {
         return;
     }
@@ -5720,8 +5811,7 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
     // a file whose entry its offer made. One that goes on in its entry of before is no news, as
     // between two people. A live file comes only from the member toxcore vouches for.
     if (!entryOfBefore) {
-        newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
-                             settings.getGroupAlwaysNotify(), false, false, true);
+        alertGroupFile(groupId, sender, fileName);
     }
 }
 
@@ -6092,7 +6182,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     auto messageProcessor = MessageProcessor(*groupMessageProcessorParams);
     auto messageDispatcher =
         std::make_shared<GroupMessageDispatcher>(*newgroup, std::move(messageProcessor), *core,
-                                                 *core, settings);
+                                                 *core);
     // KHANDAQ (UX-1, 03.12.2026): before the history sends what waited (ChatHistory).
     messageDispatcher->setSelfOnline(ownNodeOnline);
 
@@ -6114,6 +6204,20 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
                                       [](MessageMetadata metadata) {
                                           return metadata.type == MessageMetadataType::selfMention;
                                       });
+        // KHANDAQ (GRP-08, GRP-09, 10.12.2026): docs/DESIGN-group-mentions-hidden.md: a hidden
+        // member's text is kept read and tells nobody; with Only when someone mentions you on,
+        // one that does not mention us counts without a sound or a notification.
+        Air::GroupAttention::Arrival arrival;
+        arrival.kind = Air::GroupAttention::Kind::Text;
+        arrival.mentionsUs = isTargeted;
+        arrival.relayed = synced;
+        arrival.mentionsOnly = !settings.getGroupAlwaysNotify();
+        arrival.hidden = hidesMember(author);
+        const Air::GroupAttention::Attention attention =
+            Air::GroupAttention::attentionOf(arrival);
+        if (!attention.counts) {
+            return;
+        }
         // KHANDAQ (30.11.2026): the caption of an album that alerted already alerts nobody. A
         // synced row alerts nobody anyway, as the items it came with.
         if (!synced) {
@@ -6133,9 +6237,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
         }
         const bool alerted =
             newGroupMessageAlert(groupId, author, AirStrings::messageWords(message.content),
-                                 Air::groupEntryNotifies(synced, isTargeted,
-                                                         settings.getGroupAlwaysNotify()),
-                                 synced, isTargeted);
+                                 attention.notifies, synced, isTargeted);
         // The row carries an @ until the group is opened (GroupChatroom::resetEventFlags).
         if (alerted && isTargeted) {
             if (Group* group = groupList->findGroup(groupId)) {
@@ -7067,12 +7169,9 @@ void Widget::setupAir()
     // with the history of this device, which the rows read from memory.
     badgeBook = new ChatBadgeBook(profile.getHistory(), this);
     airSource->setBadges(badgeBook);
-    // A key whose messages are hidden here takes back what it brought (§2.1, §2.2).
-    connect(&settings, &Settings::blackListChanged, badgeBook, [this](const QStringList& keys) {
-        for (const QString& key : keys) {
-            badgeBook->dropActor(Air::LocalStore::hashedKey(key));
-        }
-    });
+    // KHANDAQ (GRP-09, 10.12.2026): a member hidden here takes back what they brought.
+    hiddenMembersKnown = settings.getHiddenMembers();
+    connect(&settings, &Settings::hiddenMembersChanged, this, &Widget::onHiddenMembersChanged);
     // KHANDAQ (29.11.2026, P0): the private messages members sent us lately, which a member may
     // relay to us again as the group's history (Core::handleSyncedGroupText), after a restart too.
     const qint64 privateSince = QDateTime::currentMSecsSinceEpoch() - Air::syncedTextKnownMs;
@@ -8233,6 +8332,8 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * card accept|decline <words> | newgroup [contact] | joingroup [text] | private <member> |
  * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path>[|<path>...] |
  * forwardfile <title>|<path> |
+ * memberwrite <group title>|<key>|<text> | membermenu <key> |
+ * hidemember|showmember <group title>|<key> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
  * voicefile <path>|off |
  * network offline|online|report <path>|diagnostics <path> |
@@ -8444,6 +8545,46 @@ void Widget::runShotScript(const QString& path)
                     form->openPrivate(key);
                 } else {
                     qWarning() << "No member to write to:" << rest;
+                }
+            } else if (command == QStringLiteral("memberwrite")) {
+                // memberwrite <group title>|<key>|<text>: KHANDAQ (GRP-09) a text of that member
+                // comes live to that group, as toxcore hands it over.
+                static uint32_t shotWireId = 0x5A000000;
+                const QString title = rest.section('|', 0, 0).trimmed();
+                const Group* found = nullptr;
+                for (Group* const group : groupList->getAllGroups()) {
+                    if (group->getDisplayedName() == title) {
+                        found = group;
+                    }
+                }
+                if (found) {
+                    onGroupMessageReceived(static_cast<int>(found->getId()),
+                                           ToxPk(rest.section('|', 1, 1).trimmed()),
+                                           rest.section('|', 2), false, ++shotWireId);
+                } else {
+                    qWarning() << "No group to write to:" << title;
+                }
+            } else if (command == QStringLiteral("membermenu")) {
+                // membermenu <key>: the menu of that member of the open group (grabpopup, key).
+                if (const QSharedPointer<GroupChatForm> form = openGroupForm()) {
+                    form->memberMenuForShots(rest.trimmed());
+                }
+            } else if (command == QStringLiteral("hidemember")
+                       || command == QStringLiteral("showmember")) {
+                // hidemember|showmember <group title>|<key>: KHANDAQ (GRP-09) as the member's menu
+                // in that group does it, open or not.
+                const QString title = rest.section('|', 0, 0).trimmed();
+                QSharedPointer<GroupChatForm> form;
+                for (Group* const group : groupList->getAllGroups()) {
+                    if (group->getDisplayedName() == title) {
+                        form = groupChatForms.value(group->getPersistentId());
+                    }
+                }
+                if (form) {
+                    form->hideMemberForShots(rest.section('|', 1, 1).trimmed(),
+                                             command == QStringLiteral("hidemember"));
+                } else {
+                    qWarning() << "No group to hide a member in:" << title;
                 }
             } else if (command == QStringLiteral("groupask")) {
                 // groupask <member>|<action>: the question before an action on that member.

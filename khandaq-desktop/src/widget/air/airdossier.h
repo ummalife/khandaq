@@ -24,6 +24,7 @@
 
 #include <QLocale>
 #include <QPixmap>
+#include <QTimer>
 #include <QVector>
 #include <QWidget>
 
@@ -56,7 +57,13 @@ struct AirDossierInfo
      * (head-and-field, "Our own node is off or connecting").
      */
     Air::NetworkState network = Air::NetworkState::Direct;
-    bool muted = false;
+    /**
+     * KHANDAQ (10.12.2026, docs/SOUNDS.md rule 11): the chat's muted_until and its own sound, which
+     * the line under Mute notifications says (AirMuteMenu::stateText): "Muted until 18:30" as the
+     * phones' dossiers do.
+     */
+    qint64 mutedUntil = 0;
+    QString chatSound;
     /**
      * KHANDAQ (task 19C, CNT-12): our messages that have not reached the person yet, waiting or
      * failed (the tray), which Clear history takes too; its question says how many.
@@ -126,6 +133,8 @@ private:
     void retranslate();
     void restyle();
     void showQr();
+    /** KHANDAQ (10.12.2026): the line under Mute notifications, as things stand now. */
+    void showMuteState();
 
     AirDossierInfo info;
     QBoxLayout* columns = nullptr;
@@ -143,6 +152,8 @@ private:
     QLabel* noWake = nullptr;
     AirButton* muteButton = nullptr;
     QLabel* mutedNote = nullptr;
+    /** The line says it again when a mute for a time ends, for which nothing else runs. */
+    QTimer muteEnds;
 
     QLabel* wallpaperTitle = nullptr;
     AirButton* wallpaperButton = nullptr;

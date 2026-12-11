@@ -35,6 +35,8 @@
 #include <QPainter>
 #include <QStyle>
 
+#include <utility>
+
 using AirStrings::Text;
 using AirTokens::Color;
 using AirTokens::TextRole;
@@ -125,22 +127,42 @@ void addText(QVBoxLayout* list, QWidget* listBox, const QString& text)
     list->addWidget(label);
 }
 
-/** The key on its plate, with the button that takes it off the list. */
+/**
+ * The key on its plate, with the button that takes it off the list. KHANDAQ (GRP-09): with a name,
+ * the name over it, the place under the name when there is one, and the start of the key alone.
+ */
 AirButton* addKeyPlate(QVBoxLayout* list, QWidget* listBox, const QString& key,
-                       const QString& action, const QString& objectName)
+                       const QString& action, const QString& objectName,
+                       const QString& name = QString(), const QString& place = QString())
 {
     const Qt::Alignment start = QStyle::visualAlignment(listBox->layoutDirection(), Qt::AlignLeft);
     auto* const plate = new KeyPlate(listBox);
     auto* const column = new QVBoxLayout(plate);
     column->setContentsMargins(Space::s16, Space::s16, Space::s16, Space::s16);
     column->setSpacing(Space::s12);
+    if (!name.isEmpty()) {
+        auto* const who = new QVBoxLayout();
+        who->setSpacing(Space::s4);
+        QLabel* const nameLabel = makeLabel(TextRole::Body, Color::Ink, plate);
+        nameLabel->setObjectName(objectName + QStringLiteral("Name"));
+        nameLabel->setText(name);
+        who->addWidget(nameLabel);
+        if (!place.isEmpty()) {
+            QLabel* const placeLabel = makeLabel(TextRole::Caption, Color::Ink2, plate);
+            placeLabel->setObjectName(objectName + QStringLiteral("Group"));
+            placeLabel->setText(place);
+            who->addWidget(placeLabel);
+        }
+        column->addLayout(who);
+    }
     QLabel* const keyLabel = makeLabel(TextRole::Mono, Color::Ink, plate);
     keyLabel->setWordWrap(false);
     keyLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     // A key reads left to right in every language, like the ID itself.
     keyLabel->setLayoutDirection(Qt::LeftToRight);
     keyLabel->setAlignment(start);
-    keyLabel->setText(Air::keyLines(key));
+    keyLabel->setText(name.isEmpty() ? Air::keyLines(key)
+                                     : Air::keyGroups(key).mid(0, 2).join(QLatin1Char(' ')));
     keyLabel->setAccessibleName(AirStrings::text(Text::DossierKeyTitle));
     keyLabel->setAccessibleDescription(Air::keyGroups(key).join(QLatin1Char(' ')));
     auto* const button = new AirButton(AirButton::Kind::Plain, plate);
@@ -236,7 +258,7 @@ AirHiddenMembers::AirHiddenMembers(IGroupSettings& settings_, QWidget* parent)
     list = buildList(this, page, &listBox);
 
     // A member hidden or shown again from a group dossier shows here at once.
-    settings.connectTo_blackListChanged(this, [this](const QStringList&) { rebuild(); });
+    settings.connectTo_hiddenMembersChanged(this, [this](const QStringList&) { rebuild(); });
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirHiddenMembers::restyle);
     Translator::registerHandler(std::bind(&AirHiddenMembers::retranslate, this), this);
     retranslate();
@@ -260,9 +282,15 @@ void AirHiddenMembers::restyle()
     rebuild();
 }
 
+void AirHiddenMembers::setFinder(Finder finder_)
+{
+    finder = std::move(finder_);
+    rebuild();
+}
+
 void AirHiddenMembers::rebuild()
 {
-    const QStringList keys = Air::hiddenKeys(settings.getBlackList());
+    const QStringList keys = Air::hiddenKeys(settings.getHiddenMembers());
     value->setText(keys.isEmpty() ? AirStrings::text(Text::BlockedNone) : QString::number(keys.size()));
     clearList(list);
     if (keys.isEmpty()) {
@@ -270,12 +298,15 @@ void AirHiddenMembers::rebuild()
         return;
     }
     for (const QString& key : keys) {
-        AirButton* const show =
-            addKeyPlate(list, listBox, key, AirStrings::text(Text::GroupMemberShow),
-                        QStringLiteral("showMember"));
+        // KHANDAQ (GRP-09, 3.2.2): by the name this device knows them by, "Member #" and the start
+        // of their key when it knows none, as the log names them.
+        const Who who = finder ? finder(key) : Who();
+        AirButton* const show = addKeyPlate(
+            list, listBox, key, AirStrings::text(Text::GroupMemberShow), QStringLiteral("showMember"),
+            who.name.isEmpty() ? Air::unnamedAuthorName(key) : who.name, who.group);
         connect(show, &AirButton::clicked, this, [this, key] {
             AirToast::post(this, AirStrings::text(Text::HiddenShown));
-            settings.setBlackList(Air::withoutHiddenKey(settings.getBlackList(), key));
+            settings.setHiddenMembers(Air::withoutHiddenKey(settings.getHiddenMembers(), key));
         });
     }
     // Tab reaches Show where the keys stand, not after everything else in the window.

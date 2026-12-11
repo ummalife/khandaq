@@ -615,8 +615,9 @@ void CoreAV::groupCallCallback(void* tox, uint32_t group, uint32_t peer, const i
     QReadLocker locker{&cav->callsLock};
 
     const ToxPk peerPk = c->getGroupPeerPk(group, peer);
-    // don't play the audio if it comes from a muted peer
-    if (cav->groupSettings.getBlackList().contains(peerPk.toString())) {
+    // KHANDAQ (GRP-09): the voice of a member hidden here is not played
+    // (docs/DESIGN-group-mentions-hidden.md 3.3 rule 6).
+    if (cav->groupSettings.getHiddenMembers().contains(peerPk.toString())) {
         return;
     }
 

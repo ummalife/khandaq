@@ -1488,6 +1488,12 @@ enum class Text
     ChatsDelete,
     ChatsDeleteTitle,
     ChatsDeleteMessage,
+    // KHANDAQ (10.12.2026, docs/SOUNDS.md rules 11 and 16): the line under Mute notifications in a
+    // dossier (AirMuteMenu::stateText).
+    NotificationsOn,
+    NotificationsSoundOff,
+    NotificationsMutedUntil,
+    NotificationsMuted,
 };
 
 /** The translation context of every Air string. */

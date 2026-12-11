@@ -23,6 +23,7 @@
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -33,6 +34,7 @@
 #include <QApplication>
 #include <QBoxLayout>
 #include <QClipboard>
+#include <QDateTime>
 #include <QGraphicsOpacityEffect>
 #include <QKeyEvent>
 #include <QLabel>
@@ -44,6 +46,8 @@
 #include <QStyle>
 #include <QTimer>
 #include <QVariantAnimation>
+
+#include <algorithm>
 
 using AirStrings::Text;
 using AirTokens::Color;
@@ -275,6 +279,9 @@ AirDossier::AirDossier(QWidget* parent)
                            });
     });
 
+    muteEnds.setSingleShot(true);
+    connect(&muteEnds, &QTimer::timeout, this, &AirDossier::showMuteState);
+
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirDossier::restyle);
     Translator::registerHandler(std::bind(&AirDossier::retranslate, this), this);
     restyle();
@@ -306,7 +313,7 @@ void AirDossier::retranslate()
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
     noWake->setText(AirStrings::text(Text::DossierNoWake));
     muteButton->setText(AirStrings::text(Text::MuteNotifications));
-    mutedNote->setText(AirStrings::text(Text::DossierMutedNote));
+    showMuteState();
     wallpaperTitle->setText(AirStrings::text(Text::WallpaperMenu));
     verifyTitle->setText(AirStrings::text(Text::DossierVerifyTitle));
     verifyMessage->setText(AirStrings::text(Text::VerifyMessage));
@@ -389,7 +396,7 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
         break;
     }
 
-    mutedNote->setVisible(info.muted);
+    showMuteState();
     // None given: the chat has no wallpaper of its own.
     const QString wallpaper =
         info.wallpaper.isEmpty() ? AirStrings::text(Text::WallpaperSameAsAll) : info.wallpaper;
@@ -446,6 +453,19 @@ void AirDossier::arrange(int width)
 void AirDossier::aboutToFold()
 {
     verifyBox->hide();
+}
+
+void AirDossier::showMuteState()
+{
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    mutedNote->setText(
+        AirMuteMenu::stateText(info.mutedUntil, info.chatSound, now, Translator::locale()));
+    muteEnds.stop();
+    const qint64 ends = AirMuteMenu::stateChangesAt(info.mutedUntil, now);
+    if (ends > 0) {
+        // QTimer counts in int milliseconds: an end further off is looked at again after a day.
+        muteEnds.start(static_cast<int>(std::min<qint64>((ends - now) * 1000 + 50, 24LL * 3600 * 1000)));
+    }
 }
 
 void AirDossier::showQr()

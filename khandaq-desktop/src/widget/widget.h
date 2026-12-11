@@ -530,6 +530,27 @@ private:
     bool friendReactionAlert(const ToxPk& friendPk, const QString& words);
     bool groupReactionAlert(const GroupId& groupId, const ToxPk& reactor, const QString& words);
     /**
+     * KHANDAQ (GRP-08, GRP-09, 10.12.2026): a file of sender came to the group, its entry made: it
+     * alerts as Air::GroupAttention says, with Only when someone mentions you and the members
+     * hidden here (newGroupMessageAlert).
+     */
+    void alertGroupFile(const GroupId& groupId, const ToxPk& sender, const QString& fileName);
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): a member this profile hides (Settings::getHiddenMembers): what
+     * they send is kept and not shown, and tells nobody (docs/DESIGN-group-mentions-hidden.md 3.3).
+     */
+    bool hidesMember(const ToxPk& member) const;
+    /**
+     * KHANDAQ (GRP-09, 10.12.2026): the list of hidden members changed: each member hidden now
+     * takes back their marks and their unread messages, and Core leaves their files to a tap.
+     */
+    void onHiddenMembersChanged(const QStringList& keys);
+    /**
+     * KHANDAQ (GRP-08, 10.12.2026): whether the conversation of the group is in front of the
+     * person, as newMessageAlert tells it: what comes to it is read where it lands.
+     */
+    bool groupInFront(const GroupId& groupId) const;
+    /**
      * The band in front for news while the app is in front (E22), in place of the system
      * notification: a message or a file of a contact, a message of a group, a request, an invitation.
      * KHANDAQ (task 18, D6): event, what came, which the level of the profile shows as
@@ -1232,6 +1253,8 @@ private:
      * of us of every chat (docs/DESIGN-chatlist-badges.md).
      */
     ChatBadgeBook* badgeBook = nullptr;
+    /** KHANDAQ (GRP-09): the members hidden when onHiddenMembersChanged last ran. */
+    QStringList hiddenMembersKnown;
     /** KHANDAQ (inbox #137, 04.12.2026): the history for new members, served and asked for. */
     NewMemberHistoryService* newMemberHistory = nullptr;
     /** KHANDAQ (0.2.57): the read receipts we send (reportSeen). */

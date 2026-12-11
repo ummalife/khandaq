@@ -335,7 +335,8 @@ public class GroupHiddenMembersTest
         assertEquals(2, count(sender, ", mentionedKeys(text));"));
         assertTrue(sender.contains("wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey, null);"));
         final String actions = read("GroupMemberActions.java");
-        assertTrue(actions.contains("final boolean hidden = GroupHiddenMembers.isHidden(group_id, peer_pubkey);"));
+        // KHANDAQ (X-3): the menu reads it with the rest of the member's facts (AirGroupMemberChoices.Member).
+        assertTrue(actions.contains("member.hidden = GroupHiddenMembers.isHidden(group_id, peer_pubkey);"));
         assertTrue(actions.contains("GroupHiddenMembers.afterChange(group_id, peer_pubkey, hidden);"));
         final String settings = read("SettingsTabFragment.java");
         assertTrue(settings.contains("GroupAttention.PREF_MENTIONS_ONLY,"));

@@ -448,10 +448,8 @@
     <string name="group_info_privacy_private">非公開グループ</string>
     <string name="group_info_privacy_unknown">プライバシーの設定は不明</string>
     <string name="group_delete_system_msgs_title">システムメッセージを削除</string>
-    <string name="group_member_action_private_msg">グループ内のプライベートメッセージ</string>
     <string name="group_member_action_send">送信</string>
     <string name="group_member_action_private_msg_sent">プライベートメッセージを送信しました</string>
-    <string name="group_member_action_open_chat">個別チャットを開く</string>
     <string name="group_member_action_add_friend">連絡先に追加</string>
     <string name="group_member_action_copy_id">IDをコピー</string>
     <string name="group_member_action_copy_done">IDをコピーしました</string>

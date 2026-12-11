@@ -104,11 +104,12 @@ public class GroupOwnNamesTest
     {
         final String helper = code("HelperGroup.java");
         assertTrue(bare(body(helper, "static long ensure_group_in_tox(@NonNull String group_identifier)")).contains(
-                "get_group_peer_join_name(group_identifier),null);"));
+                "get_group_peer_join_name(group_identifier),GroupPasswordJoin.heldFor(group_identifier));"));
         assertTrue(bare(body(helper, "@Nullable final java.util.function.BooleanSupplier still_wanted)")).contains(
                 "get_group_peer_join_name(normalized_group_id),password);"));
         assertTrue(bare(body(code("MainActivity.java"), "static String join_group_invite(long friend_number,")).contains(
-                "HelperGroup.get_group_peer_join_name(invited_group_identifier),null);"));
+                "HelperGroup.get_group_peer_join_name(invited_group_identifier),"
+                + "(password==null||password.isEmpty())?null:password);"));
         // A group made here is new: it has no name of its own yet.
         final String made = bare(helper);
         final int profileName = made.indexOf("finalStringpeer_name=sanitize_group_peer_name(get_group_peer_join_name());");

@@ -27,7 +27,8 @@ public class AirOwnNodeGroupDossierWiringTest
         // The presence of the group, its members and you go by our node; its privacy and roles by toxcore's word.
         assertTrue(read.contains("GroupMemberCounts.of(AirGroupModel.privacyToShow(toxPrivacy,connected,"
                                  + "HelperGroup.stored_group_privacy(groupId)),presenceKnown,"));
-        assertTrue(read.contains("returnnewSnapshot(groupId,title,counts,right,ownNode,connected);"));
+        // KHANDAQ (GRP-10): the snapshot also carries the line of 9.4 (AirGroupPanel.waitingInviter).
+        assertTrue(read.contains("finalSnapshotsnapshot=newSnapshot(groupId,title,counts,right,ownNode,connected);"));
         // The poll of an open dossier reads the group again when our node changes (task 19A, PWR-02).
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "static String quickLook("))
                               .contains("newStringBuilder().append(AirNetworkActivity.stateNow())"));

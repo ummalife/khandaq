@@ -551,10 +551,8 @@
     <string name="group_info_privacy_private">私密群组</string>
     <string name="group_info_privacy_unknown">隐私设置未知</string>
     <string name="group_delete_system_msgs_title">删除系统消息</string>
-    <string name="group_member_action_private_msg">群内私聊消息</string>
     <string name="group_member_action_send">发送</string>
     <string name="group_member_action_private_msg_sent">私聊消息已发送</string>
-    <string name="group_member_action_open_chat">打开单聊</string>
     <string name="group_member_action_add_friend">添加为联系人</string>
     <string name="group_member_action_copy_id">复制 ID</string>
     <string name="group_member_action_copy_done">ID 已复制</string>

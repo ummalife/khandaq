@@ -458,10 +458,8 @@
     <string name="group_info_privacy_private">Privatna grupa</string>
     <string name="group_info_privacy_unknown">Nepoznata privatnost</string>
     <string name="group_delete_system_msgs_title">Izbriši sistemske poruke</string>
-    <string name="group_member_action_private_msg">Privatna poruka u grupi</string>
     <string name="group_member_action_send">Pošalji</string>
     <string name="group_member_action_private_msg_sent">Privatna poruka je poslana</string>
-    <string name="group_member_action_open_chat">Otvori lični razgovor</string>
     <string name="group_member_action_add_friend">Dodaj u kontakte</string>
     <string name="group_member_action_copy_id">Kopiraj ID</string>
     <string name="group_member_action_copy_done">ID je kopiran</string>

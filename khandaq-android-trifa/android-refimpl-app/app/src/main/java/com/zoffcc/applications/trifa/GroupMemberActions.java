@@ -41,7 +41,6 @@ import static com.zoffcc.applications.trifa.HelperGroup.get_group_peernum_from_p
 import static com.zoffcc.applications.trifa.HelperGroup.group_notification_silent_peer_get;
 import static com.zoffcc.applications.trifa.HelperGroup.group_notification_silent_peer_set;
 import static com.zoffcc.applications.trifa.HelperGroup.insert_into_group_message_db;
-import static com.zoffcc.applications.trifa.HelperGroup.is_likely_automated_test_peer;
 import static com.zoffcc.applications.trifa.HelperGroup.tox_group_by_groupid__wrapper;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_in_groupmessagelist;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_peer_in_db;
@@ -124,10 +123,24 @@ final class GroupMemberActions
         // KHANDAQ (redesign, E14): toxcore's role while the member is in the peer list, else the one stored
         // here; an unknown role offers no role or removal action at all.
         final int peer_role = AirGroupPanel.roleOf(group_id, group_num, peer_pubkey);
-        final boolean muted = group_notification_silent_peer_get(group_id, peer_pubkey);
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7): what the menu reads of the member. toxcore lists them, with a
+        // peer number, only while they are in the group now; the dossier also shows those this device has seen.
+        final AirGroupMemberChoices.Member member = new AirGroupMemberChoices.Member();
+        member.listed = HelperGroup.group_peer_number_by_key(group_num, peer_pubkey) >= 0;
+        member.contact = is_friend;
+        member.id = copyable;
+        member.muted = group_notification_silent_peer_get(group_id, peer_pubkey);
         // KHANDAQ (parity GRP-09): Hide their messages, or Show them for a member hidden here.
-        final boolean hidden = GroupHiddenMembers.isHidden(group_id, peer_pubkey);
-        final boolean probable_bot = is_likely_automated_test_peer(display_name, peer_pubkey);
+        member.hidden = GroupHiddenMembers.isHidden(group_id, peer_pubkey);
+        member.botName = HelperGroup.is_automated_test_name(display_name);
+        member.role = peer_role;
+        member.selfRole = self_role;
+        final java.util.List<AirGroupMemberChoices.Choice> choices = AirGroupMemberChoices.sheet(member);
+        // A menu with no item does not open.
+        if (choices.isEmpty())
+        {
+            return;
+        }
 
         final AirSheet sheet = AirSheet.create(context, display_name, null);
         if (sheet == null)
@@ -135,9 +148,7 @@ final class GroupMemberActions
             return;
         }
         final LinearLayout plate = AirScreenKit.plate(sheet.context);
-        for (final AirGroupMemberChoices.Choice choice : AirGroupMemberChoices.sheet(is_friend, copyable, muted,
-                                                                                    hidden, peer_role, self_role,
-                                                                                    probable_bot))
+        for (final AirGroupMemberChoices.Choice choice : choices)
         {
             final AirSettingRow row = new AirSettingRow(sheet.context, context.getString(choiceLabel(choice)), false);
             if (choice == AirGroupMemberChoices.Choice.KICK)
@@ -174,9 +185,10 @@ final class GroupMemberActions
         switch (choice)
         {
             case PRIVATE_MESSAGE:
-                return R.string.group_member_action_private_msg;
+                // KHANDAQ (X-3, section 7): the words of iOS and the desktop.
+                return R.string.air_group_member_write;
             case OPEN_CHAT:
-                return R.string.group_member_action_open_chat;
+                return R.string.air_group_member_open;
             case ADD_FRIEND:
                 return R.string.group_member_action_add_friend;
             case COPY_ID:
@@ -205,6 +217,15 @@ final class GroupMemberActions
     {
         try
         {
+            // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 4): an item that needs the member in the group finds
+            // them again by their key when it is chosen; gone meanwhile, nothing is done and the person is told so.
+            if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(
+                    tox_group_by_groupid__wrapper(group_id), peer_pubkey) < 0)
+            {
+                toast(context, context.getString(R.string.air_group_member_not_here_format,
+                                                 NameRules.isolate(display_name)), null);
+                return;
+            }
             switch (choice)
             {
                 case PRIVATE_MESSAGE:

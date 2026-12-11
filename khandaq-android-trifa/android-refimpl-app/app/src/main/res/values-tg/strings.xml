@@ -448,10 +448,8 @@
     <string name="group_info_privacy_private">Гурӯҳи махфӣ</string>
     <string name="group_info_privacy_unknown">Махфияти номаълум</string>
     <string name="group_delete_system_msgs_title">Нест кардани паёмҳои системавӣ</string>
-    <string name="group_member_action_private_msg">Паёми шахсӣ дар гурӯҳ</string>
     <string name="group_member_action_send">Фиристодан</string>
     <string name="group_member_action_private_msg_sent">Паёми шахсӣ фиристода шуд</string>
-    <string name="group_member_action_open_chat">Кушодани чати шахсӣ</string>
     <string name="group_member_action_add_friend">Илова ба мухотабон</string>
     <string name="group_member_action_copy_id">Нусха бардоштани ID</string>
     <string name="group_member_action_copy_done">ID нусха бардошта шуд</string>

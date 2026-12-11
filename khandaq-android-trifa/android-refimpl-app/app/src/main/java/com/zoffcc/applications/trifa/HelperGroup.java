@@ -103,7 +103,6 @@ import static com.zoffcc.applications.trifa.MainActivity.tox_group_founder_set_t
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_new;
 import static com.zoffcc.applications.trifa.HelperRelay.have_own_relay;
 import static com.zoffcc.applications.trifa.HelperRelay.invite_to_group_own_relay;
-import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_peer_limit;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_topic;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_set_topic;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_invite_friend;
@@ -172,7 +171,6 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 public class HelperGroup
 {
     private static final String TAG = "trifa.Hlp.Group";
-    static final int DEFAULT_GROUP_PEER_LIMIT = 100;
 
     static void add_group_wrapper(final long friend_number, long group_num, String group_identifier_in, final int a_TOX_GROUP_PRIVACY_STATE)
     {
@@ -1178,27 +1176,6 @@ public class HelperGroup
         }
     }
 
-    static int get_display_peer_limit(final long group_num)
-    {
-        if (group_num < 0)
-        {
-            return DEFAULT_GROUP_PEER_LIMIT;
-        }
-        try
-        {
-            final int limit = tox_group_get_peer_limit(group_num);
-            if (limit < 1)
-            {
-                return DEFAULT_GROUP_PEER_LIMIT;
-            }
-            return limit;
-        }
-        catch (Exception e)
-        {
-            return DEFAULT_GROUP_PEER_LIMIT;
-        }
-    }
-
     static long ensure_group_in_tox(@NonNull String group_identifier)
     {
         // A group another live source answers for (AirLiveOverride, debug builds only) lives in the
@@ -1237,8 +1214,11 @@ public class HelperGroup
             join_chat_id_buffer.put(data_join);
             join_chat_id_buffer.rewind();
 
+            // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 2, rule 6; 9.6): with the password kept for the group
+            // until it synced, as toxcore saves neither a group that never synced nor its password.
             long new_group_num = MainActivity.tox_group_join(join_chat_id_buffer, TOX_GROUP_CHAT_ID_SIZE,
-                                                             get_group_peer_join_name(group_identifier), null);
+                                                             get_group_peer_join_name(group_identifier),
+                                                             GroupPasswordJoin.heldFor(group_identifier));
             HelperGeneric.logI(TAG, "ensure_group_in_tox:join=" + new_group_num + " id=" + group_identifier);
 
             if (new_group_num < 0)
@@ -2981,7 +2961,8 @@ public class HelperGroup
                && (pubkey == null || lookup_friendlist_by_pubkey(pubkey.trim()) == null);
     }
 
-    private static boolean is_automated_test_name(@Nullable final String name)
+    /** KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 6): the names of automated test clients, the bot cases. */
+    static boolean is_automated_test_name(@Nullable final String name)
     {
         if (name != null)
         {
@@ -4141,6 +4122,8 @@ public class HelperGroup
 
         HelperGeneric.logI(TAG, "create_new_group:ok num=" + new_group_num + " id=" + group_identifier);
 
+        // KHANDAQ (X-3, section 6): the founder's Set or None as this device set it (GroupPasswordJoin.setHere).
+        boolean password_set = false;
         if (founder_password != null && !founder_password.isEmpty())
         {
             final int pwd_res = tox_group_founder_set_password__wrapper(new_group_num, founder_password);
@@ -4150,9 +4133,11 @@ public class HelperGroup
             }
             else
             {
+                password_set = true;
                 update_savedata_file_wrapper();
             }
         }
+        GroupPasswordJoin.noteSetHere(group_identifier, password_set);
 
         add_group_wrapper(0, new_group_num, group_identifier, resolved_privacy_state);
         // KHANDAQ (inbox #137): the founder's record starts here; a group made here asks nobody for history.
@@ -10302,7 +10287,6 @@ public class HelperGroup
     private static final ConcurrentHashMap<Long, Boolean> group_message_resync_running = new ConcurrentHashMap<>();
     /** Last seen tox group message id per group_num (for gap detection). */
     private static final ConcurrentHashMap<Long, Long> last_group_tox_message_id = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<String, Boolean> group_join_fail_retry_running = new ConcurrentHashMap<>();
     private static final long[] GROUP_MESSAGE_RESYNC_DELAYS_MS = {500L, 1_500L, 4_000L, 10_000L, 30_000L};
     private static final long GROUP_POST_JOIN_DISCOVERY_MS = 15_000L;
     private static final long GROUP_POST_JOIN_NUDGE_MS = 2_000L;
@@ -10491,6 +10475,11 @@ public class HelperGroup
         }
         request_group_maintenance(); // KHANDAQ (power, task 10, P2)
         final String group_identifier = tox_group_by_groupnum__wrapper(group_num);
+        if (tox_group_is_connected(group_num)
+            == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value)
+        {
+            on_group_let_us_in(group_identifier);
+        }
         if (group_identifier == null || is_group_we_left(group_identifier) || !is_group_active(group_identifier))
         {
             return;
@@ -11187,6 +11176,12 @@ public class HelperGroup
         }
         final String id_lower = group_identifier.toLowerCase(Locale.ENGLISH);
         if (id_lower.length() != TOX_GROUP_CHAT_ID_SIZE * 2)
+        {
+            return;
+        }
+        // KHANDAQ (parity GRP-05): one whose members refused us is asked again in its time; an invitation of a friend
+        // would be taken by itself, to be refused again.
+        if (GroupRefusals.holds(id_lower))
         {
             return;
         }
@@ -12423,6 +12418,11 @@ public class HelperGroup
         {
             return false;
         }
+        // KHANDAQ (parity GRP-05): a group whose members refused us is asked again in its time (GroupRefusals).
+        if (GroupRefusals.holds(group_identifier))
+        {
+            return false;
+        }
         if (global_self_connection_status == TOX_CONNECTION_NONE.value)
         {
             return false;
@@ -12647,11 +12647,15 @@ public class HelperGroup
             update_group_in_friendlist(group_identifier);
             return;
         }
-        reconnect_group_if_disconnected(group_number, group_identifier, true);
+        // KHANDAQ (parity GRP-05, docs/GROUP-SETTINGS.md section 4): no reconnect at once. The group was reconnected
+        // here at every refusal and joined by its ID four times in 25 s, never looking at why: a wrong password was
+        // sent without end, and the person was told nothing. Now it is asked again in its time (GroupRefusals), the
+        // person is told once for each reason, and a refusal for the password offers Enter password (GRP-10).
+        GroupRefusals.refused(REFUSALS_CORE, group_identifier, fail_type);
         sync_group_peers_from_tox_to_db(group_number);
         update_group_in_friendlist(group_identifier);
-        TrifaToxService.wakeup_tox_thread();
-        schedule_group_join_fail_retry(group_identifier);
+        update_group_in_groupmessagelist(group_identifier);
+        GroupInfoActivity.refusalChanged(group_identifier);
     }
 
     /**
@@ -12685,55 +12689,212 @@ public class HelperGroup
                && !CommunityAutoJoin.leftByThePerson(group_identifier);
     }
 
-    private static void schedule_group_join_fail_retry(@NonNull final String group_identifier)
+    /**
+     * KHANDAQ (parity GRP-05, GRP-10): they let us in (connected, or toxcore's self join once the group's state came): a
+     * refusal from now on is said again, and nothing of the invitation is kept (docs/GROUP-SETTINGS.md section 4, rule
+     * 7; section 2, rule 6). A join by the group's ID is reported by the self join alone, with no connection callback.
+     */
+    static void on_group_let_us_in(@Nullable final String group_identifier)
     {
-        final String key = group_identifier.toLowerCase(Locale.ENGLISH);
-        if (!join_fail_retry_wanted(group_identifier))
+        if (group_identifier != null && GroupRefusals.holdsAnything(group_identifier))
         {
-            return;
+            GroupRefusals.connected(group_identifier);
+            GroupInfoActivity.refusalChanged(group_identifier);
         }
-        if (group_join_fail_retry_running.putIfAbsent(key, Boolean.TRUE) != null)
+    }
+
+    /** KHANDAQ (parity GRP-05): the retries of the refused groups, on a thread of their own. */
+    private static final java.util.concurrent.ScheduledExecutorService REFUSALS_TIMER =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task -> {
+                final Thread thread = new Thread(task, "grp-refusals");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private static final Object REFUSALS_TIMER_LOCK = new Object();
+    @Nullable
+    private static java.util.concurrent.ScheduledFuture<?> refusals_next = null;
+    /** How long Enter password waits for toxcore to let go of the instance it leaves (two passes of its loop). */
+    private static final long REFUSED_INSTANCE_GONE_WAIT_MS = 3_000L;
+
+    /**
+     * KHANDAQ (parity GRP-05 and GRP-10, docs/GROUP-SETTINGS.md section 4): toxcore and the screens for the rules of
+     * GroupRefusals.
+     */
+    static final GroupRefusals.Core REFUSALS_CORE = new GroupRefusals.Core()
+    {
+        @Override
+        public long nowMs()
         {
-            return;
+            return android.os.SystemClock.elapsedRealtime();
         }
 
-        final Thread t = new Thread(() ->
+        @Override
+        public boolean inTox(final String chatId)
         {
+            return tox_group_by_groupid__wrapper(chatId) >= 0;
+        }
+
+        @Override
+        public boolean synced(final String chatId)
+        {
+            return group_synced(tox_group_by_groupid__wrapper(chatId));
+        }
+
+        @Override
+        public boolean isPublic(final String chatId)
+        {
+            final int publicState = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value;
+            final long group_num = tox_group_by_groupid__wrapper(chatId);
+            if (group_synced(group_num))
+            {
+                return MainActivity.tox_group_get_privacy_state(group_num) == publicState;
+            }
+            // Never synced: toxcore holds no state of the group yet, its row says what the group was.
             try
             {
-                for (int attempt = 1; attempt <= 4; attempt++)
+                final List<GroupDB> rows = orma.selectFromGroupDB().group_identifierEq(
+                        chatId.toLowerCase(Locale.ENGLISH)).toList();
+                return !rows.isEmpty() && rows.get(0).privacy_state == publicState;
+            }
+            catch (Exception e)
+            {
+                return false;
+            }
+        }
+
+        @Override
+        public boolean community(final String chatId)
+        {
+            return KhandaqCommunity.isCommunity(chatId);
+        }
+
+        @Override
+        public boolean wanted(final String chatId)
+        {
+            return join_fail_retry_wanted(chatId);
+        }
+
+        @Override
+        public void reconnect(final String chatId)
+        {
+            final long group_num = tox_group_by_groupid__wrapper(chatId);
+            if (group_num < 0 || !is_tox_started)
+            {
+                return;
+            }
+            final int res = tox_group_reconnect(group_num);
+            HelperGeneric.logI(TAG, "refused_group_asked_again:id=" + group_identifier_short(chatId, false)
+                    + " gn=" + group_num + " res=" + res);
+            update_savedata_file_wrapper();
+            TrifaToxService.wakeup_tox_thread();
+        }
+
+        @Override
+        public void dropAssistedJoin(final String chatId)
+        {
+            clear_pending_friend_assisted_join(chatId);
+        }
+
+        @Override
+        public void tell(final String chatId, final GroupJoinRefusals.Reason reason)
+        {
+            AirGroupPasswordPrompt.tellRefusal(chatId, reason);
+        }
+
+        @Override
+        public void schedule(final long delayMs)
+        {
+            synchronized (REFUSALS_TIMER_LOCK)
+            {
+                if (refusals_next != null)
                 {
-                    Thread.sleep(2500L * attempt);
-                    // Asked again after every pause, before either way on: both give the group its row back.
-                    if (!is_tox_started || !join_fail_retry_wanted(group_identifier))
-                    {
-                        return;
-                    }
-                    final long existing = tox_group_by_groupid__wrapper(group_identifier);
-                    if (existing >= 0 && tox_group_is_connected(existing) ==
-                        TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value)
-                    {
-                        finish_public_group_join(existing, group_identifier, false);
-                        HelperGeneric.logI(TAG, "group_join_fail_retry:connected attempt=" + attempt);
-                        return;
-                    }
-                    HelperGeneric.logI(TAG, "group_join_fail_retry:attempt=" + attempt + " id="
-                            + group_identifier_short(group_identifier, false));
-                    // And at every step of the join, which may wait: a delete in the middle of it stops it too.
-                    join_public_group_by_id(group_identifier, null, false, null,
-                                            () -> join_fail_retry_wanted(group_identifier));
+                    refusals_next.cancel(false);
+                }
+                refusals_next = REFUSALS_TIMER.schedule(HelperGroup::retry_refused_groups, delayMs,
+                                                        java.util.concurrent.TimeUnit.MILLISECONDS);
+            }
+        }
+
+        @Override
+        public void leave(final String chatId)
+        {
+            final long group_num = tox_group_by_groupid__wrapper(chatId);
+            if (group_num < 0)
+            {
+                return;
+            }
+            let_go_of_group_instance(group_num);
+            // toxcore deletes a group it was asked to leave on its next iterate, and joins it again only after.
+            final long deadline = System.currentTimeMillis() + REFUSED_INSTANCE_GONE_WAIT_MS;
+            while (tox_group_by_groupid__wrapper(chatId) >= 0 && System.currentTimeMillis() < deadline)
+            {
+                TrifaToxService.wakeup_tox_thread();
+                try
+                {
+                    Thread.sleep(50L);
+                }
+                catch (InterruptedException e)
+                {
+                    Thread.currentThread().interrupt();
+                    return;
                 }
             }
-            catch (InterruptedException ignored)
-            {
-            }
-            finally
-            {
-                group_join_fail_retry_running.remove(key);
-            }
-        }, "grp-join-retry-" + group_identifier_short(group_identifier, false));
-        t.setDaemon(true);
-        t.start();
+        }
+
+        @Override
+        public void joinById(final String chatId, final String password)
+        {
+            join_public_group_by_id(chatId, password, false);
+        }
+    };
+
+    /** KHANDAQ (parity GRP-05): the refused groups whose time came; while our own node is offline, a little later. */
+    private static void retry_refused_groups()
+    {
+        if (!is_tox_started)
+        {
+            return;
+        }
+        if (global_self_connection_status == TOX_CONNECTION_NONE.value)
+        {
+            REFUSALS_CORE.schedule(30_000L);
+            return;
+        }
+        try
+        {
+            GroupRefusals.retryDue(REFUSALS_CORE);
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "retry_refused_groups:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (parity GRP-05, GRP-10): whether this device has the group's shared state: toxcore gives its name then,
+     * never an empty one. A group joined by its ID, or by an invitation, has none until a member gave it.
+     */
+    static boolean group_synced(final long group_num)
+    {
+        if (group_num < 0)
+        {
+            return false;
+        }
+        try
+        {
+            final String name = MainActivity.tox_group_get_name(group_num);
+            return name != null && !name.isEmpty() && !"-1".equals(name);
+        }
+        catch (Throwable e)
+        {
+            return false;
+        }
+    }
+
+    /** {@link #group_synced(long)} of the group of {@code group_identifier}. */
+    static boolean group_synced(@Nullable final String group_identifier)
+    {
+        return group_identifier != null && group_synced(tox_group_by_groupid__wrapper(group_identifier));
     }
 
     static boolean join_public_group_by_id(final String group_id, final boolean show_toast)
@@ -12778,6 +12939,14 @@ public class HelperGroup
             }
 
             HelperGeneric.logI(TAG, "join_group:group_id:>" + normalized_group_id + "<");
+            if (still_wanted == null)
+            {
+                // KHANDAQ (parity GRP-05, GRP-10): asked for by the person: a refusal from before is said again, and a
+                // password is kept for the invitation a friend answers this join with (docs/GROUP-SETTINGS.md
+                // section 4, rules 7 and 8; section 2, rule 6).
+                GroupRefusals.askedAgain(normalized_group_id);
+                GroupPasswordJoin.keepForJoinById(normalized_group_id, password);
+            }
 
             if (!wait_for_tox_ready(12000L))
             {

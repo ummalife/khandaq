@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Özel grup</string>
     <string name="group_info_privacy_unknown">Bilinmeyen gizlilik</string>
     <string name="group_delete_system_msgs_title">Sistem mesajlarını sil</string>
-    <string name="group_member_action_private_msg">Grupta özel mesaj</string>
     <string name="group_member_action_send">Gönder</string>
     <string name="group_member_action_private_msg_sent">Özel mesaj gönderildi</string>
-    <string name="group_member_action_open_chat">Bire bir sohbeti aç</string>
     <string name="group_member_action_add_friend">Kişilere ekle</string>
     <string name="group_member_action_copy_id">ID’yi kopyala</string>
     <string name="group_member_action_copy_done">ID kopyalandı</string>

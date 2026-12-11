@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">نجي گروپ</string>
     <string name="group_info_privacy_unknown">اڻڄاتل پرائيويسي</string>
     <string name="group_delete_system_msgs_title">سسٽم پيغام ميٽيو</string>
-    <string name="group_member_action_private_msg">گروپ ۾ نجي پيغام</string>
     <string name="group_member_action_send">موڪليو</string>
     <string name="group_member_action_private_msg_sent">نجي پيغام موڪليو ويو</string>
-    <string name="group_member_action_open_chat">ذاتي چيٽ کوليو</string>
     <string name="group_member_action_add_friend">رابطن ۾ شامل ڪريو</string>
     <string name="group_member_action_copy_id">ID ڪاپي ڪريو</string>
     <string name="group_member_action_copy_done">ID ڪاپي ٿي وئي</string>

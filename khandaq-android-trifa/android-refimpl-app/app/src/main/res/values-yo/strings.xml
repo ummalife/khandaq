@@ -448,10 +448,8 @@
     <string name="group_info_privacy_private">Ẹgbẹ́ àdáni</string>
     <string name="group_info_privacy_unknown">Àṣírí tí a kò mọ̀</string>
     <string name="group_delete_system_msgs_title">Pa ìfiránṣẹ́ sístẹ́mù rẹ́</string>
-    <string name="group_member_action_private_msg">Ìfiránṣẹ́ àdáni nínú ẹgbẹ́</string>
     <string name="group_member_action_send">Fi ránṣẹ́</string>
     <string name="group_member_action_private_msg_sent">A ti fi ìfiránṣẹ́ àdáni ránṣẹ́</string>
-    <string name="group_member_action_open_chat">Ṣí ìjíròrò tààrà</string>
     <string name="group_member_action_add_friend">Fi kún olùbásọ̀rọ̀</string>
     <string name="group_member_action_copy_id">Ṣe ẹ̀dà ID</string>
     <string name="group_member_action_copy_done">A ti ṣe ẹ̀dà ID</string>

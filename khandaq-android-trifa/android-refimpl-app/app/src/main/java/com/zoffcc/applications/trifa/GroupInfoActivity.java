@@ -154,9 +154,26 @@ public class GroupInfoActivity extends AirScreenActivity
         int privacy = -1;
         /** Who can write as toxcore gives it, -1 while it does not say. */
         int voice = -1;
-        int peerLimit = HelperGroup.DEFAULT_GROUP_PEER_LIMIT;
+        /**
+         * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 3, rule 2): the member limit as toxcore holds it; 0 while it does
+         * not know it, which is never full and shows no number (it showed 100).
+         */
+        int peerLimit = 0;
+        /** KHANDAQ (X-3, section 1, rule 3): the group is connected: the founder's controls are on only then. */
+        boolean connected;
         /** The peers in the group now, -1 while toxcore does not say. */
         long peers = -1;
+        /**
+         * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6, rule 4): the members refused our password and the group
+         * takes another (section 4, rule 6): "Invalid group password." with Enter password.
+         */
+        boolean asksPassword;
+        /** KHANDAQ (X-3, section 6): the founder's Set or None as this device set it; null when it did not. */
+        @Nullable
+        Boolean passwordSetHere;
+        /** KHANDAQ (GRP-10, rule 9.4): who to ask while the join by the group's ID waits; null while none waits. */
+        @Nullable
+        String waitingLine;
 
         boolean founder()
         {
@@ -180,7 +197,9 @@ public class GroupInfoActivity extends AirScreenActivity
                    && selfName.equals(other.selfName) && topic.equals(other.topic) && name.equals(other.name)
                    && topicLock == other.topicLock
                    && privacy == other.privacy && voice == other.voice && peerLimit == other.peerLimit
-                   && full() == other.full();
+                   && full() == other.full() && asksPassword == other.asksPassword && connected == other.connected
+                   && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
+                   && TextUtils.equals(waitingLine, other.waitingLine);
         }
     }
 
@@ -371,6 +390,12 @@ public class GroupInfoActivity extends AirScreenActivity
      * the next return to it. Only a read, so a page under another screen may take it too; with a page of one
      * value open, it only updates what the list shows once that closes (show).
      */
+    /** KHANDAQ (GRP-05, GRP-10): the members refused the group, or let it in: its password row is read again. */
+    static void refusalChanged(final String groupIdentifier)
+    {
+        privacyChanged(groupIdentifier);
+    }
+
     static void privacyChanged(final String groupIdentifier)
     {
         final GroupInfoActivity page = lastShown.get();
@@ -439,6 +464,7 @@ public class GroupInfoActivity extends AirScreenActivity
         final int read = ++reads;
         worker().post(() -> {
             final State state = read(id, ensure);
+            state.waitingLine = AirGroupPasswordPrompt.waitingLine(this, id);
             main.post(() -> show(state, read));
         });
     }
@@ -476,11 +502,14 @@ public class GroupInfoActivity extends AirScreenActivity
                         && connection == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value;
             final Integer voice = ask("voice", () -> MainActivity.tox_group_get_voice_state(num));
             s.voice = voice != null && AirGroupSettingsModel.voiceChoice(voice) >= 0 ? voice : -1;
-            final Integer limit = ask("limit", () -> HelperGroup.get_display_peer_limit(num));
-            s.peerLimit = limit != null ? limit : HelperGroup.DEFAULT_GROUP_PEER_LIMIT;
+            final Integer limit = ask("limit", () -> MainActivity.tox_group_get_peer_limit(num));
+            s.peerLimit = limit != null && limit > 0 ? limit : 0;
             final Long peers = ask("peers", () -> MainActivity.tox_group_peer_count(num));
             s.peers = peers != null && peers >= 0 ? peers : -1;
         }
+        s.passwordSetHere = ask("set here", () -> GroupPasswordJoin.setHere(groupId));
+        s.asksPassword = Boolean.TRUE.equals(
+                ask("refused", () -> GroupRefusals.offersPasswordEntry(HelperGroup.REFUSALS_CORE, groupId)));
         // What toxcore does not give, the profile stored: the topic and who can join.
         final GroupDB row = ask("stored", () -> stored(groupId));
         if (!isKnown(topic) && row != null)
@@ -500,6 +529,7 @@ public class GroupInfoActivity extends AirScreenActivity
             groupName = NameRules.sanitizeDisplayText(groupName);
         }
         s.name = isKnown(groupName) ? groupName : "";
+        s.connected = connected;
         // KHANDAQ (0.2.56): as the dossier says it; toxcore's state of a group it has not synced is not the group's.
         s.privacy = AirGroupModel.privacyToShow(toxPrivacy, connected,
                                                 row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN);
@@ -584,9 +614,10 @@ public class GroupInfoActivity extends AirScreenActivity
             case TOPIC:
                 return s.topicOpens();
             case PASSWORD:
-                return s.founder() && s.extended;
+                return s.founder() && s.extended && s.connected;
             default:
-                return s.founder();
+                // KHANDAQ (X-3, section 1, rule 3): toxcore takes no change while the group is disconnected here.
+                return s.founder() && s.connected;
         }
     }
 
@@ -749,30 +780,110 @@ public class GroupInfoActivity extends AirScreenActivity
                 AirScreenKit.addSection(column, heading, null, AirScreenKit.plateOf(this, row));
             }
         }
-        if (!s.founder())
+        buildPasswordAndLimit(s);
+    }
+
+    /**
+     * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6): the password and the member limit, to everyone, right after Who
+     * can join (AirGroupSettingsModel.settingsView). A member sees the limit, no number while toxcore does not know it
+     * and no row then, and while the group is full that it is; the founder's rows open their fields and are off while
+     * the group is disconnected. Set or None needs tox_group_get_password_size, which the native library of Android
+     * does not have yet: the founder's row opens the password without a value, and a member sees the row only once the
+     * group refused our password: "Invalid group password." with Enter password (rule 4). While a join by the group's
+     * ID waits for an invitation, who to ask stands under them (section 4, rule 9.4).
+     */
+    private void buildPasswordAndLimit(final State s)
+    {
+        // Set or None: the founder's as this device set it, a member's nowhere yet (the native library, L8).
+        final AirGroupSettingsModel.SettingsView view = AirGroupSettingsModel.settingsView(
+                s.founder(), s.connected, s.founder() ? s.passwordSetHere : null, s.peerLimit, s.peers, s.asksPassword);
+        AirSettingRow password = null;
+        AirSettingRow limit = null;
+        for (final AirGroupSettingsModel.SettingsRow row : view.rows)
+        {
+            if (AirGroupSettingsModel.SettingsRow.PASSWORD.equals(row.row))
+            {
+                password = passwordRow(s, row);
+            }
+            else
+            {
+                limit = limitRow(row);
+            }
+        }
+        String note = null;
+        for (final String key : view.notes)
+        {
+            final String words = AirGroupSettingsModel.NOTE_PASSWORD.equals(key)
+                                 ? (s.extended ? getString(R.string.air_gs_password_note) : null)
+                                 : getString(R.string.air_gs_limit_full);
+            if (words != null)
+            {
+                note = note == null ? words : note + " " + words;
+            }
+        }
+        if (s.waitingLine != null)
+        {
+            note = note == null ? s.waitingLine : note + " " + s.waitingLine;
+        }
+        if (password == null && limit == null && note == null)
         {
             return;
         }
+        AirScreenKit.addSection(column, null, note,
+                                password == null && limit == null ? null : AirScreenKit.plateOf(this, password, limit));
+    }
 
-        AirSettingRow password = null;
-        if (s.extended)
+    @Nullable
+    private AirSettingRow passwordRow(final State s, final AirGroupSettingsModel.SettingsRow row)
+    {
+        final String title = getString(R.string.air_gs_password);
+        if (row.enterPassword)
         {
-            // toxcore gives no way to read the password back, so the row says nothing of it.
-            password = new AirSettingRow(this, getString(R.string.air_gs_password), true);
-            password.setId(R.id.air_gs_password_row);
+            final AirSettingRow refused = new AirSettingRow(this, title, true);
+            refused.setId(R.id.air_gs_password_row);
+            refused.setValue(getString(R.string.air_group_join_refused_password));
+            refused.setOnClickListener(v -> AirGroupPasswordPrompt.enterPassword(this, groupId));
+            return refused;
+        }
+        // A member's Set or None cannot be read yet (row.value null): no row, rather than one that says nothing.
+        if (!row.opens || !s.extended)
+        {
+            return null;
+        }
+        final AirSettingRow password = new AirSettingRow(this, title, row.enabled);
+        password.setId(R.id.air_gs_password_row);
+        final String value = AirGroupSettingsModel.SettingsRow.SET.equals(row.value)
+                             ? getString(R.string.air_gs_password_set)
+                             : (AirGroupSettingsModel.SettingsRow.NONE.equals(row.value)
+                                ? getString(R.string.air_gs_password_none) : null);
+        password.setValue(value);
+        if (row.enabled)
+        {
             password.setOnClickListener(v -> openField(Field.PASSWORD, null));
         }
-        final AirSettingRow limit = new AirSettingRow(this, getString(R.string.air_gs_limit), true);
-        limit.setId(R.id.air_gs_limit_row);
-        limit.setValue(AppDigits.integerFormat(AirUi.locale(this)).format(s.peerLimit));
-        limit.setOnClickListener(v -> openField(Field.PEER_LIMIT, null));
-        String note = s.extended ? getString(R.string.air_gs_password_note) : null;
-        if (s.full())
+        else
         {
-            final String full = getString(R.string.air_gs_limit_full);
-            note = note == null ? full : note + " " + full;
+            staticRow(password, title, value);
         }
-        AirScreenKit.addSection(column, null, note, AirScreenKit.plateOf(this, password, limit));
+        return password;
+    }
+
+    private AirSettingRow limitRow(final AirGroupSettingsModel.SettingsRow row)
+    {
+        final String title = getString(R.string.air_gs_limit);
+        final AirSettingRow limit = new AirSettingRow(this, title, row.enabled);
+        limit.setId(R.id.air_gs_limit_row);
+        final String value = row.limit == null ? null : AppDigits.integerFormat(AirUi.locale(this)).format(row.limit);
+        limit.setValue(value);
+        if (row.enabled)
+        {
+            limit.setOnClickListener(v -> openField(Field.PEER_LIMIT, null));
+        }
+        else
+        {
+            staticRow(limit, title, value);
+        }
+        return limit;
     }
 
     /** Who can write; for the founder also whether only the founder and the moderators change the topic. */
@@ -1237,8 +1348,9 @@ public class GroupInfoActivity extends AirScreenActivity
                 // KHANDAQ (inbox #13, 27.11): a group's field starts with the name it goes by now.
                 return AirGroupSettingsModel.topicFieldValue(words, s.topic, s.name);
             case PEER_LIMIT:
-                // Digits as iOS puts them in the field; any script's digits are read back.
-                return String.valueOf(s.peerLimit);
+                // Digits as iOS puts them in the field; any script's digits are read back. None while toxcore does
+                // not know the limit.
+                return s.peerLimit > 0 ? String.valueOf(s.peerLimit) : "";
             default:
                 return "";
         }
@@ -1309,7 +1421,9 @@ public class GroupInfoActivity extends AirScreenActivity
             case PASSWORD:
             {
                 // An empty field removes the password, as on the old screen.
-                final String password = text.isEmpty() ? null : text;
+                // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 2, rule 2): the white space around it is taken off.
+                final String clean = GroupPasswordJoin.typed(text).clean;
+                final String password = clean.isEmpty() ? null : clean;
                 change(() -> writePassword(id, password),
                        () -> fieldSaved(null, password == null ? R.string.air_gs_password_removed : R.string.air_gs_saved),
                        this::fieldFailed);
@@ -1464,8 +1578,15 @@ public class GroupInfoActivity extends AirScreenActivity
 
     private static Outcome writePassword(final String groupId, @Nullable final String password)
     {
-        return call(groupId, AirErrorCode.Call.GROUP_FOUNDER_SET_PASSWORD, password == null ? "password removed" : "password",
-                    num -> HelperGroup.tox_group_founder_set_password__wrapper(num, password), null);
+        final Outcome outcome = call(groupId, AirErrorCode.Call.GROUP_FOUNDER_SET_PASSWORD,
+                                     password == null ? "password removed" : "password",
+                                     num -> HelperGroup.tox_group_founder_set_password__wrapper(num, password), null);
+        if (outcome.done)
+        {
+            // KHANDAQ (X-3, section 6): the founder's Set or None as this device set it.
+            GroupPasswordJoin.noteSetHere(groupId, password != null);
+        }
+        return outcome;
     }
 
     private static Outcome writePeerLimit(final String groupId, final int limit)

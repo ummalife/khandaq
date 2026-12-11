@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GRP-05 and GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 4, 6 and 9): why the members of a group do not let us in, an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits; iOS's words -->
+    <string name="air_group_join_refused_password">Invalid group password.</string>
+    <string name="air_group_join_refused_full">This group is full. The peer limit has been reached.</string>
+    <string name="air_invite_join_password">Join with a password</string>
+    <string name="air_group_password_if_set">If the founder set one</string>
+    <string name="air_group_enter_password">Enter password</string>
+    <string name="air_group_rejoin_new_member">You join the group again as a new member: its history stays on this device, your role in it does not.</string>
+    <string name="air_group_ask_inviter_format">If the group does not open, ask %1$s to invite you again.</string>
+    <string name="air_group_ask_member">If the group does not open, ask a member to invite you again.</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md sections 7 and 8, and the dossier's name as iOS has it): the member menu in the words of iOS and the desktop, a member gone when an item runs, the question of Leave the group with the history kept or deleted, the line under it, and the name a group was made with -->
+    <string name="air_group_member_write">Write privately</string>
+    <string name="air_group_member_open">Open the conversation</string>
+    <string name="air_group_member_not_here_format">%1$s is not in the group now</string>
+    <string name="air_group_leave_keep">Leave and keep the history</string>
+    <string name="air_group_leave_delete">Leave and delete the history</string>
+    <string name="air_group_leave_message_invite_only">The members see that you left. To come back you need a new invitation.</string>
+    <string name="air_group_leave_note">Its messages stop coming. You choose whether its history stays on this device.</string>
+    <string name="air_group_dossier_original_name_format">Originally “%1$s”</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
+    <string name="air_gs_password_set">Set</string>
+    <string name="air_gs_password_none">None</string>
+</resources>

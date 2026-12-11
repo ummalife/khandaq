@@ -558,10 +558,8 @@
     <string name="group_info_privacy_private">مجموعة خاصة</string>
     <string name="group_info_privacy_unknown">خصوصية غير معروفة</string>
     <string name="group_delete_system_msgs_title">حذف رسائل النظام</string>
-    <string name="group_member_action_private_msg">رسالة خاصة في المجموعة</string>
     <string name="group_member_action_send">إرسال</string>
     <string name="group_member_action_private_msg_sent">تم إرسال الرسالة الخاصة</string>
-    <string name="group_member_action_open_chat">فتح محادثة مباشرة</string>
     <string name="group_member_action_add_friend">إضافة إلى جهات الاتصال</string>
     <string name="group_member_action_copy_id">نسخ المعرف</string>
     <string name="group_member_action_copy_done">تم نسخ المعرف</string>

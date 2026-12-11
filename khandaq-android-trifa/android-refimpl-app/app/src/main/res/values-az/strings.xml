@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Qapalı qrup</string>
     <string name="group_info_privacy_unknown">Naməlum məxfilik</string>
     <string name="group_delete_system_msgs_title">Sistem mesajlarını sil</string>
-    <string name="group_member_action_private_msg">Qrupda şəxsi mesaj</string>
     <string name="group_member_action_send">Göndər</string>
     <string name="group_member_action_private_msg_sent">Şəxsi mesaj göndərildi</string>
-    <string name="group_member_action_open_chat">Şəxsi çatı aç</string>
     <string name="group_member_action_add_friend">Kontaktlara əlavə et</string>
     <string name="group_member_action_copy_id">ID-ni kopyala</string>
     <string name="group_member_action_copy_done">ID kopyalandı</string>

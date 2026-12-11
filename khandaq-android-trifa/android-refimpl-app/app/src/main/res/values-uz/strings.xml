@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Yopiq guruh</string>
     <string name="group_info_privacy_unknown">Maxfiylik noma’lum</string>
     <string name="group_delete_system_msgs_title">Tizim xabarlarini oʻchirish</string>
-    <string name="group_member_action_private_msg">Guruhdagi shaxsiy xabar</string>
     <string name="group_member_action_send">Yuborish</string>
     <string name="group_member_action_private_msg_sent">Shaxsiy xabar yuborildi</string>
-    <string name="group_member_action_open_chat">Shaxsiy chatni ochish</string>
     <string name="group_member_action_add_friend">Kontaktlarga qoʻshish</string>
     <string name="group_member_action_copy_id">ID’ni nusxalash</string>
     <string name="group_member_action_copy_done">ID nusxalandi</string>

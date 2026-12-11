@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">निजी ग्रुप</string>
     <string name="group_info_privacy_unknown">निजता अज्ञात</string>
     <string name="group_delete_system_msgs_title">सिस्टम मैसेज डिलीट करें</string>
-    <string name="group_member_action_private_msg">ग्रुप में निजी मैसेज</string>
     <string name="group_member_action_send">भेजें</string>
     <string name="group_member_action_private_msg_sent">निजी मैसेज भेजा गया</string>
-    <string name="group_member_action_open_chat">सीधी चैट खोलें</string>
     <string name="group_member_action_add_friend">संपर्कों में जोड़ें</string>
     <string name="group_member_action_copy_id">ID कॉपी करें</string>
     <string name="group_member_action_copy_done">ID कॉपी हो गया</string>

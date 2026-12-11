@@ -34,30 +34,52 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * What the sheet of a group member and the member's own screen offer (redesign stage 5): the order of
- * GroupPeerActionsPresenter on iOS, and only what this phone's role allows, so nothing stands disabled.
+ * What the sheet of a group member and the member's own screen offer (redesign stage 5), in the order of
+ * docs/GROUP-SETTINGS.md section 7 (X-3; the cases themselves run in GroupSettingsMenuVectorsTest), and only what this
+ * phone's role allows and what toxcore's list of the members makes possible, so nothing stands disabled.
  */
 public class AirGroupMemberChoicesTest
 {
-    @Test
-    public void the_sheet_keeps_the_ios_order_with_removing_before_the_roles()
+    /** A member toxcore lists, not a contact, neither muted nor hidden: the facts the cases change one at a time. */
+    private static AirGroupMemberChoices.Member member(final int role, final int selfRole)
     {
-        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, KICK, MAKE_MODERATOR, MAKE_OBSERVER, DETAILS),
-                     AirGroupMemberChoices.sheet(false, false, false, false, ROLE_USER, ROLE_FOUNDER, false));
-        assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, COPY_ID, UNMUTE, HIDE, KICK, MAKE_USER, DETAILS),
-                     AirGroupMemberChoices.sheet(true, true, true, false, ROLE_OBSERVER, ROLE_MODERATOR, false));
+        final AirGroupMemberChoices.Member m = new AirGroupMemberChoices.Member();
+        m.listed = true;
+        m.role = role;
+        m.selfRole = selfRole;
+        return m;
+    }
+
+    @Test
+    public void the_sheet_keeps_the_order_of_the_contract_with_removing_after_the_roles()
+    {
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): Key and link before the roles, Remove last.
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, DETAILS, MAKE_MODERATOR, MAKE_OBSERVER, KICK),
+                     AirGroupMemberChoices.sheet(member(ROLE_USER, ROLE_FOUNDER)));
+        final AirGroupMemberChoices.Member contact = member(ROLE_OBSERVER, ROLE_MODERATOR);
+        contact.contact = true;
+        contact.id = true;
+        contact.muted = true;
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, COPY_ID, UNMUTE, HIDE, DETAILS, MAKE_USER, KICK),
+                     AirGroupMemberChoices.sheet(contact));
     }
 
     @Test
     public void the_sheet_of_a_plain_member_offers_no_role_or_removal()
     {
         assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, DETAILS),
-                     AirGroupMemberChoices.sheet(false, false, false, false, ROLE_MODERATOR, ROLE_USER, false));
+                     AirGroupMemberChoices.sheet(member(ROLE_MODERATOR, ROLE_USER)));
         // A moderator over another moderator, or anyone over the founder: nothing to change.
+        final AirGroupMemberChoices.Member moderator = member(ROLE_MODERATOR, ROLE_MODERATOR);
+        moderator.contact = true;
+        moderator.id = true;
         assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, COPY_ID, MUTE, HIDE, DETAILS),
-                     AirGroupMemberChoices.sheet(true, true, false, false, ROLE_MODERATOR, ROLE_MODERATOR, false));
+                     AirGroupMemberChoices.sheet(moderator));
+        final AirGroupMemberChoices.Member founder = member(ROLE_FOUNDER, ROLE_FOUNDER);
+        founder.contact = true;
+        founder.id = true;
         assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, COPY_ID, MUTE, HIDE, DETAILS),
-                     AirGroupMemberChoices.sheet(true, true, false, false, ROLE_FOUNDER, ROLE_FOUNDER, false));
+                     AirGroupMemberChoices.sheet(founder));
     }
 
     @Test
@@ -65,52 +87,90 @@ public class AirGroupMemberChoicesTest
     {
         // The group is not connected: the rows show no role (AirGroupModel.shownRole), so neither do the choices.
         assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, DETAILS),
-                     AirGroupMemberChoices.sheet(false, false, false, false, ROLE_UNKNOWN, ROLE_FOUNDER, false));
+                     AirGroupMemberChoices.sheet(member(ROLE_UNKNOWN, ROLE_FOUNDER)));
         assertEquals(Arrays.asList(ADD_FRIEND, MUTE),
-                     AirGroupMemberChoices.screen(false, false, ROLE_UNKNOWN, ROLE_FOUNDER));
+                     AirGroupMemberChoices.screen(false, false, true, ROLE_UNKNOWN, ROLE_FOUNDER));
     }
 
     @Test
-    public void copy_id_is_offered_only_for_a_member_whose_whole_id_is_known()
+    public void a_member_toxcore_does_not_list_gets_what_their_key_allows()
+    {
+        // KHANDAQ (X-3, section 7): no private message, no role and no Remove without a peer number; they failed.
+        final AirGroupMemberChoices.Member gone = member(ROLE_USER, ROLE_FOUNDER);
+        gone.listed = false;
+        assertEquals(Arrays.asList(ADD_FRIEND, MUTE, HIDE, DETAILS), AirGroupMemberChoices.sheet(gone));
+        assertEquals(Arrays.asList(ADD_FRIEND, MUTE), AirGroupMemberChoices.screen(false, false, false, ROLE_USER,
+                                                                                   ROLE_FOUNDER));
+        assertTrue(AirGroupMemberChoices.needsListed(PRIVATE_MESSAGE));
+        assertTrue(AirGroupMemberChoices.needsListed(KICK));
+        assertTrue(AirGroupMemberChoices.needsListed(MAKE_OBSERVER));
+        assertFalse(AirGroupMemberChoices.needsListed(MUTE));
+        assertFalse(AirGroupMemberChoices.needsListed(DETAILS));
+        // An observer writes no private message (toxcore refuses it); ourselves and a group we left: nothing.
+        assertFalse(AirGroupMemberChoices.sheet(member(ROLE_USER, ROLE_OBSERVER)).contains(PRIVATE_MESSAGE));
+        final AirGroupMemberChoices.Member self = member(ROLE_FOUNDER, ROLE_FOUNDER);
+        self.self = true;
+        assertTrue(AirGroupMemberChoices.sheet(self).isEmpty());
+        final AirGroupMemberChoices.Member left = member(ROLE_USER, ROLE_FOUNDER);
+        left.groupLeft = true;
+        assertTrue(AirGroupMemberChoices.sheet(left).isEmpty());
+    }
+
+    @Test
+    public void copy_id_is_offered_only_for_a_contact_whose_whole_id_is_known()
     {
         // A member's key in a group adds no contact: their sheet has no Copy ID until the two traded IDs.
-        assertFalse(AirGroupMemberChoices.sheet(false, false, false, false, ROLE_USER, ROLE_USER, false).contains(COPY_ID));
+        assertFalse(AirGroupMemberChoices.sheet(member(ROLE_USER, ROLE_USER)).contains(COPY_ID));
         // A contact added on another path, whose ID this group never told us: the conversation, no Copy ID.
-        assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, MUTE, HIDE, DETAILS),
-                     AirGroupMemberChoices.sheet(true, false, false, false, ROLE_USER, ROLE_USER, false));
-        assertTrue(AirGroupMemberChoices.sheet(true, true, false, false, ROLE_USER, ROLE_USER, false).contains(COPY_ID));
+        final AirGroupMemberChoices.Member contact = member(ROLE_USER, ROLE_USER);
+        contact.contact = true;
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, MUTE, HIDE, DETAILS), AirGroupMemberChoices.sheet(contact));
+        contact.id = true;
+        assertTrue(AirGroupMemberChoices.sheet(contact).contains(COPY_ID));
+        // An ID known from the exchange of someone who is not a contact (case m17): no Copy ID.
+        final AirGroupMemberChoices.Member exchanged = member(ROLE_USER, ROLE_USER);
+        exchanged.id = true;
+        assertFalse(AirGroupMemberChoices.sheet(exchanged).contains(COPY_ID));
     }
 
     @Test
     public void hide_follows_the_mute_and_a_hidden_member_offers_show()
     {
         // KHANDAQ (parity GRP-09): as the desktop's member menu, Hide their messages after the mute.
-        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, SHOW, KICK, MAKE_MODERATOR, MAKE_OBSERVER,
-                                   DETAILS),
-                     AirGroupMemberChoices.sheet(false, false, false, true, ROLE_USER, ROLE_FOUNDER, false));
-        assertFalse(AirGroupMemberChoices.sheet(false, false, true, true, ROLE_USER, ROLE_USER, false).contains(HIDE));
-        assertFalse(AirGroupMemberChoices.sheet(false, false, true, false, ROLE_USER, ROLE_USER, false).contains(SHOW));
+        final AirGroupMemberChoices.Member hidden = member(ROLE_USER, ROLE_FOUNDER);
+        hidden.hidden = true;
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, SHOW, DETAILS, MAKE_MODERATOR, MAKE_OBSERVER,
+                                   KICK),
+                     AirGroupMemberChoices.sheet(hidden));
+        hidden.muted = true;
+        assertFalse(AirGroupMemberChoices.sheet(hidden).contains(HIDE));
+        final AirGroupMemberChoices.Member shown = member(ROLE_USER, ROLE_USER);
+        shown.muted = true;
+        assertFalse(AirGroupMemberChoices.sheet(shown).contains(SHOW));
     }
 
     @Test
-    public void a_test_client_also_says_what_it_is()
+    public void a_test_client_also_says_what_it_is_before_the_roles()
     {
-        final List<AirGroupMemberChoices.Choice> choices =
-                AirGroupMemberChoices.sheet(false, false, false, false, ROLE_USER, ROLE_USER, true);
-        assertEquals(BOT_INFO, choices.get(choices.size() - 1));
-        assertFalse(AirGroupMemberChoices.sheet(false, false, false, false, ROLE_USER, ROLE_USER, false).contains(BOT_INFO));
+        final AirGroupMemberChoices.Member bot = member(ROLE_USER, ROLE_MODERATOR);
+        bot.botName = true;
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, DETAILS, BOT_INFO, MAKE_OBSERVER, KICK),
+                     AirGroupMemberChoices.sheet(bot));
+        bot.contact = true;
+        assertFalse("a contact is no test client", AirGroupMemberChoices.sheet(bot).contains(BOT_INFO));
+        assertFalse(AirGroupMemberChoices.sheet(member(ROLE_USER, ROLE_USER)).contains(BOT_INFO));
     }
 
     @Test
     public void the_screen_puts_removing_last_and_your_own_screen_has_no_actions()
     {
         assertEquals(Arrays.asList(ADD_FRIEND, MUTE, MAKE_MODERATOR, MAKE_OBSERVER, KICK),
-                     AirGroupMemberChoices.screen(false, false, ROLE_USER, ROLE_FOUNDER));
+                     AirGroupMemberChoices.screen(false, false, true, ROLE_USER, ROLE_FOUNDER));
         assertEquals(Arrays.asList(OPEN_CHAT, MUTE, MAKE_USER, KICK),
-                     AirGroupMemberChoices.screen(false, true, ROLE_OBSERVER, ROLE_MODERATOR));
+                     AirGroupMemberChoices.screen(false, true, true, ROLE_OBSERVER, ROLE_MODERATOR));
         assertEquals(Arrays.asList(OPEN_CHAT, MUTE),
-                     AirGroupMemberChoices.screen(false, true, ROLE_USER, ROLE_OBSERVER));
-        assertTrue(AirGroupMemberChoices.screen(true, false, ROLE_FOUNDER, ROLE_FOUNDER).isEmpty());
+                     AirGroupMemberChoices.screen(false, true, true, ROLE_USER, ROLE_OBSERVER));
+        assertTrue(AirGroupMemberChoices.screen(true, false, true, ROLE_FOUNDER, ROLE_FOUNDER).isEmpty());
     }
 
     @Test
@@ -138,7 +198,7 @@ public class AirGroupMemberChoicesTest
 
         final String actions = read("GroupMemberActions.java");
         assertFalse(actions.contains("AlertDialog"));
-        assertTrue(actions.contains("AirGroupMemberChoices.sheet("));
+        assertTrue(actions.contains("AirGroupMemberChoices.sheet(member)"));
     }
 
     private static String read(final String name) throws IOException

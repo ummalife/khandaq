@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Rukuni na sirri</string>
     <string name="group_info_privacy_unknown">Sirri ba a sani ba</string>
     <string name="group_delete_system_msgs_title">Goge saƙonnin tsarin</string>
-    <string name="group_member_action_private_msg">Saƙon sirri a rukuni</string>
     <string name="group_member_action_send">Aika</string>
     <string name="group_member_action_private_msg_sent">An aika saƙon sirri</string>
-    <string name="group_member_action_open_chat">Buɗe hira kai tsaye</string>
     <string name="group_member_action_add_friend">Ƙara cikin abokan hulɗa</string>
     <string name="group_member_action_copy_id">Kwafi ID</string>
     <string name="group_member_action_copy_done">An kwafi ID</string>

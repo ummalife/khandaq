@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Koma taybet</string>
     <string name="group_info_privacy_unknown">Nepeniya nenas</string>
     <string name="group_delete_system_msgs_title">Peyamên pergalê jê bibin</string>
-    <string name="group_member_action_private_msg">Peyama taybet a komê</string>
     <string name="group_member_action_send">Bişînin</string>
     <string name="group_member_action_private_msg_sent">Peyama taybet hate şandin</string>
-    <string name="group_member_action_open_chat">Sohbeta rasterast vekin</string>
     <string name="group_member_action_add_friend">Li têkiliyan zêde bikin</string>
     <string name="group_member_action_copy_id">ID-yê kopî bikin</string>
     <string name="group_member_action_copy_done">ID hate kopîkirin</string>

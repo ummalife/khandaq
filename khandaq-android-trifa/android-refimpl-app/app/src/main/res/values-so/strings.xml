@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Koox gaar ah</string>
     <string name="group_info_privacy_unknown">Asturnaan aan la garanayn</string>
     <string name="group_delete_system_msgs_title">Tirtir fariimaha nidaamka</string>
-    <string name="group_member_action_private_msg">Fariin gaar ah oo kooxda dhexdeeda ah</string>
     <string name="group_member_action_send">Dir</string>
     <string name="group_member_action_private_msg_sent">Fariinta gaarka ah waa la diray</string>
-    <string name="group_member_action_open_chat">Fur wada-sheekaysi toos ah</string>
     <string name="group_member_action_add_friend">Ku dar xiriirrada</string>
     <string name="group_member_action_copy_id">Koobiyee ID-ga</string>
     <string name="group_member_action_copy_done">ID-ga waa la koobiyeeyay</string>

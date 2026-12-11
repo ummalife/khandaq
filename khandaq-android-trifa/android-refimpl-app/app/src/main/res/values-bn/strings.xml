@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">প্রাইভেট গ্রুপ</string>
     <string name="group_info_privacy_unknown">অজানা গোপনীয়তা</string>
     <string name="group_delete_system_msgs_title">সিস্টেম মেসেজ মুছুন</string>
-    <string name="group_member_action_private_msg">গ্রুপে ব্যক্তিগত মেসেজ</string>
     <string name="group_member_action_send">পাঠান</string>
     <string name="group_member_action_private_msg_sent">ব্যক্তিগত মেসেজ পাঠানো হয়েছে</string>
-    <string name="group_member_action_open_chat">ব্যক্তিগত চ্যাট খুলুন</string>
     <string name="group_member_action_add_friend">কন্টাক্টে যোগ করুন</string>
     <string name="group_member_action_copy_id">ID কপি করুন</string>
     <string name="group_member_action_copy_done">ID কপি হয়েছে</string>

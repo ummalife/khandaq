@@ -385,6 +385,12 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): a circle goes as any file does, its tag as its Tox file id,
     /// with the reply the field holds; to a person who is offline it waits as any file waits.
     fileprivate func sendCircle(_ circle: VideoMessageOutgoing) {
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 8): a circle is media: the dates of its container go too.
+        guard OutgoingMedia.cleanCircle(atPath: circle.path) else {
+            circle.discard()
+            UIAlertController.showErrorWithMessage(String(localized: "video_send_preparation_failed"), retryBlock: nil)
+            return
+        }
         let replyHeader = fileReplyHeaderTaker?()
         var refused = false
         submanagerFiles.sendFile(atPath: circle.path, moveToUploads: true, replyHeader: replyHeader, fileIdHex: circle.tagHex,
@@ -774,6 +780,16 @@ fileprivate extension ChatInputViewManager {
     /// 2.5): `fileIdHex`, the id of an item of an album, which it goes under again, so that it keeps its cell.
     func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil, fileIdHex: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): a video that could not be cleaned does not go as one;
+        // it may go as a file, as it is, when the person says so.
+        if case VideoSendError.notMedia(let kept)? = error as? VideoSendError {
+            OutgoingMedia.offerAsFiles([kept], reason: message, send: { [weak self] in
+                self?.sendKeptVideoAsFile(kept, replyHeader: replyHeader, fileIdHex: fileIdHex)
+            }, cancel: {
+                try? FileManager.default.removeItem(at: kept)
+            })
+            return
+        }
         // KHANDAQ (task 14): a refusal a second try meets again says why under "The file wasn't sent", without Retry.
         if let videoError = error as? VideoSendError, videoError.isFinal {
             UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: message, retryBlock: nil)
@@ -788,6 +804,28 @@ fileprivate extension ChatInputViewManager {
         UIAlertController.showErrorWithMessage(message, retryBlock: retryBlock)
     }
 
+    /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the video that could not go as one, sent as a file, as it
+    /// is, under the id it was to go under; refused as a person's file over the cap is.
+    func sendKeptVideoAsFile(_ kept: URL, replyHeader: String?, fileIdHex: String?) {
+        guard let files = submanagerFiles, let chat = chat, !chat.isInvalidated else {
+            try? FileManager.default.removeItem(at: kept)
+            return
+        }
+        if let refusal = AirFileLimits.personRefusal(forFileAt: kept.path) {
+            try? FileManager.default.removeItem(at: kept)
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusal, retryBlock: nil)
+            return
+        }
+        var refused = false
+        files.sendFile(atPath: kept.path, moveToUploads: true, replyHeader: replyHeader, fileIdHex: fileIdHex, to: chat) { error in
+            refused = true
+            handleErrorWithType(.sendFileToFriend, error: error as NSError)
+        }
+        if !refused {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
+    }
+
     func sendMovieFile(at url: URL) {
         enqueueVideoSend(from: url)
     }
@@ -798,16 +836,20 @@ fileprivate extension ChatInputViewManager {
     func sendImageData(_ image: UIImage, fileName: String?, replyHeader: String? = nil, fileIdHex: String? = nil,
                        completion: (() -> Void)? = nil) {
         imageEncodeQueue.async {
+            // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 4): cleaned of what UIKit writes of its own.
             let data = autoreleasepool {
-                UIImageJPEGRepresentation(image, 0.9)
+                OutgoingMedia.cleanedPhoto(UIImageJPEGRepresentation(image, 0.9))
             }
             DispatchQueue.main.async {
                 guard self.submanagerFiles != nil, !self.chat.isInvalidated else {
                     return
                 }
                 if let data = data {
-                    // KHANDAQ (media albums): a name an album made distinct is kept as it is.
-                    let name = fileIdHex == nil ? Self.normalizedImageFileName(fileName) : (fileName ?? Self.normalizedImageFileName(nil))
+                    // KHANDAQ (media albums): a name an album made distinct is kept as it is. KHANDAQ (wave 10.12,
+                    // docs/MEDIA-METADATA.md section 7): any other goes as `photo_` and eight hex digits, not under the
+                    // name of its source, which a camera makes of the moment it was taken.
+                    let mediaName = OutgoingMedia.name(.photo, fileExtension: "jpg")
+                    let name = fileIdHex == nil ? mediaName : (fileName ?? mediaName)
                     self.sendFileData(data, fileName: name, replyHeader: replyHeader, fileIdHex: fileIdHex)
                 }
                 else {
@@ -837,8 +879,9 @@ fileprivate extension ChatInputViewManager {
         OCTPushPreview.setAlbumCaption(caption.isEmpty ? nil : caption, forAlbumIdHex: plan.shape.album)
         let names = MediaAlbum.distinctNames(items.map { item -> String in
             switch item {
-                case .image(_, let fileName):
-                    return Self.normalizedImageFileName(fileName)
+                case .image:
+                    // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 7).
+                    return OutgoingMedia.name(.photo, fileExtension: "jpg")
                 case .video(let url, let fileName):
                     return fileName ?? url.lastPathComponent
             }

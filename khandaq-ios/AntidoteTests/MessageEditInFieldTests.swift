@@ -624,7 +624,11 @@ final class FileReplySendTests: XCTestCase {
             files.sentFileReplies.count == 2 && chat.lastMessage != nil
         }
 
-        XCTAssertEqual(files.sentFileReplies.map { $0.file }, ["gate.jpg", "tree.jpg"])
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 7): each goes under a name of media, not the one it came
+        // under; the reply rides on the first.
+        XCTAssertEqual(files.sentFileReplies.count, 2)
+        let names = files.sentFileReplies.map { $0.file }
+        XCTAssertTrue(names.allSatisfy { OutgoingMedia.isMediaName($0) }, "\(names)")
         XCTAssertEqual(files.sentFileReplies.map { $0.replyHeader }, [replyHeader, nil])
         XCTAssertEqual(chat.lastMessage?.messageText?.text, "The gate", "the caption carries the reply's header")
         XCTAssertEqual(taken, 1, "the reply was taken more than once")

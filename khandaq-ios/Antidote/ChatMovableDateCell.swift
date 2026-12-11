@@ -831,9 +831,12 @@ enum MessageForwarder {
 
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
     /// KHANDAQ (inbox #122, G4): `failed` hears, with why, of a part the core refused after it was handed over.
+    /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): `unprepared` hears of a photo or a video that could not be
+    /// cleaned, which did not go; `asFile`, the person's answer to the question that follows: it goes as it is.
     @discardableResult
     static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
-                        failed: ((String) -> Void)? = nil) -> Bool {
+                        failed: ((String) -> Void)? = nil, unprepared: ((OCTMessageAbstract) -> Void)? = nil,
+                        asFile: Bool = false) -> Bool {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept stays
         // where it is, in a selection too.
         if message.messageFile != nil,
@@ -885,16 +888,39 @@ enum MessageForwarder {
         let circleTag = VideoMessage.circleTag(of: message).flatMap { VideoMessage.newTagHex(durationMs: $0.durationMs, side: $0.side) }
         let name = circleTag != nil ? VideoMessage.newFileName() : forwardFileName(for: file, diskPath: path)
 
-        // Copy to a temp path so sendFile(moveToUploads:) doesn't move the source message's file away.
-        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        try? FileManager.default.removeItem(at: tempURL)
-        // KHANDAQ (task 18, I8): a file of the open second space is written plain for the send only, from its bytes in
-        // memory; its upload seals it again.
-        let copied = SpaceMedia.isSealed(path)
-            ? SpaceMedia.data(path).map { (try? $0.write(to: tempURL)) != nil } ?? false
-            : (try? FileManager.default.copyItem(atPath: path, toPath: tempURL.path)) != nil
-        guard copied else {
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md sections 1 and 7): a photo or a video (a circle too) goes again as
+        // media: a clean copy under a name of its own, so that what an older client left in it is not passed on; one that
+        // cannot be cleaned does not go. Any other file, and one whose bytes hold no photo or video, goes as it came.
+        let mediaIsVideo = asFile ? nil : circleTag != nil ? true
+            : OutgoingMedia.forwardedMediaIsVideo(uti: ChatFileMediaLoader.inferredUTI(for: file), fileName: file.fileName)
+        var prepared = OutgoingMedia.Prepared.notMedia
+        if let isVideo = mediaIsVideo {
+            // KHANDAQ (task 18, I8): a file of the open second space is read plain for the send only.
+            let source: OutgoingMedia.Source? = SpaceMedia.isSealed(path)
+                ? SpaceMedia.data(path).map { OutgoingMedia.Source.bytes($0) } : OutgoingMedia.Source.file(path)
+            let keeping = circleTag != nil ? name : nil
+            prepared = source.map { OutgoingMedia.cleanCopy(of: $0, isVideo: isVideo, keepingName: keeping) } ?? .refused
+        }
+        let tempURL: URL
+        if case .ready(let clean) = prepared {
+            tempURL = clean
+        }
+        else if prepared != .notMedia {
+            unprepared?(message)
             return false
+        }
+        else {
+            // Copy to a temp path so sendFile(moveToUploads:) doesn't move the source message's file away.
+            tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            try? FileManager.default.removeItem(at: tempURL)
+            // KHANDAQ (task 18, I8): a file of the open second space is written plain for the send only, from its bytes
+            // in memory; its upload seals it again.
+            let copied = SpaceMedia.isSealed(path)
+                ? SpaceMedia.data(path).map { (try? $0.write(to: tempURL)) != nil } ?? false
+                : (try? FileManager.default.copyItem(atPath: path, toPath: tempURL.path)) != nil
+            guard copied else {
+                return false
+            }
         }
 
         if chat.isGroup {

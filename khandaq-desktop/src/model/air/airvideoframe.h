@@ -68,8 +68,12 @@ public:
     Reader(const Reader&) = delete;
     Reader& operator=(const Reader&) = delete;
 
-    /** Opens the video at path; false when there is none this build reads. */
-    bool open(const QString& path, const QSize& most);
+    /**
+     * Opens the video at path; false when there is none this build reads. KHANDAQ (MED-04):
+     * threads decode it, 1 as a circle is read, 0 as many as the computer has (the viewer's
+     * videos are as large as a phone records).
+     */
+    bool open(const QString& path, const QSize& most, int threads = 1);
     /** The pictures a second the file says it plays at; 0 when it says none. */
     double frameRate() const;
     /** The length the file says it has, in milliseconds; -1 when it says none. */
@@ -81,6 +85,14 @@ public:
      * ended says that the file came to its end, else it could not be read on.
      */
     bool next(QImage* picture, qint64* ms, bool* ended);
+    /**
+     * KHANDAQ (MED-04, 10.12.2026): the next picture is the one at ms (from the first one), or
+     * the last one when ms is past them: exact, the first picture at ms or later (half the time of
+     * a picture early counts as at ms), decoded on from the key picture before it; not exact, that
+     * key picture itself, as a dragged bar shows where it is fast. False when the file cannot be
+     * read from there; it is then read no more.
+     */
+    bool seek(qint64 ms, bool exact);
 
 private:
     struct State;

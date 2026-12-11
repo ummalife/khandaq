@@ -166,8 +166,8 @@ any file shows.
 
 **The desktop plays circles in the app** (no new dependency): the frames with its FFmpeg (the H.264 decoder, the MOV/MP4
 demuxer, `libswscale`), the sound with the AAC decoder into OpenAL, which its calls and voice notes already use; FFmpeg's
-resampler is not in its build, so the decoded float samples are turned into 16-bit by the client. Other videos still go
-to the system's player (MED-04).
+resampler is not in its build, so the decoded float samples are turned into 16-bit by the client. Other videos play
+in its viewer with the same libraries since MED-04 (10.12.2026); a circle keeps its round player in the conversation.
 
 ## 6. The rest
 

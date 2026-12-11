@@ -67,6 +67,12 @@ enum class Source
      * (canReadAudioFile), of any size and length, as one channel, or two when it has two.
      */
     AudioFile,
+    /**
+     * KHANDAQ (MED-04, 10.12.2026): the sound of a video someone sent, as the viewer plays it: MP4
+     * or MOV with AAC (canDecode), its first sound track, of any size and length, as one channel,
+     * or two when it has two. The pictures and the other tracks are not read.
+     */
+    VideoSound,
 };
 
 /**
@@ -121,7 +127,10 @@ public:
     bool open(const QString& path, Source source);
     /** The frames a second, once open. */
     int sampleRate() const;
-    /** The samples of a frame it gives, interleaved: 1, or 2 for an audio file of two channels. */
+    /**
+     * The samples of a frame it gives, interleaved: 1, or 2 for an audio file or the sound of a
+     * video (KHANDAQ, MED-04) of two channels.
+     */
     int channels() const;
     /** The length the file says it has, in milliseconds; -1 when it says none. */
     qint64 lengthMs() const;

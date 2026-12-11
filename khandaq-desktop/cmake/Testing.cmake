@@ -359,6 +359,8 @@ auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 # KHANDAQ (task 26, desktop recording): the circles the desktop writes, from made-up pictures and a tone.
 auto_test(model aircircleencoder "" "")
 auto_test(model airvideomessage "" "")
+# KHANDAQ (MED-04): the rules of the video viewer: a start, the bar let go, the volume, the keys.
+auto_test(model airvideoplayback "" "")
 target_compile_definitions(test_airvideomessage PRIVATE
   KHANDAQ_VIDEO_MESSAGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/video-messages/video_message_vectors.json")
 auto_test(model airvoicedecoder "" "")
@@ -548,6 +550,8 @@ auto_test(widget chatattachments "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #107): a click on the picture of a photo, a video or a cell of an album.
 auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
+# KHANDAQ (MED-04): a video plays in the viewer of the app, its controls and keys, from generated colours and tones.
+auto_test(widget airvideoviewer "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc" "")
 # KHANDAQ (01.12.2026, inbox #109): a reply to a photo with a caption, against the cases every client reads, where the
 # repository keeps them (design/DESIGN.md).
 auto_test(widget chatreplycaption "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"

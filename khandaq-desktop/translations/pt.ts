@@ -7057,6 +7057,46 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <comment>what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end</comment>
         <translation>Próxima mensagem de vídeo</translation>
     </message>
+    <message>
+        <source>Play</source>
+        <comment>the viewer of a video: the button that plays it</comment>
+        <translation>Reproduzir</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>the viewer of a video: the button that pauses it</comment>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Mute the sound</source>
+        <comment>the viewer of a video: the button that turns its sound off</comment>
+        <translation>Desativar o som</translation>
+    </message>
+    <message>
+        <source>Unmute the sound</source>
+        <comment>the viewer of a video: the button that turns its sound back on</comment>
+        <translation>Ativar o som</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <comment>the viewer of a video: the slider of its loudness</comment>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>Playback position</source>
+        <comment>the viewer of a video: what a screen reader calls the bar of where it stands</comment>
+        <translation>Posição da reprodução</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>the viewer of a video: the button of its menu</comment>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <source>Open in another app</source>
+        <comment>the viewer of a video: its menu, plays the file in the player of the system</comment>
+        <translation>Abrir em outro app</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

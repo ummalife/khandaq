@@ -11,10 +11,17 @@
 #include <QFuture>
 #include <QHash>
 #include <QPixmap>
+#include <QImage>
 #include <QStringList>
 
+#include <functional>
+
+class AirVideoControls;
 class QLabel;
+class QMenu;
 class QPushButton;
+class QTimer;
+class QUrl;
 
 class ImageViewerWidget : public QDialog
 {
@@ -27,11 +34,36 @@ public:
      * item at current of paths, pages through them in their order (the arrow keys, a click on
      * either side), with "2 of 5" over it and the caption under it. A video shows its first
      * picture, and a click on its middle plays it as the system plays it.
+     *
+     * KHANDAQ (MED-04, 10.12.2026): a video this build reads plays here, in the app's own player
+     * (AirVideoPlayer), with its controls at the bottom (AirVideoControls): the item the viewer
+     * opens on plays at once; one paged to stands as its first picture with the mark of a video
+     * until a click or Space starts it, and the arrows page past it as past a photo. Once started,
+     * a click on it plays and pauses it; Esc, Space, the arrows (5 s), Up and Down (the volume)
+     * and M (mute) work it from the keyboard, and Page Up and Page Down page; More and a right
+     * click offer Open in another app, the system's player. Only a video this build does not read
+     * still plays in the system's player on a click.
+     * ~ImageViewerWidget stops it.
      */
     ImageViewerWidget(const QStringList& paths, int current, const QString& caption,
                       QWidget* parent = nullptr);
+    ~ImageViewerWidget() override;
 
     static bool isImagePath(const QString& path);
+    /**
+     * KHANDAQ (MED-04): whether the video at path plays in this viewer: this build reads its first
+     * picture (MP4 or MOV in H.264, or H.265 where the build has its decoder). Reads the file.
+     */
+    static bool playsHere(const QString& path);
+    /**
+     * KHANDAQ (MED-04): what hands a file to the system's player (QDesktopServices); a test gives
+     * its own, so nothing opens on the computer it runs on. Null takes the system's back.
+     */
+    static void setSystemOpener(const std::function<bool(const QUrl&)>& opener);
+    /** KHANDAQ (MED-04): the controls of the video shown; null before a video plays here. */
+    AirVideoControls* videoControls() const;
+    /** KHANDAQ (MED-04): the picture of the video shown, as it is drawn now; null for none. */
+    QImage videoPicture() const;
 
     /** KHANDAQ (task 14, 03.12.2026): the path of the item of an album shown; empty for none. */
     QString shownPath() const;
@@ -59,8 +91,11 @@ public:
 protected:
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void contextMenuEvent(QContextMenuEvent* event) override;
+    void closeEvent(QCloseEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
@@ -81,6 +116,27 @@ private:
     bool isVideo() const;
     /** KHANDAQ (inbox #137): the words under the item shown, and its note to a screen reader. */
     void showWords();
+    /**
+     * KHANDAQ (MED-04): the item shown plays here if it is a video this build reads, at once when
+     * playing says so; anything else stops the player.
+     */
+    void startVideo(bool playing);
+    /** The video shown is the app's player's now (it may wait for Play). */
+    bool videoPlays() const;
+    /** And it was started: its pictures, controls and keys are the player's. */
+    bool videoShown() const;
+    /** The video shown goes from its first picture with its mark to the player. */
+    void beginVideo();
+    /** The controls at the bottom of the picture, shown a while; hidden once it plays untouched. */
+    void placeControls();
+    void showControls();
+    void restControls();
+    /** More and a right click: Open in another app. */
+    void showVideoMenu(const QPoint& at);
+    /** The video shown goes to the system's player, and the viewer closes. */
+    void openElsewhere();
+    /** The video shown, handed to the system's player (setSystemOpener). */
+    static bool openInSystem(const QString& path);
 
     /**
      * KHANDAQ (01.12.2026, inbox #107): since it opened. A click on a picture of a conversation
@@ -105,4 +161,11 @@ private:
     /** KHANDAQ (inbox #137): the caption of an album, and the notes by the index of their item. */
     QString albumCaption;
     QHash<int, QString> notes;
+    /** KHANDAQ (MED-04): where the pictures of a video are drawn, over the label. */
+    QWidget* surface = nullptr;
+    AirVideoControls* controls = nullptr;
+    QTimer* controlsRest = nullptr;
+    /** The item the viewer opened on plays at once; one paged to waits for Play. */
+    bool firstShown = true;
+    bool videoStarted = false;
 };

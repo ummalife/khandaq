@@ -51,6 +51,12 @@ namespace {
 constexpr qint64 mostPixels = 64LL * 1000 * 1000;
 constexpr int mostSide = 16384;
 constexpr int mostPackets = 512;
+/**
+ * KHANDAQ (MED-04): the pictures a seek decodes at most from the key picture before its place on:
+ * a phone writes a key picture every second or two, so this is far more than any of its videos
+ * needs, and a file that needs more lands where it got to.
+ */
+constexpr int mostSeekPictures = 900;
 constexpr int ioBufferSize = 32 * 1024;
 
 struct Session
@@ -61,6 +67,8 @@ struct Session
     AVCodecContext* codec = nullptr;
     AVPacket* packet = nullptr;
     AVFrame* frame = nullptr;
+    /** KHANDAQ (MED-04): the picture before the one decoded last, while a seek decodes on. */
+    AVFrame* kept = nullptr;
     SwsContext* scaler = nullptr;
 
     explicit Session(const QString& path)
@@ -71,6 +79,7 @@ struct Session
     ~Session()
     {
         sws_freeContext(scaler);
+        av_frame_free(&kept);
         av_frame_free(&frame);
         av_packet_free(&packet);
         avcodec_free_context(&codec);
@@ -247,7 +256,7 @@ namespace {
  * Opens the file and the decoder of its video: the index of that track, or -1 when the file has
  * none this build reads (MP4 or MOV, H.264 or H.265, at most 64 megapixels).
  */
-int openVideo(Session& session)
+int openVideo(Session& session, int threads)
 {
     if (!openSession(session)) {
         return -1;
@@ -281,7 +290,8 @@ int openVideo(Session& session)
         return -1;
     }
     // One thread gives the first picture out of its first packet; the decoder refuses a larger one.
-    session.codec->thread_count = 1;
+    // KHANDAQ (MED-04): the viewer asks for more, to keep up with what a phone records.
+    session.codec->thread_count = qMax(0, threads);
     session.codec->max_pixels = mostPixels;
     if (avcodec_open2(session.codec, decoder, nullptr) < 0) {
         return -1;
@@ -331,7 +341,7 @@ Picture firstPicture(const QString& path, const QSize& most)
         return result;
     }
     Session session(path);
-    const int index = openVideo(session);
+    const int index = openVideo(session, 1);
     if (index < 0 || !decodeFirst(session, index)) {
         return result;
     }
@@ -364,16 +374,66 @@ struct Reader::State
     int64_t origin = AV_NOPTS_VALUE;
     /** The time of the picture given last, in ms; -1 before the first. */
     qint64 lastMs = -1;
-    /** The first picture was decoded by open and is given by the first next. */
+    /**
+     * The first picture was decoded by open and is given by the first next. KHANDAQ (MED-04): as
+     * the picture a seek landed on is.
+     */
     bool firstWaits = false;
     /** The decoder was told that no packet comes any more. */
     bool flushed = false;
 };
 
+namespace {
+/**
+ * The next picture of the track at index into the frame of the session; false when there is none:
+ * ended says that the file came to its end, else it could not be read on. flushed: the decoder was
+ * told that no packet comes any more.
+ */
+bool decodeNext(Session& session, int index, bool* flushed, bool* ended)
+{
+    for (int packets = 0; packets < mostPackets;) {
+        const int received = avcodec_receive_frame(session.codec, session.frame);
+        if (received >= 0) {
+            return true;
+        }
+        if (received == AirVoiceDecoder::endOfFile || (received == AVERROR(EAGAIN) && *flushed)) {
+            *ended = true;
+            return false;
+        }
+        if (received != AVERROR(EAGAIN)) {
+            return false;
+        }
+        if (av_read_frame(session.format, session.packet) < 0) {
+            // What the decoder still holds.
+            *flushed = true;
+            if (avcodec_send_packet(session.codec, nullptr) < 0) {
+                *ended = true;
+                return false;
+            }
+        } else {
+            ++packets;
+            // A packet the decoder cannot take is skipped, as for the first picture.
+            if (session.packet->stream_index == index) {
+                avcodec_send_packet(session.codec, session.packet);
+            }
+            av_packet_unref(session.packet);
+        }
+    }
+    return false;
+}
+
+/** The time of the frame of the session, in the time base of the track; none when it says none. */
+int64_t timeOf(const AVFrame* frame)
+{
+    const int64_t best = frame->best_effort_timestamp;
+    return best != AV_NOPTS_VALUE ? best : frame->pts;
+}
+} // namespace
+
 Reader::Reader() = default;
 Reader::~Reader() = default;
 
-bool Reader::open(const QString& path, const QSize& most)
+bool Reader::open(const QString& path, const QSize& most, int threads)
 {
     state.reset();
     if (!most.isValid() || most.isEmpty() || !canRead()) {
@@ -381,7 +441,7 @@ bool Reader::open(const QString& path, const QSize& most)
     }
     std::unique_ptr<State> opened(new State(path));
     Session& session = opened->session;
-    opened->index = openVideo(session);
+    opened->index = openVideo(session, threads);
     // The first picture tells the shape, and that the file is one this build plays.
     if (opened->index < 0 || !decodeFirst(session, opened->index)) {
         return false;
@@ -393,6 +453,9 @@ bool Reader::open(const QString& path, const QSize& most)
     }
     opened->most = most;
     opened->shape = shape;
+    // KHANDAQ (MED-04): the times of the pictures count from this one, a seek before the first
+    // next included.
+    opened->origin = timeOf(session.frame);
     const AVRational rate = av_guess_frame_rate(session.format, stream, session.frame);
     opened->rate = rate.num > 0 && rate.den > 0 ? av_q2d(rate) : 0;
     if (session.format->duration > 0) {
@@ -430,43 +493,13 @@ bool Reader::next(QImage* picture, qint64* ms, bool* ended)
     Session& session = now.session;
     if (now.firstWaits) {
         now.firstWaits = false;
-    } else {
-        bool got = false;
-        for (int packets = 0; !got && packets < mostPackets;) {
-            const int received = avcodec_receive_frame(session.codec, session.frame);
-            if (received >= 0) {
-                got = true;
-            } else if (received == AirVoiceDecoder::endOfFile
-                       || (received == AVERROR(EAGAIN) && now.flushed)) {
-                *ended = true;
-                return false;
-            } else if (received != AVERROR(EAGAIN)) {
-                return false;
-            } else if (av_read_frame(session.format, session.packet) < 0) {
-                // What the decoder still holds.
-                now.flushed = true;
-                if (avcodec_send_packet(session.codec, nullptr) < 0) {
-                    *ended = true;
-                    return false;
-                }
-            } else {
-                ++packets;
-                // A packet the decoder cannot take is skipped, as for the first picture.
-                if (session.packet->stream_index == now.index) {
-                    avcodec_send_packet(session.codec, session.packet);
-                }
-                av_packet_unref(session.packet);
-            }
-        }
-        if (!got) {
-            return false;
-        }
+    } else if (!decodeNext(session, now.index, &now.flushed, ended)) {
+        return false;
     }
     AVStream* const stream = session.format->streams[now.index];
     QSize shape;
     const QImage image = uprightPicture(session, stream, now.most, &shape);
-    const int64_t best = session.frame->best_effort_timestamp;
-    const int64_t time = best != AV_NOPTS_VALUE ? best : session.frame->pts;
+    const int64_t time = timeOf(session.frame);
     av_frame_unref(session.frame);
     if (image.isNull()) {
         return false;
@@ -483,6 +516,71 @@ bool Reader::next(QImage* picture, qint64* ms, bool* ended)
     now.lastMs = at;
     *picture = image;
     *ms = at;
+    return true;
+}
+
+bool Reader::seek(qint64 ms, bool exact)
+{
+    if (!state) {
+        return false;
+    }
+    State& now = *state;
+    Session& session = now.session;
+    AVStream* const stream = session.format->streams[now.index];
+    if (!session.kept) {
+        session.kept = av_frame_alloc();
+    }
+    const int64_t origin = now.origin != AV_NOPTS_VALUE
+                               ? now.origin
+                               : (stream->start_time != AV_NOPTS_VALUE ? stream->start_time : 0);
+    const qint64 target = qMax<qint64>(0, ms);
+    av_frame_unref(session.frame);
+    if (!session.kept
+        || av_seek_frame(session.format, now.index,
+                         origin + av_rescale_q(target, AVRational{1, 1000}, stream->time_base),
+                         AVSEEK_FLAG_BACKWARD)
+               < 0) {
+        state.reset();
+        return false;
+    }
+    av_frame_unref(session.kept);
+    avcodec_flush_buffers(session.codec);
+    now.flushed = false;
+    now.firstWaits = false;
+    now.lastMs = -1;
+    // A picture half its time early is the one shown at the place.
+    const qint64 early = now.rate > 0 ? qRound(500.0 / now.rate) : 16;
+    for (int pictures = 0; pictures < mostSeekPictures; ++pictures) {
+        bool ended = false;
+        if (!decodeNext(session, now.index, &now.flushed, &ended)) {
+            if (!ended || !session.kept->buf[0]) {
+                state.reset();
+                return false;
+            }
+            // Past the last picture: the last one is the place.
+            av_frame_move_ref(session.frame, session.kept);
+            break;
+        }
+        const int64_t time = timeOf(session.frame);
+        if (!exact || time == AV_NOPTS_VALUE
+            || av_rescale_q(time - origin, stream->time_base, AVRational{1, 1000}) + early
+                   >= target) {
+            break;
+        }
+        // Before the place: kept, in case it is the last picture of the file.
+        av_frame_unref(session.kept);
+        av_frame_move_ref(session.kept, session.frame);
+    }
+    if (!session.frame->buf[0]) {
+        // As many pictures as a seek decodes, all before the place: it lands on the last of them.
+        av_frame_move_ref(session.frame, session.kept);
+    }
+    av_frame_unref(session.kept);
+    if (!session.frame->buf[0]) {
+        state.reset();
+        return false;
+    }
+    now.firstWaits = true;
     return true;
 }
 

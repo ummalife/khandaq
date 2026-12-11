@@ -24,19 +24,19 @@
 "create_account_go_button" = "Starten";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Voer je pincode in om te ontgrendelen";
+"pin_enter_to_unlock" = "Voer je pincode in";
 
 /* PIN screen text */
-"pin_set" = "Pincode instellen";
+"pin_set" = "Stel een pincode in";
 
 /* PIN screen text */
-"pin_confirm" = "Pincode bevestigen";
+"pin_confirm" = "Herhaal de pincode";
 
 /* PIN screen error */
-"pin_do_not_match" = "De pincodes komen niet overeen. Probeer het opnieuw";
+"pin_do_not_match" = "De pincodes komen niet overeen. Stel hem opnieuw in.";
 
 /* PIN screen error */
-"pin_incorrect" = "Onjuiste pincode";
+"pin_incorrect" = "Onjuiste pincode.";
 
 /* PIN pad delete key */
 "pin_delete" = "Verwijderen";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Het profiel blijft op dit apparaat en opent weer zonder wachtwoord, alleen hier.";
 
-"air_pin_set_note" = "Na vijf onjuiste pogingen achter elkaar moet je wachten, elke keer langer.";
+"air_pin_set_note" = "Kies een pincode van %1$ld cijfers. Later kun je er %2$ld cijfers of een wachtwoord van maken.";
 
 "air_pin_entered_format" = "%1$ld van %2$ld ingevoerd";
 
@@ -2887,15 +2887,13 @@
 "air_cmd_member_note" = "Contactverzoek versturen";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "Pincode";
+"air_security_pin" = "App-vergrendeling";
 
-"air_security_pin" = "Om pincode vragen";
-
-"air_security_pin_note" = "Khandaq vraagt om de pincode als je terugkomt in de app.";
+"air_security_pin_note" = "Khandaq vraagt om een pincode of wachtwoord bij het openen, als je de app vergrendelt en na de tijd hieronder.";
 
 "air_security_lock" = "App-vergrendeling";
 
-"air_security_lock_now" = "Meteen";
+"air_security_lock_now" = "Onmiddellijk";
 
 "air_security_lock_1m" = "Na 1 minuut";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Nieuwe pincode";
 
 "air_lock_changed" = "De vergrendeling is gewijzigd.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "Pincode of wachtwoord";
+
+"air_lock_format_six" = "%ld cijfers";
+
+"air_lock_format_four" = "%ld cijfers";
+
+"air_lock_format_password" = "Wachtwoord";
+
+"air_lock_format_title" = "Wijzigen in: %@";
+
+"air_lock_format_message" = "Je krijgt een nieuwe herstelsleutel; elke eerdere sleutel opent niets meer.";
+
+"air_lock_change" = "Wijzigen";
+
+"air_lock_change_password" = "Wachtwoord van de vergrendeling wijzigen";
+
+"air_lock_new_password" = "Nieuw wachtwoord";
+
+"air_lock_repeat_password" = "Herhaal het wachtwoord";
+
+"air_lock_password_mismatch" = "De wachtwoorden komen niet overeen. Stel het opnieuw in.";
+
+"air_lock_forgot_password" = "Wachtwoord vergeten?";
+
+"air_lock_set_password" = "Wachtwoord instellen";
+
+"air_lock_current_password" = "Voer het huidige wachtwoord in";
+
+"air_lock_erase_after_ten" = "Wissen na %ld onjuiste pogingen";
+
+"air_lock_erase_after_ten_detail" = "Na tien onjuiste pogingen achter elkaar wordt alles gewist wat Khandaq op dit apparaat bewaart.";
+
+"air_lock_remaining" = "Pogingen over voordat alles op dit apparaat wordt gewist: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Nieuw bericht";

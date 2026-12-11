@@ -21,15 +21,15 @@
 "create_account_go_button" = "前进";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "输入 PIN 码解锁";
+"pin_enter_to_unlock" = "输入 PIN 码";
 /* PIN screen text */
 "pin_set" = "设置 PIN 码";
 /* PIN screen text */
-"pin_confirm" = "确认 PIN 码";
+"pin_confirm" = "再次输入 PIN 码";
 /* PIN screen error */
-"pin_do_not_match" = "两次输入的 PIN 码不一致，请重试";
+"pin_do_not_match" = "两次输入的 PIN 码不一致，请重新设置。";
 /* PIN screen error */
-"pin_incorrect" = "PIN 码错误";
+"pin_incorrect" = "PIN 码错误。";
 /* PIN screen message shown on log out */
 "pin_logout_message" = "失败次数过多，你已退出登录。";
 /* PIN screen screen */
@@ -1518,7 +1518,7 @@
 "air_export_needs_password_title" = "请先设置密码";
 "air_export_needs_password_message" = "没有密码的档案只能用这台设备的密钥打开，它的文件在其他设备上打不开。设置密码后，文件就能用密码打开。";
 "air_you_logout_message_device" = "档案会留在这台设备上，之后无需密码即可再次打开，但只能在这里。";
-"air_pin_set_note" = "连续输错五次后，需要等待才能再次输入，且每次等待更长。";
+"air_pin_set_note" = "请设置 %1$ld 位数字的 PIN 码。之后可以改为 %2$ld 位数字或密码。";
 "air_pin_entered_format" = "已输入 %1$ld 位，共 %2$ld 位";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1581,9 +1581,8 @@
 "air_cmd_member_note" = "发送联系人请求";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN 码";
-"air_security_pin" = "需要 PIN 码";
-"air_security_pin_note" = "回到 Khandaq 时会要求输入 PIN 码。";
+"air_security_pin" = "应用锁";
+"air_security_pin_note" = "Khandaq 会在打开时、你锁定时以及下方设定的时间过后要求输入 PIN 码或密码。";
 "air_security_lock" = "锁定";
 "air_security_lock_now" = "立即";
 "air_security_lock_1m" = "1 分钟后";
@@ -1718,6 +1717,24 @@
 "air_lock_current_pin" = "输入当前 PIN 码";
 "air_lock_new_pin" = "新 PIN 码";
 "air_lock_changed" = "应用锁已更改。";
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN 码或密码";
+"air_lock_format_six" = "%ld 位数字";
+"air_lock_format_four" = "%ld 位数字";
+"air_lock_format_password" = "密码";
+"air_lock_format_title" = "改为：%@";
+"air_lock_format_message" = "你会获得新的恢复密钥，之前的任何密钥都将失效。";
+"air_lock_change" = "更改";
+"air_lock_change_password" = "更改锁定密码";
+"air_lock_new_password" = "新密码";
+"air_lock_repeat_password" = "再次输入密码";
+"air_lock_password_mismatch" = "两次输入的密码不一致，请重新设置。";
+"air_lock_forgot_password" = "忘记密码？";
+"air_lock_set_password" = "设置密码";
+"air_lock_current_password" = "输入当前密码";
+"air_lock_erase_after_ten" = "错误 %ld 次后清除";
+"air_lock_erase_after_ten_detail" = "连续输错十次后，Khandaq 在此设备上保存的全部内容都会被清除。";
+"air_lock_remaining" = "在清除此设备上的全部内容之前还剩 %ld 次尝试。";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "新消息";

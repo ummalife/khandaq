@@ -230,3 +230,23 @@ struct KeychainLockCopy: LockCopyStore {
         SecItemDelete(query as CFDictionary)
     }
 }
+
+/**
+ KHANDAQ (SEC-01; docs/DESIGN-spaces.md 6, 13.1): Erase after 10 wrong tries, a setting of the device and not of a space
+ (the lock screen cannot know whose PIN is being guessed), off by default, as Android's PREF_ERASE_AFTER_TEN and the
+ desktop's lock erase setting. LockSession.app reads it at every try; Erase everything takes it with the app's defaults.
+ */
+enum LockEraseAfterTen {
+    static let key = "lock/erase-after-ten"
+    /// Where it is kept: the app's defaults; a test gives a suite of its own.
+    static var defaults = UserDefaults.standard
+
+    static var isOn: Bool {
+        get {
+            return defaults.bool(forKey: key)
+        }
+        set {
+            defaults.set(newValue, forKey: key)
+        }
+    }
+}

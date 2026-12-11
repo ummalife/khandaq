@@ -22,15 +22,15 @@
 "create_account_go_button" = "Go";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Enter your PIN to unlock";
+"pin_enter_to_unlock" = "Enter your PIN";
 /* PIN screen text */
-"pin_set" = "Set PIN";
+"pin_set" = "Set a PIN";
 /* PIN screen text */
-"pin_confirm" = "Confirm PIN";
+"pin_confirm" = "Repeat the PIN";
 /* PIN screen error */
-"pin_do_not_match" = "PINs did not match. Try again";
+"pin_do_not_match" = "The PINs do not match. Set it again.";
 /* PIN screen error */
-"pin_incorrect" = "Incorrect PIN";
+"pin_incorrect" = "Wrong PIN.";
 /* PIN pad delete key */
 "pin_delete" = "Delete";
 /* PIN screen message shown on log out */
@@ -1533,7 +1533,7 @@
 "air_export_needs_password_title" = "Set a password first";
 "air_export_needs_password_message" = "A profile without a password opens only with this device's key, so its file would not open on another device. Set a password, and the file opens with it.";
 "air_you_logout_message_device" = "The profile stays on this device and opens again without a password, here only.";
-"air_pin_set_note" = "After five wrong tries in a row, entry waits, longer each time.";
+"air_pin_set_note" = "Choose a PIN of %1$ld digits. Later you can make it %2$ld digits or a password.";
 "air_pin_entered_format" = "%1$ld of %2$ld entered";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1596,11 +1596,10 @@
 "air_cmd_member_note" = "Send a contact request";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
-"air_security_pin" = "Ask for a PIN";
-"air_security_pin_note" = "Khandaq asks for the PIN when you come back to it.";
+"air_security_pin" = "App lock";
+"air_security_pin_note" = "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.";
 "air_security_lock" = "Lock";
-"air_security_lock_now" = "At once";
+"air_security_lock_now" = "Immediately";
 "air_security_lock_1m" = "After 1 minute";
 "air_security_lock_5m" = "After 5 minutes";
 "air_security_lock_15m" = "After 15 minutes";
@@ -1733,6 +1732,24 @@
 "air_lock_current_pin" = "Enter the current PIN";
 "air_lock_new_pin" = "New PIN";
 "air_lock_changed" = "The lock was changed.";
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN or password";
+"air_lock_format_six" = "%ld digits";
+"air_lock_format_four" = "%ld digits";
+"air_lock_format_password" = "Password";
+"air_lock_format_title" = "Change to: %@";
+"air_lock_format_message" = "You get a new recovery key; any earlier key will open nothing.";
+"air_lock_change" = "Change";
+"air_lock_change_password" = "Change the lock password";
+"air_lock_new_password" = "New password";
+"air_lock_repeat_password" = "Repeat the password";
+"air_lock_password_mismatch" = "The passwords do not match. Set it again.";
+"air_lock_forgot_password" = "Forgot password?";
+"air_lock_set_password" = "Set a password";
+"air_lock_current_password" = "Enter the current password";
+"air_lock_erase_after_ten" = "Erase after %ld wrong tries";
+"air_lock_erase_after_ten_detail" = "After ten wrong tries in a row, everything Khandaq keeps on this device is erased.";
+"air_lock_remaining" = "Tries left before everything on this device is erased: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "New message";

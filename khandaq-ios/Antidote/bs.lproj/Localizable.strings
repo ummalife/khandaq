@@ -24,19 +24,19 @@
 "create_account_go_button" = "Kreni";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Unesite PIN za otključavanje";
+"pin_enter_to_unlock" = "Unesite svoj PIN";
 
 /* PIN screen text */
-"pin_set" = "Postavi PIN";
+"pin_set" = "Postavite PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Potvrdi PIN";
+"pin_confirm" = "Ponovite PIN";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-ovi se ne podudaraju. Pokušajte ponovo";
+"pin_do_not_match" = "PIN-ovi se ne podudaraju. Postavite ga ponovo.";
 
 /* PIN screen error */
-"pin_incorrect" = "Pogrešan PIN";
+"pin_incorrect" = "Pogrešan PIN.";
 
 /* PIN pad delete key */
 "pin_delete" = "Izbriši";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profil ostaje na ovom uređaju i ponovo se otvara bez lozinke, samo ovdje.";
 
-"air_pin_set_note" = "Nakon pet pogrešnih pokušaja zaredom unos se odgađa, svaki put duže.";
+"air_pin_set_note" = "Izaberite PIN od %1$ld cifara. Kasnije ga možete promijeniti na %2$ld cifre ili lozinku.";
 
 "air_pin_entered_format" = "Uneseno %1$ld od %2$ld";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Pošalji zahtjev za kontakt";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Zaključavanje aplikacije";
 
-"air_security_pin" = "Traži PIN";
-
-"air_security_pin_note" = "Khandaq traži PIN kad mu se vratite.";
+"air_security_pin_note" = "Khandaq traži PIN ili lozinku kad se otvori, kad ga zaključate i nakon vremena navedenog ispod.";
 
 "air_security_lock" = "Zaključavanje aplikacije";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Novi PIN";
 
 "air_lock_changed" = "Zaključavanje je promijenjeno.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN ili lozinka";
+
+"air_lock_format_six" = "%ld cifara";
+
+"air_lock_format_four" = "%ld cifara";
+
+"air_lock_format_password" = "Lozinka";
+
+"air_lock_format_title" = "Promijeniti na: %@";
+
+"air_lock_format_message" = "Dobijate novi ključ za oporavak; nijedan raniji ključ neće ništa otvarati.";
+
+"air_lock_change" = "Promijeni";
+
+"air_lock_change_password" = "Promijeni lozinku zaključavanja";
+
+"air_lock_new_password" = "Nova lozinka";
+
+"air_lock_repeat_password" = "Ponovite lozinku";
+
+"air_lock_password_mismatch" = "Lozinke se ne podudaraju. Postavite je ponovo.";
+
+"air_lock_forgot_password" = "Zaboravili ste lozinku?";
+
+"air_lock_set_password" = "Postavi lozinku";
+
+"air_lock_current_password" = "Unesite trenutnu lozinku";
+
+"air_lock_erase_after_ten" = "Izbriši sve nakon %ld pogrešnih pokušaja";
+
+"air_lock_erase_after_ten_detail" = "Nakon deset pogrešnih pokušaja zaredom briše se sve što Khandaq čuva na ovom uređaju.";
+
+"air_lock_remaining" = "Preostali pokušaji prije nego što se sve na ovom uređaju izbriše: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Nova poruka";

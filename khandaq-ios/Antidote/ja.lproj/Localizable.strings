@@ -24,19 +24,19 @@
 "create_account_go_button" = "開始";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "PINを入力してロックを解除";
+"pin_enter_to_unlock" = "PINを入力してください";
 
 /* PIN screen text */
 "pin_set" = "PINを設定";
 
 /* PIN screen text */
-"pin_confirm" = "PINを確認";
+"pin_confirm" = "PINをもう一度入力";
 
 /* PIN screen error */
-"pin_do_not_match" = "PINが一致しません。もう一度お試しください";
+"pin_do_not_match" = "PINが一致しません。もう一度設定してください。";
 
 /* PIN screen error */
-"pin_incorrect" = "PINが正しくありません";
+"pin_incorrect" = "PINが違います。";
 
 /* PIN pad delete key */
 "pin_delete" = "削除";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "プロファイルはこの端末に残り、この端末でのみパスワードなしで再び開けます。";
 
-"air_pin_set_note" = "5回続けて間違えると、入力できるまで待つ必要があり、待ち時間は毎回長くなります。";
+"air_pin_set_note" = "%1$ld桁のPINを選んでください。あとで%2$ld桁のPINやパスワードに変更できます。";
 
 "air_pin_entered_format" = "%2$ld桁中%1$ld桁を入力済み";
 
@@ -2887,15 +2887,13 @@
 "air_cmd_member_note" = "連絡先リクエストを送信";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "アプリのロック";
 
-"air_security_pin" = "PINを要求";
-
-"air_security_pin_note" = "Khandaqに戻ったときにPINを要求します。";
+"air_security_pin_note" = "Khandaqは、起動時、ロックしたとき、下で設定した時間が過ぎたときに、PINまたはパスワードを求めます。";
 
 "air_security_lock" = "アプリのロック";
 
-"air_security_lock_now" = "すぐに";
+"air_security_lock_now" = "即時";
 
 "air_security_lock_1m" = "1分後";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "新しいPIN";
 
 "air_lock_changed" = "ロックを変更しました。";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PINまたはパスワード";
+
+"air_lock_format_six" = "%ld桁";
+
+"air_lock_format_four" = "%ld桁";
+
+"air_lock_format_password" = "パスワード";
+
+"air_lock_format_title" = "変更先：%@";
+
+"air_lock_format_message" = "新しい復旧キーが発行されます。以前のどの復旧キーでも何も開けなくなります。";
+
+"air_lock_change" = "変更";
+
+"air_lock_change_password" = "ロックのパスワードを変更";
+
+"air_lock_new_password" = "新しいパスワード";
+
+"air_lock_repeat_password" = "パスワードをもう一度入力";
+
+"air_lock_password_mismatch" = "パスワードが一致しません。もう一度設定してください。";
+
+"air_lock_forgot_password" = "パスワードをお忘れですか？";
+
+"air_lock_set_password" = "パスワードを設定";
+
+"air_lock_current_password" = "現在のパスワードを入力";
+
+"air_lock_erase_after_ten" = "%ld回間違えたら消去";
+
+"air_lock_erase_after_ten_detail" = "10回続けて間違えると、Khandaqがこの端末に保存しているすべてが消去されます。";
+
+"air_lock_remaining" = "この端末のすべてが消去されるまでの残り回数：%ld。";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "新しいメッセージ";

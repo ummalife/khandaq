@@ -66,6 +66,10 @@ class PinAuthorizationCoordinator: NSObject {
     /// KHANDAQ (task 18, I9): where the second space's folder (its key.bin) is; a test gives folders of its own.
     var spaceFolders = SpaceFolders.app
 
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6): the erase that the tenth wrong try in a row begins with erasing on; a test
+    /// gives one on folders of its own.
+    var lockErase: () -> LockErase = { LockErase.app }
+
     /// KHANDAQ (task 18, I4): Lock was pressed during a call; the lock comes when the call ends.
     fileprivate var lockAfterCall = false
 
@@ -83,12 +87,15 @@ class PinAuthorizationCoordinator: NSObject {
     static let work = DispatchQueue(label: "org.khandaq.lock")
 
     /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11): Forgot PIN at this lock.
-    fileprivate lazy var forgotFlow: LockForgotFlow = makeForgotFlow()
+    private(set) lazy var forgotFlow: LockForgotFlow = makeForgotFlow()
 
     /// Ticks the wait on the lock screen and gives the keys back when it ends.
     fileprivate var waitTimer: Timer?
     /// When the wait ends, on ProcessInfo.systemUptime; nil without a wait.
     fileprivate var waitEnds: TimeInterval?
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6, 7.3): with erasing on, from the seventh wrong try in a row the tries left,
+    /// which stand after the wait's words for as long as it runs; nil when there is nothing to say of them.
+    fileprivate var triesLeft: String?
     /// Writes the running clock about once a minute while the lock is up.
     fileprivate var clockTimer: Timer?
     /// KHANDAQ (task 18, I9): the second space's interval counted while the app runs in the background.
@@ -508,7 +515,10 @@ private extension PinAuthorizationCoordinator {
     }
 
     /// The answer of a try: the lock opens, or the same refusal for every wrong PIN, with the wait of section 6.
-    func answered(_ result: LockSession.Result, secret: Data? = nil, controller: EnterPinController) {
+    /// `wrongWords`: the words of a wrong try of Forgot PIN (the profile's password, a recovery key) in place of the
+    /// lock's own.
+    func answered(_ result: LockSession.Result, secret: Data? = nil, controller: EnterPinController,
+                  wrongWords: String? = nil) {
         guard window.rootViewController === controller else {
             return
         }
@@ -531,11 +541,43 @@ private extension PinAuthorizationCoordinator {
             startWait(result.wait, controller: controller)
             return
         }
-        controller.refuse(String(localized: controller.format == LockVault.formatPassword ? "air_lock_wrong_password"
-                                                                                          : "pin_incorrect"))
+        let password = controller.format == LockVault.formatPassword
+        let left = result.remaining >= 0 ? PinAuthorizationCoordinator.remainingWords(result.remaining) : nil
+        controller.refuse(wrongWords.map { PinAuthorizationCoordinator.withTriesLeft($0, left) }
+            ?? PinAuthorizationCoordinator.wrongWords(password: password, remaining: result.remaining))
+        if result.erase {
+            eraseAfterTen(controller)
+            return
+        }
         if result.wait > 0 {
+            triesLeft = left
             startWait(result.wait, controller: controller)
         }
+    }
+
+    /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 6, 11): the tenth wrong try in a row with erasing on. The lock goes first
+     (LockErase.begin), then the session leaves for the rest of the erase, as after Erase everything held at Forgot PIN.
+     A marker that cannot be written leaves everything as it was, and the lock says that the erase did not start.
+     */
+    func eraseAfterTen(_ controller: EnterPinController) {
+        guard lockErase().begin(lockSession()) else {
+            controller.descriptionText = String(localized: "air_lock_erase_failed")
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,
+                                            String(localized: "air_lock_erase_failed"))
+            return
+        }
+        leaveForErase()
+    }
+
+    /// The lock is gone already (LockErase.begin): the session leaves for a new start, which erases the rest.
+    func leaveForErase() {
+        stopWaitTimer()
+        clockTimer?.invalidate()
+        clockTimer = nil
+        state = .unlocked
+        window.isHidden = true
+        delegate?.pinAuthorizationCoordinatorEraseEverything(self)
     }
 
     // MARK: The second space (task 18, I9)
@@ -614,15 +656,10 @@ private extension PinAuthorizationCoordinator {
             self?.unlock()
         }
         flow.erased = { [weak self] in
-            guard let self = self else {
-                return
-            }
-            self.stopWaitTimer()
-            self.clockTimer?.invalidate()
-            self.clockTimer = nil
-            self.state = .unlocked
-            self.window.isHidden = true
-            self.delegate?.pinAuthorizationCoordinatorEraseEverything(self)
+            self?.leaveForErase()
+        }
+        flow.wrongTry = { [weak self] result, words, controller in
+            self?.answered(result, controller: controller, wrongWords: words)
         }
         return flow
     }
@@ -732,7 +769,7 @@ private extension PinAuthorizationCoordinator {
     func startWait(_ seconds: Int64, controller: EnterPinController) {
         let announce = waitEnds == nil
         waitEnds = ProcessInfo.processInfo.systemUptime + TimeInterval(seconds)
-        let words = PinAuthorizationCoordinator.waitWords(seconds)
+        let words = waitShown(seconds)
         controller.showWait(words)
         if announce {
             UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, words)
@@ -748,7 +785,7 @@ private extension PinAuthorizationCoordinator {
             }
             let left = Int64((ends - ProcessInfo.processInfo.systemUptime).rounded(.up))
             if left > 0 {
-                controller.descriptionText = PinAuthorizationCoordinator.waitWords(left)
+                controller.descriptionText = self.waitShown(left)
             } else {
                 // The lock has the last word on whether the wait is over; waitEnds stays until it says so.
                 self.waitTimer?.invalidate()
@@ -762,6 +799,13 @@ private extension PinAuthorizationCoordinator {
         waitTimer?.invalidate()
         waitTimer = nil
         waitEnds = nil
+        triesLeft = nil
+    }
+
+    /// The words of a wait, then the tries left when there are any to say (7.3): "Too many tries. Try again in 4:59.
+    /// Tries left before everything on this device is erased: 3."
+    func waitShown(_ seconds: Int64) -> String {
+        return PinAuthorizationCoordinator.withTriesLeft(PinAuthorizationCoordinator.waitWords(seconds), triesLeft)
     }
 
     /// The wait over: the keys back, the words gone.
@@ -790,6 +834,25 @@ extension PinAuthorizationCoordinator {
     static func waitWords(_ seconds: Int64) -> String {
         let time = AppDigits.local(String(format: "%lld:%02lld", seconds / 60, seconds % 60))
         return String(localized: "air_lock_wait", time)
+    }
+
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6): "Tries left before everything on this device is erased: 3." in the app's
+    /// numerals, said from the seventh wrong try in a row when erasing after ten is on.
+    static func remainingWords(_ remaining: Int) -> String {
+        return String(localized: "air_lock_remaining", remaining)
+    }
+
+    /// The words of a wrong try, the same for every wrong PIN or password (7.3), and the tries left when there are any
+    /// to say (`remaining` of LockSession.Result, -1 when there are none): "Wrong PIN. Tries left before everything on
+    /// this device is erased: 3."
+    static func wrongWords(password: Bool, remaining: Int) -> String {
+        let wrong = String(localized: password ? "air_lock_wrong_password" : "pin_incorrect")
+        return withTriesLeft(wrong, remaining >= 0 ? remainingWords(remaining) : nil)
+    }
+
+    /// The words, and the tries left after them as a sentence of their own when there are any (7.3).
+    static func withTriesLeft(_ words: String, _ triesLeft: String?) -> String {
+        return triesLeft.map { words + " " + $0 } ?? words
     }
 
     /**

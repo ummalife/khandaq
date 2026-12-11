@@ -24,19 +24,19 @@
 "create_account_go_button" = "شروع ڪريو";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "تالو کولڻ لاءِ پنهنجو PIN لکو";
+"pin_enter_to_unlock" = "پنهنجو PIN لکو";
 
 /* PIN screen text */
 "pin_set" = "PIN رکو";
 
 /* PIN screen text */
-"pin_confirm" = "PIN جي تصديق ڪريو";
+"pin_confirm" = "PIN ٻيهر لکو";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN پاڻ ۾ نه مليا. ٻيهر ڪوشش ڪريو";
+"pin_do_not_match" = "PIN پاڻ ۾ نٿا ملن. ٻيهر رکو.";
 
 /* PIN screen error */
-"pin_incorrect" = "غلط PIN";
+"pin_incorrect" = "غلط PIN.";
 
 /* PIN pad delete key */
 "pin_delete" = "ميٽيو";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "پروفائل هن ڊيوائس تي رهي ٿو ۽ ٻيهر پاسورڊ کانسواءِ کلي ٿو، صرف هتي.";
 
-"air_pin_set_note" = "لڳاتار پنج غلط ڪوششن کان پوءِ، داخل ٿيڻ لاءِ انتظار ڪرڻو پوي ٿو، هر ڀيري وڌيڪ.";
+"air_pin_set_note" = "%1$ld انگن جو PIN چونڊيو. پوءِ اوهان ان کي %2$ld انگن جو يا پاسورڊ ڪري سگھو ٿا.";
 
 "air_pin_entered_format" = "%2$ld مان %1$ld لکيا ويا";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "رابطي جي درخواست موڪليو";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "ايپ جو تالو";
 
-"air_security_pin" = "PIN گھرو";
-
-"air_security_pin_note" = "جڏهن اوهان واپس Khandaq ۾ ايندا، ته اهو PIN گھرندو.";
+"air_security_pin_note" = "Khandaq کلڻ وقت، جڏهن اوهان ان کي تالو لڳايو ۽ هيٺ ڏنل وقت کان پوءِ، PIN يا پاسورڊ گھري ٿو.";
 
 "air_security_lock" = "ايپ جو تالو";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "نئون PIN";
 
 "air_lock_changed" = "تالو بدلجي ويو.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN يا پاسورڊ";
+
+"air_lock_format_six" = "%ld انگ";
+
+"air_lock_format_four" = "%ld انگ";
+
+"air_lock_format_password" = "پاسورڊ";
+
+"air_lock_format_title" = "هن ۾ بدلايو: %@";
+
+"air_lock_format_message" = "اوهان کي نئين بحالي واري ڪنجي ملندي؛ ڪا به اڳوڻي ڪنجي ڪجھ به نه کوليندي.";
+
+"air_lock_change" = "بدلايو";
+
+"air_lock_change_password" = "تالي جو پاسورڊ بدلايو";
+
+"air_lock_new_password" = "نئون پاسورڊ";
+
+"air_lock_repeat_password" = "پاسورڊ ٻيهر لکو";
+
+"air_lock_password_mismatch" = "پاسورڊ پاڻ ۾ نٿا ملن. ٻيهر رکو.";
+
+"air_lock_forgot_password" = "پاسورڊ وسري ويو؟";
+
+"air_lock_set_password" = "پاسورڊ رکو";
+
+"air_lock_current_password" = "هاڻوڪو پاسورڊ لکو";
+
+"air_lock_erase_after_ten" = "%ld غلط ڪوششن کان پوءِ ميٽيو";
+
+"air_lock_erase_after_ten_detail" = "لڳاتار ڏهه غلط ڪوششن کان پوءِ، هن ڊيوائس تي Khandaq جو رکيل سڀ ڪجھ ميٽجي ويندو.";
+
+"air_lock_remaining" = "هن ڊيوائس تي سڀ ڪجھ ميٽجڻ کان اڳ باقي ڪوششون: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "نئون پيغام";

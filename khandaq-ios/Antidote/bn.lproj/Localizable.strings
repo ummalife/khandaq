@@ -24,19 +24,19 @@
 "create_account_go_button" = "তৈরি করুন";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "আনলক করতে আপনার PIN দিন";
+"pin_enter_to_unlock" = "আপনার PIN দিন";
 
 /* PIN screen text */
 "pin_set" = "PIN সেট করুন";
 
 /* PIN screen text */
-"pin_confirm" = "PIN নিশ্চিত করুন";
+"pin_confirm" = "আবার PIN দিন";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN মেলেনি। আবার চেষ্টা করুন";
+"pin_do_not_match" = "PIN দুটি মেলেনি। আবার সেট করুন।";
 
 /* PIN screen error */
-"pin_incorrect" = "ভুল PIN";
+"pin_incorrect" = "ভুল PIN।";
 
 /* PIN pad delete key */
 "pin_delete" = "মুছুন";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "প্রোফাইলটি এই ডিভাইসেই থাকবে এবং আবার পাসওয়ার্ড ছাড়াই খুলবে, শুধু এখানে।";
 
-"air_pin_set_note" = "পরপর পাঁচবার ভুল দিলে আবার দেওয়ার জন্য অপেক্ষা করতে হবে, প্রতিবার আরও বেশি সময়।";
+"air_pin_set_note" = "%1$ld অঙ্কের একটি PIN বেছে নিন। পরে এটি %2$ld অঙ্কের বা পাসওয়ার্ড করতে পারবেন।";
 
 "air_pin_entered_format" = "%2$ldটির মধ্যে %1$ldটি দেওয়া হয়েছে";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "কন্টাক্ট অনুরোধ পাঠান";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "অ্যাপ লক";
 
-"air_security_pin" = "PIN চাওয়া";
-
-"air_security_pin_note" = "Khandaq-এ ফিরে এলে PIN চাওয়া হবে।";
+"air_security_pin_note" = "Khandaq খোলার সময়, আপনি লক করলে এবং নিচের সময় পার হলে PIN বা পাসওয়ার্ড চায়।";
 
 "air_security_lock" = "অ্যাপ লক";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "নতুন PIN";
 
 "air_lock_changed" = "লক বদলানো হয়েছে।";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN বা পাসওয়ার্ড";
+
+"air_lock_format_six" = "%ld অঙ্ক";
+
+"air_lock_format_four" = "%ld অঙ্ক";
+
+"air_lock_format_password" = "পাসওয়ার্ড";
+
+"air_lock_format_title" = "পরিবর্তন: %@";
+
+"air_lock_format_message" = "আপনি নতুন পুনরুদ্ধার-কি পাবেন; আগের যেকোনোটি দিয়ে আর কিছুই খুলবে না।";
+
+"air_lock_change" = "বদলান";
+
+"air_lock_change_password" = "লকের পাসওয়ার্ড বদলান";
+
+"air_lock_new_password" = "নতুন পাসওয়ার্ড";
+
+"air_lock_repeat_password" = "আবার পাসওয়ার্ড দিন";
+
+"air_lock_password_mismatch" = "পাসওয়ার্ড দুটি মেলেনি। আবার সেট করুন।";
+
+"air_lock_forgot_password" = "পাসওয়ার্ড ভুলে গেছেন?";
+
+"air_lock_set_password" = "পাসওয়ার্ড সেট করুন";
+
+"air_lock_current_password" = "বর্তমান পাসওয়ার্ড দিন";
+
+"air_lock_erase_after_ten" = "%ldবার ভুল চেষ্টার পর মুছে ফেলুন";
+
+"air_lock_erase_after_ten_detail" = "পরপর দশবার ভুল চেষ্টার পর এই ডিভাইসে Khandaq-এর রাখা সবকিছু মুছে যাবে।";
+
+"air_lock_remaining" = "এই ডিভাইসের সবকিছু মুছে যাওয়ার আগে বাকি চেষ্টা: %ld।";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "নতুন মেসেজ";

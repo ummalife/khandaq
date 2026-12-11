@@ -24,19 +24,19 @@
 "create_account_go_button" = "Сохтан";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Барои кушодани қулф PIN-и худро ворид кунед";
+"pin_enter_to_unlock" = "PIN-и худро ворид кунед";
 
 /* PIN screen text */
-"pin_set" = "Гузоштани PIN";
+"pin_set" = "PIN гузоред";
 
 /* PIN screen text */
-"pin_confirm" = "Тасдиқи PIN";
+"pin_confirm" = "PIN-ро такрор кунед";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-ҳо мувофиқат накарданд. Боз кӯшиш кунед";
+"pin_do_not_match" = "PIN-ҳо мувофиқат намекунанд. Онро аз нав гузоред.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN нодуруст";
+"pin_incorrect" = "PIN-и нодуруст.";
 
 /* PIN pad delete key */
 "pin_delete" = "Нест кардан";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Профил дар ин дастгоҳ мемонад ва боз бе парол, танҳо дар ин ҷо, кушода мешавад.";
 
-"air_pin_set_note" = "Пас аз панҷ кӯшиши нодуруст пай дар пай то кӯшиши навбатӣ бояд интизор шавед, ҳар дафъа дарозтар.";
+"air_pin_set_note" = "PIN-и %1$ld-рақама интихоб кунед. Баъдтар метавонед онро %2$ld-рақама ё парол кунед.";
 
 "air_pin_entered_format" = "%1$ld аз %2$ld ворид шуд";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Фиристодани дархости тамос";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Қулфи барнома";
 
-"air_security_pin" = "Пурсидани PIN";
-
-"air_security_pin_note" = "Khandaq ҳангоми бозгашти шумо PIN-ро мепурсад.";
+"air_security_pin_note" = "Khandaq ҳангоми кушодан, вақте ки шумо онро қулф мекунед ва пас аз вақти зер PIN ё парол мепурсад.";
 
 "air_security_lock" = "Қулфи барнома";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "PIN-и нав";
 
 "air_lock_changed" = "Қулф иваз шуд.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN ё парол";
+
+"air_lock_format_six" = "%ld рақам";
+
+"air_lock_format_four" = "%ld рақам";
+
+"air_lock_format_password" = "Парол";
+
+"air_lock_format_title" = "Иваз кардан ба: %@";
+
+"air_lock_format_message" = "Шумо калиди нави барқарорсозӣ мегиред; ҳар калиди пештара ҳеҷ чизро намекушояд.";
+
+"air_lock_change" = "Иваз кардан";
+
+"air_lock_change_password" = "Иваз кардани пароли қулф";
+
+"air_lock_new_password" = "Пароли нав";
+
+"air_lock_repeat_password" = "Паролро такрор кунед";
+
+"air_lock_password_mismatch" = "Паролҳо мувофиқат намекунанд. Онро аз нав гузоред.";
+
+"air_lock_forgot_password" = "Паролро фаромӯш кардед?";
+
+"air_lock_set_password" = "Гузоштани парол";
+
+"air_lock_current_password" = "Пароли ҷориро ворид кунед";
+
+"air_lock_erase_after_ten" = "Пок кардан пас аз %ld кӯшиши нодуруст";
+
+"air_lock_erase_after_ten_detail" = "Пас аз даҳ кӯшиши нодурусти пай дар пай ҳама чизе, ки Khandaq дар ин дастгоҳ нигоҳ медорад, пок карда мешавад.";
+
+"air_lock_remaining" = "Кӯшишҳои боқимонда то пок шудани ҳама чиз дар ин дастгоҳ: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Паёми нав";

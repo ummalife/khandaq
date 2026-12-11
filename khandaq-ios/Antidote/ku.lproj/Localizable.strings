@@ -24,19 +24,19 @@
 "create_account_go_button" = "Dest pê bikin";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Ji bo vekirinê PIN-a xwe binivîsin";
+"pin_enter_to_unlock" = "PIN-a xwe binivîsin";
 
 /* PIN screen text */
-"pin_set" = "PIN deynin";
+"pin_set" = "PIN-ekê deynin";
 
 /* PIN screen text */
-"pin_confirm" = "PIN-ê piştrast bikin";
+"pin_confirm" = "PIN-ê dubare bikin";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN li hev nehatin. Dîsa biceribînin";
+"pin_do_not_match" = "PIN li hev nayên. Wê dîsa deynin.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN şaş e";
+"pin_incorrect" = "PIN şaş e.";
 
 /* PIN pad delete key */
 "pin_delete" = "Jê bibin";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profîl li ser vê amûrê dimîne û dîsa bê şîfre vedibe, tenê li vir.";
 
-"air_pin_set_note" = "Piştî pênc hewldanên şaş ên li pey hev, têketin li bendê dimîne, her car dirêjtir.";
+"air_pin_set_note" = "PIN-eke %1$ld reqemî hilbijêrin. Paşê hûn dikarin wê bikin %2$ld reqem an şîfre.";
 
 "air_pin_entered_format" = "%1$ld ji %2$ld hatin nivîsandin";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Daxwaza têkiliyê bişînin";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Kilîta sepanê";
 
-"air_security_pin" = "Xwestina PIN-ê";
-
-"air_security_pin_note" = "Gava hûn vegerin Khandaq, ew PIN-ê dixwaze.";
+"air_security_pin_note" = "Khandaq dema vedibe, dema hûn wê kilît dikin û piştî dema li jêr PIN an şîfreyê dixwaze.";
 
 "air_security_lock" = "Kilîta sepanê";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "PIN-a nû";
 
 "air_lock_changed" = "Kilît hate guhertin.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN an şîfre";
+
+"air_lock_format_six" = "%ld reqem";
+
+"air_lock_format_four" = "%ld reqem";
+
+"air_lock_format_password" = "Şîfre";
+
+"air_lock_format_title" = "Biguherînin bo: %@";
+
+"air_lock_format_message" = "Hûn kilîleke nû ya vegerandinê distînin; her kilîleke berê dê tiştekî veneke.";
+
+"air_lock_change" = "Biguherînin";
+
+"air_lock_change_password" = "Şîfreya kilîtê biguherînin";
+
+"air_lock_new_password" = "Şîfreya nû";
+
+"air_lock_repeat_password" = "Şîfreyê dubare bikin";
+
+"air_lock_password_mismatch" = "Şîfre li hev nayên. Wê dîsa deynin.";
+
+"air_lock_forgot_password" = "We şîfre ji bîr kir?";
+
+"air_lock_set_password" = "Şîfreyekê deynin";
+
+"air_lock_current_password" = "Şîfreya niha binivîsin";
+
+"air_lock_erase_after_ten" = "Piştî %ld hewldanên şaş jê bibin";
+
+"air_lock_erase_after_ten_detail" = "Piştî deh hewldanên şaş ên li pey hev, her tiştê ku Khandaq li ser vê amûrê hildigire tê jêbirin.";
+
+"air_lock_remaining" = "Hewldanên mayî berî ku her tiştê li ser vê amûrê were jêbirin: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Peyama nû";

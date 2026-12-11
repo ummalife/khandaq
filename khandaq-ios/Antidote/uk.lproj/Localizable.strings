@@ -24,19 +24,19 @@
 "create_account_go_button" = "Створити";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Введіть PIN-код, щоб розблокувати";
+"pin_enter_to_unlock" = "Введіть PIN-код";
 
 /* PIN screen text */
-"pin_set" = "Встановити PIN-код";
+"pin_set" = "Встановіть PIN-код";
 
 /* PIN screen text */
-"pin_confirm" = "Підтвердьте PIN-код";
+"pin_confirm" = "Повторіть PIN-код";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-коди не збігаються. Спробуйте ще раз";
+"pin_do_not_match" = "PIN-коди не збігаються. Встановіть його ще раз.";
 
 /* PIN screen error */
-"pin_incorrect" = "Неправильний PIN-код";
+"pin_incorrect" = "Неправильний PIN-код.";
 
 /* PIN pad delete key */
 "pin_delete" = "Видалити";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Профіль залишиться на цьому пристрої й відкриватиметься знову без пароля, лише тут.";
 
-"air_pin_set_note" = "Після п’яти неправильних спроб поспіль доведеться чекати, щоразу довше.";
+"air_pin_set_note" = "Виберіть %1$ld-значний PIN-код. Пізніше його можна зробити %2$ld-значним або замінити паролем.";
 
 "air_pin_entered_format" = "Введено %1$ld з %2$ld";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Надіслати запит на додавання";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN-код";
+"air_security_pin" = "Блокування застосунку";
 
-"air_security_pin" = "Запитувати PIN-код";
-
-"air_security_pin_note" = "Khandaq запитує PIN-код, коли ви до нього повертаєтеся.";
+"air_security_pin_note" = "Khandaq запитує PIN-код або пароль під час відкриття, коли ви його блокуєте, і через вказаний нижче час.";
 
 "air_security_lock" = "Блокування застосунку";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Новий PIN-код";
 
 "air_lock_changed" = "Блокування змінено.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN-код або пароль";
+
+"air_lock_format_six" = "%ld-значний";
+
+"air_lock_format_four" = "%ld-значний";
+
+"air_lock_format_password" = "Пароль";
+
+"air_lock_format_title" = "Змінити на: %@";
+
+"air_lock_format_message" = "Ви отримаєте новий ключ відновлення; будь-який попередній більше нічого не відкриватиме.";
+
+"air_lock_change" = "Змінити";
+
+"air_lock_change_password" = "Змінити пароль блокування";
+
+"air_lock_new_password" = "Новий пароль";
+
+"air_lock_repeat_password" = "Повторіть пароль";
+
+"air_lock_password_mismatch" = "Паролі не збігаються. Встановіть його ще раз.";
+
+"air_lock_forgot_password" = "Забули пароль?";
+
+"air_lock_set_password" = "Встановити пароль";
+
+"air_lock_current_password" = "Введіть поточний пароль";
+
+"air_lock_erase_after_ten" = "Стирати після %ld неправильних спроб";
+
+"air_lock_erase_after_ten_detail" = "Після десяти неправильних спроб поспіль усе, що Khandaq зберігає на цьому пристрої, буде стерто.";
+
+"air_lock_remaining" = "Спроб до стирання всього на цьому пристрої: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Нове повідомлення";

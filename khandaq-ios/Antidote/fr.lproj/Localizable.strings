@@ -24,19 +24,19 @@
 "create_account_go_button" = "Créer";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Saisissez votre code PIN pour déverrouiller";
+"pin_enter_to_unlock" = "Saisissez votre code PIN";
 
 /* PIN screen text */
-"pin_set" = "Définir un code PIN";
+"pin_set" = "Définissez un code PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Confirmer le code PIN";
+"pin_confirm" = "Répétez le code PIN";
 
 /* PIN screen error */
-"pin_do_not_match" = "Les codes PIN ne correspondent pas. Réessayez";
+"pin_do_not_match" = "Les codes PIN ne correspondent pas. Définissez-le à nouveau.";
 
 /* PIN screen error */
-"pin_incorrect" = "Code PIN incorrect";
+"pin_incorrect" = "Code PIN incorrect.";
 
 /* PIN pad delete key */
 "pin_delete" = "Supprimer";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Le profil reste sur cet appareil et se rouvrira sans mot de passe, ici uniquement.";
 
-"air_pin_set_note" = "Après cinq essais erronés d’affilée, la saisie est suspendue, un peu plus longtemps à chaque fois.";
+"air_pin_set_note" = "Choisissez un code PIN de %1$ld chiffres. Vous pourrez ensuite passer à %2$ld chiffres ou à un mot de passe.";
 
 "air_pin_entered_format" = "%1$ld sur %2$ld saisis";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Envoyer une demande de contact";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "Code PIN";
+"air_security_pin" = "Verrouillage de l’application";
 
-"air_security_pin" = "Demander un code PIN";
-
-"air_security_pin_note" = "Khandaq demande le code PIN quand vous y revenez.";
+"air_security_pin_note" = "Khandaq demande un code PIN ou un mot de passe à l’ouverture, quand vous le verrouillez et après le délai ci-dessous.";
 
 "air_security_lock" = "Verrouillage de l’application";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Nouveau code PIN";
 
 "air_lock_changed" = "Le verrouillage a été modifié.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "Code PIN ou mot de passe";
+
+"air_lock_format_six" = "%ld chiffres";
+
+"air_lock_format_four" = "%ld chiffres";
+
+"air_lock_format_password" = "Mot de passe";
+
+"air_lock_format_title" = "Passer à : %@";
+
+"air_lock_format_message" = "Vous recevez une nouvelle clé de récupération ; toute clé précédente n’ouvrira plus rien.";
+
+"air_lock_change" = "Changer";
+
+"air_lock_change_password" = "Changer le mot de passe de verrouillage";
+
+"air_lock_new_password" = "Nouveau mot de passe";
+
+"air_lock_repeat_password" = "Répétez le mot de passe";
+
+"air_lock_password_mismatch" = "Les mots de passe ne correspondent pas. Définissez-le à nouveau.";
+
+"air_lock_forgot_password" = "Mot de passe oublié ?";
+
+"air_lock_set_password" = "Définir un mot de passe";
+
+"air_lock_current_password" = "Saisissez le mot de passe actuel";
+
+"air_lock_erase_after_ten" = "Effacer après %ld essais erronés";
+
+"air_lock_erase_after_ten_detail" = "Après dix essais erronés d’affilée, tout ce que Khandaq conserve sur cet appareil est effacé.";
+
+"air_lock_remaining" = "Essais restants avant l’effacement de tout le contenu de cet appareil : %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Nouveau message";

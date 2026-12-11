@@ -21,14 +21,22 @@ protocol AirLockSettingsControllerDelegate: class {
     /// both after the warning; the lock off in the main space, after the same warning as Create.
     func airLockSettingsCreateSpace(_ controller: AirLockSettingsController)
     func airLockSettingsDeleteSpace(_ controller: AirLockSettingsController)
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.2, 13.3): PIN or password, the input format of the lock (main space).
+    func airLockSettingsChooseFormat(_ controller: AirLockSettingsController)
 }
 
 /**
  KHANDAQ (task 18, I4; docs/DESIGN-spaces.md 13.1, 13.2, 9.7): Settings > Privacy > Lock, as on every client. The rows of
- the lock moved here from You > Password and PIN, where the profile password stays: Ask for a PIN, Lock timeout with
+ the lock moved here from You > Password and PIN, where the profile password stays: App lock, Lock timeout with
  the list every client has (immediately, 1, 5, 15, 30 minutes, 1 hour; 1 minute for a lock turned on for the first
  time), Change the PIN with the lock vault, and Face ID or Touch ID. The note under them says that the app switcher
  shows the cover while the lock is on, during a call too.
+
+ KHANDAQ (SEC-01, item I1; DESIGN-spaces.md 13.2, the contract of 10.12.2026): the rows in the order and the words of
+ every client. App lock with its sentence under it and no heading over the group; Lock timeout; PIN or password;
+ Change the PIN, or the lock password; biometrics; Open the profile only with the PIN; the note on the app switcher.
+ Then New recovery key and Erase after 10 wrong tries; then the second space; then Erase everything, last. A group
+ whose rows are all hidden is hidden with them.
  */
 final class AirLockSettingsController: AirScrollController {
     weak var delegate: AirLockSettingsControllerDelegate?
@@ -53,6 +61,14 @@ final class AirLockSettingsController: AirScrollController {
     private(set) var pinRow: AirSettingRow!
     private(set) var createSpaceRow: AirSettingRow!
     private(set) var deleteSpaceRow: AirSettingRow!
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6, 7.2, 13.1): PIN or password, and Erase after 10 wrong tries, the device's
+    /// (not in the second space), with a lock of the vault.
+    private(set) var formatRow: AirSettingRow!
+    private(set) var eraseAfterTenRow: AirSettingRow!
+    private let eraseAfterTenSwitch = UISwitch()
+    /// The note on the app switcher under the first group, and the groups after it with their rows (13.2).
+    private(set) var switcherNote: UILabel!
+    private(set) var groups: [(section: UIStackView, rows: [UIView])] = []
 
     init(objects: OCTSubmanagerObjects?,
          makeSession: @escaping (OCTSubmanagerObjects?) -> LockSession = { objects in
@@ -77,7 +93,8 @@ final class AirLockSettingsController: AirScrollController {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.lock.screen"
 
-        pinRow = makeToggleRow(title: String(localized: "air_security_pin"), detail: nil, toggle: pinSwitch,
+        pinRow = makeToggleRow(title: String(localized: "air_security_pin"),
+                               detail: String(localized: "air_security_pin_note"), toggle: pinSwitch,
                                identifier: "air.security.pin", action: #selector(pinChanged))
         timeoutRow = AirSettingRow(title: String(localized: "air_security_lock_timeout"))
         timeoutRow.accessibilityIdentifier = "air.security.lock"
@@ -85,7 +102,10 @@ final class AirLockSettingsController: AirScrollController {
         changePinRow = AirSettingRow(title: String(localized: "air_lock_change_pin"))
         changePinRow.accessibilityIdentifier = "air.security.change_pin"
         changePinRow.addTarget(self, action: #selector(changePinTapped), for: .touchUpInside)
-        var rows: [UIView] = [pinRow, timeoutRow, changePinRow]
+        formatRow = AirSettingRow(title: String(localized: "air_lock_format_row"))
+        formatRow.accessibilityIdentifier = "air.security.format"
+        formatRow.addTarget(self, action: #selector(formatTapped), for: .touchUpInside)
+        var rows: [UIView] = [pinRow, timeoutRow, formatRow, changePinRow]
         if let title = AirBiometrics.toggleTitle() {
             // KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): the system's biometrics, which Khandaq never sees or keeps.
             // KHANDAQ (task 18, I9): in the second space the row takes them for it, under the warning of 9.1.
@@ -103,18 +123,24 @@ final class AirLockSettingsController: AirScrollController {
                                     detail: String(localized: "air_lock_level2_note"), toggle: levelTwoSwitch,
                                     identifier: "air.security.level2", action: #selector(levelTwoChanged))
         rows.append(levelTwoRow)
-        let section = addSection(String(localized: "air_security_pin_section"), rows: rows,
-                                 note: String(localized: "air_security_pin_note"))
-        // What the lock keeps out of the app switcher (9.7).
-        let switcher = AirKit.note(String(localized: "air_lock_switcher_note"))
-        switcher.accessibilityIdentifier = "air.security.switcher_note"
-        section.addArrangedSubview(switcher)
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 13.2): no heading over the first group: "PIN" is wrong for a lock that
+        // takes a password, and the screen is called Lock. What App lock does stands under it.
+        let section = addSection(nil, rows: rows)
+        // What the lock keeps out of the app switcher (9.7), while it is set.
+        switcherNote = AirKit.note(String(localized: "air_lock_switcher_note"))
+        switcherNote.accessibilityIdentifier = "air.security.switcher_note"
+        section.addArrangedSubview(switcherNote)
 
         // KHANDAQ (task 18, I11; DESIGN-spaces.md 11, 13.3): the way back from a forgotten PIN, and the erase.
         recoveryRow = AirSettingRow(title: String(localized: "air_lock_new_recovery"),
                                     detail: String(localized: "air_lock_new_recovery_detail"))
         recoveryRow.accessibilityIdentifier = "air.security.recovery"
         recoveryRow.addTarget(self, action: #selector(recoveryTapped), for: .touchUpInside)
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 6): off by default; on, the tenth wrong try in a row erases everything.
+        eraseAfterTenRow = makeToggleRow(title: String(localized: "air_lock_erase_after_ten", LockTries.eraseAfter),
+                                         detail: String(localized: "air_lock_erase_after_ten_detail"),
+                                         toggle: eraseAfterTenSwitch, identifier: "air.security.erase_after_ten",
+                                         action: #selector(eraseAfterTenChanged))
         eraseRow = AirSettingRow(title: String(localized: "air_lock_erase"),
                                  detail: String(localized: "air_lock_erase_detail"), danger: true)
         eraseRow.accessibilityIdentifier = "air.security.erase"
@@ -129,7 +155,11 @@ final class AirLockSettingsController: AirScrollController {
                                        detail: String(localized: "air_space_delete_detail"), danger: true)
         deleteSpaceRow.accessibilityIdentifier = "air.security.space_delete"
         deleteSpaceRow.addTarget(self, action: #selector(deleteSpaceTapped), for: .touchUpInside)
-        addSection(nil, rows: [recoveryRow, createSpaceRow, deleteSpaceRow, eraseRow])
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 13.2): what a forgotten or guessed PIN leads to; the second space; Erase
+        // everything last, as every destructive row of Settings.
+        groups = [[recoveryRow, eraseAfterTenRow], [createSpaceRow, deleteSpaceRow], [eraseRow]].map { rows in
+            (addSection(nil, rows: rows), rows)
+        }
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(profileSettingsDidChange),
@@ -184,6 +214,28 @@ final class AirLockSettingsController: AirScrollController {
             biometricSwitch.setOn(isPinEnabled && makeSession(objects).hasBiometric && target == inSecond,
                                   animated: biometricSwitch.window != nil)
         }
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 7.2, 13.1): the format of a lock of the vault and erasing after ten are the
+        // device's; the PIN of the builds before has no format to make again (14). The change of the PIN or of the
+        // lock password follows the format.
+        let format = vaultFormat(isPinEnabled: isPinEnabled)
+        formatRow.isHidden = format == nil || inSecond
+        formatRow.setValue(format.map { AirLockFormatText.name($0) })
+        eraseAfterTenRow.isHidden = format == nil || inSecond
+        eraseAfterTenSwitch.setOn(LockEraseAfterTen.isOn, animated: eraseAfterTenSwitch.window != nil)
+        changePinRow.setTitle(String(localized: format == LockVault.formatPassword ? "air_lock_change_password"
+                                                                                   : "air_lock_change_pin"))
+        switcherNote.isHidden = !isPinEnabled
+        for group in groups {
+            group.section.isHidden = group.rows.allSatisfy { $0.isHidden }
+        }
+    }
+
+    /// The input format of the lock in force when it is a vault, read from its header; nil without one.
+    private func vaultFormat(isPinEnabled: Bool) -> UInt8? {
+        guard LockSession.vaultOn, isPinEnabled, let vault = makeSession(objects).vault() else {
+            return nil
+        }
+        return LockVault.readHeader(vault)?.format
     }
 
     /// The folder of the profile open now.
@@ -349,6 +401,15 @@ final class AirLockSettingsController: AirScrollController {
         delegate?.airLockSettingsChangePin(self)
     }
 
+    @objc private func formatTapped() {
+        delegate?.airLockSettingsChooseFormat(self)
+    }
+
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6): the device's setting, read by the lock at every try.
+    @objc private func eraseAfterTenChanged() {
+        LockEraseAfterTen.isOn = eraseAfterTenSwitch.isOn
+    }
+
     @objc private func biometricsChanged() {
         guard let objects = objects else {
             return
@@ -442,9 +503,18 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
     /// delete the open second space.
     private var creatingSpace = false
     private var deletingSpace = false
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.2, 13.3): the input format the lock moves to once the PIN in force opened
+    /// it; nil when the format stays.
+    private var changingFormat: UInt8?
 
     /// The lock of this phone with the profile's PIN record; a test gives one on folders of its own.
     private let makeSession: (OCTSubmanagerObjects?) -> LockSession
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 6): the erase the tenth wrong try in a row begins here with erasing on, and
+    /// what follows once the lock is gone (the running session leaves to erase the rest); a test gives its own.
+    var lockErase: () -> LockErase = { LockErase.app }
+    var erased: () -> Void = {
+        NotificationCenter.default.post(name: .khandaqEraseEverything, object: nil)
+    }
 
     init(theme: Theme, objects: OCTSubmanagerObjects?, navigationController: UINavigationController,
          makeSession: @escaping (OCTSubmanagerObjects?) -> LockSession = { objects in
@@ -471,6 +541,7 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
         renewingRecovery = false
         creatingSpace = false
         deletingSpace = false
+        changingFormat = nil
         NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
     }
 
@@ -491,10 +562,15 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
 
     private func makeNewPinController(format: UInt8) -> EnterPinController {
         let controller = EnterPinController(theme: theme, state: .setPin, format: format)
-        controller.topText = String(localized: changing != nil ? "air_lock_new_pin" : "pin_set")
-        if changing == nil {
-            // What a forgotten PIN means, said before it is set (E20).
-            controller.descriptionText = String(localized: "air_pin_set_note")
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 13.2, "Setting and changing the lock, the words"): Android's words, a PIN
+        // and a password in every place.
+        let password = format == LockVault.formatPassword
+        let title = changing == nil ? (password ? "air_lock_set_password" : "pin_set")
+                                    : (password ? "air_lock_new_password" : "air_lock_new_pin")
+        controller.topText = String(localized: title)
+        if changing == nil && format == LockVault.formatSix {
+            // A new lock starts at 6 digits (7.2) and says what it can become (PIN or password).
+            controller.descriptionText = AirLockFormatText.setNote()
         }
         controller.delegate = self
         controller.closeHandler = makePinSheetCloseHandler()
@@ -511,6 +587,7 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
             self?.renewingRecovery = false
             self?.creatingSpace = false
             self?.deletingSpace = false
+            self?.changingFormat = nil
             self?.navigationController?.dismiss(animated: true) {
                 NotificationCenter.default.post(name: .khandaqProfileSettingsDidChange, object: nil)
             }
@@ -526,6 +603,7 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         renewingRecovery = false
         creatingSpace = false
         deletingSpace = false
+        changingFormat = nil
         // KHANDAQ (task 18, I3; DESIGN-spaces.md 7.2): a new lock is 6 digits with the vault on; without it, the PIN
         // record of 4 digits as before.
         presentSheet(makeNewPinController(format: newLockFormat))
@@ -543,8 +621,9 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         renewingRecovery = false
         creatingSpace = false
         deletingSpace = false
+        changingFormat = nil
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
-        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_current_password"
                                                                                : "air_lock_current_pin")
         current.delegate = self
         current.closeHandler = makePinSheetCloseHandler()
@@ -563,8 +642,9 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         renewingRecovery = false
         creatingSpace = false
         deletingSpace = false
+        changingFormat = nil
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
-        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_current_password"
                                                                                : "air_lock_current_pin")
         current.descriptionText = String(localized: "air_lock_biometric_turn_on")
         current.delegate = self
@@ -583,8 +663,9 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         renewingRecovery = true
         creatingSpace = false
         deletingSpace = false
+        changingFormat = nil
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
-        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_current_password"
                                                                                : "air_lock_current_pin")
         current.descriptionText = String(localized: "air_lock_new_recovery_detail")
         current.delegate = self
@@ -626,8 +707,9 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         renewingRecovery = false
         creatingSpace = false
         deletingSpace = false
+        changingFormat = nil
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
-        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_current_password"
                                                                                : "air_lock_current_pin")
         current.descriptionText = String(localized: on ? "air_lock_level2_question" : "air_lock_level2_first_question")
         current.delegate = self
@@ -647,12 +729,80 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
     /// KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): Create a second space, after its warning: the main space's PIN,
     /// then the new space's own PIN of the device's format and its repetition.
     func airLockSettingsCreateSpace(_ controller: AirLockSettingsController) {
-        askCurrentPin(note: "air_space_create_detail") { $0.creatingSpace = true }
+        askCurrentPin(note: String(localized: "air_space_create_detail")) { $0.creatingSpace = true }
     }
 
     /// KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): Delete this space, after its warning: its PIN once more.
     func airLockSettingsDeleteSpace(_ controller: AirLockSettingsController) {
-        askCurrentPin(note: "air_space_delete_detail") { $0.deletingSpace = true }
+        askCurrentPin(note: String(localized: "air_space_delete_detail")) { $0.deletingSpace = true }
+    }
+
+    /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 7.2, 13.3): PIN or password, as on Android and the desktop: the formats with the
+     one in force chosen; another one, once its question is answered, takes the PIN in force, then a new PIN or password
+     in it twice, and the vault is made again with a new recovery key.
+     */
+    func airLockSettingsChooseFormat(_ controller: AirLockSettingsController) {
+        guard LockSession.vaultOn, let vault = lockSession().vault(),
+              let current = LockVault.readHeader(vault)?.format else {
+            return
+        }
+        let choice = AirLockFormatController(current: current)
+        choice.onChoose = { [weak self, weak choice] format in
+            self?.moveFormat(to: format, from: choice)
+        }
+        navigationController?.pushViewController(choice, animated: true)
+    }
+
+    /// The PIN in force for the move to `format`, its sheet over the choice; the choice goes from under it, so that the
+    /// Lock screen is there whatever comes of the change. No animation of the navigation is waited for.
+    private func moveFormat(to format: UInt8, from choice: UIViewController?) {
+        askCurrentPin(note: AirLockFormatText.title(format)) { $0.changingFormat = format }
+        guard let navigation = navigationController, let choice = choice, navigation.topViewController === choice else {
+            return
+        }
+        navigation.popViewController(animated: false)
+    }
+
+    /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 13.3): with spaces, the vault made again in another format has no slot of a
+     second space any more: its folders go, and biometrics that opened it are turned off, not moved to the main space.
+     */
+    private func formatChanged(_ session: LockSession) {
+        guard LockSession.spacesOn else {
+            return
+        }
+        if SpaceBiometrics.targetIsSecond {
+            session.dropBiometrics()
+            SpaceBiometrics.targetIsSecond = false
+        }
+        SpaceFolders.app.removeAll()
+    }
+
+    /**
+     KHANDAQ (SEC-01; DESIGN-spaces.md 6, 11): the tenth wrong try in a row with erasing on, while the PIN in force was
+     asked here: the lock goes first (LockErase.begin), then the sheet, and the running session leaves to erase the
+     rest, as after Erase everything held here. A marker that cannot be written leaves everything as it was.
+     */
+    private func eraseAfterTen(_ controller: EnterPinController) {
+        guard lockErase().begin(lockSession()) else {
+            controller.descriptionText = String(localized: "air_lock_erase_failed")
+            return
+        }
+        changing = nil
+        changingFormat = nil
+        movingLevel = nil
+        bindingBiometrics = false
+        renewingRecovery = false
+        creatingSpace = false
+        deletingSpace = false
+        guard let navigation = navigationController, navigation.presentedViewController != nil else {
+            erased()
+            return
+        }
+        navigation.dismiss(animated: false) { [weak self] in
+            self?.erased()
+        }
     }
 
     /// The current PIN asked for one action, the others' marks cleared.
@@ -666,11 +816,12 @@ extension AirLockSettingsFlow: AirLockSettingsControllerDelegate {
         renewingRecovery = false
         creatingSpace = false
         deletingSpace = false
+        changingFormat = nil
         mark(self)
         let current = EnterPinController(theme: theme, state: .unlock, format: format)
-        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+        current.topText = String(localized: format == LockVault.formatPassword ? "air_lock_current_password"
                                                                                : "air_lock_current_pin")
-        current.descriptionText = String(localized: note)
+        current.descriptionText = note
         current.delegate = self
         current.closeHandler = makePinSheetCloseHandler()
         presentSheet(current)
@@ -704,7 +855,7 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             return
         }
         let setPin = makeNewPinController(format: controller.format)
-        setPin.topText = String(localized: "pin_do_not_match")
+        setPin.topText = EnterPinController.mismatchWords(format: controller.format)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
         presentedNavigation.viewControllers = [setPin]
     }
@@ -774,6 +925,12 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             bindBiometrics(opened)
             return
         }
+        if result.right, let opened = result.opened, let format = changingFormat {
+            // KHANDAQ (SEC-01; DESIGN-spaces.md 13.3): the new PIN or password in the format chosen.
+            changing = opened
+            navigation.viewControllers = [makeNewPinController(format: format)]
+            return
+        }
         if result.right, let opened = result.opened {
             changing = opened
             navigation.viewControllers = [makeNewPinController(format: controller.format)]
@@ -785,11 +942,18 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             return
         }
         if !result.refusedByWait {
-            controller.refuse(String(localized: controller.format == LockVault.formatPassword
-                                         ? "air_lock_wrong_password" : "pin_incorrect"))
+            let password = controller.format == LockVault.formatPassword
+            controller.refuse(PinAuthorizationCoordinator.wrongWords(password: password, remaining: result.remaining))
+        }
+        if result.erase {
+            eraseAfterTen(controller)
+            return
         }
         if result.wait > 0 {
-            controller.showWait(PinAuthorizationCoordinator.waitWords(result.wait))
+            // KHANDAQ (SEC-01; DESIGN-spaces.md 6, 7.3): the tries left before an erase stand after the wait's words.
+            let triesLeft = result.remaining >= 0 ? PinAuthorizationCoordinator.remainingWords(result.remaining) : nil
+            controller.showWait(PinAuthorizationCoordinator.withTriesLeft(
+                PinAuthorizationCoordinator.waitWords(result.wait), triesLeft))
             DispatchQueue.main.asyncAfter(deadline: .now() + TimeInterval(result.wait)) { [weak controller] in
                 controller?.showWait(nil)
                 controller?.descriptionText = nil
@@ -806,7 +970,7 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             }
             let validate = EnterPinController(theme: self.theme, state: .validatePin(validPin: pin),
                                               format: controller.format)
-            validate.topText = String(localized: "pin_confirm")
+            validate.topText = EnterPinController.repeatTitle(format: controller.format)
             validate.delegate = self
             validate.closeHandler = self.makePinSheetCloseHandler()
             navigation.viewControllers = [validate]
@@ -829,6 +993,12 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                     refusal != nil ? controller.refuse(refused) : next()
                 }
             }
+            return
+        }
+        if changingFormat != nil {
+            // KHANDAQ (SEC-01; DESIGN-spaces.md 7.2): the vault is made again in the new format, so no other slot can
+            // open with it: only the rules of 7.2, and nothing that needs the binding.
+            LockSession.formatRefusal(pin, format: controller.format) != nil ? controller.refuse(refused) : next()
             return
         }
         guard changing != nil else {
@@ -871,10 +1041,16 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
         controller.inputEnabled = false
         let session = lockSession()
         let main = changing
+        let reformat = changingFormat != nil
         PinAuthorizationCoordinator.work.async { [weak self] in
             let done: Bool
             var recoveryKey: Data?
-            if let main = main {
+            if let main = main, reformat {
+                // KHANDAQ (SEC-01; DESIGN-spaces.md 11, 13.3): another format: the vault made again, its new recovery
+                // key shown once.
+                recoveryKey = session.changeFormat(main, to: pin, format: format)
+                done = recoveryKey != nil
+            } else if let main = main {
                 done = session.changePin(main, to: pin)
             } else if let made = session.make(pin, format: format) {
                 // KHANDAQ (task 18, I11; DESIGN-spaces.md 11): a new lock comes with its recovery key, shown once.
@@ -892,6 +1068,10 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                     navigation.viewControllers = [again]
                     again.refuse(String(localized: "air_lock_not_written"))
                     return
+                }
+                if reformat {
+                    self.changingFormat = nil
+                    self.formatChanged(session)
                 }
                 if main == nil, let objects = self.objects {
                     // A new lock is the vault: no PIN record beside it.
@@ -1113,6 +1293,93 @@ enum AirLockTimeoutText {
             case .Hour1:
                 return String(localized: "air_security_lock_1h")
         }
+    }
+}
+
+/// KHANDAQ (SEC-01; DESIGN-spaces.md 7.2): the input formats of the lock, in the order every client offers them, and
+/// their words in the app's numerals, as Android's and the desktop's formatName.
+enum AirLockFormatText {
+    static let all: [UInt8] = [LockVault.formatSix, LockVault.formatFour, LockVault.formatPassword]
+
+    /// "6 digits", "4 digits" or "Password".
+    static func name(_ format: UInt8) -> String {
+        if format == LockVault.formatPassword {
+            return String(localized: "air_lock_format_password")
+        }
+        return String(localized: format == LockVault.formatFour ? "air_lock_format_four" : "air_lock_format_six",
+                      Int(format))
+    }
+
+    /// The question before another format: "Change to: Password".
+    static func title(_ format: UInt8) -> String {
+        return String(localized: "air_lock_format_title", name(format))
+    }
+
+    /// What another format brings; with spaces, what it erases too, every time (13.3).
+    static func message() -> String {
+        let brings = String(localized: "air_lock_format_message")
+        return LockSession.spacesOn ? brings + " " + String(localized: "air_space_replace_warning") : brings
+    }
+
+    /// Under the title of a new lock: "Choose a PIN of 6 digits. Later you can make it 4 digits or a password."
+    static func setNote() -> String {
+        return String(localized: "air_pin_set_note", Int(LockVault.formatSix), Int(LockVault.formatFour))
+    }
+}
+
+/**
+ KHANDAQ (SEC-01; DESIGN-spaces.md 7.2, 13.3): PIN or password, from Settings > Privacy > Lock: the formats with the one
+ in force chosen, as the list of Lock timeout. Another one asks first what it brings; its verb hands the format on.
+ */
+final class AirLockFormatController: AirScrollController {
+    /// Another format, its question answered.
+    var onChoose: ((UInt8) -> Void)?
+
+    private let current: UInt8
+    private(set) var rows: [AirChoiceRow] = []
+
+    init(current: UInt8) {
+        self.current = current
+        super.init(nibName: nil, bundle: nil)
+        hidesBottomBarWhenPushed = true
+        title = String(localized: "air_lock_format_row")
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.accessibilityIdentifier = "air.security.formatScreen"
+        rows = AirLockFormatText.all.map { format in
+            let row = AirChoiceRow(title: AirLockFormatText.name(format))
+            row.accessibilityIdentifier = "air.security.format." + String(format)
+            row.isSelected = format == current
+            row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
+            return row
+        }
+        addSection(nil, rows: rows)
+    }
+
+    /// The question of another format; the one in force changes nothing.
+    func ask(_ format: UInt8, source: UIView?) -> UIAlertController? {
+        guard format != current else {
+            return nil
+        }
+        return AirConfirm.sheet(title: AirLockFormatText.title(format), message: AirLockFormatText.message(),
+                                verb: String(localized: "air_lock_change"), style: .default, source: source) {
+            [weak self] in
+            self?.onChoose?(format)
+        }
+    }
+
+    @objc private func rowTapped(_ row: AirChoiceRow) {
+        guard let index = rows.firstIndex(where: { $0 === row }),
+              let sheet = ask(AirLockFormatText.all[index], source: row) else {
+            return
+        }
+        present(sheet, animated: true)
     }
 }
 

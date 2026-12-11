@@ -365,6 +365,12 @@ final class AirSettingRow: UIControl {
         applyAccessibilityText()
     }
 
+    /// The title, for a row whose name follows a state (Change the PIN, or the lock password).
+    func setTitle(_ title: String) {
+        titleLabel.text = title
+        applyAccessibilityText()
+    }
+
     /// The quiet line under the title, for a row whose state changes while it is on screen (Check for updates).
     func setDetail(_ detail: String?) {
         detailLabel.text = detail

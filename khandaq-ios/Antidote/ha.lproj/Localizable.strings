@@ -24,19 +24,19 @@
 "create_account_go_button" = "Ci gaba";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Ku shigar da PIN ɗinku don buɗewa";
+"pin_enter_to_unlock" = "Ku shigar da PIN ɗinku";
 
 /* PIN screen text */
 "pin_set" = "Saka PIN";
 
 /* PIN screen text */
-"pin_confirm" = "Tabbatar da PIN";
+"pin_confirm" = "Maimaita PIN";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN ɗin ba su yi daidai ba. Ku sake gwadawa";
+"pin_do_not_match" = "PIN ɗin ba su yi daidai ba. Ku sake saka shi.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN ba daidai ba";
+"pin_incorrect" = "PIN ba daidai ba.";
 
 /* PIN pad delete key */
 "pin_delete" = "Goge";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Bayanan martaba za su zauna a wannan naʼura kuma su sake buɗewa ba tare da kalmar sirri ba, a nan kaɗai.";
 
-"air_pin_set_note" = "Bayan kuskure biyar a jere, sai an jira kafin a sake shigar da PIN, kuma jiran yana ƙaruwa kowane lokaci.";
+"air_pin_set_note" = "Ku zaɓi PIN mai lambobi %1$ld. Daga baya kuna iya mayar da shi lambobi %2$ld ko kalmar sirri.";
 
 "air_pin_entered_format" = "An shigar da %1$ld cikin %2$ld";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Aika buƙatar zama abokin hulɗa";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Kullen manhaja";
 
-"air_security_pin" = "Nemi PIN";
-
-"air_security_pin_note" = "Khandaq yana neman PIN idan kun dawo gare shi.";
+"air_security_pin_note" = "Khandaq yana neman PIN ko kalmar sirri idan ya buɗe, idan kun kulle shi, da kuma bayan lokacin da ke ƙasa.";
 
 "air_security_lock" = "Kullen manhaja";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Sabon PIN";
 
 "air_lock_changed" = "An canza kulle.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN ko kalmar sirri";
+
+"air_lock_format_six" = "lambobi %ld";
+
+"air_lock_format_four" = "lambobi %ld";
+
+"air_lock_format_password" = "Kalmar sirri";
+
+"air_lock_format_title" = "Canza zuwa: %@";
+
+"air_lock_format_message" = "Za ku samu sabon maɓallin dawowa; duk wani maɓallin da ya gabata ba zai buɗe komai ba.";
+
+"air_lock_change" = "Canza";
+
+"air_lock_change_password" = "Canza kalmar sirrin kulle";
+
+"air_lock_new_password" = "Sabuwar kalmar sirri";
+
+"air_lock_repeat_password" = "Maimaita kalmar sirri";
+
+"air_lock_password_mismatch" = "Kalmomin sirri ba su yi daidai ba. Ku sake saka ta.";
+
+"air_lock_forgot_password" = "Kun manta kalmar sirri?";
+
+"air_lock_set_password" = "Saka kalmar sirri";
+
+"air_lock_current_password" = "Ku shigar da kalmar sirri ta yanzu";
+
+"air_lock_erase_after_ten" = "Share komai bayan kuskure %ld";
+
+"air_lock_erase_after_ten_detail" = "Bayan kuskure goma a jere, za a share duk abin da Khandaq ke ajiyewa a wannan naʼura.";
+
+"air_lock_remaining" = "Ƙoƙarin da ya rage kafin a share komai a wannan naʼura: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Sabon saƙo";

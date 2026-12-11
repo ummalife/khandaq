@@ -24,19 +24,19 @@
 "create_account_go_button" = "Oluştur";
 
 /* PIN screen text */
-"pin_enter_to_unlock" = "Kilidi açmak için PIN’inizi girin";
+"pin_enter_to_unlock" = "PIN’inizi girin";
 
 /* PIN screen text */
 "pin_set" = "PIN belirleyin";
 
 /* PIN screen text */
-"pin_confirm" = "PIN’i onaylayın";
+"pin_confirm" = "PIN’i tekrarlayın";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN’ler eşleşmedi. Yeniden deneyin";
+"pin_do_not_match" = "PIN’ler eşleşmiyor. Yeniden belirleyin.";
 
 /* PIN screen error */
-"pin_incorrect" = "Yanlış PIN";
+"pin_incorrect" = "Yanlış PIN.";
 
 /* PIN pad delete key */
 "pin_delete" = "Sil";
@@ -2768,7 +2768,7 @@
 
 "air_you_logout_message_device" = "Profil bu cihazda kalır ve yeniden parolasız açılır, ama yalnızca burada.";
 
-"air_pin_set_note" = "Art arda beş yanlış denemeden sonra giriş bekletilir; bekleme her seferinde uzar.";
+"air_pin_set_note" = "%1$ld haneli bir PIN seçin. Daha sonra bunu %2$ld haneli bir PIN ya da parola yapabilirsiniz.";
 
 "air_pin_entered_format" = "%1$ld / %2$ld girildi";
 
@@ -2887,11 +2887,9 @@
 "air_cmd_member_note" = "Kişi isteği gönder";
 
 /* Stage 5: Password and PIN */
-"air_security_pin_section" = "PIN";
+"air_security_pin" = "Uygulama kilidi";
 
-"air_security_pin" = "PIN iste";
-
-"air_security_pin_note" = "Khandaq’a geri döndüğünüzde PIN istenir.";
+"air_security_pin_note" = "Khandaq açılırken, siz kilitlediğinizde ve aşağıdaki süreden sonra PIN ya da parola ister.";
 
 "air_security_lock" = "Uygulama kilidi";
 
@@ -3145,6 +3143,41 @@
 "air_lock_new_pin" = "Yeni PIN";
 
 "air_lock_changed" = "Kilit değiştirildi.";
+
+/* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
+"air_lock_format_row" = "PIN ya da parola";
+
+"air_lock_format_six" = "%ld haneli";
+
+"air_lock_format_four" = "%ld haneli";
+
+"air_lock_format_password" = "Parola";
+
+"air_lock_format_title" = "Şuna değiştir: %@";
+
+"air_lock_format_message" = "Yeni bir kurtarma anahtarı alırsınız; daha önceki herhangi bir anahtar hiçbir şeyi açmaz.";
+
+"air_lock_change" = "Değiştir";
+
+"air_lock_change_password" = "Kilit parolasını değiştir";
+
+"air_lock_new_password" = "Yeni parola";
+
+"air_lock_repeat_password" = "Parolayı tekrarlayın";
+
+"air_lock_password_mismatch" = "Parolalar eşleşmiyor. Yeniden belirleyin.";
+
+"air_lock_forgot_password" = "Parolayı mı unuttunuz?";
+
+"air_lock_set_password" = "Parola belirle";
+
+"air_lock_current_password" = "Mevcut parolayı girin";
+
+"air_lock_erase_after_ten" = "%ld yanlış denemeden sonra sil";
+
+"air_lock_erase_after_ten_detail" = "Art arda on yanlış denemeden sonra Khandaq’ın bu cihazda tuttuğu her şey silinir.";
+
+"air_lock_remaining" = "Bu cihazdaki her şey silinmeden önce kalan deneme: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Yeni mesaj";

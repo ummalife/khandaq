@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Ayyukan saƙo</string>
     <string name="air_msg_copy_text">Kwafi rubutu</string>
     <string name="air_msg_copy_link">Kwafi mahaɗi</string>
+    <string name="air_msg_copy_photo">Kwafi hoto</string>
     <string name="air_msg_translate">Fassara</string>
     <string name="air_msg_forward">Tura</string>
     <string name="air_msg_select">Zaɓa</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">an isar da ƙarfe %1$s</string>
     <string name="air_msg_delivered_yesterday">an isar jiya da ƙarfe %1$s</string>
     <string name="air_msg_delivered_on">an isar %1$s da ƙarfe %2$s</string>
+    <string name="air_msg_read">an karanta</string>
     <string name="air_forward_title">Tura zuwa</string>
     <string name="air_forward_search">Bincika hirarraki</string>
     <string name="air_forward_none">Babu hira mai wannan suna</string>

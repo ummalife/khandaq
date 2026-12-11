@@ -625,6 +625,7 @@
     <string name="air_msg_menu_title">Àwọn ìgbésẹ̀ ìfiránṣẹ́</string>
     <string name="air_msg_copy_text">Ṣe ẹ̀dà ọ̀rọ̀</string>
     <string name="air_msg_copy_link">Ṣe ẹ̀dà ìjápọ̀</string>
+    <string name="air_msg_copy_photo">Ṣe ẹ̀dà fọ́tò</string>
     <string name="air_msg_translate">Túmọ̀</string>
     <string name="air_msg_forward">Fi ránṣẹ́ síwájú</string>
     <string name="air_msg_select">Yàn</string>
@@ -637,6 +638,7 @@
     <string name="air_msg_delivered_today">ó dé ní %1$s</string>
     <string name="air_msg_delivered_yesterday">ó dé lánàá ní %1$s</string>
     <string name="air_msg_delivered_on">ó dé %1$s ní %2$s</string>
+    <string name="air_msg_read">a ti kà á</string>
     <string name="air_forward_title">Fi ránṣẹ́ síwájú sí</string>
     <string name="air_forward_search">Wá ìjíròrò</string>
     <string name="air_forward_none">Kò sí ìjíròrò tí ó ní orúkọ yẹn</string>

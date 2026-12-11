@@ -3172,7 +3172,9 @@ public class HelperGeneric
 
         try
         {
-            return MainActivity.df_time_only.format(new Date(timestamp_in_millis));
+            // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 2): the system's clock in the app language's pattern, never
+            // the seconds: the bubble, the tray, the line under the menu agree (it was HH:mm whatever the system said).
+            return MessageClock.timeOfDay(MainActivity.context_s, timestamp_in_millis);
         }
         catch (Exception e)
         {

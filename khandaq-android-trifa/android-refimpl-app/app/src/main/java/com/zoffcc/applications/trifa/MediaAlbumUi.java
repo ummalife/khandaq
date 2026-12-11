@@ -1708,6 +1708,26 @@ final class MediaAlbumUi
         }
 
         /**
+         * KHANDAQ (X-1): one of ours still going or waiting to go, which Cancel sending of the album's menu stops: its
+         * bytes move, or it waits to (ChatTransferProgressHelper.isAbandonableQueuedSend).
+         */
+        boolean goingOurs()
+        {
+            return own && (snapshot != null) && ((snapshot.phase == ChatTransferProgressHelper.Phase.TRANSFERRING)
+                                                 || ChatTransferProgressHelper.isAbandonableQueuedSend(snapshot.phase,
+                                                                                                       true));
+        }
+
+        /** KHANDAQ (X-1): stops one of ours that goes or waits to go, as the Cancel of its cell does. */
+        void cancel(final Context context)
+        {
+            final ChatTransferProgressHelper.Callbacks callbacks = (message != null)
+                    ? ChatTransferProgressHelper.directCallbacks(context, null, message, own)
+                    : ChatTransferProgressHelper.groupCallbacks(context, groupMessage, own);
+            callbacks.onCancel();
+        }
+
+        /**
          * Sends a failed item of ours again, alone and under its id, or fetches one of theirs again: what a tap on its
          * cell does, and for ours Send again of the album's menu (task 14).
          */

@@ -721,7 +721,8 @@ what differs from iOS, or is particular to Android, is listed here.
   or above it where there is no room, as in Telegram: the seven quick reactions on top, then the
   items with their icons on a `raised` card of radius `sheet` with the `lift` shadow, Delete in
   `danger`. The items that apply, in this order: Reply, Edit (our own text), Pin or Unpin, Copy Text
-  (a photo's caption too), Translate (when the phone can: its translate action, else a chosen app that
+  (a photo's caption too; Copy Photo for a photo without words whose bytes are here, MSG-06), Translate
+  (when the phone can: its translate action, else a chosen app that
   acts on text), Forward (texts, to any chat chosen from the list of Air with a search), Delete (ours:
   for me or for everyone, as before), Report (theirs, in a group), Select (the selection bar the long
   press opened before). Under a line, on our own message to one person: "today at 15:32", "yesterday

@@ -153,6 +153,8 @@ final class AirMessagePopup
         /** KHANDAQ (task 24): the caption of ours Edit changes, of a picture or an album of ours; null for none. */
         Message captionDirect;
         GroupMessage captionGroup;
+        /** KHANDAQ (MSG-06): the photo Copy Photo copies, of a photo without words; null for any other. */
+        AirPhotoCopy.Source photo;
 
         /** The row a reaction anchors on: item 0 of an album (DESIGN-media-albums.md 5.4), else the message. */
         long reactedId()
@@ -198,6 +200,10 @@ final class AirMessagePopup
         held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
         // KHANDAQ (inbox #122): a file of its own whose bytes are here can be forwarded, as its album cell says.
         held.facts.fileHere = isFile && !callRow && (held.album == null) && MediaAlbumUi.Cell.hereDirect(m);
+        // KHANDAQ (MSG-06): a photo without words whose bytes are here gives Copy Photo, as on iOS.
+        held.photo = (isFile && !callRow && (held.album == null) && !held.facts.hasText) ? AirPhotoCopy.of(context, m)
+                                                                                          : null;
+        held.facts.photoHere = held.photo != null;
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album of ours edits its caption, a text of its
         // own that the chat draws under it.
@@ -206,12 +212,16 @@ final class AirMessagePopup
             held.captionDirect = HelperMessageEdit.ownDirectCaption((held.album != null) ? held.album.caption
                                                                                          : directCaptionRow(m));
         }
-        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection() || (held.captionDirect != null);
+        // KHANDAQ (X-1, X-9): Edit only when the edit would be taken now (docs/MESSAGE-TIME-AND-EDITS.md 3.1), never
+        // offered to be refused on the tap.
+        final long now = System.currentTimeMillis();
+        held.facts.canEdit = (isText && HelperMessageEdit.menuOffersEdit(HelperMessageEdit.directEditWay(m, now)))
+                             || ((held.captionDirect != null) && HelperMessageEdit.menuOffersEdit(
+                HelperMessageEdit.directEditWay(held.captionDirect, now)));
         held.status = isFile ? AirFileEntry.outgoingDirectStatus(m, AirTranscript.personOnline)
                              : AirTranscript.statusOf(m);
         held.footer = AirMessageMenu.footer(m.direction == 1, false, saved, held.status, HelperMessageSeen.seenAt(m),
-                                            isText && m.read
-                                            ? ChatListUiHelper.normalize_message_timestamp_ms(m.rcvd_timestamp) : 0L);
+                                            deliveredAt(m, isText, isFile));
         return open(activity, held);
     }
 
@@ -247,6 +257,9 @@ final class AirMessagePopup
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, true, isText, true, held);
         held.facts.fileHere = isFile && (held.album == null) && MediaAlbumUi.Cell.hereGroup(m);
+        // KHANDAQ (MSG-06): as in a chat with a person.
+        held.photo = (isFile && (held.album == null) && !held.facts.hasText) ? AirPhotoCopy.of(context, m) : null;
+        held.facts.photoHere = held.photo != null;
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): as in a chat with a person.
         if (isFile)
@@ -254,9 +267,24 @@ final class AirMessagePopup
             held.captionGroup = HelperMessageEdit.ownGroupCaption((held.album != null) ? held.album.caption
                                                                                        : groupCaptionRow(m));
         }
-        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection() || (held.captionGroup != null);
+        // KHANDAQ (X-1, X-9): as in a chat with a person.
+        final long now = System.currentTimeMillis();
+        held.facts.canEdit = (isText && HelperMessageEdit.menuOffersEdit(HelperMessageEdit.groupEditWay(m, now)))
+                             || ((held.captionGroup != null) && HelperMessageEdit.menuOffersEdit(
+                HelperMessageEdit.groupEditWay(held.captionGroup, now)));
         held.facts.canReport = HelperMessageReport.canReportCurrentSelection();
         return open(activity, held);
+    }
+
+    /**
+     * KHANDAQ (X-1, docs/MESSAGE-MENU.md 3.3): when our message to a person was delivered, as this device kept it: a
+     * text's receipt, a file's end of transfer (HelperMessage.set_message_filedb_from_friendnum_and_filenum); 0 when
+     * not kept (a file sent before this version).
+     */
+    static long deliveredAt(final Message m, final boolean isText, final boolean isFile)
+    {
+        final boolean kept = (m.direction == 1) && (m.rcvd_timestamp > 0L) && ((isText && m.read) || isFile);
+        return kept ? ChatListUiHelper.normalize_message_timestamp_ms(m.rcvd_timestamp) : 0L;
     }
 
     private static AirMessageMenu.Facts facts(final Context context, final boolean own, final boolean group,
@@ -825,14 +853,21 @@ final class AirMessagePopup
         words.readToday = activity.getString(R.string.air_msg_read_today);
         words.readYesterday = activity.getString(R.string.air_msg_read_yesterday);
         words.readOn = activity.getString(R.string.air_msg_read_on);
-        words.readNoTime = activity.getString(R.string.air_delivery_seen);
+        // KHANDAQ (X-1): "read", never "seen"; "sent" for one check.
+        words.readNoTime = activity.getString(R.string.air_msg_read);
         words.deliveredToday = activity.getString(R.string.air_msg_delivered_today);
         words.deliveredYesterday = activity.getString(R.string.air_msg_delivered_yesterday);
         words.deliveredOn = activity.getString(R.string.air_msg_delivered_on);
         words.deliveredNoTime = activity.getString(R.string.air_delivery_delivered);
+        words.sent = activity.getString(R.string.air_delivery_sent);
         words.sending = activity.getString(R.string.air_delivery_sending);
-        return AirMessageMenu.footerText(held.footer, System.currentTimeMillis(), TimeZone.getDefault(),
-                                         AirUi.locale(activity), words);
+        // KHANDAQ (X-9, X-1 3.4): the system's clock in the language's pattern, the day in words, its digits.
+        final java.util.Locale locale = AirUi.locale(activity);
+        words.timePattern = MessageClock.timePattern(activity, locale);
+        words.dayPattern = MessageClock.dayPattern(locale, false);
+        words.dayYearPattern = MessageClock.dayPattern(locale, true);
+        return AirUi.localDigits(activity, AirMessageMenu.footerText(held.footer, System.currentTimeMillis(),
+                                                                     TimeZone.getDefault(), locale, words));
     }
 
     @DrawableRes
@@ -849,6 +884,7 @@ final class AirMessagePopup
                 return R.drawable.ic_msg_action_pin;
             case COPY_TEXT:
             case COPY_CAPTION:
+            case COPY_PHOTO:
                 return R.drawable.ic_msg_action_copy;
             case COPY_LINK:
                 return R.drawable.ic_msg_action_link;
@@ -861,6 +897,8 @@ final class AirMessagePopup
                 return R.drawable.ic_msg_action_save;
             case SEND_AGAIN:
                 return R.drawable.kq_ic_arrow_up;
+            case CANCEL_SENDING:
+                return R.drawable.kq_ic_x;
             case DELETE:
                 return R.drawable.ic_msg_action_delete;
             case REPORT:
@@ -888,6 +926,8 @@ final class AirMessagePopup
                 return R.string.air_msg_copy_text;
             case COPY_LINK:
                 return R.string.air_msg_copy_link;
+            case COPY_PHOTO:
+                return R.string.air_msg_copy_photo;
             case TRANSLATE:
                 return R.string.air_msg_translate;
             case FORWARD:
@@ -900,6 +940,8 @@ final class AirMessagePopup
                 return R.string.album_save_all;
             case SEND_AGAIN:
                 return R.string.air_file_retry_outgoing;
+            case CANCEL_SENDING:
+                return R.string.air_tray_cancel;
             case DELETE:
                 return R.string.layout___delete;
             case REPORT:
@@ -986,6 +1028,11 @@ final class AirMessagePopup
                 copy(activity, held.link, R.string.link_copied);
                 end.run();
                 break;
+            case COPY_PHOTO:
+                // KHANDAQ (MSG-06): the photo itself, through a plain copy the FileProvider hands over (AirPhotoCopy).
+                AirPhotoCopy.copy(activity, held.photo);
+                end.run();
+                break;
             case TRANSLATE:
                 translate(activity, held.text);
                 end.run();
@@ -1000,6 +1047,11 @@ final class AirMessagePopup
                 break;
             case SEND_AGAIN:
                 MediaAlbumActions.sendAgain(activity, held.album);
+                end.run();
+                break;
+            case CANCEL_SENDING:
+                // KHANDAQ (X-1): every item of ours still going or waiting, as the Cancel of each stops it.
+                MediaAlbumActions.cancelSending(activity, held.album);
                 end.run();
                 break;
             case FORWARD:

@@ -10869,6 +10869,41 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.2): {@code change} to a waiting message of the group made between
+     * two passes of its flush, never during one, so a text changed in place does not leave with its old words: a pass
+     * reads the waiting rows when it starts. False, and nothing done, while a pass runs (it makes one more after it):
+     * the caller asks again a moment later. After the change a pass runs on a thread of its own, as any flush asked for.
+     */
+    static boolean run_with_pending_flush(@NonNull final String group_identifier, @NonNull final Runnable change)
+    {
+        final String key = group_identifier.toLowerCase(Locale.ENGLISH);
+        if (!pending_group_flush_gate.request(key))
+        {
+            return false;
+        }
+        try
+        {
+            change.run();
+        }
+        finally
+        {
+            final Thread t = new Thread(() -> pending_group_flush_gate.runPasses(
+                    key, () -> flush_pending_group_messages_pass(group_identifier)), "grp-pending-flush-edit");
+            t.setDaemon(true);
+            try
+            {
+                t.start();
+            }
+            catch (Throwable e)
+            {
+                pending_group_flush_gate.abandon(key);
+                Log.w(TAG, "run_with_pending_flush:EE:" + e.getMessage());
+            }
+        }
+        return true;
+    }
+
+    /**
      * Faster tox_iterate while a group's chat is open, a join discovers its members, or a group connects or mends its
      * mesh. KHANDAQ (power, task 10, P1): it was also true for any active public group and for any private group with a
      * member, connected and healthy or not, so with Khandaq Community joined the loop ran at 20 ms for the life of the

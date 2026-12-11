@@ -162,7 +162,8 @@ public class ToolbarActionMode implements ActionMode.Callback
         final MenuItem editItem = menu.findItem(R.id.action_edit);
         if (editItem != null)
         {
-            editItem.setVisible(HelperMessageEdit.isOwnSingleTextSelection());
+            // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.1): only when the rule gives a way, as in the menu.
+            editItem.setVisible(HelperMessageEdit.canEditCurrentSelection());
         }
 
         // KHANDAQ (#192): "Реакция" — exactly one message that can hold a reaction

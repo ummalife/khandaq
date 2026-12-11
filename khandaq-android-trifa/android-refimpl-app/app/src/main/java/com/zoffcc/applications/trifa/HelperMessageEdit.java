@@ -491,7 +491,10 @@ public class HelperMessageEdit
     // selection-toolbar entry points (mirror HelperReply)
     // =============================================================================================
 
-    /** Gate for actually starting an edit: exactly one OWN, addressable text message in the window. */
+    /**
+     * Gate for actually starting an edit: exactly one text of ours the rule gives a way (X-9 3.1). KHANDAQ (X-9): the
+     * Select bar offers Edit by it too, never to be refused on the tap.
+     */
     static boolean canEditCurrentSelection()
     {
         return isOwnSingleTextSelection() && (editBlockReasonForCurrentSelection() == 0);
@@ -512,20 +515,363 @@ public class HelperMessageEdit
         return (selectedOwnDirectText() != null) || (selectedOwnGroupText() != null);
     }
 
-    /** 0 when the selected own text can be edited now, otherwise the string resource saying why not. */
+    /**
+     * 0 when the selected own text can be edited now, otherwise the string resource saying why not. KHANDAQ (X-9): by
+     * the rule (editWay): a text that never left is changed in place, one that left without a receipt is not.
+     */
     static int editBlockReasonForCurrentSelection()
     {
+        final long now = System.currentTimeMillis();
         final Message m = selectedOwnDirectText();
         if (m != null)
         {
-            return directEditBlockReason(m, System.currentTimeMillis());
+            final EditFacts f = directEditFacts(m, now);
+            return (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         }
         final GroupMessage gm = selectedOwnGroupText();
         if (gm != null)
         {
-            return groupEditBlockReason(gm, System.currentTimeMillis());
+            final EditFacts f = groupEditFacts(gm, now);
+            return (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         }
         return R.string.chat_edit_failed;
+    }
+
+    // =============================================================================================
+    // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md section 3.1): one rule of when a text of ours may be edited
+    // =============================================================================================
+
+    /** How an edit of a text of ours goes now, or that there is none (the vectors' "how"). */
+    enum EditWay
+    {
+        /** No Edit in the menu. */
+        NONE,
+        /** A note of Saved Messages: it changes on this device only. */
+        LOCAL,
+        /** It never left: its words change where it waits, and it goes with them later. */
+        IN_PLACE,
+        /** It reached them, within 48 hours: the edit packet (186 to a person, 0x41 in a group). */
+        PACKET
+    }
+
+    /** What the rule asks of a text (tools/message-time-edit "edit" facts). */
+    static final class EditFacts
+    {
+        boolean saved;
+        boolean ours;
+        /** A text or a caption: not a location and not a call line. */
+        boolean text;
+        boolean groupPrivate;
+        /** Its words can be told from the markup before them (a reply's header, a mention block). */
+        boolean wordsApart = true;
+        /** It waits in the queue and was never handed to the network. */
+        boolean queued;
+        /** A long text that went in pieces under one id (MessageChunker). */
+        boolean chunked;
+        /** To a person its receipt came (delivered or read); in a group it has its message id. */
+        boolean reached;
+        /** It has the id an edit packet names (a msgV3 hash; a group's message id). */
+        boolean addressed = true;
+        /** The network refused it: it has Retry. */
+        boolean failed;
+        long ageMs;
+    }
+
+    /**
+     * The rule: ours and a text; Saved Messages always; never left, in place at any age; reached them, by the packet
+     * within 48 hours of its sending; anything else (left without a receipt, refused, someone else's) no Edit.
+     */
+    static EditWay editWay(final EditFacts f)
+    {
+        if (!(f.ours || f.saved) || !f.text || f.groupPrivate)
+        {
+            return EditWay.NONE;
+        }
+        // A text whose words cannot be told from the markup before them is not edited, a note neither (the
+        // reference of the vectors; before, a note took the words as its whole text).
+        if (!f.wordsApart)
+        {
+            return EditWay.NONE;
+        }
+        if (f.saved)
+        {
+            return EditWay.LOCAL;
+        }
+        if (f.failed)
+        {
+            return EditWay.NONE;
+        }
+        if (f.queued)
+        {
+            return EditWay.IN_PLACE;
+        }
+        if (f.chunked || !f.reached || !f.addressed || (f.ageMs >= EDIT_WINDOW_MS))
+        {
+            return EditWay.NONE;
+        }
+        return EditWay.PACKET;
+    }
+
+    /** What the rule knows of {@code m}, a row of a chat with a person or of Saved Messages, at {@code nowMs}. */
+    static EditFacts directEditFacts(final Message m, final long nowMs)
+    {
+        final EditFacts f = new EditFacts();
+        f.saved = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+        f.ours = m.direction == 1;
+        f.text = (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value) && !isLocalCallLogRow(m)
+                 && !isLocation(directEditBody(m.text));
+        f.wordsApart = editedDirectText(m, "") != null;
+        f.failed = MessageDeliveryRetryHelper.isDirectFailed(m);
+        final boolean hashed = (m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= 64);
+        // As the tray tells a text that never left (AirChatPanel.neverLeft): no message id and no hash yet.
+        f.queued = !m.read && !f.failed && (m.message_id < 0L) && !hashed;
+        f.chunked = MessageChunker.needsChunks(m.text) || (!hashed && MessageChunker.shouldChunk(m.text));
+        f.reached = m.read;
+        f.addressed = hashed;
+        f.ageMs = nowMs - m.sent_timestamp;
+        return f;
+    }
+
+    /** What the rule knows of {@code gm}, a row of a group, at {@code nowMs}. */
+    static EditFacts groupEditFacts(final GroupMessage gm, final long nowMs)
+    {
+        final EditFacts f = new EditFacts();
+        f.ours = gm.direction == 1;
+        f.text = (gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
+                 && !isLocation(groupEditBody(gm.text));
+        f.groupPrivate = gm.private_message != 0;
+        f.wordsApart = editedGroupText(gm, "") != null;
+        // Waiting for the group, never handed to it (HelperGroup.send_group_text_message_resilient).
+        f.queued = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox);
+        final boolean identified = !f.queued && (gm.message_id_tox != null) && (gm.message_id_tox.length() == 8);
+        f.failed = !f.queued && MessageDeliveryRetryHelper.isGroupFailed(gm);
+        f.reached = identified;
+        f.addressed = identified;
+        f.ageMs = nowMs - gm.sent_timestamp;
+        return f;
+    }
+
+    static EditWay directEditWay(final Message m, final long nowMs)
+    {
+        return (m == null) ? EditWay.NONE : editWay(directEditFacts(m, nowMs));
+    }
+
+    static EditWay groupEditWay(final GroupMessage gm, final long nowMs)
+    {
+        return (gm == null) ? EditWay.NONE : editWay(groupEditFacts(gm, nowMs));
+    }
+
+    /**
+     * Whether the menu of a message, and the Select bar, offer Edit for {@code way} (docs/MESSAGE-MENU.md 2.2: never
+     * offered to be refused on the tap): whenever the rule gives a way.
+     */
+    static boolean menuOffersEdit(final EditWay way)
+    {
+        return way != EditWay.NONE;
+    }
+
+    /** What a Save of an edit came to (docs/MESSAGE-TIME-AND-EDITS.md 3.2). */
+    enum SaveOutcome
+    {
+        /** The words changed: on this device, where the text waits, or by the edit packet. */
+        SAVED,
+        /** Over the limit of its way: the edit stays open to be shortened. */
+        TOO_LONG,
+        /** The rule gives no way any more: nothing goes, the field keeps the words to send as a new message. */
+        NO_WAY,
+        /** The way was there and the change could not be made. */
+        FAILED
+    }
+
+    /** How many times, and how far apart, a change in place waits for a pass of a group's queue to end. */
+    static final int IN_PLACE_TRIES = 20;
+    static final long IN_PLACE_PAUSE_MS = 25L;
+
+    /**
+     * Save of an edit of {@code edited}, a text of ours to a person or a note, with {@code newText} (the words with the
+     * markup before them kept): the rule is asked again on the row as it is now, and its way taken (3.2): a note
+     * changes here; a text that never left changes where it waits, under the lock its queue sends under
+     * (AirChatPanel.UNSENT_LOCK), so it never leaves in between with its old words; one that reached them goes as the
+     * edit packet.
+     */
+    static SaveOutcome saveDirectEdit(final long friendNumber, @Nullable final Message edited,
+                                      @Nullable final String newText)
+    {
+        if ((edited == null) || (newText == null))
+        {
+            return SaveOutcome.FAILED;
+        }
+        final Message now = reread(edited);
+        switch (directEditWay(now, System.currentTimeMillis()))
+        {
+            case LOCAL:
+                return editLocalDirectMessage(now, newText) ? SaveOutcome.SAVED : SaveOutcome.FAILED;
+            case IN_PLACE:
+            {
+                if (utf8(newText) > AirConversationModel.COMPOSE_LIMIT_BYTES)
+                {
+                    return SaveOutcome.TOO_LONG;
+                }
+                synchronized (AirChatPanel.UNSENT_LOCK)
+                {
+                    final Message waiting = reread(now);
+                    if (directEditWay(waiting, System.currentTimeMillis()) == EditWay.IN_PLACE)
+                    {
+                        orma.updateMessage().idEq(waiting.id).text(newText).execute();
+                        // The tray and the list of chats, and its row in the log when it stands there.
+                        AirRepository.requestRefresh();
+                        HelperMessage.update_single_message_from_messge_id(waiting.id, true);
+                        return SaveOutcome.SAVED;
+                    }
+                }
+                // It left meanwhile: the way it has now.
+                return saveDirectEditByPacket(friendNumber, reread(now), newText);
+            }
+            case PACKET:
+                return saveDirectEditByPacket(friendNumber, now, newText);
+            case NONE:
+            default:
+                return SaveOutcome.NO_WAY;
+        }
+    }
+
+    private static SaveOutcome saveDirectEditByPacket(final long friendNumber, final Message m, final String newText)
+    {
+        if (directEditWay(m, System.currentTimeMillis()) != EditWay.PACKET)
+        {
+            return SaveOutcome.NO_WAY;
+        }
+        if (isDirectEditTooLong(m.tox_friendpubkey, newText))
+        {
+            return SaveOutcome.TOO_LONG;
+        }
+        return sendOwnFriendEdit(friendNumber, m, newText) ? SaveOutcome.SAVED : SaveOutcome.FAILED;
+    }
+
+    /**
+     * As {@link #saveDirectEdit}, in a group: a text that never left changes between two passes of the group's queue
+     * (HelperGroup.run_with_pending_flush), asked again for a moment while a pass runs; one that went, by the packet.
+     */
+    static SaveOutcome saveGroupEdit(final long groupNumber, @Nullable final GroupMessage edited,
+                                     @Nullable final String newText)
+    {
+        if ((edited == null) || (newText == null))
+        {
+            return SaveOutcome.FAILED;
+        }
+        final GroupMessage now = reread(edited);
+        switch (groupEditWay(now, System.currentTimeMillis()))
+        {
+            case IN_PLACE:
+            {
+                if (utf8(newText) > AirConversationModel.COMPOSE_LIMIT_BYTES)
+                {
+                    return SaveOutcome.TOO_LONG;
+                }
+                final boolean[] changed = {false};
+                for (int i = 0; i < IN_PLACE_TRIES; i++)
+                {
+                    if (HelperGroup.run_with_pending_flush(now.group_identifier, () -> {
+                        final GroupMessage waiting = reread(now);
+                        if (groupEditWay(waiting, System.currentTimeMillis()) == EditWay.IN_PLACE)
+                        {
+                            orma.updateGroupMessage().idEq(waiting.id).text(newText).execute();
+                            changed[0] = true;
+                        }
+                    }))
+                    {
+                        if (changed[0])
+                        {
+                            // Its row in the log of the group, and the list of chats.
+                            AirRepository.requestRefresh();
+                            updateGroupMessageInUi(reread(now));
+                            return SaveOutcome.SAVED;
+                        }
+                        // It went to the group meanwhile: the way it has now.
+                        return saveGroupEditByPacket(groupNumber, reread(now), newText);
+                    }
+                    sleepQuietly(IN_PLACE_PAUSE_MS);
+                }
+                return SaveOutcome.FAILED;
+            }
+            case PACKET:
+                return saveGroupEditByPacket(groupNumber, now, newText);
+            case LOCAL:
+            case NONE:
+            default:
+                return SaveOutcome.NO_WAY;
+        }
+    }
+
+    private static SaveOutcome saveGroupEditByPacket(final long groupNumber, final GroupMessage gm,
+                                                     final String newText)
+    {
+        if (groupEditWay(gm, System.currentTimeMillis()) != EditWay.PACKET)
+        {
+            return SaveOutcome.NO_WAY;
+        }
+        if (utf8(newText) > MAX_EDIT_TEXT_BYTES)
+        {
+            return SaveOutcome.TOO_LONG;
+        }
+        return sendOwnGroupEdit(groupNumber, gm, newText) ? SaveOutcome.SAVED : SaveOutcome.FAILED;
+    }
+
+    /** Why a text has no way of an edit now, in the words Android said for it before (3.2). */
+    static int noWayReason(final EditFacts f)
+    {
+        if (!f.ours || !f.text || f.groupPrivate || !f.wordsApart || f.chunked)
+        {
+            return R.string.chat_edit_failed;
+        }
+        if (f.ageMs >= EDIT_WINDOW_MS)
+        {
+            return R.string.chat_edit_blocked_too_old;
+        }
+        return f.reached ? R.string.chat_edit_blocked_unsupported : R.string.chat_edit_blocked_not_delivered;
+    }
+
+    private static Message reread(final Message m)
+    {
+        try
+        {
+            final List<Message> rows = orma.selectFromMessage().idEq(m.id).toList();
+            return ((rows != null) && !rows.isEmpty()) ? rows.get(0) : m;
+        }
+        catch (Exception e)
+        {
+            return m;
+        }
+    }
+
+    private static GroupMessage reread(final GroupMessage gm)
+    {
+        try
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(gm.id).toList();
+            return ((rows != null) && !rows.isEmpty()) ? rows.get(0) : gm;
+        }
+        catch (Exception e)
+        {
+            return gm;
+        }
+    }
+
+    private static int utf8(final String text)
+    {
+        return text.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    private static void sleepQuietly(final long ms)
+    {
+        try
+        {
+            Thread.sleep(ms);
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
@@ -843,7 +1189,9 @@ public class HelperMessageEdit
     /** Edit in the menu of a picture whose caption is ours: the field takes the caption, or says why it cannot. */
     static void editDirectCaption(final android.content.Context context, final Message caption)
     {
-        final int reason = directEditBlockReason(caption, System.currentTimeMillis());
+        // KHANDAQ (X-9): by the rule, as a text: the menu offered Edit only with a way.
+        final EditFacts f = directEditFacts(caption, System.currentTimeMillis());
+        final int reason = (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         if (reason != 0)
         {
             AirComposerNotice.say(context.getString(reason), false);
@@ -855,7 +1203,8 @@ public class HelperMessageEdit
     /** As {@link #editDirectCaption}, in a group. */
     static void editGroupCaption(final android.content.Context context, final GroupMessage caption)
     {
-        final int reason = groupEditBlockReason(caption, System.currentTimeMillis());
+        final EditFacts f = groupEditFacts(caption, System.currentTimeMillis());
+        final int reason = (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         if (reason != 0)
         {
             AirComposerNotice.say(context.getString(reason), false);

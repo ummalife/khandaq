@@ -155,20 +155,28 @@ public class CaptionEditTest
         final String direct = bare(body(read(JAVA + "AirMessagePopup.java"), "static boolean openDirect("));
         assertInOrder(direct, "held.captionDirect=HelperMessageEdit.ownDirectCaption((held.album!=null)?held.album.caption"
                               + ":directCaptionRow(m));",
-                      "held.facts.canEdit=HelperMessageEdit.isOwnSingleTextSelection()||(held.captionDirect!=null);");
+                      // KHANDAQ (X-1, X-9): a caption under the rule of a text (MessageMenuVectorsTest).
+                      "held.facts.canEdit=(isText&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit.directEditWay(m,"
+                      + "now)))||((held.captionDirect!=null)&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit"
+                      + ".directEditWay(held.captionDirect,now)));");
         final String group = bare(body(read(JAVA + "AirMessagePopup.java"), "static boolean openGroup("));
         assertInOrder(group, "held.captionGroup=HelperMessageEdit.ownGroupCaption((held.album!=null)?held.album.caption"
                              + ":groupCaptionRow(m));",
-                      "held.facts.canEdit=HelperMessageEdit.isOwnSingleTextSelection()||(held.captionGroup!=null);");
+                      "held.facts.canEdit=(isText&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit.groupEditWay(m,"
+                      + "now)))||((held.captionGroup!=null)&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit"
+                      + ".groupEditWay(held.captionGroup,now)));");
         assertTrue(popup.contains("caseEDIT:if(held.captionDirect!=null){HelperMessageEdit.editDirectCaption(activity,"
                                   + "held.captionDirect);end.run();break;}if(held.captionGroup!=null){HelperMessageEdit"
                                   + ".editGroupCaption(activity,held.captionGroup);end.run();break;}"));
         // The rules of a text: the reason it cannot be edited now is said, as for a text (ChatEditBlockReasonTest).
         final String edit = bare(read(JAVA + "HelperMessageEdit.java"));
-        assertTrue(edit.contains("finalintreason=directEditBlockReason(caption,System.currentTimeMillis());"
+        // KHANDAQ (X-9): by the rule of a text (HelperMessageEdit.editWay), the reason in its words when none.
+        assertTrue(edit.contains("finalEditFactsf=directEditFacts(caption,System.currentTimeMillis());"
+                                 + "finalintreason=(editWay(f)!=EditWay.NONE)?0:noWayReason(f);"
                                  + "if(reason!=0){AirComposerNotice.say(context.getString(reason),false);return;}"
                                  + "ChatReplyPreviewController.startEditDirectMessage(context,caption,true);"));
-        assertTrue(edit.contains("finalintreason=groupEditBlockReason(caption,System.currentTimeMillis());"
+        assertTrue(edit.contains("finalEditFactsf=groupEditFacts(caption,System.currentTimeMillis());"
+                                 + "finalintreason=(editWay(f)!=EditWay.NONE)?0:noWayReason(f);"
                                  + "if(reason!=0){AirComposerNotice.say(context.getString(reason),false);return;}"
                                  + "ChatReplyPreviewController.startEditGroupMessage(context,caption,true);"));
     }

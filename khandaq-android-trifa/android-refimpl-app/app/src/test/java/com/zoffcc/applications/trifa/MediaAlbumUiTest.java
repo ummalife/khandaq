@@ -73,9 +73,10 @@ public class MediaAlbumUiTest
         sent.albumFailed = true;
         assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_ALL, SEND_AGAIN, DELETE, SELECT),
                      AirMessageMenu.items(sent));
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md 2.1): Send again is for an album of ours only.
         came.albumFailed = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, DOWNLOAD_ALL, SAVE_ALL, SEND_AGAIN,
-                                   DELETE, SELECT), AirMessageMenu.items(came));
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, DOWNLOAD_ALL, SAVE_ALL, DELETE,
+                                   SELECT), AirMessageMenu.items(came));
 
         // Nothing of it here yet, in a group: Download all, no Forward; Report as for any message of a member.
         final AirMessageMenu.Facts offered = album(false, true, false);

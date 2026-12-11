@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">سنیہے دے کم</string>
     <string name="air_msg_copy_text">لکھت کاپی کرو</string>
     <string name="air_msg_copy_link">لنک کاپی کرو</string>
+    <string name="air_msg_copy_photo">تصویر کاپی کرو</string>
     <string name="air_msg_translate">ترجمہ کرو</string>
     <string name="air_msg_forward">اگے گھلو</string>
     <string name="air_msg_select">چݨو</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">%1$s وجے اپڑیا</string>
     <string name="air_msg_delivered_yesterday">کل %1$s وجے اپڑیا</string>
     <string name="air_msg_delivered_on">%1$s نوں %2$s وجے اپڑیا</string>
+    <string name="air_msg_read">پڑھ لیا</string>
     <string name="air_forward_title">اگے کتھے گھلو</string>
     <string name="air_forward_search">چیٹاں لبھو</string>
     <string name="air_forward_none">ایس ناں دی کوئی چیٹ نہیں</string>

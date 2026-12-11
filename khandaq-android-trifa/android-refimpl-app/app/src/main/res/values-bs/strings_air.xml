@@ -653,6 +653,7 @@
     <string name="air_msg_menu_title">Radnje s porukom</string>
     <string name="air_msg_copy_text">Kopiraj tekst</string>
     <string name="air_msg_copy_link">Kopiraj link</string>
+    <string name="air_msg_copy_photo">Kopiraj fotografiju</string>
     <string name="air_msg_translate">Prevedi</string>
     <string name="air_msg_forward">Proslijedi</string>
     <string name="air_msg_select">Označi</string>
@@ -665,6 +666,7 @@
     <string name="air_msg_delivered_today">isporučeno u %1$s</string>
     <string name="air_msg_delivered_yesterday">isporučeno jučer u %1$s</string>
     <string name="air_msg_delivered_on">isporučeno %1$s u %2$s</string>
+    <string name="air_msg_read">pročitano</string>
     <string name="air_forward_title">Proslijedi u</string>
     <string name="air_forward_search">Pretraži razgovore</string>
     <string name="air_forward_none">Nema razgovora s tim nazivom</string>

@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Ficillada fariinta</string>
     <string name="air_msg_copy_text">Koobiyee qoraalka</string>
     <string name="air_msg_copy_link">Koobiyee xiriiriyaha</string>
+    <string name="air_msg_copy_photo">Koobiyee sawirka</string>
     <string name="air_msg_translate">Tarjun</string>
     <string name="air_msg_forward">Sii dir</string>
     <string name="air_msg_select">Dooro</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">la gaarsiiyay saacadda %1$s</string>
     <string name="air_msg_delivered_yesterday">la gaarsiiyay shalay saacadda %1$s</string>
     <string name="air_msg_delivered_on">la gaarsiiyay %1$s saacadda %2$s</string>
+    <string name="air_msg_read">la akhriyay</string>
     <string name="air_forward_title">U sii dir</string>
     <string name="air_forward_search">Raadi wada-sheekaysiyada</string>
     <string name="air_forward_none">Wada-sheekaysi magacaas leh ma jiro</string>

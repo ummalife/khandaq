@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Berichtacties</string>
     <string name="air_msg_copy_text">Tekst kopiëren</string>
     <string name="air_msg_copy_link">Link kopiëren</string>
+    <string name="air_msg_copy_photo">Foto kopiëren</string>
     <string name="air_msg_translate">Vertalen</string>
     <string name="air_msg_forward">Doorsturen</string>
     <string name="air_msg_select">Selecteren</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">bezorgd om %1$s</string>
     <string name="air_msg_delivered_yesterday">bezorgd gisteren om %1$s</string>
     <string name="air_msg_delivered_on">bezorgd %1$s om %2$s</string>
+    <string name="air_msg_read">gelezen</string>
     <string name="air_forward_title">Doorsturen naar</string>
     <string name="air_forward_search">Chats zoeken</string>
     <string name="air_forward_none">Geen chat met die naam</string>

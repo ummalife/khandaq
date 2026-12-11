@@ -1,0 +1,118 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.text.format.DateFormat;
+
+import androidx.annotation.Nullable;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+
+/**
+ * KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md section 2, 10.12.2026): the time of day of a message, the same on every
+ * client: the system's clock, 12 or 24 hours (DateFormat.is24HourFormat: the phone's "Use 24-hour format", or its
+ * region's default while it is automatic), written by the app language's own pattern for that clock (the skeleton
+ * {@code Hm} or {@code hm}), never with its seconds. The days of the line under the menu of a message
+ * (docs/MESSAGE-MENU.md section 3.4) are the language's short dates in words, {@code dMMM} and {@code yMMMd}.
+ */
+final class MessageClock
+{
+    /** The skeleton of a time of day on a 24-hour clock. */
+    static final String SKELETON_24 = "Hm";
+    /** The skeleton of a time of day on a 12-hour clock. */
+    static final String SKELETON_12 = "hm";
+    /** A day of this year: "12 Nov" in British English, "Nov 12" in American English. */
+    static final String SKELETON_DAY = "dMMM";
+    /** A day of another year: "12 Nov 2025", "Nov 12, 2025". */
+    static final String SKELETON_DAY_YEAR = "yMMMd";
+
+    private MessageClock()
+    {
+    }
+
+    /** The skeleton of a time of day on the clock the system uses. */
+    static String skeleton(final boolean twentyFourHours)
+    {
+        return twentyFourHours ? SKELETON_24 : SKELETON_12;
+    }
+
+    /** Whether the system's clock is 24 hours. */
+    static boolean twentyFourHours(final Context context)
+    {
+        return DateFormat.is24HourFormat(context);
+    }
+
+    /** The pattern of a time of day in {@code locale} (the app's language) on the system's clock. */
+    static String timePattern(final Context context, final Locale locale)
+    {
+        return DateFormat.getBestDateTimePattern(locale, skeleton(twentyFourHours(context)));
+    }
+
+    /** The pattern of a short day in words in {@code locale}: with its year for another year. */
+    static String dayPattern(final Locale locale, final boolean withYear)
+    {
+        return DateFormat.getBestDateTimePattern(locale, withYear ? SKELETON_DAY_YEAR : SKELETON_DAY);
+    }
+
+    /** The pattern last asked for, by its language and clock: getBestDateTimePattern is asked once per change. */
+    private static final Object PATTERN_LOCK = new Object();
+    private static String patternKey = null;
+    private static String pattern = null;
+
+    /**
+     * KHANDAQ (X-9 2.3): the time of day of a message wherever the app writes one (the bubble, the line under the menu,
+     * the chat list for today, the In transit tray): the system's clock, the app language's pattern. Without a context
+     * (none yet), 24 hours. Its digits are the caller's to put in the language's (AirUi.localDigits).
+     */
+    static String timeOfDay(@Nullable final Context context, final long atMs)
+    {
+        final Locale locale = (context != null) ? AirUi.locale(context) : Locale.getDefault();
+        boolean twentyFour = true;
+        try
+        {
+            twentyFour = (context == null) || twentyFourHours(context);
+        }
+        catch (RuntimeException e)
+        {
+            // A context whose settings cannot be read: 24 hours, as before.
+        }
+        return format(cachedPattern(locale, twentyFour), atMs, TimeZone.getDefault(), locale);
+    }
+
+    private static String cachedPattern(final Locale locale, final boolean twentyFour)
+    {
+        final String key = locale.toLanguageTag() + (twentyFour ? "|24" : "|12");
+        synchronized (PATTERN_LOCK)
+        {
+            if (key.equals(patternKey))
+            {
+                return pattern;
+            }
+        }
+        String best;
+        try
+        {
+            best = DateFormat.getBestDateTimePattern(locale, skeleton(twentyFour));
+        }
+        catch (RuntimeException e)
+        {
+            best = twentyFour ? "HH:mm" : "h:mm a";
+        }
+        synchronized (PATTERN_LOCK)
+        {
+            patternKey = key;
+            pattern = best;
+        }
+        return best;
+    }
+
+    /** {@code atMs} by {@code pattern} on the clock of {@code zone}, in {@code locale}. */
+    static String format(final String pattern, final long atMs, final TimeZone zone, final Locale locale)
+    {
+        final SimpleDateFormat format = new SimpleDateFormat(pattern, locale);
+        format.setTimeZone(zone);
+        return format.format(new Date(atMs));
+    }
+}

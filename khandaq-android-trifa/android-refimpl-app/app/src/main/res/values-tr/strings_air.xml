@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Mesaj işlemleri</string>
     <string name="air_msg_copy_text">Metni kopyala</string>
     <string name="air_msg_copy_link">Bağlantıyı kopyala</string>
+    <string name="air_msg_copy_photo">Fotoğrafı kopyala</string>
     <string name="air_msg_translate">Çevir</string>
     <string name="air_msg_forward">İlet</string>
     <string name="air_msg_select">Seç</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">teslim edildi: %1$s</string>
     <string name="air_msg_delivered_yesterday">teslim edildi: dün %1$s</string>
     <string name="air_msg_delivered_on">teslim edildi: %1$s %2$s</string>
+    <string name="air_msg_read">okundu</string>
     <string name="air_forward_title">Şuraya ilet</string>
     <string name="air_forward_search">Sohbetlerde ara</string>
     <string name="air_forward_none">Bu adda sohbet yok</string>

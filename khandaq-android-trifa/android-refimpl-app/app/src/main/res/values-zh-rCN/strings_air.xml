@@ -664,6 +664,7 @@
     <string name="air_msg_menu_title">消息操作</string>
     <string name="air_msg_copy_text">复制文本</string>
     <string name="air_msg_copy_link">复制链接</string>
+    <string name="air_msg_copy_photo">复制照片</string>
     <string name="air_msg_translate">翻译</string>
     <string name="air_msg_forward">转发</string>
     <string name="air_msg_select">选择</string>
@@ -676,6 +677,7 @@
     <string name="air_msg_delivered_today">%1$s 已送达</string>
     <string name="air_msg_delivered_yesterday">昨天 %1$s 已送达</string>
     <string name="air_msg_delivered_on">%1$s %2$s 已送达</string>
+    <string name="air_msg_read">已读</string>
     <string name="air_forward_title">转发到</string>
     <string name="air_forward_search">搜索聊天</string>
     <string name="air_forward_none">没有这个名称的聊天</string>

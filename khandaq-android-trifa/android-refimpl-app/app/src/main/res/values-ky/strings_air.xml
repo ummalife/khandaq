@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Билдирүү менен аракеттер</string>
     <string name="air_msg_copy_text">Текстти көчүрүү</string>
     <string name="air_msg_copy_link">Шилтемени көчүрүү</string>
+    <string name="air_msg_copy_photo">Сүрөттү көчүрүү</string>
     <string name="air_msg_translate">Которуу</string>
     <string name="air_msg_forward">Узатуу</string>
     <string name="air_msg_select">Тандоо</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">саат %1$s жеткирилди</string>
     <string name="air_msg_delivered_yesterday">кечээ саат %1$s жеткирилди</string>
     <string name="air_msg_delivered_on">%1$s, саат %2$s жеткирилди</string>
+    <string name="air_msg_read">окулду</string>
     <string name="air_forward_title">Кимге узатуу</string>
     <string name="air_forward_search">Маектерден издөө</string>
     <string name="air_forward_none">Мындай аттуу маек жок</string>

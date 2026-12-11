@@ -1,9 +1,7 @@
 package com.zoffcc.applications.trifa;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -16,6 +14,14 @@ import java.util.TimeZone;
  * message and draws the answer. An item a message cannot have, or the device cannot do, is not offered at all.
  * A media album (owner task 4, DESIGN-media-albums.md 1.4) offers Copy Caption for Copy Text, Forward (to Saved
  * Messages, as a new album), and Download All and Save All before Delete, where Telegram has Save to Gallery.
+ * KHANDAQ (MSG-06, 10.12.2026): a photo without words offers Copy Photo where Copy Text stands, iOS's rule
+ * (ChatMessageMenu.swift, ChatMessageCopy); the desktop's too (GenericChatForm::copyEntryPhoto).
+ * <p>
+ * KHANDAQ (X-1, 10.12.2026): the items, their order and the line under them are docs/MESSAGE-MENU.md's, checked
+ * against tools/message-menu (MessageMenuVectorsTest): Edit only when the edit would be taken
+ * (HelperMessageEdit.editWay, docs/MESSAGE-TIME-AND-EDITS.md 3.1), Cancel sending on an album of ours still going,
+ * the line "sent" for one check and "read", never "seen", the day as the language writes a short date in words and the
+ * time on the system's clock (MessageClock).
  */
 final class AirMessageMenu
 {
@@ -30,6 +36,8 @@ final class AirMessageMenu
         COPY_CAPTION,
         /** KHANDAQ (owner task 1, copy link): a link of the words, under Copy Text or Copy Caption. */
         COPY_LINK,
+        /** KHANDAQ (MSG-06): the photo itself, of a photo without words (AirPhotoCopy). */
+        COPY_PHOTO,
         TRANSLATE,
         FORWARD,
         /** An album's: accept every item still offered. */
@@ -38,6 +46,8 @@ final class AirMessageMenu
         SAVE_ALL,
         /** KHANDAQ (task 14): an album's: every item of ours that failed goes again, each alone in its cell. */
         SEND_AGAIN,
+        /** KHANDAQ (X-1): an album's: every item of ours still going or waiting to go is stopped. */
+        CANCEL_SENDING,
         DELETE,
         REPORT,
         SELECT
@@ -75,12 +85,19 @@ final class AirMessageMenu
          * can be forwarded (DESIGN-forward-multi.md section 3).
          */
         boolean fileHere;
+        /**
+         * KHANDAQ (MSG-06): a photo of its own (no album) whose bytes are here (AirPhotoCopy.of): without words it
+         * offers Copy Photo, as on iOS.
+         */
+        boolean photoHere;
         /** Of an album: an item someone else sent is here (it can be saved into the gallery). */
         boolean albumSavable;
         /** Of an album: an item of it is offered and not accepted. */
         boolean albumWaiting;
         /** KHANDAQ (task 14): an item of ours of the album failed (Send again). */
         boolean albumFailed;
+        /** KHANDAQ (X-1): an item of ours of the album still goes or waits to go (Cancel sending). */
+        boolean albumGoing;
 
         Facts()
         {
@@ -120,6 +137,12 @@ final class AirMessageMenu
                 items.add(Item.TRANSLATE);
             }
         }
+        else if (!facts.album && facts.photoHere)
+        {
+            // KHANDAQ (MSG-06): iOS's rule: words give Copy Text, a photo without words Copy Photo; an album copies its
+            // caption, never one of its photos.
+            items.add(Item.COPY_PHOTO);
+        }
         if ((facts.hasText && facts.isText) || (facts.album && facts.albumHere) || (!facts.album && facts.fileHere))
         {
             items.add(Item.FORWARD);
@@ -132,9 +155,13 @@ final class AirMessageMenu
         {
             items.add(Item.SAVE_ALL);
         }
-        if (facts.album && facts.albumFailed)
+        if (facts.album && facts.own && facts.albumFailed)
         {
             items.add(Item.SEND_AGAIN);
+        }
+        if (facts.album && facts.own && facts.albumGoing)
+        {
+            items.add(Item.CANCEL_SENDING);
         }
         items.add(Item.DELETE);
         if (facts.group && !facts.own && facts.canReport)
@@ -174,6 +201,8 @@ final class AirMessageMenu
         NONE,
         READ,
         DELIVERED,
+        /** KHANDAQ (X-1): one check, it left this device and no receipt came yet. */
+        SENT,
         SENDING
     }
 
@@ -194,9 +223,10 @@ final class AirMessageMenu
 
     /**
      * The footer of {@code status}, our own message in a conversation with one person: read when the person's seen
-     * covers it ({@code seenAtMs}, when that reached us), else delivered ({@code deliveredAtMs}, the receipt), else
-     * sending, for one that waits or is leaving. A failed message says nothing here: its row has Retry. Groups and
-     * Saved Messages have no footer; neither has a message from the person.
+     * covers it ({@code seenAtMs}, when that reached us), else delivered ({@code deliveredAtMs}, the receipt; for a file,
+     * when its transfer ended), else sent for one that left (one check, KHANDAQ X-1), else sending, for one that waits
+     * or is leaving. A failed message says nothing here: its row has Retry. Groups and Saved Messages have no footer;
+     * neither has a message from the person.
      */
     static Footer footer(final boolean own, final boolean group, final boolean saved,
                          final AirConversationModel.EntryStatus status, final long seenAtMs, final long deliveredAtMs)
@@ -212,6 +242,7 @@ final class AirMessageMenu
             case DELIVERED:
                 return new Footer(FooterKind.DELIVERED, deliveredAtMs);
             case SENT:
+                return new Footer(FooterKind.SENT, 0L);
             case SENDING:
             case TRANSIT:
                 return new Footer(FooterKind.SENDING, 0L);
@@ -229,15 +260,82 @@ final class AirMessageMenu
         String readYesterday;
         /** "%1$s at %2$s": the day, then the time. */
         String readOn;
+        /** KHANDAQ (X-1): "read", never "seen": a read whose time was not kept. */
         String readNoTime;
         String deliveredToday;
         String deliveredYesterday;
         String deliveredOn;
         String deliveredNoTime;
+        /** KHANDAQ (X-1): one check. */
+        String sent;
         String sending;
+        /** KHANDAQ (X-9): the time of day on the system's clock in the app's language (MessageClock.timePattern). */
+        String timePattern = "HH:mm";
+        /** KHANDAQ (X-1): a day of this year, and of another year, in words (MessageClock.dayPattern). */
+        String dayPattern = "d MMM";
+        String dayYearPattern = "d MMM y";
 
         Words()
         {
+        }
+    }
+
+    /** KHANDAQ (X-1): which words the footer says (the keys of docs/MESSAGE-MENU.md 3.5 and the vectors). */
+    enum FooterWords
+    {
+        NONE,
+        SENDING,
+        SENT,
+        DELIVERED_TODAY,
+        DELIVERED_YESTERDAY,
+        DELIVERED_ON,
+        DELIVERED,
+        READ_TODAY,
+        READ_YESTERDAY,
+        READ_ON,
+        READ
+    }
+
+    /** The words of {@code footer} seen from {@code nowMs} on the clock of {@code zone}. */
+    static FooterWords wordsOf(final Footer footer, final long nowMs, final TimeZone zone)
+    {
+        switch (footer.kind)
+        {
+            case SENDING:
+                return FooterWords.SENDING;
+            case SENT:
+                return FooterWords.SENT;
+            case DELIVERED:
+                if (footer.atMs <= 0L)
+                {
+                    return FooterWords.DELIVERED;
+                }
+                switch (dayOf(footer.atMs, nowMs, zone))
+                {
+                    case TODAY:
+                        return FooterWords.DELIVERED_TODAY;
+                    case YESTERDAY:
+                        return FooterWords.DELIVERED_YESTERDAY;
+                    default:
+                        return FooterWords.DELIVERED_ON;
+                }
+            case READ:
+                if (footer.atMs <= 0L)
+                {
+                    return FooterWords.READ;
+                }
+                switch (dayOf(footer.atMs, nowMs, zone))
+                {
+                    case TODAY:
+                        return FooterWords.READ_TODAY;
+                    case YESTERDAY:
+                        return FooterWords.READ_YESTERDAY;
+                    default:
+                        return FooterWords.READ_ON;
+                }
+            case NONE:
+            default:
+                return FooterWords.NONE;
         }
     }
 
@@ -271,21 +369,35 @@ final class AirMessageMenu
     }
 
     /**
-     * What the footer says: "today at 15:32", "yesterday at 9:05", "12 Nov at 15:32", "delivered at 15:32", "sending".
-     * The day and the time as the chat list writes them (ChatListUiHelper): HH:mm, "d MMM" this year, "dd.MM.yy"
-     * before. Empty for no footer.
+     * What the footer says: "today at 15:32", "yesterday at 9:05", "12 Nov at 15:32", "delivered at 3:32 PM", "sent",
+     * "sending", "read". The time on the system's clock in the language's pattern ({@code words.timePattern}, as the
+     * bubble writes it, X-9), the day as the language writes a short date in words ({@code dayPattern} this year,
+     * {@code dayYearPattern} before; never all in figures, X-1 3.4). Empty for no footer.
      */
     static String footerText(final Footer footer, final long nowMs, final TimeZone zone, final Locale locale,
                              final Words words)
     {
-        switch (footer.kind)
+        final String time = (footer.atMs > 0L) ? format(words.timePattern, footer.atMs, zone, locale) : "";
+        switch (wordsOf(footer, nowMs, zone))
         {
+            case READ_TODAY:
+                return String.format(locale, words.readToday, time);
+            case READ_YESTERDAY:
+                return String.format(locale, words.readYesterday, time);
+            case READ_ON:
+                return String.format(locale, words.readOn, day(footer.atMs, nowMs, zone, locale, words), time);
             case READ:
-                return when(footer.atMs, nowMs, zone, locale, words.readToday, words.readYesterday, words.readOn,
-                            words.readNoTime);
+                return words.readNoTime;
+            case DELIVERED_TODAY:
+                return String.format(locale, words.deliveredToday, time);
+            case DELIVERED_YESTERDAY:
+                return String.format(locale, words.deliveredYesterday, time);
+            case DELIVERED_ON:
+                return String.format(locale, words.deliveredOn, day(footer.atMs, nowMs, zone, locale, words), time);
             case DELIVERED:
-                return when(footer.atMs, nowMs, zone, locale, words.deliveredToday, words.deliveredYesterday,
-                            words.deliveredOn, words.deliveredNoTime);
+                return words.deliveredNoTime;
+            case SENT:
+                return words.sent;
             case SENDING:
                 return words.sending;
             case NONE:
@@ -294,33 +406,16 @@ final class AirMessageMenu
         }
     }
 
-    private static String when(final long atMs, final long nowMs, final TimeZone zone, final Locale locale,
-                               final String today, final String yesterday, final String on, final String noTime)
+    private static String day(final long atMs, final long nowMs, final TimeZone zone, final Locale locale,
+                              final Words words)
     {
-        if (atMs <= 0L)
-        {
-            return noTime;
-        }
-        final String time = format("HH:mm", atMs, zone, locale);
-        switch (dayOf(atMs, nowMs, zone))
-        {
-            case TODAY:
-                return String.format(locale, today, time);
-            case YESTERDAY:
-                return String.format(locale, yesterday, time);
-            case THIS_YEAR:
-                return String.format(locale, on, format("d MMM", atMs, zone, locale), time);
-            case EARLIER:
-            default:
-                return String.format(locale, on, format("dd.MM.yy", atMs, zone, locale), time);
-        }
+        final boolean thisYear = dayOf(atMs, nowMs, zone) == Day.THIS_YEAR;
+        return format(thisYear ? words.dayPattern : words.dayYearPattern, atMs, zone, locale);
     }
 
     private static String format(final String pattern, final long atMs, final TimeZone zone, final Locale locale)
     {
-        final SimpleDateFormat format = new SimpleDateFormat(pattern, locale);
-        format.setTimeZone(zone);
-        return format.format(new Date(atMs));
+        return MessageClock.format(pattern, atMs, zone, locale);
     }
 
     private static boolean sameDay(final Calendar first, final Calendar second)

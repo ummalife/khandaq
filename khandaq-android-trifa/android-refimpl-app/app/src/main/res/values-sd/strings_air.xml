@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">پيغام جا عمل</string>
     <string name="air_msg_copy_text">لکت ڪاپي ڪريو</string>
     <string name="air_msg_copy_link">لنڪ ڪاپي ڪريو</string>
+    <string name="air_msg_copy_photo">تصوير ڪاپي ڪريو</string>
     <string name="air_msg_translate">ترجمو ڪريو</string>
     <string name="air_msg_forward">اڳتي موڪليو</string>
     <string name="air_msg_select">چونڊيو</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">%1$s تي پهتو</string>
     <string name="air_msg_delivered_yesterday">ڪالهه %1$s تي پهتو</string>
     <string name="air_msg_delivered_on">%1$s، %2$s تي پهتو</string>
+    <string name="air_msg_read">پڙهيو ويو</string>
     <string name="air_forward_title">ڪنهن ڏانهن اڳتي موڪليو</string>
     <string name="air_forward_search">چيٽون ڳوليو</string>
     <string name="air_forward_none">ان نالي سان ڪا چيٽ ناهي</string>

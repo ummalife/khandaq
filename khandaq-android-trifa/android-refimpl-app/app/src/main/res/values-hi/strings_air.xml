@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">मैसेज के विकल्प</string>
     <string name="air_msg_copy_text">टेक्स्ट कॉपी करें</string>
     <string name="air_msg_copy_link">लिंक कॉपी करें</string>
+    <string name="air_msg_copy_photo">फ़ोटो कॉपी करें</string>
     <string name="air_msg_translate">अनुवाद करें</string>
     <string name="air_msg_forward">फ़ॉरवर्ड करें</string>
     <string name="air_msg_select">चुनें</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">%1$s बजे डिलीवर हुआ</string>
     <string name="air_msg_delivered_yesterday">कल %1$s बजे डिलीवर हुआ</string>
     <string name="air_msg_delivered_on">%1$s को %2$s बजे डिलीवर हुआ</string>
+    <string name="air_msg_read">पढ़ा गया</string>
     <string name="air_forward_title">किसे फ़ॉरवर्ड करें</string>
     <string name="air_forward_search">चैट खोजें</string>
     <string name="air_forward_none">इस नाम की कोई चैट नहीं</string>

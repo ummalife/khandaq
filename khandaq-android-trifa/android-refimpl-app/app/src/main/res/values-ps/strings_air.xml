@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">د پیغام کړنې</string>
     <string name="air_msg_copy_text">متن کاپي کړئ</string>
     <string name="air_msg_copy_link">لینک کاپي کړئ</string>
+    <string name="air_msg_copy_photo">انځور کاپي کړئ</string>
     <string name="air_msg_translate">ژباړل</string>
     <string name="air_msg_forward">وړاندې لېږل</string>
     <string name="air_msg_select">ټاکل</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">په %1$s رسېدلی</string>
     <string name="air_msg_delivered_yesterday">پرون په %1$s رسېدلی</string>
     <string name="air_msg_delivered_on">%1$s په %2$s رسېدلی</string>
+    <string name="air_msg_read">لوستل شوی</string>
     <string name="air_forward_title">چا ته وړاندې ولېږئ</string>
     <string name="air_forward_search">د چټونو لټون</string>
     <string name="air_forward_none">په دې نوم چټ نشته</string>

@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">ئۇچۇر مەشغۇلاتلىرى</string>
     <string name="air_msg_copy_text">تېكىستنى كۆچۈرۈش</string>
     <string name="air_msg_copy_link">ئۇلانمىنى كۆچۈرۈش</string>
+    <string name="air_msg_copy_photo">سۈرەتنى كۆچۈرۈش</string>
     <string name="air_msg_translate">تەرجىمە قىلىش</string>
     <string name="air_msg_forward">ئۇلاپ يوللاش</string>
     <string name="air_msg_select">تاللاش</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">يەتكۈزۈلگەن ۋاقتى: %1$s</string>
     <string name="air_msg_delivered_yesterday">يەتكۈزۈلدى: تۈنۈگۈن سائەت %1$s</string>
     <string name="air_msg_delivered_on">يەتكۈزۈلدى: %1$s، سائەت %2$s</string>
+    <string name="air_msg_read">ئوقۇلدى</string>
     <string name="air_forward_title">كىمگە ئۇلاپ يوللاش</string>
     <string name="air_forward_search">سۆھبەت ئىزدەش</string>
     <string name="air_forward_none">بۇ نامدا سۆھبەت يوق</string>

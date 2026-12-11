@@ -26,7 +26,8 @@ public final class AirDemoWorldActivity extends Activity
         // KHANDAQ (MSG-17): the extra "captions" adds a photo of Amina's with a caption of links (AirDemoCaptions).
         else if (getIntent() != null && getIntent().getBooleanExtra(AirDemoCaptions.EXTRA, false))
         {
-            AirDemoCaptions.request(this);
+            // KHANDAQ (MSG-06): with "bare" too, without the captions (Copy Photo).
+            AirDemoCaptions.request(this, getIntent().getBooleanExtra(AirDemoCaptions.EXTRA_BARE, false));
         }
         // KHANDAQ (task 29): the extra "voices" adds voice notes, an audio file and a circle in a row (AirDemoVoices).
         else if (getIntent() != null && getIntent().getBooleanExtra(AirDemoVoices.EXTRA, false))

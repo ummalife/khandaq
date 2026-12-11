@@ -625,6 +625,7 @@
     <string name="air_msg_menu_title">Tindakan mesej</string>
     <string name="air_msg_copy_text">Salin teks</string>
     <string name="air_msg_copy_link">Salin pautan</string>
+    <string name="air_msg_copy_photo">Salin foto</string>
     <string name="air_msg_translate">Terjemah</string>
     <string name="air_msg_forward">Majukan</string>
     <string name="air_msg_select">Pilih</string>
@@ -637,6 +638,7 @@
     <string name="air_msg_delivered_today">sampai pada %1$s</string>
     <string name="air_msg_delivered_yesterday">sampai semalam pada %1$s</string>
     <string name="air_msg_delivered_on">sampai %1$s pada %2$s</string>
+    <string name="air_msg_read">dibaca</string>
     <string name="air_forward_title">Majukan kepada</string>
     <string name="air_forward_search">Cari sembang</string>
     <string name="air_forward_none">Tiada sembang dengan nama itu</string>

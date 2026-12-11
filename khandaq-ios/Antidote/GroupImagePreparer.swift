@@ -18,7 +18,9 @@ enum GroupImagePreparer {
             data = UIImageJPEGRepresentation(scaled, quality)
         }
 
-        return data
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 4): cleaned of what UIKit writes of its own; the size a
+        // send is weighed by is that of the photo that goes.
+        return OutgoingMedia.cleanedPhoto(data)
     }
 
     private static func scaleDown(_ image: UIImage, maxDimension: CGFloat) -> UIImage {

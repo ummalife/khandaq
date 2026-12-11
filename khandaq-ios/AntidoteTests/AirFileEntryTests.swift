@@ -9,6 +9,20 @@ import PhotosUI
 import XCTest
 @testable import Antidote
 
+/// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md): a small video the preprocessor hands over as it is, now that what it
+/// hands over is cleaned: the boxes of an MP4 (its type, and 64 KB of media data) around no picture. Bytes no muxer reads
+/// do not go as a video.
+private func plainClipData() -> Data {
+    var data = Data([0x00, 0x00, 0x00, 0x14])
+    data.append(Data("ftypisom".utf8))
+    data.append(Data([0x00, 0x00, 0x00, 0x00]))
+    data.append(Data("isom".utf8))
+    data.append(Data([0x00, 0x01, 0x00, 0x08]))
+    data.append(Data("mdat".utf8))
+    data.append(Data(repeating: 0x5A, count: 64 * 1024))
+    return data
+}
+
 /**
  Files and voice notes in the transcript (redesign stage 3, E8) as plain values: what a file entry says
  and offers in every state of its transfer, the mark of our own file, sizes in the app's language and
@@ -1087,7 +1101,7 @@ class VideoSendOwnershipTests: XCTestCase {
         }
         let entry = try XCTUnwrap(VideoPreparationBoard.shared.entry(chatId: chatId), "no entry from Send on")
         XCTAssertEqual(entry.fileName, String(localized: "media_label_video"))
-        XCTAssertEqual(entry.bytes, 64 * 1024)
+        XCTAssertEqual(entry.bytes, Int64(plainClipData().count))
         drainMainQueue()
         XCTAssertFalse(VideoSendProgressOverlay.shared.isShown, "a banner over the log")
         wait(for: [ended], timeout: 20)
@@ -1236,7 +1250,7 @@ class VideoSendOwnershipTests: XCTestCase {
     /// A file the preprocessor has nothing to transcode in: it hands it over as it is.
     private func clip() throws -> URL {
         let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString).appendingPathExtension("mov")
-        try Data(repeating: 0x5A, count: 64 * 1024).write(to: url)
+        try plainClipData().write(to: url)
         return url
     }
 
@@ -1693,7 +1707,7 @@ class PickedFileConfirmationTests: XCTestCase {
     /// A video the preprocessor hands over as it is.
     private func clip() throws -> URL {
         let url = missingClip()
-        try Data(repeating: 0x5A, count: 64 * 1024).write(to: url)
+        try plainClipData().write(to: url)
         return url
     }
 
@@ -1721,7 +1735,7 @@ class PickedFileConfirmationTests: XCTestCase {
         // app (tearDown takes down one that came late).
         alert.presentingViewController?.dismiss(animated: false, completion: nil)
         runMainLoop { shownAlert() == nil }
-        try Data(repeating: 0x5A, count: 64 * 1024).write(to: source)
+        try plainClipData().write(to: source)
         try tap(retry, on: alert)
     }
 

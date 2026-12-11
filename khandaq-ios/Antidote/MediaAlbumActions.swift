@@ -141,13 +141,14 @@ extension MessageForwarder {
     /// Forwards `album` to `chat`: as a new album, or as its files and its caption to Saved Messages. True when anything
     /// went.
     @discardableResult
-    static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager) -> Bool {
+    static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager,
+                        unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> Bool {
         let items = forwardableItems(of: album, manager: manager)
         guard !items.isEmpty else {
             return false
         }
         guard chat.isSavedMessages else {
-            return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager)
+            return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager, unprepared: unprepared)
         }
         let steps = savedSteps(of: album, to: chat, manager: manager)
         keepInSaved(steps)
@@ -182,7 +183,7 @@ extension MessageForwarder {
     @discardableResult
     /// KHANDAQ (task 27): the caption goes without the removed emoji; one with nothing left goes as none.
     static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, to chat: OCTChat,
-                             manager: OCTManager) -> Bool {
+                             manager: OCTManager, unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> Bool {
         let caption = original.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
         let files = stagedCopies(of: items)
         let videos = files.filter { $0.isVideo }.count
@@ -191,7 +192,7 @@ extension MessageForwarder {
               let plan = MediaAlbum.plan(count: files.count, videos: videos, hasCaption: fits) else {
             var handed = false
             for item in items {
-                handed = forward(item, to: chat, manager: manager) || handed
+                handed = forward(item, to: chat, manager: manager, unprepared: unprepared) || handed
             }
             if handed, let caption = caption {
                 sendPlainCaption(caption, to: chat, manager: manager)
@@ -262,16 +263,35 @@ extension MessageForwarder {
         guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else {
             return []
         }
-        let sources: [(path: String, name: String, isVideo: Bool)] = items.compactMap { item in
+        let sources: [(path: String, name: String, isVideo: Bool, media: Bool?)] = items.compactMap { item in
             guard !item.isInvalidated, let file = item.messageFile, let path = file.filePath() else {
                 return nil
             }
-            let isVideo = ChatFileMediaLoader.isVideoFile(uti: ChatFileMediaLoader.inferredUTI(for: file), fileName: file.fileName)
-            return (path, forwardFileName(for: file, diskPath: path), isVideo)
+            let uti = ChatFileMediaLoader.inferredUTI(for: file)
+            let isVideo = ChatFileMediaLoader.isVideoFile(uti: uti, fileName: file.fileName)
+            return (path, forwardFileName(for: file, diskPath: path), isVideo,
+                    OutgoingMedia.forwardedMediaIsVideo(uti: uti, fileName: file.fileName))
         }
         let names = MediaAlbum.distinctNames(sources.map { $0.name })
         var copies: [(path: String, isVideo: Bool)] = []
         for (index, source) in sources.enumerated() {
+            // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md sections 1 and 7): a photo or a video of an album goes again as
+            // media, a clean copy under a name of its own; one that cannot be cleaned leaves the album to go item by item
+            // (each forwarded on its own, where it does not go either); one whose bytes hold no photo or video goes as it
+            // came.
+            if let isVideo = source.media {
+                // KHANDAQ (task 18, I8): a file of the open second space is read plain for the send only.
+                let plain: OutgoingMedia.Source? = SpaceMedia.isSealed(source.path)
+                    ? SpaceMedia.data(source.path).map { OutgoingMedia.Source.bytes($0) } : OutgoingMedia.Source.file(source.path)
+                let prepared = plain.map { OutgoingMedia.cleanCopy(of: $0, isVideo: isVideo, into: folder) } ?? .refused
+                if case .ready(let clean) = prepared {
+                    copies.append((clean.path, source.isVideo))
+                    continue
+                }
+                guard prepared == .notMedia else {
+                    return []
+                }
+            }
             let target = folder.appendingPathComponent(names[index])
             // KHANDAQ (task 18, I8): a file of the open second space is written plain for the send only (its upload
             // seals it again), from its bytes in memory.

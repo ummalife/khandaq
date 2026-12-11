@@ -1786,6 +1786,9 @@ private extension ActiveSessionCoordinator {
         var refusals: [String] = []
         // KHANDAQ (task 24, D2): the files of a share to one group wait for the question of a long send.
         var groupFiles: [String] = []
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): copies of the photos and videos that could not be
+        // cleaned, and their names, for the question of sending them as files (the share's inbox is cleared before).
+        var unprepared: [(copy: URL, name: String, video: Bool)] = []
         for item in payload.items {
             switch item.type {
                 case .text:
@@ -1813,7 +1816,7 @@ private extension ActiveSessionCoordinator {
 
                 case .file:
                     let path = ShareInboxStorage.absolutePath(for: item) ?? pendingOpenInFilePath
-                    guard let filePath = path else {
+                    guard var filePath = path else {
                         continue
                     }
                     // KHANDAQ (task 14, MED-14): a file over the cap of a group is refused before the core takes it,
@@ -1828,6 +1831,28 @@ private extension ActiveSessionCoordinator {
                        let refusal = AirFileLimits.personRefusal(forFileAt: filePath, name: item.fileName) {
                         refusals.append(refusal)
                         continue
+                    }
+                    // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 1): a photo or a video shared from another app
+                    // goes as media, a clean copy under a name of its own; one that cannot be made does not go. A file
+                    // opened in Khandaq ("Open in", no place in the inbox), a document and one whose bytes hold no photo
+                    // or video (section 7) go as they are.
+                    if !chat.isSavedMessages, item.relativePath != nil,
+                       let isVideo = OutgoingMedia.sharedMediaIsVideo(fileName: item.fileName ?? filePath) {
+                        let prepared = OutgoingMedia.cleanCopy(of: .file(filePath), isVideo: isVideo)
+                        if case .ready(let clean) = prepared {
+                            filePath = clean.path
+                        }
+                        else if prepared != .notMedia {
+                            let name = item.fileName ?? (filePath as NSString).lastPathComponent
+                            if let copy = OutgoingMedia.heldCopy(ofFileAt: filePath, name: item.fileName) {
+                                unprepared.append((copy: copy, name: name, video: isVideo))
+                            }
+                            else {
+                                let words = isVideo ? "video_send_preparation_failed" : "error_failed_pick_media"
+                                refusals.append(String(localized: words))
+                            }
+                            continue
+                        }
                     }
                     handed = true
 
@@ -1878,6 +1903,39 @@ private extension ActiveSessionCoordinator {
             UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusals.joined(separator: "\n"),
                                             retryBlock: nil)
         }
+        if !unprepared.isEmpty {
+            offerSharedAsFiles(unprepared, to: chat)
+        }
+    }
+
+    /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the photos and videos of a share that could not be
+    /// cleaned: Send sends their copies as files, as they are, as a share's files go to that chat; Cancel removes them.
+    private func offerSharedAsFiles(_ unprepared: [(copy: URL, name: String, video: Bool)], to chat: OCTChat) {
+        let copies = unprepared.map { $0.copy }
+        let words = unprepared.contains { $0.video } ? "video_send_preparation_failed" : "error_failed_pick_media"
+        let reason = String(localized: words)
+        let drop = {
+            copies.forEach { try? FileManager.default.removeItem(at: $0.deletingLastPathComponent()) }
+        }
+        OutgoingMedia.offerAsFiles(copies, names: unprepared.map { $0.name }, reason: reason, send: { [weak self] in
+            guard let self = self, !chat.isInvalidated else {
+                drop()
+                return
+            }
+            if chat.isGroup {
+                self.sendGroupFiles(copies.map { $0.path }, to: chat)
+            }
+            else {
+                for copy in copies {
+                    self.toxManager.files.sendFile(atPath: copy.path, moveToUploads: true, to: chat, failureBlock: { error in
+                        DispatchQueue.main.async {
+                            handleErrorWithType(.sendFileToFriend, error: error as NSError)
+                        }
+                    })
+                }
+            }
+            AlertAudioPlayer.shared.playMessageSent()
+        }, cancel: drop)
     }
 
     /// The files of a share to a group, handed to the core as its composer hands a file.

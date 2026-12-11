@@ -26,6 +26,9 @@ enum VideoSendError: LocalizedError, Equatable {
     case durationTooLong
     /// Cancel on the banner: nothing to say, the person asked for it.
     case cancelled
+    /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the video could not be cleaned, nor written again and
+    /// cleaned: it does not go as a video. `kept` is its copy as it was prepared, which the person may send as a file.
+    case notMedia(kept: URL)
 
     var errorDescription: String? {
         switch self {
@@ -51,6 +54,8 @@ enum VideoSendError: LocalizedError, Equatable {
             return String(localized: "video_send_too_long")
         case .cancelled:
             return nil
+        case .notMedia:
+            return String(localized: "video_send_preparation_failed")
         }
     }
 
@@ -61,7 +66,7 @@ enum VideoSendError: LocalizedError, Equatable {
     /// KHANDAQ (task 14): a refusal that a second try would meet again: no Retry for it.
     var isFinal: Bool {
         switch self {
-        case .fileTooLarge, .notSmallEnough, .durationTooLong:
+        case .fileTooLarge, .notSmallEnough, .durationTooLong, .notMedia:
             return true
         default:
             return false
@@ -123,9 +128,12 @@ final class VideoSendPreprocessor {
     private init() {}
 
     /// Prepares the video and returns the number of this preparation for `cancelPreparation`. One video
-    /// is prepared at a time: another one asked for meanwhile ends as `busy`.
+    /// is prepared at a time: another one asked for meanwhile ends as `busy`. KHANDAQ (wave 10.12,
+    /// docs/MEDIA-METADATA.md): `asMedia`, the video it hands over is cleaned and named as media (cleanPrepared); a
+    /// video chosen with File in a group is a file, made smaller when it must be and never cleaned.
     @discardableResult
     func prepareVideo(at sourceURL: URL,
+                      asMedia: Bool = true,
                       progress: @escaping (Float) -> Void,
                       completion: @escaping (Result<URL, Error>) -> Void) -> Int {
         preparationNumbers.lock()
@@ -152,25 +160,68 @@ final class VideoSendPreprocessor {
             self.isCancelled = false
             self.activePreparation = number
             autoreleasepool {
-                self.prepareVideoOnBackground(at: sourceURL, progress: progress) { result in
-                    // An export ends on a queue of AVFoundation's; the state is kept on ours.
-                    self.processingQueue.async {
-                        let cancelled = self.isCancelled
-                        self.isProcessing = false
-                        self.isCancelled = false
-                        self.activePreparation = 0
-                        self.activeExportSession = nil
-                        if cancelled, case .success(let preparedURL) = result {
-                            try? FileManager.default.removeItem(at: preparedURL)
-                        }
-                        DispatchQueue.main.async {
-                            completion(cancelled ? .failure(VideoSendError.cancelled) : result)
+                self.prepareVideoOnBackground(at: sourceURL, progress: progress) { prepared in
+                    self.cleanPrepared(prepared, asMedia: asMedia) { result in
+                        // An export ends on a queue of AVFoundation's; the state is kept on ours.
+                        self.processingQueue.async {
+                            let cancelled = self.isCancelled
+                            self.isProcessing = false
+                            self.isCancelled = false
+                            self.activePreparation = 0
+                            self.activeExportSession = nil
+                            if cancelled, case .success(let preparedURL) = result {
+                                try? FileManager.default.removeItem(at: preparedURL)
+                            }
+                            if cancelled, case .failure(let error) = result,
+                               case VideoSendError.notMedia(let kept)? = error as? VideoSendError {
+                                try? FileManager.default.removeItem(at: kept)
+                            }
+                            DispatchQueue.main.async {
+                                completion(cancelled ? .failure(VideoSendError.cancelled) : result)
+                            }
                         }
                     }
                 }
             }
         }
         return number
+    }
+
+    /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md sections 3.5, 6 and 7): the video prepared, as media leaves: cleaned
+    /// in place (its place, its device and its dates go, its picture and its sound stay byte for byte) and named `video_`
+    /// and eight hex digits, whether it was staged as it is or exported; one whose boxes cannot be walked is written
+    /// again by a passthrough export first, which Cancel stops; one that cannot be either does not go as a video: it
+    /// ends as `notMedia`, its prepared copy kept for the question of sending it as a file. A failure, a cancelled
+    /// preparation and a file (`asMedia` false) pass as they are.
+    private func cleanPrepared(_ prepared: Result<URL, Error>, asMedia: Bool,
+                               completion: @escaping (Result<URL, Error>) -> Void) {
+        processingQueue.async {
+            guard asMedia, !self.isCancelled, case .success(let url) = prepared else {
+                completion(prepared)
+                return
+            }
+            switch OutgoingMedia.cleanInPlace(videoAt: url) {
+                case .ready(let clean):
+                    completion(.success(clean))
+                case .notMedia:
+                    // Sound alone (section 7): no video by its bytes; it goes as a file, as it is.
+                    completion(prepared)
+                case .refused:
+                    completion(.failure(VideoSendError.notMedia(kept: url)))
+                case .rewrite:
+                    self.activeExportSession = OutgoingMedia.rewriteVideo(at: url) { rewritten in
+                        self.processingQueue.async {
+                            self.activeExportSession = nil
+                            guard let clean = rewritten else {
+                                completion(.failure(VideoSendError.notMedia(kept: url)))
+                                return
+                            }
+                            try? FileManager.default.removeItem(at: url)
+                            completion(.success(clean))
+                        }
+                    }
+            }
+        }
     }
 
     /// Stops the preparation with this number while it is under way: its completion then reports

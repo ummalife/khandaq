@@ -667,6 +667,9 @@ extension MessageForwarder {
                      late: @escaping (_ title: String, _ reason: String) -> Void) -> ForwardTargets.Result {
         let plan = ForwardTargets.plan(chosen, messages: facts(of: picked, manager: manager), comment: comment)
         var outcomes: [ForwardTargets.Outcome] = []
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the photos and videos that could not be cleaned, with
+        // the chat each was for; once every chat had its turn, one question offers to send them as files.
+        var unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String)] = []
         for one in plan.chats {
             guard let target = targets[one.id], let chat = resolve(target, manager: manager) else {
                 continue
@@ -692,7 +695,8 @@ extension MessageForwarder {
                         guard case .message(let message)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
                             continue
                         }
-                        if forward(message, to: chat, manager: manager, failed: failed) {
+                        if forward(message, to: chat, manager: manager, failed: failed,
+                                   unprepared: { unprepared.append((message: $0, chat: chat, title: title)) }) {
                             handed = true
                         }
                         else if send.kind == .file {
@@ -702,7 +706,8 @@ extension MessageForwarder {
                         guard case .album(let album)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
                             continue
                         }
-                        if forward(album, to: chat, manager: manager) {
+                        if forward(album, to: chat, manager: manager,
+                                   unprepared: { unprepared.append((message: $0, chat: chat, title: title)) }) {
                             handed = true
                         }
                         else {
@@ -712,7 +717,46 @@ extension MessageForwarder {
             }
             outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: handed, refusal: refusal))
         }
+        if !unprepared.isEmpty {
+            offerAsFiles(unprepared, manager: manager, late: late)
+        }
         return ForwardTargets.result(outcomes, deleted: plan.deleted)
+    }
+
+    /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the question for the photos and videos of a forward that
+    /// could not be cleaned, after the forward: Send forwards each as a file, as it is, to its chat, with one sound.
+    static func offerAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String)],
+                             manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void) {
+        var seen = Set<String>()
+        var files: [URL] = []
+        var names: [String] = []
+        var video = false
+        for item in unprepared where !item.message.isInvalidated {
+            guard let file = item.message.messageFile, let path = file.filePath(), seen.insert(path).inserted else {
+                continue
+            }
+            files.append(URL(fileURLWithPath: path))
+            names.append(forwardFileName(for: file, diskPath: path))
+            video = video || ChatFileMediaLoader.isVideoFile(uti: ChatFileMediaLoader.inferredUTI(for: file),
+                                                             fileName: file.fileName)
+        }
+        guard !files.isEmpty else {
+            return
+        }
+        let reason = String(localized: video ? "video_send_preparation_failed" : "error_failed_pick_media")
+        DispatchQueue.main.async {
+            OutgoingMedia.offerAsFiles(files, names: names, reason: reason, send: {
+                var went = false
+                for item in unprepared where !item.message.isInvalidated && !item.chat.isInvalidated {
+                    let title = item.title
+                    went = forward(item.message, to: item.chat, manager: manager, failed: { late(title, $0) },
+                                   asFile: true) || went
+                }
+                if went {
+                    AlertAudioPlayer.shared.playMessageSent()
+                }
+            }, cancel: {})
+        }
     }
 
     /// KHANDAQ (task 14, part 2): the steps that keep the sends of a forward in Saved Messages, in their order, whether

@@ -99,6 +99,12 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): a circle goes into the group as any group file, its tag as
     /// the file's id, with the reply the field holds.
     fileprivate func sendCircle(_ circle: VideoMessageOutgoing) {
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 8): a circle is media: the dates of its container go too.
+        guard OutgoingMedia.cleanCircle(atPath: circle.path) else {
+            circle.discard()
+            UIAlertController.showErrorWithMessage(String(localized: "video_send_preparation_failed"), retryBlock: nil)
+            return
+        }
         if sendFileAtPath(circle.path, replyHeader: fileReplyHeaderTaker?(), msgIdHex: circle.tagHex) {
             AlertAudioPlayer.shared.playMessageSent()
         }
@@ -379,9 +385,11 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
         }
 
         if video {
-            // As the preview's videos: the sound goes as the send does, before the video is prepared.
+            // As the preview's videos: the sound goes as the send does, before the video is prepared. KHANDAQ (wave
+            // 10.12, docs/MEDIA-METADATA.md section 1): chosen with File, it is a file: made smaller when it must be,
+            // never cleaned.
             AlertAudioPlayer.shared.playMessageSent()
-            enqueueVideoSend(from: url, replyHeader: replyHeader)
+            enqueueVideoSend(from: url, replyHeader: replyHeader, asMedia: false)
             return
         }
 
@@ -677,7 +685,8 @@ private extension ChatGroupInputViewManager {
                 // KHANDAQ (#47): unique per-send name. A fixed "photo.jpg" collided across sends (the temp
                 // write path, and any name-keyed bookkeeping), which let a later photo appear in an earlier
                 // photo's message. Videos already use a unique name and never swapped — mirror that.
-                let taken = self.sendFileData(data, fileName: "photo_\(UUID().uuidString.prefix(8)).jpg",
+                // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 7): the name every client gives media.
+                let taken = self.sendFileData(data, fileName: OutgoingMedia.name(.photo, fileExtension: "jpg"),
                                               replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
                 // A file the core refused on the spot was refused for the group (we may not send, it is gone): the
                 // next one would be too.
@@ -754,10 +763,11 @@ private extension ChatGroupInputViewManager {
     /// `replyHeader`: the reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker). `staged` and `settled`:
     /// as GroupMediaBatch.Steps.stage says; a video that could not be prepared, or waits for another one of the group,
     /// is skipped, and one the person called off stops the batch.
-    func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil,
-                          staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
+    func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, msgIdHex: String? = nil, asMedia: Bool = true,
+                          settled: (() -> Void)? = nil, staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
-            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
+            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex,
+                               asMedia: asMedia)
             staged?(.skipped)
             return
         }
@@ -779,7 +789,7 @@ private extension ChatGroupInputViewManager {
             self?.cancelVideoSend(banner: banner)
         })
 
-        let preparation = VideoSendPreprocessor.shared.prepareVideo(at: sourceURL, progress: { progress in
+        let preparation = VideoSendPreprocessor.shared.prepareVideo(at: sourceURL, asMedia: asMedia, progress: { progress in
             VideoPreparationBoard.shared.update(banner, progress: progress)
         }, completion: { [weak self] result in
             DispatchQueue.main.async {
@@ -806,7 +816,8 @@ private extension ChatGroupInputViewManager {
                     let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
                     staged?(taken ? .staged : .stopped)
                 case .failure(let error):
-                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
+                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex,
+                                            asMedia: asMedia)
                     staged?(.skipped)
                 }
             }
@@ -827,8 +838,25 @@ private extension ChatGroupInputViewManager {
 
     /// `replyHeader`: the reply of the video, which goes with it again on Retry. KHANDAQ (task 14, DESIGN-media-albums.md
     /// 2.5): `msgIdHex`, the id of an item of an album, which it goes under again, so that it keeps its cell.
-    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil, msgIdHex: String? = nil) {
+    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil, msgIdHex: String? = nil,
+                            asMedia: Bool = true) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
+        // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): a video that could not be cleaned does not go as one;
+        // it may go as a file, as it is, when the person says so.
+        if case VideoSendError.notMedia(let kept)? = error as? VideoSendError {
+            OutgoingMedia.offerAsFiles([kept], reason: message, send: { [weak self] in
+                guard let self = self, self.submanagerGroups != nil, let chat = self.chat, !chat.isInvalidated else {
+                    try? FileManager.default.removeItem(at: kept)
+                    return
+                }
+                if self.sendFileAtPath(kept.path, replyHeader: replyHeader, msgIdHex: msgIdHex) {
+                    AlertAudioPlayer.shared.playMessageSent()
+                }
+            }, cancel: {
+                try? FileManager.default.removeItem(at: kept)
+            })
+            return
+        }
         // KHANDAQ (task 14): a refusal a second try meets again says why under "The file wasn't sent", without Retry.
         if let videoError = error as? VideoSendError, videoError.isFinal {
             UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: message, retryBlock: nil)
@@ -836,7 +864,7 @@ private extension ChatGroupInputViewManager {
         }
         let retryBlock: (() -> Void)? = retryURL.map { url in
             { [weak self] in
-                self?.enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex)
+                self?.enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex, asMedia: asMedia)
             }
         }
 

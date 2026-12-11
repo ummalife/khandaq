@@ -35,6 +35,7 @@
 
 class AirButton;
 class AirCircleTile;
+class AirPhotoEdits;
 class AirProgressBar;
 class AirSwitch;
 class AirVoiceNote;
@@ -442,14 +443,33 @@ public:
     /** How many of count files show on a line of their own: never one alone counted. */
     static int shownOf(int count);
 
-    explicit OutgoingFileList(const QStringList& paths, QWidget* parent = nullptr);
+    /**
+     * KHANDAQ (parity MED-02, 10.12.2026): with edits, a photo on a line of its own has Edit photo at the end of it,
+     * which opens the editor of the photo (AirPhotoEdits::edit); its edit then takes the photo's place in the list.
+     */
+    explicit OutgoingFileList(const QStringList& paths, QWidget* parent = nullptr,
+                              AirPhotoEdits* edits = nullptr);
     ~OutgoingFileList() override;
 
     /** What a screen reader says for the list: the name and the size of every file. */
     QString spokenText() const;
+    /** KHANDAQ (parity MED-02): the files that go, in their order, an edited photo as its edit. */
+    QStringList paths() const;
+    /** KHANDAQ (parity MED-02): the Edit photo buttons, for the keyboard of the dialog (AirDialog::addFocusable). */
+    QVector<QWidget*> editControls() const;
+    /** KHANDAQ (parity MED-02): opens the editor on the photo of the line at index, as its button does. */
+    void editLine(int index);
+
+signals:
+    /** KHANDAQ (parity MED-02): a photo was edited: its line says the new size. */
+    void changed();
 
 private:
     void restyle();
+    /** Reads the picture of the line at index off the main thread, the glyph standing in for one that is none. */
+    void showPicture(int index);
+    /** Says the name and the size of every file, for a screen reader. */
+    void sayFiles();
 
     struct Line
     {
@@ -458,10 +478,16 @@ private:
         /** The picture of a photo, read off the main thread; none for other files. */
         FileEntryParts::Preview* picture = nullptr;
         QLabel* size = nullptr;
+        /** KHANDAQ (parity MED-02): the name, which an edit makes a JPEG's. */
+        FileEntryParts::Name* name = nullptr;
+        /** KHANDAQ (parity MED-02): Edit photo, for a photo the editor takes. */
+        QAbstractButton* edit = nullptr;
     };
+    QStringList files;
     QVector<Line> lines;
     QLabel* more = nullptr;
     QString spoken;
+    AirPhotoEdits* edits = nullptr;
 };
 
 /**
@@ -485,7 +511,11 @@ public:
     /** Whether files chosen are for it: two or more, each a photo or a video (isMedia). */
     static bool takes(const QStringList& paths);
 
-    explicit OutgoingAlbum(const QStringList& paths, QWidget* parent = nullptr);
+    /**
+     * KHANDAQ (parity MED-02, 10.12.2026): with edits, the square of a photo has Edit photo in its top start corner,
+     * which opens the editor of the photo (AirPhotoEdits::edit); its edit then takes the photo's place.
+     */
+    explicit OutgoingAlbum(const QStringList& paths, QWidget* parent = nullptr, AirPhotoEdits* edits = nullptr);
     ~OutgoingAlbum() override;
 
     /** The files in the order they go. */
@@ -510,6 +540,10 @@ public:
     /** Turns the switch, as a click does. */
     void setGrouped(bool grouped);
     void setCaption(const QString& words);
+    /** KHANDAQ (parity MED-02): the Edit photo marks, for the keyboard of the dialog (AirDialog::addFocusable). */
+    QVector<QWidget*> editControls() const;
+    /** KHANDAQ (parity MED-02): opens the editor on the photo at index, as the mark of its square does. */
+    void editItem(int index);
 
 signals:
     /** The items, the switch or the caption changed: the dialog takes its new height and Send. */
@@ -527,9 +561,15 @@ private:
         QWidget* box = nullptr;
         FileEntryParts::Preview* picture = nullptr;
         QAbstractButton* remove = nullptr;
+        /** KHANDAQ (parity MED-02): Edit photo, on the square of a photo the editor takes. */
+        QAbstractButton* edit = nullptr;
     };
 
     Tile makeTile(const QString& path);
+    /** Reads the square of the tile in box off the main thread. */
+    void showSquare(const Tile& tile);
+    /** The tooltip and the names a screen reader says of a tile, from its file. */
+    void nameTile(const Tile& tile);
     /** Puts the squares in rows as wide as the strip. */
     void placeTiles();
     QPoint cellAt(int index) const;
@@ -550,6 +590,7 @@ private:
     QLabel* summary = nullptr;
     /** The switch was turned off for more than 20: it turns on again once they are 20. */
     bool groupHeldOff = false;
+    AirPhotoEdits* edits = nullptr;
     /** The square a press is on, and where; dragging once it moved far enough. */
     int pressed = -1;
     QPoint pressedAt;

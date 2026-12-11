@@ -48,6 +48,7 @@
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airphotoeditor.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airvoicerecorder.h"
@@ -1020,28 +1021,59 @@ void GenericChatForm::offerFiles(const QStringList& paths)
         return;
     }
     const QPointer<GenericChatForm> self(this);
+    // KHANDAQ (parity MED-02, 10.12.2026): a photo listed may be cropped and turned first; Send takes the files as
+    // the list holds them then, an edited photo as its edit.
+    auto* const edits = new AirPhotoEdits(photoEditsFolder());
+    auto* const list = new OutgoingFileList(paths, nullptr, edits);
+    edits->setParent(list);
+    const QPointer<OutgoingFileList> listed(list);
+    const QPointer<AirPhotoEdits> edited(edits);
     AirDialog* const dialog = AirDialog::confirm(
         this, AirStrings::text(AirStrings::Text::FilesSendTitle, paths.size()), QString(),
-        AirStrings::text(AirStrings::Text::ComposeSend), AirDialog::Verb::Ink, [self, paths] {
+        AirStrings::text(AirStrings::Text::ComposeSend), AirDialog::Verb::Ink,
+        [self, listed, edited, paths] {
             // The chat may have gone while the question was open: then nothing goes. Read once
             // into a plain pointer: GCC's -Wnull-dereference, an error in the Windows build,
             // cannot tell that a QPointer checked a line above is still set when read again.
-            if (GenericChatForm* const form = self.data()) {
-                form->sendAsMedia(paths);
+            GenericChatForm* const form = self.data();
+            OutgoingFileList* const what = listed.data();
+            AirPhotoEdits* const photos = edited.data();
+            if (form) {
+                const QStringList going = what ? what->paths() : paths;
+                // An edit is read for its clean copy after the dialog has gone (sendAsMedia): it stays.
+                if (photos) {
+                    photos->keep(going);
+                }
+                form->sendAsMedia(going);
             }
         });
     if (!dialog) {
+        delete list;
         return;
     }
-    auto* const list = new OutgoingFileList(paths);
     dialog->setContent(list);
     dialog->setAccessibleDescription(list->spokenText());
+    for (QWidget* const control : list->editControls()) {
+        dialog->addFocusable(control);
+    }
+    connect(list, &OutgoingFileList::changed, dialog, [dialog, list] {
+        dialog->setAccessibleDescription(list->spokenText());
+        dialog->contentChanged();
+    });
     // KHANDAQ (beta feedback 2026-11-22): more files join the list. Send checks each of them as it
     // checks any file chosen, and says why for each one it refuses.
-    dialog->addChoice(AirStrings::text(AirStrings::Text::FilesAddMore), [self, paths] {
-        if (GenericChatForm* const form = self.data()) {
+    dialog->addChoice(AirStrings::text(AirStrings::Text::FilesAddMore), [self, listed, edited, paths] {
+        GenericChatForm* const form = self.data();
+        OutgoingFileList* const what = listed.data();
+        AirPhotoEdits* const photos = edited.data();
+        if (form) {
+            const QStringList now = what ? what->paths() : paths;
+            // An edited photo stays listed as its edit.
+            if (photos) {
+                photos->keep(now);
+            }
             // The system dialog runs a loop of its own: it opens once this one has gone.
-            QTimer::singleShot(0, form, [form, paths] { form->addMoreFiles(paths); });
+            QTimer::singleShot(0, form, [form, now] { form->addMoreFiles(now); });
         }
     });
     // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 11, D1): Send sends a photo or a video as one, clean; this sends
@@ -1049,9 +1081,18 @@ void GenericChatForm::offerFiles(const QStringList& paths)
     if (std::any_of(paths.begin(), paths.end(), [](const QString& path) {
             return Air::MediaClean::isMediaName(QFileInfo(path).fileName());
         })) {
-        dialog->addChoice(sendAsFilesWords(paths.size()), [self, paths] {
-            if (GenericChatForm* const form = self.data()) {
-                form->sendPreparedFiles(paths);
+        dialog->addChoice(sendAsFilesWords(paths.size()), [self, listed, edited, paths] {
+            GenericChatForm* const form = self.data();
+            OutgoingFileList* const what = listed.data();
+            AirPhotoEdits* const photos = edited.data();
+            if (form) {
+                // KHANDAQ (parity MED-02): an edited photo goes as its edit, which holds nothing of the photo's
+                // metadata but its colour profile.
+                const QStringList going = what ? what->paths() : paths;
+                if (photos) {
+                    photos->keep(going);
+                }
+                form->sendPreparedFiles(going);
             }
         });
     }
@@ -1060,15 +1101,24 @@ void GenericChatForm::offerFiles(const QStringList& paths)
 void GenericChatForm::offerAlbum(const QStringList& paths)
 {
     const QPointer<GenericChatForm> self(this);
-    auto* const album = new OutgoingAlbum(paths);
+    // KHANDAQ (parity MED-02, 10.12.2026): a photo of the album may be cropped and turned first.
+    auto* const edits = new AirPhotoEdits(photoEditsFolder());
+    auto* const album = new OutgoingAlbum(paths, nullptr, edits);
+    edits->setParent(album);
     const QPointer<OutgoingAlbum> chosen(album);
+    const QPointer<AirPhotoEdits> edited(edits);
     AirDialog* const dialog = AirDialog::confirm(
         this, AirStrings::text(AirStrings::Text::FilesSendTitle, paths.size()), QString(),
-        AirStrings::text(AirStrings::Text::ComposeSend), AirDialog::Verb::Ink, [self, chosen] {
+        AirStrings::text(AirStrings::Text::ComposeSend), AirDialog::Verb::Ink, [self, chosen, edited] {
             // Read once into plain pointers, as offerFiles does (-Wnull-dereference).
             GenericChatForm* const form = self.data();
             OutgoingAlbum* const what = chosen.data();
+            AirPhotoEdits* const photos = edited.data();
             if (form && what && what->sendable()) {
+                // An edit is read for its clean copy after the dialog has gone (sendAlbumAsMedia): it stays.
+                if (photos) {
+                    photos->keep(what->paths());
+                }
                 form->sendAlbumAsMedia(what->paths(), what->caption(), what->asAlbum());
             }
         });
@@ -1078,6 +1128,9 @@ void GenericChatForm::offerAlbum(const QStringList& paths)
     }
     dialog->setContent(album);
     dialog->setAccessibleDescription(album->spokenText());
+    for (QWidget* const control : album->editControls()) {
+        dialog->addFocusable(control);
+    }
     connect(album, &OutgoingAlbum::changed, dialog, [dialog, album] {
         dialog->setVerbEnabled(album->sendable());
         dialog->setTitle(AirStrings::text(AirStrings::Text::FilesSendTitle,
@@ -1087,20 +1140,30 @@ void GenericChatForm::offerAlbum(const QStringList& paths)
     });
     // Removing the last one closes the dialog with nothing sent.
     connect(album, &OutgoingAlbum::emptied, dialog, &AirDialog::cancel, Qt::QueuedConnection);
-    dialog->addChoice(AirStrings::text(AirStrings::Text::FilesAddMore), [self, chosen] {
+    dialog->addChoice(AirStrings::text(AirStrings::Text::FilesAddMore), [self, chosen, edited] {
         GenericChatForm* const form = self.data();
         OutgoingAlbum* const what = chosen.data();
+        AirPhotoEdits* const photos = edited.data();
         if (form && what) {
             const QStringList listed = what->paths();
+            // An edited photo stays listed as its edit.
+            if (photos) {
+                photos->keep(listed);
+            }
             QTimer::singleShot(0, form, [form, listed] { form->addMoreFiles(listed); });
         }
     });
     // KHANDAQ (MED-25, D1): every one as it is, with what its camera wrote in it; off while Send is.
     QWidget* const asFiles = dialog->addChoice(
-        sendAsFilesWords(paths.size()), [self, chosen] {
+        sendAsFilesWords(paths.size()), [self, chosen, edited] {
             GenericChatForm* const form = self.data();
             OutgoingAlbum* const what = chosen.data();
+            AirPhotoEdits* const photos = edited.data();
             if (form && what && what->sendable()) {
+                // KHANDAQ (parity MED-02): an edited photo goes as its edit.
+                if (photos) {
+                    photos->keep(what->paths());
+                }
                 form->sendPreparedAlbum(what->paths(), what->caption(), what->asAlbum());
             }
         });
@@ -1168,6 +1231,12 @@ void GenericChatForm::offerAsFiles(QWidget* anchor, const QStringList& refused, 
                        lines.join(QLatin1Char('\n')),
                        sendAsFilesWords(refused.size()),
                        AirDialog::Verb::Ink, std::move(asFiles));
+}
+
+QString GenericChatForm::photoEditsFolder() const
+{
+    // KHANDAQ (task 18, D9): in the second space, its own folder; beside the pictures pasted (sendImageFromPreview).
+    return Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()) + QStringLiteral("images");
 }
 
 void GenericChatForm::addMoreFiles(const QStringList& listed)

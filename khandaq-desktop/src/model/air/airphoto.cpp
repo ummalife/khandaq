@@ -462,8 +462,12 @@ QString fileName(const QString& id)
 }
 
 namespace {
-/** decode over an open device: a file chosen, or the picture of an appearance that travelled. */
-QImage decodeFrom(QIODevice* device, int screenLongest, Step* step)
+/**
+ * decode over an open device: a file chosen, or the picture of an appearance that travelled. keep gives the size the
+ * picture is kept at from its size upright.
+ */
+QImage decodeFrom(QIODevice* device, const std::function<QSize(const QSize&)>& keep, Step* step,
+                  bool toSrgb = true)
 {
     QImageReader reader(device);
     reader.setAutoTransform(true);
@@ -482,7 +486,7 @@ QImage decodeFrom(QIODevice* device, int screenLongest, Step* step)
     }
     QSize kept;
     if (stored.isValid() && !stored.isEmpty()) {
-        kept = keptSize(stored, swaps ? 6 : 1, screenLongest);
+        kept = keep(orientedSize(stored, swaps ? 6 : 1));
         reader.setScaledSize(swaps ? kept.transposed() : kept);
     }
     QImage image = reader.read();
@@ -492,9 +496,11 @@ QImage decodeFrom(QIODevice* device, int screenLongest, Step* step)
     }
     if (!kept.isValid()) {
         // A format that gives no size before it decodes: decoded whole, then kept.
-        kept = keptSize(image.size(), 1, screenLongest);
+        kept = keep(image.size());
     }
-    image = inSrgb(image);
+    if (toSrgb) {
+        image = inSrgb(image);
+    }
     if (image.size() != kept) {
         image = image.scaled(kept, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     }
@@ -514,7 +520,9 @@ QImage decode(const QString& path, int screenLongest, Step* step)
         say(step, Step::Open);
         return QImage();
     }
-    return decodeFrom(&file, screenLongest, step);
+    return decodeFrom(
+        &file, [screenLongest](const QSize& upright) { return keptSize(upright, 1, screenLongest); },
+        step);
 }
 
 QImage decode(const QByteArray& data, int screenLongest, Step* step)
@@ -526,7 +534,28 @@ QImage decode(const QByteArray& data, int screenLongest, Step* step)
         say(step, Step::Open);
         return QImage();
     }
-    return decodeFrom(&buffer, screenLongest, step);
+    return decodeFrom(
+        &buffer, [screenLongest](const QSize& upright) { return keptSize(upright, 1, screenLongest); },
+        step);
+}
+
+QImage upright(const QString& path, int longest, bool toSrgb, Step* step)
+{
+    say(step, Step::None);
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        say(step, Step::Open);
+        return QImage();
+    }
+    return decodeFrom(
+        &file,
+        [longest](const QSize& size) {
+            const double factor = std::min(
+                1.0, static_cast<double>(std::max(1, longest)) / std::max(size.width(), size.height()));
+            return QSize(std::max(1, halfUp(size.width() * factor)),
+                         std::max(1, halfUp(size.height() * factor)));
+        },
+        step, toSrgb);
 }
 
 QImage cut(const QString& path, const QSize& size)

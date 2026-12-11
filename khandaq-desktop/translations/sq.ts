@@ -6982,6 +6982,51 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>link card: opens the chat with a contact</comment>
         <translation>Dërgo një mesazh</translation>
     </message>
+    <message>
+        <source>Edit photo</source>
+        <comment>dialog before files go: the button on the line or the square of a photo that opens the editor of the photo, Crop and rotate</comment>
+        <translation>Redakto foton</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t edit photo</source>
+        <comment>toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written</comment>
+        <translation>Fotoja nuk mund të redaktohej</translation>
+    </message>
+    <message>
+        <source>Crop and rotate</source>
+        <comment>the editor of a photo before it goes: its title, between Cancel and Done</comment>
+        <translation>Prit dhe rrotullo</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <comment>the editor of a photo before it goes: what a screen reader says for the photo with its frame, which the arrow keys move</comment>
+        <translation>Prit</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <comment>the editor of a photo before it goes: the frame held to the photo&apos;s own proportions, beside 1:1, 4:3 and 16:9</comment>
+        <translation>Origjinal</translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <comment>the editor of a photo before it goes: turns the photo a quarter to the left</comment>
+        <translation>Rrotullo</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>the editor of a photo before it goes: takes back every crop and turn, the photo as it was chosen</comment>
+        <translation>Rikthe</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the editor of a photo before it goes: closes it and keeps the photo as it was before it opened</comment>
+        <translation>Anulo</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>the editor of a photo before it goes: closes it, and the photo goes cropped and turned so</comment>
+        <translation>U krye</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

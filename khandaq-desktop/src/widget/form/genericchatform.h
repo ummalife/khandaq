@@ -525,6 +525,11 @@ protected:
     /** KHANDAQ (MED-25): where the clean copies go, in the media folder of the space. */
     QString sentMediaFolder() const;
     /**
+     * KHANDAQ (parity MED-02, 10.12.2026): where the photos edited before they go are written, each in a folder of its
+     * own: the pictures of the profile's media, beside those pasted.
+     */
+    QString photoEditsFolder() const;
+    /**
      * KHANDAQ (beta feedback 2026-11-22): Add more of that dialog: the system dialog again, in the
      * folder of the last file listed; the files chosen there join those listed, and they are asked
      * about again as files pasted or dropped are (onPasteFiles). None chosen asks about the same.

@@ -40,6 +40,7 @@
 #include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airphotoeditor.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
@@ -2404,8 +2405,10 @@ int OutgoingFileList::shownOf(int count)
     return count <= linesMax ? count : linesMax - 1;
 }
 
-OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent)
+OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent, AirPhotoEdits* edits_)
     : QWidget(parent)
+    , files{paths}
+    , edits{edits_}
 {
     setAttribute(Qt::WA_TranslucentBackground, true);
     auto* const column = new QVBoxLayout(this);
@@ -2414,21 +2417,12 @@ OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent)
 
     const QLocale locale = Translator::locale();
     const int shown = shownOf(paths.size());
-    // A photo is read at twice the size of its square at least, so it stays sharp on any screen.
-    const int side = qRound(Size::tileDesk * qMax<qreal>(2.0, devicePixelRatioF()));
-    QStringList said;
-    for (int i = 0; i < paths.size(); ++i) {
+    for (int i = 0; i < shown; ++i) {
         const QString path = paths.at(i);
         const QFileInfo info(path);
         // A file that is not there has no size to say; Send says why it does not go.
         const QString sizeText =
             info.isFile() ? AirStrings::byteSizeText(info.size(), locale) : QString();
-        said.append(sizeText.isEmpty()
-                        ? info.fileName()
-                        : AirStrings::text(Text::FileNameAndSize).arg(info.fileName(), sizeText));
-        if (i >= shown) {
-            continue;
-        }
 
         // The glyph, the name and the size on one line, as a file entry has them; the square of a
         // photo takes the place of the glyph, and every line is as tall as it, so the names align.
@@ -2451,35 +2445,32 @@ OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent)
             // Nothing opens from here.
             line.picture->setCursor(Qt::ArrowCursor);
             rowLayout->addWidget(line.picture, 0, Qt::AlignVCenter);
-
-            auto* const loading = new QFutureWatcher<QImage>(this);
-            Preview* const picture = line.picture;
-            QLabel* const glyph = line.glyph;
-            connect(loading, &QFutureWatcher<QImage>::finished, this, [loading, picture, glyph] {
-                const QImage image = loading->result();
-                loading->deleteLater();
-                if (image.isNull()) {
-                    // Not a picture after all: the glyph of a file stands in its place.
-                    picture->hide();
-                    glyph->show();
-                    return;
-                }
-                picture->setPicture(image);
-            });
-            // KHANDAQ (0.2.91): on the threads of the files of the user, off the global pool.
-            loading->setFuture(QtConcurrent::run(
-                &Air::fileReads(), [path, side]() { return squarePicture(path, side); }));
         }
-        auto* const name = new Name(row);
-        name->setText(info.fileName());
-        rowLayout->addWidget(name, 1, Qt::AlignVCenter);
+        line.name = new Name(row);
+        line.name->setText(info.fileName());
+        rowLayout->addWidget(line.name, 1, Qt::AlignVCenter);
         line.size = new QLabel(row);
         line.size->setTextFormat(Qt::PlainText);
         line.size->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         line.size->setText(sizeText);
         rowLayout->addWidget(line.size, 0, Qt::AlignVCenter);
+        // KHANDAQ (parity MED-02, 10.12.2026): a photo is cropped and turned before it goes, as on the phones.
+        if (edits && AirPhotoEdits::takes(path)) {
+            auto* const edit = new AirIconButton(QStringLiteral("edit"), row);
+            edit->setObjectName(QStringLiteral("filePhotoEdit"));
+            // As tall as the line, as the square of the photo is.
+            edit->setFixedSize(Size::tileDesk, Size::tileDesk);
+            edit->setToolTip(AirStrings::text(Text::PhotoEdit));
+            edit->setAccessibleName(AirStrings::text(Text::PhotoEdit) + QLatin1Char(' ') + info.fileName());
+            rowLayout->addWidget(edit, 0, Qt::AlignVCenter);
+            connect(edit, &QAbstractButton::clicked, this, [this, i] { editLine(i); });
+            line.edit = edit;
+        }
         column->addWidget(row);
         lines.append(line);
+        if (line.picture) {
+            showPicture(i);
+        }
     }
     if (shown < paths.size()) {
         more = new QLabel(this);
@@ -2488,11 +2479,96 @@ OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent)
         more->setText(AirStrings::text(Text::FilesSendMore, paths.size() - shown));
         column->addWidget(more);
     }
-    spoken = said.join(QLatin1Char('\n'));
-    setAccessibleName(spoken);
+    sayFiles();
 
     connect(&AirStyle::instance(), &AirStyle::changed, this, &OutgoingFileList::restyle);
     restyle();
+}
+
+void OutgoingFileList::showPicture(int index)
+{
+    const Line& line = lines.at(index);
+    if (!line.picture) {
+        return;
+    }
+    const QString path = files.at(index);
+    // A photo is read at twice the size of its square at least, so it stays sharp on any screen.
+    const int side = qRound(Size::tileDesk * qMax<qreal>(2.0, devicePixelRatioF()));
+    auto* const loading = new QFutureWatcher<QImage>(this);
+    Preview* const picture = line.picture;
+    QLabel* const glyph = line.glyph;
+    connect(loading, &QFutureWatcher<QImage>::finished, this, [loading, picture, glyph] {
+        const QImage image = loading->result();
+        loading->deleteLater();
+        if (image.isNull()) {
+            // Not a picture after all: the glyph of a file stands in its place.
+            picture->hide();
+            glyph->show();
+            return;
+        }
+        glyph->hide();
+        picture->show();
+        picture->setPicture(image);
+    });
+    // KHANDAQ (0.2.91): on the threads of the files of the user, off the global pool.
+    loading->setFuture(
+        QtConcurrent::run(&Air::fileReads(), [path, side]() { return squarePicture(path, side); }));
+}
+
+void OutgoingFileList::sayFiles()
+{
+    const QLocale locale = Translator::locale();
+    QStringList said;
+    for (const QString& path : files) {
+        const QFileInfo info(path);
+        const QString sizeText =
+            info.isFile() ? AirStrings::byteSizeText(info.size(), locale) : QString();
+        said.append(sizeText.isEmpty()
+                        ? info.fileName()
+                        : AirStrings::text(Text::FileNameAndSize).arg(info.fileName(), sizeText));
+    }
+    spoken = said.join(QLatin1Char('\n'));
+    setAccessibleName(spoken);
+}
+
+QStringList OutgoingFileList::paths() const
+{
+    return files;
+}
+
+QVector<QWidget*> OutgoingFileList::editControls() const
+{
+    QVector<QWidget*> controls;
+    for (const Line& line : lines) {
+        if (line.edit) {
+            controls.append(line.edit);
+        }
+    }
+    return controls;
+}
+
+void OutgoingFileList::editLine(int index)
+{
+    if (!edits || index < 0 || index >= lines.size() || !lines.at(index).edit) {
+        return;
+    }
+    const QPointer<OutgoingFileList> self(this);
+    edits->edit(lines.at(index).edit, files.at(index), [self, index](const QString& now) {
+        OutgoingFileList* const list = self.data();
+        if (!list || index >= list->lines.size()) {
+            return;
+        }
+        list->files[index] = now;
+        const Line& line = list->lines.at(index);
+        const QFileInfo info(now);
+        line.name->setText(info.fileName());
+        line.size->setText(info.isFile() ? AirStrings::byteSizeText(info.size(), Translator::locale())
+                                         : QString());
+        line.edit->setAccessibleName(AirStrings::text(Text::PhotoEdit) + QLatin1Char(' ') + info.fileName());
+        list->showPicture(index);
+        list->sayFiles();
+        emit list->changed();
+    });
 }
 
 OutgoingFileList::~OutgoingFileList() = default;
@@ -2546,15 +2622,17 @@ QImage squareOfMedia(const QString& path, int side)
 
 /**
  * KHANDAQ (30.11.2026): the control that removes a square of the album before it goes: a white
- * cross on a dark disc in its corner, the same in both themes, as the mark of a video.
+ * cross on a dark disc in its corner, the same in both themes, as the mark of a video. KHANDAQ
+ * (parity MED-02, 10.12.2026): with the pencil, Edit photo in the other corner.
  */
-class RemoveMark final : public QAbstractButton
+class CornerMark final : public QAbstractButton
 {
 public:
     static constexpr int side = 20;
 
-    explicit RemoveMark(QWidget* parent)
+    CornerMark(QWidget* parent, const QString& glyph_)
         : QAbstractButton(parent)
+        , glyph{glyph_}
     {
         setCursor(Qt::PointingHandCursor);
         setFixedSize(side, side);
@@ -2570,15 +2648,17 @@ protected:
         painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(0, 0, 0, underMouse() ? 0xcc : 0x99));
         painter.drawEllipse(QRectF(rect()).adjusted(1, 1, -1, -1));
-        const int glyph = 12;
-        const QPixmap cross =
-            air().icon(QStringLiteral("x"), Qt::white, glyph, devicePixelRatioF());
-        painter.drawPixmap(QRect((width() - glyph) / 2, (height() - glyph) / 2, glyph, glyph),
-                           cross);
+        const int glyphSide = 12;
+        const QPixmap mark = air().icon(glyph, Qt::white, glyphSide, devicePixelRatioF());
+        painter.drawPixmap(
+            QRect((width() - glyphSide) / 2, (height() - glyphSide) / 2, glyphSide, glyphSide), mark);
         if (hasFocus()) {
             AirPaint::focusRing(painter, QRectF(rect()).adjusted(1, 1, -1, -1), side / 2.0);
         }
     }
+
+private:
+    QString glyph;
 };
 } // namespace
 
@@ -2595,8 +2675,9 @@ bool OutgoingAlbum::takes(const QStringList& paths)
     return true;
 }
 
-OutgoingAlbum::OutgoingAlbum(const QStringList& paths_, QWidget* parent)
+OutgoingAlbum::OutgoingAlbum(const QStringList& paths_, QWidget* parent, AirPhotoEdits* edits_)
     : QWidget(parent)
+    , edits{edits_}
 {
     setAttribute(Qt::WA_TranslucentBackground, true);
     auto* const column = new QVBoxLayout(this);
@@ -2668,11 +2749,6 @@ OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
     tile.box = new QWidget(strip);
     tile.box->setFixedSize(tileSide, tileSide);
     tile.box->setCursor(Qt::OpenHandCursor);
-    // KHANDAQ (names, 01.12.2026): as text: the name of a file kept from another may look like
-    // markup (NAMES.md §6.1).
-    tile.box->setToolTip(Qt::convertFromPlainText(
-        QFileInfo(path).fileName() + QLatin1Char('\n') + AirStrings::text(Text::AlbumMoveItem),
-        Qt::WhiteSpaceNormal));
     tile.box->installEventFilter(this);
     tile.picture = new Preview(tile.box);
     tile.picture->setGeometry(0, 0, tileSide, tileSide);
@@ -2680,12 +2756,26 @@ OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
     tile.picture->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     tile.picture->setCell(true);
     tile.picture->setPlayMark(videoFormat(path));
-    auto* const remove = new RemoveMark(tile.box);
+    auto* const remove = new CornerMark(tile.box, QStringLiteral("x"));
     remove->setToolTip(AirStrings::text(Text::AlbumRemoveItem));
-    remove->setAccessibleName(AirStrings::text(Text::AlbumRemoveItem) + QLatin1Char(' ')
-                              + QFileInfo(path).fileName());
     tile.remove = remove;
     QWidget* const box = tile.box;
+    // KHANDAQ (parity MED-02, 10.12.2026): a photo is cropped and turned before it goes, as on the phones.
+    if (edits && !videoFormat(path) && AirPhotoEdits::takes(path)) {
+        auto* const edit = new CornerMark(tile.box, QStringLiteral("edit"));
+        edit->setObjectName(QStringLiteral("albumPhotoEdit"));
+        edit->setToolTip(AirStrings::text(Text::PhotoEdit));
+        tile.edit = edit;
+        connect(edit, &QAbstractButton::clicked, this, [this, box] {
+            for (int i = 0; i < tiles.size(); ++i) {
+                if (tiles.at(i).box == box) {
+                    editItem(i);
+                    return;
+                }
+            }
+        });
+    }
+    nameTile(tile);
     connect(remove, &QAbstractButton::clicked, this, [this, box] {
         for (int i = 0; i < tiles.size(); ++i) {
             if (tiles.at(i).box == box) {
@@ -2695,6 +2785,13 @@ OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
         }
     });
 
+    showSquare(tile);
+    tile.box->show();
+    return tile;
+}
+
+void OutgoingAlbum::showSquare(const Tile& tile)
+{
     auto* const loading = new QFutureWatcher<QImage>(this);
     const QPointer<Preview> picture(tile.picture);
     connect(loading, &QFutureWatcher<QImage>::finished, this, [loading, picture] {
@@ -2706,10 +2803,58 @@ OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
         }
     });
     const int side = qRound(tileSide * qMax<qreal>(2.0, devicePixelRatioF()));
+    const QString path = tile.path;
     loading->setFuture(
         QtConcurrent::run(&Air::fileReads(), [path, side]() { return squareOfMedia(path, side); }));
-    tile.box->show();
-    return tile;
+}
+
+void OutgoingAlbum::nameTile(const Tile& tile)
+{
+    const QString name = QFileInfo(tile.path).fileName();
+    // KHANDAQ (names, 01.12.2026): as text: the name of a file kept from another may look like
+    // markup (NAMES.md §6.1).
+    tile.box->setToolTip(Qt::convertFromPlainText(
+        name + QLatin1Char('\n') + AirStrings::text(Text::AlbumMoveItem), Qt::WhiteSpaceNormal));
+    tile.remove->setAccessibleName(AirStrings::text(Text::AlbumRemoveItem) + QLatin1Char(' ') + name);
+    if (tile.edit) {
+        tile.edit->setAccessibleName(AirStrings::text(Text::PhotoEdit) + QLatin1Char(' ') + name);
+    }
+}
+
+QVector<QWidget*> OutgoingAlbum::editControls() const
+{
+    QVector<QWidget*> controls;
+    for (const Tile& tile : tiles) {
+        if (tile.edit) {
+            controls.append(tile.edit);
+        }
+    }
+    return controls;
+}
+
+void OutgoingAlbum::editItem(int index)
+{
+    if (!edits || index < 0 || index >= tiles.size() || !tiles.at(index).edit) {
+        return;
+    }
+    const QPointer<OutgoingAlbum> self(this);
+    QWidget* const box = tiles.at(index).box;
+    edits->edit(tiles.at(index).edit, tiles.at(index).path, [self, box](const QString& now) {
+        OutgoingAlbum* const album = self.data();
+        if (!album) {
+            return;
+        }
+        // The square may have moved meanwhile, or gone.
+        for (Tile& tile : album->tiles) {
+            if (tile.box == box) {
+                tile.path = now;
+                album->nameTile(tile);
+                album->showSquare(tile);
+                album->refresh();
+                return;
+            }
+        }
+    });
 }
 
 QStringList OutgoingAlbum::paths() const
@@ -2845,6 +2990,10 @@ void OutgoingAlbum::placeTiles()
         remove->move(layoutDirection() == Qt::RightToLeft ? inset
                                                           : tileSide - inset - remove->width(),
                      inset);
+        // KHANDAQ (parity MED-02): Edit photo in the other top corner.
+        if (QAbstractButton* const edit = tiles.at(i).edit) {
+            edit->move(layoutDirection() == Qt::RightToLeft ? tileSide - inset - edit->width() : inset, inset);
+        }
     }
     const int across = columns();
     const int rows = (static_cast<int>(tiles.size()) + across - 1) / across;

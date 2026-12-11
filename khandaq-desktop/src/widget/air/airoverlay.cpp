@@ -295,6 +295,13 @@ void AirDialog::setContent(QWidget* content)
     place();
 }
 
+void AirDialog::addFocusable(QWidget* control)
+{
+    if (control && !contentControls.contains(control)) {
+        contentControls.append(control);
+    }
+}
+
 void AirDialog::setVerbEnabled(bool enabled)
 {
     verbButton->setEnabled(enabled);
@@ -666,6 +673,12 @@ void AirDialog::keyPressEvent(QKeyEvent* event)
             button->click();
             return;
         }
+        // KHANDAQ (parity MED-02): a control of the content Tab reaches is pressed as a button is.
+        auto* const control = qobject_cast<QAbstractButton*>(QApplication::focusWidget());
+        if (control && contentControls.contains(static_cast<QWidget*>(control))) {
+            control->click();
+            return;
+        }
     }
     QWidget::keyPressEvent(event);
 }
@@ -692,27 +705,36 @@ void AirDialog::showDetails()
     copyButton->setFocus(Qt::OtherFocusReason);
 }
 
-QVector<AirButton*> AirDialog::focusOrder() const
+QVector<QWidget*> AirDialog::focusOrder() const
 {
-    QVector<AirButton*> order;
+    QVector<QWidget*> order;
     // Copy hides with its row, not on its own, so what counts is whether the card would show it.
     for (AirButton* const button : {copyButton, detailsButton, cancelButton}) {
         if (button->isVisibleTo(card)) {
             order.append(button);
         }
     }
-    order += choiceButtons;
+    for (AirButton* const choice : choiceButtons) {
+        order.append(choice);
+    }
     order.append(verbButton);
     if (stacked) {
         std::reverse(order.begin(), order.end());
     }
-    return order;
+    // KHANDAQ (parity MED-02): the controls of the content stand above the buttons, so Tab reaches them first.
+    QVector<QWidget*> content;
+    for (const QPointer<QWidget>& control : contentControls) {
+        if (control && control->isVisibleTo(card) && control->isEnabled()) {
+            content.append(control.data());
+        }
+    }
+    return content + order;
 }
 
 bool AirDialog::focusNextPrevChild(bool next)
 {
     // The keyboard stays in the dialog while it is open, going round its buttons.
-    const QVector<AirButton*> order = focusOrder();
+    const QVector<QWidget*> order = focusOrder();
     int at = -1;
     for (int i = 0; i < order.size(); ++i) {
         if (order[i]->hasFocus()) {

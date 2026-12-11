@@ -79,6 +79,12 @@ public:
      */
     void setContent(QWidget* content);
     /**
+     * KHANDAQ (parity MED-02, 10.12.2026): a control of the content that the keyboard reaches (Edit photo on the line
+     * of a photo before it goes): Tab goes through such controls, in the order they were added, before the buttons,
+     * and Enter presses the one that has the focus. One that goes away leaves the round.
+     */
+    void addFocusable(QWidget* control);
+    /**
      * KHANDAQ (30.11.2026): for a dialog whose content changes while it is up (OutgoingAlbum): the
      * verb on or off (a caption past its limit keeps Send off), new words for the title, and the
      * card laid out again for content that grew or shrank.
@@ -149,7 +155,7 @@ private:
     void finish(bool confirmed);
     void showDetails();
     /** The buttons the keyboard goes through, in their order on screen. */
-    QVector<AirButton*> focusOrder() const;
+    QVector<QWidget*> focusOrder() const;
     /** KHANDAQ (task 18, X4): what a press, a release and a click of the verb do once it has to be held. */
     bool holdEvent(QEvent* event);
     void startHold();
@@ -167,6 +173,8 @@ private:
     QBoxLayout* actionsLayout = nullptr;
     AirButton* cancelButton = nullptr;
     QVector<AirButton*> choiceButtons;
+    /** KHANDAQ (parity MED-02): the controls of the content Tab goes through (addFocusable). */
+    QVector<QPointer<QWidget>> contentControls;
     AirButton* verbButton = nullptr;
     QString details;
     std::function<void()> onConfirm;

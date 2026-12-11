@@ -42,6 +42,15 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
         // nop
     }
 
+    var groupHiddenMemberKeys: (() -> [String])?
+
+    func isGroupMemberHidden(_ memberPublicKeyHex: String?) -> Bool {
+        guard let key = memberPublicKeyHex, let keys = groupHiddenMemberKeys?() else {
+            return false
+        }
+        return keys.contains { $0.caseInsensitiveCompare(key) == .orderedSame }
+    }
+
     func getOrCreateChat(with friend: OCTFriend!) -> OCTChat! {
         if let realm = realm, let friend = friend,
            let chat = OCTChat.objects(in: realm, with: NSPredicate(format: "ANY friends == %@", friend)).firstObject() as? OCTChat {

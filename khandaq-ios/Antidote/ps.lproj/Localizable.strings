@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "له کیلي څخه بندیز لرې شو";
 
+"air_hidden_title" = "په ګروپونو کې پټ شوي";
+
+"air_hidden_section_note" = "د هغوی پیغامونه په هېڅ ګروپ کې نه ښودل کېږي. لېست یوازې په دې وسیله کې ساتل کېږي.";
+
+"air_hidden_empty" = "هغه غړي چې د ګروپ له دوسیې څخه یې پیغامونه پټوئ، دلته ښکاري.";
+
+"air_hidden_shown" = "پیغامونه بیا ښکاري";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "د هغوی ID";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: په دې ګروپ کې خبرتیاوې بندې";
 
 "air_group_member_unmuted_format" = "%@: خبرتیاوې بیا فعالې شوې";
+
+"air_group_member_hide" = "د هغوی پیغامونه پټول";
+
+"air_group_member_show" = "د هغوی پیغامونه ښودل";
+
+"air_group_member_hidden_format" = "%@: پیغامونه په دې وسیله کې پټ شول";
+
+"air_group_member_shown_format" = "%@: پیغامونه بیا ښکاري";
 
 "air_group_make_moderator" = "مدیر یې کړئ";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "د «بوخت» په حالت کې غږ";
 
 "air_settings_busy_sound_note" = "کله چې ستاسو حالت «بوخت» وي («زما پروفایل، حالت»)، پیغامونه له غږ پرته راځي، مګر دا چې دا فعال وي.";
+
+"air_settings_groups_title" = "ګروپونه";
+
+"air_settings_mentions_only" = "یوازې کله چې څوک تاسو یاد کړي";
+
+"air_settings_mentions_only_detail" = "نور ګروپي پیغامونه له غږ او خبرتیا پرته شمېرل کېږي.";
 
 "air_settings_system_on" = "فعال";
 

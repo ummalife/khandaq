@@ -100,7 +100,7 @@ struct ChatSoundFacts {
     var chatIsOpen = false
     var appIsActive = true
     /// Muted in a way other than muted_until: a member muted in a group (OCTGroupPeer.peerNotificationsSilent), for
-    /// good and whatever the message says.
+    /// good; a mention of us breaks it as it breaks muted_until.
     var chatIsMuted = false
     /// A call is on: ours, or one of the phone.
     var inCall = false
@@ -124,9 +124,22 @@ struct ChatSoundFacts {
     /// KHANDAQ (push sounds, 30.11.2026): the decision is made in the push extension (rule 14), which cannot withdraw a
     /// notification: a muted chat's push is made passive there.
     var inPushExtension = false
+    /// KHANDAQ (GRP-08): a group's message that Only when someone mentions you holds back (GroupMentionsOnly): it shows
+    /// no notification or band and plays no notification sound; in the chat open on screen it still plays message_in.
+    var heldByMentionsOnly = false
 
     init(event: ChatSoundEvent) {
         self.event = event
+    }
+}
+
+/// KHANDAQ (GRP-08): Settings > Notifications > Groups > Only when someone mentions you, as the desktop has it. On, a
+/// message of a group tells of itself (a sound, a band, a notification) only when it mentions us, Khandaq Community
+/// included, or is a private message to us; any other still counts as unread on the group's row. A reaction to our
+/// message is not a message of the group and is not held back. A message of a contact never is.
+enum GroupMentionsOnly {
+    static func holds(mentionsOnly: Bool, isGroup: Bool, mentionsMe: Bool, isPrivate: Bool) -> Bool {
+        return mentionsOnly && isGroup && !mentionsMe && !isPrivate
     }
 }
 
@@ -285,6 +298,11 @@ enum ChatSoundPolicy {
                     decision.presentation = facts.inPushExtension ? .passive : .hidden
                     return decision
                 }
+                // KHANDAQ (GRP-08): as the desktop decides it, held back but heard in the chat open on screen.
+                if facts.event == .message && facts.heldByMentionsOnly && !facts.chatIsOpen {
+                    decision.presentation = facts.inPushExtension ? .passive : .hidden
+                    return decision
+                }
             case .sent, .resent, .systemLine, .edit, .deletion:
                 break
         }
@@ -307,13 +325,11 @@ enum ChatSoundPolicy {
     }
 
     /// KHANDAQ (mute for a time, 30.11.2026): whether the chat is muted for this message at `facts.now` (rule 11):
-    /// `now < muted_until`, or muted for good; a mention of us breaks either, except in Khandaq Community. A member
-    /// muted in a group stays muted whatever the message says.
+    /// `now < muted_until`, or muted for good; a mention of us breaks either, except in Khandaq Community. KHANDAQ
+    /// (GRP-08, docs/DESIGN-group-mentions-hidden.md, case a14): so it does a member's mute in a group, as on Android
+    /// and the desktop.
     static func isMuted(_ facts: ChatSoundFacts) -> Bool {
-        if facts.chatIsMuted {
-            return true
-        }
-        guard ChatMute.isMuted(facts.mutedUntil, at: facts.now) else {
+        guard facts.chatIsMuted || ChatMute.isMuted(facts.mutedUntil, at: facts.now) else {
             return false
         }
         return !(facts.mentionsMe && !facts.isCommunity)

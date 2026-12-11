@@ -917,6 +917,10 @@
 "air_blocked_note" = "Запросы с этих ключей не показываются. Разблокировка не возвращает контакт: для этого нужен новый запрос.";
 "air_blocked_unblock" = "Разблокировать";
 "air_blocked_unblocked" = "Ключ разблокирован";
+"air_hidden_title" = "Скрытые в группах";
+"air_hidden_section_note" = "Их сообщения не показываются ни в одной группе. Список хранится только на этом устройстве.";
+"air_hidden_empty" = "Здесь появятся участники, чьи сообщения вы скроете в досье группы.";
+"air_hidden_shown" = "Сообщения снова видны";
 
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID собеседника";
@@ -1062,6 +1066,10 @@
 "air_group_member_unmute" = "Со звуком в этой группе";
 "air_group_member_muted_format" = "%@: без звука в этой группе";
 "air_group_member_unmuted_format" = "%@: снова со звуком";
+"air_group_member_hide" = "Скрывать сообщения";
+"air_group_member_show" = "Показывать сообщения";
+"air_group_member_hidden_format" = "%@: сообщения скрыты на этом устройстве";
+"air_group_member_shown_format" = "%@: сообщения снова видны";
 "air_group_make_moderator" = "Назначить модератором";
 "air_group_make_user" = "Сделать участником";
 "air_group_make_observer" = "Сделать наблюдателем";
@@ -1294,6 +1302,9 @@
 "air_settings_notification_sound" = "Звук";
 "air_settings_busy_sound" = "Звук в статусе «Занят»";
 "air_settings_busy_sound_note" = "Пока у вас статус «Занят» (Мой профиль, Статус), сообщения приходят без звука, если это выключено.";
+"air_settings_groups_title" = "Группы";
+"air_settings_mentions_only" = "Только когда вас упоминают";
+"air_settings_mentions_only_detail" = "Остальные сообщения групп считаются без звука и уведомлений.";
 "air_settings_system_on" = "Вкл.";
 "air_settings_system_off" = "Выкл.";
 "air_settings_notify_system_note" = "Уведомления Khandaq включает и выключает iOS: нажатие откроет их страницу в её настройках.";

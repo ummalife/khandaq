@@ -895,9 +895,10 @@ enum GlobalChatSearch {
 
         // 2) messages by text or file name (skip group system notices). Realm does the filtering;
         //    we sort newest-first and take a bounded slice.
-        let predicate = NSPredicate(
+        // KHANDAQ (GRP-09): not the messages of the members hidden here.
+        let predicate = AirHiddenMembers.shown(NSPredicate(
             format: "groupSystemMessage == NO AND ((messageText.text CONTAINS[cd] %@) OR (messageFile.fileName CONTAINS[cd] %@))",
-            trimmed, trimmed)
+            trimmed, trimmed))
         let msgs = submanagerObjects.messages(predicate: predicate)
             .sortedResultsUsingProperty("dateInterval", ascending: false)
 

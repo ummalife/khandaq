@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Açar blokdan çıxarıldı";
 
+"air_hidden_title" = "Qruplarda gizlədilənlər";
+
+"air_hidden_section_note" = "Bu üzvlərin mesajları heç bir qrupda göstərilmir. Siyahı yalnız bu cihazda saxlanılır.";
+
+"air_hidden_empty" = "Mesajlarını qrupun kartından gizlətdiyiniz üzvlər burada görünür.";
+
+"air_hidden_shown" = "Mesajlar yenidən göstərilir";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Kontaktın ID-si";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@ bu qrupda səssiz edildi";
 
 "air_group_member_unmuted_format" = "%@ üçün bildirişlər açıldı";
+
+"air_group_member_hide" = "Onun mesajlarını gizlət";
+
+"air_group_member_show" = "Onun mesajlarını göstər";
+
+"air_group_member_hidden_format" = "%@: mesajlar bu cihazda gizlədildi";
+
+"air_group_member_shown_format" = "%@: mesajlar yenidən göstərilir";
 
 "air_group_make_moderator" = "Moderator et";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "«Məşğul» statusunda səs";
 
 "air_settings_busy_sound_note" = "Statusunuz «Məşğul» olanda («Profilim», «Status») mesajlar səssiz gəlir, əgər bu ayar aktiv deyilsə.";
+
+"air_settings_groups_title" = "Qruplar";
+
+"air_settings_mentions_only" = "Yalnız kimsə sizi qeyd edəndə";
+
+"air_settings_mentions_only_detail" = "Digər qrup mesajları səssiz və bildirişsiz sayılır.";
 
 "air_settings_system_on" = "Aktiv";
 

@@ -607,10 +607,10 @@ final class AirGroupDossierController: AirScrollController {
         return superview.convert(CGPoint(x: view.center.x, y: view.center.y - view.bounds.height / 2), to: scroll).y
     }
 
-    /// Whether the row of a member opens the actions on them: yours only says who you are, and so does the row of a
-    /// member toxcore does not list now (inbox #50), who has no peer id to act on.
+    /// Whether the row of a member opens the actions on them: yours only says who you are. A member toxcore does not
+    /// list now (inbox #50) has no peer id to act on; KHANDAQ (GRP-09): their key still takes Hide their messages.
     private func opensActions(_ member: AirGroupMember) -> Bool {
-        return !member.isSelf && member.isListed
+        return !member.isSelf && (member.isListed || !member.publicKey.isEmpty)
     }
 
     /// A member row: yours only says who you are, any other opens the actions on a tap or a long press.
@@ -910,9 +910,14 @@ final class AirGroupMemberSheet {
     }
 
     /// The sheet on `member`; where it shows as a popover it points at `rect` of `source`, its bounds unless
-    /// given. Nothing for you, or for a member toxcore no longer lists.
+    /// given. Nothing for you. KHANDAQ (GRP-09): a member toxcore no longer lists gets Hide their messages (or Show their
+    /// messages) alone, by their key.
     func present(for member: AirGroupMember, from source: UIView, rect: CGRect? = nil) {
-        guard let host = host, !chat.isInvalidated, !member.isSelf, let peer = currentPeer(of: member) else {
+        guard let host = host, !chat.isInvalidated, !member.isSelf else {
+            return
+        }
+        guard let peer = currentPeer(of: member) else {
+            presentHide(for: member, from: source, rect: rect)
             return
         }
         let sheet = UIAlertController(title: member.name,
@@ -952,6 +957,7 @@ final class AirGroupMemberSheet {
             self.toast(String(localized: silent ? "air_group_member_unmuted_format" : "air_group_member_muted_format",
                               NameDisplay.isolate(member.name)))
         })
+        addHideAction(for: member, to: sheet)
         let selfRole = submanagerGroups.selfRole(in: chat)
         for action in AirGroupMemberAction.available(on: member.role, by: selfRole) where allowed(action, on: member) {
             sheet.addAction(UIAlertAction(title: action.title, style: action == .kick ? .destructive : .default) { [weak self] _ in
@@ -961,6 +967,40 @@ final class AirGroupMemberSheet {
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
         point(sheet, at: source, rect: rect)
         host.present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): the sheet of a member toxcore does not list now: their
+    /// key still takes Hide their messages, or Show their messages.
+    private func presentHide(for member: AirGroupMember, from source: UIView, rect: CGRect?) {
+        guard let host = host, !member.publicKey.isEmpty else {
+            return
+        }
+        let sheet = UIAlertController(title: member.name,
+                                      message: AirGroupRoster.statusLine(for: member, now: Date().timeIntervalSince1970),
+                                      preferredStyle: .actionSheet)
+        addHideAction(for: member, to: sheet)
+        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        point(sheet, at: source, rect: rect)
+        host.present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (GRP-09): Hide their messages, or Show their messages on a member hidden here, by their key, with its
+    /// toast. The log, the row of the group, its counts and the marks follow the list (AirHiddenMembers).
+    private func addHideAction(for member: AirGroupMember, to sheet: UIAlertController) {
+        guard !member.publicKey.isEmpty else {
+            return
+        }
+        let hidden = AirLocalStore.shared.isHidden(memberKey: member.publicKey)
+        let title = String(localized: hidden ? "air_group_member_show" : "air_group_member_hide")
+        let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
+            guard let self = self, !self.chat.isInvalidated else {
+                return
+            }
+            AirLocalStore.shared.setHidden(!hidden, memberKey: member.publicKey)
+            self.toast(String(localized: hidden ? "air_group_member_shown_format" : "air_group_member_hidden_format",
+                              NameDisplay.isolate(member.name)))
+        }
+        sheet.addAction(action)
     }
 
     /// A toast of the sheet: over the host's navigation, or above the anchor in the host's view.

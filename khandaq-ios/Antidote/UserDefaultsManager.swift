@@ -302,6 +302,25 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (GRP-08): Settings > Notifications > Groups > Only when someone mentions you, off until the person turns
+    /// it on, as on the desktop. On, a group's message that does not mention us counts on the group's row without a
+    /// sound, a band or a notification (GroupMentionsOnly). The push extension reads it from the Keychain.
+    var groupMentionsOnly: Bool {
+        get {
+            return boolForKey(Keys.GroupMentionsOnly, defaultValue: false)
+        }
+        set {
+            setBool(newValue, forKey: Keys.GroupMentionsOnly)
+            // The groups it holds back count on the app icon's badge no more, or again.
+            NotificationCenter.default.post(name: .chatNotificationsDidChange, object: nil)
+            // The extension's items are the main space's.
+            guard !SpaceDefaults.inSecondSpace else {
+                return
+            }
+            PushPreviewStore.mirror(groupMentionsOnly: newValue)
+        }
+    }
+
     /// KHANDAQ (ideas 1): Settings > Privacy > Send read receipts, on until the person turns it off. Off,
     /// no read receipt leaves this device (AirSeenGate, and objcTox drops one that waited); the receipts
     /// of other people still show.
@@ -564,6 +583,7 @@ private extension UserDefaultsManager {
         static let AutodownloadImages = "user-info/autodownload-images"
         static let AutoDownloadDefaultApplied = "user-info/auto_download_default_v0257_applied"
         static let GroupShowSystemMessages = "user-info/group-show-system-messages"
+        static let GroupMentionsOnly = "user-info/group-mentions-only"
         static let SendReadReceipts = "user-info/send-read-receipts"
         static let SendTypingIndicator = "user-info/send-typing-indicator"
         static let ChatSounds = "user-info/chat-sounds"

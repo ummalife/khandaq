@@ -87,6 +87,12 @@ static const int32_t kOCTNgcAudioFrameSamples = 5760;
     return memcmp(bytes, kOCTNgcMagic, sizeof(kOCTNgcMagic)) == 0;
 }
 
+- (BOOL)isAudioPacket:(NSData *)data
+{
+    const uint8_t *bytes = data.bytes;
+    return [self matchesNgcMagic:bytes length:data.length] && bytes[6] == 0x01 && bytes[7] == kOCTNgcPktAudio;
+}
+
 - (BOOL)handleIncomingPacketWithGroupNumber:(uint32_t)groupNumber
                                      peerId:(uint32_t)peerId
                                        data:(NSData *)data

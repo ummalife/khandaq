@@ -78,8 +78,9 @@ enum ChatReactionsFormat {
     static let ownActor = "-OWN-"
 
     /// The reactions in their order, each with the people who chose it; none for none. KHANDAQ (task 27): a reaction
-    /// whose emoji the rules hide is not drawn, nor counted (EmojiShown).
-    static func chips(from reactionsJSON: String?) -> [AirReactionChip] {
+    /// whose emoji the rules hide is not drawn, nor counted (EmojiShown). KHANDAQ (GRP-09,
+    /// docs/DESIGN-group-mentions-hidden.md 3.3 rule 4): nor one of a member in `hiding`, whose reactions are kept.
+    static func chips(from reactionsJSON: String?, hiding: [String] = []) -> [AirReactionChip] {
         guard let json = reactionsJSON, !json.isEmpty,
               let data = json.data(using: .utf8),
               let arr = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
@@ -87,11 +88,23 @@ enum ChatReactionsFormat {
         }
         return arr.compactMap { entry in
             guard let emoji = entry["e"] as? String, !emoji.isEmpty, EmojiShown.offered(emoji),
-                  let actors = entry["p"] as? [String], !actors.isEmpty else {
+                  let all = entry["p"] as? [String] else {
+                return nil
+            }
+            let actors = shown(all, hiding: hiding)
+            guard !actors.isEmpty else {
                 return nil
             }
             return AirReactionChip(emoji: emoji, count: actors.count, own: actors.contains(ownActor))
         }
+    }
+
+    /// KHANDAQ (GRP-09): `actors` without the members in `hiding` (keys in any case).
+    static func shown(_ actors: [String], hiding: [String]) -> [String] {
+        guard !hiding.isEmpty else {
+            return actors
+        }
+        return actors.filter { actor in !hiding.contains { $0.caseInsensitiveCompare(actor) == .orderedSame } }
     }
 
     /// The chips in words, "❤️ 2  👍"; nil for none.

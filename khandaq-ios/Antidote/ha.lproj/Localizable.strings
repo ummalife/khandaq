@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "An cire toshewar maɓalli";
 
+"air_hidden_title" = "Waɗanda aka ɓoye a rukunoni";
+
+"air_hidden_section_note" = "Ba a nuna saƙonninsu a kowane rukuni. Ana ajiye jerin a wannan naʼura kaɗai.";
+
+"air_hidden_empty" = "Membobin da kuka ɓoye saƙonninsu daga katin rukuni suna bayyana a nan.";
+
+"air_hidden_shown" = "Ana sake nuna saƙonni";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID ɗin mutumin";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "An kashe sanarwar %@ a wannan rukuni";
 
 "air_group_member_unmuted_format" = "An kunna sanarwar %@";
+
+"air_group_member_hide" = "Ɓoye saƙonninsa";
+
+"air_group_member_show" = "Nuna saƙonninsa";
+
+"air_group_member_hidden_format" = "%@: an ɓoye saƙonni a wannan naʼura";
+
+"air_group_member_shown_format" = "%@: ana sake nuna saƙonni";
 
 "air_group_make_moderator" = "Mayar da shi mai kula";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Sauti yayin “A shagalce”";
 
 "air_settings_busy_sound_note" = "Yayin da matsayinku yake “A shagalce” (Bayanan martabata, Matsayi), saƙonni suna zuwa ba tare da sauti ba, sai dai idan wannan yana kunne.";
+
+"air_settings_groups_title" = "Rukunoni";
+
+"air_settings_mentions_only" = "Sai idan wani ya ambace ku";
+
+"air_settings_mentions_only_detail" = "Ana ƙirga sauran saƙonnin rukuni ba tare da sauti ko sanarwa ba.";
 
 "air_settings_system_on" = "A kunne";
 

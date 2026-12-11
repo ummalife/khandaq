@@ -356,7 +356,8 @@ enum AirLanguageSheet {
 
 /// Settings > Notifications: what a notification shows, with what that means. KHANDAQ (task 19C, G-29): Sounds is a
 /// section of its own, as on Android and the desktop. KHANDAQ (task 18, I6; docs/DESIGN-spaces.md 9.2, F9): the four
-/// levels in place of "Show message text", in the words of every client.
+/// levels in place of "Show message text", in the words of every client. KHANDAQ (GRP-08,
+/// docs/DESIGN-group-mentions-hidden.md section 2): Groups, Only when someone mentions you, last.
 final class AirNotificationsController: AirScrollController {
     private let userDefaults = UserDefaultsManager()
     /// Off, No text, No sender name, Normal: the levels in the order every client shows them.
@@ -368,6 +369,10 @@ final class AirNotificationsController: AirScrollController {
     var openURL: (URL) -> Void = { UIApplication.shared.open($0) }
     private(set) lazy var notifyRow = AirSettingRow(title: String(localized: "air_settings_notify"))
     private(set) lazy var soundRow = AirSettingRow(title: String(localized: "air_settings_notification_sound"))
+    /// KHANDAQ (GRP-08): the switch of Groups, Only when someone mentions you.
+    private(set) var mentionsOnlySwitch: UISwitch?
+    /// Whether the system lets Khandaq notify, as last read.
+    private var systemNotifies = true
     private var activeObserver: NSObjectProtocol?
 
     deinit {
@@ -397,6 +402,13 @@ final class AirNotificationsController: AirScrollController {
             other.isSelected = other === row
         }
         userDefaults.notificationLevel = AirNotificationsController.levels[index]
+        updateMentionsOnly()
+    }
+
+    /// KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md 2.1): shown disabled, with the value it keeps, while
+    /// notifications are off: the system lets Khandaq notify nothing, or the level is Off.
+    private func updateMentionsOnly() {
+        mentionsOnlySwitch?.isEnabled = systemNotifies && userDefaults.notificationLevel != .off
     }
 
     override func viewDidLoad() {
@@ -435,6 +447,17 @@ final class AirNotificationsController: AirScrollController {
             AirOwnStatus.mirror()
         }
         addSection(nil, rows: [busySound], note: String(localized: "air_settings_busy_sound_note"))
+        // KHANDAQ (GRP-08): Groups, Only when someone mentions you, as on the desktop.
+        let mentionsOnly = AirSettingRow.toggle(title: String(localized: "air_settings_mentions_only"),
+                                                detail: String(localized: "air_settings_mentions_only_detail"),
+                                                isOn: userDefaults.groupMentionsOnly,
+                                                identifier: "settings.mentions-only") { [weak self] on in
+            self?.userDefaults.groupMentionsOnly = on
+        }
+        mentionsOnly.accessibilityIdentifier = "settings.groups"
+        mentionsOnlySwitch = mentionsOnly.accessorySwitch
+        updateMentionsOnly()
+        addSection(String(localized: "air_settings_groups_title"), rows: [mentionsOnly])
         activeObserver = NotificationCenter.default.addObserver(forName: .UIApplicationDidBecomeActive,
                                                                 object: nil, queue: .main) { [weak self] _ in
             self?.refreshSystemState()
@@ -455,6 +478,8 @@ final class AirNotificationsController: AirScrollController {
     private func show(_ state: SystemNotificationState) {
         notifyRow.setValue(String(localized: state.notify ? "air_settings_system_on" : "air_settings_system_off"))
         soundRow.setValue(String(localized: state.sound ? "air_settings_system_on" : "air_settings_system_off"))
+        systemNotifies = state.notify
+        updateMentionsOnly()
     }
 }
 
@@ -965,6 +990,8 @@ extension AirSettingRow {
 /// 13.2, F15), then the blocked keys.
 final class AirPrivacyController: AirScrollController {
     var onShowBlocked: (() -> Void)?
+    /// KHANDAQ (GRP-09): Settings > Privacy > Hidden in groups, after Blocked.
+    var onShowHidden: (() -> Void)?
     /// KHANDAQ (task 18, I4): Settings > Privacy > Lock, as on every client.
     var onShowLock: (() -> Void)?
     /// KHANDAQ (ideas 1): the running session applies a new receipts choice at once (objcTox drops a
@@ -973,6 +1000,7 @@ final class AirPrivacyController: AirScrollController {
 
     private let userDefaults = UserDefaultsManager()
     private let blockedRow = AirSettingRow(title: String(localized: "air_blocked_title"))
+    private let hiddenRow = AirSettingRow(title: String(localized: "air_hidden_title"))
     private var observer: NSObjectProtocol?
 
     override func viewDidLoad() {
@@ -999,6 +1027,10 @@ final class AirPrivacyController: AirScrollController {
         blockedRow.accessibilityIdentifier = "air.settings.privacy.blocked"
         blockedRow.addTarget(self, action: #selector(blockedTapped), for: .touchUpInside)
         addSection(String(localized: "air_blocked_title"), rows: [blockedRow], note: String(localized: "air_blocked_section_note"))
+        // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): the members whose messages this device hides.
+        hiddenRow.accessibilityIdentifier = "air.settings.privacy.hidden"
+        hiddenRow.addTarget(self, action: #selector(hiddenTapped), for: .touchUpInside)
+        addSection(String(localized: "air_hidden_title"), rows: [hiddenRow], note: String(localized: "air_hidden_section_note"))
         observer = NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared, queue: .main) { [weak self] _ in
             self?.refresh()
         }
@@ -1014,10 +1046,16 @@ final class AirPrivacyController: AirScrollController {
     private func refresh() {
         let count = AirLocalStore.shared.blockedKeys.count
         blockedRow.setValue(count == 0 ? String(localized: "air_blocked_none") : String(localized: "air_blocked_count_format", count))
+        let hidden = AirLocalStore.shared.hiddenMemberKeys.count
+        hiddenRow.setValue(hidden == 0 ? String(localized: "air_blocked_none") : String(localized: "air_blocked_count_format", hidden))
     }
 
     @objc private func blockedTapped() {
         onShowBlocked?()
+    }
+
+    @objc private func hiddenTapped() {
+        onShowHidden?()
     }
 
     @objc private func lockTapped() {
@@ -1084,6 +1122,127 @@ final class AirBlockedKeysController: AirScrollController {
     private func unblock(_ key: String) {
         AirLocalStore.shared.unblock(publicKey: key)
         AirToast.show(String(localized: "air_blocked_unblocked"), in: view)
+    }
+}
+
+/// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): Settings > Privacy > Hidden in groups: each member whose
+/// messages this device hides, by the name and the group this device knows them by and the start of their key, with
+/// Show their messages, which shows them again at once.
+final class AirHiddenMembersController: AirScrollController {
+    /// What a card says of a hidden member.
+    struct Entry: Equatable {
+        let key: String
+        let name: String?
+        let group: String?
+    }
+
+    private weak var submanagerObjects: OCTSubmanagerObjects?
+    private var observer: NSObjectProtocol?
+
+    init(submanagerObjects: OCTSubmanagerObjects?) {
+        self.submanagerObjects = submanagerObjects
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        if let observer = observer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "air_hidden_title")
+        view.accessibilityIdentifier = "air.settings.hidden"
+        observer = NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared, queue: .main) { [weak self] _ in
+            self?.rebuild()
+        }
+        rebuild()
+    }
+
+    /// The hidden members, oldest first, each with the name and the group of the newest member row this device keeps
+    /// for the key; neither for a key it keeps none for.
+    static func entries(keys: [String], objects: OCTSubmanagerObjects?) -> [Entry] {
+        return keys.map { key in
+            guard let objects = objects,
+                  let peers = objects.objects(for: .groupPeer, predicate: NSPredicate(format: "peerPublicKeyHex ==[c] %@", key)) else {
+                return Entry(key: key, name: nil, group: nil)
+            }
+            var name: String?
+            var group: String?
+            for index in 0..<peers.count {
+                guard let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated else {
+                    continue
+                }
+                let cleaned = NameDisplay.memberCleanName(peer.peerName)
+                if name == nil, !cleaned.isEmpty {
+                    name = cleaned
+                }
+                if group == nil, let chat = objects.object(withUniqueIdentifier: peer.chatUniqueIdentifier, for: .chat) as? OCTChat,
+                   !chat.isInvalidated {
+                    group = ChatListContent.groupTitle(for: chat)
+                }
+            }
+            return Entry(key: key, name: name, group: group)
+        }
+    }
+
+    private func rebuild() {
+        column.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let entries = AirHiddenMembersController.entries(keys: AirLocalStore.shared.hiddenMemberKeys, objects: submanagerObjects)
+        guard !entries.isEmpty else {
+            let empty = AirKit.body(String(localized: "air_hidden_empty"))
+            empty.accessibilityIdentifier = "air.settings.hidden.empty"
+            addSection(nil, views: [empty])
+            return
+        }
+        let cards = entries.enumerated().map { index, entry in card(for: entry, index: index) }
+        addSection(nil, views: cards)
+        addSection(nil, views: [AirKit.note(String(localized: "air_hidden_section_note"))])
+    }
+
+    private func card(for entry: Entry, index: Int) -> UIView {
+        var parts: [UIView] = []
+        if let name = entry.name {
+            let nameLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+            nameLabel.text = name
+            parts.append(nameLabel)
+        }
+        if let group = entry.group {
+            let groupLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+            groupLabel.text = group
+            parts.append(groupLabel)
+        }
+        let keyLabel = AirKit.label(.mono, color: KQColor.ink2, lines: 1)
+        // The start of the key, in its groups of four, as the dossier shows a key.
+        keyLabel.text = AirKeyFormat.groups(entry.key).prefix(4).joined(separator: " ")
+        keyLabel.accessibilityLabel = String(localized: "air_dossier_key_title")
+        keyLabel.accessibilityValue = AirKeyFormat.groups(entry.key).prefix(4).joined(separator: " ")
+        parts.append(keyLabel)
+        let show = AirButton(style: .normal, title: String(localized: "air_group_member_show"))
+        show.accessibilityIdentifier = "air.settings.hidden.show.\(index)"
+        show.onTap { [weak self] in
+            self?.show(entry.key)
+        }
+        parts.append(AirKit.leading(show))
+        let stack = AirKit.column(parts, spacing: KQSpace.x8)
+        let plate = UIView()
+        plate.backgroundColor = KQColor.surface
+        plate.layer.cornerRadius = KQRadius.card
+        plate.addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.edges.equalToSuperview().inset(KQSpace.x16)
+        }
+        return plate
+    }
+
+    private func show(_ key: String) {
+        AirLocalStore.shared.setHidden(false, memberKey: key)
+        AirToast.show(String(localized: "air_hidden_shown"), in: view)
     }
 }
 

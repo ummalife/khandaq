@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "ڪنجي انبلاڪ ٿي وئي";
 
+"air_hidden_title" = "گروپن ۾ لڪيل";
+
+"air_hidden_section_note" = "سندن پيغام ڪنهن به گروپ ۾ نٿا ڏيکاريا وڃن. لسٽ صرف هن ڊيوائس تي رکيل آهي.";
+
+"air_hidden_empty" = "جن ميمبرن جا پيغام اوهان ڪنهن گروپ جي تفصيل واري صفحي مان لڪايو، اهي هتي نظر ايندا.";
+
+"air_hidden_shown" = "پيغام ٻيهر ڏيکاريا ويا";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "سندن ID";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: هن گروپ ۾ نوٽيفڪيشن خاموش";
 
 "air_group_member_unmuted_format" = "%@: نوٽيفڪيشن چالو";
+
+"air_group_member_hide" = "سندن پيغام لڪايو";
+
+"air_group_member_show" = "سندن پيغام ڏيکاريو";
+
+"air_group_member_hidden_format" = "%@: هن ڊيوائس تي پيغام لڪيل";
+
+"air_group_member_shown_format" = "%@: پيغام ٻيهر ڏيکاريا ويا";
 
 "air_group_make_moderator" = "نگران بڻايو";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "“مصروف” دوران آواز";
 
 "air_settings_busy_sound_note" = "جڏهن اوهان جي حالت “مصروف” هجي (منهنجو پروفائل، حالت) ته پيغام آواز کانسواءِ اچن ٿا، جيستائين هي چالو نه هجي.";
+
+"air_settings_groups_title" = "گروپ";
+
+"air_settings_mentions_only" = "صرف جڏهن ڪو اوهان جو ذڪر ڪري";
+
+"air_settings_mentions_only_detail" = "گروپ جا ٻيا پيغام آواز يا نوٽيفڪيشن کانسواءِ ڳڻيا وڃن ٿا.";
 
 "air_settings_system_on" = "چالو";
 

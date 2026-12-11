@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Çelësi u zhbllokua";
 
+"air_hidden_title" = "Të fshehur në grupe";
+
+"air_hidden_section_note" = "Mesazhet e tyre nuk shfaqen në asnjë grup. Lista ruhet vetëm në këtë pajisje.";
+
+"air_hidden_empty" = "Këtu shfaqen anëtarët, mesazhet e të cilëve i fshihni nga kartela e një grupi.";
+
+"air_hidden_shown" = "Mesazhet shfaqen sërish";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID-ja e personit";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: njoftimet në heshtje në këtë grup";
 
 "air_group_member_unmuted_format" = "%@: njoftimet u aktivizuan sërish";
+
+"air_group_member_hide" = "Fshih mesazhet e këtij anëtari";
+
+"air_group_member_show" = "Shfaq mesazhet e këtij anëtari";
+
+"air_group_member_hidden_format" = "%@: mesazhet u fshehën në këtë pajisje";
+
+"air_group_member_shown_format" = "%@: mesazhet shfaqen sërish";
 
 "air_group_make_moderator" = "Bëje moderator";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Tingull në „Mos shqetëso“";
 
 "air_settings_busy_sound_note" = "Kur statusi juaj është „Mos shqetëso“ („Profili im“, „Statusi“), mesazhet vijnë pa tingull, përveç nëse ky opsion është aktiv.";
+
+"air_settings_groups_title" = "Grupet";
+
+"air_settings_mentions_only" = "Vetëm kur dikush ju përmend";
+
+"air_settings_mentions_only_detail" = "Mesazhet e tjera të grupit numërohen pa tingull dhe pa njoftim.";
 
 "air_settings_system_on" = "Aktiv";
 

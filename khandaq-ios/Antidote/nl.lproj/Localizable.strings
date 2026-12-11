@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Sleutel gedeblokkeerd";
 
+"air_hidden_title" = "Verborgen in groepen";
+
+"air_hidden_section_note" = "Hun berichten worden in geen enkele groep getoond. De lijst wordt alleen op dit apparaat bewaard.";
+
+"air_hidden_empty" = "Leden van wie je de berichten verbergt via het dossier van een groep, verschijnen hier.";
+
+"air_hidden_shown" = "Berichten weer zichtbaar";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID van de ander";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@ gedempt in deze groep";
 
 "air_group_member_unmuted_format" = "%@ niet meer gedempt";
+
+"air_group_member_hide" = "Berichten verbergen";
+
+"air_group_member_show" = "Berichten tonen";
+
+"air_group_member_hidden_format" = "%@: berichten verborgen op dit apparaat";
+
+"air_group_member_shown_format" = "%@: berichten weer zichtbaar";
 
 "air_group_make_moderator" = "Moderator maken";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Geluid bij Bezet";
 
 "air_settings_busy_sound_note" = "Als je status “Bezet” is (Mijn profiel, Status), komen berichten zonder geluid binnen, tenzij dit aan staat.";
+
+"air_settings_groups_title" = "Groepen";
+
+"air_settings_mentions_only" = "Alleen als iemand je vermeldt";
+
+"air_settings_mentions_only_detail" = "Andere groepsberichten worden geteld zonder geluid of melding.";
 
 "air_settings_system_on" = "Aan";
 

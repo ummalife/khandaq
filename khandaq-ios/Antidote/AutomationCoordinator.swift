@@ -12,15 +12,34 @@ class AutomationCoordinator: NSObject {
     fileprivate var fileMessagesToken: RLMNotificationToken?
     fileprivate let userDefaults = UserDefaultsManager()
     fileprivate let reachability = Reach()
+    /// KHANDAQ (GRP-09): the members hidden when the store last told of a change, and what a change of them touches.
+    fileprivate var hiddenKeys: [String] = []
+    fileprivate var hiddenObserver: NSObjectProtocol?
+    fileprivate weak var submanagerObjects: OCTSubmanagerObjects?
+    fileprivate weak var submanagerGroups: OCTSubmanagerGroups?
 
     /// KHANDAQ (task 14, part 2): the notices for old members of this session (LargeFileNotices).
     let largeFileNotices = LargeFileNotices()
 
     init(submanagerObjects: OCTSubmanagerObjects, submanagerFiles: OCTSubmanagerFiles,
-         submanagerGroups: OCTSubmanagerGroups? = nil) {
+         submanagerGroups: OCTSubmanagerGroups? = nil, submanagerChats: OCTSubmanagerChats? = nil) {
         self.submanagerFiles = submanagerFiles
+        self.submanagerObjects = submanagerObjects
+        self.submanagerGroups = submanagerGroups
 
         super.init()
+
+        // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md section 3): objcTox asks which members are hidden here
+        // (their files wait for a tap, their offers and reactions tell of nothing, the 190/03 sets leave their groups
+        // out); a hide or a show marks their private messages read and sends those sets again.
+        submanagerChats?.groupHiddenMemberKeys = {
+            return AirLocalStore.shared.hiddenMemberKeys
+        }
+        hiddenKeys = AirLocalStore.shared.hiddenMemberKeys
+        hiddenObserver = NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared,
+                                                                queue: .main) { [weak self] _ in
+            self?.hiddenMembersMayHaveChanged()
+        }
 
         // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the notice for old members of a member's file of v2 is
         // hidden where its BEGIN came, also after a restart, and held for it 10 s when it comes first; its alert waits
@@ -121,6 +140,22 @@ class AutomationCoordinator: NSObject {
     // could fire on a dead instance and crash.
     deinit {
         fileMessagesToken?.invalidate()
+        if let observer = hiddenObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    /// KHANDAQ (GRP-09): a member hidden or shown again: their private messages in the group are read (3.3 rule 2,
+    /// 3.4), and our 190/03 sets go again (3.3 rule 8).
+    func hiddenMembersMayHaveChanged(now: Date = Date()) {
+        let current = AirLocalStore.shared.hiddenMemberKeys
+        let changed = Set(current).symmetricDifference(hiddenKeys)
+        hiddenKeys = current
+        guard !changed.isEmpty, let objects = submanagerObjects, let groups = submanagerGroups else {
+            return
+        }
+        AirHiddenMembers.markPrivateRead(of: Array(changed), at: now, objects: objects, groups: groups)
+        groups.groupMembersHiddenChanged()
     }
 }
 

@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Astengiya kilîlê hate rakirin";
 
+"air_hidden_title" = "Di koman de veşartî";
+
+"air_hidden_section_note" = "Peyamên wan di tu komê de nayên nîşandan. Lîste tenê li ser vê amûrê tê hilanîn.";
+
+"air_hidden_empty" = "Endamên ku hûn peyamên wan ji rûpela komekê vedişêrin li vir xuya dibin.";
+
+"air_hidden_shown" = "Peyam dîsa tên nîşandan";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID-ya wan";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "Agahdariyên %@ di vê komê de hatin bêdengkirin";
 
 "air_group_member_unmuted_format" = "Agahdariyên %@ dîsa vekirî ne";
+
+"air_group_member_hide" = "Peyamên wan veşêrin";
+
+"air_group_member_show" = "Peyamên wan nîşan bidin";
+
+"air_group_member_hidden_format" = "%@: peyam li ser vê amûrê hatin veşartin";
+
+"air_group_member_shown_format" = "%@: peyam dîsa tên nîşandan";
 
 "air_group_make_moderator" = "Bikin serperişt";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Deng dema «Mijûl»";
 
 "air_settings_busy_sound_note" = "Dema rewşa we «Mijûl» be («Profîla min, Rewş»), peyam bê deng tên, heke ev vekirî nebe.";
+
+"air_settings_groups_title" = "Kom";
+
+"air_settings_mentions_only" = "Tenê gava kesek behsa we dike";
+
+"air_settings_mentions_only_detail" = "Peyamên din ên komê bê deng û agahdarî tên hejmartin.";
 
 "air_settings_system_on" = "Vekirî";
 

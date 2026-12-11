@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Ključ je deblokiran";
 
+"air_hidden_title" = "Skriveni u grupama";
+
+"air_hidden_section_note" = "Poruke ovih članova ne prikazuju se ni u jednoj grupi. Spisak se čuva samo na ovom uređaju.";
+
+"air_hidden_empty" = "Ovdje se pojavljuju članovi čije poruke sakrijete iz dosijea grupe.";
+
+"air_hidden_shown" = "Poruke su ponovo vidljive";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID kontakta";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: utišano u ovoj grupi";
 
 "air_group_member_unmuted_format" = "%@: obavijesti su ponovo uključene";
+
+"air_group_member_hide" = "Sakrij poruke člana";
+
+"air_group_member_show" = "Prikaži poruke člana";
+
+"air_group_member_hidden_format" = "%@: poruke su skrivene na ovom uređaju";
+
+"air_group_member_shown_format" = "%@: poruke su ponovo vidljive";
 
 "air_group_make_moderator" = "Postavi za moderatora";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Zvuk u statusu „Ne ometaj“";
 
 "air_settings_busy_sound_note" = "Dok je vaš status „Ne ometaj“ („Moj profil, Status“), poruke stižu bez zvuka, osim ako je ovo uključeno.";
+
+"air_settings_groups_title" = "Grupe";
+
+"air_settings_mentions_only" = "Samo kad vas neko spomene";
+
+"air_settings_mentions_only_detail" = "Ostale grupne poruke se broje bez zvuka i obavještenja.";
 
 "air_settings_system_on" = "Uključeno";
 

@@ -94,7 +94,8 @@ class GroupPeerPrivateController: PortraitChatController {
             predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupPrivatePeerId == %d",
                                     chat.uniqueIdentifier, peer.peerId)
         }
-        self.messages = submanagerObjects.messages(predicate: predicate)
+        // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): not their messages while they are hidden here.
+        self.messages = submanagerObjects.messages(predicate: AirHiddenMembers.shown(predicate))
             .sortedResultsUsingProperty("dateInterval", ascending: true)
 
         super.init()

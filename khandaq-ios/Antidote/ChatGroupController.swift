@@ -81,6 +81,8 @@ class ChatGroupController: PortraitChatController {
     fileprivate var isConversationOnScreen = false
     var visibleMessages: Int
     fileprivate var showsSystemMessages: Bool
+    /// KHANDAQ (GRP-09): the members whose rows the log leaves out now (AirHiddenMembers).
+    fileprivate var hiddenKeys: [String]
 
     fileprivate let timeFormatter: DateFormatter
     fileprivate var inputViewManager: ChatGroupInputViewManager?
@@ -228,7 +230,9 @@ class ChatGroupController: PortraitChatController {
         self.delegate = delegate
 
         self.showsSystemMessages = UserDefaultsManager().groupShowSystemMessages
-        self.messages = Self.makeMessagesResults(for: chat, submanagerObjects: submanagerObjects, showSystemMessages: self.showsSystemMessages)
+        self.hiddenKeys = AirHiddenMembers.keys()
+        self.messages = Self.makeMessagesResults(for: chat, submanagerObjects: submanagerObjects, showSystemMessages: self.showsSystemMessages,
+                                                 hiddenKeys: self.hiddenKeys)
         self.visibleMessages = Constants.MessagesPortionSize
         self.timeFormatter = DateFormatter(type: .time)
 
@@ -569,6 +573,16 @@ class ChatGroupController: PortraitChatController {
                 return
             }
             self.refreshLogEnd()
+        })
+
+        // KHANDAQ (GRP-09): a member hidden or shown again from the menu of an author here: their entries go or come back
+        // at once, in their places.
+        groupAirObservers.append(NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared,
+                                                                        queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.reloadMessagesIfNeeded()
         })
 
         // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this group from another app open its
@@ -1452,7 +1466,7 @@ extension ChatGroupController: UITableViewDataSource {
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
         // KHANDAQ (ideas 1): the "Unread messages" band over the first unread message.
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
-        model.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON)
+        model.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON, hiding: hiddenKeys)
         // KHANDAQ (#208/#H2): «edited» is a small dim suffix drawn by the cell, not appended text.
         model.edited = message.edited
         model.timeText = dateText
@@ -2131,7 +2145,7 @@ private extension ChatGroupController {
         // KHANDAQ (redesign stage 3, E8): in the language chosen in the app, which ByteCountFormatter ignores.
         model.fileSize = AirByteSize.text(messageFile.fileSize)
         model.fileUTI = inferredFileUTI(for: messageFile)
-        model.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON)
+        model.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON, hiding: hiddenKeys)
         // KHANDAQ (redesign stage 3, E8): the preview box takes its size before the image loads, so the
         // row sizes itself once; the bar starts where the transfer is.
         model.previewSize = inlinePreviewSize(for: message)
@@ -2571,16 +2585,19 @@ private extension ChatGroupController {
 
     func reloadMessagesIfNeeded() {
         let showSystemMessages = UserDefaultsManager().groupShowSystemMessages
+        let hidden = AirHiddenMembers.keys()
 
-        guard showSystemMessages != showsSystemMessages else {
+        guard showSystemMessages != showsSystemMessages || hidden != hiddenKeys, !chat.isInvalidated else {
             return
         }
 
         showsSystemMessages = showSystemMessages
+        hiddenKeys = hidden
         messagesToken?.invalidate()
         messages = ChatGroupController.makeMessagesResults(for: chat,
                                                            submanagerObjects: submanagerObjects,
-                                                           showSystemMessages: showSystemMessages)
+                                                           showSystemMessages: showSystemMessages,
+                                                           hiddenKeys: hidden)
         albumRowsSeen = nil
         refreshAlbumLog()
         messagesToken = messages.addNotificationBlock { [weak self] change in
@@ -2845,13 +2862,15 @@ private extension ChatGroupController {
 private extension ChatGroupController {
     static func makeMessagesResults(for chat: OCTChat,
                                     submanagerObjects: OCTSubmanagerObjects,
-                                    showSystemMessages: Bool) -> Results<OCTMessageAbstract> {
+                                    showSystemMessages: Bool,
+                                    hiddenKeys: [String]) -> Results<OCTMessageAbstract> {
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a private message stands in the feed too, in
         // its place among the others, for the two who have it: toxcore gives it to nobody else.
         let predicateFormat = showSystemMessages
             ? "chatUniqueIdentifier == %@"
             : "chatUniqueIdentifier == %@ AND groupSystemMessage == NO"
-        let predicate = NSPredicate(format: predicateFormat, chat.uniqueIdentifier)
+        // KHANDAQ (GRP-09): without the rows of the members hidden here.
+        let predicate = AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier), keys: hiddenKeys)
         // KHANDAQ (#H5): sort by sortTimestamp (group live == arrival, sync == clamped original) for a
         // stable order that matches displayed times. (Group LIVE cross-device order still depends on
         // per-device arrival — no sender wire ts on the NGC live path — but 1:1 + sync are now stable.)

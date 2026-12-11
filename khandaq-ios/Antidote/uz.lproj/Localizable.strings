@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Kalit blokdan chiqarildi";
 
+"air_hidden_title" = "Guruhlarda yashirilganlar";
+
+"air_hidden_section_note" = "Bu a’zolarning xabarlari hech bir guruhda koʻrsatilmaydi. Roʻyxat faqat shu qurilmada saqlanadi.";
+
+"air_hidden_empty" = "Guruh kartochkasidan xabarlarini yashirgan a’zolaringiz shu yerda chiqadi.";
+
+"air_hidden_shown" = "Xabarlar yana koʻrsatilmoqda";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Kontakt ID’si";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@ bu guruhda ovozsiz qilindi";
 
 "air_group_member_unmuted_format" = "%@ uchun bildirishnomalar yoqildi";
+
+"air_group_member_hide" = "Uning xabarlarini yashirish";
+
+"air_group_member_show" = "Uning xabarlarini koʻrsatish";
+
+"air_group_member_hidden_format" = "%@: xabarlar shu qurilmada yashirildi";
+
+"air_group_member_shown_format" = "%@: xabarlar yana koʻrsatilmoqda";
 
 "air_group_make_moderator" = "Moderator qilish";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "«Band» holatida tovush";
 
 "air_settings_busy_sound_note" = "Holatingiz «Band» boʻlganda (Mening profilim, Holat) xabarlar tovushsiz keladi, agar bu yoqilmagan boʻlsa.";
+
+"air_settings_groups_title" = "Guruhlar";
+
+"air_settings_mentions_only" = "Faqat kimdir sizni eslatib oʻtganda";
+
+"air_settings_mentions_only_detail" = "Guruhdagi boshqa xabarlar tovushsiz va bildirishnomasiz sanaladi.";
 
 "air_settings_system_on" = "Yoqilgan";
 

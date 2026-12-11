@@ -234,6 +234,9 @@ static const NSTimeInterval kOCTSeenReportedMaxLeadSec = 300.0;
 @property (strong, nonatomic, readonly) NSMutableSet<NSString *> *seenSendsScheduled;
 // KHANDAQ (ideas 1): NO once the person turned read receipts off (setSendsSeenReceipts:).
 @property (assign, nonatomic) BOOL sendsSeenReceipts;
+// KHANDAQ (GRP-09): the keys groupHiddenMemberKeys gave, in upper case, read on any thread (the voice of a group comes on
+// toxcore's); taken again whenever the list changes (refreshGroupHiddenMemberKeys).
+@property (atomic, copy) NSSet<NSString *> *hiddenMemberKeyCache;
 
 @end
 
@@ -308,6 +311,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
 
 @implementation OCTSubmanagerChatsImpl
 @synthesize dataSource = _dataSource;
+@synthesize groupHiddenMemberKeys = _groupHiddenMemberKeys;
 
 /// KHANDAQ (task 18 R1): the request a wake to `pushUrl` goes as, with `previewFields` when there are any: what
 /// triggerPushWithPreview sends, built by the same two functions. AntidoteTests declares it to read the shape of a
@@ -572,6 +576,7 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
     }];
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSArray<NSString *> *hiddenKeys = self.hiddenMemberKeyCache.allObjects ?: @[];
     NSMutableArray<OCTPushPreviewGroup *> *groups = [NSMutableArray array];
     for (NSArray<NSString *> *toxGroup in toxGroups) {
         OCTChat *chat = [realmManager chatWithGroupChatIdHex:toxGroup[0]];
@@ -586,6 +591,9 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
                 [mutedMemberKeys addObject:peer.peerPublicKeyHex];
             }
         }
+        // KHANDAQ (GRP-09, docs/PUSH_PREVIEWS.md): a member hidden here leaves their group out as a member muted does.
+        // A key is a member's in one group only, so every hidden key may stand in every group's list.
+        [mutedMemberKeys addObjectsFromArray:hiddenKeys];
         [groups addObject:[[OCTPushPreviewGroup alloc] initWithChatIdHex:toxGroup[0]
                                                            ownPeerKeyHex:toxGroup[1]
                                                                    muted:chat.groupNotificationsSilent
@@ -653,6 +661,28 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
     }
 
     triggerPushWithPreview(friend.pushToken, nil, self, chat, previewFields, 0);
+}
+
+- (void)setGroupHiddenMemberKeys:(NSArray<NSString *> * (^)(void))groupHiddenMemberKeys
+{
+    _groupHiddenMemberKeys = [groupHiddenMemberKeys copy];
+    [self refreshGroupHiddenMemberKeys];
+}
+
+- (void)refreshGroupHiddenMemberKeys
+{
+    NSMutableSet<NSString *> *keys = [NSMutableSet set];
+    for (NSString *key in (self.groupHiddenMemberKeys ? self.groupHiddenMemberKeys() : @[])) {
+        if ([key isKindOfClass:[NSString class]] && key.length > 0) {
+            [keys addObject:key.uppercaseString];
+        }
+    }
+    self.hiddenMemberKeyCache = keys;
+}
+
+- (BOOL)isGroupMemberHidden:(NSString *)memberPublicKeyHex
+{
+    return memberPublicKeyHex.length > 0 && [self.hiddenMemberKeyCache containsObject:memberPublicKeyHex.uppercaseString];
 }
 
 - (void)postReactionOnOwnMessage:(OCTMessageAbstract *)message

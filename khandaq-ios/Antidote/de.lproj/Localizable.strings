@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Blockierung aufgehoben";
 
+"air_hidden_title" = "In Gruppen ausgeblendet";
+
+"air_hidden_section_note" = "Die Nachrichten dieser Personen werden in keiner Gruppe angezeigt. Die Liste wird nur auf diesem Gerät gespeichert.";
+
+"air_hidden_empty" = "Mitglieder, deren Nachrichten Sie im Dossier einer Gruppe ausblenden, erscheinen hier.";
+
+"air_hidden_shown" = "Nachrichten werden wieder angezeigt";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID der Person";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@ in dieser Gruppe stummgeschaltet";
 
 "air_group_member_unmuted_format" = "Stummschaltung für %@ aufgehoben";
+
+"air_group_member_hide" = "Nachrichten ausblenden";
+
+"air_group_member_show" = "Nachrichten anzeigen";
+
+"air_group_member_hidden_format" = "%@: Nachrichten auf diesem Gerät ausgeblendet";
+
+"air_group_member_shown_format" = "%@: Nachrichten werden wieder angezeigt";
 
 "air_group_make_moderator" = "Zum Moderator machen";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Ton bei „Beschäftigt“";
 
 "air_settings_busy_sound_note" = "Wenn Ihr Status „Beschäftigt“ ist (Mein Profil, Status), kommen Nachrichten ohne Ton, außer diese Option ist eingeschaltet.";
+
+"air_settings_groups_title" = "Gruppen";
+
+"air_settings_mentions_only" = "Nur wenn Sie erwähnt werden";
+
+"air_settings_mentions_only_detail" = "Andere Gruppennachrichten werden ohne Ton und ohne Benachrichtigung gezählt.";
 
 "air_settings_system_on" = "Ein";
 

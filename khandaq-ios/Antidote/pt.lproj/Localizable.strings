@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Chave desbloqueada";
 
+"air_hidden_title" = "Ocultos nos grupos";
+
+"air_hidden_section_note" = "As mensagens deles não aparecem em nenhum grupo. A lista fica só neste dispositivo.";
+
+"air_hidden_empty" = "Os membros cujas mensagens você ocultar nos detalhes de um grupo aparecem aqui.";
+
+"air_hidden_shown" = "Mensagens visíveis de novo";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID da pessoa";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@ silenciado neste grupo";
 
 "air_group_member_unmuted_format" = "%@: notificações reativadas";
+
+"air_group_member_hide" = "Ocultar as mensagens";
+
+"air_group_member_show" = "Mostrar as mensagens";
+
+"air_group_member_hidden_format" = "%@: mensagens ocultas neste dispositivo";
+
+"air_group_member_shown_format" = "%@: mensagens visíveis de novo";
 
 "air_group_make_moderator" = "Tornar moderador";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Som com status “Ocupado”";
 
 "air_settings_busy_sound_note" = "Enquanto o seu status for “Ocupado” (“Meu perfil, Status”), as mensagens chegam sem som, a menos que esta opção esteja ativada.";
+
+"air_settings_groups_title" = "Grupos";
+
+"air_settings_mentions_only" = "Só quando alguém mencionar você";
+
+"air_settings_mentions_only_detail" = "As outras mensagens de grupo são contadas sem som nem notificação.";
 
 "air_settings_system_on" = "Ativado";
 

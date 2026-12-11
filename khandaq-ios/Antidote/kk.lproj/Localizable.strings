@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Кілт бұғаттан шығарылды";
 
+"air_hidden_title" = "Топтарда жасырылғандар";
+
+"air_hidden_section_note" = "Бұл қатысушылардың хабарлары ешбір топта көрсетілмейді. Тізім тек осы құрылғыда сақталады.";
+
+"air_hidden_empty" = "Хабарларын топ карточкасынан жасырған қатысушылар осында көрсетіледі.";
+
+"air_hidden_shown" = "Хабарлар қайта көрсетіледі";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Әңгімелесушінің ID-і";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: осы топта үнсіз етілді";
 
 "air_group_member_unmuted_format" = "%@: хабарландырулары қосылды";
+
+"air_group_member_hide" = "Оның хабарларын жасыру";
+
+"air_group_member_show" = "Оның хабарларын көрсету";
+
+"air_group_member_hidden_format" = "%@: хабарлары осы құрылғыда жасырылды";
+
+"air_group_member_shown_format" = "%@: хабарлары қайта көрсетіледі";
 
 "air_group_make_moderator" = "Модератор ету";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "«Бос емес» күйіндегі дыбыс";
 
 "air_settings_busy_sound_note" = "Күйіңіз «Бос емес» болғанда («Менің профилім», «Күй») хабарлар дыбыссыз келеді, егер бұл қосулы болмаса.";
+
+"air_settings_groups_title" = "Топтар";
+
+"air_settings_mentions_only" = "Тек біреу сізді белгілегенде";
+
+"air_settings_mentions_only_detail" = "Басқа топ хабарлары дыбыссыз және хабарландырусыз саналады.";
 
 "air_settings_system_on" = "Қосулы";
 

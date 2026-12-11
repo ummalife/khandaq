@@ -1091,6 +1091,133 @@ enum AirGroupTranscript {
     }
 }
 
+/// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md section 3): the members of groups whose messages this device
+/// hides ("Hide their messages" in the member's menu, AirLocalStore.hiddenMemberKeys). Their rows stay stored: the log,
+/// the row of the group, its counts, the notifications and the marks leave them out, and "Show their messages" brings
+/// every one back, read.
+enum AirHiddenMembers {
+    /// The keys hidden now; tests put their own.
+    static var keys: () -> [String] = {
+        return AirLocalStore.shared.hiddenMemberKeys
+    }
+
+    /// When a key was last shown again; tests put their own.
+    static var shownAgainAt: (String) -> TimeInterval? = { key in
+        return AirLocalStore.shared.hiddenShownAt(memberKey: key)
+    }
+
+    /// Whether `message` counts for nothing because of a hide (3.3 rule 2, 3.4): it is a hidden member's, or one they
+    /// sent before they were last shown again, which the hide marked read or which came read.
+    static func countsForNothing(_ message: OCTMessageAbstract, keys: [String] = keys()) -> Bool {
+        guard !message.isInvalidated, !message.isOutgoing() else {
+            return false
+        }
+        let author = AirGroupTranscript.authorKey(of: message)
+        guard !author.isEmpty else {
+            return false
+        }
+        if isHidden(author, keys: keys) {
+            return true
+        }
+        guard let shown = shownAgainAt(author) else {
+            return false
+        }
+        return message.dateInterval <= shown
+    }
+
+    /// Whether the member with `key` (any case) is hidden here.
+    static func isHidden(_ key: String, keys: [String] = keys()) -> Bool {
+        return !key.isEmpty && keys.contains { $0.caseInsensitiveCompare(key) == .orderedSame }
+    }
+
+    /// Whether `message` is a row of a member hidden here: theirs to the group, or theirs to us privately. Ours never
+    /// is, nor a row without a key.
+    static func hides(_ message: OCTMessageAbstract, keys: [String] = keys()) -> Bool {
+        guard !keys.isEmpty, !message.isInvalidated, !message.isOutgoing() else {
+            return false
+        }
+        return isHidden(AirGroupTranscript.authorKey(of: message), keys: keys)
+    }
+
+    /// The rows of a group that `keys` leave: none of a hidden member's text or file, nor their private message to us.
+    /// Nil when nobody is hidden. Where objcTox keeps the author's key (AirGroupTranscript.authorKey): a text the
+    /// history brought on its text (upper case), a file on its file (lower case), a live text and a private message
+    /// on the row's groupPrivatePeerPubkey, which on a row of someone else names its author; matched in any case. Our
+    /// own rows (no sender's number, no history) keep there the member they went to, and stay.
+    static func shownPredicate(keys: [String] = keys()) -> NSPredicate? {
+        guard !keys.isEmpty else {
+            return nil
+        }
+        let theirs = keys.map { key in
+            NSPredicate(format: "messageText.groupSenderPubkey ==[c] %@ OR messageFile.groupSenderPubkey ==[c] %@"
+                        + " OR ((groupSenderPeerId != 0 OR groupHistorySync == YES) AND groupPrivatePeerPubkey ==[c] %@)",
+                        key, key, key)
+        }
+        return NSCompoundPredicate(notPredicateWithSubpredicate: NSCompoundPredicate(orPredicateWithSubpredicates: theirs))
+    }
+
+    /// KHANDAQ (3.3 rule 2, 3.4): the private messages of the members with `keys`, in each group where this device knows
+    /// them, read at `now`, so that a hide leaves none of theirs unread and a show brings none back unread.
+    static func markPrivateRead(of keys: [String], at now: Date, objects: OCTSubmanagerObjects, groups: OCTSubmanagerGroups) {
+        guard !keys.isEmpty else {
+            return
+        }
+        let theirs = NSCompoundPredicate(orPredicateWithSubpredicates: keys.map {
+            NSPredicate(format: "peerPublicKeyHex ==[c] %@", $0)
+        })
+        guard let peers = objects.objects(for: .groupPeer, predicate: theirs) else {
+            return
+        }
+        var rows: [(chatId: String, peerId: UInt32)] = []
+        for index in 0..<peers.count {
+            guard let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated else {
+                continue
+            }
+            rows.append((peer.chatUniqueIdentifier, UInt32(bitPattern: peer.peerId)))
+        }
+        for row in rows {
+            guard let chat = objects.object(withUniqueIdentifier: row.chatId, for: .chat) as? OCTChat, !chat.isInvalidated,
+                  chat.isGroup else {
+                continue
+            }
+            groups.setPrivateLastReadDateInterval(now.timeIntervalSince1970, peerId: row.peerId, for: chat)
+        }
+    }
+
+    /// The private messages of its members a group holds unread (OCTSubmanagerGroups.totalUnreadPrivateMessageCount),
+    /// without those of the members hidden here, which count for nothing (3.3 rule 2).
+    static func privateUnread(in chat: OCTChat, groups: OCTSubmanagerGroups, objects: OCTSubmanagerObjects?,
+                              keys: [String] = keys()) -> Int {
+        let total = Int(groups.totalUnreadPrivateMessageCount(for: chat))
+        guard total > 0, !keys.isEmpty, let objects = objects else {
+            return total
+        }
+        let theirs = NSCompoundPredicate(orPredicateWithSubpredicates: keys.map {
+            NSPredicate(format: "peerPublicKeyHex ==[c] %@", $0)
+        })
+        let inChat = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
+        guard let peers = objects.objects(for: .groupPeer,
+                                          predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [inChat, theirs])) else {
+            return total
+        }
+        var hidden = 0
+        for index in 0..<peers.count {
+            if let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated {
+                hidden += Int(groups.unreadPrivateMessageCount(forPeerId: UInt32(bitPattern: peer.peerId), in: chat))
+            }
+        }
+        return max(0, total - hidden)
+    }
+
+    /// `base` with the rows of hidden members left out, or `base` itself when nobody is hidden.
+    static func shown(_ base: NSPredicate, keys: [String] = keys()) -> NSPredicate {
+        guard let shown = shownPredicate(keys: keys) else {
+            return base
+        }
+        return NSCompoundPredicate(andPredicateWithSubpredicates: [base, shown])
+    }
+}
+
 /// A group key as people pass it around (E15): 64 hex characters, bare, after "khandaq:group:" (the QR
 /// code of the dossier) or in a khandaq://group/ link, with spaces and line breaks anywhere.
 enum AirGroupKey {

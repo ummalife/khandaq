@@ -59,8 +59,9 @@ final class ChatAttachmentsController: UIViewController {
 
         // Only transfers that finished have a file on disk to show; an outgoing cancelled one still
         // has its local copy, which is why the preview data source accepts it too.
-        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil",
-                                    chat.uniqueIdentifier)
+        // KHANDAQ (GRP-09): not the files of the members hidden here.
+        let predicate = AirHiddenMembers.shown(NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil",
+                                                           chat.uniqueIdentifier))
         // KHANDAQ (0.2.56): in the conversation's order (OCTMessageAbstract.chatOrderSortDescriptors).
         messages = submanagerObjects.messages(predicate: predicate)
                 .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))

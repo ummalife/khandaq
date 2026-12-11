@@ -169,6 +169,8 @@ import UIKit
         PushPreviewStore.mirror(hidesLivingBeings: UserDefaultsManager().hideLivingEmoji)
         // KHANDAQ (task 18, I6): and the notification level, by which it words a preview and uses names.
         PushPreviewStore.mirror(level: UserDefaultsManager().notificationLevel)
+        // KHANDAQ (GRP-08): and Only when someone mentions you, by which a group's push comes passive.
+        PushPreviewStore.mirror(groupMentionsOnly: UserDefaultsManager().groupMentionsOnly)
 
         // The search bar's Cancel is UIKit's own string, which follows the language the app was
         // launched in. The appearance proxy reaches the bar button item of every search bar built from

@@ -262,7 +262,7 @@ static NSData *OCTPushPreviewSerialize(NSDictionary<NSString *, id> *fields)
 {
     // KHANDAQ (media albums): `al`, `an`, `av` and `ac` after the fields of 0.2.69; a receiver that does not know them
     // reads the rest as before.
-    NSArray<NSString *> *order = @[@"v", @"k", @"b", @"rk", @"e", @"n", @"g", @"gid", @"gp", @"ts", @"h",
+    NSArray<NSString *> *order = @[@"v", @"k", @"b", @"rk", @"e", @"n", @"g", @"gid", @"gp", @"m", @"ts", @"h",
                                    @"al", @"an", @"av", @"ac"];
     NSMutableString *json = [NSMutableString stringWithString:@"{"];
     BOOL first = YES;
@@ -825,6 +825,47 @@ static NSString * (^sOCTPushPreviewTextSanitizer)(NSString *) = nil;
     @synchronized(self) {
         sOCTPushPreviewTextSanitizer = [previewTextSanitizer copy];
     }
+}
+
++ (NSArray<NSString *> *)mentionedMemberKeysInText:(NSString *)text
+{
+    if (! [text isKindOfClass:[NSString class]]) {
+        return @[];
+    }
+    NSRange open = [text rangeOfString:@"[KQ|m|"];
+    if (open.location == NSNotFound) {
+        return @[];
+    }
+    NSUInteger start = NSMaxRange(open);
+    NSRange close = [text rangeOfString:@"][KQ/m]" options:0 range:NSMakeRange(start, text.length - start)];
+    if (close.location == NSNotFound) {
+        return @[];
+    }
+    NSString *payload = [text substringWithRange:NSMakeRange(start, close.location - start)];
+    NSMutableArray<NSString *> *keys = [NSMutableArray array];
+    for (NSString *entry in [payload componentsSeparatedByString:@";"]) {
+        NSRange colon = [entry rangeOfString:@":"];
+        NSString *key = colon.location == NSNotFound ? entry : [entry substringToIndex:colon.location];
+        if (OCTPushPreviewDataFromHex(key, kOCTPushPreviewPublicKeyLength) != nil) {
+            [keys addObject:key.uppercaseString];
+        }
+    }
+    return keys;
+}
+
++ (NSNumber *)mentionFieldForKind:(NSString *)kind
+                    mentionedKeys:(NSArray<NSString *> *)mentionedKeys
+                     memberKeyHex:(NSString *)memberKeyHex
+{
+    if (! [kind isEqualToString:kOCTPushPreviewKindText] || memberKeyHex.length == 0) {
+        return nil;
+    }
+    for (NSString *key in mentionedKeys) {
+        if ([key caseInsensitiveCompare:memberKeyHex] == NSOrderedSame) {
+            return @1;
+        }
+    }
+    return nil;
 }
 
 + (NSString *)previewTextFromMessageText:(NSString *)text

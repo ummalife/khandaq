@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Kunci dinyahsekat";
 
+"air_hidden_title" = "Disembunyikan dalam kumpulan";
+
+"air_hidden_section_note" = "Mesej mereka tidak dipaparkan dalam mana-mana kumpulan. Senarai ini disimpan pada peranti ini sahaja.";
+
+"air_hidden_empty" = "Ahli yang mesejnya anda sembunyikan daripada dosier kumpulan dipaparkan di sini.";
+
+"air_hidden_shown" = "Mesej ditunjukkan semula";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID mereka";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "Pemberitahuan daripada %@ disenyapkan dalam kumpulan ini";
 
 "air_group_member_unmuted_format" = "Pemberitahuan daripada %@ dinyahsenyapkan";
+
+"air_group_member_hide" = "Sembunyikan mesej mereka";
+
+"air_group_member_show" = "Tunjukkan mesej mereka";
+
+"air_group_member_hidden_format" = "%@: mesej disembunyikan pada peranti ini";
+
+"air_group_member_shown_format" = "%@: mesej ditunjukkan semula";
 
 "air_group_make_moderator" = "Jadikan moderator";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Bunyi semasa Sibuk";
 
 "air_settings_busy_sound_note" = "Semasa status anda “Sibuk” (Profil saya, Status), mesej datang tanpa bunyi, kecuali jika ini dihidupkan.";
+
+"air_settings_groups_title" = "Kumpulan";
+
+"air_settings_mentions_only" = "Hanya apabila seseorang menyebut anda";
+
+"air_settings_mentions_only_detail" = "Mesej kumpulan lain dikira tanpa bunyi atau pemberitahuan.";
 
 "air_settings_system_on" = "Hidup";
 

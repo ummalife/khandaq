@@ -176,6 +176,18 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldPid;
 /// `text` as the sanitizer reads it, trimmed; empty when nothing is left.
 + (NSString *)previewTextFromMessageText:(nullable NSString *)text;
 
+/// KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 4): the member keys (64 hex, upper case) that the
+/// mention block of a group text lists (`[KQ|m|<key>:<handle>;...][KQ/m]`, DESIGN-group-contacts-private-mentions.md
+/// §3), in order; empty without a block.
++ (NSArray<NSString *> *)mentionedMemberKeysInText:(nullable NSString *)text;
+
+/// KHANDAQ (GRP-08, section 4 rule 1): `m` of the preview of `kind` that wakes the contact whose member in the group has
+/// the key `memberKeyHex`: `@1` for a text whose block lists that key (`mentionedKeys`, any case), nil (no `m`)
+/// otherwise.
++ (nullable NSNumber *)mentionFieldForKind:(NSString *)kind
+                             mentionedKeys:(NSArray<NSString *> *)mentionedKeys
+                              memberKeyHex:(nullable NSString *)memberKeyHex;
+
 #pragma mark - Building a preview
 
 /// `voice`, `video`, `photo` or `file`, from a file name.

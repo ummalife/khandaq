@@ -145,13 +145,25 @@ final class ChatMuteTests: XCTestCase {
         }
     }
 
-    func testAMemberMutedInAGroupStaysMutedWhateverTheMessageSays() {
-        let decision = ChatSoundPolicy.decision(for: facts(until: 0) {
+    /// KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md, case a14): a mention breaks the mute of a member as it
+    /// breaks the group's, as on Android and the desktop; not in Khandaq Community, and nothing else does.
+    func testAMentionBreaksTheMuteOfAMemberButNotInCommunity() {
+        let mentioned = ChatSoundPolicy.decision(for: facts(until: 0) {
             $0.chatIsMuted = true
             $0.mentionsMe = true
         })
-        XCTAssertEqual(decision.presentation, .hidden)
-        XCTAssertNil(decision.sound)
+        XCTAssertEqual(mentioned.presentation, .shown)
+        XCTAssertEqual(mentioned.sound, .notification)
+        let plain = ChatSoundPolicy.decision(for: facts(until: 0) { $0.chatIsMuted = true })
+        XCTAssertEqual(plain.presentation, .hidden)
+        XCTAssertNil(plain.sound)
+        let community = ChatSoundPolicy.decision(for: facts(until: 0) {
+            $0.chatIsMuted = true
+            $0.mentionsMe = true
+            $0.isCommunity = true
+        })
+        XCTAssertEqual(community.presentation, .hidden)
+        XCTAssertNil(community.sound)
     }
 
     func testAMutedChatDoesNotMoveTheBurstClock() {

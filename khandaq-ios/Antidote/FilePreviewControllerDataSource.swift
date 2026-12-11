@@ -55,7 +55,8 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
     init(chat: OCTChat, submanagerObjects: OCTSubmanagerObjects, excludingMessageIds: [String] = [],
          albums: MediaAlbumLog = .empty, previewOnly: (OCTMessageAbstract) -> Bool = { _ in false }) {
         var subpredicates: [NSPredicate] = [
-            NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil", chat.uniqueIdentifier),
+            // KHANDAQ (GRP-09): not the files of the members hidden here.
+            AirHiddenMembers.shown(NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil", chat.uniqueIdentifier)),
 
             NSCompoundPredicate(orPredicateWithSubpredicates: [
                 NSPredicate(format: "messageFile.fileType == \(OCTMessageFileType.ready.rawValue)"),

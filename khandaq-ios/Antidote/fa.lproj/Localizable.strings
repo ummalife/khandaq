@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "مسدودی کلید برداشته شد";
 
+"air_hidden_title" = "پنهان در گروه‌ها";
+
+"air_hidden_section_note" = "پیام‌های آن‌ها در هیچ گروهی نشان داده نمی‌شود. این فهرست فقط روی این دستگاه نگه داشته می‌شود.";
+
+"air_hidden_empty" = "اعضایی که پیام‌هایشان را از پروندهٔ یک گروه پنهان می‌کنید اینجا نشان داده می‌شوند.";
+
+"air_hidden_shown" = "پیام‌ها دوباره نمایش داده می‌شوند";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID مخاطب";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "اعلان‌های %@ در این گروه بی‌صدا شد";
 
 "air_group_member_unmuted_format" = "اعلان‌های %@ دیگر بی‌صدا نیست";
+
+"air_group_member_hide" = "پنهان کردن پیام‌های او";
+
+"air_group_member_show" = "نمایش پیام‌های او";
+
+"air_group_member_hidden_format" = "%@: پیام‌ها روی این دستگاه پنهان شدند";
+
+"air_group_member_shown_format" = "%@: پیام‌ها دوباره نمایش داده می‌شوند";
 
 "air_group_make_moderator" = "تعیین به‌عنوان مدیر";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "صدا در وضعیت «مشغول»";
 
 "air_settings_busy_sound_note" = "وقتی وضعیت شما «مشغول» است («پروفایل من»، «وضعیت»)، پیام‌ها بدون صدا می‌آیند، مگر این‌که این گزینه روشن باشد.";
+
+"air_settings_groups_title" = "گروه‌ها";
+
+"air_settings_mentions_only" = "فقط وقتی کسی به شما اشاره کند";
+
+"air_settings_mentions_only_detail" = "پیام‌های دیگر گروه بدون صدا یا اعلان شمرده می‌شوند.";
 
 "air_settings_system_on" = "روشن";
 

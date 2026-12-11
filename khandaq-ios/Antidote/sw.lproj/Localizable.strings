@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Kizuizi cha ufunguo kimeondolewa";
 
+"air_hidden_title" = "Waliofichwa kwenye vikundi";
+
+"air_hidden_section_note" = "Jumbe zao hazionyeshwi kwenye kikundi chochote. Orodha huhifadhiwa kwenye kifaa hiki tu.";
+
+"air_hidden_empty" = "Wanachama ambao unaficha jumbe zao kutoka kwenye taarifa za kikundi huonekana hapa.";
+
+"air_hidden_shown" = "Jumbe zinaonyeshwa tena";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID yake";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "Arifa za %@ zimenyamazishwa kwenye kikundi hiki";
 
 "air_group_member_unmuted_format" = "Arifa za %@ zimewashwa";
+
+"air_group_member_hide" = "Ficha jumbe zake";
+
+"air_group_member_show" = "Onyesha jumbe zake";
+
+"air_group_member_hidden_format" = "%@: jumbe zimefichwa kwenye kifaa hiki";
+
+"air_group_member_shown_format" = "%@: jumbe zinaonyeshwa tena";
 
 "air_group_make_moderator" = "Mfanye mdhibiti";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Sauti wakati wa “Nina shughuli”";
 
 "air_settings_busy_sound_note" = "Hali yako ikiwa “Nina shughuli” (“Wasifu wangu, Hali”), jumbe huja bila sauti, isipokuwa hiki kikiwashwa.";
+
+"air_settings_groups_title" = "Vikundi";
+
+"air_settings_mentions_only" = "Mtu akikutaja tu";
+
+"air_settings_mentions_only_detail" = "Jumbe nyingine za kikundi huhesabiwa bila sauti wala arifa.";
 
 "air_settings_system_on" = "Imewashwa";
 

@@ -41,6 +41,13 @@ a receiver reads stay those four. "labelsOnTheWire" are labels a writer in a "la
 ("photo", "video", "audio", "voice", "file"), or an album of so many "photos" and "videos": the "words" that go, in the
 language "wordsIn"; each of them a label of the lists above.
 
+"edits" are the words a quote shows once the message it quotes was edited (docs/MESSAGE-TIME-AND-EDITS.md section 6,
+B1 of 12.12.2026): a "log" as above, an edited message marked "edited" and with its "words" now, a message deleted here
+(by its author, or a caption saved empty) marked "deleted", and "quotes", heads as they came: the "id", "ms", "author"
+and "words" of a tap, "at", the time of the reply (null for an hour on, far from every head), and what the quote
+"shows": the words "from" the "message" it quotes or from the "head", the "label" of a picture (in English), or
+nothing when it is "deleted" ("Deleted message").
+
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.
@@ -359,6 +366,55 @@ def over_quote(one, head):
     return ("header", None, name) if name else ("unknown", None, None)
 
 
+def picture_label(one, row):
+    """The label a quote names a picture by when it shows no caption: that of its album, or of its kind (in English)."""
+    for items, _ in albums(one):
+        if row in items:
+            videos = sum(1 for one_item in items if one_item["kind"] == "video")
+            return label_on_the_wire("en", photos=items[0]["album"]["count"] - videos, videos=videos)
+    return label_on_the_wire("en", row["kind"])
+
+
+def caption_gone(one, row, gone):
+    """Whether the caption of a picture was saved empty (deleted by its author) or deleted here: it shows none now, and
+    the items of its album say that it has one, or a message was deleted here from its time to CAPTION_MS after it."""
+    if not is_picture(row) or words_of(one, row) is not None:
+        return False
+    for items, _ in albums(one):
+        if row in items:
+            return items[0]["album"]["caption"]
+    return any(0 <= deleted["ms"] - row["ms"] <= CAPTION_MS for deleted in gone)
+
+
+def deleted_here(one, head, gone):
+    """Whether the message a head quotes was deleted here (inbox #10, as before): a deletion within SAME_TIME_MS of its
+    time is nearer to it than every message still here of that while, the reply aside."""
+    deleted = [abs(row["ms"] - head["ms"]) for row in gone if abs(row["ms"] - head["ms"]) <= SAME_TIME_MS]
+    live = [abs(row["ms"] - head["ms"]) for row in near(one, head)]
+    return bool(deleted) and (not live or min(deleted) < min(live))
+
+
+def words_now(one, head):
+    """What the quote over a reply says (docs/MESSAGE-TIME-AND-EDITS.md section 6): ("deleted", None) for a message
+    deleted here, as before; ("message", its words) of the message the head quotes (target) when that message, or for a
+    picture the caption under it, was edited and says other words now; ("label", the label) of a picture whose caption
+    the head quotes and that was saved empty; else ("head", the words the head carries). A file quoted by a label or by
+    its name keeps them. Rows marked "deleted" are messages deleted here."""
+    here = dict(one, log=[row for row in one["log"] if not row.get("deleted")])
+    gone = [row for row in one["log"] if row.get("deleted")]
+    if deleted_here(here, head, gone):
+        return "deleted", None
+    row = target(here, head)
+    if row is None or (row["kind"] != "text" and is_named(head, row)):
+        return "head", head["words"]
+    text = words_of(here, row)
+    if text is None:
+        return ("label", picture_label(here, row)) if caption_gone(here, row, gone) else ("head", head["words"])
+    if not text.get("edited") or says(head["words"], text["words"]):
+        return "head", head["words"]
+    return "message", text["words"]
+
+
 def sent_draft(draft):
     """Whom a reply kept with a draft names when it goes out: a word of an older version names nobody, and the tail next
     to it may be of an author nobody confirmed; that of a message of ours is ours."""
@@ -466,8 +522,8 @@ def cases():
                    [photo(2, "A", 0), text(3, "A", 200, SEA), photo(4, "A", 400), text(5, "A", 600, SEA)],
                    {3: 2, 5: 4}, [quote(2, 3), quote(4, 5)],
                    [tap(0, "A", SEA, 2), tap(400, "A", SEA, 4, before=2)], group=group)
-        yield case(where + ", a caption edited after the reply: the quote keeps the old words, and the time and the "
-                   "author still name the photo.",
+        yield case(where + ", a caption edited after the reply: the head keeps the old words, and the time and the "
+                   "author still name the photo (what the quote shows then: \"edits\").",
                    [photo(2, "A", 0), text(3, "A", 300, "The sea, all day")], {3: 2}, [quote(2, 3)],
                    [tap(0, "A", SEA, 2)], group=group)
         yield case(where + ", a long caption: the quote is cut, and what it starts with names the photo.",
@@ -810,6 +866,117 @@ def drafts():
     yield draft("Such a word and no tail.", None, "You", None, "", "message")
 
 
+NINE = "The lesson is at nine"
+TEN_NOW = "The lesson is at ten"
+SEA_NOW = "The sea this evening"
+
+
+def edited(row):
+    return dict(row, edited=True)
+
+
+def deleted(row):
+    return dict(row, deleted=True)
+
+
+def quoted(ms, author, words, shows, came, row_id=0, at=None):
+    """A head as it came, the time of its reply, and what its quote shows, the words of the "message" or of the
+    "head"."""
+    return {"id": row_id, "ms": ms, "author": author, "words": words, "reply": None, "at": at, "shows": shows,
+            "from": came}
+
+
+def edit_case(says_, log, quotes, group=True):
+    return {"says": says_, "group": group, "log": log, "quotes": list(quotes)}
+
+
+def edit_cases():
+    for group in (True, False):
+        where = "In a group" if group else "Between two people"
+        yield edit_case(where + ", a text of ours edited after a reply to it: the quote says the words now, whether the "
+                        "reply was written here (by its id), came from another device or stands a moment after it.",
+                        [edited(text(1, "me", 0, TEN_NOW))],
+                        [quoted(0, "me", NINE, TEN_NOW, "message", row_id=1),
+                         quoted(0, "me", NINE, TEN_NOW, "message"),
+                         quoted(0, "me", NINE, TEN_NOW, "message", row_id=1, at=2 * SECOND)], group=group)
+        yield edit_case(where + ", their text edited after a reply to it, ours or theirs.",
+                        [text(1, "me", -MINUTE, LOOK), edited(text(2, "A", 0, TEN_NOW))],
+                        [quoted(0, "A", NINE, TEN_NOW, "message", row_id=2),
+                         quoted(0, "A", NINE, TEN_NOW, "message"),
+                         quoted(-MINUTE, "me", LOOK, LOOK, "head")], group=group)
+        yield edit_case(where + ", two devices date the edited text a few seconds apart: within the while of one "
+                        "message it is the one quoted; further apart its words no longer name it, and the quote keeps "
+                        "what it carries.",
+                        [edited(text(2, "A", 0, TEN_NOW))],
+                        [quoted(3 * SECOND, "A", NINE, TEN_NOW, "message"),
+                         quoted(-SAME_TIME_MS, "A", NINE, TEN_NOW, "message"),
+                         quoted(SAME_TIME_MS + 1, "A", NINE, NINE, "head")], group=group)
+        yield edit_case(where + ", the caption of a photo edited: a quote of the caption says it now, a quote of the "
+                        "photo by its label stays the label.",
+                        [photo(2, "A", 0), edited(text(3, "A", 300, SEA_NOW))],
+                        [quoted(0, "A", SEA, SEA_NOW, "message"), quoted(0, "A", SEA, SEA_NOW, "message", row_id=2),
+                         quoted(0, "A", "Photo", "Photo", "head")], group=group)
+        caption = text(4, "A", 1200, SEA_NOW) if group else album_caption(4, "A", 1200, SEA_NOW)
+        yield edit_case(where + ", the caption of an album edited: a quote of the album says it now; one by the label "
+                        "of the album or of an item keeps it.",
+                        [item(2, "A", 0, 0), item(3, "A", 700, 1), edited(caption)],
+                        [quoted(0, "A", SEA, SEA_NOW, "message"), quoted(0, "A", "Album: 2 photos", "Album: 2 photos",
+                                                                          "head"),
+                         quoted(700, "A", "Photo", "Photo", "head")], group=group)
+    for group in (True, False):
+        where = "In a group" if group else "Between two people"
+        yield edit_case(where + ", the caption of a photo saved empty, which deletes it: the quote of the caption names "
+                        "the photo by its label, without the old words.",
+                        [photo(2, "A", 0), deleted(text(3, "A", 300, SEA))],
+                        [quoted(0, "A", SEA, "Photo", "label"), quoted(0, "A", SEA, "Photo", "label", row_id=2)],
+                        group=group)
+        caption = text(4, "A", 1200, SEA) if group else album_caption(4, "A", 1200, SEA)
+        yield edit_case(where + ", the caption of an album saved empty: the label of the album.",
+                        [item(2, "A", 0, 0), item(3, "A", 700, 1), deleted(caption)],
+                        [quoted(0, "A", SEA, "Album: 2 photos", "label")], group=group)
+        yield edit_case(where + ", the text quoted was deleted: \"Deleted message\", as before.",
+                        [deleted(text(1, "A", 0, NINE))],
+                        [quoted(0, "A", NINE, None, "deleted"), quoted(0, "A", NINE, None, "deleted", row_id=1)],
+                        group=group)
+    yield edit_case("The caption of a video saved empty: the label of a video.",
+                    [photo(2, "A", 0, kind="video"), deleted(text(3, "A", 300, SEA))],
+                    [quoted(0, "A", SEA, "Video", "label")])
+    yield edit_case("A photo that never had a caption here, and a text dated before it was deleted: the photo keeps the "
+                    "words of the quote, which may be of the text.",
+                    [deleted(text(1, "A", -MINUTE, LOOK)), photo(2, "A", 0)],
+                    [quoted(0, "A", SEA, SEA, "head")])
+    yield edit_case("Saved Messages (the tester's report of 11.12.2026): a note edited after a reply to it says the "
+                    "words now.",
+                    [edited(text(1, "me", 0, "Тест111"))],
+                    [quoted(0, "me", "Тест1", "Тест111", "message", row_id=1, at=3 * SECOND)], group=False)
+    yield edit_case("A text never edited keeps the words of the quote, even when it is the only message of that author "
+                    "then: the quoted one may not be here.",
+                    [text(2, "A", 2 * SECOND, LOOK)],
+                    [quoted(0, "A", NINE, NINE, "head")])
+    yield edit_case("The quoted text is not here, and another of its author of that while was edited: a quote found by "
+                    "the time and the author says its words, as the tap on it leads to it.",
+                    [edited(text(2, "A", 2 * SECOND, TEN_NOW))],
+                    [quoted(0, "A", NINE, TEN_NOW, "message")])
+    yield edit_case("Edited back to the words it was quoted with: the same words.",
+                    [edited(text(2, "A", 0, NINE))],
+                    [quoted(0, "A", NINE, NINE, "head")])
+    yield edit_case("A long text edited past the end of the quote cut short: the quote still says what it said.",
+                    [edited(text(2, "A", 0, LONG + "And back home."))],
+                    [quoted(0, "A", CUT, CUT, "head")])
+    yield edit_case("A long text edited at its start: the words now, which the quote cuts as it cuts any.",
+                    [edited(text(2, "A", 0, "Today. " + LONG))],
+                    [quoted(0, "A", CUT, "Today. " + LONG, "message")])
+    yield edit_case("Two members edited a message each at that time: the author the head names tells them apart.",
+                    [edited(text(1, "A", 0, TEN_NOW)), edited(text(2, "B", 500, "Fine, at ten"))],
+                    [quoted(0, "A", NINE, TEN_NOW, "message"), quoted(0, "B", "Fine", "Fine, at ten", "message")])
+    yield edit_case("A file that is no picture keeps its name, and a text after it is no caption.",
+                    [photo(2, "A", 0, kind="file", name="report.pdf"), edited(text(3, "A", 300, "Read it now"))],
+                    [quoted(0, "A", "report.pdf", "report.pdf", "head")])
+    yield edit_case("A message whose author nobody confirmed (the history of the group) keeps the words of the quote.",
+                    [edited(text(1, "A", 0, TEN_NOW, confirmed=False))],
+                    [quoted(0, "A", NINE, NINE, "head")])
+
+
 def on_the_wire(says_, language, words_in, words, kind=None, photos=0, videos=0):
     case = {"says": says_, "language": language, "wordsIn": words_in, "words": words}
     if kind:
@@ -883,6 +1050,10 @@ def glues():
                "label (labelsOnTheWire) and shows the label of its own language on its screen.",
                desktop=["aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel"],
                ios=["testAWriterInAnotherLanguageQuotesByTheEnglishLabel"])
+    yield glue("edits",
+               "Every case of the edits on the rows the client keeps: the quote of each head shows the words now of "
+               "the message it quotes, or those it carries; an edit that comes while the reply is on the screen draws "
+               "its quote again.")
 
 
 def wrong_cases(all_cases):
@@ -918,6 +1089,15 @@ def wrong_heads(all_cases, all_drafts):
         over = "you" if kept["ours"] else "name" if out[1] else "message"
         if out + (over,) != (one["goesOut"]["author"], one["goesOut"]["name"], one["over"]):
             yield "%s\n  the draft: the reference says %s" % (one["says"], out + (over,))
+
+
+def wrong_edits(all_edits):
+    for one in all_edits:
+        for head in one["quotes"]:
+            came, words = words_now(one, head)
+            if (came, words) != (head["from"], head["shows"]):
+                yield "%s\n  the head %s: the reference says %s from the %s" % (one["says"], json.dumps(head), words,
+                                                                              came)
 
 
 def labels_of_android():
@@ -1026,9 +1206,10 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
-    all_labels = list(labels_on_the_wire())
-    wrong = (list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_labels())
-             + list(wrong_labels_on_the_wire(all_labels)) + list(wrong_self_words()) + list(missing_tests(all_glue)))
+    all_labels, all_edits = list(labels_on_the_wire()), list(edit_cases())
+    wrong = (list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_edits(all_edits))
+             + list(wrong_labels()) + list(wrong_labels_on_the_wire(all_labels)) + list(wrong_self_words())
+             + list(missing_tests(all_glue)))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
@@ -1041,6 +1222,7 @@ def main(argv):
                        "heads": {"unknownWords": UNKNOWN_WORDS, "selfWords": SELF_WORDS, "fileLabels": labels,
                                  "cases": all_heads, "drafts": all_drafts, "wires": list(wires()),
                                  "wireLanguages": WIRE_LANGUAGES, "labelsOnTheWire": all_labels},
+                       "edits": {"rule": "docs/MESSAGE-TIME-AND-EDITS.md section 6", "cases": all_edits},
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

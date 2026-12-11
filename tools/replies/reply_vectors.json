@@ -437,7 +437,7 @@
    ]
   },
   {
-   "says": "In a group, a caption edited after the reply: the quote keeps the old words, and the time and the author still name the photo.",
+   "says": "In a group, a caption edited after the reply: the head keeps the old words, and the time and the author still name the photo (what the quote shows then: \"edits\").",
    "group": true,
    "log": [
     {
@@ -1425,7 +1425,7 @@
    ]
   },
   {
-   "says": "Between two people, a caption edited after the reply: the quote keeps the old words, and the time and the author still name the photo.",
+   "says": "Between two people, a caption edited after the reply: the head keeps the old words, and the time and the author still name the photo (what the quote shows then: \"edits\").",
    "group": false,
    "log": [
     {
@@ -8781,6 +8781,1180 @@
    }
   ]
  },
+ "edits": {
+  "rule": "docs/MESSAGE-TIME-AND-EDITS.md section 6",
+  "cases": [
+   {
+    "says": "In a group, a text of ours edited after a reply to it: the quote says the words now, whether the reply was written here (by its id), came from another device or stands a moment after it.",
+    "group": true,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": 2000,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     }
+    ]
+   },
+   {
+    "says": "In a group, their text edited after a reply to it, ours or theirs.",
+    "group": true,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": -60000,
+      "words": "Look"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 2,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": -60000,
+      "author": "me",
+      "words": "Look",
+      "reply": null,
+      "at": null,
+      "shows": "Look",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "In a group, two devices date the edited text a few seconds apart: within the while of one message it is the one quoted; further apart its words no longer name it, and the quote keeps what it carries.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 3000,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": -5000,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 5001,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at nine",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "In a group, the caption of a photo edited: a quote of the caption says it now, a quote of the photo by its label stays the label.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this evening",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "The sea this evening",
+      "from": "message"
+     },
+     {
+      "id": 2,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "The sea this evening",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "Photo",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "In a group, the caption of an album edited: a quote of the album says it now; one by the label of the album or of an item keeps it.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "album": {
+       "index": 0,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 3,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 700,
+      "album": {
+       "index": 1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 1200,
+      "words": "The sea this evening",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "The sea this evening",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "Album: 2 photos",
+      "reply": null,
+      "at": null,
+      "shows": "Album: 2 photos",
+      "from": "head"
+     },
+     {
+      "id": 0,
+      "ms": 700,
+      "author": "A",
+      "words": "Photo",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, a text of ours edited after a reply to it: the quote says the words now, whether the reply was written here (by its id), came from another device or stands a moment after it.",
+    "group": false,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": 2000,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, their text edited after a reply to it, ours or theirs.",
+    "group": false,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": -60000,
+      "words": "Look"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 2,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": -60000,
+      "author": "me",
+      "words": "Look",
+      "reply": null,
+      "at": null,
+      "shows": "Look",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, two devices date the edited text a few seconds apart: within the while of one message it is the one quoted; further apart its words no longer name it, and the quote keeps what it carries.",
+    "group": false,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 3000,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": -5000,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 5001,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at nine",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, the caption of a photo edited: a quote of the caption says it now, a quote of the photo by its label stays the label.",
+    "group": false,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this evening",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "The sea this evening",
+      "from": "message"
+     },
+     {
+      "id": 2,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "The sea this evening",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "Photo",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, the caption of an album edited: a quote of the album says it now; one by the label of the album or of an item keeps it.",
+    "group": false,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "album": {
+       "index": 0,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 3,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 700,
+      "album": {
+       "index": 1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 1200,
+      "words": "The sea this evening",
+      "album": {
+       "index": -1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      },
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "The sea this evening",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "Album: 2 photos",
+      "reply": null,
+      "at": null,
+      "shows": "Album: 2 photos",
+      "from": "head"
+     },
+     {
+      "id": 0,
+      "ms": 700,
+      "author": "A",
+      "words": "Photo",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "In a group, the caption of a photo saved empty, which deletes it: the quote of the caption names the photo by its label, without the old words.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this morning",
+      "deleted": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "label"
+     },
+     {
+      "id": 2,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "label"
+     }
+    ]
+   },
+   {
+    "says": "In a group, the caption of an album saved empty: the label of the album.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "album": {
+       "index": 0,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 3,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 700,
+      "album": {
+       "index": 1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 1200,
+      "words": "The sea this morning",
+      "deleted": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "Album: 2 photos",
+      "from": "label"
+     }
+    ]
+   },
+   {
+    "says": "In a group, the text quoted was deleted: \"Deleted message\", as before.",
+    "group": true,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at nine",
+      "deleted": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": null,
+      "from": "deleted"
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": null,
+      "from": "deleted"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, the caption of a photo saved empty, which deletes it: the quote of the caption names the photo by its label, without the old words.",
+    "group": false,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this morning",
+      "deleted": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "label"
+     },
+     {
+      "id": 2,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "Photo",
+      "from": "label"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, the caption of an album saved empty: the label of the album.",
+    "group": false,
+    "log": [
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "album": {
+       "index": 0,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 3,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 700,
+      "album": {
+       "index": 1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 1200,
+      "words": "The sea this morning",
+      "album": {
+       "index": -1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      },
+      "deleted": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "Album: 2 photos",
+      "from": "label"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, the text quoted was deleted: \"Deleted message\", as before.",
+    "group": false,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at nine",
+      "deleted": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": null,
+      "from": "deleted"
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": null,
+      "from": "deleted"
+     }
+    ]
+   },
+   {
+    "says": "The caption of a video saved empty: the label of a video.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "video",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this morning",
+      "deleted": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "Video",
+      "from": "label"
+     }
+    ]
+   },
+   {
+    "says": "A photo that never had a caption here, and a text dated before it was deleted: the photo keeps the words of the quote, which may be of the text.",
+    "group": true,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": -60000,
+      "words": "Look",
+      "deleted": true
+     },
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The sea this morning",
+      "reply": null,
+      "at": null,
+      "shows": "The sea this morning",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "Saved Messages (the tester's report of 11.12.2026): a note edited after a reply to it says the words now.",
+    "group": false,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Тест111",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "words": "Тест1",
+      "reply": null,
+      "at": 3000,
+      "shows": "Тест111",
+      "from": "message"
+     }
+    ]
+   },
+   {
+    "says": "A text never edited keeps the words of the quote, even when it is the only message of that author then: the quoted one may not be here.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Look"
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at nine",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "The quoted text is not here, and another of its author of that while was edited: a quote found by the time and the author says its words, as the tap on it leads to it.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     }
+    ]
+   },
+   {
+    "says": "Edited back to the words it was quoted with: the same words.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at nine",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at nine",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "A long text edited past the end of the quote cut short: the quote still says what it said.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. And back home.",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+      "reply": null,
+      "at": null,
+      "shows": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "A long text edited at its start: the words now, which the quote cuts as it cuts any.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Today. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. ",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+      "reply": null,
+      "at": null,
+      "shows": "Today. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. ",
+      "from": "message"
+     }
+    ]
+   },
+   {
+    "says": "Two members edited a message each at that time: the author the head names tells them apart.",
+    "group": true,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 500,
+      "words": "Fine, at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at ten",
+      "from": "message"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "B",
+      "words": "Fine",
+      "reply": null,
+      "at": null,
+      "shows": "Fine, at ten",
+      "from": "message"
+     }
+    ]
+   },
+   {
+    "says": "A file that is no picture keeps its name, and a text after it is no caption.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "file",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "name": "report.pdf"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "Read it now",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "report.pdf",
+      "reply": null,
+      "at": null,
+      "shows": "report.pdf",
+      "from": "head"
+     }
+    ]
+   },
+   {
+    "says": "A message whose author nobody confirmed (the history of the group) keeps the words of the quote.",
+    "group": true,
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 0,
+      "words": "The lesson is at ten",
+      "edited": true
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at nine",
+      "from": "head"
+     }
+    ]
+   }
+  ]
+ },
  "glue": [
   {
    "letter": "cases",
@@ -8905,6 +10079,15 @@
     "ios": [
      "testAWriterInAnotherLanguageQuotesByTheEnglishLabel"
     ]
+   }
+  },
+  {
+   "letter": "edits",
+   "says": "Every case of the edits on the rows the client keeps: the quote of each head shows the words now of the message it quotes, or those it carries; an edit that comes while the reply is on the screen draws its quote again.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": []
    }
   }
  ],

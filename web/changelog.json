@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T08:28:25Z",
+  "generated_at": "2026-12-11T08:55:45Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,114 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.108",
+      "date": "2026-12-11",
+      "title": "Photos and videos leave without their place, device and dates; group notifications only on a mention; voice notes one after another; crop and video in the desktop app",
+      "summary": "Android and the desktop get 0.2.108. Photos and videos sent as media leave without their place, device and dates. A group's last 130 minutes of history travel in public groups only. A group can notify you only when someone mentions you, and a member's messages can be hidden. Voice and video messages play one after another. Android gets Copy Photo, a clearer message menu, Gallery first and times on the phone's clock; the desktop crops and rotates a photo before it goes, plays videos in the app and deletes several chats at once. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android: photos and videos sent as media leave without their place, device and dates",
+          "description": "A photo or a video went as the file it was: with the place, the make and model of the camera, its serial numbers, the owner and the dates a camera writes into it. Now every photo and video sent as media, from the gallery, the camera, an album, a crop or a drawing, a share into Khandaq, a paste or a forward, leaves without them, the right way up, under a name of random characters that tells nothing of its date. A picture that cannot be cleaned is made again from its pixels, a video written again; one that still cannot is not sent as media and is offered as a file. A file sent with File goes exactly as it is (#1230).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Desktop: photos and videos you send leave without place, device and dates",
+          "description": "Every photo and video went as it was chosen, with the place, the camera and the dates in it. Now the copy Send makes of a photo or a video, in a list or an album, a pasted picture or a screenshot and a forward, leaves without them, under a name of random characters; a photo with a turn in its tags opens the right way up in the viewer. Send as files, in the dialog before files go, sends them as they are; one that cannot be cleaned says so and is offered as a file. Your profile photo no longer carries the text a picture held, and the small photos of a group's history for new members go clean too (#1231).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Groups: the last 130 minutes of history travel in public groups only",
+          "description": "A member who was away or just joined gets the messages of the last 130 minutes from the others. Android also sent and took them in private groups on several paths, and the desktop took a group whose privacy it could not read for public. Now that history is served and taken in public groups only, on both: what arrives as history in a private group is dropped, except from the server of your open session, which serves a private group its founder made Visible. On the desktop the menu of a group's row offers its key only for a public group (#1224, #1232).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Groups: notify only when someone mentions you, and hide a member's messages",
+          "description": "Settings > Notifications > Groups has Only when someone mentions you, off at first: with it on, a group counts its messages unread without a notification or a sound, unless one mentions you, is private to you or reacts to yours, in Khandaq Community too. A member's sheet has Hide their messages: what they send stays out of the chat, its search and files, the last line of its row and the notifications, their files wait for a tap, and Show their messages brings it all back; Settings > Privacy > Hidden in groups lists them by name (#1219, #1244).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Voice and video messages play one after another",
+          "description": "When a voice message or a video message you play ends by itself, the next one below it in the chat starts, yours or theirs, passing over texts, photos, videos and audio files; one still coming is waited for up to 30 seconds, one that waits for a tap ends the chain, nothing is downloaded by it. The chat follows the one that plays if you are not scrolling, and a screen reader says Next voice message or Next video message. Leaving the chat, a call, a recording, a search or Select ends it (#1227, #1245).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: Copy Photo, the message menu and its time line, Gallery first, times on your phone's clock",
+          "description": "A photo without words offers Copy Photo. Edit stands in a message's menu only when the edit can be made now, and a text still waiting to go is changed where it waits. The line under the menu says sent, read and when a file was delivered, with the date in your language's way. The attachments menu starts with Gallery, and Camera and Video show only on a device with a camera. The time of a message, in the chat, the chat list and In transit, follows the phone's 12 or 24 hour clock (#1228, #1229).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: crop and rotate a photo before sending",
+          "description": "The dialog before files go has Edit photo on a JPEG or PNG, alone or in an album: Crop and rotate, with Original, 1:1, 4:3, 3:4, 16:9 and 9:16, Rotate and Set back, by mouse or keyboard. The edit goes in the photo's place, keeps its colours and leaves without place, camera or dates; the photo you chose is never changed (#1243).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: videos play in the app with a seek bar",
+          "description": "A video a person or a group sent opened in the system's player. It now plays in the app's viewer of photos and albums, with Play and Pause, the time, a seek bar, the sound and its volume, and Open in another app under More; Space, the arrows and M work too. A video the app cannot read still opens in the system's player (#1246).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: choose several chats in the list and delete them at once",
+          "description": "Select in the menu of a chat's row, or a Ctrl-click (Cmd-click on a Mac) or a Shift-click, chooses chats in the list; the head counts them, and Delete asks once: the conversations go from this computer and the groups chosen are left, as on the iPhone. Home and End take the list to its first and last row (#1217, #1218).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: group files and contact cards as on the phones",
+          "description": "A group file that was coming when Khandaq closed says so after a start and offers Download again. A contact card says Send a message, your own row in a group's members looks as on the phones, a member's request takes the name known later, and the files of Khandaq Community, and small group files at Never, wait for a tap (#1233).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the delete question in the danger colour with Cancel first; old screens in your theme",
+          "description": "Delete for everyone and Delete for me are in the danger colour, and before any action that cannot be taken back the keyboard focus starts on Cancel. Dialogs, menus, the invite picker, the share screen, Network > Log for support and the old conference screen take the colours of your theme (#1212, #1213, #1214, #1215, #1216, #1226).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a voice message, a video message or a shared file the app cannot deliver says it did not go",
+          "description": "To a person the app's network does not hold, a recorded voice or video message and a file shared from another app went nowhere without a word. They now say The file was not sent. Try again, and a caption does not go without its file (#1193).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.107",
       "date": "2026-12-10",

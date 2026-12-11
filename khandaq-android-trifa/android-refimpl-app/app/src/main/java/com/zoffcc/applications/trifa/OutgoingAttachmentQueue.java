@@ -77,7 +77,11 @@ public final class OutgoingAttachmentQueue
 
         final Context appContext = context.getApplicationContext();
         final String key = friendQueueKey(friendnum, activityPeer);
-        runOnMain(() -> stageFriendBatch(appContext, uris, friendnum, activityPeer, key));
+        // KHANDAQ (MED-25): the files the person chose go as files on the main thread too (OutgoingMedia).
+        final java.util.Set<String> asFiles = OutgoingMedia.asFilesNow();
+        runOnMain(() -> OutgoingMedia.sendingAsFiles(asFiles,
+                                                     () -> stageFriendBatch(appContext, uris, friendnum, activityPeer,
+                                                                            key)));
     }
 
     public static void enqueueGroupUris(final Context context, final List<Uri> uris,
@@ -109,9 +113,11 @@ public final class OutgoingAttachmentQueue
         // the staging thread, it went to a text sent during the copy, or to nothing once the chat was left.
         final HelperFileReply.SendReply reply =
                 new HelperFileReply.SendReply(activityPeer ? HelperFileReply.takeForGroupFile(groupId) : null);
+        // KHANDAQ (MED-25): the files the person chose go as files on the staging thread too (OutgoingMedia).
+        final java.util.Set<String> asFiles = OutgoingMedia.asFilesNow();
         // KHANDAQ (ANR): stage off the UI thread (the heavy file copy lives inside stageGroupBatch).
-        GROUP_STAGE_EXEC.execute(
-                () -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption, reply, album));
+        GROUP_STAGE_EXEC.execute(() -> OutgoingMedia.sendingAsFiles(
+                asFiles, () -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption, reply, album)));
     }
 
     /**

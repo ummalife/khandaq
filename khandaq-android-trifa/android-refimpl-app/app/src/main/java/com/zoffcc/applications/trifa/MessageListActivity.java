@@ -2910,6 +2910,8 @@ public class MessageListActivity extends KqActivity
             final String fileName_ = MediaAlbumSend.nameFor(
                     data, HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName));
             final String[] album_item = {MediaAlbumSend.itemIdOf(data), null};
+            // KHANDAQ (MED-25): a file the person chose goes as a file when the send below runs later (OutgoingMedia).
+            final java.util.Set<String> as_files = OutgoingMedia.asFilesNow();
 
             if (fileName_ != null)
             {
@@ -2948,9 +2950,9 @@ public class MessageListActivity extends KqActivity
                             HelperGeneric.logI(TAG, "add_outgoing_file:dispatch favorites=" + favoritesChat
                                     + " fn=" + fn + " file=" + fileName_);
                             final long send_fn = fn;
-                            MediaAlbumSend.writing(album_item,
+                            OutgoingMedia.sendingAsFiles(as_files, () -> MediaAlbumSend.writing(album_item,
                                     () -> add_outgoing_file(c, send_fn, data.getData().toString(), fileName_,
-                                                            data.getData(), 0, false, activity_friend_num, false));
+                                                            data.getData(), 0, false, activity_friend_num, false)));
                         }
                         catch (Exception e)
                         {
@@ -3088,8 +3090,10 @@ public class MessageListActivity extends KqActivity
                 // KHANDAQ (#171): an image/video picked via «Файл» goes through the same caption
                 // preview as a gallery pick (tester feedback: no way to caption a photo sent as a
                 // file). Non-media documents still send as-is — launchPreviewIfNeeded declines them.
+                // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): what File picks is a file, sent byte for byte, a
+                // photo or a video through the preview too, unless it is edited there.
                 if (MediaSendPreviewHelper.launchPreviewIfNeeded(this, data,
-                        MediaSendPreviewHelper.TARGET_FRIEND, friendnum, null, true))
+                        MediaSendPreviewHelper.TARGET_FRIEND, friendnum, null, true, true))
                 {
                     outgoingMediaPickerActive = true;
                     return;
@@ -3098,7 +3102,10 @@ public class MessageListActivity extends KqActivity
                 // KHANDAQ (testers' ideas, 0.2.67): a document is asked about first, with its name and size.
                 AirFileSendQuestion.ask(this, data.getData(), () -> {
                     prepareFriendMediaSendContext();
-                    add_attachment(this, data, data, -1, true);
+                    // KHANDAQ (MED-25): a document chosen with File goes byte for byte, whatever it holds.
+                    OutgoingMedia.sendingAsFiles(java.util.Collections.singleton(data.getData()), () -> {
+                        add_attachment(this, data, data, -1, true);
+                    });
                     KhandaqSounds.messageSent();
                 });
             }
@@ -3266,8 +3273,13 @@ public class MessageListActivity extends KqActivity
 
         final OutgoingFilePreparation.Job job = OutgoingFilePreparation.ACTIVE.begin(m.id, file_size);
         final Context app = c.getApplicationContext();
+        // KHANDAQ (MED-25, docs/MEDIA-METADATA.md): taken now, on the thread of the send: whether it goes as a file the
+        // person chose (OutgoingMedia.sendingAsFiles), and whether it is a circle, whose name stays.
+        final OutgoingFilePreparation.Finish finish = OutgoingMedia.finish(
+                app, filepath, filename, OutgoingMedia.goesAsFile(filepath),
+                VideoMessages.readTag(MediaAlbumSend.writingItemId()) != null);
         OUTGOING_COPY_EXEC.execute(
-                () -> copy_prepared_outgoing_file(app, job, filepath, filename, copy, update_message_view,
+                () -> copy_prepared_outgoing_file(app, job, filepath, filename, copy, finish, update_message_view,
                                                   startTransferImmediately));
         return m.id;
     }
@@ -3275,6 +3287,7 @@ public class MessageListActivity extends KqActivity
     /** KHANDAQ (0.2.56): the copy of a prepared outgoing file, on OUTGOING_COPY_EXEC; its end always goes to the main thread. */
     private static void copy_prepared_outgoing_file(final Context app, final OutgoingFilePreparation.Job job,
                                                     final String filepath, final String filename, final File copy,
+                                                    final OutgoingFilePreparation.Finish finish,
                                                     final boolean update_message_view,
                                                     final boolean startTransferImmediately)
     {
@@ -3306,7 +3319,7 @@ public class MessageListActivity extends KqActivity
                                     {
                                         OUTGOING_FILE_MAIN.post(() -> redraw_prepared_outgoing_file(job.messageId));
                                     }
-                                });
+                                }, finish);
                         if ((result.outcome == OutgoingFilePreparation.Outcome.FAILED)
                             && (in.count > FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL))
                         {
@@ -3327,8 +3340,8 @@ public class MessageListActivity extends KqActivity
         final OutgoingFilePreparation.Result end = result;
         final long tooLargeBytes = tooLarge;
         final boolean emptyFile = empty;
-        OUTGOING_FILE_MAIN.post(() -> end_prepared_outgoing_file(app, job, copy, end, filename, tooLargeBytes,
-                                                                 emptyFile, update_message_view,
+        OUTGOING_FILE_MAIN.post(() -> end_prepared_outgoing_file(app, job, copy, end, filepath, filename,
+                                                                 tooLargeBytes, emptyFile, update_message_view,
                                                                  startTransferImmediately));
     }
 
@@ -3339,7 +3352,8 @@ public class MessageListActivity extends KqActivity
      */
     private static void end_prepared_outgoing_file(final Context app, final OutgoingFilePreparation.Job job,
                                                    final File copy, final OutgoingFilePreparation.Result result,
-                                                   final String filename, final long tooLargeBytes,
+                                                   final String filepath, final String filename,
+                                                   final long tooLargeBytes,
                                                    final boolean emptyFile, final boolean update_message_view,
                                                    final boolean startTransferImmediately)
     {
@@ -3356,18 +3370,29 @@ public class MessageListActivity extends KqActivity
         }
         final boolean wanted = (m != null) && m.ft_outgoing_preparing && !job.isCancelled();
         if (wanted && (result.outcome == OutgoingFilePreparation.Outcome.DONE)
-            && queue_prepared_outgoing_file(m, job, result.bytes))
+            && queue_prepared_outgoing_file(app, m, job, result))
         {
             finish_outgoing_file_enqueue(m.id, update_message_view, startTransferImmediately);
             return;
         }
 
         HelperFiletransfer.delete_unfinished_outgoing_copy(copy.getAbsolutePath(), job.messageId);
+        if ((result.outcome == OutgoingFilePreparation.Outcome.DONE) && (result.file != null)
+            && !result.file.equals(copy))
+        {
+            // KHANDAQ (MED-25): a copy under a media item's name whose row went meanwhile goes with it.
+            HelperFiletransfer.delete_outgoing_copy(result.file.getAbsolutePath());
+        }
         if (m != null)
         {
             HelperFiletransfer.drop_outgoing_file_rows(m);
         }
-        if (wanted && (tooLargeBytes > 0L))
+        if (wanted && (result.outcome == OutgoingFilePreparation.Outcome.REFUSED))
+        {
+            // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 6): not to be sent as media: said, and offered as a file.
+            OutgoingMedia.offerAsFile(app, filepath, m.tox_friendpubkey, null);
+        }
+        else if (wanted && (tooLargeBytes > 0L))
         {
             // KHANDAQ (task 14): over the cap after all: its name, its real size and the limit, on the sheet.
             OutgoingFileLimit.tellOne(app, filename, tooLargeBytes, false);
@@ -3388,15 +3413,26 @@ public class MessageListActivity extends KqActivity
      * service loop, which picks up file rows by their sent time, takes it as queued from now on. The entry is
      * drawn again with the file. False when the row could not be written.
      */
-    private static boolean queue_prepared_outgoing_file(final Message m, final OutgoingFilePreparation.Job job,
-                                                        final long bytes)
+    private static boolean queue_prepared_outgoing_file(final Context app, final Message m,
+                                                        final OutgoingFilePreparation.Job job,
+                                                        final OutgoingFilePreparation.Result result)
     {
         try
         {
+            final long bytes = result.bytes;
             if (bytes != job.expectedBytes)
             {
                 // The provider's size at Send was not what it gave: toxcore is offered what was copied.
                 orma.updateFiletransfer().idEq(m.filetransfer_id).filesize(bytes).execute();
+            }
+            final File file = result.file;
+            if ((file != null) && !file.getAbsolutePath().equals(m.filename_fullpath))
+            {
+                // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 7): a photo or a video goes under a media item's
+                // name, not the one it was picked with.
+                orma.updateFiletransfer().idEq(m.filetransfer_id).file_name(file.getName()).execute();
+                orma.updateMessage().idEq(m.id).filename_fullpath(file.getAbsolutePath())
+                    .text(HelperFiletransfer.buildOutgoingFileMessageText(app, file.getName(), bytes)).execute();
             }
             orma.updateMessage().idEq(m.id).ft_outgoing_preparing(false).ft_outgoing_queued(true).execute();
             job.markQueued();

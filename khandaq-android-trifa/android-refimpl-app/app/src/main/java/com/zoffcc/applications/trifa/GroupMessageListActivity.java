@@ -3246,6 +3246,8 @@ public class GroupMessageListActivity extends KqActivity
             }
 
             final String fileName_ = HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName);
+            // KHANDAQ (MED-25): a file the person chose goes as a file on the threads below too (OutgoingMedia).
+            final java.util.Set<String> as_files = OutgoingMedia.asFilesNow();
 
             if (fileName_ != null)
             {
@@ -3329,10 +3331,13 @@ public class GroupMessageListActivity extends KqActivity
                                 return;
                             }
                             HelperGeneric.logI(TAG, "add_outgoing_file:add_outgoing_file:thread_01");
-                            final GroupOutgoingFileHandle handle = add_outgoing_file(c,
-                                    MainActivity.group_message_list_activity.get_current_group_id(),
-                                    data.getData().toString(), fileName_, data.getData(), 0, false,
-                                    activity_group_num, false, true, reply);
+                            final String send_group_id =
+                                    MainActivity.group_message_list_activity.get_current_group_id();
+                            final GroupOutgoingFileHandle handle = OutgoingMedia.sendingAsFiles(as_files, () -> {
+                                return add_outgoing_file(c, send_group_id, data.getData().toString(), fileName_,
+                                                         data.getData(), 0, false, activity_group_num, false, true,
+                                                         reply);
+                            });
                             if (handle != null)
                             {
                                 HelperGroup.start_group_file_send_by_hash(handle.groupId, handle.msgIdHash);
@@ -3394,9 +3399,10 @@ public class GroupMessageListActivity extends KqActivity
                                     break;
                                 }
                             }
-                            final GroupOutgoingFileHandle handle = add_outgoing_file(c, groupid_local,
-                                    data.getData().toString(), fileName_, data.getData(), 0,
-                                    false, activity_group_num, false);
+                            final GroupOutgoingFileHandle handle = OutgoingMedia.sendingAsFiles(as_files, () -> {
+                                return add_outgoing_file(c, groupid_local, data.getData().toString(), fileName_,
+                                                         data.getData(), 0, false, activity_group_num, false);
+                            });
                             if (handle != null)
                             {
                                 HelperGroup.start_group_file_send_by_hash(handle.groupId, handle.msgIdHash);
@@ -5310,8 +5316,10 @@ public class GroupMessageListActivity extends KqActivity
                 // KHANDAQ (#171): an image/video picked via «Файл» goes through the same caption
                 // preview as a gallery pick (tester feedback: no way to caption a photo sent as a
                 // file). Non-media documents still send as-is — launchPreviewIfNeeded declines them.
+                // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): what File picks is a file, sent byte for byte, a
+                // photo or a video through the preview too, unless it is edited there.
                 if (MediaSendPreviewHelper.launchPreviewIfNeeded(this, data,
-                        MediaSendPreviewHelper.TARGET_GROUP, -1, group_id, true))
+                        MediaSendPreviewHelper.TARGET_GROUP, -1, group_id, true, true))
                 {
                     return;
                 }
@@ -5319,7 +5327,10 @@ public class GroupMessageListActivity extends KqActivity
                 // KHANDAQ (testers' ideas, 0.2.67): a document is asked about first, with its name and size.
                 AirFileSendQuestion.ask(this, data.getData(), group_id, () -> {
                     prepareGroupMediaSendContext();
-                    add_attachment_ngc(this, data, data, group_id, true);
+                    // KHANDAQ (MED-25): a document chosen with File goes byte for byte, whatever it holds.
+                    OutgoingMedia.sendingAsFiles(java.util.Collections.singleton(data.getData()), () -> {
+                        add_attachment_ngc(this, data, data, group_id, true);
+                    });
                     KhandaqSounds.messageSent();
                 });
             }
@@ -5402,6 +5413,11 @@ public class GroupMessageListActivity extends KqActivity
         }
         // The provider's size until the copy says what it is; unknown is 0.
         final long size_at_send = Math.max(0L, file_size_hint);
+        // KHANDAQ (MED-25, docs/MEDIA-METADATA.md): taken now, on the thread of the send: whether it goes as a file the
+        // person chose (OutgoingMedia.sendingAsFiles), and whether it is a circle, whose name stays.
+        final OutgoingFilePreparation.Finish finish = OutgoingMedia.finish(
+                c.getApplicationContext(), filepath, filename, OutgoingMedia.goesAsFile(filepath),
+                VideoMessages.readTag(MediaAlbumSend.writingItemId()) != null);
 
         HelperGeneric.logI(TAG, "add_outgoing_file:001");
 
@@ -5457,7 +5473,8 @@ public class GroupMessageListActivity extends KqActivity
         m.id = row_id;
         HelperGeneric.logI(TAG, "add_outgoing_file:090");
 
-        final GroupOutgoingCopy.Ended ended = GroupOutgoingCopy.copy(m, filepath, filename, copy, size_at_send);
+        final GroupOutgoingCopy.Ended ended = GroupOutgoingCopy.copy(m, filepath, filename, copy, size_at_send,
+                                                                     finish);
         final OutgoingFilePreparation.Result copied = ended.result;
         final boolean row_stands = GroupOutgoingCopy.rowStands(m.id);
         if ((copied.outcome != OutgoingFilePreparation.Outcome.DONE) || !row_stands)
@@ -5465,7 +5482,19 @@ public class GroupMessageListActivity extends KqActivity
             // Cancelled, deleted meanwhile, or the copy failed (the picked file gone, the storage full, over the cap
             // for a file whose size the provider did not give): its row goes with what there is of the copy.
             GroupOutgoingCopy.drop(m, copy.getAbsolutePath());
-            if (row_stands && (ended.tooLargeBytes > 0L))
+            if ((copied.file != null) && !copied.file.equals(copy))
+            {
+                // KHANDAQ (MED-25): the copy under a media item's name goes too.
+                HelperFiletransfer.delete_outgoing_copy(copied.file.getAbsolutePath());
+            }
+            if (row_stands && (copied.outcome == OutgoingFilePreparation.Outcome.REFUSED))
+            {
+                // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 6): not to be sent as media: said, offered as a file.
+                final String group_id = m.group_identifier;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(
+                        () -> OutgoingMedia.offerAsFile(c.getApplicationContext(), filepath, null, group_id));
+            }
+            else if (row_stands && (ended.tooLargeBytes > 0L))
             {
                 OutgoingFileLimit.tellOne(c, filename, ended.tooLargeBytes, true);
             }
@@ -5477,6 +5506,13 @@ public class GroupMessageListActivity extends KqActivity
         }
 
         final long file_size = copied.bytes;
+        if ((copied.file != null) && !copied.file.equals(copy))
+        {
+            // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 7): a photo or a video goes under a media item's name.
+            GroupOutgoingCopy.renamed(m, copied.file,
+                                      HelperFiletransfer.buildOutgoingFileMessageText(c, copied.file.getName(),
+                                                                                      file_size));
+        }
         GroupOutgoingCopy.complete(m, file_size,
                                    HelperFiletransfer.buildOutgoingFileMessageText(c, m.file_name, file_size));
 

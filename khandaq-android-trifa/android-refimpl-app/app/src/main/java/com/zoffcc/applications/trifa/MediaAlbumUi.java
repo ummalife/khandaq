@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -442,7 +443,8 @@ final class MediaAlbumUi
         }
 
         /** What changes the albums: the rows that may be of one, their states, and the rows around them. */
-        private static long signatureOf(final List<?> list)
+        @VisibleForTesting
+        static long signatureOf(final List<?> list)
         {
             long sig = list.size();
             for (final Object o : list)
@@ -454,8 +456,10 @@ final class MediaAlbumUi
                     final String id = file ? m.ft_id_anchor_hex : m.msg_idv3_hash;
                     if (mayBeTag(id))
                     {
+                        // KHANDAQ (MED-25): and where its file lies: a photo or a video sent as media takes a media
+                        // item's name once its copy is complete, and the album draws the rows of the list now.
                         sig = sig * 31 + m.id * 17 + id.hashCode() + m.state * 7L + (m.ft_accepted ? 3 : 0)
-                              + ((m.filedb_id > 0) ? 5 : 0);
+                              + ((m.filedb_id > 0) ? 5 : 0) + java.util.Objects.hashCode(m.filename_fullpath);
                     }
                 }
                 else if (o instanceof GroupMessage)
@@ -463,7 +467,8 @@ final class MediaAlbumUi
                     final GroupMessage g = (GroupMessage) o;
                     final boolean tagged = (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && mayBeTag(g.msg_id_hash);
                     sig = sig * 31 + g.id * (tagged ? 17 : 3) + (tagged ? g.msg_id_hash.hashCode() : 0)
-                          + (ChatCaptionHelper.author_confirmed(g) ? 0 : 7);
+                          + (ChatCaptionHelper.author_confirmed(g) ? 0 : 7)
+                          + (tagged ? java.util.Objects.hashCode(g.filename_fullpath) : 0);
                 }
             }
             return sig;
@@ -948,7 +953,8 @@ final class MediaAlbumUi
             return shownText(context, row) + "|" + reactionsOf(row);
         }
         final Cell cell = group ? Cell.ofGroup(context, (GroupMessage) row) : Cell.ofDirect(context, (Message) row);
-        return cell.here + "|" + cell.stateText() + "|" + reactionsOf(row);
+        // KHANDAQ (MED-25): the file it shows too, which a media item's name changes once its copy is complete.
+        return cell.here + "|" + cell.stateText() + "|" + cell.path + "|" + reactionsOf(row);
     }
 
     // ---- the grid ----

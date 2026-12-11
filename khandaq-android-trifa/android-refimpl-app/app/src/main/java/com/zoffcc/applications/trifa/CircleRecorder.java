@@ -523,6 +523,17 @@ final class CircleRecorder implements CircleOverlay.Actions
             forget(file);
             return null;
         }
+        // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 8): a circle is media: the times and the version of the system
+        // the muxer writes go before it is sent or kept (a circle to a person goes as it is written, not through the copy
+        // for sending). Our encoder writes no place and no device, so one this cannot walk still goes.
+        try
+        {
+            MediaMetadata.cleanFile(file, new File(file.getParentFile(), "." + file.getName() + ".clean"));
+        }
+        catch (MediaMetadata.Unreadable | java.io.IOException e)
+        {
+            Log.i(TAG, "finish: not cleaned");
+        }
         final long duration = tagLength(measuredMs(file), written.durationMs);
         if (duration < 0)
         {

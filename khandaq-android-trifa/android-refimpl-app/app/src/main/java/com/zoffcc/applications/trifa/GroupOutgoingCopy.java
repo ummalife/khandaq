@@ -65,6 +65,16 @@ final class GroupOutgoingCopy
     static Ended copy(final GroupMessage m, final String filepath, final String filename, final File copy,
                       final long expectedBytes)
     {
+        return copy(m, filepath, filename, copy, expectedBytes, null);
+    }
+
+    /**
+     * As above; KHANDAQ (MED-25, docs/MEDIA-METADATA.md) {@code finish} makes a photo or a video sent as media of the
+     * whole copy before it takes its place (OutgoingMedia.finish), null for a file, which goes as it is.
+     */
+    static Ended copy(final GroupMessage m, final String filepath, final String filename, final File copy,
+                      final long expectedBytes, final OutgoingFilePreparation.Finish finish)
+    {
         final long cap = OutgoingFileLimit.capBytes(true);
         final OutgoingFilePreparation.Job job = ACTIVE.begin(m.id, Math.max(0L, expectedBytes));
         HelperGeneric.set_g_opts(PREPARING_PREFIX + m.id, "1");
@@ -81,12 +91,15 @@ final class GroupOutgoingCopy
                 }
                 result = OutgoingFilePreparation.copy(in, OutgoingFilePreparation.partFileFor(copy, m.id), copy, cap,
                                                       job, bytes -> HelperGroup.notify_group_file_prepare_progress(
-                                                              m.group_identifier, m.msg_id_hash));
+                                                              m.group_identifier, m.msg_id_hash), finish);
                 if ((result.outcome == OutgoingFilePreparation.Outcome.FAILED) && (in.count > cap))
                 {
                     tooLarge = in.sizeToEnd(job);
                 }
+                // KHANDAQ (MED-25): not when cleaning changed the bytes read: their hash is read from the copy instead
+                // (LargeFileOffer.hashesFor).
                 if ((result.outcome == OutgoingFilePreparation.Outcome.DONE) && in.ended && (in.digest != null)
+                    && !result.changed
                     && (NgcGroupFileTransfer.versionOf(result.bytes) == NgcGroupFileTransfer.VERSION_V2))
                 {
                     // KHANDAQ (task 14): the hash its v2 offer names, taken from the bytes copied, not read again.
@@ -264,6 +277,26 @@ final class GroupOutgoingCopy
      * size is not the one the provider gave at Send, the row takes it first, and the row read back takes the place
      * of the one shown. Any thread.
      */
+    /**
+     * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 7): the row of a photo or a video whose copy went under a media
+     * item's name ({@code file}) takes that name, and {@code text}, its line of a file with it. Before {@link #complete}.
+     */
+    static void renamed(final GroupMessage m, final File file, final String text)
+    {
+        m.file_name = file.getName();
+        m.filename_fullpath = file.getAbsolutePath();
+        m.text = text;
+        try
+        {
+            orma.updateGroupMessage().idEq(m.id).file_name(m.file_name).filename_fullpath(m.filename_fullpath)
+                .text(text).execute();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "renamed:EE:" + e.getMessage());
+        }
+    }
+
     static void complete(final GroupMessage m, final long bytes, final String text)
     {
         if (bytes == m.filesize)

@@ -36,6 +36,11 @@ public final class MediaSendPreviewHelper
     public static final String EXTRA_CAPTION = "media_send_caption";
     /** KHANDAQ (owner task 4): the "Group" switch of the preview; on, 2 to 20 photos and videos go as one album. */
     public static final String EXTRA_GROUPED = "media_send_grouped";
+    /**
+     * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): to the preview, that its items were picked with File; from it,
+     * the uris of those that go as files (not edited there), byte for byte.
+     */
+    static final String EXTRA_AS_FILES = "media_send_as_files";
 
     public static final String TARGET_FRIEND = "friend";
     public static final String TARGET_GROUP = "group";
@@ -271,6 +276,17 @@ public final class MediaSendPreviewHelper
                                                 final String target, final long friendnum,
                                                 final String groupId, final boolean activityPeer)
     {
+        return launchPreviewIfNeeded(activity, data, target, friendnum, groupId, activityPeer, false);
+    }
+
+    /**
+     * As above; KHANDAQ (MED-25) {@code asFiles}: the items were picked with File, and go as files, byte for byte,
+     * unless they are cropped or drawn on in the preview.
+     */
+    static boolean launchPreviewIfNeeded(final Activity activity, final Intent data, final String target,
+                                         final long friendnum, final String groupId, final boolean activityPeer,
+                                         final boolean asFiles)
+    {
         final List<Uri> uris = collectUris(data);
         if (uris.isEmpty())
         {
@@ -290,6 +306,10 @@ public final class MediaSendPreviewHelper
         preview.putExtra(EXTRA_FRIENDNUM, friendnum);
         preview.putExtra(EXTRA_GROUP_ID, groupId);
         preview.putExtra(EXTRA_ACTIVITY_PEER, activityPeer);
+        if (asFiles)
+        {
+            preview.putParcelableArrayListExtra(EXTRA_AS_FILES, new ArrayList<>(uris));
+        }
         grantUriReadPermissions(preview, activity, uris);
         activity.startActivityForResult(preview, REQUEST_PREVIEW);
         return true;
@@ -326,9 +346,13 @@ public final class MediaSendPreviewHelper
 
         final String caption = data.getStringExtra(EXTRA_CAPTION);
         final boolean grouped = data.getBooleanExtra(EXTRA_GROUPED, true);
+        // KHANDAQ (MED-25): items picked with File and not edited go as files, whenever their send runs.
+        final ArrayList<Uri> asFiles = data.getParcelableArrayListExtra(EXTRA_AS_FILES);
         if (!TARGET_GROUP.equals(target))
         {
-            sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+            OutgoingMedia.sendingAsFiles(asFiles, () -> {
+                sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+            });
             if (done != null)
             {
                 done.run();
@@ -340,7 +364,9 @@ public final class MediaSendPreviewHelper
             @Override
             public void toGroup()
             {
-                sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+                OutgoingMedia.sendingAsFiles(asFiles, () -> {
+                    sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+                });
                 if (afterGroup != null)
                 {
                     afterGroup.run();
@@ -350,7 +376,9 @@ public final class MediaSendPreviewHelper
             @Override
             public void toPerson(final String publicKey, final long friendNumber)
             {
-                sendConfirmedMedia(activity, uris, caption, TARGET_FRIEND, friendNumber, null, false, grouped);
+                OutgoingMedia.sendingAsFiles(asFiles, () -> {
+                    sendConfirmedMedia(activity, uris, caption, TARGET_FRIEND, friendNumber, null, false, grouped);
+                });
                 MessageListActivity.show_messagelist_for_friend(activity, publicKey, null);
             }
 

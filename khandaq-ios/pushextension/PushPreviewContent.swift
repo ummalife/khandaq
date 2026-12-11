@@ -29,6 +29,9 @@ struct PushPreview: Equatable {
     var groupPeerKey: String?
     var sentAt: TimeInterval
     var eventKey: String?
+    /// KHANDAQ (GRP-08): `m` = 1, a group's text that mentions the member this device is in that group, as its sender
+    /// knew it; the wake of Only when someone mentions you lets it through.
+    var mentionsYou = false
 
     /// KHANDAQ (media albums, DESIGN-media-albums.md 5.6): the wake of an album's item 0 says what the whole album
     /// holds.
@@ -128,6 +131,7 @@ enum PushPreviewCrypto {
                            groupPeerKey: peerKey(fields["gp"]),
                            sentAt: (fields["ts"] as? NSNumber)?.doubleValue ?? 0,
                            eventKey: text("h", limit: 200),
+                           mentionsYou: groupId != nil && (fields["m"] as? NSNumber)?.intValue == 1,
                            album: album(fields, caption: text("ac", limit: 200)))
     }
 
@@ -479,6 +483,17 @@ extension PushPreviewStore {
     static func mirror(busyQuiet: Bool) {
         write("busy", Data([busyQuiet ? 1 : 0]))
     }
+
+    /// KHANDAQ (GRP-08): `mentions`: one byte, 1 while Settings > Notifications > Groups > Only when someone mentions
+    /// you is on; a group's message that does not mention us then comes passive (GroupMentionsOnly). Missing means off.
+    static func groupMentionsOnly() -> Bool {
+        return read("mentions") == Data([1])
+    }
+
+    /// Called by the app whenever the switch changes and at each start. An unchanged value is not written again.
+    static func mirror(groupMentionsOnly: Bool) {
+        write("mentions", Data([groupMentionsOnly ? 1 : 0]))
+    }
 }
 
 // MARK: - Names
@@ -569,6 +584,8 @@ enum PushSound {
     static let lastSoundKey = "khandaq-sounds/last-push-sound"
     /// Marks a push the extension made passive for a muted chat, for the app to remove (rule 14).
     static let mutedMarkKey = "khq_muted"
+    /// KHANDAQ (GRP-08): a group's message whose preview says it mentions us (PushPreview.mentionsYou).
+    static let mentionKey = "khq_m"
 
     /// The chat a push is for, as its preview names it: the group's chat id, else the sender. Nil when no preview
     /// opened: the extension cannot tell the chat then (a group's wake names only the member who wrote), and the
@@ -588,9 +605,14 @@ enum PushSound {
 
     /// What decides a push's sound and how it shows (ChatSoundFacts).
     static func facts(eventKey: String?, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
-                      lastChatSoundAt: Date?, now: Date, busyQuiet: Bool = false) -> ChatSoundFacts {
+                      lastChatSoundAt: Date?, now: Date, busyQuiet: Bool = false, groupMentionsOnly: Bool = false,
+                      isGroup: Bool = false, mentionsYou: Bool = false) -> ChatSoundFacts {
         var facts = ChatSoundFacts(event: ChatSoundEvent(pushEventKey: eventKey))
         facts.busyQuiet = busyQuiet
+        // KHANDAQ (GRP-08): a group's message that does not say it mentions us comes passive, as on a muted chat; a
+        // preview of a sender before GRP-08 says nothing of a mention, and its message is held back too.
+        facts.heldByMentionsOnly = GroupMentionsOnly.holds(mentionsOnly: groupMentionsOnly, isGroup: isGroup,
+                                                           mentionsMe: mentionsYou, isPrivate: false)
         facts.appIsActive = false
         facts.inPushExtension = true
         facts.inCall = inCall
@@ -609,14 +631,18 @@ enum PushSound {
     @discardableResult
     static func apply(to content: UNMutableNotificationContent, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
                       now: Date = Date(), defaults: UserDefaults = .standard,
-                      busyQuiet: Bool = PushPreviewStore.busyQuiet()) -> ChatSoundDecision {
+                      busyQuiet: Bool = PushPreviewStore.busyQuiet(),
+                      groupMentionsOnly: Bool = PushPreviewStore.groupMentionsOnly()) -> ChatSoundDecision {
         let decision = ChatSoundPolicy.decision(for: facts(eventKey: content.userInfo["khq_ev"] as? String,
                                                            chatKey: chatKey,
                                                            record: record,
                                                            inCall: inCall,
                                                            lastChatSoundAt: defaults.object(forKey: lastSoundKey) as? Date,
                                                            now: now,
-                                                           busyQuiet: busyQuiet))
+                                                           busyQuiet: busyQuiet,
+                                                           groupMentionsOnly: groupMentionsOnly,
+                                                           isGroup: content.userInfo["khq_gid"] != nil,
+                                                           mentionsYou: content.userInfo[mentionKey] != nil))
         switch decision.presentation {
             case .passive, .hidden:
                 content.sound = nil
@@ -1076,6 +1102,10 @@ enum PushPreviewPresenter {
         }
         if let groupId = preview.groupId {
             info["khq_gid"] = groupId
+        }
+        // KHANDAQ (GRP-08): a group's message that mentions us, which Only when someone mentions you lets through.
+        if preview.mentionsYou {
+            info[PushSound.mentionKey] = 1
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): the app skips its own notification for every row of this
         // album.

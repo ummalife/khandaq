@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Blokir kunci dibuka";
 
+"air_hidden_title" = "Disembunyikan di grup";
+
+"air_hidden_section_note" = "Pesan mereka tidak ditampilkan di grup mana pun. Daftar ini hanya disimpan di perangkat ini.";
+
+"air_hidden_empty" = "Anggota yang pesannya Anda sembunyikan dari info grup muncul di sini.";
+
+"air_hidden_shown" = "Pesan ditampilkan lagi";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID kontak";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "Notifikasi dari %@ dibisukan di grup ini";
 
 "air_group_member_unmuted_format" = "Notifikasi dari %@ dibunyikan lagi";
+
+"air_group_member_hide" = "Sembunyikan pesannya";
+
+"air_group_member_show" = "Tampilkan pesannya";
+
+"air_group_member_hidden_format" = "%@: pesan disembunyikan di perangkat ini";
+
+"air_group_member_shown_format" = "%@: pesan ditampilkan lagi";
 
 "air_group_make_moderator" = "Jadikan moderator";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Suara saat Sibuk";
 
 "air_settings_busy_sound_note" = "Selama status Anda “Sibuk” (Profil saya, Status), pesan masuk tanpa suara, kecuali opsi ini aktif.";
+
+"air_settings_groups_title" = "Grup";
+
+"air_settings_mentions_only" = "Hanya saat seseorang menyebut Anda";
+
+"air_settings_mentions_only_detail" = "Pesan grup lainnya dihitung tanpa suara atau notifikasi.";
 
 "air_settings_system_on" = "Aktif";
 

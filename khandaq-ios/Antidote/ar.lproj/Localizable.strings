@@ -901,6 +901,10 @@
 "air_blocked_note" = "لا تظهر الطلبات من هذه المفاتيح. إلغاء الحظر لا يعيد جهة الاتصال: يلزم لذلك طلب جديد.";
 "air_blocked_unblock" = "إلغاء الحظر";
 "air_blocked_unblocked" = "أُلغي حظر المفتاح";
+"air_hidden_title" = "المخفيون في المجموعات";
+"air_hidden_section_note" = "لا تظهر رسائلهم في أي مجموعة. تُحفظ القائمة على هذا الجهاز فقط.";
+"air_hidden_empty" = "سيظهر هنا الأعضاء الذين تخفي رسائلهم من ملف المجموعة.";
+"air_hidden_shown" = "الرسائل ظاهرة مجددًا";
 
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "معرّف الطرف الآخر";
@@ -1046,6 +1050,10 @@
 "air_group_member_unmute" = "إلغاء الكتم في هذه المجموعة";
 "air_group_member_muted_format" = "كُتم %@ في هذه المجموعة";
 "air_group_member_unmuted_format" = "أُلغي كتم %@";
+"air_group_member_hide" = "إخفاء رسائله";
+"air_group_member_show" = "إظهار رسائله";
+"air_group_member_hidden_format" = "%@: الرسائل مخفية على هذا الجهاز";
+"air_group_member_shown_format" = "%@: الرسائل ظاهرة مجددًا";
 "air_group_make_moderator" = "تعيين مشرفًا";
 "air_group_make_user" = "جعله عضوًا";
 "air_group_make_observer" = "جعله مراقبًا";
@@ -1278,6 +1286,9 @@
 "air_settings_notification_sound" = "الصوت";
 "air_settings_busy_sound" = "الصوت في حالة «مشغول»";
 "air_settings_busy_sound_note" = "عندما تكون حالتك «مشغول» (ملفي الشخصي، الحالة) تصل الرسائل بلا صوت، ما لم يكن هذا مفعّلًا.";
+"air_settings_groups_title" = "المجموعات";
+"air_settings_mentions_only" = "فقط عند الإشارة إليك";
+"air_settings_mentions_only_detail" = "تُحتسب رسائل المجموعات الأخرى دون صوت أو إشعار.";
 "air_settings_system_on" = "مُفعّل";
 "air_settings_system_off" = "متوقف";
 "air_settings_notify_system_note" = "يشغّل iOS إشعارات Khandaq ويوقفها: النقر يفتح صفحتها في إعداداته.";

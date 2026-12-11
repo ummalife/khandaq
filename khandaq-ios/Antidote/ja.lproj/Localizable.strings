@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "公開鍵のブロックを解除しました";
 
+"air_hidden_title" = "グループで非表示";
+
+"air_hidden_section_note" = "これらのメンバーのメッセージは、どのグループにも表示されません。この一覧はこの端末にのみ保存されます。";
+
+"air_hidden_empty" = "グループ情報からメッセージを非表示にしたメンバーが、ここに表示されます。";
+
+"air_hidden_shown" = "メッセージを再表示しました";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "相手のID";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "このグループで%@をミュートしました";
 
 "air_group_member_unmuted_format" = "%@のミュートを解除しました";
+
+"air_group_member_hide" = "このメンバーのメッセージを非表示";
+
+"air_group_member_show" = "このメンバーのメッセージを表示";
+
+"air_group_member_hidden_format" = "%@：この端末でメッセージを非表示にしました";
+
+"air_group_member_shown_format" = "%@：メッセージを再表示しました";
 
 "air_group_make_moderator" = "モデレーターにする";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "「取り込み中」でもサウンドを鳴らす";
 
 "air_settings_busy_sound_note" = "ステータスが「取り込み中」（「マイプロファイル」の「ステータス」）のときは、これをオンにしない限り、メッセージはサウンドなしで届きます。";
+
+"air_settings_groups_title" = "グループ";
+
+"air_settings_mentions_only" = "メンションされたときのみ";
+
+"air_settings_mentions_only_detail" = "ほかのグループメッセージは、サウンドも通知もなしで未読数に加算されます。";
 
 "air_settings_system_on" = "オン";
 

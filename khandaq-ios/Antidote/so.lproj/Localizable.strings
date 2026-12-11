@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Xannibaaddii furaha waa laga qaaday";
 
+"air_hidden_title" = "Kuwa kooxaha laga qariyay";
+
+"air_hidden_section_note" = "Fariimahoodu kooxna kuma muuqdaan. Liiska waxaa lagu hayaa qalabkan oo keliya.";
+
+"air_hidden_empty" = "Xubnaha aad fariimahooda ka qariso kaarka kooxda halkan ayay ka muuqdaan.";
+
+"air_hidden_shown" = "Fariimaha mar kale ayaa la muujiyay";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID-ga qofka";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "Ogeysiisyada %@ ee kooxdan waa la aamusiyay";
 
 "air_group_member_unmuted_format" = "Ogeysiisyada %@ waa la shiday";
+
+"air_group_member_hide" = "Qari fariimaha xubintan";
+
+"air_group_member_show" = "Muuji fariimaha xubintan";
+
+"air_group_member_hidden_format" = "%@: fariimaha waa laga qariyay qalabkan";
+
+"air_group_member_shown_format" = "%@: fariimaha mar kale ayaa la muujiyay";
 
 "air_group_make_moderator" = "Ka dhig maamule";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Cod marka aad “Mashquul” tahay";
 
 "air_settings_busy_sound_note" = "Marka xaaladdaadu tahay “Mashquul” (Profile-kayga, Xaaladda), fariimuhu cod la'aan ayay yimaadaan, haddii aanu kani shidnayn.";
+
+"air_settings_groups_title" = "Kooxaha";
+
+"air_settings_mentions_only" = "Keliya marka qof ku xuso";
+
+"air_settings_mentions_only_detail" = "Fariimaha kale ee kooxaha waa la tiriyaa iyadoo aan cod ama ogeysiis lahayn.";
 
 "air_settings_system_on" = "Shidan";
 

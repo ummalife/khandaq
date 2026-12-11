@@ -334,6 +334,16 @@ private extension AirListDataSource {
         observers.append(center.addObserver(forName: ChatBadgeBook.didChange, object: badgeBook, queue: .main) { [weak self] _ in
             self?.setNeedsRebuild()
         })
+        // KHANDAQ (GRP-09): a member hidden or shown again: the rows of groups show their last lines and counts anew.
+        var hiddenKeys = AirHiddenMembers.keys()
+        observers.append(center.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared, queue: .main) { [weak self] _ in
+            let now = AirHiddenMembers.keys()
+            guard let self = self, self.mayHear(), now != hiddenKeys else {
+                return
+            }
+            hiddenKeys = now
+            self.setNeedsRebuild()
+        })
         // KHANDAQ (UX-1, NET-01): our own node went off or came back: presence goes from the rows, or comes back at once.
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
@@ -656,7 +666,7 @@ private extension AirListDataSource {
                         reach: AirReach.group(online: max(0, online)).known(ownNode: ownNode),
                         preview: preview,
                         previewStyle: style,
-                        lastDelivery: delivery(of: chat.lastMessage, isGroup: true, personOnline: false),
+                        lastDelivery: delivery(of: ChatListContent.shownLastMessage(in: chat), isGroup: true, personOnline: false),
                         timeText: timeText(for: chat),
                         activity: chat.lastActivityDateInterval,
                         transitCount: transitCount,

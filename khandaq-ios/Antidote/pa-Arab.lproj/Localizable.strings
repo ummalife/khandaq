@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "کنجی ان بلاک ہو گئی";
 
+"air_hidden_title" = "گروپاں وچ لکے";
+
+"air_hidden_section_note" = "اوہناں دے سنیہے کسے گروپ وچ نہیں وکھائے جاندے۔ ایہہ لسٹ صرف ایس ڈیوائس اُتے رکھی جاندی اے۔";
+
+"air_hidden_empty" = "جنہاں ممبراں دے سنیہے تسیں کسے گروپ دے ویروے وچوں لکاؤ گے، اوہ ایتھے آوݨ گے۔";
+
+"air_hidden_shown" = "سنیہے فیر دسدے نیں";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "اوہناں دی ID";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "ایس گروپ وچ %@ دیاں اطلاعاں بند";
 
 "air_group_member_unmuted_format" = "%@ دیاں اطلاعاں فیر چالو";
+
+"air_group_member_hide" = "اوہناں دے سنیہے لکاؤ";
+
+"air_group_member_show" = "اوہناں دے سنیہے وکھاؤ";
+
+"air_group_member_hidden_format" = "%@: ایس ڈیوائس اُتے سنیہے لکے ہوئے";
+
+"air_group_member_shown_format" = "%@: سنیہے فیر دسدے نیں";
 
 "air_group_make_moderator" = "موڈریٹر بݨاؤ";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "“مصروف” ہوݨ ویلے آواز";
 
 "air_settings_busy_sound_note" = "جدوں تہاڈی حالت “مصروف” ہووے (“میرا پروفائل، حالت”)، سنیہے بغیر آواز دے آوندے نیں، جے ایہہ چالو نہ ہووے۔";
+
+"air_settings_groups_title" = "گروپ";
+
+"air_settings_mentions_only" = "صرف جدوں کوئی تہاڈا ذکر کرے";
+
+"air_settings_mentions_only_detail" = "گروپ دے باقی سنیہے بغیر آواز یا اطلاع دے گݨے جاندے نیں۔";
 
 "air_settings_system_on" = "چالو";
 

@@ -571,6 +571,14 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
                                              msgIdHashHex:(nullable NSString *)msgIdHashHex
                                              dateInterval:(NSTimeInterval)dateInterval
     NS_SWIFT_NAME(addSyncedGroupFile(in:fileName:filePath:fileSize:fileUTI:peerId:peerName:senderPubkeyHex:msgIdHashHex:dateInterval:));
+// GRP-09 (10.12.2026): whether a member is hidden here, and whether a file of a member comes by itself
+// (GroupHiddenMembersTests).
+- (BOOL)isGroupMemberHiddenWithKey:(nonnull NSString *)memberKey;
+- (BOOL)takesIncomingGroupFileWithGroupNumber:(uint32_t)groupNumber
+                           senderPublicKeyHex:(nonnull NSString *)senderPublicKeyHex
+                                     fileName:(nonnull NSString *)fileName
+                                     fileSize:(uint64_t)fileSize
+                                     msgIdHex:(nonnull NSString *)msgIdHex;
 // Wave 1 (30.11.2026): what waits for the group goes, a caption held for its photo's offer excepted.
 - (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat;
 // MED-12 (02.12.2026): where a file of ours is, for a member who asks for its chunks; nil when it goes to nobody.
@@ -761,6 +769,10 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 
 @interface OCTSubmanagerChatsImpl : NSObject
 @property (strong, nonatomic, readonly) NSOperationQueue *sendMessageQueue;
+// GRP-09 (10.12.2026): the hidden members and the groups of the 190/03 sets (GroupHiddenMembersTests).
+@property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^groupHiddenMemberKeys)(void);
+- (BOOL)isGroupMemberHidden:(nullable NSString *)memberPublicKeyHex;
+- (nonnull NSArray<OCTPushPreviewGroup *> *)groupWakeGroupsWithTox:(nonnull OCTTox *)tox;
 - (void)tox:(OCTTox *)tox sendFriendHighlevelACK:(NSString *)message friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
 // KHANDAQ (wave 1, 30.11.2026): the receipts of a friend, as toxcore hands them (ReceiptMomentsTests).
 - (void)tox:(OCTTox *)tox friendSeenWithAnchorType:(uint8_t)anchorType anchorHex:(NSString *)anchorHex seenTime:(uint32_t)seenTime friendNumber:(OCTToxFriendNumber)friendNumber;

@@ -916,6 +916,10 @@
 "air_blocked_note" = "Requests from these keys are not shown. Unblocking does not bring the contact back: that takes a new request.";
 "air_blocked_unblock" = "Unblock";
 "air_blocked_unblocked" = "Key unblocked";
+"air_hidden_title" = "Hidden in groups";
+"air_hidden_section_note" = "Their messages are not shown in any group. The list is kept on this device only.";
+"air_hidden_empty" = "Members whose messages you hide from a group's dossier appear here.";
+"air_hidden_shown" = "Messages shown again";
 
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Their ID";
@@ -1061,6 +1065,10 @@
 "air_group_member_unmute" = "Unmute in this group";
 "air_group_member_muted_format" = "%@ muted in this group";
 "air_group_member_unmuted_format" = "%@ unmuted";
+"air_group_member_hide" = "Hide their messages";
+"air_group_member_show" = "Show their messages";
+"air_group_member_hidden_format" = "%@: messages hidden on this device";
+"air_group_member_shown_format" = "%@: messages shown again";
 "air_group_make_moderator" = "Make moderator";
 "air_group_make_user" = "Make member";
 "air_group_make_observer" = "Make observer";
@@ -1293,6 +1301,9 @@
 "air_settings_notification_sound" = "Sound";
 "air_settings_busy_sound" = "Sound while Busy";
 "air_settings_busy_sound_note" = "While your status is Busy (My profile, Status) messages come without a sound, unless this is on.";
+"air_settings_groups_title" = "Groups";
+"air_settings_mentions_only" = "Only when someone mentions you";
+"air_settings_mentions_only_detail" = "Other group messages are counted without a sound or a notification.";
 "air_settings_system_on" = "On";
 "air_settings_system_off" = "Off";
 "air_settings_notify_system_note" = "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.";

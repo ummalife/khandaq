@@ -155,6 +155,9 @@ class NotificationCoordinator: NSObject {
     /// KHANDAQ (inbox #141): the name of the member behind such a request, as its card says it
     /// (AirGroupContactOffer.requesterName); the name they had when they asked while it is not set.
     var groupContactRequesterName: ((OCTGroupContactOffer) -> String)?
+    /// KHANDAQ (GRP-08): how many private messages of its members a group holds unread
+    /// (OCTSubmanagerGroups.totalUnreadPrivateMessageCount), for the app icon's badge.
+    var groupPrivateUnread: ((OCTChat) -> Int)?
 
     fileprivate let theme: Theme
     fileprivate let userDefaults = UserDefaultsManager()
@@ -235,6 +238,8 @@ class NotificationCoordinator: NSObject {
         NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.messageReactionReceived(_:)), name: .octMessageReaction, object: nil)
         // KHANDAQ (mute for a time, 30.11.2026): a chat muted, unmuted or heard again counts on the badges again.
         NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.chatNotificationsChanged), name: .chatNotificationsDidChange, object: nil)
+        // KHANDAQ (GRP-08): a mention or a reaction seen, or a new one, changes what a group held back counts.
+        NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.chatBadgesChanged), name: ChatBadgeBook.didChange, object: nil)
     }
 
     deinit {
@@ -407,11 +412,70 @@ extension NotificationCoordinator {
         updateBadges()
     }
 
-    /// KHANDAQ (mute for a time, 30.11.2026): whether an unread chat counts on the tab's and the app icon's badges: a
-    /// chat muted at `now` does not (docs/SOUNDS.md, rule 11). Its row keeps its own counter. unreadChatsPredicate
-    /// already leaves out the groups muted for good.
-    static func countsOnBadges(_ chat: OCTChat, now: Date, store: AirLocalStore = .shared) -> Bool {
-        return !ChatNotifications.isMuted(chat, now: now, store: store)
+    @objc func chatBadgesChanged() {
+        updateBadges()
+    }
+
+    /// KHANDAQ (GRP-08, GRP-09): what a chat holds that the badges may count for: an unread message it shows, and of a
+    /// group an unread mention of us, an unread private message to us and a new reaction to ours.
+    struct BadgeNews: Equatable {
+        var shownUnread = true
+        var unreadMention = false
+        var privateUnread = false
+        var newReaction = false
+    }
+
+    /// KHANDAQ (mute for a time, 30.11.2026): whether a chat counts on the tab's and the app icon's badges: a chat muted
+    /// at `now` does not (docs/SOUNDS.md, rule 11). Its row keeps its own counter. unreadChatsPredicate already leaves
+    /// out the groups muted for good.
+    static func countsOnBadges(_ chat: OCTChat, now: Date, store: AirLocalStore = .shared, mentionsOnly: Bool = false,
+                               news: BadgeNews = BadgeNews()) -> Bool {
+        return countsOnBadges(isGroup: chat.isGroup, muted: ChatNotifications.isMuted(chat, now: now, store: store),
+                              community: KhandaqCommunity.isCommunity(chat), mentionsOnly: mentionsOnly, news: news)
+    }
+
+    /// KHANDAQ (GRP-08, GRP-09; docs/DESIGN-group-mentions-hidden.md 2.8 and 3.3): the badges count a chat for what in
+    /// it would notify. A muted group counts only for an unread mention of us, which breaks its mute outside Khandaq
+    /// Community; any other group for an unread mention, a private message or a new reaction to ours, and, unless Only
+    /// when someone mentions you is on, for any unread message it shows (none of a member hidden here). A contact's
+    /// chat counts for an unread message while it is not muted.
+    static func countsOnBadges(isGroup: Bool, muted: Bool, community: Bool, mentionsOnly: Bool, news: BadgeNews) -> Bool {
+        guard isGroup else {
+            return !muted && news.shownUnread
+        }
+        if muted {
+            return news.unreadMention && !community
+        }
+        if news.unreadMention || news.privateUnread || news.newReaction {
+            return true
+        }
+        return news.shownUnread && !mentionsOnly
+    }
+
+    /// What `chat` holds for the badges now; `listedUnread` says whether unreadChatsPredicate lists it.
+    func badgeNews(of chat: OCTChat, listedUnread: Bool, book: ChatBadgeBook?) -> BadgeNews {
+        var news = BadgeNews(shownUnread: listedUnread && holdsShownUnread(chat))
+        guard chat.isGroup, !chat.isInvalidated else {
+            return news
+        }
+        let summary = book?.summary(of: chat.uniqueIdentifier) ?? ChatBadgeSummary()
+        news.unreadMention = summary.mentions > 0
+        news.newReaction = summary.reactions > 0
+        news.privateUnread = (groupPrivateUnread?(chat) ?? 0) > 0
+        return news
+    }
+
+    /// KHANDAQ (GRP-09): whether a chat that unreadChatsPredicate counts by its last message holds an unread message it
+    /// shows: a last message that counts for nothing (a hidden member's, or one their hide made read) may stand over
+    /// none.
+    func holdsShownUnread(_ chat: OCTChat) -> Bool {
+        guard !chat.isInvalidated, chat.isGroup, let last = chat.lastMessage, AirHiddenMembers.countsForNothing(last) else {
+            return true
+        }
+        guard let objects = submanagerObjects else {
+            return false
+        }
+        return ChatListContent.holdsUnread(chat, submanagerObjects: objects)
     }
 
     /// KHANDAQ (0.2.64): a reaction to one of our messages notifies as a message does: a band in another
@@ -538,6 +602,16 @@ extension NotificationCoordinator {
     func shownObject(invite: AirGroupInvite) -> NotificationObject {
         return notificationObjectFromGroupInvite(invite)
     }
+
+    /// KHANDAQ (GRP-08, GRP-09): whether a new `message` makes a notification or a band (shouldEnqueueMessage).
+    func tellsOf(message: OCTMessageAbstract) -> Bool {
+        return shouldEnqueueMessage(message)
+    }
+
+    /// KHANDAQ (GRP-09): whether a new `message` plays message_in in the chat open on screen (ringsInOpenChat).
+    func ringsInOpenChat(message: OCTMessageAbstract) -> Bool {
+        return ringsInOpenChat(message)
+    }
 }
 
 private extension NotificationCoordinator {
@@ -642,6 +716,7 @@ private extension NotificationCoordinator {
                 facts.isBacklog = message.groupHistorySync || !arrivedJustNow(message)
                 facts.chatIsOpen = isOpenOnScreen(message.chatUniqueIdentifier)
                 fillMuteFacts(&facts, for: message)
+                facts.heldByMentionsOnly = heldByMentionsOnly(message)
             case .reaction:
                 facts.event = .reaction
             case .friendRequest, .groupInvite:
@@ -661,7 +736,8 @@ private extension NotificationCoordinator {
 
     /// A message in the chat open on screen that rings message_in now.
     func ringsInOpenChat(_ message: OCTMessageAbstract) -> Bool {
-        guard isOpenOnScreen(message.chatUniqueIdentifier) else {
+        // KHANDAQ (GRP-09): a hidden member's message is not on the screen to ring for.
+        guard isOpenOnScreen(message.chatUniqueIdentifier), !AirHiddenMembers.hides(message) else {
             return false
         }
         return ChatSoundPolicy.sound(for: chatSoundFacts(of: .newMessage(message))) == .messageIn
@@ -720,6 +796,11 @@ private extension NotificationCoordinator {
         // KHANDAQ: private (in-group direct) messages are notified like any incoming message so the
         // recipient sees they were addressed personally (Android parity). Own sends stay filtered.
         if message.isOutgoing() || message.groupHistorySync || message.groupSystemMessage || areNotificationsMuted(for: message) {
+            return false
+        }
+        // KHANDAQ (GRP-09): a hidden member's message tells of nothing; KHANDAQ (GRP-08): Only when someone mentions you
+        // holds back what does not mention us, which still counts on the group's row.
+        if AirHiddenMembers.hides(message) || heldByMentionsOnly(message) {
             return false
         }
 
@@ -1223,10 +1304,29 @@ private extension NotificationCoordinator {
 
     func updateBadges() {
         let now = Date()
-        var chatsCount = 0
-        for index in 0..<chats.count where NotificationCoordinator.countsOnBadges(chats[index], now: now) {
-            chatsCount += 1
+        let mentionsOnly = userDefaults.groupMentionsOnly
+        let book = submanagerObjects.map { ChatBadgeBook.of($0) }
+        var counted = Set<String>()
+        for index in 0..<chats.count {
+            let chat = chats[index]
+            if NotificationCoordinator.countsOnBadges(chat, now: now, mentionsOnly: mentionsOnly,
+                                                      news: badgeNews(of: chat, listedUnread: true, book: book)) {
+                counted.insert(chat.uniqueIdentifier)
+            }
         }
+        // KHANDAQ (GRP-08): a group whose news is a mention or a reaction alone, with no unread last message (a muted
+        // group's mention, a reaction to ours), counts too: it notified.
+        for chatId in (book?.chats.keys).map(Array.init) ?? [] where !counted.contains(chatId) {
+            guard let chat = submanagerObjects.object(withUniqueIdentifier: chatId, for: .chat) as? OCTChat, !chat.isInvalidated,
+                  chat.isGroup else {
+                continue
+            }
+            if NotificationCoordinator.countsOnBadges(chat, now: now, mentionsOnly: mentionsOnly,
+                                                      news: badgeNews(of: chat, listedUnread: false, book: book)) {
+                counted.insert(chatId)
+            }
+        }
+        let chatsCount = counted.count
         var requestsCount = 0
         for index in 0..<requests.count where !AirLocalStore.shared.isBlocked(publicKey: requests[index].publicKey) {
             requestsCount += 1
@@ -1264,13 +1364,6 @@ private extension NotificationCoordinator {
             return
         }
         facts.isCommunity = KhandaqCommunity.isCommunity(chat)
-        // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a message that mentions you notifies in a
-        // group set quiet too, except in Khandaq Community, where everyone can write to everyone. Looked at only for a
-        // muted group: finding our own name in it reads the members.
-        if ChatMute.isMuted(facts.mutedUntil, at: facts.now) {
-            facts.mentionsMe = mentionsSelf(message, in: chat)
-        }
-
         if message.groupSenderPeerId > 0 {
             let peerKey = "\(chat.uniqueIdentifier):\(message.groupSenderPeerId)"
 
@@ -1279,10 +1372,34 @@ private extension NotificationCoordinator {
                 facts.chatIsMuted = true
             }
         }
+        // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a message that mentions you notifies in a
+        // group set quiet too, except in Khandaq Community, where everyone can write to everyone. KHANDAQ (GRP-08,
+        // docs/DESIGN-group-mentions-hidden.md, case a14): and from a member muted in the group, as on Android and the
+        // desktop. Looked at only for a muted group or member: finding our own name in it reads the members.
+        if facts.chatIsMuted || ChatMute.isMuted(facts.mutedUntil, at: facts.now) {
+            facts.mentionsMe = mentionsSelf(message, in: chat)
+        }
     }
 
     func mentionsSelf(_ message: OCTMessageAbstract, in chat: OCTChat) -> Bool {
-        guard !message.isOutgoing(), !KhandaqCommunity.isCommunity(chat), let text = message.messageText?.text,
+        return !KhandaqCommunity.isCommunity(chat) && namesSelf(message, in: chat)
+    }
+
+    /// KHANDAQ (GRP-08): whether Only when someone mentions you holds `message` back (GroupMentionsOnly): a message of
+    /// a group, not a private one to us, that does not mention us, Khandaq Community included.
+    func heldByMentionsOnly(_ message: OCTMessageAbstract) -> Bool {
+        guard userDefaults.groupMentionsOnly, !message.isOutgoing(),
+              let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat,
+              chat.isGroup else {
+            return false
+        }
+        return GroupMentionsOnly.holds(mentionsOnly: true, isGroup: true, mentionsMe: namesSelf(message, in: chat),
+                                       isPrivate: message.groupPrivateMessage)
+    }
+
+    /// Whether `message`, of someone else, names us: by our key in the group, or by our name from an older client.
+    func namesSelf(_ message: OCTMessageAbstract, in chat: OCTChat) -> Bool {
+        guard !message.isOutgoing(), let text = message.messageText?.text,
               text.contains(GroupMentionHelper.mentionBlockPrefix) else {
             return false
         }

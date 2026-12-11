@@ -144,6 +144,11 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
         privacy.onShowBlocked = { [weak self] in
             self?.navigationController.pushViewController(AirBlockedKeysController(), animated: true)
         }
+        // KHANDAQ (GRP-09): Settings > Privacy > Hidden in groups.
+        privacy.onShowHidden = { [weak self] in
+            self?.navigationController.pushViewController(AirHiddenMembersController(submanagerObjects: self?.submanagerObjects),
+                                                          animated: true)
+        }
         privacy.onReadReceiptsChange = { [weak self] on in
             self?.toxManager?.chats.setSendsSeenReceipts(on)
         }

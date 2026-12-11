@@ -533,7 +533,7 @@ enum MediaAlbum {
 
     /// The reactions of an album: those of all its items and its caption together, in the order they first show, one
     /// count per emoji, a person counted once for each emoji.
-    static func mergedChips(_ reactionsJSONs: [String?]) -> [AirReactionChip] {
+    static func mergedChips(_ reactionsJSONs: [String?], hiding: [String] = []) -> [AirReactionChip] {
         var order: [String] = []
         var people: [String: Set<String>] = [:]
         for json in reactionsJSONs {
@@ -543,8 +543,13 @@ enum MediaAlbum {
             }
             for entry in entries {
                 // KHANDAQ (task 27): a reaction whose emoji the rules hide is not drawn, nor counted.
+                // KHANDAQ (GRP-09): nor one of a member hidden here.
                 guard let emoji = entry["e"] as? String, !emoji.isEmpty, EmojiShown.offered(emoji),
-                      let actors = entry["p"] as? [String], !actors.isEmpty else {
+                      let all = entry["p"] as? [String] else {
+                    continue
+                }
+                let actors = ChatReactionsFormat.shown(all, hiding: hiding)
+                guard !actors.isEmpty else {
                     continue
                 }
                 if people[emoji] == nil {

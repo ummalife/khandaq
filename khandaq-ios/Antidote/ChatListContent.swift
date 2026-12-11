@@ -38,7 +38,7 @@ enum ChatListContent {
             return Preview(text: String(localized: "chat_draft_prefix", body), kind: .draft)
         }
 
-        guard let message = chat.lastMessage else {
+        guard let message = shownLastMessage(in: chat) else {
             return Preview(text: "", kind: .message)
         }
 
@@ -138,6 +138,10 @@ enum ChatListContent {
         if message.isOutgoing() || message.groupSystemMessage {
             return false
         }
+        // KHANDAQ (GRP-09): a hidden member's message, and one the hide marked read, count for nothing.
+        if AirHiddenMembers.countsForNothing(message) {
+            return false
+        }
 
         guard message.groupHistorySync && message.groupSenderPeerId == 0 else {
             return true
@@ -145,10 +149,40 @@ enum ChatListContent {
         return message.messageText?.groupSenderPubkey != nil || message.messageFile?.groupSenderPubkey != nil
     }
 
+    /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the newest message the row of `chat` shows:
+    /// its last one, unless that is of a member hidden here, then the newest of the others.
+    static func shownLastMessage(in chat: OCTChat) -> OCTMessageAbstract? {
+        guard chat.isGroup, let last = chat.lastMessage, AirHiddenMembers.hides(last), let realm = chat.realm else {
+            return chat.lastMessage
+        }
+        let shown = AirHiddenMembers.shown(NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+        return OCTMessageAbstract.objects(in: realm, with: shown)
+            .sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
+            .firstObject() as? OCTMessageAbstract
+    }
+
+    /// KHANDAQ (GRP-09): whether `chat` holds a message after its read date that counts as unread (countsAsUnread).
+    static func holdsUnread(_ chat: OCTChat, submanagerObjects: OCTSubmanagerObjects) -> Bool {
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND dateInterval > %@",
+                                    chat.uniqueIdentifier,
+                                    NSNumber(value: chat.lastReadDateInterval))
+        guard let results = submanagerObjects.objects(for: .messageAbstract, predicate: predicate) else {
+            return false
+        }
+        for index in 0..<results.count {
+            if let message = results.object(at: index) as? OCTMessageAbstract, countsAsUnread(message) {
+                return true
+            }
+        }
+        return false
+    }
+
     static func unreadCount(for chat: OCTChat,
                             submanagerGroups: OCTSubmanagerGroups,
                             submanagerObjects: OCTSubmanagerObjects) -> Int {
-        let privateUnread = chat.isGroup ? Int(submanagerGroups.totalUnreadPrivateMessageCount(for: chat)) : 0
+        // KHANDAQ (GRP-09): without those of the members hidden here.
+        let privateUnread = chat.isGroup ? AirHiddenMembers.privateUnread(in: chat, groups: submanagerGroups,
+                                                                          objects: submanagerObjects) : 0
         if privateUnread > 0 {
             return privateUnread
         }
@@ -272,7 +306,8 @@ enum ChatListContent {
         let format = showsNotices
             ? "chatUniqueIdentifier == %@"
             : "chatUniqueIdentifier == %@ AND groupSystemMessage == NO"
-        let allMessages = submanagerObjects.messages(predicate: NSPredicate(format: format, chat.uniqueIdentifier))
+        // KHANDAQ (GRP-09): and not the messages of the members hidden here.
+        let allMessages = submanagerObjects.messages(predicate: AirHiddenMembers.shown(NSPredicate(format: format, chat.uniqueIdentifier)))
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
 
         var recent = [OCTMessageAbstract]()

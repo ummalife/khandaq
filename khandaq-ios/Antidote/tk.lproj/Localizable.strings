@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Açaryň petigi aýryldy";
 
+"air_hidden_title" = "Toparlarda gizlenenler";
+
+"air_hidden_section_note" = "Bu agzalaryň habarlary hiç bir toparda görkezilmeýär. Sanaw diňe bu enjamda saklanýar.";
+
+"air_hidden_empty" = "Habarlaryny toparyň kartoçkasyndan gizlän agzalaryňyz şu ýerde görünýär.";
+
+"air_hidden_shown" = "Habarlar ýene görkezilýär";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Gürrüňdeşiň ID-si";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: bu toparda bildirişleri öçürildi";
 
 "air_group_member_unmuted_format" = "%@: bildirişleri açyldy";
+
+"air_group_member_hide" = "Onuň habarlaryny gizle";
+
+"air_group_member_show" = "Onuň habarlaryny görkez";
+
+"air_group_member_hidden_format" = "%@: habarlar bu enjamda gizlendi";
+
+"air_group_member_shown_format" = "%@: habarlar ýene görkezilýär";
 
 "air_group_make_moderator" = "Moderator et";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "“Meşgul” wagty ses";
 
 "air_settings_busy_sound_note" = "Ýagdaýyňyz “Meşgul” bolanda (“Meniň profilim, Ýagdaý”), şu açyk bolmasa, habarlar sessiz gelýär.";
+
+"air_settings_groups_title" = "Toparlar";
+
+"air_settings_mentions_only" = "Diňe kimdir biri sizi agzanda";
+
+"air_settings_mentions_only_detail" = "Beýleki topar habarlary sessiz we bildirişsiz sanalýar.";
 
 "air_settings_system_on" = "Açyk";
 

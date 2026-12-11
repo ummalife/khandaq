@@ -901,6 +901,10 @@
 "air_blocked_note" = "不会显示来自这些密钥的请求。取消屏蔽不会恢复联系人，需要重新发送请求。";
 "air_blocked_unblock" = "取消屏蔽";
 "air_blocked_unblocked" = "已取消屏蔽此密钥";
+"air_hidden_title" = "群组中已隐藏的成员";
+"air_hidden_section_note" = "他们的消息不会在任何群组中显示。此列表只保存在这台设备上。";
+"air_hidden_empty" = "你在群组档案中隐藏消息的成员会显示在这里。";
+"air_hidden_shown" = "消息已重新显示";
 
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "对方的 ID";
@@ -1046,6 +1050,10 @@
 "air_group_member_unmute" = "在此群组中取消静音";
 "air_group_member_muted_format" = "已在此群组中将 %@ 静音";
 "air_group_member_unmuted_format" = "已取消 %@ 的静音";
+"air_group_member_hide" = "隐藏其消息";
+"air_group_member_show" = "显示其消息";
+"air_group_member_hidden_format" = "%@：消息已在此设备上隐藏";
+"air_group_member_shown_format" = "%@：消息已重新显示";
 "air_group_make_moderator" = "设为管理员";
 "air_group_make_user" = "设为成员";
 "air_group_make_observer" = "设为旁观者";
@@ -1278,6 +1286,9 @@
 "air_settings_notification_sound" = "声音";
 "air_settings_busy_sound" = "“忙碌”时也播放声音";
 "air_settings_busy_sound_note" = "当你的状态为“忙碌”（我的资料，状态）时，消息到达时不发出声音，除非开启此项。";
+"air_settings_groups_title" = "群组";
+"air_settings_mentions_only" = "仅在有人提到你时";
+"air_settings_mentions_only_detail" = "其他群消息只计数，不发声音也不通知。";
 "air_settings_system_on" = "开启";
 "air_settings_system_off" = "关闭";
 "air_settings_notify_system_note" = "Khandaq 的通知由 iOS 开启和关闭：轻点即可打开其设置中的通知页面。";

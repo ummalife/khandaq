@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Калид аз манъ бароварда шуд";
 
+"air_hidden_title" = "Пинҳоншудагон дар гурӯҳҳо";
+
+"air_hidden_section_note" = "Паёмҳои ин аъзоён дар ҳеҷ гурӯҳ нишон дода намешаванд. Рӯйхат танҳо дар ҳамин дастгоҳ нигоҳ дошта мешавад.";
+
+"air_hidden_empty" = "Аъзоёне, ки шумо паёмҳояшонро аз маълумотномаи гурӯҳ пинҳон мекунед, дар ин ҷо пайдо мешаванд.";
+
+"air_hidden_shown" = "Паёмҳо боз нишон дода мешаванд";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID-и ҳамсӯҳбат";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "Огоҳиномаҳои %@ дар ин гурӯҳ бесадо шуданд";
 
 "air_group_member_unmuted_format" = "Огоҳиномаҳои %@ боз фаъол шуданд";
+
+"air_group_member_hide" = "Пинҳон кардани паёмҳои ӯ";
+
+"air_group_member_show" = "Нишон додани паёмҳои ӯ";
+
+"air_group_member_hidden_format" = "%@: паёмҳо дар ин дастгоҳ пинҳон шуданд";
+
+"air_group_member_shown_format" = "%@: паёмҳо боз нишон дода мешаванд";
 
 "air_group_make_moderator" = "Модератор таъин кардан";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Садо дар ҳолати «Банд»";
 
 "air_settings_busy_sound_note" = "Вақте ки ҳолати шумо «Банд» аст (Профили ман, Ҳолат), паёмҳо бе садо меоянд, магар ин ки ин фаъол бошад.";
+
+"air_settings_groups_title" = "Гурӯҳҳо";
+
+"air_settings_mentions_only" = "Танҳо вақте ки касе шуморо ёдовар шавад";
+
+"air_settings_mentions_only_detail" = "Дигар паёмҳои гурӯҳ бе садо ва огоҳинома ҳисоб карда мешаванд.";
 
 "air_settings_system_on" = "Фаъол";
 

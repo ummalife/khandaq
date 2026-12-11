@@ -16,6 +16,9 @@ typedef BOOL (^OCTNgcGroupLiveAudioSendPacketBlock)(uint32_t groupNumber, NSData
                                      peerId:(uint32_t)peerId
                                        data:(NSData *)data;
 
+/// KHANDAQ (GRP-09): whether `data` is a packet of live audio, which the handler above would play.
+- (BOOL)isAudioPacket:(NSData *)data;
+
 - (BOOL)startLiveCaptureForGroupNumber:(uint32_t)groupNumber error:(NSError **)error;
 - (void)stopLiveCapture;
 

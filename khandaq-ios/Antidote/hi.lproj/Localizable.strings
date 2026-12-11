@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "कुंजी अनब्लॉक हो गई";
 
+"air_hidden_title" = "ग्रुप में छिपाए गए";
+
+"air_hidden_section_note" = "इन सदस्यों के मैसेज किसी भी ग्रुप में नहीं दिखाए जाते। यह सूची सिर्फ़ इसी डिवाइस पर रखी जाती है।";
+
+"air_hidden_empty" = "किसी ग्रुप के जानकारी पैनल से आप जिन सदस्यों के मैसेज छिपाते हैं, वे यहाँ दिखते हैं।";
+
+"air_hidden_shown" = "मैसेज फिर से दिखाए जा रहे हैं";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "उनका ID";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "इस ग्रुप में %@ के नोटिफ़िकेशन म्यूट किए गए";
 
 "air_group_member_unmuted_format" = "%@ के नोटिफ़िकेशन अनम्यूट किए गए";
+
+"air_group_member_hide" = "उनके मैसेज छिपाएँ";
+
+"air_group_member_show" = "उनके मैसेज दिखाएँ";
+
+"air_group_member_hidden_format" = "%@: इस डिवाइस पर मैसेज छिपाए गए";
+
+"air_group_member_shown_format" = "%@: मैसेज फिर से दिखाए जा रहे हैं";
 
 "air_group_make_moderator" = "मॉडरेटर बनाएँ";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "“व्यस्त” होने पर आवाज़";
 
 "air_settings_busy_sound_note" = "जब आपका स्टेटस “व्यस्त” हो (“मेरी प्रोफ़ाइल”, “स्टेटस”), तो मैसेज बिना आवाज़ के आते हैं, जब तक यह चालू न हो।";
+
+"air_settings_groups_title" = "ग्रुप";
+
+"air_settings_mentions_only" = "सिर्फ़ जब कोई आपको मेंशन करे";
+
+"air_settings_mentions_only_detail" = "ग्रुप के बाक़ी मैसेज बिना आवाज़ या नोटिफ़िकेशन के गिने जाते हैं।";
 
 "air_settings_system_on" = "चालू";
 

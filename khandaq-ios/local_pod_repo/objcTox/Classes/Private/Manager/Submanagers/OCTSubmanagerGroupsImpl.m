@@ -2405,6 +2405,28 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     [self scheduleGroupWakeBroadcast];
 }
 
+- (void)groupMembersHiddenChanged
+{
+    id<OCTSubmanagerChats> chats = [(id)self.dataSource respondsToSelector:@selector(managerGetChats)]
+        ? [self.dataSource managerGetChats] : nil;
+    if ([chats isKindOfClass:[OCTSubmanagerChatsImpl class]]) {
+        [(OCTSubmanagerChatsImpl *)chats refreshGroupHiddenMemberKeys];
+    }
+    // KHANDAQ (GRP-09): a hidden member wakes us no more, as a muted one (OCTSubmanagerChats.groupHiddenMemberKeys).
+    [self scheduleGroupWakeBroadcast];
+}
+
+/// KHANDAQ (GRP-09): whether this device hides the messages of the member with this key (any case).
+- (BOOL)isGroupMemberHiddenWithKey:(NSString *)memberKey
+{
+    // A data source of a test may have no chats submanager: then nobody is hidden.
+    if (memberKey.length == 0 || ! [(id)self.dataSource respondsToSelector:@selector(managerGetChats)]) {
+        return NO;
+    }
+    id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
+    return [chats respondsToSelector:@selector(isGroupMemberHidden:)] && [chats isGroupMemberHidden:memberKey];
+}
+
 - (void)setPrivateLastReadDateInterval:(NSTimeInterval)interval peerId:(uint32_t)peerId forChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);
@@ -3580,7 +3602,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                          peerId:(uint32_t)peerId
                       memberKey:(NSString *)memberKey
 {
-    if ([self isGroupContactSenderMutedWithKey:memberKey peerId:peerId chat:chat]) {
+    // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7): nor one of a member hidden here.
+    if ([self isGroupContactSenderMutedWithKey:memberKey peerId:peerId chat:chat] || [self isGroupMemberHiddenWithKey:memberKey]) {
         return NO;
     }
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -4963,8 +4986,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         [realmManager setChatBadgeReactionOnMessage:found actor:reactorHex emoji:(isNewReaction && counts) ? emoji : nil];
     }
     // KHANDAQ (inbox #73): ours, not merely a row with no peer number: a text of the group's history whose author was
-    // not listed when it came has none either, and it is the member's.
-    if (isNewReaction && ! reactorIsUs && [found isOutgoing]) {
+    // not listed when it came has none either, and it is the member's. KHANDAQ (GRP-09): a hidden member's tells of
+    // nothing (docs/DESIGN-group-mentions-hidden.md 3.3 rule 3).
+    if (isNewReaction && ! reactorIsUs && [found isOutgoing] && ! [self isGroupMemberHiddenWithKey:reactorHex]) {
         id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
         if ([chats isKindOfClass:[OCTSubmanagerChatsImpl class]]) {
             NSMutableString *anchorHex = [NSMutableString stringWithCapacity:64];
@@ -5246,6 +5270,8 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         [weakSelf wakeAwayContactsInGroupNumber:groupNumber
                                            kind:kOCTPushPreviewKindText
                                            body:(body.length > 0 ? body : nil)
+                                    extraFields:nil
+                                  mentionedKeys:[OCTPushPreview mentionedMemberKeysInText:text]
                                   eventKeyBlock:^NSString *(NSString *ownKey) {
             return [OCTPushPreview groupTextEventKeyWithMessageId:messageId senderPeerKeyHex:ownKey];
         }];
@@ -5264,6 +5290,8 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         [weakSelf wakeAwayContactsInGroupNumber:groupNumber
                                            kind:kOCTPushPreviewKindText
                                            body:(body.length > 0 ? body : nil)
+                                    extraFields:nil
+                                  mentionedKeys:[OCTPushPreview mentionedMemberKeysInText:text]
                                   eventKeyBlock:nil];
     });
 }
@@ -5315,15 +5343,28 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
                                  body:(nullable NSString *)body
                         eventKeyBlock:(nullable NSString *_Nullable (^)(NSString *ownKey))eventKeyBlock
 {
-    [self wakeAwayContactsInGroupNumber:groupNumber kind:kind body:body extraFields:nil eventKeyBlock:eventKeyBlock];
+    [self wakeAwayContactsInGroupNumber:groupNumber kind:kind body:body extraFields:nil mentionedKeys:nil
+                          eventKeyBlock:eventKeyBlock];
 }
 
-/// KHANDAQ (media albums): as -wakeAwayContactsInGroupNumber:kind:body:eventKeyBlock:, with `extraFields` in the preview
-/// too (an album's `al`, `an`, `av` and `ac`). Main queue.
 - (void)wakeAwayContactsInGroupNumber:(OCTToxGroupNumber)groupNumber
                                  kind:(NSString *)kind
                                  body:(nullable NSString *)body
                           extraFields:(nullable NSDictionary<NSString *, id> *)extraFields
+                        eventKeyBlock:(nullable NSString *_Nullable (^)(NSString *ownKey))eventKeyBlock
+{
+    [self wakeAwayContactsInGroupNumber:groupNumber kind:kind body:body extraFields:extraFields mentionedKeys:nil
+                          eventKeyBlock:eventKeyBlock];
+}
+
+/// KHANDAQ (media albums): as -wakeAwayContactsInGroupNumber:kind:body:eventKeyBlock:, with `extraFields` in the preview
+/// too (an album's `al`, `an`, `av` and `ac`). KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 4): the
+/// preview of a contact whose member `mentionedKeys` lists (a text's mention block) carries `m`. Main queue.
+- (void)wakeAwayContactsInGroupNumber:(OCTToxGroupNumber)groupNumber
+                                 kind:(NSString *)kind
+                                 body:(nullable NSString *)body
+                          extraFields:(nullable NSDictionary<NSString *, id> *)extraFields
+                        mentionedKeys:(nullable NSArray<NSString *> *)mentionedKeys
                         eventKeyBlock:(nullable NSString *_Nullable (^)(NSString *ownKey))eventKeyBlock
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -5416,7 +5457,16 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
             if (friend == nil || friend.isConnected || [connectedNow containsObject:targets[contactKey]]) {
                 continue;
             }
-            [(OCTSubmanagerChatsImpl *)chats sendPreviewWakeToFriend:friend fields:fields];
+            NSNumber *mentioned = [OCTPushPreview mentionFieldForKind:kind
+                                                        mentionedKeys:mentionedKeys ?: @[]
+                                                         memberKeyHex:targets[contactKey]];
+            NSDictionary<NSString *, id> *theirs = fields;
+            if (mentioned != nil) {
+                NSMutableDictionary<NSString *, id> *withMention = [fields mutableCopy];
+                withMention[@"m"] = mentioned;
+                theirs = withMention;
+            }
+            [(OCTSubmanagerChatsImpl *)chats sendPreviewWakeToFriend:friend fields:theirs];
         }
     });
 }
@@ -6552,6 +6602,10 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
 
     [self setupLiveAudioIfNeeded];
+    // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 6): the voice of a member hidden here is not played.
+    if ([self.liveAudio isAudioPacket:data] && [self isGroupMemberHiddenWithKey:peerPublicKeyHex]) {
+        return;
+    }
     if ([self.liveAudio handleIncomingPacketWithGroupNumber:groupNumber peerId:peerId data:data]) {
         return;
     }
@@ -6622,6 +6676,10 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
     [self setupLiveAudioIfNeeded];
+    // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 6): the voice of a member hidden here is not played.
+    if ([self.liveAudio isAudioPacket:data] && [self isGroupMemberHiddenWithKey:peerPublicKeyHex]) {
+        return;
+    }
     if ([self.liveAudio handleIncomingPacketWithGroupNumber:groupNumber peerId:peerId data:data]) {
         return;
     }
@@ -9233,6 +9291,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }
     }
 
+    // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 5): a file of a member hidden here, a voice message
+    // too, waits for a tap whatever its size and the download setting.
+    if ([self isGroupMemberHiddenWithKey:senderPublicKeyHex]) {
+        return NO;
+    }
     BOOL (^rule)(OCTChat *, NSString *, OCTToxFileSize) = self.groupFileComesByItself;
     return rule ? rule(chat, fileName ?: @"", (OCTToxFileSize)fileSize) : YES;
 }

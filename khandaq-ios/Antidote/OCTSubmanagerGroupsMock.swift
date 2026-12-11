@@ -521,6 +521,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    func groupMembersHiddenChanged() {
+        // nop
+    }
+
     func canKickPeer(withId peerId: UInt32, in chat: OCTChat!) -> Bool {
         guard peerId != OCTSubmanagerGroupsMock.selfPeerId, peer(peerId, in: chat) != nil else {
             return false

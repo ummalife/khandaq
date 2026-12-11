@@ -247,4 +247,17 @@ NS_ASSUME_NONNULL_END
  */
 - (void)tickDeliveryWatchdog;
 
+/**
+ * KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md section 3): the keys (64 hex) of the members of groups whose
+ * messages this device hides, as the app keeps its list; asked on the main thread. The rows of such a member are kept
+ * as they come; here their files wait for a tap, their offers to become a contact are not taken, their reactions to ours
+ * tell of nothing, and the 190/03 set for their contact leaves their group out. nil hides nobody.
+ */
+@property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^groupHiddenMemberKeys)(void);
+
+/**
+ * KHANDAQ (GRP-09): whether `memberPublicKeyHex` (any case) is on that list.
+ */
+- (BOOL)isGroupMemberHidden:(nullable NSString *)memberPublicKeyHex;
+
 @end

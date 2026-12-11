@@ -258,9 +258,10 @@ final class ChatBadgeBook {
         lastObjects = nil
     }
 
-    /// Whether this device blocks a key (§2.1.5, §2.2): the block list of the app; tests put their own.
+    /// Whether this device blocks a key (§2.1.5, §2.2): the block list of the app; tests put their own. KHANDAQ (GRP-09,
+    /// docs/DESIGN-group-mentions-hidden.md 3.3 rule 2): a member whose messages are hidden here makes no mark either.
     static var blockedKey: (String) -> Bool = { key in
-        return AirLocalStore.shared.isBlocked(publicKey: key)
+        return AirLocalStore.shared.isBlocked(publicKey: key) || AirHiddenMembers.isHidden(key)
     }
 
     /// The rules objcTox asks when it stores a reaction or a group message (OCTChatBadgeRules): set once.
@@ -293,10 +294,10 @@ final class ChatBadgeBook {
         token = results.addNotificationBlock { [weak self] _ in
             self?.reload()
         }
-        // §2.3: a key blocked takes its marks in every chat.
+        // §2.3: a key blocked takes its marks in every chat; KHANDAQ (GRP-09): and a member hidden, theirs in the group.
         blockObserver = NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared,
                                                                queue: .main) { [weak self] _ in
-            AirLocalStore.shared.blockedKeys.forEach { self?.dropMarks(of: $0) }
+            (AirLocalStore.shared.blockedKeys + AirLocalStore.shared.hiddenMemberKeys).forEach { self?.dropMarks(of: $0) }
         }
     }
 

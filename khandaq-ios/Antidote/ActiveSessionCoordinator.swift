@@ -154,7 +154,8 @@ class ActiveSessionCoordinator: NSObject {
         self.notificationCoordinator = NotificationCoordinator(theme: theme, submanagerObjects: toxManager.objects)
         self.automationCoordinator = AutomationCoordinator(submanagerObjects: toxManager.objects,
                                                            submanagerFiles: toxManager.files,
-                                                           submanagerGroups: toxManager.groups)
+                                                           submanagerGroups: toxManager.groups,
+                                                           submanagerChats: toxManager.chats)
 
         super.init()
 
@@ -227,6 +228,12 @@ class ActiveSessionCoordinator: NSObject {
             let members = AirGroupMembers.load(chat: chat, submanagerGroups: groups)
             let name = members.first(where: { $0.isSelf })?.name
             return (AirGroupMembers.selfKey(in: members), name)
+        }
+        notificationCoordinator.groupPrivateUnread = { [weak self] chat in
+            guard let groups = self?.toxManager?.groups, !chat.isInvalidated else {
+                return 0
+            }
+            return AirHiddenMembers.privateUnread(in: chat, groups: groups, objects: self?.toxManager?.objects)
         }
         notificationCoordinator.groupContactOffer = { [weak self] request in
             return self?.toxManager?.friends.groupContactOffer(for: request)

@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "A ti ṣí ìdènà kọ́kọ́rọ́ náà";
 
+"air_hidden_title" = "Àwọn tí a fi pamọ́ nínú ẹgbẹ́";
+
+"air_hidden_section_note" = "A kò fi ìfiránṣẹ́ wọn hàn nínú ẹgbẹ́ kankan. Lórí ẹ̀rọ yìí nìkan ni a ń tọ́jú àkójọ náà.";
+
+"air_hidden_empty" = "Àwọn ọmọ ẹgbẹ́ tí ẹ fi ìfiránṣẹ́ wọn pamọ́ láti inú àlàyé ẹgbẹ́ yóò hàn níbí.";
+
+"air_hidden_shown" = "Àwọn ìfiránṣẹ́ ti ń hàn padà";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID wọn";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "A ti mú %@ dákẹ́ nínú ẹgbẹ́ yìí";
 
 "air_group_member_unmuted_format" = "Ìfitónilétí %@ ti padà";
+
+"air_group_member_hide" = "Fi ìfiránṣẹ́ wọn pamọ́";
+
+"air_group_member_show" = "Fi ìfiránṣẹ́ wọn hàn";
+
+"air_group_member_hidden_format" = "%@: a fi àwọn ìfiránṣẹ́ pamọ́ lórí ẹ̀rọ yìí";
+
+"air_group_member_shown_format" = "%@: àwọn ìfiránṣẹ́ ti ń hàn padà";
 
 "air_group_make_moderator" = "Sọ di olùṣàkóso";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Ìró nígbà “Ọwọ́ dí”";
 
 "air_settings_busy_sound_note" = "Nígbà tí ipò yín bá jẹ́ “Ọwọ́ dí” (“Profáìlì mi”, “Ipò”), àwọn ìfiránṣẹ́ máa ń dé láìsí ìró, àyàfi tí èyí bá wà ní títàn.";
+
+"air_settings_groups_title" = "Àwọn ẹgbẹ́";
+
+"air_settings_mentions_only" = "Kìkì nígbà tí ẹnìkan bá dárúkọ yín";
+
+"air_settings_mentions_only_detail" = "A ń ka àwọn ìfiránṣẹ́ ẹgbẹ́ mìíràn láìsí ìró tàbí ìfitónilétí.";
 
 "air_settings_system_on" = "Títàn";
 

@@ -196,7 +196,8 @@ extension ChatListTableManager: UITableViewDataSource {
                 model.dateText = dateTextFromDate(date)
             }
             model.isUnread = chatShowsUnreadIndicator(for: chat,
-                                                      privateUnreadCount: Int(submanagerGroups.totalUnreadPrivateMessageCount(for: chat)))
+                                                      privateUnreadCount: AirHiddenMembers.privateUnread(in: chat, groups: submanagerGroups,
+                                                                                                         objects: submanagerObjects))
             model.unreadCount = unreadMessageCount(for: chat)   // KHANDAQ (#30): numeric badge
             var presenceParts: [String] = []
             if chat.groupPrivacyState == Int32(OCTToxGroupPrivacyState.private.rawValue) {

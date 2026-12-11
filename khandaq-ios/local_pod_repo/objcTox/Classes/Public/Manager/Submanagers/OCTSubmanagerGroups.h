@@ -377,6 +377,12 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 - (void)setPeerNotificationsSilent:(BOOL)silent peerId:(uint32_t)peerId forChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (GRP-09): a member was hidden or shown again (OCTSubmanagerChats.groupMemberHidden): the 190/03 sets go to
+ * the friends online again a little later, as after a member is muted (docs/PUSH_PREVIEWS.md, "Group message wakes").
+ */
+- (void)groupMembersHiddenChanged;
+
 - (BOOL)canKickPeerWithId:(uint32_t)peerId inChat:(OCTChat *)chat;
 
 - (BOOL)kickPeerWithId:(uint32_t)peerId inChat:(OCTChat *)chat error:(NSError **)error;

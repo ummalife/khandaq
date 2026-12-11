@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "کلید ان بلاک ہو گئی";
 
+"air_hidden_title" = "گروپس میں چھپائے گئے";
+
+"air_hidden_section_note" = "ان اراکین کے پیغامات کسی گروپ میں نہیں دکھائے جاتے۔ یہ فہرست صرف اس ڈیوائس پر رکھی جاتی ہے۔";
+
+"air_hidden_empty" = "جن اراکین کے پیغامات آپ کسی گروپ کے تفصیلی پینل سے چھپاتے ہیں وہ یہاں نظر آتے ہیں۔";
+
+"air_hidden_shown" = "پیغامات دوبارہ نظر آنے لگے";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ان کی ID";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "اس گروپ میں %@ کے نوٹیفکیشنز خاموش کر دیے گئے";
 
 "air_group_member_unmuted_format" = "%@ کے نوٹیفکیشنز کی خاموشی ختم کر دی گئی";
+
+"air_group_member_hide" = "ان کے پیغامات چھپائیں";
+
+"air_group_member_show" = "ان کے پیغامات دکھائیں";
+
+"air_group_member_hidden_format" = "%@: پیغامات اس ڈیوائس پر چھپا دیے گئے";
+
+"air_group_member_shown_format" = "%@: پیغامات دوبارہ نظر آ رہے ہیں";
 
 "air_group_make_moderator" = "ماڈریٹر بنائیں";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "“مصروف” اسٹیٹس میں آواز";
 
 "air_settings_busy_sound_note" = "جب آپ کا اسٹیٹس “مصروف” ہو (“میرا پروفائل”، “اسٹیٹس”) تو پیغامات بغیر آواز کے آتے ہیں، جب تک یہ آن نہ ہو۔";
+
+"air_settings_groups_title" = "گروپس";
+
+"air_settings_mentions_only" = "صرف جب کوئی آپ کا ذکر کرے";
+
+"air_settings_mentions_only_detail" = "گروپ کے دوسرے پیغامات آواز یا نوٹیفکیشن کے بغیر گنے جاتے ہیں۔";
 
 "air_settings_system_on" = "آن";
 

@@ -268,6 +268,10 @@ final class AirLocalStore {
         /// KHANDAQ (29.11.2026, inbox #70): one per contact and group, oldest first. Sealed: it says which member of a
         /// group each contact is.
         var inviteMembers: [InviteMemberRecord] = []
+        /// KHANDAQ (GRP-09): the keys of the members of groups whose messages this device hides, oldest first.
+        var hidden: [String] = []
+        /// KHANDAQ (GRP-09): when each key was last shown again (Unix seconds): what it sent until then is read.
+        var hiddenShownAt: [String: Double] = [:]
 
         init() {
         }
@@ -280,10 +284,13 @@ final class AirLocalStore {
             invites = try container.decodeIfPresent([InviteRecord].self, forKey: .invites) ?? []
             outgoingInvites = try container.decodeIfPresent([OutgoingInviteRecord].self, forKey: .outgoingInvites) ?? []
             inviteMembers = try container.decodeIfPresent([InviteMemberRecord].self, forKey: .inviteMembers) ?? []
+            hidden = try container.decodeIfPresent([String].self, forKey: .hidden) ?? []
+            hiddenShownAt = try container.decodeIfPresent([String: Double].self, forKey: .hiddenShownAt) ?? [:]
         }
 
         var isEmpty: Bool {
             return failed.isEmpty && blocked.isEmpty && invites.isEmpty && outgoingInvites.isEmpty && inviteMembers.isEmpty
+                && hidden.isEmpty && hiddenShownAt.isEmpty
         }
     }
 
@@ -954,6 +961,45 @@ final class AirLocalStore {
         secrets.blocked.remove(at: index)
         save()
         notify()
+    }
+
+    // MARK: Hidden members (GRP-09)
+
+    /// The keys of the members of groups whose messages this device hides, 64 hex characters in upper case, oldest
+    /// first. A member's key is theirs in one group only, so a key hides them where they have it.
+    var hiddenMemberKeys: [String] {
+        return secrets.hidden
+    }
+
+    func isHidden(memberKey: String) -> Bool {
+        return secrets.hidden.contains(AirLocalStore.normalizedKey(memberKey))
+    }
+
+    /// Hides the messages of the member with `memberKey`, or shows them again at `now`; anything but a key does nothing.
+    /// What they sent until they are shown again stays read (docs/DESIGN-group-mentions-hidden.md 3.3 rule 2, 3.4).
+    func setHidden(_ hidden: Bool, memberKey: String, now: Date = Date()) {
+        let key = AirLocalStore.normalizedKey(memberKey)
+        guard AirLocalStore.isPublicKey(key), secrets.hidden.contains(key) != hidden else {
+            return
+        }
+        if hidden {
+            secrets.hidden.append(key)
+        }
+        else {
+            secrets.hidden.removeAll { $0 == key }
+            secrets.hiddenShownAt[key] = now.timeIntervalSince1970
+        }
+        save()
+        notify()
+    }
+
+    /// When the member with `memberKey` was last shown again; nil while hidden or never hidden.
+    func hiddenShownAt(memberKey: String) -> TimeInterval? {
+        let key = AirLocalStore.normalizedKey(memberKey)
+        guard !secrets.hidden.contains(key) else {
+            return nil
+        }
+        return secrets.hiddenShownAt[key]
     }
 
     static func normalizedKey(_ publicKey: String) -> String {

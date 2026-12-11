@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Anahtarın engeli kaldırıldı";
 
+"air_hidden_title" = "Gruplarda gizlenenler";
+
+"air_hidden_section_note" = "Bu kişilerin mesajları hiçbir grupta gösterilmez. Liste yalnızca bu cihazda tutulur.";
+
+"air_hidden_empty" = "Bir grubun kartından mesajlarını gizlediğiniz üyeler burada görünür.";
+
+"air_hidden_shown" = "Mesajlar yeniden gösteriliyor";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Kişinin ID’si";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@ bu grupta sessize alındı";
 
 "air_group_member_unmuted_format" = "%@ için bildirimler açıldı";
+
+"air_group_member_hide" = "Mesajlarını gizle";
+
+"air_group_member_show" = "Mesajlarını göster";
+
+"air_group_member_hidden_format" = "%@: mesajlar bu cihazda gizlendi";
+
+"air_group_member_shown_format" = "%@: mesajlar yeniden gösteriliyor";
 
 "air_group_make_moderator" = "Moderatör yap";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Meşgulken ses";
 
 "air_settings_busy_sound_note" = "Durumunuz “Meşgul” iken (“Profilim”, “Durum”) mesajlar sessiz gelir; bu ayar açıksa sesli gelir.";
+
+"air_settings_groups_title" = "Gruplar";
+
+"air_settings_mentions_only" = "Yalnızca biri sizden bahsettiğinde";
+
+"air_settings_mentions_only_detail" = "Diğer grup mesajları ses ya da bildirim olmadan sayılır.";
 
 "air_settings_system_on" = "Açık";
 

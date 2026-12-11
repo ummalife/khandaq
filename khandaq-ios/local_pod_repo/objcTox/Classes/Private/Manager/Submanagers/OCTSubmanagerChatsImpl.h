@@ -45,6 +45,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sendGroupWakeToFriendWithPublicKey:(NSString *)publicKey;
 
 /**
+ * KHANDAQ (GRP-09): takes the list of hidden members again from groupHiddenMemberKeys. Main thread.
+ */
+- (void)refreshGroupHiddenMemberKeys;
+
+/**
  * Posts kOCTMessageReactionNotification for a reaction someone added to one of our own messages.
  */
 - (void)postReactionOnOwnMessage:(OCTMessageAbstract *)message

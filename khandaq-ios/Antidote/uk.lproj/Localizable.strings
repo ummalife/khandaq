@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Ключ розблоковано";
 
+"air_hidden_title" = "Приховані в групах";
+
+"air_hidden_section_note" = "Їхні повідомлення не показуються в жодній групі. Список зберігається лише на цьому пристрої.";
+
+"air_hidden_empty" = "Тут з’являються учасники, чиї повідомлення ви приховали в картці групи.";
+
+"air_hidden_shown" = "Повідомлення знову видно";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "ID співрозмовника";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: сповіщення в цій групі вимкнено";
 
 "air_group_member_unmuted_format" = "%@: сповіщення ввімкнено";
+
+"air_group_member_hide" = "Приховати повідомлення учасника";
+
+"air_group_member_show" = "Показувати повідомлення учасника";
+
+"air_group_member_hidden_format" = "%@: повідомлення приховано на цьому пристрої";
+
+"air_group_member_shown_format" = "%@: повідомлення знову видно";
 
 "air_group_make_moderator" = "Зробити модератором";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "Звук у статусі «Не турбувати»";
 
 "air_settings_busy_sound_note" = "Коли ваш статус «Не турбувати» («Мій профіль, Статус»), повідомлення надходять без звуку, якщо це не ввімкнено.";
+
+"air_settings_groups_title" = "Групи";
+
+"air_settings_mentions_only" = "Лише коли вас згадують";
+
+"air_settings_mentions_only_detail" = "Інші повідомлення групи рахуються без звуку й сповіщення.";
 
 "air_settings_system_on" = "Увімкнено";
 

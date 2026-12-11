@@ -246,6 +246,10 @@ final class AirSettingRow: UIControl {
     let valueLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 2)
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private var accessory: UIView?
+    /// The switch of a row made by `toggle`; nil for any other.
+    var accessorySwitch: UISwitch? {
+        return accessory as? UISwitch
+    }
     private let stack = UIStackView()
 
     /// `inset`: the side margin of the row's words, 16 in a list; 0 where the row runs flush with a column that has its

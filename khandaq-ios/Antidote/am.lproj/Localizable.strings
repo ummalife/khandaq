@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "የቁልፉ እገዳ ተነስቷል";
 
+"air_hidden_title" = "በቡድኖች ውስጥ የተደበቁ";
+
+"air_hidden_section_note" = "መልእክቶቻቸው በየትኛውም ቡድን ውስጥ አይታዩም። ዝርዝሩ የሚቀመጠው በዚህ መሣሪያ ላይ ብቻ ነው።";
+
+"air_hidden_empty" = "ከቡድን የመረጃ ገጽ መልእክቶቻቸውን የሚደብቋቸው አባላት እዚህ ይታያሉ።";
+
+"air_hidden_shown" = "መልእክቶች እንደገና ይታያሉ";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "የእውቂያው ID";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "የ%@ ማሳወቂያዎች በዚህ ቡድን ውስጥ ጠፍተዋል";
 
 "air_group_member_unmuted_format" = "የ%@ ማሳወቂያዎች በርተዋል";
+
+"air_group_member_hide" = "መልእክቶቻቸውን ደብቅ";
+
+"air_group_member_show" = "መልእክቶቻቸውን አሳይ";
+
+"air_group_member_hidden_format" = "%@፦ መልእክቶች በዚህ መሣሪያ ላይ ተደብቀዋል";
+
+"air_group_member_shown_format" = "%@፦ መልእክቶች እንደገና ይታያሉ";
 
 "air_group_make_moderator" = "አወያይ አድርግ";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "በ«ተይዣለሁ» ሁኔታ ድምፅ";
 
 "air_settings_busy_sound_note" = "ሁኔታዎ «ተይዣለሁ» ሲሆን («የእኔ መገለጫ»፣ «ሁኔታ»)፣ ይህ ካልበራ በስተቀር መልእክቶች ያለ ድምፅ ይመጣሉ።";
+
+"air_settings_groups_title" = "ቡድኖች";
+
+"air_settings_mentions_only" = "አንድ ሰው እርስዎን ሲጠቅስ ብቻ";
+
+"air_settings_mentions_only_detail" = "ሌሎች የቡድን መልእክቶች ያለ ድምፅ እና ያለ ማሳወቂያ ይቆጠራሉ።";
 
 "air_settings_system_on" = "በርቷል";
 

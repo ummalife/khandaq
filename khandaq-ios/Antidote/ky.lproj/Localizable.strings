@@ -1584,6 +1584,14 @@
 
 "air_blocked_unblocked" = "Ачкыч бөгөттөн чыгарылды";
 
+"air_hidden_title" = "Топтордо жашырылгандар";
+
+"air_hidden_section_note" = "Бул мүчөлөрдүн билдирүүлөрү эч бир топто көрсөтүлбөйт. Тизме ушул түзмөктө гана сакталат.";
+
+"air_hidden_empty" = "Топтун маалымат барагынан билдирүүлөрүн жашырган мүчөлөр бул жерде көрүнөт.";
+
+"air_hidden_shown" = "Билдирүүлөр кайра көрсөтүлөт";
+
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Контакттын ID’си";
 
@@ -1861,6 +1869,14 @@
 "air_group_member_muted_format" = "%@: бул топто эскертмелери өчүрүлдү";
 
 "air_group_member_unmuted_format" = "%@: эскертмелери күйгүзүлдү";
+
+"air_group_member_hide" = "Анын билдирүүлөрүн жашыруу";
+
+"air_group_member_show" = "Анын билдирүүлөрүн көрсөтүү";
+
+"air_group_member_hidden_format" = "%@: билдирүүлөр бул түзмөктө жашырылды";
+
+"air_group_member_shown_format" = "%@: билдирүүлөр кайра көрсөтүлөт";
 
 "air_group_make_moderator" = "Модератор кылуу";
 
@@ -2308,6 +2324,12 @@
 "air_settings_busy_sound" = "«Бош эмес» абалында үн";
 
 "air_settings_busy_sound_note" = "Абалыңыз «Бош эмес» болгондо («Менин профилим», «Абал») билдирүүлөр үнсүз келет, эгер бул күйүк болбосо.";
+
+"air_settings_groups_title" = "Топтор";
+
+"air_settings_mentions_only" = "Бирөө сизди эскергенде гана";
+
+"air_settings_mentions_only_detail" = "Топтун башка билдирүүлөрү үнсүз жана эскертмесиз эсептелет.";
 
 "air_settings_system_on" = "Күйүк";
 

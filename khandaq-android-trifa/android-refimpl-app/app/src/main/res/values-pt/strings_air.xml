@@ -653,6 +653,7 @@
     <string name="air_msg_menu_title">Ações da mensagem</string>
     <string name="air_msg_copy_text">Copiar texto</string>
     <string name="air_msg_copy_link">Copiar link</string>
+    <string name="air_msg_copy_photo">Copiar foto</string>
     <string name="air_msg_translate">Traduzir</string>
     <string name="air_msg_forward">Encaminhar</string>
     <string name="air_msg_select">Selecionar</string>
@@ -665,6 +666,7 @@
     <string name="air_msg_delivered_today">entregue às %1$s</string>
     <string name="air_msg_delivered_yesterday">entregue ontem às %1$s</string>
     <string name="air_msg_delivered_on">entregue %1$s às %2$s</string>
+    <string name="air_msg_read">lida</string>
     <string name="air_forward_title">Encaminhar para</string>
     <string name="air_forward_search">Buscar conversas</string>
     <string name="air_forward_none">Nenhuma conversa com esse nome</string>

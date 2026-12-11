@@ -442,7 +442,8 @@ final class ChatListUiHelper
                                  && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR);
         if (same_day)
         {
-            return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(ts));
+            // KHANDAQ (X-9 2.3): a row of today by the system's clock, as the bubble writes the time.
+            return MessageClock.timeOfDay(context, ts);
         }
 
         final Calendar yesterday = Calendar.getInstance();

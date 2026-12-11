@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Habar bilen amallar</string>
     <string name="air_msg_copy_text">Teksti göçür</string>
     <string name="air_msg_copy_link">Salgyny göçür</string>
+    <string name="air_msg_copy_photo">Suraty göçür</string>
     <string name="air_msg_translate">Terjime et</string>
     <string name="air_msg_forward">Ugrat</string>
     <string name="air_msg_select">Saýla</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">gowşuryldy: %1$s</string>
     <string name="air_msg_delivered_yesterday">gowşuryldy: düýn, %1$s</string>
     <string name="air_msg_delivered_on">gowşuryldy: %1$s, %2$s</string>
+    <string name="air_msg_read">okaldy</string>
     <string name="air_forward_title">Kime ugratmaly</string>
     <string name="air_forward_search">Çatlarda gözle</string>
     <string name="air_forward_none">Beýle atly çat ýok</string>

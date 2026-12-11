@@ -1656,7 +1656,9 @@ final class AirTranscript
         // and a width kept by the scale was then too narrow for the next screen's larger text.
         final float textSize = time.getTextSize();
         // The old clock formatter keeps the language the app started in; the digits follow the app's (timeText).
-        final String locale = Locale.getDefault() + "|" + AirUi.locale(time.getContext());
+        // KHANDAQ (X-9): and the system's clock, 12 or 24 hours, which the times follow (MessageClock).
+        final String locale = Locale.getDefault() + "|" + AirUi.locale(time.getContext()) + "|"
+                              + MessageClock.twentyFourHours(time.getContext());
         synchronized (WIDTH_LOCK)
         {
             if (widthPx > 0 && textSize == widthTextSize && locale.equals(widthLocale))
@@ -1664,11 +1666,17 @@ final class AirTranscript
                 return widthPx;
             }
         }
-        final Calendar late = Calendar.getInstance();
-        late.set(Calendar.HOUR_OF_DAY, 23);
-        late.set(Calendar.MINUTE, 59);
         float widest = 0f;
-        for (final String sample : new String[]{"00:00", "23:59", HelperGeneric.short_time_format(late.getTimeInMillis())})
+        // The widest times of the day on either clock: 00:00 and 23:59, 12:59 and 10:58 on 12 hours.
+        final List<String> samples = new ArrayList<>();
+        for (final int[] at : new int[][]{{0, 0}, {23, 59}, {12, 59}, {10, 58}, {22, 58}})
+        {
+            final Calendar sample = Calendar.getInstance();
+            sample.set(Calendar.HOUR_OF_DAY, at[0]);
+            sample.set(Calendar.MINUTE, at[1]);
+            samples.add(MessageClock.timeOfDay(time.getContext(), sample.getTimeInMillis()));
+        }
+        for (final String sample : samples)
         {
             if (sample != null)
             {

@@ -10,6 +10,7 @@ import java.util.TimeZone;
 
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_CAPTION;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_LINK;
+import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_PHOTO;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_TEXT;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.DELETE;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.EDIT;
@@ -166,6 +167,50 @@ public class AirMessageMenuTest
         assertFalse(AirMessageMenu.items(photo).contains(COPY_LINK));
     }
 
+    /**
+     * KHANDAQ (MSG-06, 10.12.2026): iOS's rule (ChatMessageMenu.items, ChatMessageCopy.of): words give Copy Text, a
+     * photo without words Copy Photo in the same place; an album copies its caption, never one of its photos.
+     */
+    @Test
+    public void a_photo_without_words_offers_copy_photo_where_copy_text_stands()
+    {
+        final AirMessageMenu.Facts photo = new AirMessageMenu.Facts();
+        photo.own = true;
+        photo.canReply = true;
+        photo.canEdit = false;
+        photo.canPin = true;
+        photo.canTranslate = true;
+        photo.fileHere = true;
+        photo.photoHere = true;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_PHOTO, FORWARD, DELETE, SELECT), AirMessageMenu.items(photo));
+        // Someone else's in a group: the same place, Report before Select.
+        photo.own = false;
+        photo.group = true;
+        photo.canReport = true;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_PHOTO, FORWARD, DELETE, REPORT, SELECT),
+                     AirMessageMenu.items(photo));
+
+        // With a caption its words are copied, not the photo, as on iOS.
+        photo.hasText = true;
+        photo.hasLink = true;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, DELETE, REPORT, SELECT),
+                     AirMessageMenu.items(photo));
+
+        // An album: its caption, or nothing to copy; never Copy Photo.
+        photo.album = true;
+        photo.albumHere = true;
+        assertFalse(AirMessageMenu.items(photo).contains(COPY_PHOTO));
+        photo.hasText = false;
+        photo.hasLink = false;
+        assertFalse(AirMessageMenu.items(photo).contains(COPY_PHOTO));
+        assertFalse(AirMessageMenu.items(photo).contains(COPY_CAPTION));
+
+        // A photo whose bytes are not here, a video, a file, a voice note: AirPhotoCopy.of gives no photo.
+        final AirMessageMenu.Facts away = new AirMessageMenu.Facts();
+        away.canReply = true;
+        assertEquals(Arrays.asList(REPLY, DELETE, SELECT), AirMessageMenu.items(away));
+    }
+
     @Test
     public void delete_and_select_are_always_there_select_last()
     {
@@ -200,9 +245,10 @@ public class AirMessageMenuTest
         assertEquals(AirMessageMenu.FooterKind.DELIVERED, footer.kind);
         assertEquals(delivered, footer.atMs);
 
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md 3.2): one check says sent; the clocks say sending.
+        assertEquals(AirMessageMenu.FooterKind.SENT, footer(AirConversationModel.EntryStatus.SENT, 0L, 0L).kind);
         for (AirConversationModel.EntryStatus leaving : new AirConversationModel.EntryStatus[]{
-                AirConversationModel.EntryStatus.SENT, AirConversationModel.EntryStatus.SENDING,
-                AirConversationModel.EntryStatus.TRANSIT})
+                AirConversationModel.EntryStatus.SENDING, AirConversationModel.EntryStatus.TRANSIT})
         {
             assertEquals(leaving.name(), AirMessageMenu.FooterKind.SENDING, footer(leaving, 0L, 0L).kind);
         }
@@ -235,8 +281,9 @@ public class AirMessageMenuTest
                                             now, ru));
         assertEquals("12 нояб. в 15:32", text(AirMessageMenu.FooterKind.READ,
                                                at(2026, Calendar.NOVEMBER, 12, 15, 32), now, ru));
-        assertEquals("31.12.25 в 09:00", text(AirMessageMenu.FooterKind.READ,
-                                               at(2025, Calendar.DECEMBER, 31, 9, 0), now, ru));
+        // KHANDAQ (X-1 3.4): another year in words with its year, never all in figures.
+        assertEquals("31 дек. 2025 г. в 09:00", text(AirMessageMenu.FooterKind.READ,
+                                                      at(2025, Calendar.DECEMBER, 31, 9, 0), now, ru));
         // Read before this build: when is not known.
         assertEquals("прочитано", text(AirMessageMenu.FooterKind.READ, 0L, now, ru));
 
@@ -248,6 +295,7 @@ public class AirMessageMenuTest
                                                          at(2026, Calendar.NOVEMBER, 2, 10, 0), now, ru));
         assertEquals("доставлено", text(AirMessageMenu.FooterKind.DELIVERED, 0L, now, ru));
         assertEquals("отправляется", text(AirMessageMenu.FooterKind.SENDING, 0L, now, ru));
+        assertEquals("отправлено", text(AirMessageMenu.FooterKind.SENT, 0L, now, ru));
         assertEquals("", text(AirMessageMenu.FooterKind.NONE, 0L, now, ru));
     }
 
@@ -265,11 +313,15 @@ public class AirMessageMenuTest
 
         final AirMessageMenu.Words en = english();
         final long nov = at(2026, Calendar.NOVEMBER, 30, 18, 0);
-        assertEquals("today at 15:32", AirMessageMenu.footerText(
+        // KHANDAQ (X-9): a phone on 12 hours in American English, with the patterns Android gives for it.
+        assertEquals("today at 3:32 PM", AirMessageMenu.footerText(
                 new AirMessageMenu.Footer(AirMessageMenu.FooterKind.READ, at(2026, Calendar.NOVEMBER, 30, 15, 32)),
                 nov, ZONE, Locale.US, en));
-        assertEquals("12 Nov at 15:32", AirMessageMenu.footerText(
+        assertEquals("Nov 12 at 3:32 PM", AirMessageMenu.footerText(
                 new AirMessageMenu.Footer(AirMessageMenu.FooterKind.READ, at(2026, Calendar.NOVEMBER, 12, 15, 32)),
+                nov, ZONE, Locale.US, en));
+        assertEquals("Dec 31, 2025 at 12:30 AM", AirMessageMenu.footerText(
+                new AirMessageMenu.Footer(AirMessageMenu.FooterKind.READ, at(2025, Calendar.DECEMBER, 31, 0, 30)),
                 nov, ZONE, Locale.US, en));
     }
 
@@ -353,7 +405,12 @@ public class AirMessageMenuTest
         words.deliveredYesterday = "доставлено вчера в %1$s";
         words.deliveredOn = "доставлено %1$s в %2$s";
         words.deliveredNoTime = "доставлено";
+        words.sent = "отправлено";
         words.sending = "отправляется";
+        // What Android's getBestDateTimePattern gives for ru: Hm, dMMM, yMMMd.
+        words.timePattern = "HH:mm";
+        words.dayPattern = "d MMM";
+        words.dayYearPattern = "d MMM y 'г'.";
         return words;
     }
 
@@ -368,7 +425,12 @@ public class AirMessageMenuTest
         words.deliveredYesterday = "delivered yesterday at %1$s";
         words.deliveredOn = "delivered %1$s at %2$s";
         words.deliveredNoTime = "delivered";
+        words.sent = "sent";
         words.sending = "sending";
+        // What Android's getBestDateTimePattern gives for en-US: hm, dMMM, yMMMd.
+        words.timePattern = "h:mm a";
+        words.dayPattern = "MMM d";
+        words.dayYearPattern = "MMM d, y";
         return words;
     }
 }

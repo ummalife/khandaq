@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Хабар әрекеттері</string>
     <string name="air_msg_copy_text">Мәтінді көшіру</string>
     <string name="air_msg_copy_link">Сілтемені көшіру</string>
+    <string name="air_msg_copy_photo">Фотоны көшіру</string>
     <string name="air_msg_translate">Аудару</string>
     <string name="air_msg_forward">Қайта жіберу</string>
     <string name="air_msg_select">Таңдау</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">жеткізілді: %1$s</string>
     <string name="air_msg_delivered_yesterday">кеше жеткізілді, %1$s</string>
     <string name="air_msg_delivered_on">жеткізілді: %1$s, %2$s</string>
+    <string name="air_msg_read">оқылды</string>
     <string name="air_forward_title">Кімге қайта жіберу</string>
     <string name="air_forward_search">Чаттардан іздеу</string>
     <string name="air_forward_none">Мұндай атауы бар чат жоқ</string>

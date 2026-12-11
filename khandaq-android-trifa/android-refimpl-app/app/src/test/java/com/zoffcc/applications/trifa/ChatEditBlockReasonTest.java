@@ -164,6 +164,9 @@ public class ChatEditBlockReasonTest
         final Message m = own("[KQ|x]\u0000a\nb\u0007", "", false, EDIT_WINDOW_MS * 10);
         m.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
         assertEquals(0, directEditBlockReason(m, NOW));
+        // KHANDAQ (X-9, main 10.12.2026): the one rule offers no Edit for it any more, as on the other clients
+        // (HelperMessageEdit.editWay), and Save asks it again (MessageEditInPlaceTest).
+        assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.directEditWay(m, NOW));
         assertEquals("new words", HelperMessageEdit.savedDirectText(FavoritesChatHelper.CHAT_ID, m, "new words"));
         final String header = "[KQ|17|C397E117|1790954870517|Khandaq Demo]\nquoted text\n[KQ/end]\n";
         final Message reply = own(header + "my note", "", false, 60_000);
@@ -238,8 +241,13 @@ public class ChatEditBlockReasonTest
         final String editPath = activity.substring(from, to);
         // The whole text that travels, its reply header with the words (KHANDAQ, owner, 28.11).
         assertTrue(editPath.contains("HelperMessageEdit.savedDirectText(friend_pubkey, edited, newBody)"));
-        assertTrue(editPath.contains("HelperMessageEdit.isDirectEditTooLong(friend_pubkey, newText)"));
+        // KHANDAQ (X-9): Save takes the way the rule gives now; the packet's way holds a correction to the limit,
+        // with the chat it goes to (MessageEditInPlaceTest).
+        assertTrue(editPath.contains("HelperMessageEdit.saveDirectEdit("));
         assertFalse(editPath.contains("MAX_EDIT_TEXT_BYTES"));
+        final String edit = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                "src/main/java/com/zoffcc/applications/trifa/HelperMessageEdit.java")), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(edit.contains("if (isDirectEditTooLong(m.tox_friendpubkey, newText))"));
     }
 
     private static String repeat(final String s, final int times)

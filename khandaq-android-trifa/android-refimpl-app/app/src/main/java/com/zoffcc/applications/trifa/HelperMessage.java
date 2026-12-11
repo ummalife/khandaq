@@ -677,11 +677,19 @@ public class HelperMessage
             // Log.i(TAG,
             //       "set_message_filedb_from_friendnum_and_filenum:ft_id=" + ft_id + " friend_number=" + friend_number +
             //       " file_number=" + file_number);
-            set_message_filedb_from_id(orma.selectFromMessage().
+            final Message m = orma.selectFromMessage().
                     filetransfer_idEq(ft_id).
                     tox_friendpubkeyEq(HelperFriend.tox_friend_get_public_key__wrapper(friend_number)).
                     orderByIdDesc().
-                    get(0).id, filedb_id);
+                    get(0);
+            set_message_filedb_from_id(m.id, filedb_id);
+            // KHANDAQ (X-1, docs/MESSAGE-MENU.md 3.3): a file of ours is delivered when its transfer ended, the person
+            // holding it whole; that moment is its receipt, as a text's receipt keeps its own, for the line under the
+            // menu ("delivered at 15:32").
+            if ((m.direction == 1) && (filedb_id != -1) && (m.rcvd_timestamp <= 0L))
+            {
+                orma.updateMessage().idEq(m.id).rcvd_timestamp(System.currentTimeMillis()).execute();
+            }
         }
         catch (Exception e)
         {

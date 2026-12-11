@@ -2477,6 +2477,8 @@ public class GroupMessageListActivity extends KqActivity
         // chips + a grid of recent device media — but route everything to the GROUP send flow.
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet = AttachSheet.create(this);
         final View content = getLayoutInflater().inflate(R.layout.bottomsheet_attach, null);
+        // KHANDAQ (X-1): Camera and Video only where the device has a camera.
+        AttachSheet.showCameraWhereThereIsOne(this, content);
         // KHANDAQ (task 16, APP-01): the glyphs on the ink chips, in the palette in force (bottomsheet_attach.xml).
         final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);
         // KHANDAQ (redesign, E8): the limit stands next to the choice, the same figure as the refusal.
@@ -2911,21 +2913,25 @@ public class GroupMessageListActivity extends KqActivity
                 HelperGeneric.clear_chat_input_field(ml_new_group_message);
                 return;
             }
-            if ((newText != null) && (newText.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
-                                      > HelperMessageEdit.MAX_EDIT_TEXT_BYTES))
+            // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.2): Save asks the rule again and takes its way: a text
+            // still waiting for the group changes between two passes of its queue, one that went goes as the packet.
+            final HelperMessageEdit.SaveOutcome outcome = HelperMessageEdit.saveGroupEdit(
+                    (edited == null) ? -1L : tox_group_by_groupid__wrapper(edited.group_identifier), edited, newText);
+            if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
             {
                 AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
                 return; // edit mode stays active so the user can shorten the text
             }
             final com.zoffcc.applications.sorm.GroupMessage egm = ChatReplyPreviewController.consumeEditGroup();
-            if (egm == null)
-            {
-                return;
-            }
-            final long gnum = tox_group_by_groupid__wrapper(egm.group_identifier);
-            if ((newText != null) && HelperMessageEdit.sendOwnGroupEdit(gnum, egm, newText))
+            if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
             {
                 HelperGeneric.clear_chat_input_field(ml_new_group_message);
+            }
+            else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (egm != null))
+            {
+                // Nothing went, the edit ended: the field keeps the words, to send as a new message.
+                AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
+                        HelperMessageEdit.groupEditFacts(egm, System.currentTimeMillis()))), false);
             }
             else
             {

@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">پیغام کے آپشنز</string>
     <string name="air_msg_copy_text">متن کاپی کریں</string>
     <string name="air_msg_copy_link">لنک کاپی کریں</string>
+    <string name="air_msg_copy_photo">تصویر کاپی کریں</string>
     <string name="air_msg_translate">ترجمہ کریں</string>
     <string name="air_msg_forward">آگے بھیجیں</string>
     <string name="air_msg_select">منتخب کریں</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">%1$s پر پہنچا</string>
     <string name="air_msg_delivered_yesterday">کل %1$s پر پہنچا</string>
     <string name="air_msg_delivered_on">%1$s کو %2$s پر پہنچا</string>
+    <string name="air_msg_read">پڑھا گیا</string>
     <string name="air_forward_title">کسے آگے بھیجیں</string>
     <string name="air_forward_search">چیٹس تلاش کریں</string>
     <string name="air_forward_none">اس نام کی کوئی چیٹ نہیں</string>

@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Veprimet e mesazhit</string>
     <string name="air_msg_copy_text">Kopjo tekstin</string>
     <string name="air_msg_copy_link">Kopjo lidhjen</string>
+    <string name="air_msg_copy_photo">Kopjo foton</string>
     <string name="air_msg_translate">Përkthe</string>
     <string name="air_msg_forward">Përcill</string>
     <string name="air_msg_select">Përzgjidh</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">dorëzuar në %1$s</string>
     <string name="air_msg_delivered_yesterday">dorëzuar dje në %1$s</string>
     <string name="air_msg_delivered_on">dorëzuar %1$s në %2$s</string>
+    <string name="air_msg_read">lexuar</string>
     <string name="air_forward_title">Përcill te</string>
     <string name="air_forward_search">Kërko biseda</string>
     <string name="air_forward_none">Asnjë bisedë me këtë emër</string>

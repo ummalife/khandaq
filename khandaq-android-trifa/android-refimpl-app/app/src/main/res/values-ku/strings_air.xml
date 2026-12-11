@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Kiryarên peyamê</string>
     <string name="air_msg_copy_text">Nivîsê kopî bikin</string>
     <string name="air_msg_copy_link">Girêdanê kopî bikin</string>
+    <string name="air_msg_copy_photo">Wêneyê kopî bikin</string>
     <string name="air_msg_translate">Wergerînin</string>
     <string name="air_msg_forward">Pêşve bişînin</string>
     <string name="air_msg_select">Hilbijêrin</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">di %1$s de gihîşt</string>
     <string name="air_msg_delivered_yesterday">duh di %1$s de gihîşt</string>
     <string name="air_msg_delivered_on">%1$s di %2$s de gihîşt</string>
+    <string name="air_msg_read">hate xwendin</string>
     <string name="air_forward_title">Ji kê re pêşve bişînin</string>
     <string name="air_forward_search">Li sohbetan bigerin</string>
     <string name="air_forward_none">Sohbeteke bi vî navî tune</string>

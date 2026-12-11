@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Vitendo vya ujumbe</string>
     <string name="air_msg_copy_text">Nakili maandishi</string>
     <string name="air_msg_copy_link">Nakili kiungo</string>
+    <string name="air_msg_copy_photo">Nakili picha</string>
     <string name="air_msg_translate">Tafsiri</string>
     <string name="air_msg_forward">Sambaza</string>
     <string name="air_msg_select">Chagua</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">umewasilishwa saa %1$s</string>
     <string name="air_msg_delivered_yesterday">umewasilishwa jana saa %1$s</string>
     <string name="air_msg_delivered_on">umewasilishwa %1$s saa %2$s</string>
+    <string name="air_msg_read">umesomwa</string>
     <string name="air_forward_title">Sambaza kwa</string>
     <string name="air_forward_search">Tafuta gumzo</string>
     <string name="air_forward_none">Hakuna gumzo lenye jina hilo</string>

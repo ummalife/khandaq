@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.view.View;
 import android.widget.FrameLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -30,6 +32,31 @@ final class AttachSheet
         // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
         ScreenshotGuard.mark(sheet);
         return sheet;
+    }
+
+    /**
+     * KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): the items of the sheet are Gallery, Camera, Video, File and
+     * Location, in this order (bottomsheet_attach.xml); Camera and Video only where the device has a camera, as the
+     * system's camera takes one kind at a time (ACTION_IMAGE_CAPTURE, ACTION_VIDEO_CAPTURE).
+     */
+    static void showCameraWhereThereIsOne(final Context context, final View content)
+    {
+        final int shown = hasCamera(context) ? View.VISIBLE : View.GONE;
+        content.findViewById(R.id.attach_chip_camera).setVisibility(shown);
+        content.findViewById(R.id.attach_chip_video).setVisibility(shown);
+    }
+
+    static boolean hasCamera(final Context context)
+    {
+        try
+        {
+            return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
+        }
+        catch (RuntimeException e)
+        {
+            // A package manager that cannot answer: the chips stay, as before.
+            return true;
+        }
     }
 
     static void showWhole(final BottomSheetDialog sheet)

@@ -42,7 +42,11 @@ public class AirMessageMenuWiringTest
             // KHANDAQ (inbox #122): the picker of several chats (DESIGN-forward-multi.md section 9).
             "air_forward_comment_hint", "air_forward_send_format", "air_forward_send_spoken", "air_forward_full",
             "air_forward_done_many", "air_forward_not_sent", "air_forward_deleted", "air_forward_read_only",
-            "air_forward_files_away"};
+            "air_forward_files_away",
+            // KHANDAQ (MSG-06): Copy Photo, iOS's and the desktop's words.
+            "air_msg_copy_photo",
+            // KHANDAQ (X-1): "read", never "seen", in the line under the menu.
+            "air_msg_read"};
 
     @Test
     public void a_long_press_selects_the_message_then_opens_its_menu_and_select_starts_the_bar()
@@ -111,6 +115,63 @@ public class AirMessageMenuWiringTest
                                   + "AirUi.showDialog(context,scope,true);"));
         assertTrue(scope.contains("delete_selected_messages(context,true,false,\"deletingMessages...\",which==0);"
                                   + "end.run();"));
+    }
+
+    /**
+     * KHANDAQ (MSG-06, 10.12.2026): a photo of its own without words, whose bytes are here, offers Copy Photo in a chat
+     * with a person and in a group; the item copies the photo through AirPhotoCopy (AirPhotoCopyTest) and ends the
+     * selection as Copy Text does.
+     */
+    @Test
+    public void copy_photo_is_offered_for_a_photo_without_words_and_copies_through_air_photo_copy()
+    {
+        final String popup = bare(read(JAVA + "AirMessagePopup.java"));
+        final String direct = bare(body(read(JAVA + "AirMessagePopup.java"), "static boolean openDirect("));
+        assertInOrder(direct, "held.facts=facts(context,", "held.photo=(isFile&&!callRow&&(held.album==null)"
+                                                          + "&&!held.facts.hasText)?AirPhotoCopy.of(context,m):null;",
+                      "held.facts.photoHere=held.photo!=null;", "returnopen(activity,held);");
+        final String group = bare(body(read(JAVA + "AirMessagePopup.java"), "static boolean openGroup("));
+        assertInOrder(group, "held.facts=facts(context,", "held.photo=(isFile&&(held.album==null)&&!held.facts.hasText)"
+                                                         + "?AirPhotoCopy.of(context,m):null;",
+                      "held.facts.photoHere=held.photo!=null;", "returnopen(activity,held);");
+        assertTrue(popup.contains("caseCOPY_PHOTO:AirPhotoCopy.copy(activity,held.photo);end.run();break;"));
+        assertTrue(popup.contains("caseCOPY_PHOTO:returnR.string.air_msg_copy_photo;"));
+        assertTrue(popup.contains("caseCOPY_CAPTION:caseCOPY_PHOTO:returnR.drawable.ic_msg_action_copy;"));
+    }
+
+    /**
+     * KHANDAQ (X-1, X-9, 10.12.2026): the line under the menu says sent and read in their words, the time of a file's
+     * delivery (its end of transfer, kept by HelperMessage), the time on the system's clock in the language's pattern
+     * and the day in words (MessageClock), in the language's digits; Cancel sending stops the album's items of ours.
+     */
+    @Test
+    public void the_line_under_the_menu_and_cancel_sending_are_wired()
+    {
+        final String popup = bare(read(JAVA + "AirMessagePopup.java"));
+        assertTrue(popup.contains("words.readNoTime=activity.getString(R.string.air_msg_read);"));
+        assertFalse(popup.contains("R.string.air_delivery_seen"));
+        assertTrue(popup.contains("words.sent=activity.getString(R.string.air_delivery_sent);"));
+        assertTrue(popup.contains("words.timePattern=MessageClock.timePattern(activity,locale);"
+                                  + "words.dayPattern=MessageClock.dayPattern(locale,false);"
+                                  + "words.dayYearPattern=MessageClock.dayPattern(locale,true);"
+                                  + "returnAirUi.localDigits(activity,AirMessageMenu.footerText(held.footer,"));
+        assertTrue(popup.contains("HelperMessageSeen.seenAt(m),deliveredAt(m,isText,isFile));"));
+        assertTrue(popup.contains("finalbooleankept=(m.direction==1)&&(m.rcvd_timestamp>0L)&&((isText&&m.read)||isFile);"));
+        assertTrue(popup.contains("caseCANCEL_SENDING:MediaAlbumActions.cancelSending(activity,held.album);end.run();"
+                                  + "break;"));
+        assertTrue(popup.contains("caseCANCEL_SENDING:returnR.string.air_tray_cancel;"));
+        final String clock = bare(read(JAVA + "MessageClock.java"));
+        assertTrue(clock.contains("returnDateFormat.getBestDateTimePattern(locale,skeleton(twentyFourHours(context)));"));
+        assertTrue(clock.contains("returnDateFormat.is24HourFormat(context);"));
+        assertTrue(clock.contains("staticfinalStringSKELETON_24=\"Hm\";staticfinalStringSKELETON_12=\"hm\";"));
+        // A file of ours is delivered when its transfer ended: that moment is kept once, as its receipt.
+        final String message = bare(read(JAVA + "HelperMessage.java"));
+        assertTrue(message.contains("set_message_filedb_from_id(m.id,filedb_id);if((m.direction==1)&&(filedb_id!=-1)"
+                                    + "&&(m.rcvd_timestamp<=0L)){orma.updateMessage().idEq(m.id).rcvd_timestamp("
+                                    + "System.currentTimeMillis()).execute();}"));
+        final String album = bare(read(JAVA + "MediaAlbumActions.java"));
+        assertInOrder(album, "facts.albumGoing|=cell.goingOurs();", "staticvoidcancelSending(",
+                      "if(!cell.goingOurs()){continue;}", "cell.cancel(context);");
     }
 
     @Test

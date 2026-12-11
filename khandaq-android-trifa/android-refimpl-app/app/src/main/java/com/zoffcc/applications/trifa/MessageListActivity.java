@@ -1940,6 +1940,8 @@ public class MessageListActivity extends KqActivity
         // gallery) in a bottom sheet, replacing the plain text-list dialog. Same actions, on-brand look.
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet = AttachSheet.create(this);
         final View content = getLayoutInflater().inflate(R.layout.bottomsheet_attach, null);
+        // KHANDAQ (X-1): Camera and Video only where the device has a camera.
+        AttachSheet.showCameraWhereThereIsOne(this, content);
         // KHANDAQ (task 16, APP-01): the glyphs on the ink chips, in the palette in force (bottomsheet_attach.xml).
         final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);
         ((ImageView) content.findViewById(R.id.attach_chip_camera_icon)).setImageDrawable(
@@ -2296,34 +2298,26 @@ public class MessageListActivity extends KqActivity
                 HelperGeneric.clear_chat_input_field(ml_new_message);
                 return;
             }
-            // KHANDAQ (Khandaq Testers 8253): a note in Saved Messages has no limit; a correction to a contact does.
-            if ((newText != null) && HelperMessageEdit.isDirectEditTooLong(friend_pubkey, newText))
+            // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.2): Save asks the rule again on the row as it is now and
+            // takes its way: a note here, at any length (Khandaq Testers 8253); a text that never left where it
+            // waits, within a new message's limit; one that reached them as the packet (isDirectEditTooLong).
+            final HelperMessageEdit.SaveOutcome outcome = HelperMessageEdit.saveDirectEdit(
+                    tox_friend_by_public_key__wrapper(friend_pubkey), edited, newText);
+            if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
             {
                 AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
                 return; // edit mode stays active so the user can shorten the text
             }
             final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();
-            if (em == null)
-            {
-                return;
-            }
-            final boolean ok;
-            if (newText == null)
-            {
-                ok = false;
-            }
-            else if (FavoritesChatHelper.isFavoritesChat(friend_pubkey))
-            {
-                ok = HelperMessageEdit.editLocalDirectMessage(em, newText);
-            }
-            else
-            {
-                ok = HelperMessageEdit.sendOwnFriendEdit(tox_friend_by_public_key__wrapper(friend_pubkey),
-                                                         em, newText);
-            }
-            if (ok)
+            if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
             {
                 HelperGeneric.clear_chat_input_field(ml_new_message);
+            }
+            else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (em != null))
+            {
+                // Nothing went, the edit ended: the field keeps the words, to send as a new message.
+                AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
+                        HelperMessageEdit.directEditFacts(em, System.currentTimeMillis()))), false);
             }
             else
             {

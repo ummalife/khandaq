@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">Xabar amallari</string>
     <string name="air_msg_copy_text">Matnni nusxalash</string>
     <string name="air_msg_copy_link">Havolani nusxalash</string>
+    <string name="air_msg_copy_photo">Rasmni nusxalash</string>
     <string name="air_msg_translate">Tarjima qilish</string>
     <string name="air_msg_forward">Uzatish</string>
     <string name="air_msg_select">Tanlash</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">yetkazildi, soat %1$s</string>
     <string name="air_msg_delivered_yesterday">yetkazildi, kecha soat %1$s</string>
     <string name="air_msg_delivered_on">yetkazildi, %1$s, soat %2$s</string>
+    <string name="air_msg_read">oʻqildi</string>
     <string name="air_forward_title">Kimga uzatish</string>
     <string name="air_forward_search">Chatlarni qidirish</string>
     <string name="air_forward_none">Bunday nomli chat yoʻq</string>

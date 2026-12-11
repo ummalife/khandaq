@@ -54,6 +54,7 @@ final class MediaAlbumActions
             facts.albumSavable |= cell.here;
             facts.albumWaiting |= cell.waiting;
             facts.albumFailed |= cell.failedOurs();
+            facts.albumGoing |= cell.goingOurs();
         }
         facts.albumHere = whole;
     }
@@ -81,6 +82,33 @@ final class MediaAlbumActions
             catch (Exception e)
             {
                 android.util.Log.i(TAG, "sendAgain:EE:" + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (X-1, docs/MESSAGE-MENU.md 2.2): Cancel sending of the album's menu: each item of ours still going or
+     * waiting to go is stopped as the Cancel of its cell stops it; one that went or failed is left as it is.
+     */
+    static void cancelSending(final Context context, final MediaAlbumUi.Album album)
+    {
+        if (album == null)
+        {
+            return;
+        }
+        for (final MediaAlbumUi.Cell cell : cells(context, album))
+        {
+            if (!cell.goingOurs())
+            {
+                continue;
+            }
+            try
+            {
+                cell.cancel(context);
+            }
+            catch (Exception e)
+            {
+                android.util.Log.i(TAG, "cancelSending:EE:" + e.getMessage());
             }
         }
     }

@@ -625,6 +625,7 @@
     <string name="air_msg_menu_title">Амалҳо бо паём</string>
     <string name="air_msg_copy_text">Нусха бардоштани матн</string>
     <string name="air_msg_copy_link">Нусха бардоштани пайванд</string>
+    <string name="air_msg_copy_photo">Нусха бардоштани акс</string>
     <string name="air_msg_translate">Тарҷума кардан</string>
     <string name="air_msg_forward">Бозфиристодан</string>
     <string name="air_msg_select">Интихоб кардан</string>
@@ -637,6 +638,7 @@
     <string name="air_msg_delivered_today">соати %1$s расид</string>
     <string name="air_msg_delivered_yesterday">дирӯз соати %1$s расид</string>
     <string name="air_msg_delivered_on">%1$s соати %2$s расид</string>
+    <string name="air_msg_read">хонда шуд</string>
     <string name="air_forward_title">Бозфиристодан ба</string>
     <string name="air_forward_search">Ҷустуҷӯи чатҳо</string>
     <string name="air_forward_none">Чат бо чунин ном нест</string>

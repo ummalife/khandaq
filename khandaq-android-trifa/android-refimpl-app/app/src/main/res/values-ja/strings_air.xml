@@ -625,6 +625,7 @@
     <string name="air_msg_menu_title">メッセージの操作</string>
     <string name="air_msg_copy_text">テキストをコピー</string>
     <string name="air_msg_copy_link">リンクをコピー</string>
+    <string name="air_msg_copy_photo">写真をコピー</string>
     <string name="air_msg_translate">翻訳</string>
     <string name="air_msg_forward">転送</string>
     <string name="air_msg_select">選択</string>
@@ -637,6 +638,7 @@
     <string name="air_msg_delivered_today">%1$sに配信</string>
     <string name="air_msg_delivered_yesterday">昨日 %1$sに配信</string>
     <string name="air_msg_delivered_on">%1$s %2$sに配信</string>
+    <string name="air_msg_read">既読</string>
     <string name="air_forward_title">転送先</string>
     <string name="air_forward_search">チャットを検索</string>
     <string name="air_forward_none">その名前のチャットはありません</string>

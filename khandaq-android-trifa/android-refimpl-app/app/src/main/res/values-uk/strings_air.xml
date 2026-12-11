@@ -667,6 +667,7 @@
     <string name="air_msg_menu_title">Дії з повідомленням</string>
     <string name="air_msg_copy_text">Копіювати текст</string>
     <string name="air_msg_copy_link">Копіювати посилання</string>
+    <string name="air_msg_copy_photo">Копіювати фото</string>
     <string name="air_msg_translate">Перекласти</string>
     <string name="air_msg_forward">Переслати</string>
     <string name="air_msg_select">Вибрати</string>
@@ -679,6 +680,7 @@
     <string name="air_msg_delivered_today">доставлено о %1$s</string>
     <string name="air_msg_delivered_yesterday">доставлено вчора о %1$s</string>
     <string name="air_msg_delivered_on">доставлено %1$s о %2$s</string>
+    <string name="air_msg_read">прочитано</string>
     <string name="air_forward_title">Переслати в</string>
     <string name="air_forward_search">Пошук чатів</string>
     <string name="air_forward_none">Немає чату з такою назвою</string>

@@ -639,6 +639,7 @@
     <string name="air_msg_menu_title">የመልእክት ድርጊቶች</string>
     <string name="air_msg_copy_text">ጽሑፍ ቅዳ</string>
     <string name="air_msg_copy_link">አገናኝ ቅዳ</string>
+    <string name="air_msg_copy_photo">ፎቶ ቅዳ</string>
     <string name="air_msg_translate">ተርጉም</string>
     <string name="air_msg_forward">አስተላልፍ</string>
     <string name="air_msg_select">ምረጥ</string>
@@ -651,6 +652,7 @@
     <string name="air_msg_delivered_today">%1$s ላይ ደርሷል</string>
     <string name="air_msg_delivered_yesterday">ትላንት %1$s ላይ ደርሷል</string>
     <string name="air_msg_delivered_on">%1$s %2$s ላይ ደርሷል</string>
+    <string name="air_msg_read">ተነቧል</string>
     <string name="air_forward_title">ለማን ይተላለፍ</string>
     <string name="air_forward_search">ውይይቶችን ይፈልጉ</string>
     <string name="air_forward_none">በዚህ ስም ውይይት የለም</string>

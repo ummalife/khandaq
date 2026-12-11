@@ -29,8 +29,9 @@ public class AttachSheetInReachTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String LAYOUT = "src/main/res/layout/bottomsheet_attach.xml";
-    private static final String[] CHIPS = {"@+id/attach_chip_camera", "@+id/attach_chip_video",
-            "@+id/attach_chip_gallery", "@+id/attach_chip_file", "@+id/attach_chip_location"};
+    /** KHANDAQ (X-1): in their order, Gallery first (AttachMenuVectorsTest). */
+    private static final String[] CHIPS = {"@+id/attach_chip_gallery", "@+id/attach_chip_camera",
+            "@+id/attach_chip_video", "@+id/attach_chip_file", "@+id/attach_chip_location"};
 
     @Test
     public void the_send_of_a_selection_floats_over_the_grid()

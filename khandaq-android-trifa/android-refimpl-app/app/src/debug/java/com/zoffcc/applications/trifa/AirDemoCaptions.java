@@ -24,11 +24,16 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CO
  * (AirDemoWorldActivity with the extra {@code captions}), it draws a picture, keeps it as a file that is here, and
  * writes the newest rows of her chat as a photo with a caption a second after it is written: ours, delivered, then
  * hers. The rows go with the world on "clear".
+ * <p>
+ * KHANDAQ (MSG-06, 10.12.2026): with the extra {@code bare} as well, the two photos come without a caption, for Copy
+ * Photo of the menu of a message (AirPhotoCopy), which a photo without words offers.
  */
 final class AirDemoCaptions
 {
     static final String TAG = "trifa.AirDemoCaptions";
     static final String EXTRA = "captions";
+    /** KHANDAQ (MSG-06): the photos without their captions. */
+    static final String EXTRA_BARE = "bare";
     /**
      * Cases of docs/LINKS.md section 16 in one caption: an address that ends before a colon, one in brackets with a
      * pair of its own, a mail address and a domain without a scheme.
@@ -42,13 +47,13 @@ final class AirDemoCaptions
     {
     }
 
-    static void request(final Context context)
+    static void request(final Context context, final boolean bare)
     {
         final Context app = context.getApplicationContext();
-        new Thread(() -> run(app), "air-demo-captions").start();
+        new Thread(() -> run(app, bare), "air-demo-captions").start();
     }
 
-    private static void run(final Context app)
+    private static void run(final Context app, final boolean bare)
     {
         try
         {
@@ -75,11 +80,18 @@ final class AirDemoCaptions
             // within 5 s after its photo (ChatCaptionHelper.is_caption_pair).
             final long timeMs = System.currentTimeMillis() - 2 * MINUTE;
             insertPhoto(db, AirDemoWorld.KEY_AMINA, photo, true, timeMs);
-            insertCaption(db, AirDemoWorld.KEY_AMINA, CAPTION, true, timeMs + 1_000L);
+            if (!bare)
+            {
+                insertCaption(db, AirDemoWorld.KEY_AMINA, CAPTION, true, timeMs + 1_000L);
+            }
             insertPhoto(db, AirDemoWorld.KEY_AMINA, photo, false, timeMs + MINUTE);
-            insertCaption(db, AirDemoWorld.KEY_AMINA, CAPTION, false, timeMs + MINUTE + 1_000L);
+            if (!bare)
+            {
+                insertCaption(db, AirDemoWorld.KEY_AMINA, CAPTION, false, timeMs + MINUTE + 1_000L);
+            }
             AirRepository.requestRefreshNow();
-            Log.i(TAG, "done: two photos with their captions in the chat with Amina, ours and hers");
+            Log.i(TAG, bare ? "done: two photos without words in the chat with Amina, ours and hers"
+                            : "done: two photos with their captions in the chat with Amina, ours and hers");
         }
         catch (Throwable e)
         {

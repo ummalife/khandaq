@@ -32,6 +32,7 @@
 #import "OCTNgcGroupLiveAudio.h"
 #import "OCTNgcGroupLiveVideo.h"
 #import "OCTGroupPendingLeaves.h"
+#import "OCTGroupJoinRefusals.h"
 #import "OCTGroupMessageTombstones.h"
 #import "OCTGroupOwnKeys.h"
 #import "OCTGroupOwnSentLedger.h"
@@ -155,12 +156,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @property (nonatomic, strong) OCTGroupOwnSentLedger *ownSentLedger;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
-@property (nonatomic, strong) NSMutableSet<NSString *> *groupJoinRetryRunning;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
 // (groupFileWasNotSentAgain:). Main thread.
 @property (nonatomic, strong) NSMutableSet<NSString *> *groupFilesNotSentAgain;
-@property (nonatomic, strong) NSMutableSet<NSString *> *groupJoinRetryCancelled;
-@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupJoinAttemptByKey;
+// KHANDAQ (parity GRP-05, docs/GROUP-SETTINGS.md section 4): the groups whose members refused us, told once and asked
+// again in their time (-retryRefusedGroups). Made in -init. Thread-safe.
+@property (nonatomic, strong, readonly) OCTGroupJoinRefusals *groupJoinRefusals;
+// The retry of the refused groups that waits; a later one replaces it. Main thread.
+@property (nonatomic, assign) NSUInteger refusedGroupsRetryGeneration;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *pendingFriendAssistedJoins;
 // KHANDAQ (join by ID): chat id (lowercase) -> when we last took an invite to it (ms).
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupInviteAcceptedMs;
@@ -309,6 +312,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _groupsAwaitingFirstSave = [NSMutableSet set];
     _groupFileWakesSent = [NSMutableSet set];
     _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
+    _groupJoinRefusals = [OCTGroupJoinRefusals new];
     _groupContactOffersSeenAt = [NSMutableDictionary dictionary];
     _groupInviteMemberSentAt = [NSMutableDictionary dictionary];
     _groupResendSettles = [NSMutableDictionary dictionary];
@@ -399,9 +403,6 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return;
     }
 
-    self.groupJoinRetryRunning = [NSMutableSet set];
-    self.groupJoinRetryCancelled = [NSMutableSet set];
-    self.groupJoinAttemptByKey = [NSMutableDictionary dictionary];
     self.pendingFriendAssistedJoins = [NSMutableDictionary dictionary];
     self.groupInviteAcceptedMs = [NSMutableDictionary dictionary];
     self.groupAloneSinceMs = [NSMutableDictionary dictionary];
@@ -593,6 +594,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
         if (groupNumber != kOCTToxGroupNumberFailure) {
             [self markGroupJoinedForFirstSaveWithChatIdHex:normalizedChatIdHex];
+            // KHANDAQ (parity GRP-05): asked for again: a refusal from before is said again.
+            [self.groupJoinRefusals forgetChatIdHex:normalizedChatIdHex];
         }
     }];
 
@@ -1121,7 +1124,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
             chatIds[number] = chatIdHex;
             int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
 
-            if (connectionStatus < 0) {
+            if (connectionStatus < 0 && ! [self.groupJoinRefusals holdsChatIdHex:chatIdHex]) {
                 [tox groupReconnectWithGroupNumber:groupNumber error:nil];
             }
         }
@@ -1242,6 +1245,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         }
 
         [self noteGroupInviteAcceptedForChatIdHex:chatIdHex];
+        // KHANDAQ (parity GRP-05): an invitation to it was taken: a refusal from before is said again.
+        [self.groupJoinRefusals forgetChatIdHex:chatIdHex];
 
         // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): the contact whose invitation this was hears
         // which member we are in the group (162, why 01): toxcore made our key there before the accept returned. Join on
@@ -1330,7 +1335,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
 
-        if (connectionStatus < 0) {
+        if (connectionStatus < 0 && ! [self isGroupHeldByRefusalWithGroupNumber:groupNumber onTox:tox]) {
             [tox groupReconnectWithGroupNumber:groupNumber error:nil];
         }
 
@@ -1444,8 +1449,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                     sentChatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
                 }
             }
-            else if (connectionStatus < 0 && firstAttempt) {
-                // Disconnected: reconnect it, as the retries below did, and wait for the connection.
+            else if (connectionStatus < 0 && firstAttempt &&
+                     ! [self isGroupHeldByRefusalWithGroupNumber:groupNumber onTox:tox]) {
+                // Disconnected: reconnect it, as the retries below did, and wait for the connection. Not one whose
+                // members refused us (GRP-05): the text waits for its next try.
                 [tox groupReconnectWithGroupNumber:groupNumber error:nil];
             }
         }];
@@ -2495,24 +2502,19 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
 - (NSInteger)groupJoinAttemptForChat:(OCTChat *)chat
 {
-    NSString *key = [self groupJoinRetryKeyForChat:chat];
+    // KHANDAQ (parity GRP-05): the refusals of the group in a row, while it is asked again by itself.
+    NSString *chatIdHex = [self joinRefusalChatIdHexForChat:chat];
 
-    if (key.length == 0) {
+    if ([self.groupJoinRefusals dueMsForChatIdHex:chatIdHex] < 0) {
         return 0;
     }
 
-    return [self.groupJoinAttemptByKey[key] integerValue];
+    return [self.groupJoinRefusals timesForChatIdHex:chatIdHex];
 }
 
 - (BOOL)isGroupJoinRetryRunningForChat:(OCTChat *)chat
 {
-    NSString *key = [self groupJoinRetryKeyForChat:chat];
-
-    if (key.length == 0) {
-        return NO;
-    }
-
-    return [self.groupJoinRetryRunning containsObject:key];
+    return [self.groupJoinRefusals dueMsForChatIdHex:[self joinRefusalChatIdHexForChat:chat]] >= 0;
 }
 
 - (BOOL)canKickPeerWithId:(uint32_t)peerId inChat:(OCTChat *)chat
@@ -3968,13 +3970,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
     if (chat) {
         if (status > 0) {
-            NSString *retryKey = [self groupJoinRetryKeyForChat:chat];
-
-            if (retryKey.length > 0) {
-                [self.groupJoinRetryRunning removeObject:retryKey];
-                [self.groupJoinAttemptByKey removeObjectForKey:retryKey];
-            }
-
+            // KHANDAQ (parity GRP-05): they let us in; a refusal from now on is said again.
+            [self.groupJoinRefusals forgetChatIdHex:[self joinRefusalChatIdHexForChat:chat]];
             [self clearPendingFriendAssistedJoinForChatIdHex:chat.groupChatIdHex];
             [self flushPendingGroupMessagesForChat:chat];
         }
@@ -6764,12 +6761,43 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
     [self refreshPeersForChat:chat];
 
-    if (failType == OCTToxGroupJoinFailPeerLimit || failType == OCTToxGroupJoinFailInvalidPassword) {
+    // KHANDAQ (parity GRP-05, docs/GROUP-SETTINGS.md section 4): a refusal is never answered with a reconnect at once,
+    // and the person hears of it once for each reason, as on the desktop. Before, a full group and a wrong password
+    // were told at every refusal, and the maintenance of every 90 s reconnected the group to be refused and told
+    // again; any other refusal was tried four times within 25 s and told after them. Now the group waits for its time
+    // (-retryRefusedGroups), and what reconnects a disconnected group (the maintenance, an opened chat, a send, an
+    // invitation sent) leaves it alone until then. A wrong password of a group this device was never in waits for the
+    // person: no password of theirs comes by itself.
+    NSString *chatIdHex = [self joinRefusalChatIdHexForChat:chat];
+
+    if (chatIdHex.length == 0) {
         [self notifyGroupJoinDidFail:failType forChat:chat];
         return;
     }
 
-    [self scheduleGroupJoinFailRetryForChat:chat groupNumber:groupNumber failType:failType];
+    const OCTGroupRefusal reason = [OCTSubmanagerGroupsImpl groupRefusalForJoinFail:failType];
+
+    if (reason != OCTGroupRefusalUnknown) {
+        // An invitation asked of our friends would be taken by itself only to be refused too.
+        [self clearPendingFriendAssistedJoinForChatIdHex:chatIdHex];
+    }
+
+    // A member: the group has its shared state, whose name is never empty; a group joined by its ID, or by an
+    // invitation, has none until a member gave it.
+    __block BOOL member = NO;
+    [self performSyncOnToxQueue:^(OCTTox *theTox) {
+        member = [theTox groupNameForGroupNumber:groupNumber error:nil].length > 0;
+    }];
+
+    const BOOL told = [self.groupJoinRefusals noteChatIdHex:chatIdHex
+                                                     reason:reason
+                                                     member:member
+                                                      nowMs:[self joinRefusalNowMs]];
+    [self scheduleRefusedGroupsRetry];
+
+    if (told) {
+        [self notifyGroupJoinDidFail:failType forChat:chat];
+    }
 }
 
 - (void)tox:(OCTTox *)tox groupPrivateMessage:(NSString *)message
@@ -7195,8 +7223,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     OCTTox *tox = [self.dataSource managerGetTox];
     int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
 
-    // 0 = connecting (announce lookup running); reconnect would restart it from zero.
-    if (connectionStatus < 0) {
+    // 0 = connecting (announce lookup running); reconnect would restart it from zero. One whose members refused us is
+    // asked again in its time (GRP-05).
+    if (connectionStatus < 0 && ! [self isGroupHeldByRefusalWithGroupNumber:groupNumber onTox:tox]) {
         [tox groupReconnectWithGroupNumber:groupNumber error:nil];
         connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
     }
@@ -7250,7 +7279,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             if (chatIdHex.length > 0) {
                 int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
 
-                if (connectionStatus < 0) {
+                // One whose members refused us is asked again in its time (GRP-05).
+                if (connectionStatus < 0 && ! [self.groupJoinRefusals holdsChatIdHex:chatIdHex]) {
                     [tox groupReconnectWithGroupNumber:groupNumber error:nil];
                 }
 
@@ -8499,8 +8529,22 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 return NO;
             }
 
-            // Android syncs hist for public and private NGC groups alike.
-            return [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber] != nil;
+            if ([[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber] == nil) {
+                return NO;
+            }
+
+            // KHANDAQ (11.12.2026): the history sync (01 01 asked, the rows of the last 130 minutes served on a
+            // request, on a join and when the group connects) is for PUBLIC groups only, as the desktop serves it
+            // (handleGroupHistoryRequest) and Android on a join and on a request: docs/DESIGN-history-new-members.md,
+            // rules 5, 14 and 38 (both ways: what comes in such a group is dropped too, OCTNgcGroupHistSync). This said yes for any group with a chat, so a new member of a private group got the
+            // recent messages from its iOS members, where the founder is told that new members get no earlier
+            // message unless they made the history Visible (that serve is 02 60, not this one). A group whose privacy
+            // toxcore cannot tell is not public: OCTTox says public then, with an error (as the answer to 184).
+            NSError *privacyError = nil;
+            const OCTToxGroupPrivacyState privacyState =
+                [[self.dataSource managerGetTox] groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
+
+            return privacyError == nil && privacyState == OCTToxGroupPrivacyStatePublic;
         }
         selfPeerIdBlock:^uint32_t(uint32_t groupNumber) {
             __strong typeof(weakSelf) self = weakSelf;
@@ -9529,23 +9573,16 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 #endif
 }
 
-- (NSString *)groupJoinRetryKeyForChat:(OCTChat *)chat
+/// KHANDAQ (parity GRP-05): the chat id the refusals of the chat's group are kept under; nil without one.
+- (NSString *)joinRefusalChatIdHexForChat:(OCTChat *)chat
 {
-    if (chat.groupChatIdHex.length > 0) {
-        return chat.groupChatIdHex.lowercaseString;
-    }
-
-    return chat.uniqueIdentifier;
+    return [self normalizedGroupChatIdHexString:chat.groupChatIdHex].lowercaseString;
 }
 
 - (void)cancelGroupJoinRetryForChat:(OCTChat *)chat
 {
-    NSString *key = [self groupJoinRetryKeyForChat:chat];
-
-    if (key.length > 0) {
-        [self.groupJoinRetryCancelled addObject:key];
-        [self.groupJoinRetryRunning removeObject:key];
-    }
+    // KHANDAQ (parity GRP-05): a group we leave is not asked again, and a later join of it starts afresh.
+    [self.groupJoinRefusals forgetChatIdHex:[self joinRefusalChatIdHexForChat:chat]];
 }
 
 - (void)notifyGroupJoinDidFail:(OCTToxGroupJoinFail)failType forChat:(OCTChat *)chat
@@ -9557,144 +9594,103 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }
 }
 
-- (OCTChat *)chatForJoinRetryKey:(NSString *)key chatIdHex:(NSString *)chatIdHex
++ (OCTGroupRefusal)groupRefusalForJoinFail:(OCTToxGroupJoinFail)failType
 {
-    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
-
-    if (chatIdHex.length > 0) {
-        OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatIdHex];
-
-        if (chat) {
-            return chat;
-        }
+    switch (failType) {
+        case OCTToxGroupJoinFailPeerLimit:
+            return OCTGroupRefusalPeerLimit;
+        case OCTToxGroupJoinFailInvalidPassword:
+            return OCTGroupRefusalInvalidPassword;
+        case OCTToxGroupJoinFailUnknown:
+            return OCTGroupRefusalUnknown;
     }
 
-    if (key.length == 0) {
-        return nil;
-    }
-
-    return [[realmManager groupChats] objectsWhere:@"groupChatIdHex ==[c] %@ OR uniqueIdentifier == %@", key, key].firstObject;
+    return OCTGroupRefusalUnknown;
 }
 
-- (void)scheduleGroupJoinFailRetryForChat:(OCTChat *)chat
-                             groupNumber:(OCTToxGroupNumber)groupNumber
-                                failType:(OCTToxGroupJoinFail)failType
+/// The clock of the refusals: monotonic, in milliseconds, the one dispatch_after waits on.
+- (int64_t)joinRefusalNowMs
 {
-    NSString *key = [self groupJoinRetryKeyForChat:chat];
+    return (int64_t)([NSProcessInfo processInfo].systemUptime * 1000.0);
+}
 
-    if (key.length == 0) {
-        [self notifyGroupJoinDidFail:failType forChat:chat];
+/// KHANDAQ (parity GRP-05): whether the group is not reconnected by itself now: its members refused us, and it is asked
+/// again in its time (-retryRefusedGroups). On the tox queue.
+- (BOOL)isGroupHeldByRefusalWithGroupNumber:(OCTToxGroupNumber)groupNumber onTox:(OCTTox *)tox
+{
+    NSString *chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+    return chatIdHex.length > 0 && [self.groupJoinRefusals holdsChatIdHex:chatIdHex];
+}
+
+/// The next try of a refused group, on the main queue; a later schedule replaces this one. The maintenance of every
+/// 90 s tries what is due as well, so a try that finds our own node offline or the groups paused is not lost.
+- (void)scheduleRefusedGroupsRetry
+{
+    if (! [NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self scheduleRefusedGroupsRetry];
+        });
         return;
     }
 
-    if ([self.groupJoinRetryCancelled containsObject:key]) {
+    const int64_t nextMs = [self.groupJoinRefusals nextDueMs];
+
+    if (nextMs < 0) {
         return;
     }
 
-    if ([self.groupJoinRetryRunning containsObject:key]) {
-        return;
-    }
-
-    [self.groupJoinRetryRunning addObject:key];
-
-    NSString *chatIdHex = chat.groupChatIdHex;
+    const NSUInteger generation = ++self.refusedGroupsRetryGeneration;
+    const int64_t waitMs = MAX(0, nextMs - [self joinRefusalNowMs]) + 100;
     __weak typeof(self) weakSelf = self;
 
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        for (int attempt = 1; attempt <= 4; attempt++) {
-            [NSThread sleepForTimeInterval:2.5 * attempt];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, waitMs * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) self = weakSelf;
 
-            __strong typeof(weakSelf) self = weakSelf;
-
-            if (! self || [self.groupJoinRetryCancelled containsObject:key]) {
-                break;
-            }
-
-            dispatch_async(dispatch_get_main_queue(), ^{
-                self.groupJoinAttemptByKey[key] = @(attempt);
-                OCTChat *bannerChat = [self chatForJoinRetryKey:key chatIdHex:chatIdHex];
-
-                if (bannerChat) {
-                    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupConnectionStatusChangeNotification
-                                                                                    object:nil
-                                                                                  userInfo:@{
-                        kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey: bannerChat.uniqueIdentifier,
-                        @"connected": @NO,
-                        @"joinAttempt": @(attempt),
-                    }];
-                }
-            });
-
-            OCTChat *currentChat = [self chatForJoinRetryKey:key chatIdHex:chatIdHex];
-
-            if (! currentChat) {
-                break;
-            }
-
-            OCTTox *tox = [self.dataSource managerGetTox];
-            OCTToxGroupNumber activeGroupNumber = (OCTToxGroupNumber)currentChat.groupNumber;
-
-            if (activeGroupNumber == kOCTToxGroupNumberFailure && chatIdHex.length == 64) {
-                activeGroupNumber = [self groupNumberInToxForChatIdHex:chatIdHex];
-            }
-
-            if (activeGroupNumber != kOCTToxGroupNumberFailure) {
-                int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:activeGroupNumber error:nil];
-
-                if (connectionStatus > 0) {
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        [self refreshPeersForChat:currentChat];
-                        [self.groupJoinRetryRunning removeObject:key];
-                    });
-                    OCTLogInfo(@"NGC group join retry connected attempt=%d chatId=%@", attempt, chatIdHex);
-                    return;
-                }
-
-                [tox groupReconnectWithGroupNumber:activeGroupNumber error:nil];
-            }
-            else if (chatIdHex.length == 64) {
-                OCTChat *retryChat = [self chatForJoinRetryKey:key chatIdHex:chatIdHex];
-                NSString *password = retryChat.groupPassword;
-
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [self joinGroupWithChatIdHex:chatIdHex
-                                        peerName:[self defaultGroupPeerName]
-                                        password:password.length > 0 ? password : nil
-                                           error:nil];
-                });
-            }
-
-            OCTLogInfo(@"NGC group join retry attempt=%d chatId=%@", attempt, chatIdHex);
+        if (! self || generation != self.refusedGroupsRetryGeneration) {
+            return;
         }
 
-        dispatch_async(dispatch_get_main_queue(), ^{
-            __strong typeof(weakSelf) self = weakSelf;
+        if (self.groupBackgroundWorkPaused || ! [self.dataSource managerIsToxConnected]) {
+            return;
+        }
 
-            if (! self) {
-                return;
-            }
-
-            [self.groupJoinRetryRunning removeObject:key];
-
-            if ([self.groupJoinRetryCancelled containsObject:key]) {
-                return;
-            }
-
-            OCTChat *currentChat = [self chatForJoinRetryKey:key chatIdHex:chatIdHex];
-
-            if (! currentChat || currentChat.groupNumber < 0) {
-                [self notifyGroupJoinDidFail:failType forChat:currentChat ?: chat];
-                return;
-            }
-
-            OCTTox *tox = [self.dataSource managerGetTox];
-            int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:(OCTToxGroupNumber)currentChat.groupNumber error:nil];
-
-            if (connectionStatus <= 0) {
-                [self notifyGroupJoinDidFail:failType forChat:currentChat];
-            }
-        });
+        [self retryRefusedGroups];
     });
+}
+
+- (void)retryRefusedGroups
+{
+    [self retryRefusedGroupsAtMs:[self joinRefusalNowMs]];
+}
+
+/// KHANDAQ (parity GRP-05): the refused groups whose time came are asked again; one toxcore no longer has is forgotten.
+- (void)retryRefusedGroupsAtMs:(int64_t)nowMs
+{
+    NSArray<NSString *> *due = [self.groupJoinRefusals takeDueAtMs:nowMs];
+
+    for (NSString *chatIdHex in due) {
+        __block BOOL gone = NO;
+
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            OCTToxGroupNumber groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
+
+            if (groupNumber == kOCTToxGroupNumberFailure) {
+                gone = YES;
+                return;
+            }
+
+            OCTLogInfo(@"NGC group that refused us is asked again group=%u", groupNumber);
+            [tox groupReconnectWithGroupNumber:groupNumber error:nil];
+        }];
+
+        if (gone) {
+            [self.groupJoinRefusals forgetChatIdHex:chatIdHex];
+        }
+    }
+
+    if (due.count > 0) {
+        [self scheduleRefusedGroupsRetry];
+    }
 }
 
 - (void)scheduleHistSyncBroadcastForGroupNumber:(OCTToxGroupNumber)groupNumber
@@ -10099,6 +10095,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
 
+    // KHANDAQ (parity GRP-05): the groups whose members refused us and whose time came.
+    [self retryRefusedGroups];
+
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     NSArray<OCTChat *> *groupChatsSnapshot = [realmManager groupChatsSnapshot];
     NSMutableArray<NSNumber *> *connectedGroupNumbers = [NSMutableArray array];
@@ -10193,6 +10192,12 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         self.groupConnectStartedMs[chatIdHex] = @(nowMs);
     }
 
+    // KHANDAQ (parity GRP-05): one whose members refused us is asked again in its time; an invitation of a friend would
+    // be taken by itself, to be refused again and told again.
+    if ([self.groupJoinRefusals holdsChatIdHex:chatIdHex]) {
+        return;
+    }
+
     if ((nowMs - connectStartedMs) >= (kOCTGroupFriendFallbackAfterSec * 1000.0)) {
         if ([self shouldRunGroupMaintenanceForKey:chatIdHex
                                        lastRunMap:self.groupLastInviteRequestMs
@@ -10230,7 +10235,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     [self performSyncOnToxQueue:^(OCTTox *tox) {
-        if ([tox groupConnectionStatusForGroupNumber:groupNumber error:nil] < 0) {
+        // Not one whose members refused us: it is asked again in its time (GRP-05).
+        if ([tox groupConnectionStatusForGroupNumber:groupNumber error:nil] < 0 &&
+            ! [self isGroupHeldByRefusalWithGroupNumber:groupNumber onTox:tox]) {
             [tox groupReconnectWithGroupNumber:groupNumber error:nil];
         }
     }];
@@ -10388,6 +10395,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     NSString *chatIdHex = [self normalizedGroupChatIdHexString:[[OCTTox binToHexString:(uint8_t *)chatIdData.bytes length:chatIdData.length] copy]];
     __block OCTToxGroupNumber groupNumber = kOCTToxGroupNumberFailure;
     __block BOOL invited = NO;
+    __block BOOL refused = NO;
 
     if (chatIdHex.length != 64) {
         return;
@@ -10399,6 +10407,24 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
 
         if (groupNumber == kOCTToxGroupNumberFailure) {
+            return;
+        }
+
+        // KHANDAQ (audit 2026-08-20, M-01 of docs/audits/INTERNAL-AUDIT-2026-08-22.md; docs/GROUP-SETTINGS.md section 4,
+        // rule 9): only into a group whose chat id is enough to join it anyway, as the desktop and Android answer.
+        //
+        // The request carries nothing but a chat id, and a chat id is not a secret: every member has it, and a member
+        // who was removed keeps it. For a PUBLIC group that costs nothing: the id is the joining credential, and anyone
+        // holding it walks in through the DHT without asking us. For a PRIVATE group an invitation of a member is the
+        // whole access control, and answering the request let any contact who had ever learned the id (an ex-member, or
+        // whoever they passed it to) back in, without asking the member whose client sent the invitation. A group whose
+        // privacy toxcore cannot tell is refused too: OCTTox says public then. The rate limit below bounds how often, not
+        // whether.
+        NSError *privacyError = nil;
+        const OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
+
+        if (privacyError || privacyState != OCTToxGroupPrivacyStatePublic) {
+            refused = YES;
             return;
         }
 
@@ -10414,6 +10440,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }];
 
     if (groupNumber == kOCTToxGroupNumberFailure) {
+        return;
+    }
+
+    if (refused) {
+        OCTLogInfo(@"NGC friend-assisted join refused, the group is not public friend=%d group=%u", friendNumber, groupNumber);
         return;
     }
 

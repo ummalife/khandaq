@@ -1096,3 +1096,20 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 #import "ExceptionHandling.h"
 
 #import "FBSnapshotTestCase.h"
+
+// 10.12.2026 (audit M-01 on iOS, docs/GROUP-SETTINGS.md section 4, rule 9): a friend's request for an invitation (184),
+// objcTox's own delegate method.
+@interface OCTSubmanagerGroupsImpl (InviteRequest)
+- (void)tox:(nullable OCTTox *)tox friendGroupInviteRequestFromFriendNumber:(OCTToxFriendNumber)friendNumber
+ chatIdData:(nonnull NSData *)chatIdData;
+@end
+
+// 10.12.2026 (parity GRP-05, docs/GROUP-SETTINGS.md section 4): the runs of refusals as objcTox keeps them, from their own
+// header (Foundation only), and the submanager's part: a refusal (objcTox's own delegate method) and the retry.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupJoinRefusals.h"
+
+@interface OCTSubmanagerGroupsImpl (JoinRefusals)
+@property (nonatomic, strong, readonly, nonnull) OCTGroupJoinRefusals *groupJoinRefusals;
+- (void)retryRefusedGroupsAtMs:(int64_t)nowMs;
+- (void)tox:(nullable OCTTox *)tox groupJoinFail:(OCTToxGroupJoinFail)failType groupNumber:(OCTToxGroupNumber)groupNumber;
+@end

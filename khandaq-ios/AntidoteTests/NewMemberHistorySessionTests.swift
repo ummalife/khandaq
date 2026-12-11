@@ -204,7 +204,7 @@ final class NewMemberHistorySessionTests: XCTestCase {
     private let fileBody = Array("Peace be upon you".utf8)
 
     private func makeBed() throws -> GroupTestBed {
-        let bed = try GroupTestBed(peerName: "Newcomer")
+        let bed = try GroupTestBed(peerName: "Newcomer", privacy: .public)
         self.bed = bed
         bed.impl.setupHistSyncIfNeeded()
         return bed

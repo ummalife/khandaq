@@ -426,7 +426,7 @@ final class GroupOwnOldTextsTests: XCTestCase {
 
     /// The first join: the bed's group, toxcore listing you under the key of that membership and a member.
     private func start() throws {
-        let bed = try GroupTestBed(peerName: "AZ iOS")
+        let bed = try GroupTestBed(peerName: "AZ iOS", privacy: .public)
         self.bed = bed
         chatIdHex = try bed.tox.groupChatIdHex(forGroupNumber: bed.group).lowercased()
         let tox = OwnKeysTox(real: bed.tox, selfKey: oldKey, peers: [member])

@@ -5,6 +5,7 @@
 #import "OCTNgcGroupHistSync.h"
 #import "OCTSpaceFiles.h"
 #import "OCTNgcSignedHistory.h"
+#import "OCTNgcHistSig.h"
 #import "OCTTox+Private.h"
 #import "OCTToxConstants.h"
 #import "OCTManagerConstants.h"
@@ -222,6 +223,18 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     }
 
     const uint8_t *bytes = data.bytes;
+
+    // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): the 130 minutes are public groups only, both
+    // ways. In a group that is not public a row (01 02, 02 02, 01 03) is dropped without a word, unless it comes from
+    // the server of a new member's open session (rule 27), which serves a private group whose founder made the
+    // history Visible (rule 14). The signed copy (02 02) is judged here, before its handler records a verdict for it.
+    if (OCTNgcHistSigIsSignedPacket(bytes, (NSInteger)data.length, kOCTNgcHistSigPktSignedText)) {
+        OCTNgcHistSigSignedText *signedText = OCTNgcHistSigParseSignedText(bytes, (NSInteger)data.length);
+
+        if (! [self takesHistoryRowInGroupNumber:groupNumber peerId:peerId timestamp:signedText.timestamp]) {
+            return;
+        }
+    }
 
     // KHANDAQ (external audit #2, finding 1, step 4): signed records carry version 0x02 and would be
     // thrown away by the layer check below, which knows only 0x01 — the whole receiving half would be
@@ -468,6 +481,13 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         __strong typeof(weakSelf) self = weakSelf;
 
         if (! self) {
+            return;
+        }
+
+        // KHANDAQ (rule 38): every serve of the 130 minutes comes here (a request, a member who joins or comes back,
+        // the group connecting, a broadcast after a send): none in a group that is not public, whichever path asked.
+        // On the main queue: the block reads the chat of the group, which is not read from this sync's queue.
+        if (! self.isPublicGroupBlock(groupNumber)) {
             return;
         }
 
@@ -835,6 +855,11 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         return;
     }
 
+    // KHANDAQ (rule 38): in a group that is not public only a row of the open session is taken.
+    if (! sessionRow && ! self.isPublicGroupBlock(groupNumber)) {
+        return;
+    }
+
     NSString *peerName = [self peerNameFromBytes:bytes + 48 length:kOCTNgcHistMaxPeerNameBytes];
     NSData *textData = [data subdataWithRange:NSMakeRange(kOCTNgcHistSyncMsgHeader, data.length - kOCTNgcHistSyncMsgHeader)];
     NSString *text = [[NSString alloc] initWithData:textData encoding:NSUTF8StringEncoding];
@@ -1001,6 +1026,11 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
 
     if (window == OCTNewMemberHistoryAcceptDrop || (! sessionRow && ! [self isTimestampValid:timestamp])) {
+        return;
+    }
+
+    // KHANDAQ (rule 38): as for a text record.
+    if (! sessionRow && ! self.isPublicGroupBlock(groupNumber)) {
         return;
     }
 
@@ -1188,6 +1218,17 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     }
 
     return stored;
+}
+
+/// KHANDAQ (rule 38): whether a row of the history sync from `peerId` is taken in the group at all: in a public group,
+/// or from the server of the open session within its window.
+- (BOOL)takesHistoryRowInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId timestamp:(uint64_t)timestamp
+{
+    if (self.isPublicGroupBlock(groupNumber)) {
+        return YES;
+    }
+
+    return [self sessionWindowForGroupNumber:groupNumber peerId:peerId timestamp:timestamp] == OCTNewMemberHistoryAcceptSession;
 }
 
 /// KHANDAQ (inbox #137): what the open session of the group says of a row from `peerId`; Today without one.

@@ -134,7 +134,7 @@ refused by nobody.
 |---|---|---|
 | Desktop | `src/model/air/airgroupsettings.*`, `src/core/core.cpp` (`joinGroupchat`, `rejoinWithPassword`, `onGroupJoinFail`, the request for an invitation), `src/widget/air/airgroupsetup.*`, `src/widget/air/airgroupdossier.cpp` (`showMemberMenu`, Leave the group), `src/model/air/airgroup.cpp` (`memberActions`), `src/widget/widget.cpp` (`leaveGroup`, `removeGroup`) | `test/model/airgroupsettings_test.cpp` (version 1) |
 | Android | `AirGroupSettingsModel`, `GroupInfoActivity`, `MainActivity.join_group_invite`, `HelperGroup` (refusals, the request for an invitation), `AirGroupMemberChoices`, `GroupMemberActions`, `GroupPeerInfoActivity`, `AirGroupModel` (roles), `GroupListHolder` (leave, delete) | none yet |
-| iOS | `GroupInfoController`, `AirListDataSource.joinGroup`, `ActiveSessionCoordinator` (the invitation alert, refusals), objcTox `OCTSubmanagerGroupsImpl` (accept, refusals, the request for an invitation), `AirGroupMemberSheet` and `leave` in `AirGroupDossier.swift`, `AirGroupModel` (roles), `ChatListContent` (the row's Delete) | none yet |
+| iOS | `GroupInfoController`, `AirListDataSource.joinGroup`, `ActiveSessionCoordinator` (the invitation alert, refusals), objcTox `OCTSubmanagerGroupsImpl` (accept, refusals, the request for an invitation) and `OCTGroupJoinRefusals` (section 4), `AirGroupMemberSheet` and `leave` in `AirGroupDossier.swift`, `AirGroupModel` (roles), `ChatListContent` (the row's Delete) | `AntidoteTests/GroupJoinRefusalTests.swift` (version 1, the runs of refusals) |
 
 ## 6. What a member and the founder see
 

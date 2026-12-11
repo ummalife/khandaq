@@ -2213,7 +2213,7 @@ backed up, so the clients cannot drift apart.
   before (`GUI/themeMode`, `Chat/chatMessageFont`), written back as they were read and never changed again: each
   profile from before takes them when it first opens, a new one takes nothing of them. The start window and the
   choice of a profile follow the system's light or dark in the app's font, at the first start as after Log out,
-  whatever the profile that was open chose. The interface size (`GUI/interfaceScale`, 100 to 200 %) stays a
+  whatever the profile that was open chose. The interface size (`GUI/interfaceScale`, 100 to 200 %, M to XL or an exact size) stays a
   setting of the computer in `khandaq.ini`: the app reads it before a profile opens, before its first window, so
   that someone who needs larger type reads the sign-in too; one number for the whole app tells nothing of the
   profiles.
@@ -3665,7 +3665,7 @@ Separation (OKLab distance; `colour` leaves lightness out):
 
 ### Type scale
 
-Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages 80 to 200 %, the interface 85 to 150 %, in steps of 5 %. Message text is never above 48 px, or above what the system's scale alone makes its role when that is larger; the accessibility layout of a conversation starts at 1.3. Line spacing: compact 1.25, normal 1.375, relaxed 1.5.
+Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages 80 to 200 %, the interface 85 to 150 % (100 to 200 % on the desktop), in steps of 5 %. Message text is never above 48 px, or above what the system's scale alone makes its role when that is larger; the accessibility layout of a conversation starts at 1.3. Line spacing: compact 1.25, normal 1.375, relaxed 1.5.
 
 ### Font cascade
 

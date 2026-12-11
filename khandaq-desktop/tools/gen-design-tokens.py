@@ -782,6 +782,9 @@ def header_text(tokens, icons, faces, optional):
     for kind in ("message", "interface"):
         for bound in ("min", "max", "step"):
             lines.append(f"constexpr double {kind}{bound.capitalize()} = {number(scale[kind][bound])};")
+    # The desktop's own ends of the interface size (K5).
+    lines.append(f"constexpr double interfaceDesktopMin = {number(scale['interface']['desktop-min'])};")
+    lines.append(f"constexpr double interfaceDesktopMax = {number(scale['interface']['desktop-max'])};")
     lines += [
         f"constexpr double messageMaxPx = {number(scale['message-max-px'])};",
         f"constexpr double interfaceMaxFactor = {number(scale['interface-max-factor'])};",

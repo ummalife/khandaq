@@ -205,7 +205,7 @@ python3 -m http.server 8123 --bind 127.0.0.1 --directory /tmp/qa/site
 KHANDAQ_UPDATE_MANIFEST_URL=http://127.0.0.1:8123/khandaq-desktop-update.json ./khandaq
 ```
 
-Then Settings, About, Check now. Run a copy of the app, with a profile and a home of its own: on
+Then Settings, About, Check for updates. Run a copy of the app, with a profile and a home of its own: on
 macOS and in a portable Windows folder the swap replaces the copy that is running. On macOS the
 app's folders follow `CFFIXED_USER_HOME`, not `HOME`, so set both; a different `USER` keeps the copy
 from handing itself over to a Khandaq that is already running (the single-instance check is per

@@ -20,10 +20,6 @@
         <translation>Scherm %1 (%2 fps)</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>Audio-instellingen</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>Versterking</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>Volume</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>Video-instellingen</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>Videoapparaat</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>Resolutie</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>Geluidskwaliteit</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>Hoog (64 kbps)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>Gemiddeld (32 kbps)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>Laag (16 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>Drempelwaarde</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>Stel met de schuifregelaar het volume van je luidsprekers in.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>Kwaliteit van de verzonden audio. Verlaag deze instelling als je bandbreedte niet hoog genoeg is of als je minder bandbreedte wilt gebruiken.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Stel met de schuifregelaar de versterking van je invoerapparaat in, van %1 tot %2.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>Geluid bij gesprekken</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>Hogere kwaliteit klinkt helderder en gebruikt meer data. Geldt vanaf het volgende gesprek.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>Video bij gesprekken</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>Cameraresolutie</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Hoog</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Gemiddeld</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Laag</translation>
     </message>
 </context>
 <context>
@@ -3417,11 +3417,6 @@
         <translation>Er bestaat al een profiel met de naam %1. Kies een andere naam.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>Exporteren</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>Het profielbestand bevat je ID en contacten. De chatgeschiedenis blijft op dit apparaat.</translation>
@@ -4042,11 +4037,6 @@
         <translation>Leesbevestigingen versturen</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>Als dit uit staat, zien anderen niet dat je hun berichten hebt gelezen.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>Chatgeschiedenis bewaren</translation>
@@ -4075,16 +4065,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>Voer je wachtwoord in</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>Onjuiste pincode. Probeer het opnieuw.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>Onjuist wachtwoord. Probeer het opnieuw.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4157,44 +4137,14 @@
         <translation>Vergrendelen</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>App-vergrendeling</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaq vraagt om een pincode of wachtwoord bij het openen, als je de app vergrendelt en na de tijd hieronder.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>Vergrendelen na</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>Onmiddellijk</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>%1 minuut</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>%1 minuten</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>%1 minuten</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>%1 uur</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4252,16 +4202,6 @@
         <translation>Wissen na %1 onjuiste pogingen</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>Na tien onjuiste pogingen achter elkaar wordt elk profiel op deze computer gewist.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>Vergrendeling aanzetten</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>Kies een pincode van %1 cijfers. Later kun je er %2 cijfers of een wachtwoord van maken.</translation>
@@ -4275,11 +4215,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>Nieuw wachtwoord</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>Nog een keer hetzelfde</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4297,11 +4232,6 @@
         <translation>Dit wachtwoord kan niet worden gebruikt. Kies een ander.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>De twee komen niet overeen.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>De vergrendeling is niet gewijzigd</translation>
@@ -4310,16 +4240,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>Er is niets weggeschreven. Probeer het opnieuw.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>Huidige pincode</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>Huidig wachtwoord</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4582,16 +4502,6 @@
         <translation>Contacten zoeken in het lokale netwerk</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>Proxy</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>Geen</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>Proxyadres</translation>
@@ -4645,11 +4555,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>Bestanden die niet vanzelf worden gedownload, wachten in de chat op “Accepteren”.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>Technisch logboek</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5090,16 +4995,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>Qt-versie</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>Op nieuwe versies controleren</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>Nu controleren</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6808,16 +6703,6 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <translation>Het videobericht kon niet worden opgenomen.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>Tweede ruimte</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Nog een account achter een eigen pincode, met eigen chats, contacten en instellingen. Het vergrendelscherm opent de ruimte waarvan je de pincode invoert.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>Aanmaken</translation>
@@ -7171,6 +7056,161 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>Blauw</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>Profiel exporteren</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>Exacte interfacegrootte</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>Als je status “Bezet” is (Mijn profiel, Status), komen berichten zonder geluid binnen, tenzij dit aan staat.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>Als dit uit staat, zien anderen niet dat je hun berichten hebt gelezen.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>Onjuiste pincode.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Onjuist wachtwoord.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>App-vergrendeling</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>App-vergrendeling</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Vergrendelen na</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>Na 1 minuut</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>Na 5 minuten</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>Na 15 minuten</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>Na 30 minuten</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>Na 1 uur</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>Na tien onjuiste pogingen achter elkaar wordt alles gewist wat Khandaq op deze computer bewaart.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>Stel een pincode in</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>Herhaal de pincode</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>Herhaal het wachtwoord</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>De pincodes komen niet overeen. Stel hem opnieuw in.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>De wachtwoorden komen niet overeen. Stel het opnieuw in.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Voer de huidige pincode in</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Voer het huidige wachtwoord in</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Tweede ruimte aanmaken</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>Eigen chats, contacten en Khandaq-ID, geopend met een eigen pincode op hetzelfde vergrendelscherm.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>De chats, contacten, bestanden en instellingen worden gewist en Khandaq gaat vergrendeld terug naar je andere ruimte.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>Profiel importeren</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>Verbinden via je eigen proxy</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>Proxytype</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>Logboek voor ondersteuning</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>Automatisch op nieuwe versies controleren</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>Op nieuwe versies controleren</translation>
     </message>
 </context>
 <context>

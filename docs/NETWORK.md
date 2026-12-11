@@ -552,7 +552,7 @@ and iOS are updated by their stores. A release build on Windows, macOS or Linux 
 folder) asks khandaq.org whether a newer release is out:
 
 - **When:** 1 to 3 minutes after it starts, at random, then whenever a day has passed since the last
-  check that went through (it looks hourly). Check now in Settings, About asks at once.
+  check that went through (it looks hourly). Check for updates in Settings, About asks at once.
 - **What:** `GET https://khandaq.org/downloads/khandaq-desktop-update.json` and its `.sig`, at most
   64 KiB and 4 KiB, 30 s each. `User-Agent: Khandaq` without a version, `Accept-Language: *`,
   `Accept-Encoding: identity`; no cookies, no identifiers, no redirect followed. Through the proxy

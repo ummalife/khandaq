@@ -20,10 +20,6 @@
         <translation>Ekran %1 (%2 fps)</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>Səs ayarları</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>Gücləndirmə</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>Səs səviyyəsi</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>Video ayarları</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>Video cihazı</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>Ayırdetmə</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>Səs keyfiyyəti</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>Yüksək (64 kbps)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>Orta (32 kbps)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>Aşağı (16 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>Hədd</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>Dinamiklərinizin səsini təyin etmək üçün sürüşdürücüdən istifadə edin.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>Ötürülən səsin keyfiyyəti. Bağlantınızın sürəti kifayət etmirsə və ya trafik sərfini azaltmaq istəyirsinizsə, bu ayarı aşağı salın.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Giriş cihazınızın gücləndirməsini %1 ilə %2 arasında təyin etmək üçün sürüşdürücüdən istifadə edin.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>Zəngdə səs</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>Yüksək keyfiyyət daha aydın səslənir və daha çox trafik sərf edir. Növbəti zəngdən tətbiq olunur.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>Zəngdə video</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>Kameranın ayırdetməsi</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Yüksək</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Orta</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Aşağı</translation>
     </message>
 </context>
 <context>
@@ -3417,11 +3417,6 @@
         <translation>%1 adlı profil artıq mövcuddur. Başqa ad seçin.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>İxrac et</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>Profil faylında ID-niz və kontaktlarınız var. Yazışma tarixçəsi bu cihazda qalır.</translation>
@@ -4042,11 +4037,6 @@
         <translation>Oxunma təsdiqlərini göndər</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>Söndürüləndə başqaları onların mesajlarını oxuduğunuzu görmür.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>Yazışma tarixçəsini saxla</translation>
@@ -4075,16 +4065,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>Parolunuzu daxil edin</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>Yanlış PIN. Yenidən cəhd edin.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>Yanlış parol. Yenidən cəhd edin.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4157,44 +4137,14 @@
         <translation>Kilidlə</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>Tətbiq kilidi</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaq açılanda, onu kilidləyəndə və aşağıdakı vaxtdan sonra PIN və ya parol soruşur.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>Bu vaxtdan sonra kilidlə</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>Dərhal</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>%1 dəqiqə</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>%1 dəqiqə</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>%1 dəqiqə</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>%1 saat</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4252,16 +4202,6 @@
         <translation>%1 yanlış cəhddən sonra sil</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>Ardıcıl on yanlış cəhddən sonra bu kompüterdəki bütün profillər silinir.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>Kilidi yandır</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>%1 rəqəmli PIN seçin. Sonra onu %2 rəqəmli və ya parol edə bilərsiniz.</translation>
@@ -4275,11 +4215,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>Yeni parol</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>Yenidən eynisi</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4297,11 +4232,6 @@
         <translation>Bu paroldan istifadə etmək olmaz. Başqasını seçin.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>İkisi üst-üstə düşmür.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>Kilidi dəyişmək alınmadı</translation>
@@ -4310,16 +4240,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>Heç nə yazılmadı. Yenidən cəhd edin.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>Cari PIN</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>Cari parol</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4582,16 +4502,6 @@
         <translation>Yerli şəbəkədə kontaktları tap</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>Proksi</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>Yoxdur</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>Proksi ünvanı</translation>
@@ -4645,11 +4555,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>Özü yüklənməyən fayllar çatda «Qəbul et» düyməsini gözləyir.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>Texniki jurnal</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5090,16 +4995,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>Qt versiyası</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>Yeniləmələri yoxla</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>İndi yoxla</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6808,16 +6703,6 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <translation>Video mesajı yazmaq alınmadı.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>İkinci məkan</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Öz PIN-i arxasında, öz çatları, kontaktları və ayarları olan başqa bir hesab. Kilid ekranı PIN-ini daxil etdiyiniz məkanı açır.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>Yarat</translation>
@@ -7171,6 +7056,161 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>Göy</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>Profili ixrac et</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>Dəqiq interfeys ölçüsü</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>Statusunuz «Məşğul» olanda («Profilim», «Status») mesajlar səssiz gəlir, əgər bu ayar aktiv deyilsə.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>Söndürüləndə başqaları onların mesajlarını oxuduğunuzu görmür.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>Yanlış PIN.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Yanlış parol.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>Tətbiq kilidi</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>Tətbiq kilidi</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Kilidlənmə vaxtı</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>1 dəqiqədən sonra</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>5 dəqiqədən sonra</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>15 dəqiqədən sonra</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>30 dəqiqədən sonra</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>1 saatdan sonra</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>Ardıcıl on yanlış cəhddən sonra Khandaq-ın bu kompüterdə saxladığı hər şey silinir.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>PIN təyin edin</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>PIN-i təkrarlayın</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>Parolu təkrarlayın</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>PIN-lər üst-üstə düşmür. Onu yenidən təyin edin.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>Parollar üst-üstə düşmür. Onu yenidən təyin edin.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Cari PIN-i daxil edin</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Cari parolu daxil edin</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>İkinci məkan yarat</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>Öz çatları, kontaktları və Khandaq ID-si; eyni kilid ekranında öz PIN-i ilə açılır.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>Onun çatları, kontaktları, faylları və ayarları silinir, Khandaq isə kilidli halda o biri məkanınıza qayıdır.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>Profili idxal et</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>Öz proksiniz vasitəsilə qoşulma</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>Proksi növü</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>Dəstək üçün jurnal</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>Yeniləmələri avtomatik yoxla</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>Yeniləmələri yoxla</translation>
     </message>
 </context>
 <context>

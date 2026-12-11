@@ -392,9 +392,11 @@ void AVForm::fillAudioQualityComboBox()
 
     // KHANDAQ (calls, CALL-05): the list of every client (docs/DESIGN-call-quality.md, AU5); Very
     // low (8 kbit/s, narrowband) went, and a rate saved at it reads as Low (Settings::audioQualityOf).
-    audioQualityComboBox->addItem(tr("High (64 kbps)"), 64);
-    audioQualityComboBox->addItem(tr("Medium (32 kbps)"), 32);
-    audioQualityComboBox->addItem(tr("Low (16 kbps)"), 16);
+    // KHANDAQ (K5, X-2): the phones' words, High, Medium and Low; the rates are in DESIGN-call-quality.md.
+    audioQualityComboBox->addItem(QString(), 64);
+    audioQualityComboBox->addItem(QString(), 32);
+    audioQualityComboBox->addItem(QString(), 16);
+    nameAudioQualities();
 
     const int currentBitrate = audioSettings->getAudioBitrate();
     const int index = audioQualityComboBox->findData(currentBitrate);
@@ -718,9 +720,19 @@ void AVForm::killVideoSurface()
     camVideoSurface = nullptr;
 }
 
+void AVForm::nameAudioQualities()
+{
+    // KHANDAQ (K5, X-2): the names follow the language of the interface; they kept the one the form was made in.
+    const QString names[] = {tr("High"), tr("Medium"), tr("Low")};
+    for (int index = 0; index < audioQualityComboBox->count() && index < 3; ++index) {
+        audioQualityComboBox->setItemText(index, names[index]);
+    }
+}
+
 void AVForm::retranslateUi()
 {
     Ui::AVForm::retranslateUi(this);
+    nameAudioQualities();
 }
 
 int AVForm::getStepsFromValue(qreal val, qreal valMin, qreal valMax)

@@ -114,6 +114,9 @@ def tiles(model):
 # interface, lines, Heavier, Android's seven old sizes and the desktop's dialog sizes.
 TYPE_SETTINGS = ["xs", "s", "m", "l", "xl", 0.5, 0.8, 0.825, 0.83, 0.86, 0.8625, 0.9, 0.93, 1.0, 1.12, 1.33, 2.0, 2.5]
 INTERFACE_SETTINGS = ["xs", "xl", 0.7, 0.85, 1.12, 1.5, 1.6]
+# The desktop's interface size (K5): the presets from M and the steps from 100 to 200 %, the sizes it kept before (1.1,
+# 1.75, 2.0) and numbers beyond either end, a size below M among them.
+DESKTOP_INTERFACE_SETTINGS = ["m", "l", "xl", 0.7, 0.875, 0.98, 1.1, 1.12, 1.5, 1.6, 1.75, 1.98, 2.0, 2.5]
 MESSAGE_PX = [(16, 1.0, 1.0), (16, 0.8, 1.0), (16, 0.875, 1.0), (16, 1.25, 1.0), (16, 2.0, 1.0), (16, 1.0, 1.3),
               (16, 0.875, 1.5), (16, 2.0, 2.0), (16, 2.0, 3.12), (16, 0.8, 0.82), (14.5, 1.0, 1.0), (14.5, 2.0, 1.0),
               (14.5, 2.0, 2.0), (16, 1.0, 3.12), (12.5, 2.0, 3.12), (12.5, 1.0, 3.12)]
@@ -146,6 +149,8 @@ def type_vectors(model):
     return {
         "message_size": [{"setting": s, "factor": scale.size(s)} for s in TYPE_SETTINGS],
         "interface_size": [{"setting": s, "factor": scale.size(s, "interface")} for s in INTERFACE_SETTINGS],
+        "desktop_interface_size": [{"setting": s, "factor": scale.size(s, "desktop-interface")}
+                                   for s in DESKTOP_INTERFACE_SETTINGS],
         "message_px": [{"base": base, "factor": f, "system": system, "px": scale.message_px(base, f, system),
                         "accessibility_layout": scale.accessibility_layout(f, system)}
                        for base, f, system in MESSAGE_PX],

@@ -47,8 +47,12 @@ double preset(int index)
 double size(double value, Kind kind)
 {
     const bool message = kind == Kind::Message;
-    const double low = message ? T::messageMin : T::interfaceMin;
-    const double high = message ? T::messageMax : T::interfaceMax;
+    const double low = message                          ? T::messageMin
+                       : kind == Kind::DesktopInterface ? T::interfaceDesktopMin
+                                                        : T::interfaceMin;
+    const double high = message                          ? T::messageMax
+                        : kind == Kind::DesktopInterface ? T::interfaceDesktopMax
+                                                         : T::interfaceMax;
     const double step = message ? T::messageStep : T::interfaceStep;
     const double kept = qBound(low, value, high);
     double best = low;

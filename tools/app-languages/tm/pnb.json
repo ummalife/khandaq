@@ -39,6 +39,7 @@
  "keys": {
   "android:notification_incoming_call_accept": "چُکو",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "لاک کرو",
+  "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ایپ لاک",
   "ios:Localizable:media_album_group_switch": "اکٹھا کرو"
  },
  "language": "pnb",
@@ -169,6 +170,7 @@
   "After a restart, Khandaq stays offline until you enter the PIN. The profile's password is not kept in this computer's system credential store.": "ری سٹارٹ مگروں، Khandaq اودوں تک آف لائن رہندا اے جدوں تک تسیں PIN نہ پاؤ۔ پروفائل دا پاس ورڈ ایس کمپیوٹر دے سسٹم والے پاس ورڈ خانے وچ نہیں رکھیا جاندا۔",
   "After five wrong tries in a row, entry waits, longer each time.": "لگاتار پنج غلط کوششاں مگروں پاوݨ لئی اڈیکݨا پیندا اے، ہر واری پہلاں توں ودھ۔",
   "After ten wrong tries in a row, every profile on this computer is erased.": "لگاتار دس غلط کوششاں مگروں ایس کمپیوٹر دا ہر پروفائل مٹ جاندا اے۔",
+  "After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.": "لگاتار دس غلط کوششاں مگروں، ایس کمپیوٹر اُتے Khandaq دا رکھیا سب کجھ مٹ جاندا اے۔",
   "After ten wrong tries in a row, everything Khandaq keeps on this device is erased.": "لگاتار دس غلط کوششاں مگروں، ایس ڈیوائس اُتے Khandaq دا رکھیا سب کجھ مٹ جاندا اے۔",
   "After the restart you can send the crash report in Settings, About.": "دوبارہ چالو ہوݨ مگروں تسیں کریش رپورٹ “سیٹنگاں، بارے” وچ گھل سکدے او۔",
   "Air": "ہوا",
@@ -1549,6 +1551,7 @@
   "Proxy host could not be resolved.": "پراکسی ہوسٹ لبھیا نہیں جا سکیا۔",
   "Proxy port": "پراکسی پورٹ",
   "Proxy port is invalid.": "پراکسی پورٹ غلط اے۔",
+  "Proxy type": "پراکسی دی قسم",
   "Pubkey:": "پبلک کنجی:",
   "Public": "پبلک",
   "Public Key": "پبلک کنجی",

@@ -19,13 +19,16 @@
 
 #include "interfacescale.h"
 
+#include "src/model/air/airtypescale.h"
 #include "src/persistence/paths.h"
+#include "src/widget/air/airtokens.h"
 
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 #include <QSettings>
 
+#include <cmath>
 #include <vector>
 
 #if defined(Q_OS_WIN)
@@ -43,7 +46,7 @@ const char baseVariable[] = "KHANDAQ_SCALE_BASE";
 const char noBase[] = "none";
 const char settingsFile[] = "khandaq.ini";
 
-int sizeInForce = 100;
+double sizeInForce = 100;
 
 #if defined(Q_OS_WIN)
 const char screenFactorsVariable[] = "QT_SCREEN_SCALE_FACTORS";
@@ -194,24 +197,65 @@ void applyScreenFactors()
 
 } // namespace
 
-const QVector<int>& percents()
+QVector<double> presets()
 {
-    static const QVector<int> offered{100, 110, 125, 150, 175, 200};
+    QVector<double> offered;
+    for (int index = 0; index < Air::TypeScale::presetCount; ++index) {
+        const double percent = Air::TypeScale::preset(index) * 100;
+        if (percent >= least() - 0.005) {
+            offered.append(percent);
+        }
+    }
     return offered;
 }
 
-int normalized(int percent)
+double least()
 {
-    return percents().contains(percent) ? percent : 100;
+    return AirTokens::TypeScale::interfaceDesktopMin * 100;
 }
 
-bool fits(const QSize& room, const QSize& least, int inForce, int percent)
+double most()
 {
-    if (room.isEmpty() || inForce <= 0 || percent <= inForce) {
+    return AirTokens::TypeScale::interfaceDesktopMax * 100;
+}
+
+double step()
+{
+    return AirTokens::TypeScale::interfaceStep * 100;
+}
+
+double normalized(double percent)
+{
+    // A size kept by hand outside the range, or no number at all, is the size Qt gives.
+    if (!std::isfinite(percent) || percent < least() - 0.005 || percent > most() + 0.005) {
+        return 100;
+    }
+    return Air::TypeScale::size(percent / 100, Air::TypeScale::Kind::DesktopInterface) * 100;
+}
+
+int presetOf(double percent)
+{
+    const QVector<double> offered = presets();
+    for (int index = 0; index < offered.size(); ++index) {
+        if (same(offered.at(index), percent)) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+bool same(double one, double other)
+{
+    return std::fabs(one - other) < 0.005;
+}
+
+bool fits(const QSize& room, const QSize& smallest, double inForce, double percent)
+{
+    if (room.isEmpty() || inForce <= 0 || percent <= inForce + 0.005) {
         return true;
     }
-    return qint64(room.width()) * inForce >= qint64(least.width()) * percent
-           && qint64(room.height()) * inForce >= qint64(least.height()) * percent;
+    return room.width() * inForce >= smallest.width() * percent
+           && room.height() * inForce >= smallest.height() * percent;
 }
 
 QString globalSettingsFile(const QString& applicationDir)
@@ -222,7 +266,7 @@ QString globalSettingsFile(const QString& applicationDir)
     return directory + QLatin1String(settingsFile);
 }
 
-int storedPercent(const QString& path)
+double storedPercent(const QString& path)
 {
     if (path.isEmpty() || !QFileInfo::exists(path)) {
         return 100;
@@ -231,12 +275,13 @@ int storedPercent(const QString& path)
     s.setIniCodec("UTF-8");
     s.beginGroup(QStringLiteral("GUI"));
     bool number = false;
-    const int percent = s.value(QStringLiteral("interfaceScale"), 100).toInt(&number);
+    // Kept as a whole number until 0.2.109, as a decimal since (87.5 is XS): both read as a number.
+    const double percent = s.value(QStringLiteral("interfaceScale"), 100).toDouble(&number);
     s.endGroup();
     return number ? normalized(percent) : 100;
 }
 
-Decision decide(int percent, const Environment& found)
+Decision decide(double percent, const Environment& found)
 {
     // The base is what came from outside Khandaq: kept by a Khandaq that started this one, else
     // the process's own QT_SCALE_FACTOR, else none.
@@ -251,8 +296,8 @@ Decision decide(int percent, const Environment& found)
     }
 
     Decision decision;
-    const int size = normalized(percent);
-    if (size == 100) {
+    const double size = normalized(percent);
+    if (same(size, 100)) {
         // Qt scales as the base says, and nothing is left for a Khandaq started from this one.
         decision.scaleFactorSet = hasBase;
         decision.scaleFactor = base;
@@ -275,7 +320,7 @@ void applyBeforeApplication(const char* argv0)
     applyScreenFactors();
 #endif
     const QString file = globalSettingsFile(programDirectory(argv0));
-    const int percent = storedPercent(file);
+    const double percent = storedPercent(file);
 
     Environment found;
     found.scaleFactor = environmentValue(scaleFactorVariable, &found.scaleFactorSet);
@@ -285,7 +330,7 @@ void applyBeforeApplication(const char* argv0)
     putEnvironment(baseVariable, decision.baseSet, decision.base);
     sizeInForce = percent;
 
-    if (percent != 100 || found.scaleFactorSet) {
+    if (!same(percent, 100) || found.scaleFactorSet) {
         const QByteArray factor =
             decision.scaleFactorSet ? decision.scaleFactor : QByteArrayLiteral("unset");
         qDebug().nospace() << "Interface size " << percent << "% from " << file << ": "
@@ -293,7 +338,7 @@ void applyBeforeApplication(const char* argv0)
     }
 }
 
-int inForce()
+double inForce()
 {
     return sizeInForce;
 }

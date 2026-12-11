@@ -34,24 +34,44 @@
  */
 namespace InterfaceScale {
 
-/** The sizes Settings offers, in percent of the size Qt gives the screen; 100 changes nothing. */
-const QVector<int>& percents();
-
-/** percent when Settings offers it, else 100. */
-int normalized(int percent);
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Appearance): the sizes Settings offers, in
+ * percent of the size Qt gives the screen (100 changes nothing): the presets of the phones from M, M, L and XL (100,
+ * 112.5 and 125 %), and an exact size in steps of 5 % from 100 to 200 % (tokens.json type-scale.interface,
+ * desktop-min and desktop-max). XS and S, below 100 %, are left out: Qt 5 draws every widget of a window broken at a
+ * scale factor below 1 (12.12.2026). Until 0.2.109 Settings offered 100, 110, 125, 150, 175 and 200 %: each is one of
+ * these and keeps its value (100 is M, 125 is XL, the rest exact sizes).
+ */
+QVector<double> presets();
+/** The smallest and the largest size, and the step of an exact size, in percent. */
+double least();
+double most();
+double step();
 
 /**
- * Whether a window that cannot be smaller than least fits in room at percent, both measured in
+ * percent as Settings keeps it: a preset or a step of the exact size, the nearest one to percent (Air::TypeScale::size
+ * of Kind::DesktopInterface); 100 for a number out of the range or none.
+ */
+double normalized(double percent);
+
+/** The place of percent among presets(), 0 for M, or -1 for an exact size. */
+int presetOf(double percent);
+
+/** Whether two sizes are the same: kept as decimals, they are compared to a hundredth of a percent. */
+bool same(double one, double other);
+
+/**
+ * Whether a window that cannot be smaller than smallest fits in room at percent, both measured in
  * the pixels of the size in force: a larger size leaves fewer of them. A size not larger than the
  * one in force always fits, as does anything when room is unknown.
  */
-bool fits(const QSize& room, const QSize& least, int inForce, int percent);
+bool fits(const QSize& room, const QSize& smallest, double inForce, double percent);
 
 /** The khandaq.ini Settings reads: next to the program when that one makes Khandaq portable. */
 QString globalSettingsFile(const QString& applicationDir);
 
-/** The size stored in the khandaq.ini at path ([GUI] interfaceScale); 100 without one. */
-int storedPercent(const QString& path);
+/** The size stored in the khandaq.ini at path ([GUI] interfaceScale), normalized; 100 without one. */
+double storedPercent(const QString& path);
 
 /** The environment variables the decision reads, as the process found them. */
 struct Environment
@@ -78,7 +98,7 @@ struct Decision
 };
 
 /** The variables for percent, from those found. */
-Decision decide(int percent, const Environment& found);
+Decision decide(double percent, const Environment& found);
 
 /**
  * Before the QApplication is made: reads the stored size, sets the variables for it and says what
@@ -87,7 +107,7 @@ Decision decide(int percent, const Environment& found);
 void applyBeforeApplication(const char* argv0);
 
 /** The size this run of Khandaq has, as applyBeforeApplication left it (100 before it ran). */
-int inForce();
+double inForce();
 
 /**
  * KHANDAQ (inbox #27, 27.11): Qt 5.12 on Windows scales a screen by its DPI rounded to a whole

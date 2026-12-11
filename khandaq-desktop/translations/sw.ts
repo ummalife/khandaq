@@ -20,10 +20,6 @@
         <translation>Skrini %1 (%2 fps)</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>Mipangilio ya sauti</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>Ukuzaji</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>Kiwango cha sauti</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>Mipangilio ya video</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>Kifaa cha video</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>Ubora wa picha</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>Ubora wa sauti</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>Juu (kbps 64)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>Wastani (kbps 32)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>Chini (kbps 16)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>Kizingiti</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>Tumia kitelezi kuweka kiwango cha sauti cha spika zako.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>Ubora wa sauti inayotumwa. Punguza mpangilio huu ikiwa kasi ya mtandao wako haitoshi au ukitaka kupunguza matumizi ya data.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Tumia kitelezi kuweka ukuzaji wa kifaa chako cha kuingiza sauti kuanzia %1 hadi %2.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>Sauti ya simu</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>Ubora wa juu zaidi husikika wazi zaidi na hutumia data zaidi. Hutumika kuanzia simu inayofuata.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>Video ya simu</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>Ubora wa kamera</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Juu</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Wastani</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Chini</translation>
     </message>
 </context>
 <context>
@@ -3417,11 +3417,6 @@
         <translation>Wasifu wenye jina %1 tayari upo. Chagua jina jingine.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>Hamisha</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>Faili ya wasifu ina ID yako na waasiliani. Historia ya gumzo inabaki kwenye kifaa hiki.</translation>
@@ -4042,11 +4037,6 @@
         <translation>Tuma risiti za kusoma</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>Ikizimwa, wengine hawaoni kwamba umesoma jumbe zao.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>Hifadhi historia ya gumzo</translation>
@@ -4075,16 +4065,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>Weka nenosiri lako</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>PIN si sahihi. Jaribu tena.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>Nenosiri si sahihi. Jaribu tena.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4157,44 +4137,14 @@
         <translation>Funga</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>Kufuli ya programu</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaq huomba PIN au nenosiri inapofunguka, unapoifunga na baada ya muda ulio hapa chini.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>Funga baada ya</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>Mara moja</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>dakika %1</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>dakika %1</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>dakika %1</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>saa %1</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4252,16 +4202,6 @@
         <translation>Futa kila kitu baada ya majaribio %1 yasiyo sahihi</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>Baada ya majaribio kumi mfululizo yasiyo sahihi, kila wasifu kwenye kompyuta hii utafutwa.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>Washa kufuli</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>Chagua PIN yenye tarakimu %1. Baadaye unaweza kuifanya iwe na tarakimu %2 au nenosiri.</translation>
@@ -4275,11 +4215,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>Nenosiri jipya</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>Rudia</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4297,11 +4232,6 @@
         <translation>Nenosiri hili haliwezi kutumika. Chagua jingine.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>Hivi viwili havilingani.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>Imeshindwa kubadilisha kufuli</translation>
@@ -4310,16 +4240,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>Hakuna kilichoandikwa. Jaribu tena.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>PIN ya sasa</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>Nenosiri la sasa</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4582,16 +4502,6 @@
         <translation>Tafuta waasiliani kwenye mtandao wa ndani</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>Proksi</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>Hakuna</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>Anwani ya proksi</translation>
@@ -4645,11 +4555,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>Faili ambazo hazipakuliwi zenyewe zinasubiri “Pokea” kwenye gumzo.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>Kumbukumbu ya kiufundi</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5090,16 +4995,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>Toleo la Qt</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>Kagua masasisho</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>Kagua sasa</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6808,16 +6703,6 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <translation>Imeshindwa kurekodi ujumbe wa video.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>Nafasi ya pili</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Akaunti nyingine nyuma ya PIN yake yenyewe, yenye gumzo, waasiliani na mipangilio yake. Skrini ya kufunga hufungua nafasi ambayo umeweka PIN yake.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>Unda</translation>
@@ -7171,6 +7056,161 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>Bluu</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>Hamisha wasifu</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>Ukubwa halisi wa kiolesura</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>Hali yako ikiwa “Nina shughuli” (“Wasifu wangu, Hali”), jumbe huja bila sauti, isipokuwa hiki kikiwashwa.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>Ikizimwa, wengine hawaoni kwamba umesoma jumbe zao.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>PIN si sahihi.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Nenosiri si sahihi.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>Kufuli ya programu</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>Kufuli ya programu</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Muda wa kufunga</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>Baada ya dakika 1</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>Baada ya dakika 5</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>Baada ya dakika 15</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>Baada ya dakika 30</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>Baada ya saa 1</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>Baada ya majaribio kumi mfululizo yasiyo sahihi, kila kitu ambacho Khandaq huhifadhi kwenye kompyuta hii kitafutwa.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>Weka PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>Rudia PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>Rudia nenosiri</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>PIN hazilingani. Iweke tena.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>Manenosiri hayalingani. Liweke tena.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Weka PIN ya sasa</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Weka nenosiri la sasa</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Unda nafasi ya pili</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>Gumzo zake, waasiliani wake na ID yake ya Khandaq, vinavyofunguliwa kwa PIN yake kwenye skrini ileile ya kufunga.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>Gumzo, waasiliani, faili na mipangilio yake vinafutwa, na Khandaq inarudi kwenye nafasi yako nyingine ikiwa imefungwa.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>Leta wasifu</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>Unganisha kupitia proksi yako mwenyewe</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>Aina ya proksi</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>Kumbukumbu kwa ajili ya msaada</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>Kagua masasisho kiotomatiki</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>Kagua masasisho</translation>
     </message>
 </context>
 <context>

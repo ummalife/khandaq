@@ -138,12 +138,14 @@ void askNew(QWidget* anchor, const QString& title, const QString& message, const
     const bool password = format == Format::Password;
     AirSecretField* const first =
         secretField(QStringLiteral("lockNewField"), words(password ? Text::LockNewPassword : Text::LockNewPin), format);
-    AirSecretField* const second = secretField(QStringLiteral("lockAgainField"), words(Text::LockAgain), format);
+    AirSecretField* const second = secretField(QStringLiteral("lockAgainField"),
+                                               words(password ? Text::LockAgainPassword : Text::LockAgain), format);
     const QPointer<AirSecretField> one(first);
     const QPointer<AirSecretField> two(second);
     const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
     AirDialog* const dialog =
-        AirDialog::confirm(anchor, title, message, verb, AirDialog::Verb::Ink, [one, two, over, title, format, typed, done] {
+        AirDialog::confirm(anchor, title, message, verb, AirDialog::Verb::Ink,
+                           [one, two, over, title, format, password, typed, done] {
             if (!one || !two) {
                 done(false);
                 return;
@@ -157,8 +159,10 @@ void askNew(QWidget* anchor, const QString& title, const QString& message, const
             if (!same || !LockSetup::acceptable(*chosen, format)) {
                 wipe(*chosen);
                 if (over) {
-                    const Text refusal = format == Format::Password ? Text::LockCannotUsePassword : Text::LockCannotUse;
-                    AirDialog::notice(over, title, words(same ? refusal : Text::LockNoMatch));
+                    // KHANDAQ (K5, X-2; DESIGN-spaces.md 13.2): the words of the format set, a PIN or a password.
+                    const Text refusal = password ? Text::LockCannotUsePassword : Text::LockCannotUse;
+                    const Text mismatch = password ? Text::LockNoMatchPassword : Text::LockNoMatch;
+                    AirDialog::notice(over, title, words(same ? refusal : mismatch));
                 }
                 done(false);
                 return;
@@ -243,10 +247,11 @@ void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString&
         QObject::connect(session, &LockSession::wrong, session,
                          [session, over, password, done](int remaining, qint64 wait) {
                              session->deleteLater();
-                             QString said = AirLockScreen::wrongWords(password, remaining);
-                             if (wait > 0) {
-                                 said += QLatin1Char(' ') + AirLockScreen::waitWords(wait);
-                             }
+                             // KHANDAQ (K5, X-2; DESIGN-spaces.md 7.3): the refusal, the wait, then the tries left.
+                             const QString said =
+                                 wait > 0 ? AirLockScreen::wrongWords(password, -1) + QLatin1Char(' ')
+                                                + AirLockScreen::waitWords(wait, remaining)
+                                          : AirLockScreen::wrongWords(password, remaining);
                              failed(over, said);
                              done(false);
                          });
@@ -859,16 +864,18 @@ QString formatName(LockVault::Format format)
 QString intervalName(int seconds)
 {
     switch (seconds) {
+    // KHANDAQ (K5, X-2; DESIGN-spaces.md 13.2): the phones' words, each choice a text of its own, its number in the
+    // app's numerals.
     case 60:
-        return AirStrings::appDigits(words(Text::LockAfterMinute).arg(1));
+        return AirStrings::appDigits(words(Text::LockAfterMinute));
     case 300:
-        return AirStrings::appDigits(words(Text::LockAfterMinutesFew).arg(5));
+        return AirStrings::appDigits(words(Text::LockAfterMinutesFew));
     case 900:
-        return AirStrings::appDigits(words(Text::LockAfterMinutesMany).arg(15));
+        return AirStrings::appDigits(words(Text::LockAfterMinutesMany));
     case 1800:
-        return AirStrings::appDigits(words(Text::LockAfterMinutesMany).arg(30));
+        return AirStrings::appDigits(words(Text::LockAfterHalfHour));
     case 3600:
-        return AirStrings::appDigits(words(Text::LockAfterHour).arg(1));
+        return AirStrings::appDigits(words(Text::LockAfterHour));
     default:
         break;
     }

@@ -30,7 +30,13 @@ namespace TypeScale {
 enum class Kind
 {
     Message,
-    Interface
+    Interface,
+    /**
+     * KHANDAQ (K5, X-2): the interface size of the desktop, the steps of Interface between its own ends (tokens.json
+     * type-scale.interface.desktop-min and desktop-max, 100 to 200 %): a computer has no text size of the system to
+     * make words larger, and Qt 5 draws a window broken at a scale factor below 1.
+     */
+    DesktopInterface
 };
 
 enum class Spacing

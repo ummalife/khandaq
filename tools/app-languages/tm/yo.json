@@ -39,6 +39,7 @@
   "android:album_group": "Ṣe àkójọpọ̀",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Ṣe àkójọpọ̀",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "Tìpa",
+  "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Títìpa áàpù",
   "ios:Localizable:media_album_group_switch": "Ṣe àkójọpọ̀",
   "ios:Localizable:open_settings": "Ètò ẹ̀rọ"
  },
@@ -183,6 +184,7 @@
   "After a restart, Khandaq stays offline until you enter the PIN. The profile's password is not kept in this computer's system credential store.": "Lẹ́yìn àtúnbẹ̀rẹ̀, Khandaq kò ní sopọ̀ títí ẹ ó fi tẹ PIN. A kò tọ́jú ọ̀rọ̀ aṣínà profáìlì sínú ibi ìpamọ́ ìwé ẹ̀rí sístẹ́mù kọ̀ǹpútà yìí.",
   "After five wrong tries in a row, entry waits, longer each time.": "Lẹ́yìn ìgbìyànjú márùn-ún tí kò tọ̀nà léraléra, títẹ̀ yóò dúró, yóò sì pẹ́ sí i ní ìgbà kọ̀ọ̀kan.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Lẹ́yìn ìgbìyànjú mẹ́wàá tí kò tọ̀nà léraléra, a ó pa gbogbo profáìlì lórí kọ̀ǹpútà yìí rẹ́.",
+  "After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.": "Lẹ́yìn ìgbìyànjú mẹ́wàá tí kò tọ̀nà léraléra, a ó pa gbogbo ohun tí Khandaq tọ́jú sórí kọ̀ǹpútà yìí rẹ́.",
   "After ten wrong tries in a row, everything Khandaq keeps on this device is erased.": "Lẹ́yìn ìgbìyànjú mẹ́wàá tí kò tọ̀nà léraléra, a ó pa gbogbo ohun tí Khandaq tọ́jú sórí ẹ̀rọ yìí rẹ́.",
   "After the restart you can send the crash report in Settings, About.": "Lẹ́yìn àtúnbẹ̀rẹ̀, ẹ lè fi ìròyìn jàǹbá ránṣẹ́ nínú “Ètò”, “Nípa”.",
   "Air": "Afẹ́fẹ́",
@@ -1551,6 +1553,7 @@
   "Proxy host could not be resolved.": "A kò rí olùgbàlejò proxy.",
   "Proxy port": "Port proxy",
   "Proxy port is invalid.": "Port proxy kò tọ̀nà.",
+  "Proxy type": "Irú proxy",
   "Pubkey:": "Kọ́kọ́rọ́ gbangba:",
   "Public": "Gbangba",
   "Public Key": "Kọ́kọ́rọ́ gbangba",

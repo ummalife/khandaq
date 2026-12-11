@@ -42,6 +42,7 @@
   "android:notification_call_title": "Arama",
   "android:title_activity_calling": "Arama",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Grupla",
+  "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Uygulama kilidi",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Uygulama kilidi",
   "ios:Localizable:air_security_lock": "Uygulama kilidi",
   "ios:Localizable:media_album_group_switch": "Grupla"
@@ -171,6 +172,7 @@
   "After a restart, Khandaq stays offline until you enter the PIN. The profile's password is not kept in this computer's system credential store.": "Yeniden başlatmadan sonra Khandaq, siz PIN’i girene kadar çevrimdışı kalır. Profilin parolası bu bilgisayarın sistem kimlik bilgisi deposunda tutulmaz.",
   "After five wrong tries in a row, entry waits, longer each time.": "Art arda beş yanlış denemeden sonra giriş bekletilir; bekleme her seferinde uzar.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Art arda on yanlış denemeden sonra bu bilgisayardaki tüm profiller silinir.",
+  "After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.": "Art arda on yanlış denemeden sonra Khandaq’ın bu bilgisayarda tuttuğu her şey silinir.",
   "After ten wrong tries in a row, everything Khandaq keeps on this device is erased.": "Art arda on yanlış denemeden sonra Khandaq’ın bu cihazda tuttuğu her şey silinir.",
   "After the restart you can send the crash report in Settings, About.": "Yeniden başlatmadan sonra çökme raporunu “Ayarlar”, “Hakkında” bölümünden gönderebilirsiniz.",
   "Air": "Hava",
@@ -1550,6 +1552,7 @@
   "Proxy host could not be resolved.": "Proxy sunucusunun adresi çözümlenemedi.",
   "Proxy port": "Proxy portu",
   "Proxy port is invalid.": "Proxy portu geçersiz.",
+  "Proxy type": "Proxy türü",
   "Pubkey:": "Açık anahtar:",
   "Public": "Herkese açık",
   "Public Key": "Açık anahtar",

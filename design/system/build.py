@@ -347,6 +347,10 @@ def validate_appearance(tokens):
         for name, factor in scale["presets"].items():
             if not low <= factor <= high:
                 raise TokenError(f"type-scale preset {name} {factor} is outside the {setting} range {low} to {high}")
+    if not scale["interface"]["max"] <= scale["interface"]["desktop-max"] <= scale["interface-max-factor"]:
+        raise TokenError("type-scale interface desktop-max must lie between the phones' max and interface-max-factor")
+    if not scale["interface"]["min"] <= scale["interface"]["desktop-min"] <= 1.0:
+        raise TokenError("type-scale interface desktop-min must lie between the phones' min and 1")
     if scale["default"] not in scale["presets"]:
         raise TokenError("type-scale default must be a preset")
     for size, target in scale["android-steps"].items():
@@ -1520,7 +1524,8 @@ def appearance_tables(tokens):
     out += ["", "### Type scale", "",
             "Presets: " + ", ".join(f"{name.upper()} {number(factor * 100)} %" for name, factor in scale["presets"].items())
             + f"; default {scale['default'].upper()}. Messages {number(scale['message']['min'] * 100)} to {number(scale['message']['max'] * 100)} %, "
-            f"the interface {number(scale['interface']['min'] * 100)} to {number(scale['interface']['max'] * 100)} %, in steps of "
+            f"the interface {number(scale['interface']['min'] * 100)} to {number(scale['interface']['max'] * 100)} % "
+            f"({number(scale['interface']['desktop-min'] * 100)} to {number(scale['interface']['desktop-max'] * 100)} % on the desktop), in steps of "
             f"{number(scale['message']['step'] * 100)} %. Message text is never above {scale['message-max-px']} px, or above what the system's scale alone makes its role when that is larger; the accessibility "
             f"layout of a conversation starts at {number(scale['accessibility-layout-from'])}. Line spacing: "
             + ", ".join(f"{name} {number(value)}" for name, value in scale["line-spacing"].items()) + ".", ""]

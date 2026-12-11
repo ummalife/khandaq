@@ -20,10 +20,6 @@
         <translation>سکرین %1 (%2 fps)</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>د غږ ترتیبات</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>تقویه</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>د غږ کچه</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>د ویډیو ترتیبات</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>د ویډیو وسیله</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>وضاحت</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>د غږ کیفیت</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>لوړ (64 kbps)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>منځنی (32 kbps)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>ټیټ (16 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>پوله</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>د خپلو سپیکرونو د غږ کچې د ټاکلو لپاره سلایډر وکاروئ.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>د لېږل شوي غږ کیفیت. که ستاسو د انټرنېټ ظرفیت کافي نه وي یا غواړئ د هغه کارول کم کړئ، دا ترتیب ټیټ کړئ.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>د خپلې ننوتونکې وسیلې د تقویې د ټاکلو لپاره سلایډر وکاروئ، له %1 څخه تر %2 پورې.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>په زنګونو کې غږ</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>لوړ کیفیت روښانه اورېدل کېږي او ډېر ډیټا مصرفوي. له راتلونکي زنګ څخه پلي کېږي.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>په زنګونو کې ویډیو</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>د کمرې وضاحت</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>لوړ</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>منځنی</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>ټیټ</translation>
     </message>
 </context>
 <context>
@@ -3417,11 +3417,6 @@
         <translation>د %1 په نوم پروفایل له مخکې شته. بل نوم وټاکئ.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>صادرول</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>د پروفایل فایل ستاسو ID او اړیکې لري. د چټونو تاریخچه په دې وسیله کې پاتې کېږي.</translation>
@@ -4042,11 +4037,6 @@
         <translation>د لوستلو رسید لېږل</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>کله چې بند وي، نور نه ویني چې تاسو د هغوی پیغامونه لوستي دي.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>د چټونو تاریخچه ساتل</translation>
@@ -4075,16 +4065,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>خپل پاسورډ ولیکئ</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>PIN ناسم دی. بیا هڅه وکړئ.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>پاسورډ ناسم دی. بیا هڅه وکړئ.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4157,44 +4137,14 @@
         <translation>قلف کول</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>د اپلیکېشن قلف</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaq د پرانیستلو پر مهال، کله چې یې قلف کړئ او له لاندې وخت وروسته PIN یا پاسورډ غواړي.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>د قلف کېدو وخت</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>سمدستي</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>%1 دقیقه</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>%1 دقیقې</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>%1 دقیقې</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>%1 ساعت</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4252,16 +4202,6 @@
         <translation>له %1 ناسمو هڅو وروسته پاکول</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>له پرله پسې لسو ناسمو هڅو وروسته، په دې کمپیوټر کې هر پروفایل پاکېږي.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>قلف فعال کړئ</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>د %1 عددونو PIN وټاکئ. وروسته کولی شئ هغه %2 عددونه یا پاسورډ کړئ.</translation>
@@ -4275,11 +4215,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>نوی پاسورډ</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>همدا بیا</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4297,11 +4232,6 @@
         <translation>دا پاسورډ نشي کارول کېدای. بل وټاکئ.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>دواړه سره سمون نه خوري.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>قلف بدل نشو</translation>
@@ -4310,16 +4240,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>هېڅ شی ونه لیکل شو. بیا هڅه وکړئ.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>اوسنی PIN</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>اوسنی پاسورډ</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4582,16 +4502,6 @@
         <translation>په محلي شبکه کې اړیکې موندل</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>پراکسي</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>نشته</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>د پراکسي پته</translation>
@@ -4645,11 +4555,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>هغه فایلونه چې پخپله نه ډاونلوډ کېږي، په چټ کې د «منل» په تمه پاتې کېږي.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>تخنیکي ثبت</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5090,16 +4995,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>د Qt نسخه</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>د تازه نسخو کتنه</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>اوس وګورئ</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6808,16 +6703,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>ویډیويي پیغام ثبت نشو.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>دوهم ځای</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>بل حساب د خپل PIN تر شا، له خپلو چټونو، اړیکو او ترتیباتو سره. د قلف سکرین هغه ځای پرانیزي چې تاسو یې PIN ولیکئ.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>جوړول</translation>
@@ -7171,6 +7056,161 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>آبي</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>پروفایل صادر کړئ</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>د انټرفېس دقیقه اندازه</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>کله چې ستاسو حالت «بوخت» وي («زما پروفایل، حالت»)، پیغامونه له غږ پرته راځي، مګر دا چې دا فعال وي.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>کله چې بند وي، نور نه ویني چې تاسو د هغوی پیغامونه لوستي دي.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>PIN ناسم دی.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>پاسورډ ناسم دی.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>د اپلیکېشن قلف</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>د اپلیکېشن قلف</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>د قلف کېدو وخت</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>له 1 دقیقې وروسته</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>له 5 دقیقو وروسته</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>له 15 دقیقو وروسته</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>له 30 دقیقو وروسته</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>له 1 ساعت وروسته</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>له پرله پسې لسو ناسمو هڅو وروسته، هر هغه څه پاکېږي چې Khandaq یې په دې کمپیوټر کې ساتي.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>PIN وټاکئ</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>PIN بیا ولیکئ</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>پاسورډ بیا ولیکئ</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>PIN سره سمون نه خوري. بیا یې وټاکئ.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>پاسورډونه سره سمون نه خوري. بیا یې وټاکئ.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>اوسنی PIN ولیکئ</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>اوسنی پاسورډ ولیکئ</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>دوهم ځای جوړ کړئ</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>خپل چټونه، اړیکې او Khandaq ID، چې د قلف په همدې سکرین د خپل PIN په واسطه پرانیستل کېږي.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>د دې چټونه، اړیکې، فایلونه او ترتیبات پاکېږي، او Khandaq په قلف حالت کې ستاسو بل ځای ته راګرځي.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>پروفایل وارد کړئ</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>د خپل پراکسي له لارې نښلول</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>د پراکسي ډول</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>د ملاتړ لپاره ثبت</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>په اتومات ډول د تازه نسخو کتنه</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>د تازه نسخو کتنه</translation>
     </message>
 </context>
 <context>

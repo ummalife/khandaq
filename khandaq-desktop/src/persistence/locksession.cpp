@@ -171,6 +171,11 @@ bool LockSession::attemptRecovery(const QString& typed)
     return true;
 }
 
+int LockSession::remaining() const
+{
+    return lock.tries.remaining();
+}
+
 void LockSession::attemptPassword(std::function<bool()> check)
 {
     // The profile's password opens the profile, not a slot: nothing is kept for it.

@@ -45,6 +45,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -219,6 +220,7 @@ private slots:
     void theRightPinOpensTheMainSpaceNoSoonerThan600ms();
     void aWrongPinSaysTheSameWordsAndClears();
     void theFifthWrongPinStartsAWaitThatTakesNoKeys();
+    void theTriesLeftStayForTheWholeWait();
     void digitsOfEveryBlockBackspaceAndEscape();
     void theKeypadKeepsItsOrderFromRightToLeft();
     void aScreenReaderHearsHowManyDigitsAndNoSpace();
@@ -350,6 +352,50 @@ void TestAirLockScreen::theFifthWrongPinStartsAWaitThatTakesNoKeys()
     });
     QVERIFY(waitFor(refused));
     QVERIFY(!read->load());
+}
+
+/**
+ * KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 6, 7.3): with erasing on, the seventh wrong try in a row says "Wrong PIN.",
+ * then the wait takes its place and the tries left stay after it for the whole wait, as on the phones; a screen shown
+ * again during the wait says both at once. Before, they showed for about a second.
+ */
+void TestAirLockScreen::theTriesLeftStayForTheWholeWait()
+{
+    recovery = LockVaultKit::makeVault(folder->path(), mainPin, Format::Six);
+    LockTries::Lock sixWrong(true);
+    sixWrong.tries.n = 6;
+    QVERIFY(LockStore(folder->path(), LockStore::Place(), true).save(sixWrong));
+    session.reset(new LockSession(folder->path(), LockStore(folder->path(), LockStore::Place(), true)));
+    AirLockScreen screen(window.get(), *session, AirLockScreen::PasswordCheck());
+    screen.open();
+    QCOMPARE(screen.statusText(), QString());
+    QSignalSpy wrong(session.get(), &LockSession::wrong);
+    QTest::keyClicks(&screen, QStringLiteral("730264"));
+    QVERIFY(waitFor(wrong));
+    QCOMPARE(wrong.last().at(0).toInt(), 3);
+    QCOMPARE(wrong.last().at(1).toLongLong(), qint64(300));
+    const QString left = QStringLiteral("Tries left before everything on this device is erased: 3.");
+    QVERIFY2(screen.statusText().startsWith(QStringLiteral("Wrong PIN. Too many tries. Try again in ")),
+             qPrintable(screen.statusText()));
+    QVERIFY2(screen.statusText().endsWith(left), qPrintable(screen.statusText()));
+    // A second later the wait stands in place of the refusal, and the tries left are still said.
+    QTRY_VERIFY_WITH_TIMEOUT(screen.statusText().startsWith(QStringLiteral("Too many tries. Try again in 4:")), 3000);
+    const QRegularExpression whole(QStringLiteral("^Too many tries\\. Try again in 4:\\d\\d\\. ")
+                                   + QRegularExpression::escape(left) + QStringLiteral("$"));
+    QVERIFY2(whole.match(screen.statusText()).hasMatch(), qPrintable(screen.statusText()));
+    QVERIFY(!screen.takesInput());
+    // The picture of it, into the folder KHANDAQ_SETTINGS_SHOTS names, when it names one.
+    const QString shots = qEnvironmentVariable("KHANDAQ_SETTINGS_SHOTS");
+    if (!shots.isEmpty()) {
+        window->resize(QSize(900, 640));
+        QCoreApplication::processEvents();
+        QVERIFY(QDir().mkpath(shots));
+        QVERIFY(window->grab().save(QDir(shots).filePath(QStringLiteral("lock-screen-tries-left.png"))));
+    }
+    AirLockScreen again(window.get(), *session, AirLockScreen::PasswordCheck());
+    again.open();
+    QVERIFY2(again.statusText().endsWith(left), qPrintable(again.statusText()));
+    QVERIFY(again.statusText().startsWith(QStringLiteral("Too many tries.")));
 }
 
 void TestAirLockScreen::digitsOfEveryBlockBackspaceAndEscape()
@@ -742,7 +788,7 @@ void TestAirLockScreen::theLockFitsTheLeastWindow()
 {
     if (qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
         // The run of the largest size: the scale is in force.
-        QCOMPARE(window->devicePixelRatioF(), InterfaceScale::percents().last() / 100.0);
+        QCOMPARE(window->devicePixelRatioF(), InterfaceScale::most() / 100.0);
     }
     const QSize leastSizes[] = {QSize(720, 420), QSize(775, 480)};
     const std::pair<Format, QString> formats[] = {
@@ -852,11 +898,28 @@ void TestAirLockScreen::theLongestWaitFitsTheLeastWindow()
         QVERIFY(wrong.wait(5000));
     }
     QVERIFY(wrong.last().at(1).toLongLong() > 0);
-    QVERIFY2(screen.statusText().contains(waitWord) && screen.statusText().size() > 90,
+    // KHANDAQ (K5, X-2): "Wrong PIN." and the wait, shorter since the refusal dropped "Try again."; the longest words,
+    // with the tries left, are checked below.
+    QVERIFY2(screen.statusText().contains(waitWord) && screen.statusText().size() > 80,
              qPrintable(screen.statusText()));
     QCoreApplication::processEvents();
     QCOMPARE(screen.size(), QSize(720, 420));
-    const QStringList unfit = unfitParts(screen, QStringLiteral("720x420, Kyrgyz, a call, the wait"));
+    QStringList unfit = unfitParts(screen, QStringLiteral("720x420, Kyrgyz, a call, the wait"));
+    // KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 7.3): the longest words of all, the refusal, the wait and the tries left,
+    // which now stay for the whole wait.
+    LockTries::Lock sixWrong(true);
+    sixWrong.tries.n = 6;
+    QVERIFY(LockStore(folder->path(), LockStore::Place(), true).save(sixWrong));
+    LockSession erasing(folder->path(), LockStore(folder->path(), LockStore::Place(), true));
+    AirLockScreen last(window.get(), erasing, AirLockScreen::PasswordCheck());
+    last.open();
+    last.showCall(chat.get(), true);
+    QSignalSpy seventh(&erasing, &LockSession::wrong);
+    QTest::keyClicks(&last, QStringLiteral("730269"));
+    QVERIFY(seventh.wait(5000));
+    QCOMPARE(seventh.last().at(0).toInt(), 3);
+    QCoreApplication::processEvents();
+    unfit += unfitParts(last, QStringLiteral("720x420, Kyrgyz, a call, the wait and the tries left"));
     Translator::translate(QStringLiteral("en"));
     QVERIFY2(unfit.isEmpty(),
              qPrintable(QStringLiteral("%1 unfit; ").arg(unfit.size()) + unfit.join(QStringLiteral("; "))));

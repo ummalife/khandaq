@@ -231,14 +231,18 @@ class TypeScale:
         self.presets = spec["presets"]
 
     def _choices(self, kind):
-        span = self.spec[kind]
-        low, high, step = span["min"], span["max"], span["step"]
+        # The desktop's interface size: the steps of the interface between its own ends (desktop-min, desktop-max).
+        desktop = kind == "desktop-interface"
+        span = self.spec["interface"] if desktop else self.spec[kind]
+        low = span["desktop-min" if desktop else "min"]
+        high, step = span["desktop-max" if desktop else "max"], span["step"]
         steps = [round(low + i * step, 4) for i in range(int(round((high - low) / step)) + 1)]
         presets = [v for v in self.presets.values() if low <= v <= high]
         return low, high, presets, steps
 
     def size(self, setting, kind="message"):
-        """The factor of a setting of the message (or interface) size: a preset name, or a number."""
+        """The factor of a setting of the message (or interface, or desktop-interface) size: a preset name, or a
+        number."""
         if isinstance(setting, str):
             return self.presets[setting]
         low, high, presets, steps = self._choices(kind)

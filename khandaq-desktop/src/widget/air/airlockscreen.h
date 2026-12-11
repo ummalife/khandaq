@@ -84,6 +84,11 @@ public:
     static QString wrongWords(bool password, int remaining);
     /** "Too many tries. Try again in m:ss.", in the app's numerals. */
     static QString waitWords(qint64 seconds);
+    /**
+     * KHANDAQ (K5, X-2; DESIGN-spaces.md 7.3): a wait and the tries left after it, the sentence of each, when the lock
+     * says them (remaining 0 or more), as the lock screen keeps them for the whole wait.
+     */
+    static QString waitWords(qint64 seconds, int remaining);
 
 signals:
     /**

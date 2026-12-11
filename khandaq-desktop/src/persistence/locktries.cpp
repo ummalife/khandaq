@@ -101,7 +101,7 @@ Attempt Tries::attempt(qint64 at, bool right)
     result.n = n;
     result.wait = wait;
     result.erase = erase;
-    result.remaining = (eraseOn && n >= remainingFrom && n < eraseAfter) ? eraseAfter - n : -1;
+    result.remaining = remaining();
     if (erase) {
         // Every space, the vault and the keys go; the counter starts again with the lock made next.
         n = 0;
@@ -111,6 +111,11 @@ Attempt Tries::attempt(qint64 at, bool right)
         until = at + wait;
     }
     return result;
+}
+
+int Tries::remaining() const
+{
+    return (eraseOn && n >= remainingFrom && n < eraseAfter) ? eraseAfter - n : -1;
 }
 
 qint64 RunningClock::now(const QByteArray& bootId, qint64 mono)

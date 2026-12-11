@@ -272,7 +272,7 @@ the release manager must acknowledge with `--allow-minimum <platform>/<channel>`
     bucket is fixed, so raising the percentage only adds people.
 - The copy is offered when `bucket < rollout`.
 - `required` ignores rollout: a minimum applies to everyone.
-- **Check now by hand** ignores rollout. The person asked, and the version is published in that
+- **Check for updates by hand** ignores rollout. The person asked, and the version is published in that
   channel.
 - **Store channels:**
   - The manifest says that a version exists, with its notes and its type. It does not make it available.

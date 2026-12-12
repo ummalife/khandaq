@@ -66,6 +66,7 @@ private slots:
     void aPreviewLeavesTheIdOfItsPictureFree();
     void theHistoryOfAGroupThatIsNotPublicComesOnlyFromTheServerOfOurSession();
     void aPrivacyToxcoreCannotReadIsNotPublic();
+    void aGroupThatNeverSyncedIsNotPublicForTheHistory();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
@@ -659,6 +660,9 @@ void TestCoreGroupText::aTextRelayedUnderAKeyWeHadIsNoMembersText()
 
     const ToxPk maryam(QByteArray(ToxPk::size, 'm'));
     const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    // KHANDAQ (12.12.2026, rule 38): the group joined again has not synced here, so it is not
+    // public: its history comes from the server of our session alone, Maryam's.
+    core->openHistorySession(group, maryam, 61, static_cast<qint64>(now) - 3600);
     handText(*core, group, syncText(oldKey.getByteArray(), now, QStringLiteral("Test")), maryam);
     handText(*core, group,
              syncText(oldKey.getByteArray(), now, QStringLiteral("Forged"), '\x01', 0x0A0B0C0E));
@@ -713,6 +717,8 @@ void TestCoreGroupText::aTextRelayedUnderAKeyWeHadIsToldWithItsBytesOnce()
 
     const ToxPk maryam(QByteArray(ToxPk::size, 'm'));
     const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    // KHANDAQ (12.12.2026, rule 38): as above, from the server of our session alone.
+    core->openHistorySession(group, maryam, 62, static_cast<qint64>(now) - 3600);
     const QString words = QStringLiteral("Test \U0001F600 \u0441\u043B\u043E\u0432\u043E");
     const QByteArray packet = syncText(oldKey.getByteArray(), now, words);
     handText(*core, group, packet, maryam);
@@ -1096,6 +1102,52 @@ void TestCoreGroupText::aPrivacyToxcoreCannotReadIsNotPublic()
     QVERIFY(!core->historyGroupPublic(unknown));
     QVERIFY(!core->isGroupPublic(unknown));
     QCOMPARE(core->getGroupPrivacyState(unknown), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+}
+
+/**
+ * KHANDAQ (12.12.2026, rule 38): before the group synced on this device toxcore reports its own
+ * default privacy, public. That is none of the group's: the history is neither asked, served nor
+ * taken then (Core::isGroupPublic, Core::historyGroupPublic). Before, a member who sent 01 01
+ * right after the handshake, before the shared state came, was served the last 130 minutes of a
+ * private group, and a text relayed then was taken.
+ */
+void TestCoreGroupText::aGroupThatNeverSyncedIsNotPublicForTheHistory()
+{
+    ToxCorePtr founder = makeCore();
+    QVERIFY(founder);
+    const int closed =
+        founder->createGroup(QStringLiteral("Family"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(closed >= 0);
+    const QByteArray chatId =
+        founder->getGroupPersistentId(static_cast<uint32_t>(closed)).getByteArray();
+
+    // A join by its ID that no member answered yet: the instance has no shared state.
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const uint32_t joined = core->joinGroupByChatId(chatId);
+    QVERIFY(joined != std::numeric_limits<uint32_t>::max());
+    const int group = static_cast<int>(joined);
+    QVERIFY(!core->groupSyncedHere(chatId));
+    // The trap: toxcore says public.
+    QCOMPARE(core->getGroupPrivacyState(group), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(!core->isGroupPublic(group));
+    QVERIFY(!core->historyGroupPublic(group));
+
+    QStringList told;
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&told](int, const ToxPk&, const QString& message) { told.append(message); });
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    handText(*core, group,
+             syncText(QByteArray(ToxPk::size, 'm'), now, QStringLiteral("Before the state"), '\x01',
+                      1),
+             ToxPk(QByteArray(ToxPk::size, 'r')));
+    QVERIFY(told.isEmpty());
+
+    // A group that synced reads its own privacy.
+    const int open = core->createGroup(QStringLiteral("Open"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(open >= 0);
+    QVERIFY(core->isGroupPublic(open));
+    QVERIFY(!core->isGroupPublic(-1));
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupText)

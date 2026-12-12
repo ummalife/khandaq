@@ -238,7 +238,9 @@ public:
      * KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): whether toxcore reports the
      * group as public. A privacy it cannot read (a number it does not know) counts as not public,
      * where getGroupPrivacyState shows such a group as open: the history of the last 130 minutes
-     * goes and comes in public groups only.
+     * goes and comes in public groups only. KHANDAQ (12.12.2026): nor before the group synced on
+     * this device: toxcore reports its own default then, public, and a member who asks right after
+     * the handshake, before the shared state comes, got the history of a private group.
      */
     bool isGroupPublic(int groupId) const;
     /**

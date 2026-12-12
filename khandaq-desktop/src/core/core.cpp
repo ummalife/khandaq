@@ -3380,6 +3380,11 @@ bool Core::isGroupPublic(int groupId) const
 {
     QMutexLocker ml{&coreLoopLock};
 
+    // KHANDAQ (12.12.2026, rule 38): a group without its shared state here reports toxcore's
+    // default privacy, public, which is none of the group's: not public until it synced.
+    if (groupId < 0 || !groupSynced(tox.get(), static_cast<uint32_t>(groupId))) {
+        return false;
+    }
     Tox_Err_Group_State_Queries error;
     const Tox_Group_Privacy_State privacy =
         tox_group_get_privacy_state(tox.get(), static_cast<uint32_t>(groupId), &error);

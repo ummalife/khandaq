@@ -262,10 +262,10 @@
 "settings_faq" = "Сұрақтар мен жауаптар";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq нұсқасы";
+"settings_khandaq_version" = "Нұсқа";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq құрастыруы";
+"settings_khandaq_build" = "Құрастыру";
 
 /* About screen menu */
 "settings_website" = "Сайт";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Микрофон деңгейін автоматты реттеу";
 
-"settings_call_agc_detail" = "Ақырын дауысты күшейтіп, қатты дауысты бәсеңдетеді. Жаңғырықты басу қосулы кезде жұмыс істейді.";
+"settings_call_agc_detail" = "Ақырын дауысты күшейтіп, қатты дауысты бәсеңдетеді. Жаңғырықты басу қосулы кезде жұмыс істейді. Келесі қоңыраудан бастап қолданылады.";
 
 "settings_call_quality" = "Дыбыс сапасы";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Ешқашан";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi арқылы";
+"settings_using_wifi" = "Тек Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Әрқашан";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Көшіру";
 
-"network_connections_title" = "Желі қосылымдары";
+"network_connections_title" = "Қолдау қызметіне арналған журнал";
 
 "network_connections_loading" = "Желі күйі жүктелуде...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Прокси порты";
 
-"air_settings_proxy_note" = "Khandaq осы мекенжайдағы SOCKS5 прокси арқылы, тек ретрансляторлар арқылы қосылады: UDP ол арқылы өтпейді. Прокси құпиясөз сұрамауы керек. Оны қолдану үшін желі қайта іске қосылады.";
+"air_settings_proxy_note" = "Khandaq осы мекенжайдағы прокси арқылы, тек ретрансляторлар арқылы қосылады: UDP ол арқылы өтпейді. Прокси құпиясөз сұрамауы керек. Оны қолдану үшін желі қайта іске қосылады.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Байланыс";
+
+"air_settings_proxy_type" = "Прокси түрі";
+
+"air_settings_log_note" = "Қолдау қызметі сұраса, байланыстың техникалық мәліметтері.";
 
 "air_settings_proxy_bad_host" = "Бұл IP мекенжайы емес. 127.0.0.1 немесе ::1 сияқты мекенжай енгізіңіз: атау қабылданбайды, өйткені оны іздеу проксиді айналып өтеді.";
 

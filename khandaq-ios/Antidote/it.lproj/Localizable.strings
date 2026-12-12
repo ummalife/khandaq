@@ -262,10 +262,10 @@
 "settings_faq" = "Domande frequenti";
 
 /* About screen menu */
-"settings_khandaq_version" = "Versione di Khandaq";
+"settings_khandaq_version" = "Versione";
 
 /* About screen menu */
-"settings_khandaq_build" = "Build di Khandaq";
+"settings_khandaq_build" = "Build";
 
 /* About screen menu */
 "settings_website" = "Sito web";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Livello automatico del microfono";
 
-"settings_call_agc_detail" = "Alza una voce bassa e abbassa una voce forte. Funziona con la cancellazione dell’eco attiva.";
+"settings_call_agc_detail" = "Alza una voce bassa e abbassa una voce forte. Funziona con la cancellazione dell’eco attiva. Si applica dalla prossima chiamata.";
 
 "settings_call_quality" = "Qualità audio";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Mai";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Con Wi-Fi";
+"settings_using_wifi" = "Solo Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Sempre";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Copia";
 
-"network_connections_title" = "Connessioni di rete";
+"network_connections_title" = "Registro per l’assistenza";
 
 "network_connections_loading" = "Caricamento dello stato della rete";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Porta del proxy";
 
-"air_settings_proxy_note" = "Khandaq si connette tramite un proxy SOCKS5 a questo indirizzo, e solo attraverso i relay: l’UDP non passa dal proxy. Il proxy non deve chiedere una password. La rete si riavvia per applicarlo.";
+"air_settings_proxy_note" = "Khandaq si connette tramite un proxy a questo indirizzo, e solo attraverso i relay: l’UDP non passa dal proxy. Il proxy non deve chiedere una password. La rete si riavvia per applicarlo.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Connessione";
+
+"air_settings_proxy_type" = "Tipo di proxy";
+
+"air_settings_log_note" = "Dettagli tecnici della connessione, se l’assistenza li richiede.";
 
 "air_settings_proxy_bad_host" = "Questo non è un indirizzo IP. Inseriscine uno come 127.0.0.1 o ::1: un nome non è accettato, perché risolverlo aggirerebbe il proxy.";
 

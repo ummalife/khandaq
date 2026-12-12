@@ -262,10 +262,10 @@
 "settings_faq" = "SSS";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq sürümü";
+"settings_khandaq_version" = "Sürüm";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq derlemesi";
+"settings_khandaq_build" = "Derleme";
 
 /* About screen menu */
 "settings_website" = "Web sitesi";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Otomatik mikrofon seviyesi";
 
-"settings_call_agc_detail" = "Kısık sesi yükseltir, yüksek sesi alçaltır. Yankı giderme açıkken çalışır.";
+"settings_call_agc_detail" = "Kısık sesi yükseltir, yüksek sesi alçaltır. Yankı giderme açıkken çalışır. Bir sonraki aramadan itibaren geçerli olur.";
 
 "settings_call_quality" = "Ses kalitesi";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Hiçbir zaman";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi üzerinden";
+"settings_using_wifi" = "Yalnızca Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Her zaman";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kopyala";
 
-"network_connections_title" = "Ağ bağlantıları";
+"network_connections_title" = "Destek için günlük";
 
 "network_connections_loading" = "Ağ durumu yükleniyor...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Proxy portu";
 
-"air_settings_proxy_note" = "Khandaq bu adresteki SOCKS5 proxy üzerinden bağlanır ve bu durumda yalnızca aktarıcıları kullanır: UDP proxy’den geçmez. Proxy parola istememelidir. Ayarın uygulanması için ağ yeniden başlatılır.";
+"air_settings_proxy_note" = "Khandaq bu adresteki proxy üzerinden bağlanır ve bu durumda yalnızca aktarıcıları kullanır: UDP proxy’den geçmez. Proxy parola istememelidir. Ayarın uygulanması için ağ yeniden başlatılır.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Bağlantı";
+
+"air_settings_proxy_type" = "Proxy türü";
+
+"air_settings_log_note" = "Bağlantının teknik ayrıntıları: destek ekibi isterse gönderin.";
 
 "air_settings_proxy_bad_host" = "Bu bir IP adresi değil. 127.0.0.1 ya da ::1 gibi bir adres girin: ad kabul edilmez, çünkü adın çözümlenmesi proxy’yi atlar.";
 

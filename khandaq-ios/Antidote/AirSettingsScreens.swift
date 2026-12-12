@@ -417,7 +417,9 @@ final class AirNotificationsController: AirScrollController {
         view.accessibilityIdentifier = "settings.notifications.screen"
         // KHANDAQ (task 19C, NOT-05): Notify about new messages and Sound, as on Android and the desktop. On iOS the
         // system owns them: the rows say what it allows Khandaq now and open its page of the settings, and they are
-        // read again when the app comes back from there.
+        // read again when the app comes back from there. KHANDAQ (X-2, decision X-7): the order of every client,
+        // Notify about new messages, Notification content, then Sound beside Sound while Busy; the note on the system
+        // stays under Notify about new messages.
         notifyRow.accessibilityIdentifier = "settings.notify"
         soundRow.accessibilityIdentifier = "settings.notification-sound"
         for row in [notifyRow, soundRow] {
@@ -425,7 +427,7 @@ final class AirNotificationsController: AirScrollController {
                 self?.openURL(SystemNotificationState.settingsURL())
             }
         }
-        addSection(nil, rows: [notifyRow, soundRow], note: String(localized: "air_settings_notify_system_note"))
+        addSection(nil, rows: [notifyRow], note: String(localized: "air_settings_notify_system_note"))
         let current = userDefaults.notificationLevel
         levelRows = AirNotificationsController.levels.map { level in
             let row = AirChoiceRow(title: AirNotificationsController.title(of: level))
@@ -446,7 +448,7 @@ final class AirNotificationsController: AirScrollController {
             self?.userDefaults.busySound = on
             AirOwnStatus.mirror()
         }
-        addSection(nil, rows: [busySound], note: String(localized: "air_settings_busy_sound_note"))
+        addSection(nil, rows: [soundRow, busySound], note: String(localized: "air_settings_busy_sound_note"))
         // KHANDAQ (GRP-08): Groups, Only when someone mentions you, as on the desktop.
         let mentionsOnly = AirSettingRow.toggle(title: String(localized: "air_settings_mentions_only"),
                                                 detail: String(localized: "air_settings_mentions_only_detail"),
@@ -480,96 +482,6 @@ final class AirNotificationsController: AirScrollController {
         soundRow.setValue(String(localized: state.sound ? "air_settings_system_on" : "air_settings_system_off"))
         systemNotifies = state.notify
         updateMentionsOnly()
-    }
-}
-
-/// KHANDAQ (task 19C, NET-02): Settings > Network > Connect through your own proxy, as on Android and the desktop: the
-/// switch, the address and the port of a SOCKS5 proxy, what it means, and Save. Save refuses what cannot work, under
-/// the fields; a change asks before the network restarts with it, as a change of UDP does.
-final class AirProxyController: AirScrollController {
-    private let userDefaults = UserDefaultsManager()
-    /// After a change is kept: the network restarts with it.
-    var onSaved: (() -> Void)?
-    /// The question before the restart: a sheet from below, or a test's own.
-    var confirm: (UIViewController, UIView, @escaping () -> Void) -> Void = AirProxyController.askRestart
-    private(set) var enabled = false
-    private(set) lazy var useRow = AirSettingRow.toggle(title: String(localized: "air_settings_own_proxy"),
-                                                         isOn: userDefaults.ownProxyEnabled,
-                                                         identifier: "settings.proxy.use") { [weak self] on in
-        self?.enabled = on
-        self?.note.clear()
-    }
-    let hostField = AirLineField(placeholder: String(localized: "air_settings_proxy_host"), secret: false)
-    let portField = AirLineField(placeholder: String(localized: "air_settings_proxy_port"), secret: false)
-    let note = AirFieldNote(hint: String(localized: "air_settings_proxy_note"))
-    private(set) lazy var saveButton = AirButton(style: .ink, title: String(localized: "message_edit_save"))
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        title = String(localized: "air_settings_own_proxy")
-        view.accessibilityIdentifier = "settings.proxy.screen"
-        enabled = userDefaults.ownProxyEnabled
-        hostField.text = userDefaults.ownProxyHost
-        hostField.field.keyboardType = .numbersAndPunctuation
-        hostField.field.autocorrectionType = .no
-        hostField.field.autocapitalizationType = .none
-        hostField.field.accessibilityIdentifier = "settings.proxy.host"
-        portField.text = userDefaults.ownProxyPort
-        portField.field.keyboardType = .numberPad
-        portField.field.accessibilityIdentifier = "settings.proxy.port"
-        for field in [hostField, portField] {
-            field.onChange = { [weak self, weak field] in
-                field?.hasError = false
-                self?.note.clear()
-            }
-        }
-        saveButton.accessibilityIdentifier = "settings.proxy.save"
-        saveButton.addTarget(self, action: #selector(saveTapped), for: .touchUpInside)
-        addSection(nil, rows: [useRow])
-        addSection(nil, views: [hostField, portField, note, saveButton])
-    }
-
-    @objc func saveTapped() {
-        let host = hostField.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let port = portField.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        // A switched-off proxy keeps what was typed and is not checked; one switched on must be able to work.
-        if enabled, case .refused(let refusal) = OwnProxy.make(host: host, port: port) {
-            switch refusal {
-                case .badHost:
-                    hostField.hasError = true
-                    note.showRefusal(String(localized: "air_settings_proxy_bad_host"))
-                case .badPort:
-                    portField.hasError = true
-                    note.showRefusal(String(localized: "air_settings_proxy_bad_port"))
-            }
-            return
-        }
-        let changed = enabled != userDefaults.ownProxyEnabled || host != userDefaults.ownProxyHost
-            || port != userDefaults.ownProxyPort
-        guard changed else {
-            navigationController?.popViewController(animated: true)
-            return
-        }
-        confirm(self, saveButton) { [weak self] in
-            guard let self = self else {
-                return
-            }
-            self.userDefaults.ownProxyEnabled = self.enabled
-            self.userDefaults.ownProxyHost = host
-            self.userDefaults.ownProxyPort = port.isEmpty ? OwnProxy.defaultPort : port
-            self.onSaved?()
-        }
-    }
-
-    /// The restart question of a change of UDP, in its words.
-    static func askRestart(from controller: UIViewController, source: UIView, perform: @escaping () -> Void) {
-        let sheet = AirConfirm.sheet(title: String(localized: "settings_udp_restart_title"),
-                                     message: String(localized: "settings_udp_restart_disable_message"),
-                                     verb: String(localized: "settings_udp_restart_confirm"),
-                                     style: .default,
-                                     source: source,
-                                     perform: perform)
-        controller.present(sheet, animated: true, completion: nil)
     }
 }
 

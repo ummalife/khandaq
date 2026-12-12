@@ -262,10 +262,10 @@
 "settings_faq" = "سوال جواب";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq ورژن";
+"settings_khandaq_version" = "ورژن";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq بلڈ";
+"settings_khandaq_build" = "بلڈ";
 
 /* About screen menu */
 "settings_website" = "ویب سائٹ";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "مائیکروفون دا آٹو لیول";
 
-"settings_call_agc_detail" = "مدھم آواز اُچی تے اُچی آواز مدھم کردا اے۔ گونج روکݨ چالو ہووے تاں کم کردا اے۔";
+"settings_call_agc_detail" = "مدھم آواز اُچی تے اُچی آواز مدھم کردا اے۔ گونج روکݨ چالو ہووے تاں کم کردا اے۔ اگلی کال توں لاگو۔";
 
 "settings_call_quality" = "آواز دی کوالٹی";
 
@@ -336,7 +336,7 @@
 "settings_never" = "کدے نہیں";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi اُتے";
+"settings_using_wifi" = "صرف Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "ہمیشہ";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "کاپی کرو";
 
-"network_connections_title" = "نیٹ ورک کنکشن";
+"network_connections_title" = "مدد لئی لاگ";
 
 "network_connections_loading" = "نیٹ ورک دی حالت لوڈ ہو رہی اے";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "پراکسی پورٹ";
 
-"air_settings_proxy_note" = "Khandaq ایس ایڈریس اُتے SOCKS5 پراکسی راہیں جڑدا اے، تے فیر صرف ریلیاں راہیں: UDP ایہدے وچوں نہیں لنگھدا۔ پراکسی پاس ورڈ نہ منگے۔ ایہہ لاگو کرن لئی نیٹ ورک دوبارہ چالو ہوندا اے۔";
+"air_settings_proxy_note" = "Khandaq ایس ایڈریس اُتے پراکسی راہیں جڑدا اے، تے فیر صرف ریلیاں راہیں: UDP ایہدے وچوں نہیں لنگھدا۔ پراکسی پاس ورڈ نہ منگے۔ ایہہ لاگو کرن لئی نیٹ ورک دوبارہ چالو ہوندا اے۔";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "کنکشن";
+
+"air_settings_proxy_type" = "پراکسی دی قسم";
+
+"air_settings_log_note" = "کنکشن دا تکنیکی ویروا، جے مدد والے منگݨ۔";
 
 "air_settings_proxy_bad_host" = "ایہہ IP ایڈریس نہیں۔ 127.0.0.1 یا ::1 ورگا پاؤ: ناں نہیں چلدا، کیوں جے اوہنوں لبھݨ لئی پراکسی توں باہر جاݨا پوے گا۔";
 

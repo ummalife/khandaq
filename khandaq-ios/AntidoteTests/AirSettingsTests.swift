@@ -83,7 +83,8 @@ class AirSettingsTests: XCTestCase {
 
         let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
         let onNetwork = identifiers(network)
-        XCTAssertTrue(onNetwork.isSuperset(of: ["settings.udp", "settings.connections", "settings.proxy",
+        XCTAssertTrue(onNetwork.isSuperset(of: ["settings.connection", "settings.udp", "settings.connections", "settings.proxy",
+                                                "settings.proxy.type", "settings.proxy.host", "settings.proxy.port",
                                                 "settings.restore"]))
         XCTAssertTrue(onNetwork.isDisjoint(with: ["settings.attachments.never", "settings.call-audio"]))
         let restore = try XCTUnwrap(network.view.allSubviews.compactMap { $0 as? AirSettingRow }
@@ -701,53 +702,136 @@ class AirSettingsTests: XCTestCase {
         XCTAssertFalse(options.udpEnabled, "through a proxy, TCP only")
     }
 
-    /// The proxy's screen: Save refuses what cannot work under the fields and keeps nothing; a proxy that can work
-    /// asks before the restart and is kept; Restore default network settings takes it back to a new profile's.
-    func testTheProxyScreenRefusesWhatCannotWorkAndAsksBeforeTheRestart() throws {
+    /// KHANDAQ (X-2, docs/PARITY-settings.md "Network"): the proxy's rows on the Network screen. Turned on without an
+    /// address that works, the switch waits for one: a field left with what cannot work is refused under the fields
+    /// and nothing is kept; one that can work asks before the restart and is kept; Restore default network settings
+    /// takes it back to a new profile's.
+    func testTheProxyRowsRefuseWhatCannotWorkAndAskBeforeTheRestart() throws {
         let defaults = UserDefaultsManager()
-        let before = (defaults.ownProxyEnabled, defaults.ownProxyHost, defaults.ownProxyPort)
+        let before = (defaults.ownProxyEnabled, defaults.ownProxyHost, defaults.ownProxyPort, defaults.ownProxyKind)
         defer {
             defaults.ownProxyEnabled = before.0
             defaults.ownProxyHost = before.1
             defaults.ownProxyPort = before.2
+            defaults.ownProxyKind = before.3
         }
         defaults.resetOwnProxy()
-        let screen = AirProxyController()
-        var asked = 0
-        var saved = 0
-        screen.confirm = { _, _, perform in
-            asked += 1
-            perform()
+        try withNetworkScreen(udp: true) { screen, _ in
+            var asked = 0
+            var saved = 0
+            screen.confirm = { _, _, perform in
+                asked += 1
+                perform()
+            }
+            screen.onProxySaved = { saved += 1 }
+            screen.beginAppearanceTransition(true, animated: false)
+            screen.endAppearanceTransition()
+            XCTAssertEqual(screen.portField.text, "1080")
+            XCTAssertTrue(screen.proxyTypeRow.isHidden, "Proxy type while the proxy is off")
+            let toggle = try XCTUnwrap(screen.proxyRow.accessorySwitch)
+            toggle.isOn = true
+            toggle.sendActions(for: .valueChanged)
+            XCTAssertTrue(screen.proxyPending)
+            XCTAssertFalse(screen.proxyTypeRow.isHidden, "the rows of the proxy wait for its address")
+            XCTAssertEqual(asked, 0, "nothing to ask before there is an address")
+            XCTAssertFalse(screen.hostField.hasError || screen.portField.hasError, "no refusal before an address is typed")
+
+            screen.hostField.text = "proxy.example.org"
+            screen.hostField.field.sendActions(for: .editingDidEnd)
+            XCTAssertTrue(screen.hostField.hasError)
+            screen.hostField.text = "127.0.0.1"
+            screen.portField.text = "0"
+            screen.portField.field.sendActions(for: .editingDidEnd)
+            XCTAssertTrue(screen.portField.hasError)
+            XCTAssertEqual(asked, 0)
+            XCTAssertFalse(defaults.ownProxyEnabled, "nothing is kept before it can work")
+
+            screen.hostField.text = "127.0.0.1"
+            screen.portField.text = "9050"
+            screen.portField.field.sendActions(for: .editingDidEnd)
+            XCTAssertEqual(asked, 1)
+            XCTAssertEqual(saved, 1)
+            XCTAssertEqual(OwnProxy.stored(defaults), OwnProxy(host: "127.0.0.1", port: 9050))
+            XCTAssertTrue(toggle.isOn)
+            XCTAssertEqual(screen.proxyTypeRow.valueLabel.text, "SOCKS5")
+
+            // Off: asked, then kept.
+            toggle.isOn = false
+            toggle.sendActions(for: .valueChanged)
+            XCTAssertEqual(asked, 2)
+            XCTAssertFalse(defaults.ownProxyEnabled)
+            XCTAssertTrue(screen.proxyTypeRow.isHidden)
         }
-        screen.onSaved = { saved += 1 }
-        screen.loadViewIfNeeded()
-        XCTAssertEqual(screen.portField.text, "1080")
-        let toggle = try XCTUnwrap(screen.useRow.allSubviews.compactMap { $0 as? UISwitch }.first)
-        toggle.isOn = true
-        toggle.sendActions(for: .valueChanged)
-        XCTAssertTrue(screen.enabled)
-
-        screen.hostField.text = "proxy.example.org"
-        screen.saveTapped()
-        XCTAssertTrue(screen.hostField.hasError)
-        screen.hostField.text = "127.0.0.1"
-        screen.portField.text = "0"
-        screen.saveTapped()
-        XCTAssertTrue(screen.portField.hasError)
-        XCTAssertEqual(asked, 0)
-        XCTAssertFalse(defaults.ownProxyEnabled, "nothing is kept before it can work")
-
-        screen.portField.text = "9050"
-        screen.saveTapped()
-        XCTAssertEqual(asked, 1)
-        XCTAssertEqual(saved, 1)
-        XCTAssertEqual(OwnProxy.stored(defaults), OwnProxy(host: "127.0.0.1", port: 9050))
-
         defaults.resetOwnProxy()
         XCTAssertNil(OwnProxy.stored(defaults))
         XCTAssertEqual(defaults.ownProxyPort, OwnProxy.defaultPort)
+        XCTAssertEqual(defaults.ownProxyKind, .socks5)
         assertTranslated(["air_settings_own_proxy", "air_settings_proxy_host", "air_settings_proxy_port",
-                          "air_settings_proxy_note", "air_settings_proxy_bad_host", "air_settings_proxy_bad_port"])
+                          "air_settings_proxy_note", "air_settings_proxy_bad_host", "air_settings_proxy_bad_port",
+                          "air_settings_proxy_type", "air_settings_connection", "air_settings_log_note"])
+    }
+
+    /// KHANDAQ (X-2, main's decision of 10.12.2026): Proxy type, SOCKS5 or HTTP, reaches toxcore; a proxy kept before the
+    /// type existed is SOCKS5, as it was, with the keys it had.
+    func testTheProxyTypeReachesToxcoreAndAProxyKeptBeforeStaysSocks5() throws {
+        let defaults = UserDefaultsManager()
+        let keys = ["user-info/own-proxy-enabled", "user-info/own-proxy-host", "user-info/own-proxy-port",
+                    "user-info/own-proxy-type"]
+        let saved = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, saved) {
+                UserDefaults.standard.set(value, forKey: key)
+            }
+        }
+        // As 0.2.108 and 1.4.39 kept it: the three keys, no type.
+        UserDefaults.standard.set(true, forKey: keys[0])
+        UserDefaults.standard.set("10.0.0.2", forKey: keys[1])
+        UserDefaults.standard.set("9050", forKey: keys[2])
+        UserDefaults.standard.removeObject(forKey: keys[3])
+        let kept = try XCTUnwrap(OwnProxy.stored(defaults))
+        XCTAssertEqual(kept, OwnProxy(host: "10.0.0.2", port: 9050, kind: .socks5))
+        let options = try appClass("OCTToxOptions", as: OCTToxOptions.Type.self).init()
+        kept.apply(to: options)
+        XCTAssertEqual(options.proxyType, .socks5)
+
+        defaults.ownProxyKind = .http
+        XCTAssertEqual(UserDefaults.standard.string(forKey: keys[3]), "http")
+        let http = try XCTUnwrap(OwnProxy.stored(defaults))
+        http.apply(to: options)
+        XCTAssertEqual(options.proxyType, .HTTP)
+        XCTAssertEqual(options.proxyHost, "10.0.0.2")
+        XCTAssertEqual(options.proxyPort, 9050)
+        XCTAssertFalse(options.udpEnabled)
+    }
+
+    /// KHANDAQ (X-2, decision X-7): Notifications in the order of every client: Notify about new messages, Notification
+    /// content, then Sound beside Sound while Busy, then Groups.
+    func testNotificationsInTheOrderOfEveryClient() {
+        let controller = AirNotificationsController()
+        controller.readSystemState = { $0(SystemNotificationState(authorization: .authorized, sound: .enabled)) }
+        controller.loadViewIfNeeded()
+        let wanted = ["settings.notify", "settings.preview", "settings.notification-sound", "settings.busy-sound",
+                      "settings.groups"]
+        var seen: [String] = []
+        for identifier in controller.view.allSubviews.compactMap({ $0.accessibilityIdentifier })
+            where wanted.contains(identifier) && !seen.contains(identifier) {
+            seen.append(identifier)
+        }
+        XCTAssertEqual(seen, wanted)
+    }
+
+    /// KHANDAQ (X-2): Network in the order of every client: Connection, Use UDP, the own proxy, Log for support, Restore.
+    func testNetworkInTheOrderOfEveryClient() throws {
+        try withNetworkScreen(udp: true) { screen, _ in
+            let wanted = ["settings.connection", "settings.udp", "settings.proxy", "settings.connections", "settings.restore"]
+            var seen: [String] = []
+            for identifier in screen.view.allSubviews.compactMap({ $0.accessibilityIdentifier })
+                where wanted.contains(identifier) && !seen.contains(identifier) {
+                seen.append(identifier)
+            }
+            XCTAssertEqual(seen, wanted)
+            XCTAssertEqual(screen.connectionRow.valueLabel.text, AirNetworkReport(state: AirSelfNetwork.state).title)
+        }
     }
 
     /// With the own proxy on, Restore default network settings asks first, as with UDP off: the proxy goes only
@@ -762,7 +846,7 @@ class AirSettingsTests: XCTestCase {
         try withNetworkScreen(udp: true) { controller, _ in
             controller.beginAppearanceTransition(true, animated: false)
             controller.endAppearanceTransition()
-            XCTAssertEqual(controller.proxyRow.valueLabel.text, String(localized: "air_settings_system_on"))
+            XCTAssertEqual(controller.proxyRow.accessorySwitch?.isOn, true)
             let restore = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirSettingRow }
                                             .first { $0.accessibilityIdentifier == "settings.restore" })
             restore.sendActions(for: .touchUpInside)

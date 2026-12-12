@@ -262,10 +262,10 @@
 "settings_faq" = "عام سوال";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq ورزن";
+"settings_khandaq_version" = "ورزن";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq بلڊ";
+"settings_khandaq_build" = "بلڊ";
 
 /* About screen menu */
 "settings_website" = "ويب سائيٽ";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "مائڪروفون جي خودڪار سطح";
 
-"settings_call_agc_detail" = "ڌيمي آواز کي وڌائي ٿو ۽ وڏي آواز کي گھٽائي ٿو. گونج روڪڻ چالو هجڻ سان ڪم ڪري ٿو.";
+"settings_call_agc_detail" = "ڌيمي آواز کي وڌائي ٿو ۽ وڏي آواز کي گھٽائي ٿو. گونج روڪڻ چالو هجڻ سان ڪم ڪري ٿو. ايندڙ ڪال کان لاڳو ٿيندو.";
 
 "settings_call_quality" = "آواز جو معيار";
 
@@ -336,7 +336,7 @@
 "settings_never" = "ڪڏهن به نه";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi تي";
+"settings_using_wifi" = "صرف Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "هميشه";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "ڪاپي ڪريو";
 
-"network_connections_title" = "نيٽ ورڪ ڪنيڪشن";
+"network_connections_title" = "سپورٽ لاءِ لاگ";
 
 "network_connections_loading" = "نيٽ ورڪ جي حالت لوڊ ٿي رهي آهي";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "پراڪسي پورٽ";
 
-"air_settings_proxy_note" = "Khandaq هن ايڊريس تي SOCKS5 پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو، ۽ پوءِ صرف وچولن ذريعي: UDP ان مان نٿو گذري. پراڪسي کي پاسورڊ نه گھرڻ گھرجي. ان کي لاڳو ڪرڻ لاءِ نيٽ ورڪ ٻيهر شروع ٿئي ٿو.";
+"air_settings_proxy_note" = "Khandaq هن ايڊريس تي پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو، ۽ پوءِ صرف وچولن ذريعي: UDP ان مان نٿو گذري. پراڪسي کي پاسورڊ نه گھرڻ گھرجي. ان کي لاڳو ڪرڻ لاءِ نيٽ ورڪ ٻيهر شروع ٿئي ٿو.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "ڪنيڪشن";
+
+"air_settings_proxy_type" = "پراڪسي جو قسم";
+
+"air_settings_log_note" = "ڪنيڪشن جا ٽيڪنيڪل تفصيل، جيڪڏهن سپورٽ انهن کي گھري.";
 
 "air_settings_proxy_bad_host" = "هي IP ايڊريس ناهي. 127.0.0.1 يا ::1 جھڙي ايڊريس لکو: نالو قبول ناهي، ڇاڪاڻ ته ان جي ڳولا پراڪسي کان ٻاهر ٿيندي.";
 

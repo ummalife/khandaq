@@ -205,7 +205,7 @@
 "settings_call_audio_vpio" = "Подавление эха и шума";
 "settings_call_audio_vpio_detail" = "Голосовая обработка Apple убирает из микрофона звук динамика и ровный шум. Действует со следующего звонка.";
 "settings_call_agc" = "Автоуровень микрофона";
-"settings_call_agc_detail" = "Делает тихий голос громче, а громкий тише. Работает при включённом подавлении эха.";
+"settings_call_agc_detail" = "Делает тихий голос громче, а громкий тише. Работает при включённом подавлении эха. Действует со следующего звонка.";
 "settings_call_quality" = "Качество звука";
 "settings_call_quality_high" = "Высокое";
 "settings_call_quality_medium" = "Среднее";
@@ -226,7 +226,7 @@
 /* Settings screen autodownload images option */
 "settings_never" = "Никогда";
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Через Wi-Fi";
+"settings_using_wifi" = "Только Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_always" = "Всегда";
 /* Profile settings menu */
@@ -510,7 +510,7 @@
 "chat_location_failed" = "Не удалось определить геопозицию. Попробуйте ещё раз.";
 "group_messages_select_action" = "Выбрать сообщения";
 "group_messages_copy_action" = "Копировать";
-"network_connections_title" = "Сетевые подключения";
+"network_connections_title" = "Журнал для поддержки";
 "network_connections_loading" = "Загрузка сетевого статуса...";
 "network_connections_beta_notice" = "Журнал событий и метрики качества соединения. Полный дамп UDP/TCP на iOS пока недоступен.";
 "group_peer_fallback_format" = "Участник %d";
@@ -1375,7 +1375,11 @@
 "air_settings_own_proxy" = "Подключение через свой прокси";
 "air_settings_proxy_host" = "Адрес прокси";
 "air_settings_proxy_port" = "Порт прокси";
-"air_settings_proxy_note" = "Khandaq подключается через SOCKS5-прокси по этому адресу, и тогда только через ретрансляторы: UDP через него не идёт. Прокси не должен спрашивать пароль. Чтобы применить его, сеть перезапустится.";
+"air_settings_proxy_note" = "Khandaq подключается через прокси по этому адресу, и тогда только через ретрансляторы: UDP через него не идёт. Прокси не должен спрашивать пароль. Чтобы применить его, сеть перезапустится.";
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Связь";
+"air_settings_proxy_type" = "Тип прокси";
+"air_settings_log_note" = "Технические подробности подключения, если о них спросит поддержка.";
 "air_settings_proxy_bad_host" = "Это не IP-адрес. Укажите адрес вида 127.0.0.1 или ::1: имя не подходит, потому что его поиск прошёл бы мимо прокси.";
 "air_settings_proxy_bad_port" = "Укажите порт от 1 до 65535.";
 

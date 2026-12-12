@@ -262,10 +262,10 @@
 "settings_faq" = "Savol-javoblar";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq versiyasi";
+"settings_khandaq_version" = "Versiya";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq yigʻmasi";
+"settings_khandaq_build" = "Yigʻma";
 
 /* About screen menu */
 "settings_website" = "Veb-sayt";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Mikrofon darajasini avtomatik sozlash";
 
-"settings_call_agc_detail" = "Past ovozni balandlatadi, baland ovozni pasaytiradi. Exoni bostirish yoqilganda ishlaydi.";
+"settings_call_agc_detail" = "Past ovozni balandlatadi, baland ovozni pasaytiradi. Exoni bostirish yoqilganda ishlaydi. Keyingi qoʻngʻiroqdan boshlab amal qiladi.";
 
 "settings_call_quality" = "Ovoz sifati";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Hech qachon";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi orqali";
+"settings_using_wifi" = "Faqat Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Har doim";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Nusxalash";
 
-"network_connections_title" = "Tarmoq ulanishlari";
+"network_connections_title" = "Yordam xizmati uchun jurnal";
 
 "network_connections_loading" = "Tarmoq holati yuklanmoqda...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Proksi porti";
 
-"air_settings_proxy_note" = "Khandaq shu manzildagi SOCKS5 proksi orqali, faqat vositachilar yordamida ulanadi: UDP undan oʻtmaydi. Proksi parol soʻramasligi kerak. Uni qoʻllash uchun tarmoq qayta ishga tushadi.";
+"air_settings_proxy_note" = "Khandaq shu manzildagi proksi orqali, faqat vositachilar yordamida ulanadi: UDP undan oʻtmaydi. Proksi parol soʻramasligi kerak. Uni qoʻllash uchun tarmoq qayta ishga tushadi.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Ulanish";
+
+"air_settings_proxy_type" = "Proksi turi";
+
+"air_settings_log_note" = "Yordam xizmati soʻrasa, ulanishning texnik tafsilotlari.";
 
 "air_settings_proxy_bad_host" = "Bu IP manzil emas. 127.0.0.1 yoki ::1 kabi manzil kiriting: nom qabul qilinmaydi, chunki uni aniqlash proksini chetlab oʻtadi.";
 

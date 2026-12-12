@@ -262,10 +262,10 @@
 "settings_faq" = "Suallar və cavablar";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq versiyası";
+"settings_khandaq_version" = "Versiya";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq yığımı";
+"settings_khandaq_build" = "Yığım";
 
 /* About screen menu */
 "settings_website" = "Sayt";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Mikrofonun avtomatik səviyyəsi";
 
-"settings_call_agc_detail" = "Zəif səsi gücləndirir, güclü səsi azaldır. Əks-sədanın aradan qaldırılması aktiv olanda işləyir.";
+"settings_call_agc_detail" = "Zəif səsi gücləndirir, güclü səsi azaldır. Əks-sədanın aradan qaldırılması aktiv olanda işləyir. Növbəti zəngdən tətbiq olunur.";
 
 "settings_call_quality" = "Səs keyfiyyəti";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Heç vaxt";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi ilə";
+"settings_using_wifi" = "Yalnız Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Həmişə";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kopyala";
 
-"network_connections_title" = "Şəbəkə bağlantıları";
+"network_connections_title" = "Dəstək üçün jurnal";
 
 "network_connections_loading" = "Şəbəkə vəziyyəti yüklənir...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Proksi portu";
 
-"air_settings_proxy_note" = "Khandaq bu ünvandakı SOCKS5 proksi vasitəsilə və yalnız retranslyatorlar üzərindən qoşulur: UDP onun içindən keçmir. Proksi parol istəməməlidir. Ayarı tətbiq etmək üçün şəbəkə yenidən başladılır.";
+"air_settings_proxy_note" = "Khandaq bu ünvandakı proksi vasitəsilə və yalnız retranslyatorlar üzərindən qoşulur: UDP onun içindən keçmir. Proksi parol istəməməlidir. Ayarı tətbiq etmək üçün şəbəkə yenidən başladılır.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Bağlantı";
+
+"air_settings_proxy_type" = "Proksi növü";
+
+"air_settings_log_note" = "Dəstək istəsə, bağlantının texniki təfərrüatları.";
 
 "air_settings_proxy_bad_host" = "Bu, IP ünvanı deyil. 127.0.0.1 və ya ::1 kimi ünvan daxil edin: ad qəbul edilmir, çünki onu axtarmaq proksidən yan keçərdi.";
 

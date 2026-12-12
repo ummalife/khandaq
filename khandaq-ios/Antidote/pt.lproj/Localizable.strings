@@ -262,10 +262,10 @@
 "settings_faq" = "Perguntas frequentes";
 
 /* About screen menu */
-"settings_khandaq_version" = "Versão do Khandaq";
+"settings_khandaq_version" = "Versão";
 
 /* About screen menu */
-"settings_khandaq_build" = "Build do Khandaq";
+"settings_khandaq_build" = "Build";
 
 /* About screen menu */
 "settings_website" = "Site";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Nível automático do microfone";
 
-"settings_call_agc_detail" = "Aumenta uma voz baixa e diminui uma alta. Funciona com o cancelamento de eco ativado.";
+"settings_call_agc_detail" = "Aumenta uma voz baixa e diminui uma alta. Funciona com o cancelamento de eco ativado. Vale a partir da próxima chamada.";
 
 "settings_call_quality" = "Qualidade do áudio";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Nunca";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "No Wi-Fi";
+"settings_using_wifi" = "Só Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Sempre";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Copiar";
 
-"network_connections_title" = "Conexões de rede";
+"network_connections_title" = "Registro para o suporte";
 
 "network_connections_loading" = "Carregando o status da rede";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Porta do proxy";
 
-"air_settings_proxy_note" = "O Khandaq se conecta por um proxy SOCKS5 neste endereço, e então só por retransmissores: o UDP não passa por ele. O proxy não pode pedir senha. A rede reinicia para aplicar a configuração.";
+"air_settings_proxy_note" = "O Khandaq se conecta por um proxy neste endereço, e então só por retransmissores: o UDP não passa por ele. O proxy não pode pedir senha. A rede reinicia para aplicar a configuração.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Conexão";
+
+"air_settings_proxy_type" = "Tipo de proxy";
+
+"air_settings_log_note" = "Detalhes técnicos da conexão, se o suporte pedir.";
 
 "air_settings_proxy_bad_host" = "Isso não é um endereço IP. Digite um como 127.0.0.1 ou ::1: um nome não é aceito, porque a consulta dele passaria por fora do proxy.";
 

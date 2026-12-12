@@ -262,10 +262,10 @@
 "settings_faq" = "Pyetje të shpeshta";
 
 /* About screen menu */
-"settings_khandaq_version" = "Versioni i Khandaq";
+"settings_khandaq_version" = "Versioni";
 
 /* About screen menu */
-"settings_khandaq_build" = "Ndërtimi i Khandaq";
+"settings_khandaq_build" = "Ndërtimi";
 
 /* About screen menu */
 "settings_website" = "Uebfaqja";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Niveli automatik i mikrofonit";
 
-"settings_call_agc_detail" = "Ngre një zë të ulët dhe ul një zë të lartë. Funksionon kur anulimi i jehonës është aktiv.";
+"settings_call_agc_detail" = "Ngre një zë të ulët dhe ul një zë të lartë. Funksionon kur anulimi i jehonës është aktiv. Vlen nga thirrja e ardhshme.";
 
 "settings_call_quality" = "Cilësia e zërit";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Asnjëherë";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Me Wi-Fi";
+"settings_using_wifi" = "Vetëm Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Gjithmonë";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kopjo";
 
-"network_connections_title" = "Lidhjet e rrjetit";
+"network_connections_title" = "Regjistri për mbështetjen";
 
 "network_connections_loading" = "Po ngarkohet gjendja e rrjetit";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Porta e proxy-t";
 
-"air_settings_proxy_note" = "Khandaq lidhet përmes një proxy SOCKS5 në këtë adresë, dhe atëherë vetëm përmes releve: UDP nuk kalon përmes tij. Proxy-i nuk duhet të kërkojë fjalëkalim. Rrjeti riniset për ta zbatuar.";
+"air_settings_proxy_note" = "Khandaq lidhet përmes një proxy në këtë adresë, dhe atëherë vetëm përmes releve: UDP nuk kalon përmes tij. Proxy-i nuk duhet të kërkojë fjalëkalim. Rrjeti riniset për ta zbatuar.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Lidhja";
+
+"air_settings_proxy_type" = "Lloji i proxy-t";
+
+"air_settings_log_note" = "Hollësi teknike të lidhjes, nëse i kërkon mbështetja.";
 
 "air_settings_proxy_bad_host" = "Kjo nuk është adresë IP. Shkruani një të tillë si 127.0.0.1 ose ::1: një emër nuk pranohet, sepse kërkimi i tij do të kalonte jashtë proxy-t.";
 

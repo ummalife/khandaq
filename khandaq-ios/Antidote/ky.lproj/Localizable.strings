@@ -262,10 +262,10 @@
 "settings_faq" = "Суроо-жооп";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq версиясы";
+"settings_khandaq_version" = "Версия";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq курамасы";
+"settings_khandaq_build" = "Курама";
 
 /* About screen menu */
 "settings_website" = "Сайт";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Микрофондун автоматтык деңгээли";
 
-"settings_call_agc_detail" = "Акырын үндү күчөтүп, катуу үндү басаңдатат. Жаңырыкты басуу күйүк болгондо иштейт.";
+"settings_call_agc_detail" = "Акырын үндү күчөтүп, катуу үндү басаңдатат. Жаңырыкты басуу күйүк болгондо иштейт. Кийинки чалуудан баштап колдонулат.";
 
 "settings_call_quality" = "Үндүн сапаты";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Эч качан";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi аркылуу";
+"settings_using_wifi" = "Wi-Fi аркылуу гана";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Ар дайым";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Көчүрүү";
 
-"network_connections_title" = "Тармак туташуулары";
+"network_connections_title" = "Колдоо кызматы үчүн журнал";
 
 "network_connections_loading" = "Тармактын абалы жүктөлүүдө...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Прокси порту";
 
-"air_settings_proxy_note" = "Khandaq ушул даректеги SOCKS5 прокси аркылуу туташат, анда ретрансляторлор аркылуу гана: UDP ал аркылуу өтпөйт. Прокси сырсөз сурабашы керек. Аны колдонуу үчүн тармак кайра иштетилет.";
+"air_settings_proxy_note" = "Khandaq ушул даректеги прокси аркылуу туташат, анда ретрансляторлор аркылуу гана: UDP ал аркылуу өтпөйт. Прокси сырсөз сурабашы керек. Аны колдонуу үчүн тармак кайра иштетилет.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Байланыш";
+
+"air_settings_proxy_type" = "Прокси түрү";
+
+"air_settings_log_note" = "Колдоо кызматы сураса, байланыштын техникалык маалыматтары.";
 
 "air_settings_proxy_bad_host" = "Бул IP дарек эмес. 127.0.0.1 же ::1 сыяктуу дарек киргизиңиз: аталыш кабыл алынбайт, анткени аны издөө проксини айланып өтүп калат.";
 

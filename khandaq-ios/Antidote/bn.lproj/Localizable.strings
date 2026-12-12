@@ -262,10 +262,10 @@
 "settings_faq" = "প্রশ্নোত্তর";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq-এর সংস্করণ";
+"settings_khandaq_version" = "সংস্করণ";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq-এর বিল্ড";
+"settings_khandaq_build" = "বিল্ড";
 
 /* About screen menu */
 "settings_website" = "ওয়েবসাইট";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "মাইক্রোফোনের স্বয়ংক্রিয় লেভেল";
 
-"settings_call_agc_detail" = "মৃদু কণ্ঠস্বর বাড়ায় আর জোরালো কণ্ঠস্বর কমায়। ইকো দূর করা চালু থাকলে কাজ করে।";
+"settings_call_agc_detail" = "মৃদু কণ্ঠস্বর বাড়ায় আর জোরালো কণ্ঠস্বর কমায়। ইকো দূর করা চালু থাকলে কাজ করে। পরের কল থেকে কার্যকর হবে।";
 
 "settings_call_quality" = "অডিওর মান";
 
@@ -336,7 +336,7 @@
 "settings_never" = "কখনো না";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi-তে";
+"settings_using_wifi" = "শুধু Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "সবসময়";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "কপি করুন";
 
-"network_connections_title" = "নেটওয়ার্ক সংযোগ";
+"network_connections_title" = "সহায়তার জন্য লগ";
 
 "network_connections_loading" = "নেটওয়ার্কের অবস্থা লোড হচ্ছে";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "প্রক্সির পোর্ট";
 
-"air_settings_proxy_note" = "Khandaq এই ঠিকানার SOCKS5 প্রক্সির মাধ্যমে সংযোগ করে, আর তখন শুধু রিলের মাধ্যমে: UDP এর ভেতর দিয়ে যায় না। প্রক্সি যেন পাসওয়ার্ড না চায়। এটি চালু করতে নেটওয়ার্ক রিস্টার্ট হবে।";
+"air_settings_proxy_note" = "Khandaq এই ঠিকানার প্রক্সির মাধ্যমে সংযোগ করে, আর তখন শুধু রিলের মাধ্যমে: UDP এর ভেতর দিয়ে যায় না। প্রক্সি যেন পাসওয়ার্ড না চায়। এটি চালু করতে নেটওয়ার্ক রিস্টার্ট হবে।";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "সংযোগ";
+
+"air_settings_proxy_type" = "প্রক্সির ধরন";
+
+"air_settings_log_note" = "সংযোগের প্রযুক্তিগত বিবরণ, সহায়তা দল চাইলে।";
 
 "air_settings_proxy_bad_host" = "এটি IP ঠিকানা নয়। 127.0.0.1 বা ::1-এর মতো একটি ঠিকানা দিন: নাম গ্রহণ করা হয় না, কারণ নাম খুঁজতে গেলে প্রক্সি এড়িয়ে যেতে হবে।";
 

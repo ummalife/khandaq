@@ -262,10 +262,10 @@
 "settings_faq" = "Česta pitanja";
 
 /* About screen menu */
-"settings_khandaq_version" = "Verzija Khandaqa";
+"settings_khandaq_version" = "Verzija";
 
 /* About screen menu */
-"settings_khandaq_build" = "Međuverzija Khandaqa";
+"settings_khandaq_build" = "Međuverzija";
 
 /* About screen menu */
 "settings_website" = "Sajt";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Automatska jačina mikrofona";
 
-"settings_call_agc_detail" = "Pojačava tih glas, a stišava glasan. Radi kad je uklanjanje eha uključeno.";
+"settings_call_agc_detail" = "Pojačava tih glas, a stišava glasan. Radi kad je uklanjanje eha uključeno. Važi od sljedećeg poziva.";
 
 "settings_call_quality" = "Kvalitet zvuka";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Nikad";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Preko Wi-Fi mreže";
+"settings_using_wifi" = "Samo Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Uvijek";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kopiraj";
 
-"network_connections_title" = "Mrežne veze";
+"network_connections_title" = "Zapisnik za podršku";
 
 "network_connections_loading" = "Učitavanje stanja mreže";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Port proksija";
 
-"air_settings_proxy_note" = "Khandaq se povezuje preko SOCKS5 proksija na ovoj adresi, i to samo preko releja: UDP ne prolazi kroz njega. Proksi ne smije tražiti lozinku. Mreža se ponovo pokreće da bi se ovo primijenilo.";
+"air_settings_proxy_note" = "Khandaq se povezuje preko proksija na ovoj adresi, i to samo preko releja: UDP ne prolazi kroz njega. Proksi ne smije tražiti lozinku. Mreža se ponovo pokreće da bi se ovo primijenilo.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Veza";
+
+"air_settings_proxy_type" = "Vrsta proksija";
+
+"air_settings_log_note" = "Tehnički detalji veze, ako ih podrška zatraži.";
 
 "air_settings_proxy_bad_host" = "To nije IP adresa. Unesite adresu poput 127.0.0.1 ili ::1: naziv se ne prihvata, jer bi njegovo traženje zaobišlo proksi.";
 

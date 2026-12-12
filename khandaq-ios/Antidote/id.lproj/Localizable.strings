@@ -262,10 +262,10 @@
 "settings_faq" = "Tanya jawab";
 
 /* About screen menu */
-"settings_khandaq_version" = "Versi Khandaq";
+"settings_khandaq_version" = "Versi";
 
 /* About screen menu */
-"settings_khandaq_build" = "Build Khandaq";
+"settings_khandaq_build" = "Build";
 
 /* About screen menu */
 "settings_website" = "Situs web";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Level mikrofon otomatis";
 
-"settings_call_agc_detail" = "Mengeraskan suara yang pelan dan memelankan suara yang keras. Berfungsi saat peredam gema aktif.";
+"settings_call_agc_detail" = "Mengeraskan suara yang pelan dan memelankan suara yang keras. Berfungsi saat peredam gema aktif. Berlaku mulai panggilan berikutnya.";
 
 "settings_call_quality" = "Kualitas audio";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Tidak pernah";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Lewat Wi-Fi";
+"settings_using_wifi" = "Hanya Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Selalu";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Salin";
 
-"network_connections_title" = "Koneksi jaringan";
+"network_connections_title" = "Log untuk dukungan";
 
 "network_connections_loading" = "Memuat status jaringan...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Port proxy";
 
-"air_settings_proxy_note" = "Khandaq terhubung lewat proxy SOCKS5 di alamat ini, dan hanya lewat relay: UDP tidak melewatinya. Proxy tidak boleh meminta kata sandi. Jaringan akan dimulai ulang untuk menerapkannya.";
+"air_settings_proxy_note" = "Khandaq terhubung lewat proxy di alamat ini, dan hanya lewat relay: UDP tidak melewatinya. Proxy tidak boleh meminta kata sandi. Jaringan akan dimulai ulang untuk menerapkannya.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Koneksi";
+
+"air_settings_proxy_type" = "Jenis proxy";
+
+"air_settings_log_note" = "Detail teknis koneksi, jika diminta oleh tim dukungan.";
 
 "air_settings_proxy_bad_host" = "Itu bukan alamat IP. Masukkan alamat seperti 127.0.0.1 atau ::1: nama tidak diterima, karena pencariannya akan berjalan di luar proxy.";
 

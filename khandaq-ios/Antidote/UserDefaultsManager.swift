@@ -545,11 +545,23 @@ class UserDefaultsManager {
         }
     }
 
-    /// The proxy of a new profile: off, no address, the usual port.
+    /// KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Proxy type, SOCKS5 or HTTP; SOCKS5 until one is chosen, as every
+    /// proxy kept before was.
+    var ownProxyKind: OwnProxy.Kind {
+        get {
+            return OwnProxy.Kind(rawValue: stringForKey(Keys.OwnProxyType) ?? "") ?? .socks5
+        }
+        set {
+            setObject(newValue.rawValue as AnyObject?, forKey: Keys.OwnProxyType)
+        }
+    }
+
+    /// The proxy of a new profile: off, no address, the usual port, SOCKS5.
     func resetOwnProxy() {
         removeObjectForKey(Keys.OwnProxyEnabled)
         removeObjectForKey(Keys.OwnProxyHost)
         removeObjectForKey(Keys.OwnProxyPort)
+        removeObjectForKey(Keys.OwnProxyType)
     }
 
     /// KHANDAQ (0.2.57): the first start of 0.2.57 turns automatic downloads on for everyone, once, whatever
@@ -577,6 +589,7 @@ private extension UserDefaultsManager {
         static let OwnProxyEnabled = "user-info/own-proxy-enabled"
         static let OwnProxyHost = "user-info/own-proxy-host"
         static let OwnProxyPort = "user-info/own-proxy-port"
+        static let OwnProxyType = "user-info/own-proxy-type"
         static let ShowNotificationsPreview = "user-info/snow-notification-preview"
         static let NotificationLevel = "user-info/notification-level"
         static let LongerbgMode = "user-info/longerbg-mode"

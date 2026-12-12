@@ -31,14 +31,41 @@ extension OCTManagerConfiguration {
 }
 
 /// KHANDAQ (task 19C, NET-02): Settings > Network > Connect through your own proxy, as on Android and the desktop: a
-/// SOCKS5 proxy at an IP address and a port. The address is an IP address and never a name, as on Android: looking a
+/// SOCKS5 or (X-2) an HTTP proxy at an IP address and a port. The address is an IP address and never a name, as on Android: looking a
 /// name up would go past the proxy. Through a proxy Khandaq connects over TCP only, by relays, as the desktop does:
 /// UDP cannot go through it.
 struct OwnProxy: Equatable {
     static let defaultPort = "1080"
 
+    /// KHANDAQ (X-2, main's decision of 10.12.2026): the type of the proxy; toxcore takes either (an HTTP proxy that
+    /// answers CONNECT). Neither takes a password.
+    enum Kind: String, CaseIterable {
+        case socks5
+        case http
+
+        /// Its name, the same in every language.
+        var name: String {
+            switch self {
+                case .socks5:
+                    return "SOCKS5"
+                case .http:
+                    return "HTTP"
+            }
+        }
+
+        var toxType: OCTToxProxyType {
+            switch self {
+                case .socks5:
+                    return .socks5
+                case .http:
+                    return .HTTP
+            }
+        }
+    }
+
     let host: String
     let port: UInt16
+    var kind: Kind = .socks5
 
     enum Refusal: Equatable {
         case badHost
@@ -62,18 +89,19 @@ struct OwnProxy: Equatable {
         return .proxy(OwnProxy(host: address, port: number))
     }
 
-    /// The proxy the settings hold, while it is on and can work.
+    /// The proxy the settings hold, while it is on and can work, of the type they hold.
     static func stored(_ defaults: UserDefaultsManager) -> OwnProxy? {
         guard defaults.ownProxyEnabled,
-              case .proxy(let proxy) = make(host: defaults.ownProxyHost, port: defaults.ownProxyPort) else {
+              case .proxy(var proxy) = make(host: defaults.ownProxyHost, port: defaults.ownProxyPort) else {
             return nil
         }
+        proxy.kind = defaults.ownProxyKind
         return proxy
     }
 
-    /// The options of toxcore with this proxy: SOCKS5, its address and port, and TCP only.
+    /// The options of toxcore with this proxy: its type, its address and port, and TCP only.
     func apply(to options: OCTToxOptions) {
-        options.proxyType = .socks5
+        options.proxyType = kind.toxType
         options.proxyHost = host
         options.proxyPort = port
         options.udpEnabled = false

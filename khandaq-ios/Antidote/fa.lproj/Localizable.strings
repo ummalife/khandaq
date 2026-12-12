@@ -262,10 +262,10 @@
 "settings_faq" = "پرسش‌های متداول";
 
 /* About screen menu */
-"settings_khandaq_version" = "نسخهٔ Khandaq";
+"settings_khandaq_version" = "نسخه";
 
 /* About screen menu */
-"settings_khandaq_build" = "بیلد Khandaq";
+"settings_khandaq_build" = "بیلد";
 
 /* About screen menu */
 "settings_website" = "وب‌سایت";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "تنظیم خودکار سطح میکروفون";
 
-"settings_call_agc_detail" = "صدای آرام را بلندتر و صدای بلند را آرام‌تر می‌کند. وقتی حذف پژواک روشن است کار می‌کند.";
+"settings_call_agc_detail" = "صدای آرام را بلندتر و صدای بلند را آرام‌تر می‌کند. وقتی حذف پژواک روشن است کار می‌کند. از تماس بعدی اعمال می‌شود.";
 
 "settings_call_quality" = "کیفیت صدا";
 
@@ -336,7 +336,7 @@
 "settings_never" = "هرگز";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "با Wi-Fi";
+"settings_using_wifi" = "فقط Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "همیشه";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "کپی";
 
-"network_connections_title" = "اتصال‌های شبکه";
+"network_connections_title" = "گزارش برای پشتیبانی";
 
 "network_connections_loading" = "در حال بارگذاری وضعیت شبکه...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "پورت پروکسی";
 
-"air_settings_proxy_note" = "Khandaq از طریق یک پروکسی SOCKS5 در این نشانی وصل می‌شود، و آن هم فقط از طریق رله‌ها: UDP از آن عبور نمی‌کند. پروکسی نباید رمز عبور بخواهد. برای اعمال آن، شبکه دوباره راه‌اندازی می‌شود.";
+"air_settings_proxy_note" = "Khandaq از طریق یک پروکسی در این نشانی وصل می‌شود، و آن هم فقط از طریق رله‌ها: UDP از آن عبور نمی‌کند. پروکسی نباید رمز عبور بخواهد. برای اعمال آن، شبکه دوباره راه‌اندازی می‌شود.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "اتصال";
+
+"air_settings_proxy_type" = "نوع پروکسی";
+
+"air_settings_log_note" = "جزئیات فنی اتصال، اگر پشتیبانی آن‌ها را بخواهد.";
 
 "air_settings_proxy_bad_host" = "این نشانی IP نیست. نشانی‌ای مانند 127.0.0.1 یا ::1 وارد کنید: نام دامنه پذیرفته نمی‌شود، چون پیدا کردن آن پروکسی را دور می‌زند.";
 

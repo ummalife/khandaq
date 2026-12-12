@@ -262,10 +262,10 @@
 "settings_faq" = "Саволу ҷавобҳо";
 
 /* About screen menu */
-"settings_khandaq_version" = "Версияи Khandaq";
+"settings_khandaq_version" = "Версия";
 
 /* About screen menu */
-"settings_khandaq_build" = "Сохтаи Khandaq";
+"settings_khandaq_build" = "Сохта";
 
 /* About screen menu */
 "settings_website" = "Сомона";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Сатҳи худкори микрофон";
 
-"settings_call_agc_detail" = "Овози пастро баланд ва овози баландро паст мекунад. Вақте ки кам кардани акси садо фаъол аст, кор мекунад.";
+"settings_call_agc_detail" = "Овози пастро баланд ва овози баландро паст мекунад. Вақте ки кам кардани акси садо фаъол аст, кор мекунад. Аз занги навбатӣ амал мекунад.";
 
 "settings_call_quality" = "Сифати садо";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Ҳеҷ гоҳ";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Тавассути Wi-Fi";
+"settings_using_wifi" = "Танҳо Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Ҳамеша";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Нусха бардоштан";
 
-"network_connections_title" = "Пайвастҳои шабака";
+"network_connections_title" = "Сабт барои дастгирӣ";
 
 "network_connections_loading" = "Ҳолати шабака бор мешавад...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Порти прокси";
 
-"air_settings_proxy_note" = "Khandaq тавассути прокси SOCKS5 дар ин суроға пайваст мешавад ва он гоҳ танҳо тавассути миёнаравҳо: UDP аз он намегузарад. Прокси набояд парол талаб кунад. Барои татбиқ шабака аз нав оғоз мешавад.";
+"air_settings_proxy_note" = "Khandaq тавассути прокси дар ин суроға пайваст мешавад ва он гоҳ танҳо тавассути миёнаравҳо: UDP аз он намегузарад. Прокси набояд парол талаб кунад. Барои татбиқ шабака аз нав оғоз мешавад.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Алоқа";
+
+"air_settings_proxy_type" = "Навъи прокси";
+
+"air_settings_log_note" = "Тафсилоти техникии алоқа, агар дастгирӣ онҳоро пурсад.";
 
 "air_settings_proxy_bad_host" = "Ин суроғаи IP нест. Суроғаеро ба монанди 127.0.0.1 ё ::1 ворид кунед: ном қабул намешавад, зеро ҷустуҷӯи он аз прокси берун мегузарад.";
 

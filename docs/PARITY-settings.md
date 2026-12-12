@@ -143,9 +143,9 @@ window's scale; a step of its own, with its own vectors and a look on every desk
 |---|---|---|---|
 | 1 | Allow notifications (Android, only while Android does not show Khandaq's notifications, NOT-10) | "Android does not show notifications from Khandaq." | the same |
 | 2 | Notify about new messages | iOS: the system's On or Off, a tap opens its page, and under the row "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings." | the same |
-| 3 | Notification content | Off, No text, No sender name, Normal; Normal by default, Off in a second space; the note "No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile."; iOS also says what a push does at Off | the same, on iOS after Sound |
+| 3 | Notification content | Off, No text, No sender name, Normal; Normal by default, Off in a second space; the note "No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile."; iOS also says what a push does at Off | the same (iOS since I4, 12.12.2026; it stood after Sound) |
 | 4 | System notifications; Open the window on a new message (desktop, NOT-07) | | the same |
-| 5 | Sound | iOS: the system's On or Off, a tap opens its page | iOS: the second row, before Notification content |
+| 5 | Sound | iOS: the system's On or Off, a tap opens its page | the same (iOS since I4, 12.12.2026; it was the second row, before Notification content) |
 | 6 | Sound while Busy | "While your status is Busy (My profile, Status) messages come without a sound, unless this is on." | the same (the desktop since K5) |
 | 7 | **Groups**: Only when someone mentions you | "Other group messages are counted without a sound or a notification." | the desktop; the phones with GRP-08 |
 | 8 | Background notification (Android, NOT-08) | its line | Android since A4 (it stood under Sound while Busy, before Groups) |
@@ -193,7 +193,7 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 
 | # | Row | Choices, line under it | Today |
 |---|---|---|---|
-| 1 | Download attachments | the phones: Never, Wi-Fi only, Always, Always by default; the desktop: Never, Small files, Always, Small files by default ([LARGE-FILES.md](LARGE-FILES.md) section 2); "Files that do not download by themselves wait for Accept in the chat." | Android since A4 (it said "Attachment download", "Wi-Fi & mobile data" for Always, with no line; the stored choice, 0 to 2, means what it meant); iOS: "Using Wi-Fi"; the desktop since K5 (it had Always, Small files, Never) |
+| 1 | Download attachments | the phones: Never, Wi-Fi only, Always, Always by default; the desktop: Never, Small files, Always, Small files by default ([LARGE-FILES.md](LARGE-FILES.md) section 2); "Files that do not download by themselves wait for Accept in the chat." | Android since A4 (it said "Attachment download", "Wi-Fi & mobile data" for Always, with no line; the stored choice, 0 to 2, means what it meant); iOS since I4, 12.12.2026 (it said "Using Wi-Fi"); the desktop since K5 (it had Always, Small files, Never) |
 | 2 | Size limit (desktop) | 1 to 4000 MB, 200 at first | the same |
 | 3 | Save files to (desktop); the line on group files | | the same |
 | 4 | Accept pictures automatically, Accept videos automatically, Accept all files automatically (Android) | | kept until the owner decides (asked 10.12.2026); the proposal is to remove them, as Download attachments is the one rule and they only narrow it for a person's file (LARGE-FILES.md section 2) |
@@ -209,7 +209,7 @@ rows follow the shared ones of their group.
 | 1 | **Call sound**: Audio quality | High, Medium, Low, High by default; "Higher quality sounds clearer and uses more data. Applies from the next call." | the same (the desktop since K5; it said "High (64 kbps)" and the like, under "Audio Settings", with qTox's words in a tooltip) |
 | 2 | Echo cancellation (iOS: Echo and noise reduction, one switch, CALL-05) | its line, ending "Applies from the next call." where the switch is read as a call starts | the same (the desktop since K5; its line was a tooltip) |
 | 3 | Noise reduction | the same | the same (Android since A4, it said "Reduce background noise", its line without the sentence; the desktop since K5, a tooltip) |
-| 4 | Automatic microphone level | the same | iOS: the line without the sentence (Android since A4; the desktop since K5, a tooltip) |
+| 4 | Automatic microphone level | the same | the same (iOS since I4, 12.12.2026, its line without the sentence before; Android since A4; the desktop since K5, a tooltip) |
 | 5 | The desktop's microphone, speaker, levels and tests (CALL-06); Android's Screen off at your ear (CALL-07) | | the same (Android since A4; Screen off at your ear stood first) |
 | 6 | **Call video**: Camera resolution | Standard, HD on the phones, the camera's modes on the desktop; Standard by default | the same (the desktop since K5, "Resolution" under "Video Settings"; Android since A4, it stood after three of its own camera rows) |
 | 7 | The desktop's camera; Android's camera and encoder rows | | the same |
@@ -236,12 +236,12 @@ shown under its row, as on the phones; the desktop showed them only as tooltips.
 
 | # | Row | Choices, line under it | Today |
 |---|---|---|---|
-| 1 | Connection: the state as its value, opens the screen of the network (the state, Internet, Link, Connect again, Log for support, Copy diagnostics) | | Android; iOS has that screen (`AirNetworkController`, from the chat list and My profile) and no row in Settings; the desktop draws the screen's state at the top of its Network page, as its pages have the room |
+| 1 | Connection: the state as its value, opens the screen of the network (the state, Internet, Link, Connect again, Log for support, Copy diagnostics) | | Android; iOS since I4, 12.12.2026 (it had that screen, `AirNetworkController`, from the chat list and My profile, and no row in Settings); the desktop draws the screen's state at the top of its Network page, as its pages have the room |
 | 2 | Use UDP (Android with NET-03) | | the same |
 | 3 | Use IPv6; Find contacts on the local network (desktop; the phones with NET-04) | | the same |
 | 4 | Direct connections only; Connect through Tor (Android) | their lines | the same |
-| 5 | Connect through your own proxy; Proxy type; Proxy address; Proxy port, the type, the address and the port shown while it is on | Proxy type: SOCKS5, HTTP, SOCKS5 by default; its line, which names no type | iOS: SOCKS5 only, named in its line, on a page of its own with the address, the port and Save; Android since A4 (SOCKS5 only and named in its lines, the address and the port shown always): Proxy type with SOCKS5 alone until its native library takes HTTP; the desktop since K5 ("Proxy" with None, SOCKS5 and HTTP) |
-| 6 | Log for support; Copy diagnostics | "Technical details of the connection, if support asks for them."; the desktop, whose log is the whole app's: "Technical details of the app and its connection, if support asks for them.", with Save the log and Copy the log | iOS: "Network connections", after Use UDP; the desktop since K5 ("Technical log") |
+| 5 | Connect through your own proxy; Proxy type; Proxy address; Proxy port, the type, the address and the port shown while it is on | Proxy type: SOCKS5, HTTP, SOCKS5 by default; its line, which names no type | iOS since I4, 12.12.2026 (it had SOCKS5 only, named in its line, on a page of its own with the address, the port and Save); Android since A4 (SOCKS5 only and named in its lines, the address and the port shown always): Proxy type with SOCKS5 alone until its native library takes HTTP; the desktop since K5 ("Proxy" with None, SOCKS5 and HTTP) |
+| 6 | Log for support; Copy diagnostics | "Technical details of the connection, if support asks for them."; the desktop, whose log is the whole app's: "Technical details of the app and its connection, if support asks for them.", with Save the log and Copy the log | the same (iOS since I4, 12.12.2026, "Network connections", after Use UDP; the desktop since K5, "Technical log") |
 | 7 | Restore default network settings, in the danger style | | the same |
 
 **The proxy.** One layout, Android's and the desktop's: the rows on the Network screen, not a page of their own; iOS
@@ -266,13 +266,13 @@ Send logs by mail (Android, SET-13) and Copy diagnostics on every client.
 
 | # | Row | Line under it | Today |
 |---|---|---|---|
-| 1 | Version | | iOS: "Khandaq Version" |
-| 2 | Build | | iOS: "Khandaq Build" |
+| 1 | Version | | the same (iOS since I4, 12.12.2026; "Khandaq Version") |
+| 2 | Build | | the same (iOS since I4, 12.12.2026; "Khandaq Build") |
 | 3 | Website | khandaq.org | the same (the desktop since K5; it had a group of links after the people) |
 | 4 | Owner and developer: Isa Dagestani | 1sa.me | the same (the desktop since K5; a line after the update rows) |
 | 5 | Check for updates: checks at once ([UPDATES.md](UPDATES.md)), what it found as its line, and Update once a newer version is found (desktop) | | the same (the desktop since K5; a button "Check now") |
 | 6 | Check for updates automatically, on by default | | the same (the desktop since K5; a switch named "Check for updates", before Check now) |
-| 7 | Toxcore version; Qt version (desktop) | | iOS: "Toxcore Version"; the desktop since K5 (after Build) |
+| 7 | Toxcore version; Qt version (desktop) | | the same (iOS since I4, 12.12.2026, "Toxcore Version"; the desktop since K5, after Build) |
 | 8 | Licenses; What is Tox? (Android, SET-14); Khandaq is based on qTox and the qTox contributors (desktop) | | the same |
 
 The order is that of both phones; the desktop moved to it in K5.
@@ -315,7 +315,7 @@ Where the clients had different words for the same thing; "kept" means two clien
   "Wrong password.", and Tries left kept with the wait for the whole wait (DESIGN-spaces.md 7.3; it shows for about
   a second). Setting a PIN: the words of DESIGN-spaces.md 13.2 (Set a PIN, Repeat the PIN or the password, the two
   sentences of a mismatch, Enter the current PIN or password).
-- **iOS (I4, and I1 for the lock):** Notifications: Sound after Notification content. Data and storage: Wi-Fi only.
+- **iOS (I4, done 12.12.2026, and I1 for the lock, done 11.12.2026, #1236):** Notifications: Sound after Notification content. Data and storage: Wi-Fi only.
   Network: Connection at the top, Log for support for Network connections, after the proxy, whose rows stand on the
   Network screen. About: Version, Build, Toxcore version. The Lock screen and the lock screen: DESIGN-spaces.md 13.2,
   7.1 and 7.3 (App lock, Immediately, no heading PIN, PIN or password, Erase after 10 wrong tries, Change the lock
@@ -325,7 +325,12 @@ Where the clients had different words for the same thing; "kept" means two clien
   for Confirm PIN, "The PINs do not match. Set it again.", Enter the current password for a lock that takes one, and
   the note of a new lock (DESIGN-spaces.md 13.2). Calls: "Applies from the next call." at the end of the line of
   Automatic microphone level. Network: Proxy type, SOCKS5 or HTTP (`OCTToxProxyTypeHTTP`), the line of the proxy
-  without "SOCKS5".
+  without "SOCKS5". Done in I4: the proxy's address and port are kept once their field is left (Save is gone),
+  after the restart's question, and turning the switch on without an address that works waits for one; Proxy type
+  is kept with the profile (`user-info/own-proxy-type`), and a proxy kept before it existed reads as SOCKS5 with the
+  keys it had (`AirSettingsTests`). The lines of Automatic microphone level and of the proxy are new texts in the 36
+  languages beside English, written from the TM's own words (its sentence of the echo line, the old line without the
+  name of the type), for a native reader.
 - **Android (A4, done 12.12.2026):** Appearance: Exact size. Privacy: Lock after Block screenshots. Chats: the line of Group system
   messages. Data and storage: Download attachments, Always, and its line; the three older switches kept until the
   owner decides (asked 10.12.2026). Calls: Noise reduction; Screen off at your ear after Automatic microphone level.

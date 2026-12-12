@@ -19,7 +19,7 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class RestoredContactNameTest
 {
-    private static final String KEY = "2C8E5F1A9B3D7046E2A8C5F19D3B7E604A2F8C1D5E9B3A7046C2E8F1A5D9B3E7";
+    private static final String KEY = "2C8E5F1A9B3D7046E2A8C5F19D3B7E604A2F8C1D5E9B3A7046C2E8F1A5D9B366";
 
     @Test
     public void a_row_without_a_name_takes_the_one_of_the_save()
@@ -27,7 +27,7 @@ public class RestoredContactNameTest
         assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start("", KEY, "Yusuf"));
         assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start(null, KEY, "Yusuf"));
         assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start("friend #3", KEY, "Yusuf"));
-        assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start("D9B3E7", KEY, "Yusuf"));
+        assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start("D9B366", KEY, "Yusuf"));
     }
 
     @Test

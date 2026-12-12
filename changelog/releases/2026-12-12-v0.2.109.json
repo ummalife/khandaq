@@ -1,0 +1,226 @@
+{
+  "version": "0.2.109",
+  "date": "2026-12-12",
+  "title": "An encrypted backup of the whole profile; every emoji as a reaction; quotes follow edits; a private group's history waits for the sync; drawing on photos on the desktop, text formatting on Android",
+  "summary": "Android and the desktop get 0.2.109. An encrypted backup of the whole profile, one kind of file on Android and on the computer; on Android a restore checks the whole file before your profile is touched. A private group's recent history is neither served nor taken before the group has synced. A reply's quote follows an edit, every emoji can be a reaction, HEIC and AVIF photos leave with only their picture, an invitation takes a group's password, and Settings and the chat menu follow one order on every device. Android gets text formatting and several chats deleted at once; the desktop draws and writes on photos and gets Android's message menu. The iPhone app is not part of this release.",
+  "ru": {
+    "title": "Зашифрованный бэкап всего профиля; любой эмодзи как реакция; цитаты следуют правкам; история частной группы ждёт синхронизации; рисунок на фото на компьютере, разметка текста на Android",
+    "summary": "Android и компьютер получают версию 0.2.109. Зашифрованный бэкап всего профиля, один вид файла на Android и на компьютере; на Android восстановление проверяет весь файл, прежде чем трогать ваш профиль. Недавняя история частной группы не отдаётся и не принимается, пока группа не синхронизировалась. Цитата в ответе следует правке, реакцией может быть любой эмодзи, фото HEIC и AVIF уходят только со своей картинкой, приглашение принимает пароль группы, а настройки и меню чата идут в одном порядке на всех устройствах. Android получает разметку текста и удаление нескольких чатов разом; компьютер рисует и пишет на фото и получает меню сообщения Android. Приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "A private group's recent history waits for its sync",
+      "description": "A device that comes back into a group (joined again by its ID or with a password, left with its history, restored) first holds the network's defaults, which say the group is open. Android and the desktop took that for the group's own setting, so the last 130 minutes of a private group could go to a member who asked at that moment, and history that came then was taken. Now nothing of those 130 minutes is served or taken until the group's own settings have come. Until then the group shows no key, no Copy, no QR code and no Open to anyone, Who can join says Connecting, and the member limit has no number (#1261, #1270, #1271, #1272, #1275).",
+      "ru": {
+        "title": "Группы: недавняя история частной группы не передаётся до её синхронизации",
+        "description": "Устройство, которое возвращается в группу (вступило заново по ID или с паролем, вышло с сохранением истории, восстановлено из копии), сначала знает только настройки сети по умолчанию, а по ним группа открытая. Android и компьютер принимали это за настройку самой группы, поэтому последние 130 минут частной группы могли уйти участнику, который попросил их в этот момент, а пришедшая тогда история принималась. Теперь из этих 130 минут ничего не отдаётся и не принимается, пока не придут настройки самой группы. До этого группа не показывает ключ, «Копировать», QR-код и «Открыта всем», в «Кто может войти» написано «Подключаемся», а у предела участников нет числа (#1261, #1270, #1271, #1272, #1275)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android: a restore checks the whole backup before your profile is touched",
+      "description": "Import profile wrote a backup over the open profile and said Profile imported even when parts of it had failed. Now the whole file is read and checked first while your profile goes on: a wrong password, a cut or changed file or a backup from a newer app is refused, and nothing here changes. Then Khandaq starts again and puts the restored profile in place before anything of it opens; if a step fails, your profile comes back as it was and the app says so. Only then does it say Profile restored. If you saved a backup in an earlier version, save a new one: the old one may miss the latest messages (#1269, #1283).",
+      "ru": {
+        "title": "Android: восстановление проверяет весь бэкап, прежде чем трогать ваш профиль",
+        "description": "«Импорт профиля» записывал бэкап поверх открытого профиля и сообщал, что профиль импортирован, даже если часть шагов не удалась. Теперь весь файл сначала читается и проверяется, пока ваш профиль работает: неверный пароль, обрезанный или изменённый файл или бэкап из более новой версии отклоняются, и здесь ничего не меняется. Затем Khandaq перезапускается и ставит восстановленный профиль на место, прежде чем что-то из него откроется; если шаг не удался, ваш профиль возвращается как был, и приложение об этом говорит. Только после этого появляется «Профиль восстановлен». Если вы сохраняли бэкап в прошлых версиях, сохраните новый: в старом могли не оказаться последние сообщения (#1269, #1283)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "An encrypted backup of the whole profile",
+      "description": "Settings > Profile transfer > Export profile makes an encrypted backup under a password you choose: your ID, contacts, chats and groups with their history, the files (Include files, on) and your appearance; the photos of wallpapers only with Include my photos. The file, khandaq-backup-YYYY-MM-DD.kbk, is the same kind on Android and on the computer. Import profile, and the first start, restore it: it says what the backup holds and what it replaces before anything changes, and a backup that did not finish leaves no file. Android still restores its own backups of 0.2.108 and before; the .tox profile file stays as a choice under it (#1283, #1293, #1294).",
+      "ru": {
+        "title": "Зашифрованный бэкап всего профиля",
+        "description": "«Настройки > Перенос профиля > Экспорт профиля» делает зашифрованный бэкап под паролем, который вы выбираете: ваш ID, контакты, чаты и группы с историей, файлы («Включить файлы», включено) и оформление; фото обоев только с «Включить мои фото». Файл khandaq-backup-ГГГГ-ММ-ДД.kbk одного вида на Android и на компьютере. «Импорт профиля» и первый запуск восстанавливают его: прежде чем что-то изменить, приложение говорит, что в бэкапе и что он заменит, а незаконченный бэкап не оставляет файла. Android по-прежнему восстанавливает свои бэкапы версии 0.2.108 и раньше; файл профиля .tox остаётся отдельным вариантом (#1283, #1293, #1294)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "A reply's quote follows an edit",
+      "description": "When a message was edited, the replies to it still quoted its old words. Now the quote shows the words as they are, at once, with a person, in Saved Messages and in groups, and the line over a quote of your own edited message says You. A photo keeps its label, a file its name, and a deleted message still says Deleted message (#1266, #1282).",
+      "ru": {
+        "title": "Цитата в ответе следует правке",
+        "description": "Когда сообщение правили, ответы на него продолжали цитировать старые слова. Теперь цитата сразу показывает слова такими, какие они есть, в чате с человеком, в «Избранном» и в группах, а над цитатой вашего исправленного сообщения написано «Вы». Фото сохраняет свою подпись-метку, файл своё имя, а удалённое сообщение по-прежнему «Удалённое сообщение» (#1266, #1282)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Every emoji as a reaction",
+      "description": "The button at the end of the seven quick reactions opens every emoji the app offers, in place of the menu; a pick is your reaction and closes it. On the desktop the arrows, Enter and Escape work in the list, and the seven and the list are drawn with the app's own emoji pictures, as under messages, so a Linux without a colour emoji font no longer shows boxes there (#1276, #1280, #1295).",
+      "ru": {
+        "title": "Любой эмодзи как реакция",
+        "description": "Кнопка в конце семи быстрых реакций открывает все эмодзи приложения на месте меню; выбранный становится вашей реакцией и закрывает список. На компьютере в списке работают стрелки, Enter и Escape, а семь реакций и список рисуются собственными картинками эмодзи приложения, как под сообщениями, так что на Linux без цветного шрифта эмодзи там больше нет квадратиков (#1276, #1280, #1295)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "HEIC and AVIF leave clean; WebM, MKV, AVI go as files",
+      "description": "A HEIC or AVIF photo sent as a photo now leaves without its small copies, its depth and HDR maps, the other pictures stored in it and the description written into it, as well as its place, device and dates; a motion photo leaves without its video. A WebM, Matroska or AVI video is no longer sent as media as it was: the app offers to send it as a file, under its own name and exactly as it is (#1263, #1287).",
+      "ru": {
+        "title": "Фото HEIC и AVIF уходят очищенными; WebM, MKV и AVI уходят файлом",
+        "description": "Фото HEIC или AVIF, отправленное как фото, теперь уходит без уменьшенных копий, карт глубины и HDR, других картинок внутри и записанного в него описания, а также без места, устройства и дат; живое фото уходит без своего видео. Видео WebM, Matroska или AVI больше не уходит как медиа в исходном виде: приложение предлагает отправить его файлом, под своим именем и ровно таким, какое оно есть (#1263, #1287)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Join a group with a password; member limit for all",
+      "description": "An invitation has Join with a password under Join and Decline. When a group refuses the password, Enter password joins it again with the right one, and its next invitation is taken by itself. Member limit stands right after Who can join for every member, with no number while the limit is not known, and says when the group is full; on the desktop Group password (Set or None) stands beside it for everyone too (#1261, #1264).",
+      "ru": {
+        "title": "Группы: вступление с паролем, и предел участников виден всем",
+        "description": "В приглашении под «Вступить» и «Отклонить» есть «Вступить с паролем». Если группа отклонила пароль, «Ввести пароль» вступает в неё заново с верным, а следующее приглашение в неё принимается само. «Предел участников» стоит сразу после «Кто может войти» у каждого участника, без числа, пока предел неизвестен, и говорит, когда группа заполнена; на компьютере рядом у всех стоит и «Пароль группы» («Задан» или «Нет») (#1261, #1264)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "A voice recording pauses a playing video message",
+      "description": "A video message playing with sound went on into the recording of a voice note. Now the recording pauses it where it stands, and the next tap plays it on from there. On the desktop a tap on a video message of yours that is still going plays it, as on the phones, and Delete in its menu stops its sending (#1300, #1301, #1302).",
+      "ru": {
+        "title": "Запись голосового ставит на паузу играющее видеосообщение",
+        "description": "Видеосообщение со звуком продолжало играть во время записи голосового. Теперь запись ставит его на паузу там, где оно было, а следующее нажатие продолжает с того же места. На компьютере нажатие на ваше видеосообщение, которое ещё отправляется, проигрывает его, как на телефонах, а «Удалить» в его меню останавливает отправку (#1300, #1301, #1302)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a group's refusal is told once, and Leave asks about the history",
+      "description": "A refused join was tried again and again without a word. Now each reason is told once, and the app tries again later, less and less often. Leave the group asks Leave and keep the history or Leave and delete the history: a group left with its history stays in the list to read, with Delete, and says You left this group. A member's menu has Write privately, Open the conversation and Key and link in one order (#1264, #1270).",
+      "ru": {
+        "title": "Android: отказ группы сообщается один раз, а выход спрашивает про историю",
+        "description": "Отклонённое вступление повторялось снова и снова молча. Теперь каждая причина сообщается один раз, а приложение пробует снова позже, всё реже. «Выйти из группы» спрашивает: «Выйти и сохранить историю» или «Выйти и удалить историю»; группа, из которой вы вышли с историей, остаётся в списке для чтения, с «Удалить», и пишет «Вы вышли из этой группы». В меню участника по порядку «Написать лично», «Открыть переписку» и «Ключ и ссылка» (#1264, #1270)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Settings in one order and one set of words",
+      "description": "Settings and the Lock follow one order and one set of words, the same on Android and the computer. The lock screen keeps the number of tries left in sight for the whole wait. On Android: Download attachments Never, Wi-Fi only, Always; Noise reduction; Background notification last in Notifications. On the desktop: Lock, Blocked and Hidden in groups are pages of their own under Privacy; Interface size is M, L, XL or Exact size, and a size under M set before becomes M; the proxy is a switch with Proxy type, SOCKS5 or HTTP; the lines of the Calls settings stand under them (#1258, #1268).",
+      "ru": {
+        "title": "Настройки в одном порядке и одними словами",
+        "description": "Настройки и «Блокировка» идут в одном порядке и одними словами, одинаково на Android и на компьютере. Экран блокировки показывает, сколько попыток осталось, всё время ожидания. На Android: «Загружать вложения» «Никогда», «Только Wi-Fi», «Всегда»; «Подавление шума»; фоновое уведомление последним в «Уведомлениях». На компьютере: «Блокировка», «Заблокированные» и «Скрытые в группах» стали отдельными страницами в «Приватности»; «Размер интерфейса» M, L, XL или «Точный размер», а размер меньше M, выбранный раньше, становится M; прокси включается переключателем с «Типом прокси», SOCKS5 или HTTP; пояснения настроек звонков стоят под ними (#1258, #1268)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "One menu of a chat in the list",
+      "description": "The menu of a chat in the list has the same items in the same order on Android and the computer: Pin, Mute notifications, Add to favorites, Wallpaper, Info, Select, Invite to group or Copy Group ID, Rename, then Leave the group, Delete and Remove contact. Delete of a conversation asks once and keeps the contact, and Saved Messages can be emptied. On the desktop Info opens a group's page too, and the paper clip offers File and Screenshot (#1257, #1278, #1279).",
+      "ru": {
+        "title": "Одно меню чата в списке",
+        "description": "Меню чата в списке одно на Android и на компьютере, с теми же пунктами в том же порядке: «Закрепить», «Без звука», «В избранное», «Обои», «Инфо», «Выбрать», «Пригласить в группу» или «Копировать ID группы», «Переименовать», затем «Выйти из группы», «Удалить» и «Удалить контакт». Удаление переписки спрашивает один раз и оставляет контакт, а «Избранное» можно очистить. На компьютере «Инфо» открывает и страницу группы, а скрепка предлагает «Файл» и «Снимок экрана» (#1257, #1278, #1279)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: choose several chats and delete them with one question",
+      "description": "Select in the menu of a chat starts a choice: tap chats in or out, the head counts them, and Delete asks once, Delete selected chats (N)? The conversations go, the contacts stay, and the groups chosen are left (#1257).",
+      "ru": {
+        "title": "Android: несколько чатов можно выбрать и удалить одним вопросом",
+        "description": "«Выбрать» в меню чата начинает выбор: нажатием чат добавляется или убирается, вверху виден их счёт, а «Удалить» спрашивает один раз: «Удалить выбранные чаты (N)?». Переписки удаляются, контакты остаются, а из выбранных групп вы выходите (#1257)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: text formatting and colored names in groups",
+      "description": "*bold*, /italic/, _underline_, ~strike~ and `code` are drawn in messages and captions, and a line that starts with > is a quote, as on the computer. Settings > Chats > Text formatting: Off, Keep the marks or Hide the marks; and Colored names in groups, on by default (#1285).",
+      "ru": {
+        "title": "Android: разметка текста и цветные имена в группах",
+        "description": "*жирный*, /курсив/, _подчёркнутый_, ~зачёркнутый~ и `код` рисуются в сообщениях и подписях, а строка, начатая с >, становится цитатой, как на компьютере. «Настройки > Чаты > Разметка текста»: «Выкл.», «Со знаками» или «Без знаков»; и «Цветные имена в группах», включено по умолчанию (#1285)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: #hashtags and @words are words, not links",
+      "description": "A #hashtag or an @word in a message was a link to twitter.com that took you out of the app. Now it is a plain word; the mention of a member in a group still opens the member (#1277).",
+      "ru": {
+        "title": "Android: #хештеги и @слова остаются словами, а не ссылками",
+        "description": "#хештег или @слово в сообщении было ссылкой на twitter.com и уводило из приложения. Теперь это просто слово; упоминание участника в группе по-прежнему открывает участника (#1277)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: group files from the history wait for a tap; TalkBack names audio files; AVIF photos",
+      "description": "A group file that came with the history and that your download rule does not take, every file of Khandaq Community among them, now waits in the chat for a tap, which asks its author; it was dropped. TalkBack calls an audio file by its name and only a voice note Voice message. On Android 12 and later an AVIF photo shows as a photo where the phone can draw it, and as a file with its name where it cannot, never as an empty box (#1288, #1296, #1297).",
+      "ru": {
+        "title": "Android: файлы групп из истории ждут нажатия; TalkBack называет аудиофайлы; фото AVIF",
+        "description": "Файл группы, пришедший с историей, который ваше правило загрузки не берёт, в том числе любой файл Khandaq Community, теперь ждёт в чате нажатия, а нажатие запрашивает его у автора; раньше он пропадал. TalkBack называет аудиофайл по имени, а «Голосовым сообщением» только голосовое. На Android 12 и новее фото AVIF показывается как фото, если телефон умеет его рисовать, а иначе как файл с именем, но не пустым прямоугольником (#1288, #1296, #1297)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: draw and write on a photo",
+      "description": "Edit photo in the dialog before files go offers Crop and rotate and Draw and write: six colours, Text and Undo, by mouse and keyboard. The drawing goes as a new photo without place, camera or dates, and the photo you chose is never changed (#1255).",
+      "ru": {
+        "title": "Компьютер: рисунок и текст на фото перед отправкой",
+        "description": "«Редактировать фото» в окне перед отправкой предлагает «Обрезать и повернуть» и «Рисовать и писать»: шесть цветов, «Текст» и «Отменить», мышью и с клавиатуры. Рисунок уходит новым фото без места, камеры и дат, а выбранное фото не меняется (#1255)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: the message menu and Edit as on Android",
+      "description": "The menu of a message has the items and order of Android's: Reply and reactions in Saved Messages too, Delete always (a text still waiting is taken back and never goes), a photo with a caption is one message, an album has Download all, Save all, Send again and Cancel sending. Edit follows one rule: a note at any age, a text not sent yet changed where it waits, one that reached them within 48 hours. The line under the menu says sent, delivered or read with the marks of the chat, and times follow your system's 12 or 24 hour clock, never with seconds (#1267).",
+      "ru": {
+        "title": "Компьютер: меню сообщения и правка как на Android",
+        "description": "Меню сообщения с пунктами и порядком Android: «Ответить» и реакции и в «Избранном», «Удалить» всегда (текст, который ещё ждёт отправки, забирается и не уходит), фото с подписью одно сообщение, у альбома «Скачать все», «Сохранить все», «Отправить снова» и «Отменить отправку». Правка по одному правилу: заметку в любой момент, неотправленный текст там, где он ждёт, дошедший в течение 48 часов. Строка под меню говорит «отправлено», «доставлено» или «прочитано» с отметками чата, а время идёт по 12- или 24-часовым часам системы, без секунд (#1267)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    }
+  ]
+}

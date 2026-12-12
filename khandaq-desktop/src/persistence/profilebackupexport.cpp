@@ -33,6 +33,7 @@
 #include "src/model/air/airnewmemberhistory.h"
 #include "src/model/air/airsounds.h"
 #include "src/model/air/airwallpaper.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/history.h"
 #include "src/persistence/outbox.h"
 #include "src/persistence/profile.h"
@@ -192,7 +193,7 @@ void linesOf(ChatKind kind, const QString& chatKey, const ChatId& chatId, Histor
             }
             line.insert(QStringLiteral("text"), text.left(textMaxBytes));
             if (text.toUtf8().size() > textMaxBytes) {
-                line.insert(QStringLiteral("text"), QString::fromUtf8(text.toUtf8().left(textMaxBytes)));
+                line.insert(QStringLiteral("text"), QString::fromUtf8(Names::utf8Prefix(text, textMaxBytes)));
             }
             const QString entryKey = Air::textEntryKey(chatKey, author, t);
             QByteArray wire = kind == ChatKind::Group ? store.wireId(entryKey) : QByteArray();
@@ -268,7 +269,7 @@ void linesOf(ChatKind kind, const QString& chatKey, const ChatId& chatId, Histor
                 continue;
             }
             if (file.fileName.toUtf8().size() > nameMaxBytes) {
-                fileObject.insert(QStringLiteral("name"), QString::fromUtf8(file.fileName.toUtf8().left(nameMaxBytes)));
+                fileObject.insert(QStringLiteral("name"), QString::fromUtf8(Names::utf8Prefix(file.fileName, nameMaxBytes)));
             }
             line.insert(QStringLiteral("file"), fileObject);
             if (kind == ChatKind::Group && !ours) {
@@ -637,7 +638,7 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
                     continue;
                 }
                 line.insert(QStringLiteral("file"),
-                            QJsonObject{{QStringLiteral("name"), QString::fromUtf8(note.fileName.toUtf8().left(nameMaxBytes))},
+                            QJsonObject{{QStringLiteral("name"), QString::fromUtf8(Names::utf8Prefix(note.fileName, nameMaxBytes))},
                                         {QStringLiteral("size"), static_cast<double>(std::max<qint64>(0, note.fileSize))},
                                         {QStringLiteral("id"), upperHex(note.fileId)}});
                 const QString path = QDir(savedFolder).filePath(note.filePath);
@@ -649,7 +650,7 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
                 if (note.text.isEmpty()) {
                     continue;
                 }
-                line.insert(QStringLiteral("text"), QString::fromUtf8(note.text.toUtf8().left(textMaxBytes)));
+                line.insert(QStringLiteral("text"), QString::fromUtf8(Names::utf8Prefix(note.text, textMaxBytes)));
                 if (note.editedAt.isValid()) {
                     line.insert(QStringLiteral("edited"), ms(note.editedAt));
                 }

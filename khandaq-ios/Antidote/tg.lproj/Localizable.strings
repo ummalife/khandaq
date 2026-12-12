@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Шумо аз ин гурӯҳ баромадед.";
 
-
-
 "air_group_delete" = "Нест кардан";
 
 "air_group_member_hidden_format" = "%@: паёмҳо дар ин дастгоҳ пинҳон шуданд";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Чеҳраҳо, одамон, ҳайвонот ва пайкараҳоро дар лавҳаи эмодзи, вокунишҳо ва паёмҳо пинҳон мекунад. Дастҳо, дилҳо ва растаниҳо мемонанд. Машрубот, бутҳо, ҷодугарӣ, шайтонҳо, рамзҳои ЛГБТ ва рамзҳои динҳои дигар ҳамеша пинҳонанд. Клавиатураи эмодзии системаро барнома филтр карда наметавонад.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Шаклдиҳии матн";
 
 "air_text_formatting_off" = "Хомӯш";

@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Napustili ste ovu grupu.";
 
-
-
 "air_group_delete" = "Izbriši";
 
 "air_group_member_hidden_format" = "%@: poruke su skrivene na ovom uređaju";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Skriva lica, ljude, životinje i figure na ploči emojija, u reakcijama i porukama. Ruke, srca i biljke ostaju. Alkohol, idoli, čarobnjaštvo, đavoli, LGBT simboli i simboli drugih religija uvijek su skriveni. Aplikacija ne može filtrirati sistemsku tastaturu emojija.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Formatiranje teksta";
 
 "air_text_formatting_off" = "Isključeno";

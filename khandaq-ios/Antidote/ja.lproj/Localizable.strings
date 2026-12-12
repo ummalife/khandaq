@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "このグループを退出しました。";
 
-
-
 "air_group_delete" = "削除";
 
 "air_group_member_hidden_format" = "%@：この端末でメッセージを非表示にしました";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "顔、人、動物、人物の姿を、絵文字パネル、リアクション、メッセージで非表示にします。手、ハート、植物はそのまま表示されます。酒、偶像、魔術、悪魔、LGBTのシンボル、他宗教のシンボルは常に非表示です。システムの絵文字キーボードは、アプリからは制限できません。";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "テキストの書式";
 
 "air_text_formatting_off" = "オフ";

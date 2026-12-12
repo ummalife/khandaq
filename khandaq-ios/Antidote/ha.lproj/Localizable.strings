@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Kun fita daga wannan rukuni.";
 
-
-
 "air_group_delete" = "Goge";
 
 "air_group_member_hidden_format" = "%@: an ɓoye saƙonni a wannan naʼura";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Yana ɓoye fuskoki, mutane, dabbobi da siffofi a cikin allon emoji, martani da saƙonni. Hannaye, zukata da tsirrai suna nan. Ana ɓoye barasa, gumaka, sihiri, shaidanu, alamomin LGBT da alamomin wasu addinai a kowane lokaci. Manhaja ba za ta iya tace madannan emoji na tsarin aiki ba.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Tsarin rubutu";
 
 "air_text_formatting_off" = "A kashe";

@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Anda telah keluar dari grup ini.";
 
-
-
 "air_group_delete" = "Hapus";
 
 "air_group_member_hidden_format" = "%@: pesan disembunyikan di perangkat ini";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Menyembunyikan wajah, orang, hewan, dan figur di panel emoji, reaksi, dan pesan. Tangan, hati, dan tumbuhan tetap ditampilkan. Alkohol, berhala, sihir, setan, simbol LGBT, dan simbol agama lain selalu disembunyikan. Keyboard emoji sistem tidak dapat difilter oleh aplikasi.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Format teks";
 
 "air_text_formatting_off" = "Nonaktif";

@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Hûn ji vê komê derketin.";
 
-
-
 "air_group_delete" = "Jê bibin";
 
 "air_group_member_hidden_format" = "%@: peyam li ser vê amûrê hatin veşartin";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Rû, mirov, heywan û fîguran di panela emojiyan, bertek û peyaman de vedişêre. Dest, dil û nebat dimînin. Alkol, pût, sêhr, şeytan, sembolên LGBT û sembolên olên din her tim veşartî ne. Klavyeya emojiyan a pergalê ji aliyê sepanekê ve nayê parzûnkirin.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Formatkirina nivîsê";
 
 "air_text_formatting_off" = "Girtî";

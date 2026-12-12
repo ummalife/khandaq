@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Siz bu topardan çykdyňyz.";
 
-
-
 "air_group_delete" = "Poz";
 
 "air_group_member_hidden_format" = "%@: habarlar bu enjamda gizlendi";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Emoji panelinde, reaksiýalarda we habarlarda ýüzleri, adamlary, haýwanlary we şekilleri gizleýär. Eller, ýürekler we ösümlikler galýar. Alkogol, butlar, jadygöýlik, şeýtanlar, LGBT nyşanlary we beýleki dinleriň nyşanlary hemişe gizlenýär. Ulgamyň emoji klawiaturasyny programma süzüp bilmeýär.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Tekstiň formatlanyşy";
 
 "air_text_formatting_off" = "Öçük";

@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "आपने यह ग्रुप छोड़ दिया है।";
 
-
-
 "air_group_delete" = "डिलीट करें";
 
 "air_group_member_hidden_format" = "%@: इस डिवाइस पर मैसेज छिपाए गए";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "इमोजी पैनल, रिएक्शन और मैसेज में चेहरे, लोग, जानवर और आकृतियाँ छिपाता है। हाथ, दिल और पौधे दिखते रहते हैं। शराब, मूर्तियाँ, जादू-टोना, शैतान, LGBT प्रतीक और दूसरे धर्मों के प्रतीक हमेशा छिपे रहते हैं। सिस्टम के इमोजी कीबोर्ड को कोई ऐप फ़िल्टर नहीं कर सकता।";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "टेक्स्ट फ़ॉर्मैटिंग";
 
 "air_text_formatting_off" = "बंद";

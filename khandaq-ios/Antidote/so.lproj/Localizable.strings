@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Waad ka baxday kooxdan.";
 
-
-
 "air_group_delete" = "Tirtir";
 
 "air_group_member_hidden_format" = "%@: fariimaha waa laga qariyay qalabkan";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Wuxuu qariyaa wejiyada, dadka, xayawaanka iyo sawirrada ku jira guddiga emoji-yada, falcelinnada iyo fariimaha. Gacmaha, qalbiyada iyo dhirta way sii jiraan. Khamriga, sanamyada, sixirka, shayaadiinta, calaamadaha LGBT iyo calaamadaha diimaha kale had iyo jeer waa la qariyaa. Kiiboodhka emoji-yada ee nidaamka app ma shaandhayn karo.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Qaabaynta qoraalka";
 
 "air_text_formatting_off" = "Dansan";

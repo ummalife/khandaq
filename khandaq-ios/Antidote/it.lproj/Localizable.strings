@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Hai lasciato questo gruppo.";
 
-
-
 "air_group_delete" = "Elimina";
 
 "air_group_member_hidden_format" = "%@: messaggi nascosti su questo dispositivo";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Nasconde volti, persone, animali e figure nel pannello delle emoji, nelle reazioni e nei messaggi. Mani, cuori e piante restano. Alcol, idoli, stregoneria, diavoli, simboli LGBT e simboli di altre religioni sono sempre nascosti. Un’app non può filtrare la tastiera emoji del sistema.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Formattazione del testo";
 
 "air_text_formatting_off" = "Disattivato";

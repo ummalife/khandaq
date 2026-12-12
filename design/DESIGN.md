@@ -202,6 +202,17 @@ Draw and write, Text, Add text, Type the words, OK, Undo and the names of its si
 (white, black, red `#E53935`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`): colours of the drawing, which goes
 with the photo, and not of the interface, so no token names them.
 
+**A dialog over a media screen, on every client** (13.12.2026). A dialog, a sheet or a field that opens over a
+media screen (a viewer, Edit photo, Draw and write) is drawn in the theme the app is in, not in the screen's dark:
+its surface (`raised`), its title in `ink`, its words in `ink-2`, the theme's scrim and the buttons of X-8 below,
+all of that one side. The dark of a media screen (`lock-top`, `fixed-white`) is for the screen's own controls; a
+surface of one side under the inks of the other is never drawn. The desktop's `AirDialog` over Draw and write
+(Add text) is on the app's palette, iOS's sheets over the gallery keep the app's style, and Android builds its
+Add text on `AirUi.appThemed` (until 13.12.2026 it was AppCompat's dark dialog of the media theme, its buttons in
+the theme's capitals; put in the inks of the app it drew dark on dark). The call screens, dark in both themes,
+are no media screen here: what iOS presents over them is in the system's dark style, surface and inks of that
+one side.
+
 **The buttons of a dialog or a sheet, on every client** (decision X-8 of 10.12.2026). The button that acts is its verb
 in `ink`: `on-ink` on the ink plate (`kq-btn-ink`) where the platform draws a dialog's buttons as plates (the
 desktop's `AirDialog`, the phones' own sheets), `ink` text where it draws text buttons (an Android `AlertDialog`, an

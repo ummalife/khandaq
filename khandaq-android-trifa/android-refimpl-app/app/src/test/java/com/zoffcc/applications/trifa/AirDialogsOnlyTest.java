@@ -21,8 +21,9 @@ import static org.junit.Assert.assertTrue;
  * Decision X-8 (design/DESIGN.md, "The buttons of a dialog or a sheet"): every AlertDialog a person can reach is shown
  * by AirUi.showDialog, which gives its buttons the design's words in normal case, the verb in ink or in the danger
  * colour and the focus on Cancel before what cannot be taken back. A dialog shown straight with show() keeps the
- * theme's capitals and its teal. The few still shown that way are on screens no one can open, or kept for a reason;
- * each is named below with why.
+ * theme's capitals and its teal. The few still shown that way are on screens no one can open; each is named below with
+ * why. A dialog over a media screen is built on a context in the app's theme (AirUi.appThemed), its surface and
+ * its inks of that one theme (design/DESIGN.md).
  * The cross of a file on its way cancels as the file entry's Cancel does, and Decline declines, with no question, as on
  * iOS and the desktop: a file declined or cancelled can be asked for again (docs/LARGE-FILES.md 10).
  */
@@ -44,8 +45,6 @@ public class AirDialogsOnlyTest
             + "[\\w<>\\[\\].]+\\s+(\\w+)\\s*\\(");
     /** The dialogs shown straight on screens no one reaches: file.member, or the whole file, and why. */
     private static final Map<String, String> UNREACHABLE = new LinkedHashMap<>();
-    /** The dialogs a person reaches that stay shown straight for now, and why. */
-    private static final Map<String, String> KEPT = new LinkedHashMap<>();
 
     static
     {
@@ -84,12 +83,6 @@ public class AirDialogsOnlyTest
                         "Log out and the photo's remove, in profile_legacy_block, gone and never shown");
         UNREACHABLE.put("SettingsActivity.onCreate",
                         "the custom bootstrap nodes, in Settings' Debugging section, which only a debug build has");
-        KEPT.put("PhotoMarkupActivity.askForText",
-                 "Add text of Draw and write, a media screen drawn by night in both themes: shown through AirUi on "
-                 + "AirCallStageController.darkContext its title and OK came in the dark ink on the dark surface "
-                 + "(emulator, 12.12.2026), so it keeps the media theme's dialog until the design names the inks of a "
-                 + "dialog on a media screen");
-        UNREACHABLE.putAll(KEPT);
     }
 
     @Test
@@ -207,6 +200,58 @@ public class AirDialogsOnlyTest
                                            "public void decline(final View anchor)"));
         assertTrue(waiting, waiting.contains(
                 "ChatTransferProgressHelper.directCallbacks(context,itemView,message,false).onCancel();"));
+    }
+
+    /**
+     * A dialog over a media screen (an activity of KhandaqMediaTheme, dark in both themes) is drawn in the app's theme:
+     * built on AirUi.appThemed, which takes the app's theme and the palette in force on the side the screen draws.
+     * Built on the media screen itself it was AppCompat's dark dialog, and AirUi's inks of the app drew dark on dark
+     * (Add text of Draw and write on the emulator, 12.12.2026).
+     */
+    @Test
+    public void a_dialog_over_a_media_screen_is_in_the_apps_theme() throws IOException
+    {
+        final String manifest = read(new File(folder(), "../../../../../AndroidManifest.xml"));
+        final Matcher activity = Pattern.compile(
+                "<activity\\b[^>]*?android:name=\"com\\.zoffcc\\.applications\\.trifa\\.(\\w+)\"[^>]*>")
+                                        .matcher(manifest);
+        final List<String> media = new ArrayList<>();
+        while (activity.find())
+        {
+            if (activity.group().contains("@style/KhandaqMediaTheme"))
+            {
+                media.add(activity.group(1));
+            }
+        }
+        assertTrue("the media screens: " + media, media.contains("PhotoMarkupActivity") && media.size() >= 3);
+        int built = 0;
+        for (final String name : media)
+        {
+            final File file = new File(folder(), name + ".java");
+            if (!file.isFile())
+            {
+                continue;
+            }
+            final String source = read(file);
+            final Matcher builder = BUILT.matcher(source);
+            while (builder.find())
+            {
+                final String argument = source.substring(builder.end(), source.indexOf(')', builder.end())).trim();
+                assertTrue(name + ":" + lineOf(source, builder.start()) + " builds a dialog on " + argument,
+                           bare(source).contains("Context" + argument + "=AirUi.appThemed("));
+                built++;
+            }
+        }
+        assertTrue("Add text of Draw and write is one", built >= 1);
+        final String markup = bare(method("PhotoMarkupActivity.java", "private void askForText()"));
+        assertTrue(markup, markup.contains("finalContextthemed=AirUi.appThemed(this);"));
+        assertTrue(markup, markup.contains("newEditText(themed)") && markup.contains("FrameLayout(themed)"));
+        assertTrue(markup, markup.contains("AirUi.showDialog(themed,dialog,false);"));
+        final String themed = bare(method("AirUi.java", "static Context appThemed(final Context base)"));
+        assertTrue(themed,
+                   themed.contains("newKqPalette.Themed(base,R.style.AppTheme,night,KqPalette.customOf(base))"));
+        assertTrue(themed, themed.contains("applyStyle(KqPalette.overlayInForce(night),true)"));
+        assertTrue(themed, themed.contains("night=KqPalette.isNight(base.getResources().getConfiguration())"));
     }
 
     /** The text from a dialog's builder to where it is likely shown: the next 90 lines. */

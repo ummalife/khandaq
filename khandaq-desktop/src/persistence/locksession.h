@@ -62,6 +62,8 @@ public:
 
     /** What is left of a wait now, in seconds; the running clock is written, as each showing of the lock does. */
     qint64 waitLeft();
+    /** KHANDAQ (K5, X-2; DESIGN-spaces.md 7.3): the tries left the lock says now, -1 when it says none. */
+    int remaining() const;
 
     /** An attempt with a PIN or a password, in the vault's format. */
     void attemptPin(QString typed);

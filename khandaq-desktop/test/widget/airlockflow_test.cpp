@@ -226,6 +226,7 @@ private slots:
     void changingThePinAsksTheOneInForceAndKeepsTheKey();
     void aWrongPinInForceCountsAndSaysTheLockWords();
     void anotherFormatTakesANewKey();
+    void aMistypedPasswordIsSaidInThePasswordsWords();
     void aNewRecoveryKeyReplacesTheOld();
     void theWordsOfANewKeyPresumeNoKey();
     void turningOffTakesTheVault();
@@ -377,7 +378,8 @@ void TestAirLockFlow::aWeakOrMistypedPinSetsNothing()
     type(ask, QStringLiteral("lockAgainField"), secondPin);
     ask->accept();
     QVERIFY(finished());
-    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockTurnOnTitle)), AirStrings::text(Text::LockNoMatch));
+    // KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 13.2): Android's words, the title of a new lock and the two that differ.
+    QCOMPARE(waitForNotice(window.get(), QStringLiteral("Set a PIN")), QStringLiteral("The PINs do not match. Set it again."));
     QVERIFY(!LockSession::exists(path));
 }
 
@@ -436,8 +438,10 @@ void TestAirLockFlow::aWrongPinInForceCountsAndSaysTheLockWords()
     current->accept();
     QVERIFY(finished());
     QVERIFY(!changed);
-    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockFailedTitle)),
-             AirLockScreen::wrongWords(false, -1));
+    // KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 7.3): the words of the lock screen, "Wrong PIN.", nothing more.
+    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockFailedTitle)), QStringLiteral("Wrong PIN."));
+    QCOMPARE(AirLockScreen::wrongWords(false, -1), QStringLiteral("Wrong PIN."));
+    QCOMPARE(AirLockScreen::wrongWords(true, -1), QStringLiteral("Wrong password."));
     QCOMPARE(vaultIn(path), before);
     // The one counter of the lock took it.
     LockStore store(path, LockStore::Place(), false);
@@ -467,6 +471,37 @@ void TestAirLockFlow::anotherFormatTakesANewKey()
     QVERIFY(opens(path, QStringLiteral("a lock password")));
     QVERIFY(!recoveryOpens(path, made.recoveryKey));
     QVERIFY(recoveryOpens(path, key));
+}
+
+/**
+ * KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 13.2): setting a lock that takes a password says "password" where a PIN says
+ * "PIN": the field that repeats it and the words when the two differ, Android's set.
+ */
+void TestAirLockFlow::aMistypedPasswordIsSaidInThePasswordsWords()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    AirLockFlow::changeFormat(window.get(), place(), Format::Password, done);
+    AirDialog* const current = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(current);
+    auto* const currentField = current->findChild<AirSecretField*>(QStringLiteral("lockCurrentField"));
+    QVERIFY(currentField);
+    QCOMPARE(currentField->edit()->placeholderText(), QStringLiteral("Enter the current PIN"));
+    type(current, QStringLiteral("lockCurrentField"), firstPin);
+    current->accept();
+    AirDialog* const next = waitForDialogWith(window.get(), QStringLiteral("lockNewField"));
+    QVERIFY(next);
+    auto* const again = next->findChild<AirSecretField*>(QStringLiteral("lockAgainField"));
+    QVERIFY(again);
+    QCOMPARE(again->edit()->placeholderText(), QStringLiteral("Repeat the password"));
+    type(next, QStringLiteral("lockNewField"), QStringLiteral("a lock password"));
+    type(next, QStringLiteral("lockAgainField"), QStringLiteral("another lock password"));
+    next->accept();
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    const QString title =
+        AirStrings::text(Text::LockFormatTitle).arg(AirLockFlow::formatName(Format::Password));
+    QCOMPARE(waitForNotice(window.get(), title), QStringLiteral("The passwords do not match. Set it again."));
+    QVERIFY(opens(path, firstPin));
 }
 
 void TestAirLockFlow::aNewRecoveryKeyReplacesTheOld()
@@ -540,9 +575,13 @@ void TestAirLockFlow::theWordsOfANewKeyPresumeNoKey()
 
 void TestAirLockFlow::theWordsOfFormatsAndIntervals()
 {
-    QCOMPARE(AirLockFlow::intervalName(0), AirStrings::text(Text::LockAfterNow));
-    QCOMPARE(AirLockFlow::intervalName(300), AirStrings::appDigits(AirStrings::text(Text::LockAfterMinutesFew).arg(5)));
-    QCOMPARE(AirLockFlow::intervalName(3600), AirStrings::appDigits(AirStrings::text(Text::LockAfterHour).arg(1)));
+    // KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 13.1, 13.2): Lock timeout in the phones' words, every interval.
+    QCOMPARE(AirLockFlow::intervalName(0), QStringLiteral("Immediately"));
+    QCOMPARE(AirLockFlow::intervalName(60), QStringLiteral("After 1 minute"));
+    QCOMPARE(AirLockFlow::intervalName(300), QStringLiteral("After 5 minutes"));
+    QCOMPARE(AirLockFlow::intervalName(900), QStringLiteral("After 15 minutes"));
+    QCOMPARE(AirLockFlow::intervalName(1800), QStringLiteral("After 30 minutes"));
+    QCOMPARE(AirLockFlow::intervalName(3600), QStringLiteral("After 1 hour"));
     QCOMPARE(AirLockFlow::formatName(Format::Password), AirStrings::text(Text::LockFormatPassword));
     QCOMPARE(AirLockFlow::formatName(Format::Four), AirStrings::appDigits(AirStrings::text(Text::LockFormatFour).arg(4)));
     // KHANDAQ (task 18, D10): what Erase everything says goes.

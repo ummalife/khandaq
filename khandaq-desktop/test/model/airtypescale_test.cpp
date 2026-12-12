@@ -107,6 +107,17 @@ void TestAirTypeScale::sizesAreThoseOfTheVectors()
         QCOMPARE(settingFactor(item.value(QStringLiteral("setting")), Kind::Interface),
                  item.value(QStringLiteral("factor")).toDouble());
     }
+    // KHANDAQ (K5, X-2): the desktop's interface size, the same presets and steps to 200 %.
+    const QJsonArray desktop = type.value(QStringLiteral("desktop_interface_size")).toArray();
+    QVERIFY2(desktop.size() >= 10, "tools/appearance/theme_vectors.json has no \"desktop_interface_size\"");
+    for (const QJsonValue& value : desktop) {
+        const QJsonObject item = value.toObject();
+        QCOMPARE(settingFactor(item.value(QStringLiteral("setting")), Kind::DesktopInterface),
+                 item.value(QStringLiteral("factor")).toDouble());
+    }
+    QCOMPARE(size(2.0, Kind::DesktopInterface), 2.0);
+    QCOMPARE(size(0.875, Kind::DesktopInterface), 1.0);
+    QCOMPARE(size(2.0, Kind::Interface), 1.5);
     QCOMPARE(presetOf(0.9375), 1);
     QCOMPARE(presetOf(1.05), -1);
 }

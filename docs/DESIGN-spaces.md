@@ -490,7 +490,8 @@ PIN. Tries left before everything on this device is erased: 3.", and stays when 
 until the next try (one line or two, as the client lays out its words; a screen reader hears both sentences with each
 change). Every try from the seventh comes with a wait (section 6), so the count is never seen without one. Before
 this, Android put the count with the refusal and dropped it as the wait began, the desktop showed it for about a
-second, and iOS (I1) kept it.
+second (until K5, 12.12.2026: now it stays after the wait's words for the whole wait, also on a lock screen shown again
+during it, `LockSession::remaining`), and iOS (I1) kept it.
 
 ### 7.4 Keyboard, accessibility, languages
 
@@ -814,24 +815,25 @@ password stays in You > Password and PIN.
 
 **The Lock screen, row by row, on every client** (contract of 10.12.2026, item X-2 of the parity wave; approved by
 main the same day, decision X-7). One order and one set of words; a row a platform cannot have is left out and
-the rest keep their order. Every word in it is in the translation memory in all 37 languages but those marked new
-and the desktop's choices of row 2, "After %1 minute", "After %1 minutes" and "After %1 hour" (its number a placeholder).
+the rest keep their order. Every word in it is in the translation memory in all 37 languages but those marked new;
+the desktop takes the phones' choices of row 2 as they are, its digits in the app's numerals (K5, 12.12.2026, in place
+of "After %1 minute", "After %1 minutes" and "After %1 hour" with a placeholder).
 A phone row opens a sheet or a list; a desktop row holds its control at its end (a switch, a menu, a button with the
 verb: Change, Make, Create and Import, Delete, Erase everything). No heading over the first group: a heading "PIN" is
 wrong for a lock that takes a password, and the screen is called Lock.
 
 | # | Row | Line under it, choices | Shown | Today |
 |---|---|---|---|---|
-| 1 | App lock (switch) | "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below." | always; main space | Android: "Ask for a PIN" under it and the sentence under the group, the heading "PIN" over it; iOS: "Ask for a PIN" with no line, "Khandaq asks for the PIN when you come back to it." under the group, the heading "PIN"; desktop: "Lock" |
-| 2 | Lock timeout | Immediately, After 1 minute, After 5 minutes, After 15 minutes, After 30 minutes, After 1 hour (13.1); a phone's list of them ends with "Counted from the moment you leave Khandaq." | a lock is set | iOS: "At once"; desktop: "Lock after" with "Immediately", "1 minute", "5 minutes" and so on |
+| 1 | App lock (switch) | "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below." | always; main space | Android: "Ask for a PIN" under it and the sentence under the group, the heading "PIN" over it; iOS: "Ask for a PIN" with no line, "Khandaq asks for the PIN when you come back to it." under the group, the heading "PIN"; desktop: "Lock" until K5 (12.12.2026) |
+| 2 | Lock timeout | Immediately, After 1 minute, After 5 minutes, After 15 minutes, After 30 minutes, After 1 hour (13.1); a phone's list of them ends with "Counted from the moment you leave Khandaq." | a lock is set | iOS: "At once"; desktop until K5: "Lock after" with "Immediately", "1 minute", "5 minutes" and so on |
 | 3 | PIN or password | 6 digits, 4 digits, Password (in this order, 6 digits for a new lock) | set; main space | iOS: none (SEC-01, item I1) |
 | 4 | Change the PIN; Change the lock password, when the lock takes a password | | set | iOS: Change the PIN only (I1) |
 | 5 | Unlock with biometrics (Android), Unlock with Face ID or Unlock with Touch ID (iOS), Unlock with Touch ID (macOS) and Unlock with Windows Hello (Windows, new) when they come (SEC-03); in the second space Unlock this space with biometrics | "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it."; in the second space the warning of 9.1 | set, where the system has them | Android: after Erase after 10 wrong tries; desktop: none yet (O2, O3) |
-| 6 | Open the profile only with the PIN | the phones: "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN."; the desktop: "... The profile's password is not kept in this computer's system credential store.", or "Set a password for the profile first, in My profile, Password." | set; main space | Android: last of the group; desktop: after PIN or password |
+| 6 | Open the profile only with the PIN | the phones: "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN."; the desktop: "... The profile's password is not kept in this computer's system credential store.", or "Set a password for the profile first, in My profile, Password." | set; main space | Android: last of the group; desktop: after PIN or password until K5 |
 | | the note under the group | what the lock keeps out of the recent apps (Android) or the app switcher (iOS); none on the desktop | set | the same |
-| 7 | New recovery key | "Any earlier key will open nothing." | set | Android, desktop: in the first group |
-| 8 | Erase after 10 wrong tries (switch, off by default) | "After ten wrong tries in a row, everything Khandaq keeps on this device is erased." ("this computer" on the desktop: new) | set; main space | iOS: none (I1); desktop: "... every profile on this computer is erased." |
-| 9 | Create a second space; in the second space Delete this space, in the danger style | Create: "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen."; Delete: "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked." | set, the spaces switch on (SEC-04); Delete in the second space only | Android: "Its own PIN, ID, chats and settings" and "Its chats, contacts, files and settings on this phone"; desktop: "Second space" with its own sentence, and Delete's question as its line |
+| 7 | New recovery key | "Any earlier key will open nothing." | set | Android: in the first group; desktop until K5 |
+| 8 | Erase after 10 wrong tries (switch, off by default) | "After ten wrong tries in a row, everything Khandaq keeps on this device is erased." ("this computer" on the desktop: new) | set; main space | iOS: none (I1); desktop until K5: "... every profile on this computer is erased." |
+| 9 | Create a second space; in the second space Delete this space, in the danger style | Create: "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen."; Delete: "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked." | set, the spaces switch on (SEC-04); Delete in the second space only | Android: "Its own PIN, ID, chats and settings" and "Its chats, contacts, files and settings on this phone"; desktop until K5: "Second space" with its own sentence, and Delete's question as its line |
 | 10 | Erase everything, in the danger style | "Every profile on this device goes, with its chats, contacts, files and settings, and the lock." ("this computer" on the desktop) | always; main space | Android: "This erases the lock and everything Khandaq keeps on this device. This cannot be undone.", before Create a second space |
 
 Rows 1 to 6 are one group, 7 and 8 the next (what a forgotten or guessed PIN leads to), 9 and 10 one group each, Erase
@@ -844,12 +846,12 @@ translation memory in all 37 languages:
 
 | Where | PIN | Password | Today |
 |---|---|---|---|
-| A new lock, the title | Set a PIN | Set a password | iOS "Set PIN"; the desktop "Turn on the lock" (its verb stays Turn on) |
+| A new lock, the title | Set a PIN | Set a password | iOS "Set PIN"; the desktop "Turn on the lock" until K5 (its verb stays Turn on) |
 | Under it | "Choose a PIN of %1 digits. Later you can make it %2 digits or a password." | | iOS "After five wrong tries in a row, entry waits, longer each time." |
 | A change, the new one | New PIN | New password | the same |
-| The repetition | Repeat the PIN | Repeat the password | iOS "Confirm PIN"; the desktop "The same again" for both |
-| The two differ | "The PINs do not match. Set it again." | "The passwords do not match. Set it again." | iOS "PINs did not match. Try again"; the desktop "The two do not match." for both |
-| Before a change, the one in force | Enter the current PIN | Enter the current password | iOS "Enter your password" for the password; the desktop "Current PIN" and "Current password" |
+| The repetition | Repeat the PIN | Repeat the password | iOS "Confirm PIN"; the desktop "The same again" for both until K5 |
+| The two differ | "The PINs do not match. Set it again." | "The passwords do not match. Set it again." | iOS "PINs did not match. Try again"; the desktop "The two do not match." for both until K5 |
+| Before a change, the one in force | Enter the current PIN | Enter the current password | iOS "Enter your password" for the password; the desktop "Current PIN" and "Current password" until K5 |
 | A new one refused (7.2) | "This PIN cannot be used. Choose another." | "This password cannot be used. Choose another." | the same |
 
 Android's `air_pin_set_note`, the words of the PIN record before the vault ("A PIN cannot be recovered. If you forget

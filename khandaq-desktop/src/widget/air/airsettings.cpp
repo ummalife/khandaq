@@ -209,6 +209,12 @@ AirBlockedKeys::~AirBlockedKeys()
     Translator::unregister(this);
 }
 
+void AirBlockedKeys::setHeadShown(bool shown)
+{
+    title->setVisible(shown);
+    value->setVisible(shown);
+}
+
 void AirBlockedKeys::retranslate()
 {
     title->setText(AirStrings::text(Text::BlockedTitle));
@@ -267,6 +273,12 @@ AirHiddenMembers::AirHiddenMembers(IGroupSettings& settings_, QWidget* parent)
 AirHiddenMembers::~AirHiddenMembers()
 {
     Translator::unregister(this);
+}
+
+void AirHiddenMembers::setHeadShown(bool shown)
+{
+    title->setVisible(shown);
+    value->setVisible(shown);
 }
 
 void AirHiddenMembers::retranslate()

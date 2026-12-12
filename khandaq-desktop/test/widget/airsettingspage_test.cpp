@@ -24,7 +24,11 @@
 #include "src/widget/air/airsettingspage.h"
 
 #include "src/chatlog/chatlinecontent.h"
+#include "audio/iaudiocontrol.h"
+#include "audio/iaudiosink.h"
+#include "audio/iaudiosource.h"
 #include "src/core/toxid.h"
+#include "src/core/toxpk.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airderive.h"
 #include "src/model/air/airlanguagelist.h"
@@ -39,7 +43,10 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/settingsserializer.h"
 #include "src/persistence/spaces.h"
+#include "src/platform/capture.h"
+#include "src/platform/interfacescale.h"
 #include "src/video/camerasource.h"
+#include "src/widget/form/settings/avform.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
@@ -56,6 +63,10 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QBuffer>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QGridLayout>
+#include <QGroupBox>
 #include <QDesktopServices>
 #include <QDir>
 #include <QElapsedTimer>
@@ -92,6 +103,7 @@
 #include <QColorSpace>
 #endif
 
+#include <algorithm>
 #include <memory>
 #include <tuple>
 #include <utility>
@@ -183,6 +195,87 @@ public:
     SIGNAL_IMPL(StillProfileInfo, statusMessageChanged, const QString& message)
 };
 
+/** The question open over widget's window, if any. */
+AirDialog* openDialog(QWidget* widget)
+{
+    for (AirDialog* const dialog : widget->window()->findChildren<AirDialog*>()) {
+        if (dialog->isVisible()) {
+            return dialog;
+        }
+    }
+    return nullptr;
+}
+
+/** KHANDAQ (K5, X-2): no device, no sound: what the form of the call devices asks of the audio, answered with nothing. */
+class SilentAudio : public IAudioControl
+{
+public:
+    void setOutputVolume(qreal) override {}
+    qreal maxOutputVolume() const override
+    {
+        return 1;
+    }
+    qreal minOutputVolume() const override
+    {
+        return 0;
+    }
+    qreal minInputGain() const override
+    {
+        return 0;
+    }
+    qreal maxInputGain() const override
+    {
+        return 0;
+    }
+    qreal inputGain() const override
+    {
+        return 0;
+    }
+    void setInputGain(qreal) override {}
+    qreal minInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal maxInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal getInputThreshold() const override
+    {
+        return 0;
+    }
+    void setInputThreshold(qreal) override {}
+    void reinitInput(const QString&) override {}
+    bool reinitOutput(const QString&) override
+    {
+        return true;
+    }
+    bool isOutputReady() const override
+    {
+        return false;
+    }
+    QStringList outDeviceNames() override
+    {
+        return QStringList();
+    }
+    QStringList inDeviceNames() override
+    {
+        return QStringList();
+    }
+    std::unique_ptr<IAudioSink> makeSink() override
+    {
+        return std::unique_ptr<IAudioSink>();
+    }
+    std::unique_ptr<IAudioSink> makeCallSink() override
+    {
+        return std::unique_ptr<IAudioSink>();
+    }
+    std::unique_ptr<IAudioSource> makeSource() override
+    {
+        return std::unique_ptr<IAudioSource>();
+    }
+};
+
 /** Where the page asked the system to open a link, in order. */
 class OpenedLinks : public QObject
 {
@@ -224,7 +317,17 @@ private slots:
     void privacyListsReadReceiptsFirst();
     void hiddenInGroupsNamesEachMemberAndTheirGroup();
     void showThatImTypingIsKeptAtOnce();
-    void theLockLeadsPrivacyAndShowsItsRowsOnceSet();
+    void theLockIsARowOfPrivacyThatOpensItsPage();
+    void privacyIsInTheContractsOrderWithItsListsBehindRows();
+    void theAppearanceIsInThePhonesOrder();
+    void theInterfaceSizeIsMToXlAndAnExactSize();
+    void theDownloadChoicesGoFromLeastToMost();
+    void theProxyIsASwitchWithItsType();
+    void aboutIsInThePhonesOrder();
+    void theWordsAreTheContractsInEveryLanguage();
+    void notificationsAreInTheOrderOfX7();
+    void theCallsSayTheirLinesUnderTheirRows();
+    void settingsShots();
     void theSecondSpaceShowsOnlyItsOwnLockRows();
     void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
     void theLanguageIsARowOfTheListAfterAppearance();
@@ -527,7 +630,8 @@ void TestAirSettingsPage::hiddenInGroupsNamesEachMemberAndTheirGroup()
         return who;
     });
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    QWidget* const privacy = pane(QStringLiteral("privacy"));
+    // KHANDAQ (K5, X-2): on the page Privacy > Hidden in groups opens.
+    QWidget* const privacy = pane(QStringLiteral("hidden"));
     QVERIFY(privacy);
     const auto texts = [privacy](const QString& name) {
         QStringList found;
@@ -539,7 +643,7 @@ void TestAirSettingsPage::hiddenInGroupsNamesEachMemberAndTheirGroup()
     QCOMPARE(texts(QStringLiteral("showMemberName")),
              (QStringList{QStringLiteral("Mariam"), Air::unnamedAuthorName(unknown)}));
     QCOMPARE(texts(QStringLiteral("showMemberGroup")), QStringList{QStringLiteral("Family")});
-    const QStringList words = wordsIn(QStringLiteral("privacy"));
+    const QStringList words = wordsIn(QStringLiteral("hidden"));
     QVERIFY(words.contains(QStringLiteral("BBBB BBBB")));
     QVERIFY(words.contains(QStringLiteral("CCCC CCCC")));
     QVERIFY(!words.contains(Air::keyLines(known)));
@@ -668,12 +772,60 @@ void TestAirSettingsPage::theSecondSpaceShowsOnlyItsOwnLockRows()
     QVERIFY(LockSetup::remove(folder));
 }
 
-void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
+/**
+ * KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 13.2): Settings > Privacy > Lock is a row with no value that opens the Lock
+ * page, Back returning to Privacy; the page has the rows of 13.2 in their order and words, App lock alone without a
+ * lock, Erase everything last whatever is set. Before, the rows stood first in Privacy itself.
+ */
+void TestAirSettingsPage::theLockIsARowOfPrivacyThatOpensItsPage()
 {
-    const QStringList privacy = wordsIn(QStringLiteral("privacy"));
-    const int lock = privacy.indexOf(QStringLiteral("Lock"));
-    QVERIFY(lock >= 0);
-    QVERIFY(lock < privacy.indexOf(QStringLiteral("Send read receipts")));
+    QWidget* const privacy = pane(QStringLiteral("privacy"));
+    QVERIFY(privacy);
+    QVERIFY(!privacy->findChild<QWidget*>(QStringLiteral("settingsLock")));
+    auto* const row = privacy->findChild<QAbstractButton*>(QStringLiteral("settingsLockRow"));
+    QVERIFY(row);
+    QCOMPARE(row->text(), QStringLiteral("Lock"));
+    QCOMPARE(row->accessibleDescription(), QString());
+    QWidget* const lockPane = pane(QStringLiteral("lock"));
+    QVERIFY(lockPane);
+    page->showSection(AirSettingsPage::Section::Privacy);
+    row->click();
+    settle(lockPane);
+    QCOMPARE(page->currentSection(), AirSettingsPage::Section::Privacy);
+    QVERIFY(lockPane->isVisible());
+    QVERIFY(!privacy->isVisible());
+    const QStringList words = wordsIn(QStringLiteral("lock"));
+    QCOMPARE(words.value(0), QStringLiteral("Lock"));
+    const QStringList titles = {QStringLiteral("App lock"), QStringLiteral("Lock timeout"),
+                                QStringLiteral("PIN or password"), QStringLiteral("Change the PIN"),
+                                QStringLiteral("Change the lock password"),
+                                QStringLiteral("Open the profile only with the PIN"),
+                                QStringLiteral("New recovery key"), QStringLiteral("Erase after 10 wrong tries"),
+                                QStringLiteral("Create a second space"), QStringLiteral("Delete this space"),
+                                QStringLiteral("Erase everything")};
+    int last = -1;
+    for (const QString& title : titles) {
+        const int at = words.indexOf(title);
+        QVERIFY2(at > last, qPrintable(title + QStringLiteral(" at %1, after %2").arg(at).arg(last)));
+        last = at;
+    }
+    for (const QString& line :
+         {QStringLiteral("Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below."),
+          QStringLiteral("After ten wrong tries in a row, everything Khandaq keeps on this computer is erased."),
+          QStringLiteral("Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen."),
+          QStringLiteral("Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, "
+                         "locked.")}) {
+        QVERIFY2(words.contains(line), qPrintable(line));
+    }
+    // Back: Privacy again, its Lock row in place.
+    auto* const back = lockPane->findChild<QAbstractButton*>(QStringLiteral("settingsBack_lock"));
+    QVERIFY(back);
+    QCOMPARE(back->text(), QStringLiteral("Back"));
+    back->click();
+    settle(privacy);
+    QVERIFY(privacy->isVisible());
+    QVERIFY(!lockPane->isVisible());
+    QCOMPARE(page->currentSection(), AirSettingsPage::Section::Privacy);
 
     const QString folder = Paths().getSettingsDirPath();
     auto* const toggle = page->findChild<QAbstractButton*>(QStringLiteral("settingsLock"));
@@ -692,6 +844,9 @@ void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
     // KHANDAQ (task 18, D10): erasing after ten tries belongs to a lock; Erase everything needs none.
     QVERIFY(eraseAfterTen->parentWidget()->isHidden());
     QVERIFY(!eraseAll->parentWidget()->isHidden());
+    // A group with no row shown is hidden whole, so it leaves no gap.
+    QVERIFY(lockPane->findChild<QWidget*>(QStringLiteral("settingsGroup_lockRecovery"))->isHidden());
+    QVERIFY(lockPane->findChild<QWidget*>(QStringLiteral("settingsGroup_lockSpace"))->isHidden());
 
     // KHANDAQ (task 18, D6): level 2 is a row of a lock that is set.
     auto* const levelTwo = page->findChild<QAbstractButton*>(QStringLiteral("settingsLockLevelTwo"));
@@ -703,18 +858,549 @@ void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
     QVERIFY(toggle->isChecked());
     QVERIFY(!after->isHidden());
     QVERIFY(!format->isHidden());
+    QCOMPARE(after->findChild<QAbstractButton*>()->text(), QStringLiteral("After 1 minute"));
     // A profile without a password of its own takes no level 2: the row waits, and says where its password is set.
     QVERIFY(!levelTwo->parentWidget()->isHidden());
     QVERIFY(!levelTwo->parentWidget()->isEnabled());
     QVERIFY(!levelTwo->isChecked());
-    QVERIFY(wordsIn(QStringLiteral("privacy")).contains(AirStrings::text(AirStrings::Text::LockLevelTwoNoPassword)));
-    QVERIFY(!wordsIn(QStringLiteral("privacy")).contains(AirStrings::text(AirStrings::Text::LockLevelTwoDetail)));
+    QVERIFY(wordsIn(QStringLiteral("lock")).contains(AirStrings::text(AirStrings::Text::LockLevelTwoNoPassword)));
+    QVERIFY(!wordsIn(QStringLiteral("lock")).contains(AirStrings::text(AirStrings::Text::LockLevelTwoDetail)));
     QVERIFY(!changePin->parentWidget()->isHidden());
     QVERIFY(changePassword->parentWidget()->isHidden());
     QVERIFY(!eraseAfterTen->parentWidget()->isHidden());
+    QVERIFY(!lockPane->findChild<QWidget*>(QStringLiteral("settingsGroup_lockRecovery"))->isHidden());
     QVERIFY(LockSetup::remove(folder));
     page->refresh();
     QVERIFY(!toggle->isChecked());
+}
+
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Privacy): Send read receipts, Show that I'm
+ * typing, Keep chat history, Block screenshots where the system has it, then Lock, Blocked and Hidden in groups, rows
+ * that open their pages; Blocked and Hidden in groups say None or how many, with their lines under them.
+ */
+void TestAirSettingsPage::privacyIsInTheContractsOrderWithItsListsBehindRows()
+{
+    QWidget* const privacy = pane(QStringLiteral("privacy"));
+    QVERIFY(privacy);
+    const QStringList words = wordsIn(QStringLiteral("privacy"));
+    QStringList titles = {QStringLiteral("Send read receipts"), QStringLiteral("Show that I'm typing"),
+                          QStringLiteral("Keep chat history")};
+    if (Capture::canExclude()) {
+        titles << QStringLiteral("Block screenshots");
+    }
+    int last = -1;
+    for (const QString& title : titles) {
+        const int at = words.indexOf(title);
+        QVERIFY2(at > last, qPrintable(title));
+        last = at;
+    }
+    // The rows that open pages, after the switches, in their order.
+    QStringList rows;
+    for (const QAbstractButton* const button : privacy->findChildren<QAbstractButton*>()) {
+        if (button->objectName().endsWith(QStringLiteral("Row"))) {
+            rows << button->objectName();
+        }
+    }
+    QCOMPARE(rows, (QStringList{QStringLiteral("settingsLockRow"), QStringLiteral("settingsBlockedRow"),
+                                QStringLiteral("settingsHiddenRow")}));
+    QVERIFY(words.contains(QStringLiteral("Requests from blocked keys are not shown. The list is kept on this device only.")));
+    QVERIFY(words.contains(QStringLiteral("Their messages are not shown in any group. The list is kept on this device only.")));
+    // The lists themselves are on their pages.
+    QVERIFY(!privacy->findChild<QWidget*>(QStringLiteral("blockedKeys")));
+    QVERIFY(!privacy->findChild<QWidget*>(QStringLiteral("hiddenMembers")));
+    QVERIFY(pane(QStringLiteral("blocked"))->findChild<QWidget*>(QStringLiteral("blockedKeys")));
+    QVERIFY(pane(QStringLiteral("hidden"))->findChild<QWidget*>(QStringLiteral("hiddenMembers")));
+
+    auto* const blocked = privacy->findChild<QAbstractButton*>(QStringLiteral("settingsBlockedRow"));
+    auto* const hidden = privacy->findChild<QAbstractButton*>(QStringLiteral("settingsHiddenRow"));
+    QVERIFY(blocked && hidden);
+    page->refresh();
+    QCOMPARE(blocked->text(), QStringLiteral("Blocked"));
+    QCOMPARE(blocked->accessibleDescription(), QStringLiteral("None"));
+    QCOMPARE(hidden->text(), QStringLiteral("Hidden in groups"));
+    QCOMPARE(hidden->accessibleDescription(), QStringLiteral("None"));
+    // A key blocked, two members hidden: the rows count them at once.
+    const ToxPk key(QByteArray(32, '\x5a'));
+    local->block(key);
+    settings->setHiddenMembers({QString(64, QLatin1Char('B')), QString(64, QLatin1Char('C'))});
+    QCOMPARE(blocked->accessibleDescription(), QStringLiteral("1"));
+    QCOMPARE(hidden->accessibleDescription(), QStringLiteral("2"));
+    // A row opens its page, whose list has no title of its own over it (the page's heading says it).
+    page->showSection(AirSettingsPage::Section::Privacy);
+    blocked->click();
+    QWidget* const blockedPane = pane(QStringLiteral("blocked"));
+    settle(blockedPane);
+    QVERIFY(blockedPane->isVisible());
+    int titled = 0;
+    for (const QLabel* const label : blockedPane->findChildren<QLabel*>()) {
+        titled += label->isVisibleTo(blockedPane) && label->text() == QStringLiteral("Blocked");
+    }
+    QCOMPARE(titled, 1);
+    QVERIFY(blockedPane->findChild<QAbstractButton*>(QStringLiteral("unblockKey")));
+    blockedPane->findChild<QAbstractButton*>(QStringLiteral("settingsBack_blocked"))->click();
+    settle(privacy);
+    QVERIFY(privacy->isVisible());
+    local->unblock(key.toString());
+    settings->setHiddenMembers({});
+    QCOMPARE(blocked->accessibleDescription(), QStringLiteral("None"));
+}
+
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Appearance): Mode, Theme, Message size,
+ * Interface size, Font per script, Line spacing with Default, Chat list, the exchange and Restore, as on the phones; the
+ * desktop had Interface size and Chat list under the theme and Line spacing in Message size.
+ */
+void TestAirSettingsPage::theAppearanceIsInThePhonesOrder()
+{
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    QStringList groups;
+    for (const QWidget* const holder : appearance->findChildren<QWidget*>()) {
+        if (holder->objectName().startsWith(QStringLiteral("settingsGroup_"))) {
+            groups << holder->objectName().mid(QStringLiteral("settingsGroup_").size());
+        }
+    }
+    QCOMPARE(groups, (QStringList{QStringLiteral("look"), QStringLiteral("theme"), QStringLiteral("text"),
+                                  QStringLiteral("sizes"), QStringLiteral("faces"), QStringLiteral("spacing"),
+                                  QStringLiteral("list"), QStringLiteral("exchange"),
+                                  QStringLiteral("restoreAppearance")}));
+    const auto titleOf = [appearance](const QString& group) {
+        QWidget* const holder = appearance->findChild<QWidget*>(QStringLiteral("settingsGroup_") + group);
+        return holder ? holder->findChild<QLabel*>(QString(), Qt::FindDirectChildrenOnly)->text() : QString();
+    };
+    QCOMPARE(titleOf(QStringLiteral("text")), QStringLiteral("Message size"));
+    QCOMPARE(titleOf(QStringLiteral("sizes")), QStringLiteral("Interface size"));
+    QCOMPARE(titleOf(QStringLiteral("faces")), QStringLiteral("Font per script"));
+    QCOMPARE(titleOf(QStringLiteral("spacing")), QStringLiteral("Line spacing"));
+    // Line spacing and Default are in their group, no longer in Message size; Chat list stands alone.
+    QWidget* const spacing = appearance->findChild<QWidget*>(QStringLiteral("settingsGroup_spacing"));
+    QVERIFY(spacing->findChild<QWidget*>(QStringLiteral("settingsTextDefault")));
+    QWidget* const text = appearance->findChild<QWidget*>(QStringLiteral("settingsGroup_text"));
+    QVERIFY(!text->findChild<QWidget*>(QStringLiteral("settingsTextDefault")));
+    int spacingTitles = 0;
+    for (const QLabel* const label : appearance->findChildren<QLabel*>()) {
+        spacingTitles += label->isVisibleTo(appearance) && label->text() == QStringLiteral("Line spacing");
+    }
+    QCOMPARE(spacingTitles, 1);
+}
+
+/**
+ * KHANDAQ (K5, X-2): Interface size is drawn as Message size: the phones' presets from M (M, L, XL) and Exact size,
+ * 100 to 200 % in steps of 5; the desktop's 175 and 200 % stay until the owner decides, and XS and S are left out, as
+ * Qt 5 draws a window broken below 100 %. A size kept before reads as it was (125 is XL, 110 an exact size). A choice is
+ * kept at once, says it takes effect after a restart, and offers the restart; the size in force again says nothing.
+ */
+void TestAirSettingsPage::theInterfaceSizeIsMToXlAndAnExactSize()
+{
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    QWidget* const sizes = appearance->findChild<QWidget*>(QStringLiteral("settingsGroup_sizes"));
+    QVERIFY(sizes);
+    auto* const segment = sizes->findChild<AirSegment*>();
+    auto* const exact = sizes->findChild<QSpinBox*>(QStringLiteral("settingsInterfaceSizeExact"));
+    auto* const later = sizes->findChild<QLabel*>(QStringLiteral("settingsInterfaceSizeLater"));
+    QVERIFY(segment && exact && later);
+    // A window that can be as small as it likes: the offscreen screen (800 x 600) has room for every size.
+    page->setMinimumSize(QSize(1, 1));
+    page->refresh();
+    QCOMPARE(segment->accessibleName(), QStringLiteral("Interface size"));
+    QStringList shown;
+    QStringList spoken;
+    for (int index = 0; index < 3; ++index) {
+        shown << segment->choice(index)->text();
+        spoken << segment->choice(index)->accessibleName();
+    }
+    QCOMPARE(shown, (QStringList{QStringLiteral("M"), QStringLiteral("L"), QStringLiteral("XL")}));
+    QCOMPARE(spoken, (QStringList{QStringLiteral("Medium"), QStringLiteral("Large"), QStringLiteral("Extra large")}));
+    QVERIFY(!segment->choice(3));
+    QCOMPARE(exact->minimum(), 100);
+    QCOMPARE(exact->maximum(), 200);
+    QCOMPARE(exact->singleStep(), 5);
+    QCOMPARE(exact->accessibleName(), QStringLiteral("Exact interface size"));
+
+    // Kept before: 125 is XL, 110 an exact size.
+    settings->setInterfaceScale(125);
+    page->refresh();
+    QCOMPARE(segment->current(), 2);
+    QCOMPARE(exact->value(), 125);
+    settings->setInterfaceScale(110);
+    page->refresh();
+    QCOMPARE(segment->current(), -1);
+    QCOMPARE(exact->value(), 110);
+    QVERIFY(!later->isHidden());
+
+    settings->setInterfaceScale(100);
+    page->refresh();
+    QCOMPARE(segment->current(), 0);
+    QVERIFY(later->isHidden());
+    QSignalSpy restart(page.get(), &AirSettingsPage::restartRequested);
+    segment->choice(1)->click();
+    QCOMPARE(settings->getInterfaceScale(), 112.5);
+    QCOMPARE(exact->value(), 113);
+    QCOMPARE(later->text(), QStringLiteral("Takes effect after Khandaq restarts."));
+    QVERIFY(!later->isHidden());
+    AirDialog* const asked = openDialog(page.get());
+    QVERIFY(asked);
+    asked->findChild<QAbstractButton*>(QStringLiteral("dialogCancel"))->click();
+    QCOMPARE(restart.count(), 0);
+
+    // The largest exact size, the desktop's 200 %.
+    exact->setValue(200);
+    emit exact->editingFinished();
+    QCOMPARE(settings->getInterfaceScale(), 200.0);
+    QCOMPARE(segment->current(), -1);
+    AirDialog* const again = openDialog(page.get());
+    QVERIFY(again);
+    again->accept();
+    QCOMPARE(restart.count(), 1);
+
+    // Back to the size in force: nothing to restart for.
+    segment->choice(0)->click();
+    QCOMPARE(settings->getInterfaceScale(), 100.0);
+    QVERIFY(later->isHidden());
+    QVERIFY(!openDialog(page.get()));
+
+    // A size the screen has no room for is not offered (InterfaceScale::fits): a window no smaller than 720 x 480 on
+    // the screen of 800 x 600 takes 110 % at most, so L and XL wait and Exact size stops there.
+    page->setMinimumSize(QSize(720, 480));
+    page->refresh();
+    QVERIFY(segment->choice(0)->isEnabled());
+    QVERIFY(!segment->choice(1)->isEnabled());
+    QVERIFY(!segment->choice(2)->isEnabled());
+    QCOMPARE(exact->maximum(), 110);
+}
+
+/**
+ * KHANDAQ (K5, X-2; LARGE-FILES.md section 2): Download attachments from least to most, Never, Small files, Always,
+ * as the phones order theirs; each choice keeps the same rule it kept before.
+ */
+void TestAirSettingsPage::theDownloadChoicesGoFromLeastToMost()
+{
+    QWidget* const data = pane(QStringLiteral("data"));
+    QVERIFY(data);
+    AirSegment* attachments = nullptr;
+    for (AirSegment* const segment : data->findChildren<AirSegment*>()) {
+        if (segment->accessibleName() == QStringLiteral("Download attachments")) {
+            attachments = segment;
+        }
+    }
+    QVERIFY(attachments);
+    QStringList texts;
+    for (int index = 0; index < 3; ++index) {
+        texts << attachments->choice(index)->text();
+    }
+    QCOMPARE(texts, (QStringList{QStringLiteral("Never"), QStringLiteral("Small files"), QStringLiteral("Always")}));
+    const qint64 limit = 50 * Air::bytesPerMegabyte;
+    settings->setMaxAutoAcceptSize(static_cast<size_t>(limit));
+    settings->setAutoSaveEnabled(true);
+    page->refresh();
+    QCOMPARE(attachments->current(), 1);
+    attachments->choice(0)->click();
+    QCOMPARE(Air::attachmentMode(settings->getAutoSaveEnabled(), static_cast<qint64>(settings->getMaxAutoAcceptSize())),
+             Air::AttachmentMode::Never);
+    attachments->choice(2)->click();
+    QCOMPARE(Air::attachmentMode(settings->getAutoSaveEnabled(), static_cast<qint64>(settings->getMaxAutoAcceptSize())),
+             Air::AttachmentMode::Always);
+    QCOMPARE(attachments->current(), 2);
+    attachments->choice(1)->click();
+    QCOMPARE(attachments->current(), 1);
+}
+
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md, Network): Connect through your own proxy is a switch; Proxy type, SOCKS5 or
+ * HTTP, SOCKS5 by default, the address and the port show while it is on, and the type picked last comes back with it.
+ */
+void TestAirSettingsPage::theProxyIsASwitchWithItsType()
+{
+    QWidget* const network = pane(QStringLiteral("network"));
+    QVERIFY(network);
+    settings->setProxyType(Settings::ProxyType::ptNone);
+    page->refresh();
+    auto* const proxy = network->findChild<AirSwitch*>(QStringLiteral("settingsProxy"));
+    QWidget* const typeRow = network->findChild<QWidget*>(QStringLiteral("settingsProxyType"));
+    QWidget* const address = network->findChild<QWidget*>(QStringLiteral("settingsProxyAddress"));
+    QVERIFY(proxy && typeRow && address);
+    QCOMPARE(proxy->accessibleName(), QStringLiteral("Connect through your own proxy"));
+    auto* const types = typeRow->findChild<AirSegment*>();
+    QVERIFY(types);
+    QCOMPARE(types->accessibleName(), QStringLiteral("Proxy type"));
+    QCOMPARE(types->choice(0)->text(), QStringLiteral("SOCKS5"));
+    QCOMPARE(types->choice(1)->text(), QStringLiteral("HTTP"));
+    QVERIFY(!proxy->isChecked());
+    QVERIFY(typeRow->isHidden());
+    QVERIFY(address->parentWidget()->isHidden());
+    proxy->click();
+    QVERIFY(settings->getProxyType() == Settings::ProxyType::ptSOCKS5);
+    QVERIFY(!typeRow->isHidden());
+    QVERIFY(!address->parentWidget()->isHidden());
+    QCOMPARE(types->current(), 0);
+    types->choice(1)->click();
+    QVERIFY(settings->getProxyType() == Settings::ProxyType::ptHTTP);
+    proxy->click();
+    QVERIFY(settings->getProxyType() == Settings::ProxyType::ptNone);
+    QVERIFY(typeRow->isHidden());
+    proxy->click();
+    QVERIFY(settings->getProxyType() == Settings::ProxyType::ptHTTP);
+    settings->setProxyType(Settings::ProxyType::ptNone);
+    // The group of the log: Log for support.
+    QVERIFY(wordsIn(QStringLiteral("network")).contains(QStringLiteral("Log for support")));
+    QVERIFY(!wordsIn(QStringLiteral("network")).contains(QStringLiteral("Technical log")));
+}
+
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md, About): Version, Build, Website, the owner, Check for updates and Check for
+ * updates automatically, Toxcore version, Qt version, then the licences with qTox and its contributors.
+ */
+void TestAirSettingsPage::aboutIsInThePhonesOrder()
+{
+    QWidget* const about = pane(QStringLiteral("about"));
+    QVERIFY(about);
+    QStringList order;
+    for (const QWidget* const widget : about->findChildren<QWidget*>()) {
+        const QString name = widget->objectName();
+        if (QStringList{QStringLiteral("settingsVersion"), QStringLiteral("settingsCommit"),
+                        QStringLiteral("settingsWebsite"), QStringLiteral("settingsOwnerSite"),
+                        QStringLiteral("settingsCheckNow"), QStringLiteral("settingsToxcore"),
+                        QStringLiteral("settingsQt"), QStringLiteral("settingsContributors"),
+                        QStringLiteral("settingsLicense")}
+                .contains(name)) {
+            order << name;
+        }
+    }
+    QStringList expected{QStringLiteral("settingsVersion"), QStringLiteral("settingsCommit"),
+                         QStringLiteral("settingsWebsite"), QStringLiteral("settingsOwnerSite")};
+    if (about->findChild<QWidget*>(QStringLiteral("settingsCheckNow"))) {
+        expected << QStringLiteral("settingsCheckNow");
+    }
+    expected << QStringLiteral("settingsToxcore") << QStringLiteral("settingsQt")
+             << QStringLiteral("settingsContributors") << QStringLiteral("settingsLicense");
+    QCOMPARE(order, expected);
+    auto* const website = about->findChild<QAbstractButton*>(QStringLiteral("settingsWebsite"));
+    QCOMPARE(website->text(), QStringLiteral("khandaq.org"));
+    const QStringList words = wordsIn(QStringLiteral("about"));
+    QVERIFY(words.indexOf(QStringLiteral("Website")) < words.indexOf(QStringLiteral("Owner and developer: Isa Dagestani")));
+    if (auto* const check = about->findChild<QAbstractButton*>(QStringLiteral("settingsCheckNow"))) {
+        QCOMPARE(check->text(), QStringLiteral("Check for updates"));
+        QVERIFY(words.contains(QStringLiteral("Check for updates automatically")));
+    }
+}
+
+/**
+ * KHANDAQ (K5, X-2): the words the contract chose, in English and as the phones say them in Russian, Arabic and
+ * Chinese (tools/settings/check_settings_words.py checks every key of the English table).
+ */
+void TestAirSettingsPage::theWordsAreTheContractsInEveryLanguage()
+{
+    struct Said
+    {
+        QString section;
+        QStringList en;
+        QStringList ru;
+        QStringList ar;
+        QStringList zh;
+    };
+    const QList<Said> all = {
+        {QStringLiteral("notifications"),
+         {QStringLiteral("While your status is Busy (My profile, Status) messages come without a sound, unless this is on.")},
+         {QStringLiteral("Пока у вас статус «Занят» (Мой профиль, Статус), сообщения приходят без звука, если это выключено.")},
+         {QStringLiteral("عندما تكون حالتك «مشغول» (ملفي الشخصي، الحالة) تصل الرسائل بلا صوت، ما لم يكن هذا مفعّلًا.")},
+         {QStringLiteral("当你的状态为“忙碌”（我的资料，状态）时，消息到达时不发出声音，除非开启此项。")}},
+        {QStringLiteral("privacy"),
+         {QStringLiteral("Turned off, others don't see that you have read their messages."), QStringLiteral("Lock")},
+         {QStringLiteral("Если выключить, собеседники не увидят, что вы прочитали их сообщения."), QStringLiteral("Блокировка")},
+         {QStringLiteral("عند الإيقاف لن يرى الآخرون أنك قرأت رسائلهم."), QStringLiteral("القفل")},
+         {QStringLiteral("关闭后，对方看不到你已读过他们的消息。"), QStringLiteral("锁定")}},
+        {QStringLiteral("lock"),
+         {QStringLiteral("App lock"), QStringLiteral("Lock timeout"), QStringLiteral("Create a second space")},
+         {QStringLiteral("Блокировка приложения"), QStringLiteral("Тайм-аут блокировки"),
+          QStringLiteral("Создать второе пространство")},
+         {QStringLiteral("قفل التطبيق"), QStringLiteral("مهلة القفل"), QStringLiteral("إنشاء مساحة ثانية")},
+         {QStringLiteral("应用锁"), QStringLiteral("自动锁定时间"), QStringLiteral("创建第二个空间")}},
+        {QStringLiteral("transfer"),
+         {QStringLiteral("Export profile"), QStringLiteral("Import profile")},
+         {QStringLiteral("Экспорт профиля"), QStringLiteral("Импорт профиля")},
+         {QStringLiteral("تصدير الملف الشخصي"), QStringLiteral("استيراد ملف شخصي")},
+         {QStringLiteral("导出档案"), QStringLiteral("导入档案")}},
+        {QStringLiteral("network"),
+         {QStringLiteral("Connect through your own proxy"), QStringLiteral("Log for support")},
+         {QStringLiteral("Подключение через свой прокси"), QStringLiteral("Журнал для поддержки")},
+         {QStringLiteral("الاتصال عبر وكيلك الخاص"), QStringLiteral("سجل للدعم الفني")},
+         {QStringLiteral("通过你自己的代理连接"), QStringLiteral("供客服查看的日志")}},
+    };
+    const QStringList languages{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar"),
+                                QStringLiteral("zh_CN")};
+    for (int language = 0; language < languages.size(); ++language) {
+        Translator::translate(languages.at(language));
+        for (const Said& said : all) {
+            const QStringList& wanted = language == 0   ? said.en
+                                        : language == 1 ? said.ru
+                                        : language == 2 ? said.ar
+                                                        : said.zh;
+            const QStringList words = wordsIn(said.section);
+            for (const QString& one : wanted) {
+                QVERIFY2(words.contains(one), qPrintable(languages.at(language) + QStringLiteral(" ")
+                                                         + said.section + QStringLiteral(": ") + one));
+            }
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+}
+
+/**
+ * KHANDAQ (K5, X-2, decision X-7; docs/PARITY-settings.md, Notifications): Notify about new messages, Notification
+ * content, System notifications and Open the window, Sound, Sound while Busy with its line, then Groups.
+ */
+void TestAirSettingsPage::notificationsAreInTheOrderOfX7()
+{
+    const QStringList words = wordsIn(QStringLiteral("notifications"));
+    int last = -1;
+    for (const QString& row :
+         {QStringLiteral("Notify about new messages"), QStringLiteral("Notification content"),
+          QStringLiteral("System notifications"), QStringLiteral("Open the window on a new message"),
+          QStringLiteral("Sound"), QStringLiteral("Sound while Busy"),
+          QStringLiteral("While your status is Busy (My profile, Status) messages come without a sound, unless this "
+                         "is on."),
+          QStringLiteral("Groups"), QStringLiteral("Only when someone mentions you")}) {
+        const int at = words.indexOf(row);
+        QVERIFY2(at > last, qPrintable(row));
+        last = at;
+    }
+}
+
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md, Calls; DESIGN-call-quality.md section 3): Call sound with Audio quality
+ * first (High, Medium, Low, its line under it saying when it applies), then Echo cancellation, Noise reduction and
+ * Automatic microphone level, each with its line under it, not in a tooltip; Call video with Camera resolution.
+ */
+void TestAirSettingsPage::theCallsSayTheirLinesUnderTheirRows()
+{
+    SilentAudio audio;
+    CameraSource camera(*settings);
+    Style style;
+    auto* const form = new AVForm(audio, nullptr, camera, settings.get(), settings.get(), style);
+    page.reset(new AirSettingsPage(*settings, nullptr, info, *local, form, nullptr));
+    page->resize(960, 720);
+    page->show();
+    auto* const sound = form->findChild<QGroupBox*>(QStringLiteral("audioGroup"));
+    auto* const video = form->findChild<QGroupBox*>(QStringLiteral("videoGroup"));
+    QVERIFY(sound && video);
+    QCOMPARE(sound->title(), QStringLiteral("Call sound"));
+    QCOMPARE(video->title(), QStringLiteral("Call video"));
+    QCOMPARE(form->findChild<QLabel*>(QStringLiteral("resolutionLabel"))->text(), QStringLiteral("Camera resolution"));
+    auto* const quality = form->findChild<QComboBox*>(QStringLiteral("audioQualityComboBox"));
+    QVERIFY(quality);
+    QStringList items;
+    for (int index = 0; index < quality->count(); ++index) {
+        items << quality->itemText(index);
+    }
+    QCOMPARE(items, (QStringList{QStringLiteral("High"), QStringLiteral("Medium"), QStringLiteral("Low")}));
+    QCOMPARE(quality->toolTip(), QString());
+    // They follow the language of the interface, as the phones' do; they kept the one the form was made in.
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(quality->itemText(0), QStringLiteral("Высокое"));
+    QCOMPARE(quality->itemText(2), QStringLiteral("Низкое"));
+    QCOMPARE(sound->title(), QStringLiteral("Звук в звонках"));
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(quality->itemText(1), QStringLiteral("Medium"));
+    QCOMPARE(quality->currentData().toInt(), 64);
+    auto* const grid = qobject_cast<QGridLayout*>(sound->layout());
+    QVERIFY(grid);
+    const auto rowOf = [grid](QWidget* widget) {
+        int row = -1;
+        int column = 0;
+        int rowSpan = 0;
+        int columnSpan = 0;
+        grid->getItemPosition(grid->indexOf(widget), &row, &column, &rowSpan, &columnSpan);
+        return row;
+    };
+    QCOMPARE(rowOf(quality), 0);
+    const struct
+    {
+        const char* row;
+        const char* line;
+        QString words;
+    } lines[] = {
+        {"audioQualityComboBox", "audioQualityNote",
+         QStringLiteral("Higher quality sounds clearer and uses more data. Applies from the next call.")},
+        {"cbEchoCancellation", "echoCancellationNote",
+         QStringLiteral("In a call, takes the sound of your speakers out of your microphone, so the other side does not "
+                        "hear themselves.")},
+        {"cbNoiseReduction", "noiseReductionNote",
+         QStringLiteral("In a call, takes a steady background noise, such as a fan or traffic, out of your voice.")},
+        {"cbAutoMicLevel", "autoMicLevelNote",
+         QStringLiteral("In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.")},
+    };
+    int last = -1;
+    for (const auto& line : lines) {
+        auto* const control = form->findChild<QWidget*>(QLatin1String(line.row));
+        auto* const label = form->findChild<QLabel*>(QLatin1String(line.line));
+        QVERIFY2(control && label, line.line);
+        QCOMPARE(label->text(), line.words);
+        QCOMPARE(control->toolTip(), QString());
+        QCOMPARE(rowOf(label), rowOf(control) + 1);
+        QVERIFY(rowOf(control) > last);
+        last = rowOf(label);
+    }
+    // The devices and their levels after the switches.
+    QVERIFY(rowOf(form->findChild<QWidget*>(QStringLiteral("outDevCombobox"))) > last);
+    page.reset();
+}
+
+/**
+ * Settings as a person sees them, each section whole, into the folder KHANDAQ_SETTINGS_SHOTS names: Appearance, Privacy
+ * and its Lock page with a lock set, Data and storage, Network with a proxy on, and About.
+ */
+void TestAirSettingsPage::settingsShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_SETTINGS_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_SETTINGS_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    const QString lockFolder = Paths().getSettingsDirPath();
+    const bool locked = LockSetup::make(lockFolder, QStringLiteral("482915"), LockVault::Format::Six).written;
+    settings->setProxyType(Settings::ProxyType::ptSOCKS5);
+    page->resize(1100, 760);
+    page->refresh();
+    const auto shoot = [this, &folder](const QString& name) {
+        QWidget* const holder = pane(name);
+        if (!holder) {
+            return false;
+        }
+        // The section on screen, so that its pane has the width the page gives it.
+        AirSettingsPage::Section section = AirSettingsPage::Section::Privacy;
+        if (AirSettingsPage::sectionNamed(name, &section)) {
+            page->showSection(section);
+        } else if (name == QStringLiteral("lock")) {
+            page->showSection(AirSettingsPage::Section::Privacy);
+            if (auto* const row = page->findChild<QAbstractButton*>(QStringLiteral("settingsLockRow"))) {
+                row->click();
+            }
+        }
+        settle(holder);
+        auto* const scroller = qobject_cast<QScrollArea*>(holder);
+        QWidget* const content = scroller ? scroller->widget() : holder;
+        // The whole section at the width of the pane, however tall it is.
+        const int width = scroller ? scroller->viewport()->width() : holder->width();
+        QLayout* const layout = content->layout();
+        const int height = layout && layout->hasHeightForWidth() ? layout->totalHeightForWidth(width)
+                                                                 : content->sizeHint().height();
+        content->resize(width, std::max(height, content->sizeHint().height()));
+        QCoreApplication::processEvents();
+        return content->grab().save(QDir(folder).filePath(QStringLiteral("settings-%1.png").arg(name)));
+    };
+    for (const QString& name : {QStringLiteral("appearance"), QStringLiteral("notifications"), QStringLiteral("privacy"),
+                                QStringLiteral("lock"), QStringLiteral("data"), QStringLiteral("transfer"),
+                                QStringLiteral("network"), QStringLiteral("about")}) {
+        if (pane(name)) {
+            QVERIFY2(shoot(name), qPrintable(name));
+        }
+    }
+    settings->setProxyType(Settings::ProxyType::ptNone);
+    if (locked) {
+        QVERIFY(LockSetup::remove(lockFolder));
+    }
 }
 
 /**
@@ -1279,16 +1965,6 @@ AirThemeCard* cardOf(QWidget* holder, AirTokens::Theme theme)
     return holder->findChild<AirThemeCard*>(QStringLiteral("settingsThemeCard_") + id);
 }
 
-/** The question open over widget's window, if any. */
-AirDialog* openDialog(QWidget* widget)
-{
-    for (AirDialog* const dialog : widget->window()->findChildren<AirDialog*>()) {
-        if (dialog->isVisible()) {
-            return dialog;
-        }
-    }
-    return nullptr;
-}
 } // namespace
 
 /**

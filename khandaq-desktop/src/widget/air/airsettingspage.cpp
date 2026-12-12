@@ -97,6 +97,8 @@
 #include <QtMath>
 
 #include <algorithm>
+#include <iterator>
+#include <memory>
 #include <tuple>
 
 using AirStrings::Text;
@@ -143,12 +145,6 @@ void sayUpdateResult(QLabel* result, Text text, const QString& version)
     result->show();
 }
 #endif
-
-/** An interface size as the systems name theirs: "125%", in the digits of the app's language. */
-QString interfaceSizeName(int percent)
-{
-    return AirStrings::appNumber(percent) + QLatin1Char('%');
-}
 
 /** The names of the sections, in the order of AirSettingsPage::Section. */
 const char* const sectionNames[] = {"appearance", "notifications", "sounds",  "privacy",
@@ -1117,6 +1113,21 @@ AirSettingsPage::Page& AirSettingsPage::addPage(Section section, Text title)
     connect(button, &QAbstractButton::clicked, this, [this, section] { showSection(section); });
     wordings.push_back([button, title] { button->setText(AirStrings::text(title)); });
 
+    makePane(page, name);
+    page.column->addWidget(label(TextRole::Heading, Color::Ink, page.content, words(title)));
+    // KHANDAQ (task 18, D8): in the second space a change of a setting of the computer lasts until it is locked, as the
+    // global settings, which the main space reads, are not written there; said under each title.
+    if (inSpace()) {
+        QLabel* const spaceNote = note(page.column, words(Text::LockSpaceSettingsNote));
+        spaceNote->setObjectName(QStringLiteral("settingsSpaceNote_") + name);
+        spaceNote->setMaximumWidth(Size::textMeasure);
+    }
+    pages.push_back(page);
+    return pages.back();
+}
+
+void AirSettingsPage::makePane(Page& page, const QString& name)
+{
     page.scroller = new QScrollArea(stack);
     page.scroller->setObjectName(QStringLiteral("settingsPane_") + name);
     page.scroller->setFrameShape(QFrame::NoFrame);
@@ -1129,17 +1140,76 @@ AirSettingsPage::Page& AirSettingsPage::addPage(Section section, Text title)
     page.column->setSpacing(Space::s32);
     page.scroller->setWidget(page.content);
     stack->addWidget(page.scroller);
+}
 
-    page.column->addWidget(label(TextRole::Heading, Color::Ink, page.content, words(title)));
-    // KHANDAQ (task 18, D8): in the second space a change of a setting of the computer lasts until it is locked, as the
-    // global settings, which the main space reads, are not written there; said under each title.
+AirSettingsPage::Page& AirSettingsPage::addSubPage(Section section, const QString& name, Text title)
+{
+    Page page;
+    page.section = section;
+    page.title = title;
+    makePane(page, name);
+    // Back, then the title, as Your colours has them.
+    auto* const back = new AirButton(AirButton::Kind::Plain, page.content);
+    back->setObjectName(QStringLiteral("settingsBack_") + name);
+    wordings.push_back([back] { back->setText(AirStrings::text(Text::SettingsBack)); });
+    connect(back, &AirButton::clicked, this, [this, section] { closeSubPage(section); });
+    page.button = back;
+    auto* const top = new QVBoxLayout();
+    top->setSpacing(Space::s12);
+    top->addWidget(back, 0, Qt::AlignLeading);
+    top->addWidget(label(TextRole::Heading, Color::Ink, page.content, words(title)));
+    page.column->addLayout(top);
+    // In the second space, as under the title of each section (addPage).
     if (inSpace()) {
         QLabel* const spaceNote = note(page.column, words(Text::LockSpaceSettingsNote));
         spaceNote->setObjectName(QStringLiteral("settingsSpaceNote_") + name);
         spaceNote->setMaximumWidth(Size::textMeasure);
     }
-    pages.push_back(page);
-    return pages.back();
+    subPages.push_back(page);
+    return subPages.back();
+}
+
+void AirSettingsPage::openSubPage(QScrollArea* pane)
+{
+    stack->setCurrentWidget(pane);
+    pane->verticalScrollBar()->setValue(0);
+    refresh();
+    if (isVisible()) {
+        slideIn(pane, true);
+    }
+}
+
+void AirSettingsPage::closeSubPage(Section section)
+{
+    for (const Page& page : pages) {
+        if (page.section == section) {
+            stack->setCurrentWidget(page.scroller);
+            if (isVisible()) {
+                slideIn(page.scroller, false);
+            }
+        }
+    }
+    refresh();
+}
+
+QWidget* AirSettingsPage::forwardRow(QVBoxLayout* rows, const Words& title, const Words& value, QScrollArea* pane,
+                                     const QString& name)
+{
+    auto* const made = new ForwardRow(value ? value : Words([] { return QString(); }), rows->parentWidget());
+    made->setObjectName(name);
+    rows->addWidget(made);
+    wordings.push_back([made, title] {
+        made->setText(title());
+        made->setAccessibleName(made->text());
+        made->updateGeometry();
+    });
+    readers.push_back([made, value] {
+        made->setAccessibleDescription(value ? value() : QString());
+        made->updateGeometry();
+        made->update();
+    });
+    connect(made, &QAbstractButton::clicked, this, [this, pane] { openSubPage(pane); });
+    return made;
 }
 
 QVBoxLayout* AirSettingsPage::group(Page& page, const Words& title, const QString& name)
@@ -1337,23 +1407,16 @@ void AirSettingsPage::buildAppearance()
             settings.setThemeMode(static_cast<Settings::ThemeMode>(index));
         });
     buildThemes(page);
-    QVBoxLayout* const sizes = group(page, nullptr, QStringLiteral("sizes"));
-    menuRow(
-        sizes, words(Text::SettingsInterfaceSize),
-        [this] { return interfaceSizeName(settings.getInterfaceScale()); },
-        [this](QWidget* anchor) { openInterfaceSizeMenu(anchor); },
-        [this] {
-            // Said while the size chosen is not the one this run started with.
-            return settings.getInterfaceScale() == InterfaceScale::inForce()
-                       ? QString()
-                       : AirStrings::text(Text::SettingsInterfaceSizeLater);
-        });
+    // KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Appearance): the phones' order, Message
+    // size, Interface size, Font per script and Line spacing, then Chat list; the interface size and the chat list
+    // stood under the theme.
+    buildTextSettings(page);
+    QVBoxLayout* const list = group(page, nullptr, QStringLiteral("list"));
     segmentRow(
-        sizes, words(Text::SettingsList),
+        list, words(Text::SettingsList),
         {words(Text::SettingsListRegular), words(Text::SettingsListCompact)},
         [this] { return settings.getCompactLayout() ? 1 : 0; },
         [this](int index) { settings.setCompactLayout(index == 1); });
-    buildTextSettings(page);
 
     // KHANDAQ (task 16, stage 5): Export appearance and Import appearance above Restore default appearance
     // (design/DESIGN.md, "Export and import, in detail"), each a page of its own.
@@ -1762,27 +1825,7 @@ void AirSettingsPage::buildTextSettings(Page& page)
         [change](bool on) {
             change([on](AppearanceDocument::Text& chosen) { chosen.heavier = on; });
         });
-    segmentRow(
-        text, words(Text::SettingsLineSpacing),
-        {words(Text::SettingsLineCompact), words(Text::SettingsLineNormal),
-         words(Text::SettingsLineRelaxed)},
-        [this] { return static_cast<int>(settings.getMessageText().spacing); },
-        [change](int index) {
-            change([index](AppearanceDocument::Text& chosen) {
-                chosen.spacing = static_cast<Air::TypeScale::Spacing>(index);
-            });
-        });
-    auto* const reset = new AirButton(AirButton::Kind::Plain, this);
-    reset->setObjectName(QStringLiteral("settingsTextDefault"));
-    QWidget* const defaultRow = row(text, words(Text::SettingsTextDefault), nullptr, reset);
-    wordings.push_back([reset] { reset->setText(AirStrings::text(Text::SettingsTextReset)); });
-    enablers.push_back([this, defaultRow] {
-        defaultRow->setEnabled(settings.getMessageText() != AppearanceDocument::Text());
-    });
-    connect(reset, &AirButton::clicked, this, [this] {
-        settings.setMessageText(AppearanceDocument::Text());
-        refresh();
-    });
+    buildInterfaceSize(page);
     // KHANDAQ (task 16, stage 4): the face per script of people's words; our own words stay Plex.
     QVBoxLayout* const faces =
         group(page, words(Text::SettingsFontPerScript), QStringLiteral("faces"));
@@ -1806,6 +1849,34 @@ void AirSettingsPage::buildTextSettings(Page& page)
                 chosen.arabic = arabicFaces.at(index);
             });
         });
+    // KHANDAQ (K5, X-2): Line spacing under its own heading after the faces, and Default, which puts the message size,
+    // Heavier text, the line spacing and the faces back, after it.
+    QVBoxLayout* const spacing = group(page, words(Text::SettingsLineSpacing), QStringLiteral("spacing"));
+    QWidget* const spacingRow = segmentRow(
+        spacing, words(Text::SettingsLineSpacing),
+        {words(Text::SettingsLineCompact), words(Text::SettingsLineNormal),
+         words(Text::SettingsLineRelaxed)},
+        [this] { return static_cast<int>(settings.getMessageText().spacing); },
+        [change](int index) {
+            change([index](AppearanceDocument::Text& chosen) {
+                chosen.spacing = static_cast<Air::TypeScale::Spacing>(index);
+            });
+        });
+    // The heading says Line spacing already, as Message size does over its presets.
+    if (QLabel* const spacingTitle = spacingRow->findChild<QLabel*>(QString(), Qt::FindDirectChildrenOnly)) {
+        spacingTitle->hide();
+    }
+    auto* const reset = new AirButton(AirButton::Kind::Plain, this);
+    reset->setObjectName(QStringLiteral("settingsTextDefault"));
+    QWidget* const defaultRow = row(spacing, words(Text::SettingsTextDefault), nullptr, reset);
+    wordings.push_back([reset] { reset->setText(AirStrings::text(Text::SettingsTextReset)); });
+    enablers.push_back([this, defaultRow] {
+        defaultRow->setEnabled(settings.getMessageText() != AppearanceDocument::Text());
+    });
+    connect(reset, &AirButton::clicked, this, [this] {
+        settings.setMessageText(AppearanceDocument::Text());
+        refresh();
+    });
     // A choice made elsewhere (the next profile, Default) shows in the rows.
     connect(&settings, &Settings::messageTextChanged, this, &AirSettingsPage::refresh);
 }
@@ -1966,13 +2037,98 @@ void AirSettingsPage::openLanguageMenu(QWidget* anchor)
     });
 }
 
-void AirSettingsPage::openInterfaceSizeMenu(QWidget* anchor)
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Appearance): Interface size after Message
+ * size and drawn as it is: the phones' presets from M (M, L, XL), and Exact size in steps of 5 %, here from 100 to
+ * 200 % (the desktop's 175 and 200 % are kept until the owner decides; it offered 100, 110, 125, 150, 175 and 200 % in a
+ * menu). XS and S are left out, as Qt 5 draws a window broken below 100 % (InterfaceScale::presets). A setting of the
+ * computer, read before a profile opens and in force after a restart, as Qt takes its scale only before the
+ * application object exists.
+ */
+void AirSettingsPage::buildInterfaceSize(Page& page)
 {
-    QMenu menu(anchor);
-    QActionGroup* const choices = choiceGroup(menu);
-    const int current = settings.getInterfaceScale();
-    // A size the screen of the window has no room for is not offered: the window could not be
-    // made small enough to fit, and Settings might be left beyond the edge of the screen.
+    QVBoxLayout* const sizes = group(page, words(Text::SettingsInterfaceSize), QStringLiteral("sizes"));
+    // The names of the presets offered: the last of XS to XL, as many as InterfaceScale offers.
+    static const char* const names[] = {"XS", "S", "M", "L", "XL"};
+    static const Text spoken[] = {Text::SettingsSizeXs, Text::SettingsSizeS, Text::SettingsSizeM, Text::SettingsSizeL,
+                                  Text::SettingsSizeXl};
+    const int offered = InterfaceScale::presets().size();
+    const int first = Air::TypeScale::presetCount - offered;
+    std::vector<Words> presets;
+    for (int index = first; index < Air::TypeScale::presetCount; ++index) {
+        const char* const name = names[index];
+        presets.push_back([name] { return QString::fromLatin1(name); });
+    }
+    QWidget* const presetRow = segmentRow(
+        sizes, words(Text::SettingsInterfaceSize), presets,
+        [this] { return InterfaceScale::presetOf(settings.getInterfaceScale()); },
+        [this](int index) { chooseInterfaceSize(InterfaceScale::presets().value(index, 100)); });
+    presetRow->setObjectName(QStringLiteral("settingsInterfaceSize"));
+    // The group's title says Interface size: the segment is not titled again on screen, and a screen reader still hears
+    // its name; XS to XL are short on the screen and said in full.
+    if (QLabel* const presetTitle = presetRow->findChild<QLabel*>(QString(), Qt::FindDirectChildrenOnly)) {
+        presetTitle->hide();
+    }
+    AirSegment* const segment = presetRow->findChild<AirSegment*>();
+    if (segment) {
+        // Named, as the choices of Message size are not: a walk or a test picks the interface's own.
+        for (int index = 0; index < offered; ++index) {
+            if (QAbstractButton* const choice = segment->choice(index)) {
+                choice->setObjectName(QStringLiteral("settingsInterfaceSize") + QLatin1String(names[first + index]));
+            }
+        }
+        wordings.push_back([segment, offered, first] {
+            for (int index = 0; index < offered; ++index) {
+                if (QAbstractButton* const choice = segment->choice(index)) {
+                    choice->setAccessibleName(AirStrings::text(spoken[first + index]));
+                }
+            }
+        });
+    }
+    // Exact size, under both headings; a screen reader hears "Exact interface size" here. A number between the steps
+    // goes to the nearest of them, as the phones' stepper does.
+    const QString exactName = QStringLiteral("settingsInterfaceSizeExact");
+    QWidget* const exactRow = numberRow(
+        sizes, words(Text::SettingsMessageSizeExact), [] { return QStringLiteral("%1%"); }, exactName,
+        qRound(InterfaceScale::least()), qRound(InterfaceScale::most()),
+        [this] { return qRound(settings.getInterfaceScale()); },
+        [this](int percent) { chooseInterfaceSize(InterfaceScale::normalized(percent)); });
+    auto* const field = exactRow->findChild<QSpinBox*>(exactName);
+    if (field) {
+        field->setSingleStep(qRound(InterfaceScale::step()));
+        wordings.push_back(
+            [field] { field->setAccessibleName(AirStrings::text(Text::SettingsInterfaceSizeExact)); });
+    }
+    // Said while the size chosen is not the one this run started with.
+    QLabel* const later = note(sizes, nullptr);
+    later->setObjectName(QStringLiteral("settingsInterfaceSizeLater"));
+    details.emplace_back(later, [this] {
+        return InterfaceScale::same(settings.getInterfaceScale(), InterfaceScale::inForce())
+                   ? QString()
+                   : AirStrings::text(Text::SettingsInterfaceSizeLater);
+    });
+    // A size the screen of the window has no room for is not offered: the window could not be made small enough to
+    // fit, and Settings might be left beyond the edge of the screen. The size chosen stays offered.
+    enablers.push_back([this, segment, field] {
+        const double current = settings.getInterfaceScale();
+        const double largest = std::max(current, largestInterfaceSize());
+        if (segment) {
+            const QVector<double> percents = InterfaceScale::presets();
+            for (int index = 0; index < percents.size(); ++index) {
+                if (QAbstractButton* const choice = segment->choice(index)) {
+                    choice->setEnabled(percents.at(index) <= largest + 0.005);
+                }
+            }
+        }
+        if (field) {
+            const QSignalBlocker blocker(field);
+            field->setMaximum(std::max(qRound(current), qFloor(largest + 0.005)));
+        }
+    });
+}
+
+double AirSettingsPage::largestInterfaceSize() const
+{
     const QWidget* const top = window();
     const QWindow* const handle = top->windowHandle();
     const QScreen* const screen =
@@ -1980,32 +2136,29 @@ void AirSettingsPage::openInterfaceSizeMenu(QWidget* anchor)
     QSize room = screen ? screen->availableGeometry().size() : QSize();
     room -= QSize(std::max(0, top->frameGeometry().width() - top->width()),
                   std::max(0, top->frameGeometry().height() - top->height()));
-    for (const int percent : InterfaceScale::percents()) {
-        QAction* const action = choices->addAction(interfaceSizeName(percent));
-        action->setCheckable(true);
-        action->setChecked(percent == current);
-        action->setData(percent);
-        action->setEnabled(percent == current
-                           || InterfaceScale::fits(room, top->minimumSize(),
-                                                   InterfaceScale::inForce(), percent));
+    for (double percent = InterfaceScale::most(); percent > 100; percent -= InterfaceScale::step()) {
+        if (InterfaceScale::fits(room, top->minimumSize(), InterfaceScale::inForce(), percent)) {
+            return percent;
+        }
     }
-    menu.addActions(choices->actions());
-    const QPointer<AirSettingsPage> self(this);
-    QAction* const chosen = menu.exec(menuPoint(anchor));
-    if (!self || !chosen) {
-        return;
-    }
-    const int percent = chosen->data().toInt();
-    if (percent == current) {
+    return 100;
+}
+
+void AirSettingsPage::chooseInterfaceSize(double percent)
+{
+    const double current = settings.getInterfaceScale();
+    if (InterfaceScale::same(percent, current)) {
+        refresh();
         return;
     }
     // Stored at once: Khandaq reads it at its next start, however that start comes.
     settings.setInterfaceScale(percent);
     settings.saveGlobal();
     refresh();
-    if (percent == InterfaceScale::inForce()) {
+    if (InterfaceScale::same(settings.getInterfaceScale(), InterfaceScale::inForce())) {
         return;
     }
+    const QPointer<AirSettingsPage> self(this);
     AirDialog::confirm(this, AirStrings::text(Text::SettingsInterfaceSizeRestartTitle),
                        AirStrings::text(Text::SettingsInterfaceSizeRestartMessage),
                        AirStrings::text(Text::SettingsInterfaceSizeRestart), AirDialog::Verb::Ink,
@@ -2084,8 +2237,10 @@ void AirSettingsPage::buildNotifications()
     switchRow(
         sound, words(Text::SettingsSound), nullptr, [this] { return settings.getNotifySound(); },
         [this](bool on) { settings.setNotifySound(on); }, notifyOn);
+    // KHANDAQ (K5, X-2): the phones' line under Sound while Busy.
     switchRow(
-        sound, words(Text::SettingsBusySound), nullptr, [this] { return settings.getBusySound(); },
+        sound, words(Text::SettingsBusySound), words(Text::SettingsBusySoundDetail),
+        [this] { return settings.getBusySound(); },
         [this](bool on) { settings.setBusySound(on); },
         [this] { return settings.getNotify() && settings.getNotifySound(); });
 
@@ -2154,7 +2309,6 @@ void AirSettingsPage::openSoundSetMenu(QWidget* anchor)
 void AirSettingsPage::buildPrivacy()
 {
     Page& page = addPage(Section::Privacy, Text::SettingsPrivacy);
-    buildLock(page);
     QVBoxLayout* const first = group(page, nullptr, QStringLiteral("privacy"));
     // KHANDAQ (beta ideas 2026-11-20): read receipts in conversations between two people. Saved at
     // once: a choice about privacy is not left to the next save. First, then Show that I'm typing,
@@ -2197,18 +2351,65 @@ void AirSettingsPage::buildPrivacy()
             });
     }
 
-    QVBoxLayout* const blocked = group(page, nullptr, QStringLiteral("blocked"));
-    blocked->addWidget(new AirBlockedKeys(airLocal, page.content));
+    // KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Privacy): the Lock, Blocked and
+    // Hidden in groups are rows that open pages of their own, after the switches, as on the phones; the lock's rows
+    // stood first in Privacy itself, and the two lists stood whole under them.
+    Page& lockPage = addSubPage(Section::Privacy, QStringLiteral("lock"), Text::SettingsLock);
+    buildLock(lockPage);
+    lockPage.column->addStretch(1);
+    QScrollArea* const lockPane = lockPage.scroller;
 
-    QVBoxLayout* const hidden = group(page, nullptr, QStringLiteral("hidden"));
-    hiddenMembers = new AirHiddenMembers(settings, page.content);
-    hidden->addWidget(hiddenMembers);
+    Page& blockedPage = addSubPage(Section::Privacy, QStringLiteral("blocked"), Text::BlockedTitle);
+    auto* const blockedKeys = new AirBlockedKeys(airLocal, blockedPage.content);
+    blockedKeys->setHeadShown(false);
+    group(blockedPage, nullptr, QStringLiteral("blockedList"))->addWidget(blockedKeys);
+    blockedPage.column->addStretch(1);
+    QScrollArea* const blockedPane = blockedPage.scroller;
+
+    Page& hiddenPage = addSubPage(Section::Privacy, QStringLiteral("hidden"), Text::HiddenTitle);
+    hiddenMembers = new AirHiddenMembers(settings, hiddenPage.content);
+    hiddenMembers->setHeadShown(false);
+    group(hiddenPage, nullptr, QStringLiteral("hiddenList"))->addWidget(hiddenMembers);
+    hiddenPage.column->addStretch(1);
+    QScrollArea* const hiddenPane = hiddenPage.scroller;
+
+    // The rows, in Privacy: None or how many at the end of a list, as the phones say it.
+    const auto howMany = [](int count) {
+        return count == 0 ? AirStrings::text(Text::BlockedNone) : AirStrings::appNumber(count);
+    };
+    // One group, each list's line right under its row.
+    QVBoxLayout* const lists = group(page, nullptr, QStringLiteral("lists"));
+    forwardRow(lists, words(Text::SettingsLock), nullptr, lockPane, QStringLiteral("settingsLockRow"));
+    const auto withLine = [this, lists](const Words& title, const Words& value, QScrollArea* pane, const QString& name,
+                                        Text line) {
+        auto* const box = new QVBoxLayout();
+        box->setSpacing(Space::s2);
+        lists->addLayout(box);
+        forwardRow(box, title, value, pane, name);
+        note(box, words(line));
+    };
+    withLine(
+        words(Text::BlockedTitle),
+        [this, howMany] { return howMany(static_cast<int>(airLocal.blockedKeys().size())); }, blockedPane,
+        QStringLiteral("settingsBlockedRow"), Text::BlockedSectionNote);
+    withLine(
+        words(Text::HiddenTitle),
+        [this, howMany] { return howMany(static_cast<int>(Air::hiddenKeys(settings.getHiddenMembers()).size())); },
+        hiddenPane, QStringLiteral("settingsHiddenRow"), Text::HiddenSectionNote);
+    // A key blocked or a member hidden elsewhere shows in the counts at once.
+    connect(&airLocal, &AirLocal::blockListChanged, this, &AirSettingsPage::refresh);
+    settings.connectTo_hiddenMembersChanged(this, [this](const QStringList&) { refresh(); });
     page.column->addStretch(1);
 }
 
 void AirSettingsPage::buildLock(Page& page)
 {
+    // KHANDAQ (K5, X-2; DESIGN-spaces.md 13.2): rows 1 to 6 one group, New recovery key and Erase after 10 wrong tries
+    // the next, the second space one, Erase everything last, as every destructive row of Settings is.
     QVBoxLayout* const rows = group(page, nullptr, QStringLiteral("lock"));
+    QVBoxLayout* const recovery = group(page, nullptr, QStringLiteral("lockRecovery"));
+    QVBoxLayout* const spaces = group(page, nullptr, QStringLiteral("lockSpace"));
+    QVBoxLayout* const erase = group(page, nullptr, QStringLiteral("lockErase"));
     const QString folder = settings.getPaths().getSettingsDirPath();
     // KHANDAQ (task 18, D8; DESIGN-spaces.md 13.1): in the second space only its own rows: its PIN, its interval, its
     // recovery key and Delete this space. The lock itself, its format, erasing and the second space are the main space's.
@@ -2249,6 +2450,24 @@ void AirSettingsPage::buildLock(Page& page)
         [this](QWidget* anchor) { openLockFormatMenu(anchor); });
     format->setObjectName(QStringLiteral("settingsLockFormat"));
 
+    // Change the PIN, or the password when the lock takes one.
+    const auto changeRow = [this, rows](Text title, const QString& name) {
+        auto* const button = new AirButton(AirButton::Kind::Plain, this);
+        button->setObjectName(name);
+        wordings.push_back([button] { button->setText(AirStrings::text(Text::LockChange)); });
+        connect(button, &AirButton::clicked, this, [this] {
+            const QPointer<AirSettingsPage> self(this);
+            AirLockFlow::changePin(this, lockPlace(), [self](bool changed) {
+                if (self) {
+                    self->lockFlowDone(changed);
+                }
+            });
+        });
+        return row(rows, words(title), nullptr, button);
+    };
+    QWidget* const changePin = changeRow(Text::LockChangePin, QStringLiteral("settingsLockChangePin"));
+    QWidget* const changePassword = changeRow(Text::LockChangePassword, QStringLiteral("settingsLockChangePassword"));
+
     // KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): level 2, the profile's password kept only under the lock. Only a
     // profile with a password of its own takes it (its password stays a way in); one that has it can always leave it.
     const std::function<bool()> hasPassword = [this] { return profile && profile->isEncrypted(); };
@@ -2276,23 +2495,7 @@ void AirSettingsPage::buildLock(Page& page)
     levelTwo->setObjectName(QStringLiteral("settingsLockLevelTwo"));
     QWidget* const levelTwoRow = levelTwo->parentWidget();
 
-    // Change the PIN, or the password when the lock takes one; a new recovery key.
-    const auto changeRow = [this, rows](Text title, const QString& name) {
-        auto* const button = new AirButton(AirButton::Kind::Plain, this);
-        button->setObjectName(name);
-        wordings.push_back([button] { button->setText(AirStrings::text(Text::LockChange)); });
-        connect(button, &AirButton::clicked, this, [this] {
-            const QPointer<AirSettingsPage> self(this);
-            AirLockFlow::changePin(this, lockPlace(), [self](bool changed) {
-                if (self) {
-                    self->lockFlowDone(changed);
-                }
-            });
-        });
-        return row(rows, words(title), nullptr, button);
-    };
-    QWidget* const changePin = changeRow(Text::LockChangePin, QStringLiteral("settingsLockChangePin"));
-    QWidget* const changePassword = changeRow(Text::LockChangePassword, QStringLiteral("settingsLockChangePassword"));
+    // What a forgotten or guessed PIN leads to: a new recovery key, and erasing after ten wrong tries.
     auto* const renew = new AirButton(AirButton::Kind::Plain, this);
     renew->setObjectName(QStringLiteral("settingsLockNewRecovery"));
     wordings.push_back([renew] { renew->setText(AirStrings::text(Text::LockMake)); });
@@ -2305,12 +2508,11 @@ void AirSettingsPage::buildLock(Page& page)
         });
     });
     QWidget* const renewRow =
-        row(rows, words(Text::LockNewRecovery), words(Text::LockNewRecoveryDetail), renew);
+        row(recovery, words(Text::LockNewRecovery), words(Text::LockNewRecoveryDetail), renew);
 
-    // KHANDAQ (task 18, D10; DESIGN-spaces.md 6, 13.1, 13.3): erasing after ten wrong tries, one for the computer, and
-    // Erase everything, which needs no lock.
+    // KHANDAQ (task 18, D10; DESIGN-spaces.md 6, 13.1, 13.3): erasing after ten wrong tries, one for the computer.
     AirSwitch* const eraseAfterTen = switchRow(
-        rows, [] { return AirStrings::appDigits(AirStrings::text(Text::LockEraseAfterTen).arg(10)); },
+        recovery, [] { return AirStrings::appDigits(AirStrings::text(Text::LockEraseAfterTen).arg(10)); },
         words(Text::LockEraseAfterTenDetail), [this] { return settings.getLockErase(); },
         [this](bool on) {
             settings.setLockErase(on);
@@ -2318,20 +2520,6 @@ void AirSettingsPage::buildLock(Page& page)
         });
     eraseAfterTen->setObjectName(QStringLiteral("settingsLockErase"));
     QWidget* const eraseAfterTenRow = eraseAfterTen->parentWidget();
-    auto* const eraseAll = new AirButton(AirButton::Kind::Danger, this);
-    eraseAll->setObjectName(QStringLiteral("settingsLockEraseEverything"));
-    wordings.push_back([eraseAll] { eraseAll->setText(AirStrings::text(Text::LockEraseEverything)); });
-    connect(eraseAll, &AirButton::clicked, this, [this] {
-        const QPointer<AirSettingsPage> self(this);
-        AirLockFlow::askErase(this, LockErase::profiles(lockPlace().folder), [self] {
-            if (self) {
-                emit self->eraseRequested();
-            }
-        });
-    });
-    QWidget* const eraseAllRow =
-        row(rows, words(Text::LockEraseEverything), words(Text::LockEraseEverythingDetail), eraseAll);
-    eraseAllRow->setVisible(!space);
 
     // KHANDAQ (task 18, D8; DESIGN-spaces.md 3.1, 13.3): Create a second space, from the main space, with a new ID or
     // a profile file; the row is the same whether one is there or not.
@@ -2363,10 +2551,11 @@ void AirSettingsPage::buildLock(Page& page)
             AirLockFlow::createSpace(this, lockPlace(), fromFile, profileInfo.getSelfId().toString(), pick, done);
         });
     }
-    QWidget* const spaceRow = row(rows, words(Text::LockSpace), words(Text::LockSpaceDetail), spaceButtons);
+    QWidget* const spaceRow = row(spaces, words(Text::LockSpace), words(Text::LockSpaceDetail), spaceButtons);
     spaceRow->setObjectName(QStringLiteral("settingsLockSpace"));
 
-    // KHANDAQ (task 18, D8; DESIGN-spaces.md 13.3): Delete this space, in the second space only.
+    // KHANDAQ (task 18, D8; DESIGN-spaces.md 13.3): Delete this space, in the second space only; its question says
+    // what goes, as before, and its line the contract's sentence.
     auto* const deleteSpace = new AirButton(AirButton::Kind::Danger, this);
     deleteSpace->setObjectName(QStringLiteral("settingsLockSpaceDelete"));
     wordings.push_back([deleteSpace] { deleteSpace->setText(AirStrings::text(Text::Delete)); });
@@ -2386,22 +2575,43 @@ void AirSettingsPage::buildLock(Page& page)
             });
     });
     QWidget* const deleteSpaceRow =
-        row(rows, words(Text::LockSpaceDelete), words(Text::LockSpaceDeleteMessage), deleteSpace);
+        row(spaces, words(Text::LockSpaceDelete), words(Text::LockSpaceDeleteDetail), deleteSpace);
 
-    // The rows of a lock that is set, and the change of the kind it takes.
+    // KHANDAQ (task 18, D10; DESIGN-spaces.md 13.1, 13.3): Erase everything, which needs no lock, last.
+    auto* const eraseAll = new AirButton(AirButton::Kind::Danger, this);
+    eraseAll->setObjectName(QStringLiteral("settingsLockEraseEverything"));
+    wordings.push_back([eraseAll] { eraseAll->setText(AirStrings::text(Text::LockEraseEverything)); });
+    connect(eraseAll, &AirButton::clicked, this, [this] {
+        const QPointer<AirSettingsPage> self(this);
+        AirLockFlow::askErase(this, LockErase::profiles(lockPlace().folder), [self] {
+            if (self) {
+                emit self->eraseRequested();
+            }
+        });
+    });
+    QWidget* const eraseAllRow =
+        row(erase, words(Text::LockEraseEverything), words(Text::LockEraseEverythingDetail), eraseAll);
+    eraseAllRow->setVisible(!space);
+    erase->parentWidget()->setVisible(!space);
+
+    // The rows of a lock that is set, and the change of the kind it takes; a group with no row shown leaves no gap.
+    QWidget* const recoveryGroup = recovery->parentWidget();
+    QWidget* const spaceGroup = spaces->parentWidget();
     enablers.push_back([after, format, levelTwoRow, changePin, changePassword, renewRow, eraseAfterTenRow, spaceRow,
-                        deleteSpaceRow, lockSet, takesPassword, space] {
+                        deleteSpaceRow, recoveryGroup, spaceGroup, lockSet, takesPassword, space] {
         const bool set = lockSet();
         const bool password = set && takesPassword();
         after->setVisible(set);
         format->setVisible(set && !space);
-        levelTwoRow->setVisible(set && !space);
         changePin->setVisible(set && !password);
         changePassword->setVisible(password);
+        levelTwoRow->setVisible(set && !space);
         renewRow->setVisible(set);
         eraseAfterTenRow->setVisible(set && !space);
+        recoveryGroup->setVisible(set);
         spaceRow->setVisible(set && !space && Spaces::enabled());
         deleteSpaceRow->setVisible(set && space);
+        spaceGroup->setVisible(set && (space || Spaces::enabled()));
     });
 }
 
@@ -2551,15 +2761,19 @@ void AirSettingsPage::buildStorage()
         return Air::attachmentMode(settings.getAutoSaveEnabled(),
                                    static_cast<qint64>(settings.getMaxAutoAcceptSize()));
     };
+    // KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Data and storage): from least to most,
+    // Never, Small files, Always, as the phones order theirs (LARGE-FILES.md section 2); the desktop had Always first.
+    // What is kept is the rule, not the place of the choice: nothing to move.
+    static const Air::AttachmentMode modes[] = {Air::AttachmentMode::Never, Air::AttachmentMode::Small,
+                                                Air::AttachmentMode::Always};
     segmentRow(
         files, words(Text::SettingsAttachments),
-        {words(Text::SettingsAttachmentsAlways), words(Text::SettingsAttachmentsSmall),
-         words(Text::SettingsAttachmentsNever)},
-        [mode] { return static_cast<int>(mode()); },
+        {words(Text::SettingsAttachmentsNever), words(Text::SettingsAttachmentsSmall),
+         words(Text::SettingsAttachmentsAlways)},
+        [mode] { return static_cast<int>(std::find(std::begin(modes), std::end(modes), mode()) - std::begin(modes)); },
         [this](int index) {
             const Air::AttachmentRule rule =
-                Air::attachmentRule(static_cast<Air::AttachmentMode>(index),
-                                    static_cast<qint64>(settings.getMaxAutoAcceptSize()));
+                Air::attachmentRule(modes[qBound(0, index, 2)], static_cast<qint64>(settings.getMaxAutoAcceptSize()));
             settings.setAutoSaveEnabled(rule.autoSave);
             settings.setMaxAutoAcceptSize(static_cast<size_t>(rule.maxSize));
             refresh();
@@ -2648,9 +2862,10 @@ void AirSettingsPage::buildTransfer()
     actions->addWidget(importButton);
     file->addLayout(actions);
     note(file, words(Text::YouExportNote));
+    // KHANDAQ (K5, X-2): Export profile and Import profile, as on the phones; they said Export and Import.
     wordings.push_back([exportButton, importButton] {
         exportButton->setText(AirStrings::text(Text::YouExport));
-        importButton->setText(AirStrings::text(Text::SettingsImport));
+        importButton->setText(AirStrings::text(Text::SettingsImportProfile));
     });
     connect(exportButton, &AirButton::clicked, this,
             [this] { AirYouPage::askExport(this, profileInfo); });
@@ -2679,7 +2894,7 @@ void AirSettingsPage::askImport()
                            }
                            const QString path =
                                QFileDialog::getOpenFileName(page->window(),
-                                                            AirStrings::text(Text::SettingsImport),
+                                                            AirStrings::text(Text::SettingsImportProfile),
                                                             QDir::homePath(),
                                                             AirStrings::text(Text::YouExportFilter));
                            // The dialog runs its own loop: the page may be gone when it closes.
@@ -2744,16 +2959,30 @@ void AirSettingsPage::buildNetwork()
         [this, udpOn] { return settings.getEnableLanDiscovery() && udpOn(); },
         [this](bool on) { settings.setEnableLanDiscovery(on); }, udpOn);
 
+    // KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Network): the phones' switch, Connect
+    // through your own proxy, then Proxy type, SOCKS5 or HTTP, SOCKS5 by default, with the address and the port, all
+    // shown while it is on; it was one row of None, SOCKS5 and HTTP. The type picked last comes back with the switch.
     QVBoxLayout* const proxy = group(page, nullptr, QStringLiteral("proxy"));
-    segmentRow(
-        proxy, words(Text::SettingsProxy),
-        {words(Text::SettingsProxyNone), [] { return QStringLiteral("SOCKS5"); },
-         [] { return QStringLiteral("HTTP"); }},
-        [this] { return static_cast<int>(settings.getProxyType()); },
-        [this](int index) {
-            settings.setProxyType(static_cast<Settings::ProxyType>(index));
+    const auto lastType = std::make_shared<Settings::ProxyType>(
+        settings.getProxyType() == Settings::ProxyType::ptHTTP ? Settings::ProxyType::ptHTTP
+                                                               : Settings::ProxyType::ptSOCKS5);
+    AirSwitch* const proxyOn = switchRow(
+        proxy, words(Text::SettingsProxy), nullptr, [noProxy] { return !noProxy(); },
+        [this, lastType](bool on) {
+            settings.setProxyType(on ? *lastType : Settings::ProxyType::ptNone);
             refresh();
         });
+    proxyOn->setObjectName(QStringLiteral("settingsProxy"));
+    QWidget* const typeRow = segmentRow(
+        proxy, words(Text::SettingsProxyType),
+        {[] { return QStringLiteral("SOCKS5"); }, [] { return QStringLiteral("HTTP"); }},
+        [this] { return settings.getProxyType() == Settings::ProxyType::ptHTTP ? 1 : 0; },
+        [this, lastType](int index) {
+            *lastType = index == 1 ? Settings::ProxyType::ptHTTP : Settings::ProxyType::ptSOCKS5;
+            settings.setProxyType(*lastType);
+            refresh();
+        });
+    typeRow->setObjectName(QStringLiteral("settingsProxyType"));
     auto* const address = new AirTextField(AirTextField::Kind::Line, this);
     address->setObjectName(QStringLiteral("settingsProxyAddress"));
     // At most as wide as a menu field; in a narrow pane it narrows with the pane.
@@ -2773,8 +3002,9 @@ void AirSettingsPage::buildNetwork()
     });
     connect(address, &AirTextField::changed, this,
             [this, address] { settings.setProxyAddr(address->text().trimmed()); });
-    // The address and the port are asked for only once a proxy is chosen.
-    enablers.push_back([addressRow, portRow, noProxy] {
+    // The type, the address and the port are asked for only while the switch is on.
+    enablers.push_back([typeRow, addressRow, portRow, noProxy] {
+        typeRow->setVisible(!noProxy());
         addressRow->setVisible(!noProxy());
         portRow->setVisible(!noProxy());
     });
@@ -3189,9 +3419,11 @@ void AirSettingsPage::buildHelp()
 void AirSettingsPage::buildAbout(UpdateCheck* updateCheck)
 {
     Page& page = addPage(Section::About, Text::SettingsAbout);
+    // KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", About): the phones' order. Version and
+    // Build, the website and the owner, Check for updates and Check for updates automatically, then Toxcore version and
+    // Qt version, and the licences last; the desktop had every version first and the links after the update rows.
     const QString toxcore = toxcoreVersion();
-    QVBoxLayout* const versions = group(page, nullptr, QStringLiteral("versions"));
-    const struct
+    struct Fact
     {
         Text title;
         QString value;
@@ -3201,35 +3433,54 @@ void AirSettingsPage::buildAbout(UpdateCheck* updateCheck)
         const char* name;
         // cppcheck-suppress uninitMemberVarNoCtor
         bool mono;
-    } facts[] = {{Text::SettingsVersion, QStringLiteral(GIT_DESCRIBE), "settingsVersion", false},
-                 {Text::SettingsCommit, QStringLiteral(GIT_VERSION), "settingsCommit", true},
-                 {Text::SettingsToxcore, toxcore, "settingsToxcore", false},
-                 {Text::SettingsQt, QStringLiteral(QT_VERSION_STR), "settingsQt", false}};
-    for (const auto& fact : facts) {
-        QLabel* const value =
-            label(fact.mono ? TextRole::Mono : TextRole::Body, Color::Ink2, page.content, nullptr);
-        value->setObjectName(QLatin1String(fact.name));
-        value->setText(fact.value);
-        value->setWordWrap(false);
-        value->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        // A version reads left to right in every language.
-        value->setLayoutDirection(Qt::LeftToRight);
-        if (fact.mono) {
-            // The full commit is longer than a narrow pane is wide. It never widens the pane: there
-            // its end is cut, while the whole of it is still selected and copied, and is the tooltip.
-            value->setMinimumWidth(1);
-            value->setToolTip(fact.value);
+    };
+    const auto addFacts = [this, &page](QVBoxLayout* rows, std::initializer_list<Fact> facts) {
+        for (const Fact& fact : facts) {
+            QLabel* const value =
+                label(fact.mono ? TextRole::Mono : TextRole::Body, Color::Ink2, page.content, nullptr);
+            value->setObjectName(QLatin1String(fact.name));
+            value->setText(fact.value);
+            value->setWordWrap(false);
+            value->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            // A version reads left to right in every language.
+            value->setLayoutDirection(Qt::LeftToRight);
+            if (fact.mono) {
+                // The full commit is longer than a narrow pane is wide. It never widens the pane: there
+                // its end is cut, while the whole of it is still selected and copied, and is the tooltip.
+                value->setMinimumWidth(1);
+                value->setToolTip(fact.value);
+            }
+            row(rows, words(fact.title), nullptr, value);
         }
-        row(versions, words(fact.title), nullptr, value);
-    }
+    };
+    // A link at the end of its row, which opens in the browser.
+    const auto addLink = [this, &page](QVBoxLayout* rows, const Words& title, const Words& text, const char* url,
+                                       const char* name) {
+        auto* const link = new AirButton(AirButton::Kind::Quiet, page.content);
+        link->setObjectName(QLatin1String(name));
+        wordings.push_back([link, text] { link->setText(text()); });
+        const QUrl target(QString::fromLatin1(url));
+        connect(link, &AirButton::clicked, link, [target] { QDesktopServices::openUrl(target); });
+        if (title) {
+            row(rows, title, nullptr, link);
+        } else {
+            rows->addWidget(link, 0, Qt::AlignLeading);
+        }
+    };
+
+    QVBoxLayout* const versions = group(page, nullptr, QStringLiteral("versions"));
+    addFacts(versions, {{Text::SettingsVersion, QStringLiteral(GIT_DESCRIBE), "settingsVersion", false},
+                        {Text::SettingsCommit, QStringLiteral(GIT_VERSION), "settingsCommit", true}});
+
+    QVBoxLayout* const people = group(page, nullptr, QStringLiteral("people"));
+    addLink(people, words(Text::SettingsWebsite), [] { return QStringLiteral("khandaq.org"); }, "https://khandaq.org",
+            "settingsWebsite");
+    addLink(people, words(Text::SettingsOwner), [] { return QStringLiteral("1sa.me"); }, "https://1sa.me/",
+            "settingsOwnerSite");
 
 #if UPDATE_CHECK_ENABLED
     QVBoxLayout* const updates = group(page, nullptr, QStringLiteral("updates"));
-    switchRow(
-        updates, words(Text::SettingsCheckUpdates), nullptr,
-        [this] { return settings.getCheckUpdates(); },
-        [this](bool on) { settings.setCheckUpdates(on); });
-    // KHANDAQ (0.2.66): Check now, Update once a newer version is out (as the band of a new version
+    // KHANDAQ (0.2.66): Check for updates, Update once a newer version is out (as the band of a new version
     // does), and what the check found.
     auto* const checkNow = new AirButton(AirButton::Kind::Plain, page.content);
     checkNow->setObjectName(QStringLiteral("settingsCheckNow"));
@@ -3246,6 +3497,10 @@ void AirSettingsPage::buildAbout(UpdateCheck* updateCheck)
     line->addWidget(install);
     updates->addLayout(line);
     updates->addWidget(result);
+    switchRow(
+        updates, words(Text::SettingsCheckUpdates), nullptr,
+        [this] { return settings.getCheckUpdates(); },
+        [this](bool on) { settings.setCheckUpdates(on); });
     wordings.push_back([checkNow, install, result] {
         checkNow->setText(AirStrings::text(Text::SettingsCheckNow));
         install->setText(AirStrings::text(Text::UpdateInstall));
@@ -3290,38 +3545,15 @@ void AirSettingsPage::buildAbout(UpdateCheck* updateCheck)
     std::ignore = updateCheck;
 #endif
 
-    QVBoxLayout* const people = group(page, nullptr, QStringLiteral("people"));
-    note(people, words(Text::SettingsOwner));
-    note(people, words(Text::SettingsBasedOn));
-    auto* const links = new FitLayout(FitLayout::Kind::Buttons, Space::s16, Space::s8);
-    const struct
-    {
-        Words text;
-        // Every member is set by the braces that make it: an aggregate, which an initializer here
-        // would stop it being in C++11.
-        // cppcheck-suppress uninitMemberVarNoCtor
-        const char* url;
-        // cppcheck-suppress uninitMemberVarNoCtor
-        const char* name;
-    } targets[] = {
-        {words(Text::SettingsWebsite), "https://khandaq.org", "settingsWebsite"},
-        {[] { return QStringLiteral("1sa.me"); }, "https://1sa.me/", "settingsOwnerSite"},
-        {words(Text::SettingsContributors), "https://github.com/qTox/qTox/graphs/contributors",
-         "settingsContributors"},
-    };
-    for (const auto& target : targets) {
-        auto* const link = new AirButton(AirButton::Kind::Quiet, page.content);
-        link->setObjectName(QLatin1String(target.name));
-        const Words text = target.text;
-        wordings.push_back([link, text] { link->setText(text()); });
-        const QUrl url(QLatin1String(target.url));
-        connect(link, &AirButton::clicked, link, [url] { QDesktopServices::openUrl(url); });
-        links->addWidget(link);
-    }
-    people->addLayout(links);
+    QVBoxLayout* const parts = group(page, nullptr, QStringLiteral("parts"));
+    addFacts(parts, {{Text::SettingsToxcore, toxcore, "settingsToxcore", false},
+                     {Text::SettingsQt, QStringLiteral(QT_VERSION_STR), "settingsQt", false}});
 
-    // The licence notice, in the words it is published in.
+    // The licence notice, in the words it is published in, after the words on qTox and its contributors.
     QVBoxLayout* const licence = group(page, words(Text::SettingsLicense), QStringLiteral("licence"));
+    note(licence, words(Text::SettingsBasedOn));
+    addLink(licence, nullptr, words(Text::SettingsContributors), "https://github.com/qTox/qTox/graphs/contributors",
+            "settingsContributors");
     QLabel* const licenceText = label(TextRole::Caption, Color::Ink2, page.content, nullptr);
     licenceText->setObjectName(QStringLiteral("settingsLicense"));
     licenceText->setText(QStringLiteral(
@@ -3395,11 +3627,20 @@ void AirSettingsPage::showSection(Section section)
     }
     int from = -1;
     int to = -1;
+    // KHANDAQ (K5, X-2): from the page of a row, as from its section.
+    const Section shownBefore = currentSection();
+    bool beforeShown = false;
+    for (const Page& page : pages) {
+        beforeShown = beforeShown || page.scroller == before;
+    }
+    for (const Page& sub : subPages) {
+        beforeShown = beforeShown || sub.scroller == before;
+    }
     for (size_t at = 0; at < pages.size(); ++at) {
         const Page& page = pages[at];
         const bool chosen = page.section == section;
         page.button->setChecked(chosen);
-        if (page.scroller == before) {
+        if (beforeShown && page.section == shownBefore) {
             from = static_cast<int>(at);
         }
         if (chosen) {
@@ -3462,6 +3703,12 @@ AirSettingsPage::Section AirSettingsPage::currentSection() const
             return page.section;
         }
     }
+    // KHANDAQ (K5, X-2): the page a row opened stands under its section.
+    for (const Page& sub : subPages) {
+        if (stack->currentWidget() == sub.scroller) {
+            return sub.section;
+        }
+    }
     return Section::Appearance;
 }
 
@@ -3522,10 +3769,12 @@ void AirSettingsPage::retranslate()
 void AirSettingsPage::restyle()
 {
     // The legacy sheet of the window paints scroll areas white; the page paints its own ground.
-    for (const Page& page : pages) {
-        page.scroller->setStyleSheet(QStringLiteral("QScrollArea { background: transparent; }"));
-        page.scroller->viewport()->setAutoFillBackground(false);
-        page.content->setAutoFillBackground(false);
+    for (const std::vector<Page>* const list : {&pages, &subPages}) {
+        for (const Page& page : *list) {
+            page.scroller->setStyleSheet(QStringLiteral("QScrollArea { background: transparent; }"));
+            page.scroller->viewport()->setAutoFillBackground(false);
+            page.content->setAutoFillBackground(false);
+        }
     }
     if (deviceForm) {
         // The window's legacy sheet draws its lists with no border and no sign of the focus. Here a
@@ -3538,6 +3787,14 @@ void AirSettingsPage::restyle()
                 .arg(Space::s4)
                 .arg(Space::s8)
                 .arg(air().color(Color::Focus).name()));
+        // KHANDAQ (K5, X-2): the line under each row of the call settings, which were tooltips, in the words of a line
+        // of the page.
+        for (QLabel* const line : deviceForm->findChildren<QLabel*>()) {
+            if (line->property("airNote").toBool()) {
+                line->setFont(air().font(TextRole::Caption));
+                AirPaint::textColor(line, air().color(Color::Ink3));
+            }
+        }
     }
     for (QLabel* const made : findChildren<QLabel*>()) {
         const QVariant role = made->property(roleProperty);
@@ -3551,8 +3808,10 @@ void AirSettingsPage::restyle()
     const int lift = QFontMetrics(air().font(TextRole::Display)).ascent()
                      - QFontMetrics(air().font(TextRole::Heading)).ascent();
     const int top = navigationColumn->contentsMargins().top() + std::max(0, lift);
-    for (const Page& page : pages) {
-        page.column->setContentsMargins(Space::s32, top, Space::s32, Space::s48);
+    for (const std::vector<Page>* const list : {&pages, &subPages}) {
+        for (const Page& page : *list) {
+            page.column->setContentsMargins(Space::s32, top, Space::s32, Space::s48);
+        }
     }
     if (coloursPage) {
         coloursPage->setMargins(QMargins(Space::s32, top, Space::s32, Space::s48));

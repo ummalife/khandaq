@@ -20,10 +20,6 @@
         <translation>Skrin %1 (%2 fps)</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>Tetapan audio</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>Gandaan</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>Kelantangan</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>Tetapan video</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>Peranti video</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>Resolusi</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>Kualiti audio</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>Tinggi (64 kbps)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>Sederhana (32 kbps)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>Rendah (16 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>Ambang</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>Gunakan peluncur untuk menetapkan kelantangan pembesar suara anda.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>Kualiti audio yang dihantar. Rendahkan tetapan ini jika lebar jalur anda tidak cukup tinggi atau jika anda mahu mengurangkan penggunaan lebar jalur.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Gunakan peluncur untuk menetapkan gandaan peranti input anda daripada %1 hingga %2.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>Bunyi panggilan</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>Kualiti lebih tinggi kedengaran lebih jelas dan menggunakan lebih banyak data. Berkuat kuasa mulai panggilan seterusnya.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>Video panggilan</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>Resolusi kamera</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Tinggi</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Sederhana</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Rendah</translation>
     </message>
 </context>
 <context>
@@ -3391,11 +3391,6 @@
         <translation>Profil bernama %1 sudah wujud. Pilih nama lain.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>Eksport</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>Fail profil mengandungi ID dan kenalan anda. Sejarah sembang kekal pada peranti ini.</translation>
@@ -4016,11 +4011,6 @@
         <translation>Hantar resit baca</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>Jika dimatikan, orang lain tidak dapat melihat bahawa anda telah membaca mesej mereka.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>Simpan sejarah sembang</translation>
@@ -4049,16 +4039,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>Masukkan kata laluan anda</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>PIN salah. Cuba lagi.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>Kata laluan salah. Cuba lagi.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4131,44 +4111,14 @@
         <translation>Kunci</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>Kunci aplikasi</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaq meminta PIN atau kata laluan apabila dibuka, apabila anda menguncinya dan selepas tempoh di bawah.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>Kunci selepas</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>Serta-merta</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>%1 minit</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>%1 minit</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>%1 minit</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>%1 jam</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4226,16 +4176,6 @@
         <translation>Padam selepas %1 cubaan salah</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>Selepas sepuluh cubaan salah berturut-turut, setiap profil pada komputer ini akan dipadam.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>Hidupkan kunci aplikasi</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>Pilih PIN %1 digit. Kemudian anda boleh menukarnya kepada %2 digit atau kata laluan.</translation>
@@ -4249,11 +4189,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>Kata laluan baharu</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>Sama sekali lagi</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4271,11 +4206,6 @@
         <translation>Kata laluan ini tidak boleh digunakan. Pilih yang lain.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>Kedua-duanya tidak sepadan.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>Kunci aplikasi tidak dapat ditukar</translation>
@@ -4284,16 +4214,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>Tiada apa-apa ditulis. Cuba lagi.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>PIN semasa</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>Kata laluan semasa</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4556,16 +4476,6 @@
         <translation>Cari kenalan pada rangkaian setempat</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>Proksi</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>Tiada</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>Alamat proksi</translation>
@@ -4619,11 +4529,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>Fail yang tidak dimuat turun secara automatik menunggu “Terima” dalam sembang.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>Log teknikal</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5064,16 +4969,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>Versi Qt</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>Semak kemas kini</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>Semak sekarang</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6776,16 +6671,6 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <translation>Mesej video tidak dapat dirakam.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>Ruang kedua</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Akaun lain di sebalik PIN tersendiri, dengan sembang, kenalan dan tetapannya sendiri. Skrin kunci membuka ruang yang PIN-nya anda masukkan.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>Cipta</translation>
@@ -7139,6 +7024,161 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>Biru</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>Eksport profil</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>Saiz antara muka yang tepat</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>Semasa status anda “Sibuk” (Profil saya, Status), mesej datang tanpa bunyi, kecuali jika ini dihidupkan.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>Jika dimatikan, orang lain tidak dapat melihat bahawa anda telah membaca mesej mereka.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>PIN salah.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Kata laluan salah.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>Kunci aplikasi</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>Kunci aplikasi</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Tamat masa kunci aplikasi</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>Selepas 1 minit</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>Selepas 5 minit</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>Selepas 15 minit</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>Selepas 30 minit</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>Selepas 1 jam</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>Selepas sepuluh cubaan salah berturut-turut, segala-galanya yang disimpan oleh Khandaq pada komputer ini akan dipadam.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>Tetapkan PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>Ulang PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>Ulang kata laluan</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>PIN tidak sepadan. Tetapkan sekali lagi.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>Kata laluan tidak sepadan. Tetapkan sekali lagi.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Masukkan PIN semasa</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Masukkan kata laluan semasa</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Cipta ruang kedua</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>Sembang, kenalan dan ID Khandaq sendiri, dibuka dengan PIN sendiri pada skrin kunci yang sama.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>Sembang, kenalan, fail dan tetapannya dipadam, dan Khandaq kembali ke ruang anda yang lain dalam keadaan berkunci.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>Import profil</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>Sambung melalui proksi anda sendiri</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>Jenis proksi</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>Log untuk sokongan</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>Semak kemas kini secara automatik</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>Semak kemas kini</translation>
     </message>
 </context>
 <context>

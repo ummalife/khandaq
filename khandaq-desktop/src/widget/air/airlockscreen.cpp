@@ -691,6 +691,15 @@ QString AirLockScreen::waitWords(qint64 seconds)
     return words(Text::LockWait).arg(minutesAndSeconds(seconds));
 }
 
+QString AirLockScreen::waitWords(qint64 seconds, int remaining)
+{
+    QString said = waitWords(seconds);
+    if (remaining >= 0) {
+        said += QLatin1Char(' ') + AirStrings::appDigits(words(Text::LockRemaining).arg(remaining));
+    }
+    return said;
+}
+
 void AirLockScreen::keep(QWidget* dialog)
 {
     if (!dialog) {
@@ -838,14 +847,15 @@ void AirLockScreen::showWrong(int remaining, qint64 wait)
 {
     clearInput();
     shake();
-    const QString said = wrongWords(length == 0, remaining);
     if (wait > 0) {
+        // KHANDAQ (K5, X-2; DESIGN-spaces.md 7.3): the refusal, then the wait takes its place; the tries left stay
+        // after the wait for the whole of it.
         startWait(wait);
-        status->setText(said + QLatin1Char(' ') + status->text());
+        status->setText(wrongWords(length == 0, -1) + QLatin1Char(' ') + status->text());
         fitColumn();
     } else {
         setTakesInput(true);
-        say(said, true);
+        say(wrongWords(length == 0, remaining), true);
     }
 }
 
@@ -854,7 +864,7 @@ void AirLockScreen::startWait(qint64 seconds)
     waitEnds = seconds;
     ticks = 0;
     setTakesInput(false);
-    say(waitWords(seconds), true);
+    say(waitWords(seconds, session.remaining()), true);
     waitTimer.start();
 }
 
@@ -872,7 +882,7 @@ void AirLockScreen::tick()
         say(QString(), false);
         return;
     }
-    status->setText(waitWords(waitEnds));
+    status->setText(waitWords(waitEnds, session.remaining()));
 }
 
 void AirLockScreen::shake()

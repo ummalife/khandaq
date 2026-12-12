@@ -361,7 +361,10 @@ void Settings::loadGlobal()
                 style = "None";
         }
         nameColors = s.value("nameColors", false).toBool();
-        interfaceScale = InterfaceScale::normalized(s.value("interfaceScale", 100).toInt());
+        // KHANDAQ (K5, X-2): a whole number until 0.2.109, a decimal since (87.5 is XS); both read as they were kept.
+        bool number = false;
+        const double storedScale = s.value("interfaceScale", 100).toDouble(&number);
+        interfaceScale = number ? InterfaceScale::normalized(storedScale) : 100;
         voiceSpeed = Air::PlaybackSpeed::valid(
             s.value("voiceSpeed", Air::PlaybackSpeed::normal).toInt());
         recordsCircles = s.value("recordsCircles", false).toBool();
@@ -3088,16 +3091,17 @@ void Settings::setThemeMode(ThemeMode mode)
     }
 }
 
-int Settings::getInterfaceScale() const
+double Settings::getInterfaceScale() const
 {
     QMutexLocker locker{&bigLock};
     return interfaceScale;
 }
 
-void Settings::setInterfaceScale(int percent)
+void Settings::setInterfaceScale(double percent)
 {
-    if (setVal(interfaceScale, InterfaceScale::normalized(percent))) {
-        emit interfaceScaleChanged(InterfaceScale::normalized(percent));
+    const double size = InterfaceScale::normalized(percent);
+    if (setVal(interfaceScale, size)) {
+        emit interfaceScaleChanged(size);
     }
 }
 

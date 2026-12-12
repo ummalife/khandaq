@@ -41,6 +41,7 @@
   "android:album_group": "Kelompokkan",
   "android:link_card_title": "Tautan",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Kelompokkan",
+  "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kunci aplikasi",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kunci aplikasi",
   "ios:Localizable:air_security_lock": "Kunci aplikasi",
   "ios:Localizable:media_album_group_switch": "Kelompokkan"
@@ -206,6 +207,7 @@
   "After a restart, Khandaq stays offline until you enter the PIN. The profile's password is not kept in this computer's system credential store.": "Setelah dimulai ulang, Khandaq tetap offline sampai Anda memasukkan PIN. Kata sandi profil tidak disimpan di penyimpanan kredensial sistem komputer ini.",
   "After five wrong tries in a row, entry waits, longer each time.": "Setelah lima kali salah berturut-turut, input ditahan, makin lama setiap kali.",
   "After ten wrong tries in a row, every profile on this computer is erased.": "Setelah sepuluh kali salah berturut-turut, semua profil di komputer ini akan dihapus.",
+  "After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.": "Setelah sepuluh kali salah berturut-turut, semua yang disimpan Khandaq di komputer ini akan dihapus.",
   "After ten wrong tries in a row, everything Khandaq keeps on this device is erased.": "Setelah sepuluh kali salah berturut-turut, semua yang disimpan Khandaq di perangkat ini akan dihapus.",
   "After the restart you can send the crash report in Settings, About.": "Setelah dimulai ulang, Anda bisa mengirim laporan crash di Pengaturan, Tentang.",
   "Air": "Udara",
@@ -1587,6 +1589,7 @@
   "Proxy host could not be resolved.": "Host proxy tidak dapat ditemukan.",
   "Proxy port": "Port proxy",
   "Proxy port is invalid.": "Port proxy tidak valid.",
+  "Proxy type": "Jenis proxy",
   "Pubkey:": "Kunci publik:",
   "Public": "Publik",
   "Public Key": "Kunci publik",

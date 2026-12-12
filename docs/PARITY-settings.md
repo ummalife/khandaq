@@ -99,11 +99,11 @@ All three clients show these sections in this order today (SET-06). The rows bel
 |---|---|---|---|
 | 1 | Mode | Match system, Light, Dark; Match system by default | the same |
 | 2 | **Theme**: the theme cards; Black background in the dark theme; Your colours (On while they are the theme); Chat wallpaper (its name) | | the same |
-| 3 | **Message size**: the preview; XS, S, M, L, XL; Exact size, 80 to 200 % in 5 % steps; Heavier text | Heavier text: the line of its system ("Differences that stay") | the desktop: no line under Heavier text, and Line spacing and Default in this group |
-| 4 | **Interface size**: XS, S, M, L, XL; Exact size, 5 % steps: 85 to 150 % on the phones, 85 to 200 % on the desktop | the desktop: "Takes effect after Khandaq restarts." while the size chosen is not the one in force | the desktop: a menu of 100, 110, 125, 150, 175 and 200 % under the theme (decision below); Android names the second row "Exact interface size" |
+| 3 | **Message size**: the preview; XS, S, M, L, XL; Exact size, 80 to 200 % in 5 % steps; Heavier text | Heavier text: the line of its system ("Differences that stay") | the same (the desktop since K5, 12.12.2026) |
+| 4 | **Interface size**: XS, S, M, L, XL; Exact size, 5 % steps: 85 to 150 % on the phones, 85 to 200 % on the desktop | the desktop: "Takes effect after Khandaq restarts." while the size chosen is not the one in force | Android names the second row "Exact interface size"; the desktop since K5 from M: M, L, XL and 100 to 200 % (it had a menu of 100, 110, 125, 150, 175 and 200 % under the theme; below 100 % Qt 5 draws a window broken, see below) |
 | 5 | **Font per script**: Latin and Cyrillic: Plex, System; Arabic: Plex, Naskh, System | Plex by default | the same |
-| 6 | **Line spacing**: Compact, Normal, Relaxed; Default | Normal by default; Default puts the message size, Heavier text, the line spacing and the faces back | the desktop: in the Message size group, before Font per script |
-| 7 | Chat list | Regular, Compact | the desktop: under Interface size, after the theme |
+| 6 | **Line spacing**: Compact, Normal, Relaxed; Default | Normal by default; Default puts the message size, Heavier text, the line spacing and the faces back | the same (the desktop since K5) |
+| 7 | Chat list | Regular, Compact | the same (the desktop since K5) |
 | 8 | Export appearance; Import appearance | | the same |
 | 9 | Restore default appearance, in the danger style | | the same |
 
@@ -122,6 +122,21 @@ is XL, 110, 150, 175 and 200 are exact sizes. The desktop's size stays a setting
 profile opens (APP-06), and takes effect after a restart, as Qt 5 takes its scale factor only before the application
 object exists. `tokens.json` gets the desktop's upper end, and its vectors a case at 200 %, with K5.
 
+**Done on the desktop (K5, 12.12.2026), from M.** The desktop draws its interface size by Qt 5's scale factor over
+the whole window, and Qt 5 draws a window broken at a factor below 1: at 87.5 or 90 % only a corner of each window was
+painted, in the app and in a plain Qt 5.15 window alike, in the picture of the window and in what the platform shows
+(checked offscreen with `QScreen::grabWindow`; 110 % is whole). So XS and S, and exact sizes below 100 %, are left out
+on the desktop (rule 2: what a platform cannot have is left out), and it offers M, L, XL and Exact size from 100 to
+200 %; a size below 100 % that reaches it reads as M. `type-scale.interface` in tokens.json has `desktop-min` 1.0 and
+`desktop-max` 2.0, and `theme_vectors.json` "type" the vectors `desktop_interface_size` (Air::TypeScale::Kind::
+DesktopInterface, `test_airtypescale`). The size is kept in khandaq.ini as before ([GUI] interfaceScale), a decimal
+where it has one (112.5 is L); the whole numbers kept by 0.2.108 and before read as they were (`test_settings`,
+`test_interfacescale`), and an older version reads a decimal as 100 %. Main approved this the same day.
+
+**Open item, after K5 (main, 12.12.2026): XS and S on the desktop.** Sizes below M on a computer need the type of the
+interface to shrink (the roles of `use-role` that scale with the interface, as the phones do it) rather than the
+window's scale; a step of its own, with its own vectors and a look on every desktop system.
+
 ### Notifications
 
 | # | Row | Choices, line under it | Today |
@@ -131,7 +146,7 @@ object exists. `tokens.json` gets the desktop's upper end, and its vectors a cas
 | 3 | Notification content | Off, No text, No sender name, Normal; Normal by default, Off in a second space; the note "No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile."; iOS also says what a push does at Off | the same, on iOS after Sound |
 | 4 | System notifications; Open the window on a new message (desktop, NOT-07) | | the same |
 | 5 | Sound | iOS: the system's On or Off, a tap opens its page | iOS: the second row, before Notification content |
-| 6 | Sound while Busy | "While your status is Busy (My profile, Status) messages come without a sound, unless this is on." | the desktop has no line |
+| 6 | Sound while Busy | "While your status is Busy (My profile, Status) messages come without a sound, unless this is on." | the same (the desktop since K5) |
 | 7 | **Groups**: Only when someone mentions you | "Other group messages are counted without a sound or a notification." | the desktop; the phones with GRP-08 |
 | 8 | Background notification (Android, NOT-08) | its line | the same |
 
@@ -154,14 +169,14 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 
 | # | Row | Choices, line under it | Today |
 |---|---|---|---|
-| 1 | Send read receipts | "Turned off, others don't see that you have read their messages." | the desktop: "do not" |
+| 1 | Send read receipts | "Turned off, others don't see that you have read their messages." | the same (the desktop since K5) |
 | 2 | Show that I'm typing | | the same |
 | 3 | Keep chat history (desktop, PRV-03) | its line | the same |
 | 4 | Incognito keyboard (Android, PRV-04) | its line | the same |
 | 5 | Block screenshots (Android, Windows, macOS, SEC-02) | what its system keeps out | the same |
-| 6 | Lock: opens the Lock screen (DESIGN-spaces.md 13.2), no value at its end | | Android: before Incognito keyboard; the desktop: its rows stand in Privacy itself, under Hidden in groups |
-| 7 | Blocked: opens the list of blocked keys | None, or how many; "Requests from blocked keys are not shown. The list is kept on this device only." | the desktop: the list stands in Privacy itself, not behind a row |
-| 8 | Hidden in groups (desktop; the phones with GRP-09): opens the list of hidden members | None, or how many; "Their messages are not shown in any group. The list is kept on this device only." | the desktop: the list stands in Privacy itself |
+| 6 | Lock: opens the Lock screen (DESIGN-spaces.md 13.2), no value at its end | | Android: before Incognito keyboard; the desktop since K5 (its rows stood first in Privacy itself) |
+| 7 | Blocked: opens the list of blocked keys | None, or how many; "Requests from blocked keys are not shown. The list is kept on this device only." | the same (the desktop since K5; the list stood in Privacy itself) |
+| 8 | Hidden in groups (desktop; the phones with GRP-09): opens the list of hidden members | None, or how many; "Their messages are not shown in any group. The list is kept on this device only." | the same (the desktop since K5) |
 
 ### Chats
 
@@ -178,7 +193,7 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 
 | # | Row | Choices, line under it | Today |
 |---|---|---|---|
-| 1 | Download attachments | the phones: Never, Wi-Fi only, Always, Always by default; the desktop: Never, Small files, Always, Small files by default ([LARGE-FILES.md](LARGE-FILES.md) section 2); "Files that do not download by themselves wait for Accept in the chat." | Android: "Attachment download", "Wi-Fi & mobile data" for Always, no line; iOS: "Using Wi-Fi"; the desktop: Always, Small files, Never |
+| 1 | Download attachments | the phones: Never, Wi-Fi only, Always, Always by default; the desktop: Never, Small files, Always, Small files by default ([LARGE-FILES.md](LARGE-FILES.md) section 2); "Files that do not download by themselves wait for Accept in the chat." | Android: "Attachment download", "Wi-Fi & mobile data" for Always, no line; iOS: "Using Wi-Fi"; the desktop since K5 (it had Always, Small files, Never) |
 | 2 | Size limit (desktop) | 1 to 4000 MB, 200 at first | the same |
 | 3 | Save files to (desktop); the line on group files | | the same |
 | 4 | Accept pictures automatically, Accept videos automatically, Accept all files automatically (Android) | | kept until the owner decides (asked 10.12.2026); the proposal is to remove them, as Download attachments is the one rule and they only narrow it for a person's file (LARGE-FILES.md section 2) |
@@ -191,12 +206,12 @@ rows follow the shared ones of their group.
 
 | # | Row | Choices, line under it | Today |
 |---|---|---|---|
-| 1 | **Call sound**: Audio quality | High, Medium, Low, High by default; "Higher quality sounds clearer and uses more data. Applies from the next call." | the desktop: "High (64 kbps)", "Medium (32 kbps)", "Low (16 kbps)", under "Audio Settings", and qTox's words in a tooltip in place of the line |
-| 2 | Echo cancellation (iOS: Echo and noise reduction, one switch, CALL-05) | its line, ending "Applies from the next call." where the switch is read as a call starts | the desktop: its line is a tooltip |
-| 3 | Noise reduction | the same | Android: "Reduce background noise", its line without the sentence; the desktop: a tooltip |
-| 4 | Automatic microphone level | the same | Android and iOS: the line without the sentence; the desktop: a tooltip |
+| 1 | **Call sound**: Audio quality | High, Medium, Low, High by default; "Higher quality sounds clearer and uses more data. Applies from the next call." | the same (the desktop since K5; it said "High (64 kbps)" and the like, under "Audio Settings", with qTox's words in a tooltip) |
+| 2 | Echo cancellation (iOS: Echo and noise reduction, one switch, CALL-05) | its line, ending "Applies from the next call." where the switch is read as a call starts | the same (the desktop since K5; its line was a tooltip) |
+| 3 | Noise reduction | the same | Android: "Reduce background noise", its line without the sentence; the desktop since K5 (a tooltip) |
+| 4 | Automatic microphone level | the same | Android and iOS: the line without the sentence; the desktop since K5 (a tooltip) |
 | 5 | The desktop's microphone, speaker, levels and tests (CALL-06); Android's Screen off at your ear (CALL-07) | | Android: Screen off at your ear first |
-| 6 | **Call video**: Camera resolution | Standard, HD on the phones, the camera's modes on the desktop; Standard by default | the desktop: "Resolution" under "Video Settings" |
+| 6 | **Call video**: Camera resolution | Standard, HD on the phones, the camera's modes on the desktop; Standard by default | the same (the desktop since K5; "Resolution" under "Video Settings") |
 | 7 | The desktop's camera; Android's camera and encoder rows | | the same |
 
 iOS draws its four rows without these two headings: its two lists of choices stand under their own names.
@@ -212,8 +227,8 @@ shown under its row, as on the phones; the desktop showed them only as tooltips.
 
 | # | Row | Line under it | Today |
 |---|---|---|---|
-| 1 | Export profile | | the desktop: "Export" |
-| 2 | Import profile | | the desktop: "Import" |
+| 1 | Export profile | | the same (the desktop since K5; "Export") |
+| 2 | Import profile | | the same (the desktop since K5; "Import") |
 | | the note | "The profile file holds your ID and contacts. Chat history stays on this device."; Android, which also writes the encrypted backup (PRF-02), adds "An encrypted backup carries the whole profile with its chats and files." | Android: "An encrypted backup carries the whole profile with its chats and files. A plain .tox file, the one Import takes, carries only the Tox ID and contacts, without chat history.", whose second sentence is no longer so: Import profile takes the backup too |
 | 3 | Keep the profile next to the app (desktop, PRF-04) | its line | the same |
 
@@ -225,8 +240,8 @@ shown under its row, as on the phones; the desktop showed them only as tooltips.
 | 2 | Use UDP (Android with NET-03) | | the same |
 | 3 | Use IPv6; Find contacts on the local network (desktop; the phones with NET-04) | | the same |
 | 4 | Direct connections only; Connect through Tor (Android) | their lines | the same |
-| 5 | Connect through your own proxy; Proxy type; Proxy address; Proxy port, the type, the address and the port shown while it is on | Proxy type: SOCKS5, HTTP, SOCKS5 by default; its line, which names no type | Android and iOS: SOCKS5 only, named in their lines; Android shows the address and the port always; iOS opens a page of its own with them and Save; the desktop: "Proxy" with None, SOCKS5 and HTTP |
-| 6 | Log for support; Copy diagnostics | "Technical details of the connection, if support asks for them."; the desktop, whose log is the whole app's: "Technical details of the app and its connection, if support asks for them.", with Save the log and Copy the log | iOS: "Network connections", after Use UDP; the desktop: "Technical log" |
+| 5 | Connect through your own proxy; Proxy type; Proxy address; Proxy port, the type, the address and the port shown while it is on | Proxy type: SOCKS5, HTTP, SOCKS5 by default; its line, which names no type | Android and iOS: SOCKS5 only, named in their lines; Android shows the address and the port always; iOS opens a page of its own with them and Save; the desktop since K5 ("Proxy" with None, SOCKS5 and HTTP) |
+| 6 | Log for support; Copy diagnostics | "Technical details of the connection, if support asks for them."; the desktop, whose log is the whole app's: "Technical details of the app and its connection, if support asks for them.", with Save the log and Copy the log | iOS: "Network connections", after Use UDP; the desktop since K5 ("Technical log") |
 | 7 | Restore default network settings, in the danger style | | the same |
 
 **The proxy.** One layout, Android's and the desktop's: the rows on the Network screen, not a page of their own; iOS
@@ -253,14 +268,14 @@ Send logs by mail (Android, SET-13) and Copy diagnostics on every client.
 |---|---|---|---|
 | 1 | Version | | iOS: "Khandaq Version" |
 | 2 | Build | | iOS: "Khandaq Build" |
-| 3 | Website | khandaq.org | the desktop: in a group of links after the people |
-| 4 | Owner and developer: Isa Dagestani | 1sa.me | the desktop: a line after the update rows |
-| 5 | Check for updates: checks at once ([UPDATES.md](UPDATES.md)), what it found as its line, and Update once a newer version is found (desktop) | | the desktop: a button "Check now" |
-| 6 | Check for updates automatically, on by default | | the desktop: a switch named "Check for updates", before Check now |
-| 7 | Toxcore version; Qt version (desktop) | | iOS: "Toxcore Version"; the desktop: after Build |
+| 3 | Website | khandaq.org | the same (the desktop since K5; it had a group of links after the people) |
+| 4 | Owner and developer: Isa Dagestani | 1sa.me | the same (the desktop since K5; a line after the update rows) |
+| 5 | Check for updates: checks at once ([UPDATES.md](UPDATES.md)), what it found as its line, and Update once a newer version is found (desktop) | | the same (the desktop since K5; a button "Check now") |
+| 6 | Check for updates automatically, on by default | | the same (the desktop since K5; a switch named "Check for updates", before Check now) |
+| 7 | Toxcore version; Qt version (desktop) | | iOS: "Toxcore Version"; the desktop since K5 (after Build) |
 | 8 | Licenses; What is Tox? (Android, SET-14); Khandaq is based on qTox and the qTox contributors (desktop) | | the same |
 
-The order is that of both phones; only the desktop moves.
+The order is that of both phones; the desktop moved to it in K5.
 
 ### The words chosen, and why
 
@@ -289,7 +304,7 @@ Where the clients had different words for the same thing; "kept" means two clien
 
 ### What each client changes
 
-- **Desktop (K5):** Appearance: Interface size with XS to XL and Exact size, 85 to 200 %, after Message size; Line spacing and Default after Font per script; Chat list after them. Notifications:
+- **Desktop (K5, done 12.12.2026):** Appearance: Interface size with XS to XL and Exact size, 85 to 200 %, after Message size; Line spacing and Default after Font per script; Chat list after them. Notifications:
   the line under Sound while Busy. Privacy: the Lock as a row that opens its page (DESIGN-spaces.md 13.2), its rows
   in their order and words; Blocked and Hidden in groups as rows that open their lists, with None or how many;
   "don't" in the line of Send read receipts. Data and storage: Never, Small files, Always. Calls: High, Medium, Low;
@@ -327,11 +342,18 @@ Where the clients had different words for the same thing; "kept" means two clien
 
 New texts, through the TM (`check_settings_words.py --tm` lists them): Android's note of Profile transfer, two
 sentences the TM holds, joined; on the desktop "After ten wrong tries in a row, everything Khandaq keeps on this
-computer is erased." (Android's sentence with "computer"), "After %1 minute", "After %1 minutes" and "After %1 hour"
-(the phones' words, with the number a placeholder the desktop writes in the app's numerals); "Proxy type" on every
+computer is erased." (Android's sentence with "computer"); "Proxy type" on every
 client, with SOCKS5 and HTTP the same in every language; the lines of the proxy without "SOCKS5" on the phones; the
 lines of the call switches with "Applies from the next call." on the phones. Every other word is in the TM in all 37
 languages; for ru, ar and zh some are only in the client files, which the TM is seeded from.
+
+**The desktop's Lock timeout (K5, 12.12.2026).** The contract gave the desktop "After %1 minute", "After %1 minutes"
+and "After %1 hour", its number a placeholder; K5 takes the phones' five texts instead ("After 1 minute", "After 5
+minutes", "After 15 minutes", "After 30 minutes", "After 1 hour"), which the TM holds in all 37 languages, so the words
+are the phones' in every language (Russian "Через минуту", Arabic "بعد دقيقة", where the number is a word) and no
+text is new. Their digits are written in the app's numerals (`AirStrings::appDigits`), as the placeholder would have
+been. The desktop's new texts of K5 written by its agent, for a native reader: "After ten wrong tries in a row,
+everything Khandaq keeps on this computer is erased." and "Proxy type", in the 36 languages beside English.
 
 Android lays its sections out as screens since task 19C (G-28), as iOS does; the desktop shows one at a time beside
 the list of them.
@@ -348,7 +370,7 @@ PARITY.md".
 | SET-07 | Language: the four languages of the app, the system's language at the first start, and a way back to it | yes | yes | yes | yes | yes | Match system first in the list, and a new install is in it, on every client since task 19C. The desktop offered 50 languages and started in English until then; a stored language it no longer offers reads as Match system, and it builds only the four translations (54 before, 2.6 MB of them in the app, now 0.46 MB). |
 | SET-08 | Group system messages: one name, in Chats, off by default | yes | yes | yes | yes | yes | All have the switch, off by default, under this name, in Chats since task 19C. |
 | SET-09 | Status changes of contacts as lines in a chat | n/a | n/a | n/a | n/a | n/a | Removed from the desktop in task 19C (the owner's decision): a status shows in the head of the chat and in the list on every client, and no client writes a line in the chat for it. |
-| SET-10 | Download attachments: one set of choices, one default and a size limit, for people and for groups | part | part | part | part | part | Android: three choices (the default downloads on any network) and, in Advanced, three older switches for pictures (up to 12 MB), videos and all files, forced on once, for people only. iOS: three choices, Always by default, for people only: group files do not follow it. Desktop: Always, Small files (the default, up to a limit of 1 to 4000 MB, 200 by default), Never. Wi-Fi is a choice of the phones only: a computer does not tell a metered network. The limit with task 14. |
+| SET-10 | Download attachments: one set of choices, one default and a size limit, for people and for groups | part | part | part | part | part | Android: three choices (the default downloads on any network) and, in Advanced, three older switches for pictures (up to 12 MB), videos and all files, forced on once, for people only. iOS: three choices, Always by default, for people only: group files do not follow it. Desktop: Never, Small files (the default, up to a limit of 1 to 4000 MB, 200 by default), Always, in this order since K5 (12.12.2026; Always came first). Wi-Fi is a choice of the phones only: a computer does not tell a metered network. The limit with task 14. |
 | SET-11 | Where received files are saved | n/a | n/a | yes | yes | yes | A phone keeps them in the app and saves one to the gallery or Files on a tap. |
 | SET-12 | Turn off sharing into Khandaq and opening its files in other apps | yes | n/a | n/a | n/a | n/a | Android only, Open files in other apps off by default; a difference that stays (decided): iOS shares and opens through the system's sheet, always. In PARITY.md. |
 | SET-13 | Help: the questions and answers, report a problem, diagnostics | yes | yes | yes | yes | yes | Android since task 19C: Help holds FAQ, which opens the questions of the site (`#questions`), Report a problem, a mail to support@khandaq.org with the system and the versions (without a mail app the address and those lines are copied, said in a toast), in the place of Send feedback, then Send logs by mail (the crash report until then, to the same address) and Copy diagnostics, which left About. iOS: FAQ opens the questions of the site (`#questions`) and Report a problem writes to support@khandaq.org with the system and the versions (the mail composer, else a mail link; without either the address and those lines are copied, said in a toast), since task 19C; and Copy diagnostics, which the Network screen keeps too, since task 19C. No Send logs by mail: iOS keeps no log file to attach. Desktop since task 19C: Help with FAQ, which opens the questions and answers of the site, and Report a problem, which stood in About and writes to support@khandaq.org with the system and the versions (it opened the home page of the site, which dropped them; without a mail app the address and those lines are copied, said in a toast); Copy diagnostics in Help too since task 19C, and in Network as before. No Send logs by mail: a mail link cannot carry the log file. |
@@ -367,7 +389,7 @@ PARITY.md".
 | CNT-12 | Clear the history of a conversation with a person | yes | yes | yes | yes | yes | Since task 19C on every client: Clear history in the contact dossier, in the danger colour; it asks, then the messages go from this device only and the contact stays. Android and iOS take their files too (iOS as Delete all messages in Select does); the desktop keeps the files saved on the disk, and its question says how many messages not sent yet go unsent with it (none: no such line). Groups have it (GRP-06). |
 | CNT-13 | Per contact: accept files into a folder, accept calls, accept group invitations, notes | no | no | part | part | part | The desktop has them in the old Show details window (files also in the list's menu). Open, not now (task 19C, 04.12): it waits for the decision to carry them into the dossier of every client or to retire them. |
 | CNT-14 | A contact's notifications from the dossier open the same menu as the list | yes | yes | yes | yes | yes | Since task 19C the desktop's dossier has Mute notifications in place of its Mute switch: it opens the menu of the list and of the bell (AirMuteMenu), and the line under it says while the conversation is muted. |
-| CALL-05 | Call settings in a section of their own: audio quality, echo cancellation, noise reduction, microphone level, camera resolution | yes | yes | yes | yes | yes | Android (task of the quality of calls, docs/DESIGN-call-quality.md): Settings > Calls has Audio quality (High 64, Medium 32, Low 16 kbit/s), Echo cancellation, Noise reduction and Automatic microphone level, each followed by a call (they were forced on, so the rows changed nothing), and Camera resolution (Standard 640x480, HD 1280x720); the microphone boost rows went, they never reached the sound: a manual microphone level is the desktop's only (F2). iOS (the same task): Settings > Calls has Audio quality (High 64, Medium 32, Low 16 kbit/s; a call sent 48 with no row), Echo and noise reduction (one switch: Apple's voice processing does both and cannot drop the noise reduction alone), Automatic microphone level (the AGC of that unit) and Camera resolution (Standard 640x480, HD 1280x720), each read as a call starts. Desktop: Settings > Calls has Audio quality (High 64, Medium 32, Low 16; Very low 8 went), Echo cancellation, Noise reduction and Automatic microphone level, each its own row (the noise reduction and the level went with the echo canceller and now work with it off too), the microphone gain and threshold, and the camera's modes; with none saved it shows the mode a call opens and saves nothing until one is picked. The rest belongs to the task on the quality of calls. |
+| CALL-05 | Call settings in a section of their own: audio quality, echo cancellation, noise reduction, microphone level, camera resolution | yes | yes | yes | yes | yes | Android (task of the quality of calls, docs/DESIGN-call-quality.md): Settings > Calls has Audio quality (High 64, Medium 32, Low 16 kbit/s), Echo cancellation, Noise reduction and Automatic microphone level, each followed by a call (they were forced on, so the rows changed nothing), and Camera resolution (Standard 640x480, HD 1280x720); the microphone boost rows went, they never reached the sound: a manual microphone level is the desktop's only (F2). iOS (the same task): Settings > Calls has Audio quality (High 64, Medium 32, Low 16 kbit/s; a call sent 48 with no row), Echo and noise reduction (one switch: Apple's voice processing does both and cannot drop the noise reduction alone), Automatic microphone level (the AGC of that unit) and Camera resolution (Standard 640x480, HD 1280x720), each read as a call starts. Desktop: Settings > Calls has Audio quality (High 64, Medium 32, Low 16; Very low 8 went; since K5, 12.12.2026, named High, Medium and Low under Call sound, with the phones' line under it), Echo cancellation, Noise reduction and Automatic microphone level, each its own row (the noise reduction and the level went with the echo canceller and now work with it off too), the microphone gain and threshold, and the camera's modes; with none saved it shows the mode a call opens and saves nothing until one is picked. The rest belongs to the task on the quality of calls. |
 | CALL-06 | Choose the microphone, the speaker and the camera | n/a | n/a | yes | yes | yes | A phone routes the sound by the system (earpiece, speaker, headset) and turns the camera in the call. |
 | CALL-07 | Screen off at the ear | yes | n/a | n/a | n/a | n/a | iOS turns the screen off by itself; a computer has no proximity sensor. |
 | NET-03 | Use UDP | no | yes | yes | yes | yes | Android stores it but the native layer takes UDP from the Tor choice alone. Open, not now (task 19C, 04.12): the switch needs a rebuild of the native library that honours it, with its downloads. Android has Direct connections only instead, which the others lack. |

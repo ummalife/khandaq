@@ -41,6 +41,12 @@ public:
     explicit AirBlockedKeys(AirLocal& airLocal, QWidget* parent = nullptr);
     ~AirBlockedKeys() override;
 
+    /**
+     * KHANDAQ (K5, X-2): the title and the count over the list; a page of its own (Settings > Privacy > Blocked) says
+     * them in its heading and its row, so they go there.
+     */
+    void setHeadShown(bool shown);
+
 private:
     void rebuild();
     void retranslate();
@@ -76,6 +82,9 @@ public:
 
     explicit AirHiddenMembers(IGroupSettings& settings, QWidget* parent = nullptr);
     ~AirHiddenMembers() override;
+
+    /** KHANDAQ (K5, X-2): as AirBlockedKeys::setHeadShown, on the page of Hidden in groups. */
+    void setHeadShown(bool shown);
 
     /** How the list learns who each key is; it is drawn again with it. */
     void setFinder(Finder finder);

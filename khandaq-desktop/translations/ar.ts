@@ -16,10 +16,6 @@
         <translation>أختر المنطقة</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>إعدادات الصوت</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>الكسب</translation>
     </message>
@@ -36,16 +32,8 @@
         <translation>الصوت</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>اعدادات الفيديو</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>جهاز الفيديو</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>الدقة</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -60,28 +48,12 @@
         <translation>جودة الصوت</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>عالية (64 kbps)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>متوسطة (32 kbps)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>منخفضة (16 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>العتبة</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>استخدم المنزلق لضبط مستوى صوت السماعات.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>جودة الصوت المُرسَل. اخفض هذا الإعداد إذا لم يكن عرض النطاق لديك كافيًا أو أردت تقليل استهلاكه.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>استخدم المنزلق لضبط تضخيم جهاز الإدخال من %1 إلى %2.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>الصوت في المكالمات</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>كلما ارتفعت الجودة كان الصوت أوضح واستهلك بيانات أكثر. يسري من المكالمة التالية.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>الفيديو في المكالمات</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>دقة الكاميرا</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>عالية</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>متوسطة</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>منخفضة</translation>
     </message>
 </context>
 <context>
@@ -3516,11 +3516,6 @@
         <translation>يوجد ملف شخصي باسم %1 بالفعل. اختر اسمًا آخر.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>تصدير</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>يحمل ملف الملف الشخصي معرّفك وجهات اتصالك. يبقى سجل المحادثات على هذا الجهاز.</translation>
@@ -4141,11 +4136,6 @@
         <translation>إرسال إشعارات القراءة</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>عند الإيقاف لا يرى الآخرون أنك قرأت رسائلهم.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>حفظ سجل المحادثات</translation>
@@ -4174,16 +4164,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>أدخل كلمة المرور</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>رمز PIN غير صحيح. حاول مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>كلمة المرور غير صحيحة. حاول مرة أخرى.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4256,44 +4236,14 @@
         <translation>قفل</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>القفل</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>يطلب Khandaq رمز PIN أو كلمة مرور عند فتحه وعند قفله وبعد المدة المحددة أدناه.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>القفل بعد</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>فورًا</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>%1 دقيقة</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>%1 دقائق</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>%1 دقيقة</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>%1 ساعة</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4351,16 +4301,6 @@
         <translation>المسح بعد %1 محاولات خاطئة</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>بعد عشر محاولات خاطئة متتالية تُمسح كل الملفات الشخصية على هذا الحاسوب.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>تشغيل القفل</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>اختر رمز PIN من %1 أرقام. يمكنك لاحقًا جعله %2 أرقام أو كلمة مرور.</translation>
@@ -4374,11 +4314,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>كلمة المرور الجديدة</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>أعد إدخاله</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4396,11 +4331,6 @@
         <translation>لا يمكن استخدام كلمة المرور هذه. اختر كلمة أخرى.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>الإدخالان غير متطابقين.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>لم يتغير القفل</translation>
@@ -4409,16 +4339,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>لم يُكتب شيء. حاول مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>رمز PIN الحالي</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>كلمة المرور الحالية</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4681,16 +4601,6 @@
         <translation>البحث عن جهات الاتصال في الشبكة المحلية</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>الوكيل</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>بدون</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>عنوان الوكيل</translation>
@@ -4744,11 +4654,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>الملفات التي لا تُنزَّل تلقائيًا تنتظر «قبول» في المحادثة.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>السجل التقني</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5189,16 +5094,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>إصدار Qt</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>التحقق من التحديثات</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>تحقق الآن</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6936,16 +6831,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>تعذّر تسجيل رسالة الفيديو.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>المساحة الثانية</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>حساب آخر خلف رمز PIN خاص به، بمحادثاته وجهات اتصاله وإعداداته. تفتح شاشة القفل المساحة التي تُدخل رمز PIN الخاص بها.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>إنشاء</translation>
@@ -7299,6 +7184,161 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>أزرق</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>تصدير الملف الشخصي</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>حجم الواجهة بالضبط</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>عندما تكون حالتك «مشغول» (ملفي الشخصي، الحالة) تصل الرسائل بلا صوت، ما لم يكن هذا مفعّلًا.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>عند الإيقاف لن يرى الآخرون أنك قرأت رسائلهم.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>رمز PIN غير صحيح.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>كلمة المرور غير صحيحة.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>قفل التطبيق</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>القفل</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>مهلة القفل</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>بعد دقيقة</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>بعد 5 دقائق</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>بعد 15 دقيقة</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>بعد 30 دقيقة</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>بعد ساعة</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>بعد عشر محاولات خاطئة متتالية يُمسح كل ما يحفظه Khandaq على هذا الحاسوب.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>تعيين رمز PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>أعد إدخال رمز PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>أعد إدخال كلمة المرور</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>رمزا PIN غير متطابقين. عيّنه من جديد.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>كلمتا المرور غير متطابقتين. عيّنها من جديد.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>أدخل رمز PIN الحالي</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>أدخل كلمة المرور الحالية</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>إنشاء مساحة ثانية</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>محادثاتها وجهات اتصالها ومعرّف Khandaq الخاص بها، ويفتحها رمز PIN خاص بها على شاشة القفل نفسها.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>تُمسح محادثاتها وجهات اتصالها وملفاتها وإعداداتها، ويعود Khandaq إلى مساحتك الأخرى مقفلًا.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>استيراد ملف شخصي</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>الاتصال عبر وكيلك الخاص</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>نوع الوكيل</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>سجل للدعم الفني</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>التحقق من التحديثات تلقائيًا</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>التحقق من وجود تحديثات</translation>
     </message>
 </context>
 <context>

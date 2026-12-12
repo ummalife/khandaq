@@ -58,17 +58,44 @@ void TestInterfaceScale::writeIni(const QString& path, const QString& group, con
 
 void TestInterfaceScale::offeredSizes()
 {
-    const QVector<int> expected{100, 110, 125, 150, 175, 200};
-    QCOMPARE(InterfaceScale::percents(), expected);
-    for (const int percent : expected) {
-        QCOMPARE(InterfaceScale::normalized(percent), percent);
+    // KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Appearance): the presets of the phones
+    // from M, and an exact size in steps of 5 % from 100 to 200 %; XS and S, below 100 %, are left out, as Qt 5 draws a
+    // window broken at a scale factor below 1.
+    const QVector<double> presets{100, 112.5, 125};
+    QCOMPARE(InterfaceScale::presets(), presets);
+    QCOMPARE(InterfaceScale::least(), 100.0);
+    QCOMPARE(InterfaceScale::most(), 200.0);
+    QCOMPARE(InterfaceScale::step(), 5.0);
+    for (int index = 0; index < presets.size(); ++index) {
+        QCOMPARE(InterfaceScale::normalized(presets.at(index)), presets.at(index));
+        QCOMPARE(InterfaceScale::presetOf(presets.at(index)), index);
     }
-    // Anything else, written by hand into khandaq.ini or by a later version, is the usual size.
-    QCOMPARE(InterfaceScale::normalized(130), 100);
-    QCOMPARE(InterfaceScale::normalized(0), 100);
-    QCOMPARE(InterfaceScale::normalized(-125), 100);
-    QCOMPARE(InterfaceScale::normalized(1000), 100);
-    QCOMPARE(InterfaceScale::inForce(), 100);
+    // Every size offered until 0.2.109 keeps its value: 100 is M, 125 is XL, the rest are exact sizes.
+    for (const double kept : {100.0, 110.0, 125.0, 150.0, 175.0, 200.0}) {
+        QCOMPARE(InterfaceScale::normalized(kept), kept);
+    }
+    QCOMPARE(InterfaceScale::presetOf(100), 0);
+    QCOMPARE(InterfaceScale::presetOf(125), 2);
+    QCOMPARE(InterfaceScale::presetOf(110), -1);
+    QCOMPARE(InterfaceScale::presetOf(175), -1);
+    // Every step between them too, and a number between steps is the nearest one (a preset on a tie).
+    QCOMPARE(InterfaceScale::normalized(130), 130.0);
+    QCOMPARE(InterfaceScale::normalized(131), 130.0);
+    QCOMPARE(InterfaceScale::normalized(112), 112.5);
+    QCOMPARE(InterfaceScale::normalized(199.996), 200.0);
+    // Anything out of the range, written by hand into khandaq.ini or by a later version, is the usual size: a size
+    // below M too, which a phone's look could carry.
+    QCOMPARE(InterfaceScale::normalized(87.5), 100.0);
+    QCOMPARE(InterfaceScale::normalized(95), 100.0);
+    QCOMPARE(InterfaceScale::normalized(84), 100.0);
+    QCOMPARE(InterfaceScale::normalized(0), 100.0);
+    QCOMPARE(InterfaceScale::normalized(-125), 100.0);
+    QCOMPARE(InterfaceScale::normalized(201), 100.0);
+    QCOMPARE(InterfaceScale::normalized(1000), 100.0);
+    QCOMPARE(InterfaceScale::normalized(qQNaN()), 100.0);
+    QCOMPARE(InterfaceScale::inForce(), 100.0);
+    QVERIFY(InterfaceScale::same(112.5, 112.50000001));
+    QVERIFY(!InterfaceScale::same(112.5, 115));
 }
 
 void TestInterfaceScale::storedSize()
@@ -86,8 +113,19 @@ void TestInterfaceScale::storedSize()
     writeIni(ini, QStringLiteral("GUI"), QStringLiteral("interfaceScale"), 150);
     QCOMPARE(InterfaceScale::storedPercent(ini), 150);
 
+    // KHANDAQ (K5, X-2): a size kept before 0.2.109, a whole number, reads as it was; a preset of today as a decimal.
+    for (const int kept : {100, 110, 125, 150, 175, 200}) {
+        writeIni(ini, QStringLiteral("GUI"), QStringLiteral("interfaceScale"), kept);
+        QCOMPARE(InterfaceScale::storedPercent(ini), double(kept));
+    }
+    writeIni(ini, QStringLiteral("GUI"), QStringLiteral("interfaceScale"), 112.5);
+    QCOMPARE(InterfaceScale::storedPercent(ini), 112.5);
+    writeIni(ini, QStringLiteral("GUI"), QStringLiteral("interfaceScale"), 87.5);
+    QCOMPARE(InterfaceScale::storedPercent(ini), 100.0);
     writeIni(ini, QStringLiteral("GUI"), QStringLiteral("interfaceScale"), 130);
-    QCOMPARE(InterfaceScale::storedPercent(ini), 100);
+    QCOMPARE(InterfaceScale::storedPercent(ini), 130.0);
+    writeIni(ini, QStringLiteral("GUI"), QStringLiteral("interfaceScale"), 300);
+    QCOMPARE(InterfaceScale::storedPercent(ini), 100.0);
 
     writeIni(ini, QStringLiteral("GUI"), QStringLiteral("interfaceScale"), QStringLiteral("big"));
     QCOMPARE(InterfaceScale::storedPercent(ini), 100);
@@ -141,9 +179,13 @@ void TestInterfaceScale::decideWithoutEnvironment()
     QCOMPARE(InterfaceScale::decide(150, none).scaleFactor, QByteArrayLiteral("1.5"));
     QCOMPARE(InterfaceScale::decide(175, none).scaleFactor, QByteArrayLiteral("1.75"));
     QCOMPARE(InterfaceScale::decide(200, none).scaleFactor, QByteArrayLiteral("2"));
+    // KHANDAQ (K5, X-2): L, an exact size, and never a factor below 1.
+    QCOMPARE(InterfaceScale::decide(112.5, none).scaleFactor, QByteArrayLiteral("1.125"));
+    QCOMPARE(InterfaceScale::decide(130, none).scaleFactor, QByteArrayLiteral("1.3"));
+    QVERIFY(!InterfaceScale::decide(87.5, none).scaleFactorSet);
 
     // A size not offered is the usual one.
-    const InterfaceScale::Decision unknown = InterfaceScale::decide(130, none);
+    const InterfaceScale::Decision unknown = InterfaceScale::decide(300, none);
     QVERIFY(!unknown.scaleFactorSet);
     QVERIFY(!unknown.baseSet);
 }

@@ -20,10 +20,6 @@
         <translation>ئېكران %1 (سېكۇنتىغا %2 كادىر)</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>ئاۋاز تەڭشەكلىرى</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>كۈچەيتىش</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>ئاۋاز كۈچى</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>سىن تەڭشەكلىرى</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>سىن ئۈسكۈنىسى</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>ئېنىقلىق</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>ئاۋاز سۈپىتى</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>يۇقىرى (64 kbps)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>ئوتتۇرا (32 kbps)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>تۆۋەن (16 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>چەك قىممىتى</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>ياڭراتقۇلىرىڭىزنىڭ ئاۋاز كۈچىنى بەلگىلەش ئۈچۈن سۈرگۈچنى ئىشلىتىڭ.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>يوللىنىدىغان ئاۋازنىڭ سۈپىتى. تور كەڭلىكىڭىز يېتەرلىك بولمىسا ياكى تور سەرپىياتىنى ئازايتماقچى بولسىڭىز، بۇ تەڭشەكنى تۆۋەنلىتىڭ.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>كىرگۈزۈش ئۈسكۈنىڭىزنىڭ كۈچەيتىشىنى %1 بىلەن %2 ئارىلىقىدا بەلگىلەش ئۈچۈن سۈرگۈچنى ئىشلىتىڭ.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>چاقىرىق ئاۋازى</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>سۈپەت قانچە يۇقىرى بولسا، ئاۋاز شۇنچە ئېنىق ئاڭلىنىدۇ ۋە شۇنچە كۆپ سانلىق مەلۇمات سەرپ بولىدۇ. كېيىنكى چاقىرىقتىن باشلاپ كۈچكە ئىگە.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>چاقىرىق سىنى</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>كامېرا ئېنىقلىقى</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>يۇقىرى</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>ئوتتۇرا</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>تۆۋەن</translation>
     </message>
 </context>
 <context>
@@ -3417,11 +3417,6 @@
         <translation>%1 ناملىق ئارخىپ ئاللىقاچان بار. باشقا نام تاللاڭ.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>چىقىرىش</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>ئارخىپ ھۆججىتىدە ID ڭىز ۋە ئالاقىداشلىرىڭىز بار. سۆھبەت خاتىرىسى بۇ ئۈسكۈنىدە قالىدۇ.</translation>
@@ -4042,11 +4037,6 @@
         <translation>ئوقۇلغانلىق ئۇچۇرىنى يوللاش</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>تاقالسا، باشقىلار ئۇلارنىڭ ئۇچۇرلىرىنى ئوقۇغانلىقىڭىزنى كۆرمەيدۇ.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>سۆھبەت خاتىرىسىنى ساقلاش</translation>
@@ -4075,16 +4065,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>پارولىڭىزنى كىرگۈزۈڭ</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>PIN كود خاتا. قايتا سىناڭ.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>پارول خاتا. قايتا سىناڭ.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4157,44 +4137,14 @@
         <translation>قۇلۇپلاش</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>ئەپ قۇلۇپى</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaq ئېچىلغاندا، سىز ئۇنى قۇلۇپلىغاندا ۋە تۆۋەندىكى ۋاقىت ئۆتكەندىن كېيىن PIN كود ياكى پارول سورايدۇ.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>قۇلۇپلاش ۋاقتى</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>دەرھال</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>%1 مىنۇت</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>%1 مىنۇت</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>%1 مىنۇت</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>%1 سائەت</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4252,16 +4202,6 @@
         <translation>%1 قېتىم خاتا سىنالغاندىن كېيىن ئۆچۈرۈۋېتىش</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>ئارقا-ئارقىدىن ئون قېتىم خاتا سىنالغاندىن كېيىن، بۇ كومپيۇتېردىكى ھەممە ئارخىپ ئۆچۈرۈلىدۇ.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>قۇلۇپنى قوزغىتىش</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>%1 رەقەملىك PIN كود تاللاڭ. كېيىن ئۇنى %2 رەقەملىك ياكى پارول قىلالايسىز.</translation>
@@ -4275,11 +4215,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>يېڭى پارول</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>قايتا كىرگۈزۈڭ</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4297,11 +4232,6 @@
         <translation>بۇ پارولنى ئىشلەتكىلى بولمايدۇ. باشقىسىنى تاللاڭ.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>ئىككىسى ماس كەلمىدى.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>قۇلۇپ ئۆزگەرتىلمىدى</translation>
@@ -4310,16 +4240,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>ھېچنېمە يېزىلمىدى. قايتا سىناڭ.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>ھازىرقى PIN كود</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>ھازىرقى پارول</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4582,16 +4502,6 @@
         <translation>يەرلىك توردىن ئالاقىداشلارنى ئىزدەش</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>ۋاكالەتچى مۇلازىمېتىر</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>يوق</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>ۋاكالەتچى مۇلازىمېتىر ئادرېسى</translation>
@@ -4645,11 +4555,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>ئۆزلۈكىدىن چۈشمەيدىغان ھۆججەتلەر سۆھبەتتە «قوبۇل قىلىش» كۇنۇپكىسىنى كۈتىدۇ.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>تېخنىكىلىق خاتىرە</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5090,16 +4995,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>Qt نەشرى</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>يېڭىلانمىلارنى تەكشۈرۈش</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>ھازىر تەكشۈرۈش</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6808,16 +6703,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>سىنلىق ئۇچۇرنى خاتىرىلىگىلى بولمىدى.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>ئىككىنچى بوشلۇق</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>ئۆز PIN كودى، ئۆز سۆھبەتلىرى، ئالاقىداشلىرى ۋە تەڭشەكلىرى بار يەنە بىر ھېسابات. قۇلۇپ ئېكرانى سىز PIN كودىنى كىرگۈزگەن بوشلۇقنى ئاچىدۇ.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>قۇرۇش</translation>
@@ -7171,6 +7056,161 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>كۆك</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>ئارخىپنى چىقىرىش</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>كۆرۈنمە يۈزنىڭ ئېنىق چوڭلۇقى</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>ھالىتىڭىز «ئالدىراش» بولغاندا («ئارخىپىم، ھالەت»)، بۇ ئوچۇق بولمىسا ئۇچۇرلار ئاۋازسىز كېلىدۇ.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>تاقالسا، باشقىلار ئۇلارنىڭ ئۇچۇرلىرىنى ئوقۇغانلىقىڭىزنى كۆرمەيدۇ.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>PIN كود خاتا.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>پارول خاتا.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>ئەپ قۇلۇپى</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>ئەپ قۇلۇپى</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>قۇلۇپلىنىش ۋاقتى</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>1 مىنۇتتىن كېيىن</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>5 مىنۇتتىن كېيىن</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>15 مىنۇتتىن كېيىن</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>30 مىنۇتتىن كېيىن</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>1 سائەتتىن كېيىن</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>ئارقا-ئارقىدىن ئون قېتىم خاتا سىنالغاندىن كېيىن، Khandaq بۇ كومپيۇتېردا ساقلىغان ھەممە نەرسە ئۆچۈرۈلىدۇ.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>PIN كود بەلگىلەڭ</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>PIN كودنى قايتا كىرگۈزۈڭ</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>پارولنى قايتا كىرگۈزۈڭ</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>PIN كودلار ماس كەلمىدى. ئۇنى قايتا بەلگىلەڭ.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>پاروللار ماس كەلمىدى. ئۇنى قايتا بەلگىلەڭ.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>ھازىرقى PIN كودنى كىرگۈزۈڭ</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>ھازىرقى پارولنى كىرگۈزۈڭ</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>ئىككىنچى بوشلۇق قۇرۇش</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>ئۆزىنىڭ سۆھبەتلىرى، ئالاقىداشلىرى ۋە Khandaq ID سى بار، ئوخشاش قۇلۇپ ئېكرانىدا ئۆزىنىڭ PIN كودى بىلەن ئېچىلىدۇ.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>ئۇنىڭ سۆھبەتلىرى، ئالاقىداشلىرى، ھۆججەتلىرى ۋە تەڭشەكلىرى ئۆچۈرۈلىدۇ، Khandaq قۇلۇپلانغان ھالدا باشقا بوشلۇقىڭىزغا قايتىدۇ.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>ئارخىپنى ئەكىرىش</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ئارقىلىق ئۇلىنىش</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>ۋاكالەتچى مۇلازىمېتىر تۈرى</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>قوللاش ئۈچۈن خاتىرە</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>يېڭىلانمىلارنى ئاپتوماتىك تەكشۈرۈش</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>يېڭىلانمىلارنى تەكشۈرۈش</translation>
     </message>
 </context>
 <context>

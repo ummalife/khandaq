@@ -98,6 +98,7 @@ private slots:
     void aFontOfBeforeBecomesItsSizeAndItsFamilyGoes();
     void theFacesPerScriptBelongToTheProfile();
     void theInterfaceSizeStaysWithTheComputer();
+    void anInterfaceSizeKeptBeforeReadsAsItWasAndAPresetIsKept();
     void blockScreenshotsIsOffAndKeptWithEachProfile();
     void eachProfileKeepsAThemeOfItsOwn();
     void restoreDefaultAppearanceIsWhatANewProfileHas();
@@ -777,6 +778,37 @@ void TestSettings::theInterfaceSizeStaysWithTheComputer()
     QCOMPARE(settings.getInterfaceScale(), 150);
 }
 
+
+/**
+ * KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Appearance): the interface size of 0.2.108
+ * and before, a whole number of the six it offered, reads as it was (100 is M, 125 is XL, the rest exact sizes); L, a
+ * decimal, and an exact size are kept and read back.
+ */
+void TestSettings::anInterfaceSizeKeptBeforeReadsAsItWasAndAPresetIsKept()
+{
+    for (const int kept : {100, 110, 125, 150, 175, 200}) {
+        writeIni(QStringLiteral("GUI"), QStringLiteral("interfaceScale"), kept);
+        Settings settings(messages);
+        QCOMPARE(settings.getInterfaceScale(), double(kept));
+    }
+    for (const double chosen : {112.5, 135.0, 185.0}) {
+        {
+            Settings settings(messages);
+            settings.setInterfaceScale(chosen);
+            QCOMPARE(settings.getInterfaceScale(), chosen);
+            settings.saveGlobal();
+        }
+        Settings settings(messages);
+        QCOMPARE(settings.getInterfaceScale(), chosen);
+    }
+    // Out of the range, below M among it, or no number: the usual size.
+    writeIni(QStringLiteral("GUI"), QStringLiteral("interfaceScale"), 87.5);
+    QCOMPARE(Settings(messages).getInterfaceScale(), 100.0);
+    writeIni(QStringLiteral("GUI"), QStringLiteral("interfaceScale"), QStringLiteral("large"));
+    QCOMPARE(Settings(messages).getInterfaceScale(), 100.0);
+    writeIni(QStringLiteral("GUI"), QStringLiteral("interfaceScale"), 260);
+    QCOMPARE(Settings(messages).getInterfaceScale(), 100.0);
+}
 
 /** KHANDAQ (task 18, D11; docs/DESIGN-spaces.md F17): Block screenshots is off until turned on, and each profile
  * keeps its own. */

@@ -43,6 +43,7 @@
   "android:notification_incoming_call_accept": "কল ধরুন",
   "android:title_activity_calling": "কল",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "একত্র করুন",
+  "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "অ্যাপ লক",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "অ্যাপ লক",
   "ios:Localizable:air_security_lock": "অ্যাপ লক",
   "ios:Localizable:media_album_group_switch": "একত্র করুন"
@@ -170,6 +171,7 @@
   "After a restart, Khandaq stays offline until you enter the PIN. The profile's password is not kept in this computer's system credential store.": "রিস্টার্টের পর আপনি PIN না দেওয়া পর্যন্ত Khandaq অফলাইনে থাকে। প্রোফাইলের পাসওয়ার্ড এই কম্পিউটারের সিস্টেম ক্রেডেনশিয়াল স্টোরে রাখা হয় না।",
   "After five wrong tries in a row, entry waits, longer each time.": "পরপর পাঁচবার ভুল দিলে আবার দেওয়ার জন্য অপেক্ষা করতে হবে, প্রতিবার আরও বেশি সময়।",
   "After ten wrong tries in a row, every profile on this computer is erased.": "পরপর দশবার ভুল চেষ্টার পর এই কম্পিউটারের সব প্রোফাইল মুছে যাবে।",
+  "After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.": "পরপর দশবার ভুল চেষ্টার পর এই কম্পিউটারে Khandaq-এর রাখা সবকিছু মুছে যাবে।",
   "After ten wrong tries in a row, everything Khandaq keeps on this device is erased.": "পরপর দশবার ভুল চেষ্টার পর এই ডিভাইসে Khandaq-এর রাখা সবকিছু মুছে যাবে।",
   "After the restart you can send the crash report in Settings, About.": "রিস্টার্টের পর “সেটিংস”, “অ্যাপ সম্পর্কে”-তে গিয়ে ক্র্যাশ রিপোর্ট পাঠাতে পারবেন।",
   "Air": "হাওয়া",
@@ -1551,6 +1553,7 @@
   "Proxy host could not be resolved.": "প্রক্সি হোস্ট খুঁজে পাওয়া যায়নি।",
   "Proxy port": "প্রক্সির পোর্ট",
   "Proxy port is invalid.": "প্রক্সি পোর্ট সঠিক নয়।",
+  "Proxy type": "প্রক্সির ধরন",
   "Pubkey:": "পাবলিক কি:",
   "Public": "পাবলিক",
   "Public Key": "পাবলিক কি",

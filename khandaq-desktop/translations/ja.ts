@@ -20,10 +20,6 @@
         <translation>画面%1（%2 fps）</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>音声の設定</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>ゲイン</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>音量</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>ビデオの設定</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>ビデオデバイス</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>解像度</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>音質</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>高（64 kbps）</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>中（32 kbps）</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>低（16 kbps）</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>しきい値</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>スライダーでスピーカーの音量を設定します。</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>送信する音声の品質です。帯域幅が足りない場合や、帯域幅の使用量を減らしたい場合は、この設定を下げてください。</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>スライダーで入力デバイスのゲインを%1から%2の範囲で設定します。</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>通話の音声</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>音質を上げるほど音がクリアになり、データ使用量も増えます。次の通話から適用されます。</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>通話の映像</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>カメラの解像度</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>高</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>中</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>低</translation>
     </message>
 </context>
 <context>
@@ -3391,11 +3391,6 @@
         <translation>%1という名前のプロファイルはすでにあります。別の名前を選んでください。</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>エクスポート</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>プロファイルのファイルには、IDと連絡先が含まれます。チャット履歴はこの端末に残ります。</translation>
@@ -4016,11 +4011,6 @@
         <translation>既読を送信</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>オフにすると、あなたがメッセージを読んだことは相手に表示されません。</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>チャット履歴を保存</translation>
@@ -4049,16 +4039,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>パスワードを入力してください</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>PINが違います。もう一度お試しください。</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>パスワードが違います。もう一度お試しください。</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4131,44 +4111,14 @@
         <translation>ロック</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>アプリのロック</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaqは、起動時、ロックしたとき、下で設定した時間が過ぎたときに、PINまたはパスワードを求めます。</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>自動ロック</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>即時</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>%1分</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>%1分</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>%1分</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>%1時間</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4226,16 +4176,6 @@
         <translation>%1回間違えたら消去</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>10回続けて間違えると、このコンピュータのすべてのプロファイルが消去されます。</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>ロックをオンにする</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>%1桁のPINを選んでください。あとで%2桁のPINやパスワードに変更できます。</translation>
@@ -4249,11 +4189,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>新しいパスワード</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>もう一度入力</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4271,11 +4206,6 @@
         <translation>このパスワードは使用できません。別のパスワードを選んでください。</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>2つが一致しません。</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>ロックを変更できませんでした</translation>
@@ -4284,16 +4214,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>何も書き込まれませんでした。もう一度お試しください。</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>現在のPIN</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>現在のパスワード</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4556,16 +4476,6 @@
         <translation>ローカルネットワークで連絡先を探す</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>プロキシ</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>なし</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>プロキシのアドレス</translation>
@@ -4619,11 +4529,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>自動でダウンロードされないファイルは、チャットで「受信」を押すまで待機します。</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>技術ログ</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5064,16 +4969,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>Qtのバージョン</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>アップデートを確認</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>今すぐ確認</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6776,16 +6671,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>ビデオメッセージを録画できませんでした。</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>2つ目のスペース</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>専用のPINで保護された別のアカウントで、チャット、連絡先、設定もそれぞれ独立しています。ロック画面は、入力したPINのスペースを開きます。</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>作成</translation>
@@ -7139,6 +7024,161 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>青</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>プロファイルをエクスポート</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>インターフェイスのサイズを細かく調整</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>ステータスが「取り込み中」（「マイプロファイル」の「ステータス」）のときは、これをオンにしない限り、メッセージはサウンドなしで届きます。</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>オフにすると、あなたがメッセージを読んだことは相手に表示されません。</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>PINが違います。</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>パスワードが違います。</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>アプリのロック</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>アプリのロック</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>自動ロック</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>1分後</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>5分後</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>15分後</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>30分後</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>1時間後</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>10回続けて間違えると、Khandaqがこのコンピュータに保存しているすべてが消去されます。</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>PINを設定</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>PINをもう一度入力</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>パスワードをもう一度入力</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>PINが一致しません。もう一度設定してください。</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>パスワードが一致しません。もう一度設定してください。</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>現在のPINを入力</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>現在のパスワードを入力</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>2つ目のスペースを作成</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>専用のチャット、連絡先、Khandaq ID。同じロック画面で専用のPINを入力すると開きます。</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>このスペースのチャット、連絡先、ファイル、設定が消去され、Khandaqはロックされた状態でもう一方のスペースに戻ります。</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>プロファイルをインポート</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>独自のプロキシ経由で接続</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>プロキシの種類</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>サポート用ログ</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>アップデートを自動で確認</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>アップデートを確認</translation>
     </message>
 </context>
 <context>

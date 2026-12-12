@@ -38,30 +38,120 @@
        <item>
         <widget class="QGroupBox" name="audioGroup">
          <property name="title">
-          <string>Audio Settings</string>
+          <string>Call sound</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_3">
           <property name="bottomMargin">
            <number>6</number>
           </property>
-          <item row="2" column="0">
-           <widget class="QLabel" name="inDevLabel">
+          <item row="0" column="0">
+           <widget class="QLabel" name="audioQualityLabel">
             <property name="text">
-             <string>Capture device</string>
+             <string>Audio quality</string>
             </property>
            </widget>
           </item>
-          <item row="1" column="2">
-           <widget class="QCheckBox" name="cbEnableTestSound">
-            <property name="text">
-             <string>Test Sound</string>
+          <item row="0" column="1" colspan="2">
+           <widget class="QComboBox" name="audioQualityComboBox">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
             </property>
-            <property name="checked">
+           </widget>
+          </item>
+          <item row="1" column="1" colspan="2">
+           <widget class="QLabel" name="audioQualityNote">
+            <property name="text">
+             <string>Higher quality sounds clearer and uses more data. Applies from the next call.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="airNote" stdset="0">
              <bool>true</bool>
             </property>
            </widget>
           </item>
-          <item row="1" column="1">
+          <item row="2" column="1" colspan="2">
+           <widget class="QCheckBox" name="cbEchoCancellation">
+            <property name="text">
+             <string>Echo cancellation</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="1" colspan="2">
+           <widget class="QLabel" name="echoCancellationNote">
+            <property name="text">
+             <string>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="airNote" stdset="0">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item row="4" column="1" colspan="2">
+           <widget class="QCheckBox" name="cbNoiseReduction">
+            <property name="text">
+             <string>Noise reduction</string>
+            </property>
+           </widget>
+          </item>
+          <item row="5" column="1" colspan="2">
+           <widget class="QLabel" name="noiseReductionNote">
+            <property name="text">
+             <string>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="airNote" stdset="0">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item row="6" column="1" colspan="2">
+           <widget class="QCheckBox" name="cbAutoMicLevel">
+            <property name="text">
+             <string>Automatic microphone level</string>
+            </property>
+           </widget>
+          </item>
+          <item row="7" column="1" colspan="2">
+           <widget class="QLabel" name="autoMicLevelNote">
+            <property name="text">
+             <string>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="airNote" stdset="0">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item row="8" column="0">
+           <widget class="QLabel" name="outDevLabel">
+            <property name="text">
+             <string>Playback device</string>
+            </property>
+           </widget>
+          </item>
+          <item row="8" column="1" colspan="2">
+           <widget class="QComboBox" name="outDevCombobox"/>
+          </item>
+          <item row="9" column="0">
+           <widget class="QLabel" name="playbackLabel">
+            <property name="text">
+             <string>Volume</string>
+            </property>
+           </widget>
+          </item>
+          <item row="9" column="1">
            <widget class="QSlider" name="playbackSlider">
             <property name="toolTip">
              <string>Use slider to set the volume of your speakers.</string>
@@ -74,55 +164,62 @@
             </property>
            </widget>
           </item>
-          <item row="2" column="1" colspan="2">
-           <widget class="QComboBox" name="inDevCombobox"/>
-          </item>
-          <item row="0" column="1" colspan="2">
-           <widget class="QComboBox" name="outDevCombobox"/>
-          </item>
-          <item row="1" column="0">
-           <widget class="QLabel" name="playbackLabel">
+          <item row="9" column="2">
+           <widget class="QCheckBox" name="cbEnableTestSound">
             <property name="text">
-             <string>Volume</string>
+             <string>Test Sound</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
             </property>
            </widget>
           </item>
-          <item row="3" column="0">
+          <item row="10" column="0">
+           <widget class="QLabel" name="inDevLabel">
+            <property name="text">
+             <string>Capture device</string>
+            </property>
+           </widget>
+          </item>
+          <item row="10" column="1" colspan="2">
+           <widget class="QComboBox" name="inDevCombobox"/>
+          </item>
+          <item row="11" column="0">
            <widget class="QLabel" name="microphoneLabel">
             <property name="text">
              <string>Gain</string>
             </property>
            </widget>
           </item>
-          <item row="3" column="1" colspan="2">
+          <item row="11" column="1" colspan="2">
            <widget class="QSlider" name="microphoneSlider">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
             </property>
            </widget>
           </item>
-          <item row="4" column="0">
+          <item row="12" column="0">
            <widget class="QLabel" name="audioThresholdLabel">
             <property name="text">
              <string>Threshold</string>
             </property>
            </widget>
           </item>
-          <item row="4" column="1" colspan="2">
+          <item row="12" column="1" colspan="2">
            <widget class="QSlider" name="audioThresholdSlider">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
             </property>
            </widget>
           </item>
-          <item row="5" column="0">
+          <item row="13" column="0">
            <widget class="QLabel" name="volumeDisplayLabel">
             <property name="text">
              <string>Volume</string>
             </property>
            </widget>
           </item>
-          <item row="5" column="1">
+          <item row="13" column="1">
            <widget class="QProgressBar" name="volumeDisplay">
             <property name="textVisible">
              <bool>false</bool>
@@ -132,7 +229,7 @@
             </property>
            </widget>
           </item>
-          <item row="5" column="2">
+          <item row="13" column="2">
            <widget class="QCheckBox" name="cbEnableMicTest">
             <property name="toolTip">
              <string>Listen to your microphone while adjusting gain. Use headphones to avoid echo.</string>
@@ -142,70 +239,13 @@
             </property>
            </widget>
           </item>
-          <item row="0" column="0">
-           <widget class="QLabel" name="outDevLabel">
-            <property name="text">
-             <string>Playback device</string>
-            </property>
-           </widget>
-          </item>
-          <item row="6" column="0">
-           <widget class="QLabel" name="audioQualityLabel">
-            <property name="text">
-             <string>Audio quality</string>
-            </property>
-           </widget>
-          </item>
-          <item row="6" column="1" colspan="2">
-           <widget class="QComboBox" name="audioQualityComboBox">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="toolTip">
-             <string>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</string>
-            </property>
-           </widget>
-          </item>
-          <item row="7" column="1" colspan="2">
-           <widget class="QCheckBox" name="cbEchoCancellation">
-            <property name="toolTip">
-             <string>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</string>
-            </property>
-            <property name="text">
-             <string>Echo cancellation</string>
-            </property>
-           </widget>
-          </item>
-          <item row="8" column="1" colspan="2">
-           <widget class="QCheckBox" name="cbNoiseReduction">
-            <property name="toolTip">
-             <string>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</string>
-            </property>
-            <property name="text">
-             <string>Noise reduction</string>
-            </property>
-           </widget>
-          </item>
-          <item row="9" column="1" colspan="2">
-           <widget class="QCheckBox" name="cbAutoMicLevel">
-            <property name="toolTip">
-             <string>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</string>
-            </property>
-            <property name="text">
-             <string>Automatic microphone level</string>
-            </property>
-           </widget>
-          </item>
          </layout>
         </widget>
        </item>
        <item>
         <widget class="QGroupBox" name="videoGroup">
          <property name="title">
-          <string>Video Settings</string>
+          <string>Call video</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout">
           <item>
@@ -223,7 +263,7 @@
                <string>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</string>
               </property>
               <property name="text">
-               <string>Resolution</string>
+               <string>Camera resolution</string>
               </property>
              </widget>
             </item>
@@ -288,6 +328,10 @@
  </customwidgets>
  <tabstops>
   <tabstop>scrollArea</tabstop>
+  <tabstop>audioQualityComboBox</tabstop>
+  <tabstop>cbEchoCancellation</tabstop>
+  <tabstop>cbNoiseReduction</tabstop>
+  <tabstop>cbAutoMicLevel</tabstop>
   <tabstop>outDevCombobox</tabstop>
   <tabstop>playbackSlider</tabstop>
   <tabstop>cbEnableTestSound</tabstop>

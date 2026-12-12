@@ -237,7 +237,7 @@ signals:
     void styleChanged(const QString& style);
     void themeColorChanged(int color);
     void themeModeChanged(int mode);
-    void interfaceScaleChanged(int percent);
+    void interfaceScaleChanged(double percent);
     void favoriteChatsChanged(const QStringList& chatIds);
     /** KHANDAQ (wave 1, 30.11.2026): the chats the person pinned, or the pin of Saved Messages. */
     void pinnedChatsChanged();
@@ -511,11 +511,13 @@ public:
     void setThemeMode(ThemeMode mode);
 
     /**
-     * KHANDAQ (0.2.60): the size of the interface in percent (InterfaceScale::percents), global
-     * because it is read before any profile, and in force from the next start of Khandaq.
+     * KHANDAQ (0.2.60): the size of the interface in percent, global because it is read before any
+     * profile, and in force from the next start of Khandaq. KHANDAQ (K5, X-2): a preset, XS to XL
+     * (87.5 to 125), or an exact size in steps of 5 from 85 to 200 (InterfaceScale::normalized);
+     * the whole numbers kept before 0.2.109 read as they were.
      */
-    int getInterfaceScale() const;
-    void setInterfaceScale(int percent);
+    double getInterfaceScale() const;
+    void setInterfaceScale(double percent);
 
     /**
      * KHANDAQ (media speed, 30.11.2026): the speed voice notes and audio files play at, in percent
@@ -1073,7 +1075,7 @@ private:
     WallpaperPhotos wallpaperPhotos;
     QVariant legacyThemeMode;
     QVariant legacyChatMessageFont;
-    int interfaceScale = 100;
+    double interfaceScale = 100;
     int voiceSpeed = 100;
     bool recordsCircles = false;
     bool recordSwitchSaid = false;

@@ -63,6 +63,11 @@ public:
     explicit Tries(bool eraseOn = false);
     /** A try at the running time at; a try during a wait is refused and counts for nothing. */
     Attempt attempt(qint64 at, bool right);
+    /**
+     * KHANDAQ (K5, X-2; docs/DESIGN-spaces.md 6, 7.3): the tries left before the erase that the lock says from the
+     * seventh wrong try in a row with erasing on, through the whole wait that follows; -1 when it says nothing.
+     */
+    int remaining() const;
 
     bool eraseOn;
     int n = 0;

@@ -58,6 +58,8 @@ private:
     void fillCameraModesComboBox();
     void fillScreenModesComboBox();
     void fillAudioQualityComboBox();
+    /** KHANDAQ (K5, X-2): High, Medium and Low in the language of the interface. */
+    void nameAudioQualities();
     int searchPreferredIndex();
 
     void createVideoSurface();

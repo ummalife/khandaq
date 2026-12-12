@@ -20,10 +20,6 @@
         <translation>Ojú ìbòjú %1 (%2 fps)</translation>
     </message>
     <message>
-        <source>Audio Settings</source>
-        <translation>Ètò ohùn</translation>
-    </message>
-    <message>
         <source>Gain</source>
         <translation>Ìmúpọ̀sí</translation>
     </message>
@@ -40,16 +36,8 @@
         <translation>Ìwọ̀n ohùn</translation>
     </message>
     <message>
-        <source>Video Settings</source>
-        <translation>Ètò fídíò</translation>
-    </message>
-    <message>
         <source>Video device</source>
         <translation>Ẹ̀rọ fídíò</translation>
-    </message>
-    <message>
-        <source>Resolution</source>
-        <translation>Ìpele àwòrán</translation>
     </message>
     <message>
         <source>Rescan devices</source>
@@ -96,28 +84,12 @@
         <translation>Dídára ohùn</translation>
     </message>
     <message>
-        <source>High (64 kbps)</source>
-        <translation>Gíga (64 kbps)</translation>
-    </message>
-    <message>
-        <source>Medium (32 kbps)</source>
-        <translation>Àárín (32 kbps)</translation>
-    </message>
-    <message>
-        <source>Low (16 kbps)</source>
-        <translation>Rírẹlẹ̀ (16 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>Ààlà</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
         <translation>Ẹ fa ọ̀pá náà láti ṣètò ìwọ̀n ohùn agbóhùnsókè yín.</translation>
-    </message>
-    <message>
-        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>Dídára ohùn tí a ń fi ránṣẹ́. Ẹ rẹ ètò yìí sílẹ̀ tí ìsopọ̀ yín kò bá yára tó, tàbí tí ẹ bá fẹ́ dín lílo dátà kù.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
@@ -134,6 +106,34 @@
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Ẹ fa ọ̀pá náà láti ṣètò ìmúpọ̀sí ẹ̀rọ ìgbohùn yín láti %1 sí %2.</translation>
+    </message>
+    <message>
+        <source>Call sound</source>
+        <translation>Ohùn nínú ìpè</translation>
+    </message>
+    <message>
+        <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
+        <translation>Dídára tí ó ga jù ń mú kí ohùn dún kedere, ó sì ń lo dátà púpọ̀ sí i. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.</translation>
+    </message>
+    <message>
+        <source>Call video</source>
+        <translation>Fídíò nínú ìpè</translation>
+    </message>
+    <message>
+        <source>Camera resolution</source>
+        <translation>Ìpele àwòrán kámẹ́rà</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Gíga</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Àárín</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Rírẹlẹ̀</translation>
     </message>
 </context>
 <context>
@@ -3391,11 +3391,6 @@
         <translation>Profáìlì tí ó ń jẹ́ %1 ti wà tẹ́lẹ̀. Ẹ yan orúkọ mìíràn.</translation>
     </message>
     <message>
-        <source>Export</source>
-        <comment>You: saves a copy of the profile file</comment>
-        <translation>Kó jáde</translation>
-    </message>
-    <message>
         <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
         <comment>You: under the profile file</comment>
         <translation>Fáìlì profáìlì ní ID yín àti àwọn olùbásọ̀rọ̀ yín nínú. Ìtàn ìjíròrò ń wà lórí ẹ̀rọ yìí.</translation>
@@ -4016,11 +4011,6 @@
         <translation>Fi àmì kíkà ránṣẹ́</translation>
     </message>
     <message>
-        <source>Turned off, others do not see that you have read their messages.</source>
-        <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>Tí ẹ bá pa á, àwọn mìíràn kò ní rí i pé ẹ ti ka ìfiránṣẹ́ wọn.</translation>
-    </message>
-    <message>
         <source>Keep chat history</source>
         <comment>Settings, Privacy: switch</comment>
         <translation>Tọ́jú ìtàn ìjíròrò</translation>
@@ -4049,16 +4039,6 @@
         <source>Enter your password</source>
         <comment>Lock screen: the prompt of a password</comment>
         <translation>Ẹ tẹ ọ̀rọ̀ aṣínà yín</translation>
-    </message>
-    <message>
-        <source>Wrong PIN. Try again.</source>
-        <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>PIN kò tọ̀nà. Ẹ tún gbìyànjú.</translation>
-    </message>
-    <message>
-        <source>Wrong password. Try again.</source>
-        <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>Ọ̀rọ̀ aṣínà kò tọ̀nà. Ẹ tún gbìyànjú.</translation>
     </message>
     <message>
         <source>Too many tries. Try again in %1.</source>
@@ -4131,44 +4111,14 @@
         <translation>Tìpa</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <comment>Settings, Privacy: the switch of the app lock</comment>
-        <translation>Títìpa áàpù</translation>
-    </message>
-    <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
         <translation>Khandaq ń béèrè PIN tàbí ọ̀rọ̀ aṣínà nígbà tí ó bá ṣí, nígbà tí ẹ bá tì í pa àti lẹ́yìn àkókò tí ó wà nísàlẹ̀.</translation>
     </message>
     <message>
-        <source>Lock after</source>
-        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
-        <translation>Tìpa lẹ́yìn</translation>
-    </message>
-    <message>
         <source>Immediately</source>
         <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
         <translation>Lẹ́sẹ̀kẹsẹ̀</translation>
-    </message>
-    <message>
-        <source>%1 minute</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
-        <translation>ìṣẹ́jú %1</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
-        <translation>ìṣẹ́jú %1</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
-        <translation>ìṣẹ́jú %1</translation>
-    </message>
-    <message>
-        <source>%1 hour</source>
-        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
-        <translation>wákàtí %1</translation>
     </message>
     <message>
         <source>PIN or password</source>
@@ -4226,16 +4176,6 @@
         <translation>Pa á rẹ́ lẹ́yìn ìgbìyànjú %1 tí kò tọ̀nà</translation>
     </message>
     <message>
-        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
-        <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>Lẹ́yìn ìgbìyànjú mẹ́wàá tí kò tọ̀nà léraléra, a ó pa gbogbo profáìlì lórí kọ̀ǹpútà yìí rẹ́.</translation>
-    </message>
-    <message>
-        <source>Turn on the lock</source>
-        <comment>Lock: the question that sets a lock</comment>
-        <translation>Tan títìpa</translation>
-    </message>
-    <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
         <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
         <translation>Ẹ yan PIN tí ó ní ẹyọ nọ́ńbà %1. Lẹ́yìn náà ẹ lè sọ ọ́ di ẹyọ nọ́ńbà %2 tàbí ọ̀rọ̀ aṣínà.</translation>
@@ -4249,11 +4189,6 @@
         <source>New password</source>
         <comment>Lock: the field of a new password of the lock</comment>
         <translation>Ọ̀rọ̀ aṣínà tuntun</translation>
-    </message>
-    <message>
-        <source>The same again</source>
-        <comment>Lock: the field that repeats a new PIN or password</comment>
-        <translation>Tún un tẹ̀</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -4271,11 +4206,6 @@
         <translation>A kò lè lo ọ̀rọ̀ aṣínà yìí. Ẹ yan òmíràn.</translation>
     </message>
     <message>
-        <source>The two do not match.</source>
-        <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>Àwọn méjèèjì kò bá ara wọn mu.</translation>
-    </message>
-    <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
         <translation>A kò yí títìpa padà</translation>
@@ -4284,16 +4214,6 @@
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
         <translation>A kò kọ nǹkan kan sílẹ̀. Ẹ tún gbìyànjú.</translation>
-    </message>
-    <message>
-        <source>Current PIN</source>
-        <comment>Lock: the field of the PIN in force, asked before a change</comment>
-        <translation>PIN ti ìsinsìnyí</translation>
-    </message>
-    <message>
-        <source>Current password</source>
-        <comment>Lock: the field of the lock password in force, asked before a change</comment>
-        <translation>Ọ̀rọ̀ aṣínà ti ìsinsìnyí</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
@@ -4556,16 +4476,6 @@
         <translation>Wá olùbásọ̀rọ̀ lórí nẹ́tíwọ́ọ̀kì àdúgbò</translation>
     </message>
     <message>
-        <source>Proxy</source>
-        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
-        <translation>Proxy</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <comment>Settings, Network: no proxy</comment>
-        <translation>Kò sí</translation>
-    </message>
-    <message>
         <source>Proxy address</source>
         <comment>Settings, Network: field</comment>
         <translation>Àdírẹ́sì proxy</translation>
@@ -4619,11 +4529,6 @@
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
         <translation>Àwọn fáìlì tí a kò gbà sílẹ̀ láìfọwọ́yí ń dúró de “Gbà” nínú ìjíròrò.</translation>
-    </message>
-    <message>
-        <source>Technical log</source>
-        <comment>Settings, Network: group of the log support asks for</comment>
-        <translation>Àkọsílẹ̀ ìmọ̀-ẹ̀rọ</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -5064,16 +4969,6 @@
         <source>Qt version</source>
         <comment>Settings, About</comment>
         <translation>Ẹ̀yà Qt</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <comment>Settings, About: switch</comment>
-        <translation>Ṣàyẹ̀wò fún ìmúdójúìwọ̀n</translation>
-    </message>
-    <message>
-        <source>Check now</source>
-        <comment>Settings, About: button that checks for a newer version at once</comment>
-        <translation>Ṣàyẹ̀wò báyìí</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -6776,16 +6671,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>A kò lè gba ìfiránṣẹ́ fídíò náà sílẹ̀.</translation>
     </message>
     <message>
-        <source>Second space</source>
-        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
-        <translation>Ìyẹ̀wù kejì</translation>
-    </message>
-    <message>
-        <source>Another account behind its own PIN, with its own chats, contacts and settings. The lock screen opens the space whose PIN you enter.</source>
-        <comment>Settings, Privacy, Lock: under Second space</comment>
-        <translation>Àkọọ́lẹ̀ mìíràn lẹ́yìn PIN tirẹ̀, pẹ̀lú àwọn ìjíròrò, olùbásọ̀rọ̀ àti ètò tirẹ̀. Ojú ìbòjú títìpa yóò ṣí ìyẹ̀wù tí ẹ bá tẹ PIN rẹ̀.</translation>
-    </message>
-    <message>
         <source>Create</source>
         <comment>Settings, Privacy, Lock: the button that makes the second space with a new ID, and the verb of its questions</comment>
         <translation>Ṣẹ̀dá</translation>
@@ -7139,6 +7024,161 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
         <translation>Àwọ̀ ojú ọ̀run</translation>
+    </message>
+    <message>
+        <source>Export profile</source>
+        <comment>You, and Settings, Profile transfer: saves a copy of the profile file; also the title of the file dialog</comment>
+        <translation>Kó profáìlì jáde</translation>
+    </message>
+    <message>
+        <source>Exact interface size</source>
+        <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
+        <translation>Ìtóbi ojú áàpù gẹ́lẹ́</translation>
+    </message>
+    <message>
+        <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
+        <comment>Settings, Notifications: under Sound while Busy</comment>
+        <translation>Nígbà tí ipò yín bá jẹ́ “Ọwọ́ dí” (“Profáìlì mi”, “Ipò”), àwọn ìfiránṣẹ́ máa ń dé láìsí ìró, àyàfi tí èyí bá wà ní títàn.</translation>
+    </message>
+    <message>
+        <source>Turned off, others don&apos;t see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>Tí ẹ bá pa á, àwọn mìíràn kò ní rí i pé ẹ ti ka ìfiránṣẹ́ wọn.</translation>
+    </message>
+    <message>
+        <source>Wrong PIN.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>PIN kò tọ̀nà.</translation>
+    </message>
+    <message>
+        <source>Wrong password.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Ọ̀rọ̀ aṣínà kò tọ̀nà.</translation>
+    </message>
+    <message>
+        <source>App lock</source>
+        <comment>Settings, Privacy, Lock: the switch of the app lock</comment>
+        <translation>Títìpa áàpù</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the row that opens the page of the app lock, and the title of that page</comment>
+        <translation>Títìpa áàpù</translation>
+    </message>
+    <message>
+        <source>Lock timeout</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Àkókò títìpa</translation>
+    </message>
+    <message>
+        <source>After 1 minute</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 minute</comment>
+        <translation>Lẹ́yìn ìṣẹ́jú 1</translation>
+    </message>
+    <message>
+        <source>After 5 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 5 minutes</comment>
+        <translation>Lẹ́yìn ìṣẹ́jú 5</translation>
+    </message>
+    <message>
+        <source>After 15 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 15 minutes</comment>
+        <translation>Lẹ́yìn ìṣẹ́jú 15</translation>
+    </message>
+    <message>
+        <source>After 30 minutes</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 30 minutes</comment>
+        <translation>Lẹ́yìn ìṣẹ́jú 30</translation>
+    </message>
+    <message>
+        <source>After 1 hour</source>
+        <comment>Settings, Privacy, Lock, Lock timeout: the interval of 1 hour</comment>
+        <translation>Lẹ́yìn wákàtí 1</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>Lẹ́yìn ìgbìyànjú mẹ́wàá tí kò tọ̀nà léraléra, a ó pa gbogbo ohun tí Khandaq tọ́jú sórí kọ̀ǹpútà yìí rẹ́.</translation>
+    </message>
+    <message>
+        <source>Set a PIN</source>
+        <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
+        <translation>Ṣètò PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the PIN</source>
+        <comment>Lock: the field that repeats a new PIN</comment>
+        <translation>Ẹ tún PIN tẹ̀</translation>
+    </message>
+    <message>
+        <source>Repeat the password</source>
+        <comment>Lock: the field that repeats a new lock password</comment>
+        <translation>Ẹ tún ọ̀rọ̀ aṣínà tẹ̀</translation>
+    </message>
+    <message>
+        <source>The PINs do not match. Set it again.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>Àwọn PIN kò bá ara wọn mu. Ẹ tún un ṣètò.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match. Set it again.</source>
+        <comment>Lock: the new lock password and its repetition differ</comment>
+        <translation>Àwọn ọ̀rọ̀ aṣínà kò bá ara wọn mu. Ẹ tún un ṣètò.</translation>
+    </message>
+    <message>
+        <source>Enter the current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Ẹ tẹ PIN ti ìsinsìnyí</translation>
+    </message>
+    <message>
+        <source>Enter the current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Ẹ tẹ ọ̀rọ̀ aṣínà ti ìsinsìnyí</translation>
+    </message>
+    <message>
+        <source>Create a second space</source>
+        <comment>Settings, Privacy, Lock: the row of the second space, a separate account behind a PIN of its own on the same lock screen</comment>
+        <translation>Ṣẹ̀dá ìyẹ̀wù kejì</translation>
+    </message>
+    <message>
+        <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
+        <comment>Settings, Privacy, Lock: under Create a second space</comment>
+        <translation>Ó ní àwọn ìjíròrò, olùbásọ̀rọ̀ àti Khandaq ID tirẹ̀, PIN tirẹ̀ ló sì ń ṣí i lórí ojú ìbòjú títìpa kan náà.</translation>
+    </message>
+    <message>
+        <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
+        <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
+        <translation>A ó pa àwọn ìjíròrò, olùbásọ̀rọ̀, fáìlì àti ètò rẹ̀ rẹ́, Khandaq yóò sì padà sí ìyẹ̀wù yín mìíràn, ní títìpa.</translation>
+    </message>
+    <message>
+        <source>Import profile</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>Kó profáìlì wọlé</translation>
+    </message>
+    <message>
+        <source>Connect through your own proxy</source>
+        <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
+        <translation>Sopọ̀ nípasẹ̀ proxy tiyín</translation>
+    </message>
+    <message>
+        <source>Proxy type</source>
+        <comment>Settings, Network: the kind of the proxy, SOCKS5 or HTTP, under Connect through your own proxy</comment>
+        <translation>Irú proxy</translation>
+    </message>
+    <message>
+        <source>Log for support</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>Àkọsílẹ̀ fún ìrànlọ́wọ́</translation>
+    </message>
+    <message>
+        <source>Check for updates automatically</source>
+        <comment>Settings, About: switch</comment>
+        <translation>Ṣàyẹ̀wò fún ìmúdójúìwọ̀n láìfọwọ́yí</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: the row and its button that check for a newer version at once</comment>
+        <translation>Ṣàyẹ̀wò fún ìmúdójúìwọ̀n</translation>
     </message>
 </context>
 <context>

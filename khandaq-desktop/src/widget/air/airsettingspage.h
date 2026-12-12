@@ -205,6 +205,21 @@ private:
     };
 
     Page& addPage(Section section, AirStrings::Text title);
+    /**
+     * KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", rule 4): a page that a row of
+     * section opens beside the sections, as Your colours does: Back, which returns to the section, then its title.
+     * Its button is Back; it stands in no list of sections.
+     */
+    Page& addSubPage(Section section, const QString& name, AirStrings::Text title);
+    /** The scroller, the content and the column of a page, named settingsPane_ and name. */
+    void makePane(Page& page, const QString& name);
+    /** Brings in the page of a row, which rises into place as the pages of Appearance do. */
+    void openSubPage(QScrollArea* pane);
+    /** Back on a page of a row: its section again. */
+    void closeSubPage(Section section);
+    /** A row that opens the page of pane, with value at its end; named name. */
+    QWidget* forwardRow(QVBoxLayout* rows, const Words& title, const Words& value, QScrollArea* pane,
+                        const QString& name);
     /** A group of rows, under its title when it has one, as wide as a measure of text at most. */
     QVBoxLayout* group(Page& page, const Words& title, const QString& name);
     QLabel* label(AirTokens::TextRole role, AirTokens::Color color, QWidget* parent,
@@ -271,7 +286,10 @@ private:
     void buildNotifications();
     void buildSounds();
     void buildPrivacy();
-    /** KHANDAQ (task 18, D3): Settings > Privacy > Lock (DESIGN-spaces.md 13.1, 13.2). */
+    /**
+     * KHANDAQ (task 18, D3): Settings > Privacy > Lock (DESIGN-spaces.md 13.1, 13.2), a page of its own since the
+     * contract of 10.12.2026 (K5), its rows in the order and the words of 13.2.
+     */
     void buildLock(Page& page);
     /** KHANDAQ (task 18, D6): the four levels of this profile's notifications (DESIGN-spaces.md 9.2). */
     void openNotifyLevelMenu(QWidget* anchor);
@@ -312,8 +330,12 @@ private:
     QPoint menuPoint(QWidget* anchor) const;
 
     void openLanguageMenu(QWidget* anchor);
+    /** KHANDAQ (K5, X-2): Interface size, its presets and Exact size, after Message size. */
+    void buildInterfaceSize(Page& page);
     /** The interface size: stored at once, in force after a restart, which it offers. */
-    void openInterfaceSizeMenu(QWidget* anchor);
+    void chooseInterfaceSize(double percent);
+    /** The largest interface size the screen of the window has room for, 100 at least. */
+    double largestInterfaceSize() const;
     void openSmileyMenu(QWidget* anchor);
     /** The sets of chat sounds, the chosen one marked: a pick is kept and heard once. */
     void openSoundSetMenu(QWidget* anchor);
@@ -346,6 +368,8 @@ private:
     QWidget* languageEntry = nullptr;
     QStackedWidget* stack = nullptr;
     std::vector<Page> pages;
+    /** KHANDAQ (K5, X-2): the pages rows open (Lock, Blocked, Hidden in groups), each under its section. */
+    std::vector<Page> subPages;
     /** The form of the call devices, the old one: its fields get the focus ring of the page. */
     QPointer<QWidget> deviceForm;
     /** The slide of the section coming in, while it runs. */

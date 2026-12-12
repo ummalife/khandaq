@@ -2885,6 +2885,64 @@
     "factor": 1.5
    }
   ],
+  "desktop_interface_size": [
+   {
+    "setting": "m",
+    "factor": 1.0
+   },
+   {
+    "setting": "l",
+    "factor": 1.125
+   },
+   {
+    "setting": "xl",
+    "factor": 1.25
+   },
+   {
+    "setting": 0.7,
+    "factor": 1.0
+   },
+   {
+    "setting": 0.875,
+    "factor": 1.0
+   },
+   {
+    "setting": 0.98,
+    "factor": 1.0
+   },
+   {
+    "setting": 1.1,
+    "factor": 1.1
+   },
+   {
+    "setting": 1.12,
+    "factor": 1.125
+   },
+   {
+    "setting": 1.5,
+    "factor": 1.5
+   },
+   {
+    "setting": 1.6,
+    "factor": 1.6
+   },
+   {
+    "setting": 1.75,
+    "factor": 1.75
+   },
+   {
+    "setting": 1.98,
+    "factor": 2.0
+   },
+   {
+    "setting": 2.0,
+    "factor": 2.0
+   },
+   {
+    "setting": 2.5,
+    "factor": 2.0
+   }
+  ],
   "message_px": [
    {
     "base": 16,

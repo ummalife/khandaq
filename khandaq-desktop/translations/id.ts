@@ -7210,6 +7210,16 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
         <translation>terkirim</translation>
     </message>
+    <message>
+        <source>File</source>
+        <comment>the paper clip&apos;s menu: opens the system dialog, where one file or several are chosen, an audio file too</comment>
+        <translation>File</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
+        <translation>Tangkapan layar</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

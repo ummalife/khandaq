@@ -236,4 +236,27 @@ bool findPinned(const IChatLog& log, const PinnedMessage& pin, PinnedFound* foun
     return any;
 }
 
+AttachMenu attachItems(const AttachFacts& facts)
+{
+    AttachMenu menu;
+    if (facts.phone) {
+        menu.items.append(AttachItem::Gallery);
+    }
+    if (facts.camera) {
+        menu.items.append(AttachItem::Camera);
+        if (facts.cameraOneKind) {
+            menu.items.append(AttachItem::Video);
+        }
+    }
+    menu.items.append(AttachItem::File);
+    if (facts.location) {
+        menu.items.append(AttachItem::Location);
+    }
+    if (!facts.phone) {
+        menu.items.append(AttachItem::Screenshot);
+    }
+    menu.groupLimit = facts.group;
+    return menu;
+}
+
 } // namespace Air

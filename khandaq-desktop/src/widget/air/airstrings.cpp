@@ -1613,6 +1613,8 @@ const Source sources[] = {
     {Text::GroupPasswordRemove, QT_TRANSLATE_NOOP3("Air", "Remove the password", "group dossier: the founder's button under the password field; the group has no password then")},
     {Text::GroupRejoinNewMember, QT_TRANSLATE_NOOP3("Air", "You join the group again as a new member: its history stays on this device, your role in it does not.", "Enter password in a group this device was in: what joining it again with another password does")},
     {Text::FooterSent, QT_TRANSLATE_NOOP3("Air", "sent", "under the menu of a message of yours, after one check: it left this device and no receipt came yet")},
+    {Text::AttachFile, QT_TRANSLATE_NOOP3("Air", "File", "the paper clip's menu: opens the system dialog, where one file or several are chosen, an audio file too")},
+    {Text::AttachScreenshot, QT_TRANSLATE_NOOP3("Air", "Screenshot", "the paper clip's menu: takes a picture of the screen to send")},
 };
 // clang-format on
 

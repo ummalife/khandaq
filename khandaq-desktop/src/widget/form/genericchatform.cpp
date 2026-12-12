@@ -426,20 +426,41 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     }
     connect(composer, &AirComposer::sendRequested, sendButton, &QPushButton::click);
     connect(composer, &AirComposer::attachRequested, this, [this](const QPoint& globalPos) {
+        // KHANDAQ (parity MED-23, X-1, docs/MESSAGE-MENU.md 4): the items of every client, in
+        // their order and words; a computer takes no picture and sends no place yet (MED-07,
+        // MED-08). A group's limit, when the group form gave one, stands over them.
+        Air::AttachFacts facts;
+        facts.group = !attachLimit.isEmpty();
+        const Air::AttachMenu items = Air::attachItems(facts);
         QMenu attachMenu(this);
-        if (!attachLimit.isEmpty()) {
+        if (items.groupLimit) {
             attachMenu.addAction(attachLimit)->setEnabled(false);
             attachMenu.addSeparator();
         }
-        //: The paper clip's menu: opens the system dialog, where one file or several are chosen
-        QAction* const fileAction = attachMenu.addAction(tr("Send files"));
-        QAction* const screenshotAction = attachMenu.addAction(tr("Send a screenshot"));
-        fileAction->setEnabled(fileButton->isEnabled());
-        screenshotAction->setEnabled(screenshotButton->isEnabled());
+        QAction* fileAction = nullptr;
+        QAction* screenshotAction = nullptr;
+        for (const Air::AttachItem item : items.items) {
+            switch (item) {
+            case Air::AttachItem::File:
+                fileAction = attachMenu.addAction(AirStrings::text(AirStrings::Text::AttachFile));
+                fileAction->setEnabled(fileButton->isEnabled());
+                break;
+            case Air::AttachItem::Screenshot:
+                screenshotAction =
+                    attachMenu.addAction(AirStrings::text(AirStrings::Text::AttachScreenshot));
+                screenshotAction->setEnabled(screenshotButton->isEnabled());
+                break;
+            case Air::AttachItem::Gallery:
+            case Air::AttachItem::Camera:
+            case Air::AttachItem::Video:
+            case Air::AttachItem::Location:
+                break;
+            }
+        }
         QAction* const chosen = attachMenu.exec(globalPos);
-        if (chosen == fileAction) {
+        if (chosen && chosen == fileAction) {
             fileButton->click();
-        } else if (chosen == screenshotAction) {
+        } else if (chosen && chosen == screenshotAction) {
             screenshotButton->click();
         }
     });

@@ -7242,6 +7242,16 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
         <translation>hate şandin</translation>
     </message>
+    <message>
+        <source>File</source>
+        <comment>the paper clip&apos;s menu: opens the system dialog, where one file or several are chosen, an audio file too</comment>
+        <translation>Pel</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
+        <translation>Wêneyê ekranê</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

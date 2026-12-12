@@ -310,6 +310,47 @@ struct FooterFacts
  */
 MessageFooter messageFooter(const FooterFacts& facts);
 
+/**
+ * KHANDAQ (parity MED-23, X-1): an item of the attach menu, in the order of docs/MESSAGE-MENU.md
+ * 4.1, the same in a chat with a person, in a group and in Saved Messages.
+ */
+enum class AttachItem
+{
+    Gallery,
+    Camera,
+    /** Android's system camera takes one kind at a time: Video stands right after Camera. */
+    Video,
+    File,
+    Location,
+    /** A computer's: a picture of the screen (MED-10). */
+    Screenshot,
+};
+
+/** What a client knows as it opens the attach menu (the facts of the `attach` cases). */
+struct AttachFacts
+{
+    /** A phone offers Gallery; a computer offers Screenshot. */
+    bool phone = false;
+    /** A group's limit stands over the items. */
+    bool group = false;
+    /** A camera the app can use (on a computer once MED-07 takes pictures). */
+    bool camera = false;
+    /** The system camera asked for one kind at a time (Android): Video after Camera. */
+    bool cameraOneKind = false;
+    /** The client sends a location (on a computer once MED-08 does). */
+    bool location = false;
+};
+
+/** The attach menu: its items top to bottom, and whether a group's limit stands over them. */
+struct AttachMenu
+{
+    QVector<AttachItem> items;
+    bool groupLimit = false;
+};
+
+/** The attach menu of docs/MESSAGE-MENU.md 4.1 for what the client has. */
+AttachMenu attachItems(const AttachFacts& facts);
+
 /** One message a forward carries. */
 struct ForwardItem
 {

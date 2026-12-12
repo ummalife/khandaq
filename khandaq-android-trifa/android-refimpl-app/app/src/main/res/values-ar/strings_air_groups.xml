@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GRP-05 and GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 4, 6 and 9): why the members of a group do not let us in, an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits; iOS's words -->
+    <string name="air_group_join_refused_password">كلمة مرور المجموعة غير صحيحة.</string>
+    <string name="air_group_join_refused_full">المجموعة ممتلئة. تم بلوغ الحد الأقصى للأعضاء.</string>
+    <string name="air_invite_join_password">الانضمام بكلمة مرور</string>
+    <string name="air_group_password_if_set">إن عيّنها المؤسس</string>
+    <string name="air_group_enter_password">أدخل كلمة المرور</string>
+    <string name="air_group_rejoin_new_member">ستنضم إلى المجموعة من جديد كعضو جديد: يبقى السجل على هذا الجهاز، أما دورك في المجموعة فلا يبقى.</string>
+    <string name="air_group_ask_inviter_format">إن لم تُفتح المجموعة، فاطلب من %1$s أن يدعوك من جديد.</string>
+    <string name="air_group_ask_member">إن لم تُفتح المجموعة، فاطلب من أحد الأعضاء أن يدعوك من جديد.</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md sections 7 and 8, and the dossier's name as iOS has it): the member menu in the words of iOS and the desktop, a member gone when an item runs, the question of Leave the group with the history kept or deleted, the line under it, and the name a group was made with -->
+    <string name="air_group_member_write">راسله على انفراد</string>
+    <string name="air_group_member_open">فتح المحادثة</string>
+    <string name="air_group_member_not_here_format">%1$s ليس في المجموعة الآن</string>
+    <string name="air_group_leave_keep">المغادرة مع الاحتفاظ بالسجل</string>
+    <string name="air_group_leave_delete">المغادرة مع حذف السجل</string>
+    <string name="air_group_leave_message_invite_only">سيرى الأعضاء أنك غادرت. للعودة تحتاج إلى دعوة جديدة.</string>
+    <string name="air_group_leave_note">تتوقف رسائلها عن الوصول. أنت تختار هل يبقى سجلها على هذا الجهاز.</string>
+    <string name="air_group_dossier_original_name_format">في الأصل «%1$s»</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
+    <string name="air_gs_password_set">مُعيّنة</string>
+    <string name="air_gs_password_none">لا توجد</string>
+</resources>

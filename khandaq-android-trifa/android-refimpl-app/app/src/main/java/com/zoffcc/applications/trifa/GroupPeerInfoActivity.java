@@ -128,6 +128,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         final boolean muted;
         /** muteTurns when the read began. */
         final int muteTurns;
+        /** KHANDAQ (X-3, section 7): toxcore lists the member now; a change of role or a removal needs that. */
+        boolean listed;
 
         State(final AirGroupModel.Member member, final boolean friend, final int selfRole,
               final boolean writesPrivately, final int link, final boolean muted, final int muteTurns)
@@ -332,7 +334,9 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         {
             Log.i(TAG, "read:db:EE:" + e.getMessage());
         }
-        return new State(member, friend, selfRole, writesPrivately, link, muted, muteTurns);
+        final State state = new State(member, friend, selfRole, writesPrivately, link, muted, muteTurns);
+        state.listed = HelperGroup.group_peer_number_by_key(groupNum, peerKey) >= 0;
+        return state;
     }
 
     /** A name toxcore or the database gave; empty for none ("-1" is the old code's none). */
@@ -434,7 +438,7 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         messageSection.setVisibility(member.self ? View.GONE : View.VISIBLE);
         showWritesPrivately(s.writesPrivately);
 
-        final List<AirGroupMemberChoices.Choice> rows = AirGroupMemberChoices.screen(member.self, s.friend,
+        final List<AirGroupMemberChoices.Choice> rows = AirGroupMemberChoices.screen(member.self, s.friend, s.listed,
                                                                                      member.role, s.selfRole);
         final String next = rows.toString();
         if (!next.equals(actionsShown))

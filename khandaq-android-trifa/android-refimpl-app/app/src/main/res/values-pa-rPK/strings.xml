@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">نجی گروپ</string>
     <string name="group_info_privacy_unknown">پرائیویسی اݨجاݨ</string>
     <string name="group_delete_system_msgs_title">سسٹم سنیہے مٹاؤ</string>
-    <string name="group_member_action_private_msg">گروپ وچ نجی سنیہا</string>
     <string name="group_member_action_send">گھلو</string>
     <string name="group_member_action_private_msg_sent">نجی سنیہا گھلیا گیا</string>
-    <string name="group_member_action_open_chat">نجی چیٹ کھولو</string>
     <string name="group_member_action_add_friend">رابطیاں وچ جوڑو</string>
     <string name="group_member_action_copy_id">ID کاپی کرو</string>
     <string name="group_member_action_copy_done">ID کاپی ہو گئی</string>

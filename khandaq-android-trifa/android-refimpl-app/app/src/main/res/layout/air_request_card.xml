@@ -84,5 +84,15 @@
                 android:layout_marginStart="@dimen/kq_space_8"
                 android:text="@string/friend_request_decline" />
         </LinearLayout>
+
+        <!-- KHANDAQ (GRP-10): an invitation to a group also offers Join with a password, under Join and Decline. -->
+        <TextView
+            android:id="@+id/air_request_join_password"
+            style="@style/Widget.KQ.Air.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/kq_space_8"
+            android:text="@string/air_invite_join_password"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

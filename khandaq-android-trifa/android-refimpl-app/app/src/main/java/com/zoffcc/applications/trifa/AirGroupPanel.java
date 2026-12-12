@@ -122,6 +122,12 @@ final class AirGroupPanel
         final AirModel.NetworkState ownNode;
         /** toxcore's word on the group's connection, our node aside: whether its privacy state is the group's. */
         final boolean groupConnected;
+        /**
+         * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while a join of the group by its ID after Enter
+         * password waits for an invitation, the name of the contact to ask ("" for a member); null while none waits.
+         */
+        @androidx.annotation.Nullable
+        String waitingInviter;
 
         Snapshot(final String groupId, final String title, final GroupMemberCounts counts,
                  final AirGroupModel.ComposeRight right, final AirModel.NetworkState ownNode,
@@ -391,7 +397,33 @@ final class AirGroupPanel
                 read.peer_count);
         final AirGroupModel.ComposeRight right = selfRole < 0 ? AirGroupModel.ComposeRight.WRITE
                                                               : AirGroupModel.ComposeRight.make(selfRole, voice);
-        return new Snapshot(groupId, title, counts, right, ownNode, connected);
+        final Snapshot snapshot = new Snapshot(groupId, title, counts, right, ownNode, connected);
+        snapshot.waitingInviter = waitingInviter(groupId);
+        return snapshot;
+    }
+
+    /** KHANDAQ (GRP-10, rule 9.4): the contact the line asks while a join by the group's ID waits ("" for a member). */
+    @androidx.annotation.Nullable
+    static String waitingInviter(final String groupId)
+    {
+        final String key = GroupPasswordJoin.lineFor(groupId);
+        if (key == null)
+        {
+            return null;
+        }
+        if (!key.isEmpty() && HelperFriend.lookup_friendlist_by_pubkey(key) != null)
+        {
+            final String name = HelperFriend.get_friend_name_from_pubkey(key);
+            return name == null ? "" : name.trim();
+        }
+        return "";
+    }
+
+    /** KHANDAQ (GRP-10, rule 9.4): the words of the line for {@link Snapshot#waitingInviter}. */
+    static String waitingText(final Context context, final String inviter)
+    {
+        return inviter.isEmpty() ? context.getString(R.string.air_group_ask_member)
+                                 : context.getString(R.string.air_group_ask_inviter_format, NameRules.isolate(inviter));
     }
 
     /** The group's name as the panel shows it: toxcore's title, else the stored one, else the start of its ID. */
@@ -724,7 +756,14 @@ final class AirGroupPanel
             updateHintRow();
             return;
         }
-        final String words = hintText(activity, reach);
+        String words = hintText(activity, reach);
+        // KHANDAQ (GRP-10, rule 9.4): while a join by the group's ID after Enter password waits, who to ask stands in
+        // place of the words of offline.
+        final Snapshot current = shown;
+        if (current != null && current.waitingInviter != null && reach.hint() == AirGroupModel.Reach.Hint.OFFLINE)
+        {
+            words = waitingText(activity, current.waitingInviter);
+        }
         setText(hint, words);
         switch (words.isEmpty() ? AirConversationModel.ComposeHint.Dot.NONE : reach.dot())
         {

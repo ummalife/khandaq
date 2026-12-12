@@ -180,6 +180,8 @@ public class MainApplication extends Application
         AirBand.register(this);
         // KHANDAQ (power, task 10, P1): the screen, our screens and the switch, for the tox loop's economy mode.
         PowerSignals.register(this);
+        // KHANDAQ (GRP-05, GRP-10): a refusal of a group is told over the next screen with content.
+        AirGroupPasswordPrompt.register(this);
         // KHANDAQ (redesign stage 5): the open screens are drawn again when the language moves under them.
         AppLocaleHelper.registerRedraw(this);
         // KHANDAQ (task 18, A12): Block screenshots on every screen, the first one after a start included.

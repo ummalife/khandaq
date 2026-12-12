@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GRP-05 and GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 4, 6 and 9): why the members of a group do not let us in, an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits; iOS's words -->
+    <string name="air_group_join_refused_password">群组密码不正确。</string>
+    <string name="air_group_join_refused_full">该群组已满，人数已达上限。</string>
+    <string name="air_invite_join_password">使用密码加入</string>
+    <string name="air_group_password_if_set">如果创建者设置了密码</string>
+    <string name="air_group_enter_password">输入密码</string>
+    <string name="air_group_rejoin_new_member">您将以新成员身份重新加入群组：历史记录会留在此设备上，但您在群组中的角色不会保留。</string>
+    <string name="air_group_ask_inviter_format">如果群组打不开，请让 %1$s 再次邀请您。</string>
+    <string name="air_group_ask_member">如果群组打不开，请让一位成员再次邀请您。</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md sections 7 and 8, and the dossier's name as iOS has it): the member menu in the words of iOS and the desktop, a member gone when an item runs, the question of Leave the group with the history kept or deleted, the line under it, and the name a group was made with -->
+    <string name="air_group_member_write">私信</string>
+    <string name="air_group_member_open">打开聊天</string>
+    <string name="air_group_member_not_here_format">%1$s 目前不在群组中</string>
+    <string name="air_group_leave_keep">退出并保留历史记录</string>
+    <string name="air_group_leave_delete">退出并删除历史记录</string>
+    <string name="air_group_leave_message_invite_only">成员会看到你已退出。要回来，需要新的邀请。</string>
+    <string name="air_group_leave_note">将不再收到群组消息。历史记录是否留在本设备上，由您决定。</string>
+    <string name="air_group_dossier_original_name_format">原名“%1$s”</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
+    <string name="air_gs_password_set">已设置</string>
+    <string name="air_gs_password_none">无</string>
+</resources>

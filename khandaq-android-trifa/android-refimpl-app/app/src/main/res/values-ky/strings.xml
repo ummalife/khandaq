@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Жабык топ</string>
     <string name="group_info_privacy_unknown">Купуялыгы белгисиз</string>
     <string name="group_delete_system_msgs_title">Системалык билдирүүлөрдү өчүрүү</string>
-    <string name="group_member_action_private_msg">Топтогу жеке билдирүү</string>
     <string name="group_member_action_send">Жөнөтүү</string>
     <string name="group_member_action_private_msg_sent">Жеке билдирүү жөнөтүлдү</string>
-    <string name="group_member_action_open_chat">Жеке маекти ачуу</string>
     <string name="group_member_action_add_friend">Контакттарга кошуу</string>
     <string name="group_member_action_copy_id">ID’ни көчүрүү</string>
     <string name="group_member_action_copy_done">ID көчүрүлдү</string>

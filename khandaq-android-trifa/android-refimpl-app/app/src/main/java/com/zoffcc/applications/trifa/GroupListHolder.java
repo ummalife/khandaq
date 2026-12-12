@@ -478,12 +478,57 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         // KHANDAQ (redesign, E13 and E21): the list's Leave asked in English, "Leave Group?" with Yes; it
         // names the group and says what leaving means, in the app's language, as iOS does, and asks from
         // below with the verb on the button.
-        final Context dialog_context = view.getContext();
-        AirQuestion.ask(dialog_context,
-                        dialog_context.getString(R.string.air_group_leave_title_format, NameRules.isolate(group_title_for_dialog(f2))),
-                        dialog_context.getString(R.string.air_group_leave_message),
-                        dialog_context.getString(R.string.air_group_leave), true,
-                        () -> leave_group(f2.group_identifier));
+        ask_leave(view.getContext(), f2.group_identifier, group_title_for_dialog(f2),
+                  f2.privacy_state == ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value, null);
+    }
+
+    /**
+     * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 1): Leave the group asks once, from below: "Leave %1?", what
+     * leaving means for a group open to anyone with its key or for one by invitation only, then Leave and keep the
+     * history and Leave and delete the history in the danger colour, and Cancel. Kept, the group stays in the list as
+     * one we left (rule 2); deleted, it goes from this device as Delete takes it (rule 3). {@code after} runs once the
+     * group is left, either way.
+     */
+    static void ask_leave(final Context context, final String group_identifier, final String title,
+                          final boolean invite_only, @Nullable final Runnable after)
+    {
+        final int message = invite_only ? R.string.air_group_leave_message_invite_only : R.string.air_group_leave_message;
+        final AirSheet sheet = AirSheet.create(context, context.getString(R.string.air_group_leave_title_format,
+                                                                          NameRules.isolate(title)),
+                                               context.getString(message));
+        if (sheet == null)
+        {
+            return;
+        }
+        sheet.verbThen(context.getString(R.string.air_group_leave_keep), true, () -> {
+            leave_group(group_identifier);
+            if (after != null)
+            {
+                after.run();
+            }
+        });
+        sheet.verbThen(context.getString(R.string.air_group_leave_delete), true, () -> {
+            leave_group(group_identifier);
+            delete_group_by_id(group_identifier);
+            if (after != null)
+            {
+                after.run();
+            }
+        });
+        sheet.cancel(null);
+        sheet.show();
+    }
+
+    /** KHANDAQ (X-3, section 8, rules 3 and 5): the group goes from this device, left first while we are in it. */
+    static void delete_group_by_id(final String group_identifier)
+    {
+        if (group_identifier == null)
+        {
+            return;
+        }
+        final GroupDB row = new GroupDB();
+        row.group_identifier = group_identifier;
+        delete_group_now(row);
     }
 
     /**
@@ -509,6 +554,8 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                 HelperGroup.leave_group_with_notice(group_num, "left");
             }
             GroupInviteAcceptPolicy.forget(group_identifier);
+            // KHANDAQ (parity GRP-05, GRP-10): a group left is not asked again, and nothing of its invitation is kept.
+            GroupRefusals.left(group_identifier);
             // KHANDAQ (ANR): persisted off-thread. A leave that waits for its notice (F11) keeps the group in toxcore
             // until then, and run_pending_group_leaves saves the profile again without it.
             HelperGeneric.update_savedata_file_wrapper_async();
@@ -602,6 +649,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
             final long group_num = tox_group_by_groupid__wrapper(f2.group_identifier);
             HelperGroup.leave_group_with_notice(group_num, "bye");
             GroupInviteAcceptPolicy.forget(f2.group_identifier);
+            GroupRefusals.left(f2.group_identifier);
             // KHANDAQ (ANR): persisted off-thread; a leave that waits for its notice saves again when done (F11).
             HelperGeneric.update_savedata_file_wrapper_async();
         }

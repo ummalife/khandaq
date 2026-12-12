@@ -654,18 +654,13 @@ public class KhandaqCommunityTest
         assertTrue(bare(method(read(JAVA + "CommunityAutoJoin.java"), "static boolean leftByThePerson(final String groupId)"))
                            .contains("return(store!=null)&&store.left();"));
 
-        final String retry = bare(method(helper,
-                                         "private static void schedule_group_join_fail_retry(@NonNull final String group_identifier)"));
-        assertTrue("asked before the retry starts",
-                   retry.indexOf("if(!join_fail_retry_wanted(group_identifier)){return;}") < retry.indexOf("newThread("));
-        final int asked = retry.indexOf("if(!is_tox_started||!join_fail_retry_wanted(group_identifier)){return;}");
-        assertTrue("asked after every pause", asked > retry.indexOf("Thread.sleep(2500L*attempt);"));
-        assertTrue("before the way of a group that connected",
-                   asked < retry.indexOf("finish_public_group_join(existing,group_identifier,false);"));
-        final int join = retry.indexOf(
-                "join_public_group_by_id(group_identifier,null,false,null,()->join_fail_retry_wanted(group_identifier));");
-        assertTrue("before the join, which asks at each of its steps too", join > asked);
-        assertFalse(retry.contains("join_public_group_by_id(group_identifier,false);"));
+        // KHANDAQ (parity GRP-05): the retry of the refusals (GroupRefusals.retryDue) asks it at each try, and forgets a
+        // group it says no for, before it would reconnect it.
+        assertTrue(bare(helper).contains("publicbooleanwanted(finalStringchatId){returnjoin_fail_retry_wanted(chatId);}"));
+        final String retry = bare(method(read(JAVA + "GroupRefusals.java"), "static void retryDue(final Core core)"));
+        final int asked = retry.indexOf("if(!core.wanted(chatId)||!core.inTox(chatId)){RUNS.forget(chatId);continue;}");
+        assertTrue(asked > 0 && asked < retry.indexOf("core.reconnect(chatId);"));
+        assertFalse(helper.contains("join_public_group_by_id(group_identifier, null, false, null,"));
     }
 
     // ---- a new row of it after an import or a restore (review, 2026-11-16) ----
@@ -917,8 +912,8 @@ public class KhandaqCommunityTest
         final int full = fail.indexOf("if(KhandaqCommunity.waitsForRoom(group_identifier,fail_type)){"
                                       + "CommunityAutoJoin.waitForRoom(group_number);update_group_in_friendlist(group_identifier);return;}");
         assertTrue(full > 0);
-        assertTrue(full < fail.indexOf("reconnect_group_if_disconnected(group_number,group_identifier,true);"));
-        assertTrue(full < fail.indexOf("schedule_group_join_fail_retry(group_identifier);"));
+        assertTrue(full < fail.indexOf("GroupRefusals.refused(REFUSALS_CORE,group_identifier,fail_type);"));
+        assertFalse(fail.contains("reconnect_group_if_disconnected("));
 
         // toxcore lets go of the instance, without a notice; a friend's late invitation is not taken by itself.
         final String letGo = bare(method(helper, "static void let_go_of_group_instance(final long group_num)"));

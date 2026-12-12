@@ -9544,9 +9544,22 @@ public class MainActivity extends KqActivity
         {
             Log.w(TAG, "group_invite_cb:no chat id:EE:" + e.getMessage());
         }
+        // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.5): the answer a join of the group by its ID after
+        // Enter password waits for, however long after it comes: taken by itself with the password kept, once.
+        if (incoming_id != null && GroupPasswordJoin.waitsFor(incoming_id))
+        {
+            final GroupPasswordJoin.Step step = GroupPasswordJoin.invitedTo(
+                    incoming_id, HelperFriend.tox_friend_get_public_key__wrapper(friend_number));
+            GroupRefusals.askedAgain(incoming_id);
+            HelperGeneric.logI(TAG, "group_invite_cb:taken by itself for the join after Enter password");
+            join_group_invite(friend_number, invite_data, invite_data_length, false, step.password);
+            return;
+        }
         if (incoming_id == null || !HelperGroup.is_pending_friend_assisted_join(incoming_id))
         {
-            if (incoming_id != null && HelperGroup.is_member(incoming_id))
+            // KHANDAQ (GRP-10): an instance this device never synced is no membership: one the members refused for its
+            // password waits for a new invitation, a card again (case i16 of the vectors).
+            if (incoming_id != null && HelperGroup.is_member(incoming_id) && HelperGroup.group_synced(incoming_id))
             {
                 HelperGeneric.logI(TAG, "group_invite_cb:already a member of this group, ignoring invite");
                 // KHANDAQ (29.11.2026, inbox #70): the invitation stays dropped, and the inviter learns which member
@@ -9561,6 +9574,8 @@ public class MainActivity extends KqActivity
                                                                                 data);
             final AirInviteStore.Invite invite = AirInviteStore.add(AirInviteStore.Kind.GROUP, inviter_key, group_name,
                                                                     data, 0, System.currentTimeMillis());
+            // KHANDAQ (GRP-10, 9.1): the invitation waits as a card, whose Join takes it with the password kept.
+            GroupPasswordJoin.invitedTo(incoming_id, inviter_key);
             if (invite == null)
             {
                 HelperGeneric.logI(TAG, "group_invite_cb:an invitation without a contact key or chat id, dropped");
@@ -9571,15 +9586,17 @@ public class MainActivity extends KqActivity
             }
             return;
         }
-        join_group_invite(friend_number, invite_data, invite_data_length, false);
+        // KHANDAQ (GRP-10, rule 8): the invitation a join by its ID asked for, with the password of that join.
+        join_group_invite(friend_number, invite_data, invite_data_length, false, GroupPasswordJoin.heldFor(incoming_id));
     }
 
     /**
      * Accepts an invitation to a group: from the card (E12), or at once when it answers our own join by
-     * ID. Returns the group's ID, or null when toxcore refused it.
+     * ID. Returns the group's ID, or null when toxcore refused it. KHANDAQ (GRP-10): toxcore sends {@code password}
+     * in our request to join (none when null or empty); a member refuses a wrong one, or none, for a group with one.
      */
     static String join_group_invite(long friend_number, final byte[] invite_data, final long invite_data_length,
-                                    final boolean from_card)
+                                    final boolean from_card, @Nullable final String password)
     {
         // friend-assisted join: if we already created a stuck (peerless) instance of
         // this group via tox_group_join, drop it first — tox_group_invite_accept
@@ -9605,8 +9622,8 @@ public class MainActivity extends KqActivity
                 {
                     final byte[] retry_data = Arrays.copyOf(invite_data, (int) Math.min(invite_data_length,
                                                                                           invite_data.length));
-                    new Thread(() -> join_group_invite(friend_number, retry_data, retry_data.length, from_card),
-                               "ngc-join-after-leave").start();
+                    new Thread(() -> join_group_invite(friend_number, retry_data, retry_data.length, from_card,
+                                                       password), "ngc-join-after-leave").start();
                 }
                 return null;
             }
@@ -9641,7 +9658,7 @@ public class MainActivity extends KqActivity
                                                 : null;
         long new_group_num = tox_group_invite_accept(friend_number, invite_data_buf_wrapped, invite_data_length,
                                                      HelperGroup.get_group_peer_join_name(invited_group_identifier),
-                                                     null);
+                                                     (password == null || password.isEmpty()) ? null : password);
 
         HelperGeneric.logI(TAG, "group_invite_cb:fn=" + friend_number + " got invited to group num=" + new_group_num);
         update_savedata_file_wrapper();
@@ -9664,6 +9681,8 @@ public class MainActivity extends KqActivity
             HelperGroup.clear_group_group_we_left(group_identifier);
             HelperGroup.set_group_active(group_identifier);
             HelperGroup.clear_pending_friend_assisted_join(group_identifier);
+            // KHANDAQ (parity GRP-05): an invitation to it was taken: a refusal from before is said again.
+            GroupRefusals.askedAgain(group_identifier);
             GroupInviteAcceptPolicy.noteAccepted(group_identifier, System.currentTimeMillis());
             HelperGroup.add_group_wrapper(friend_number, new_group_num, group_identifier, 0);
             NewMemberHistoryClient.onJoined(group_identifier, new_member);
@@ -9692,6 +9711,17 @@ public class MainActivity extends KqActivity
     /** Join from an invitation card, off the main thread: the group's or conference's ID, or null. */
     static String join_invite(final AirInviteStore.Invite invite)
     {
+        return join_invite(invite, null);
+    }
+
+    /**
+     * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rules 8 and 9.1): Join ({@code typed} null) or Join with a
+     * password from an invitation card, off the main thread. A group's invitation is taken with what was typed, its
+     * white space around taken off, else with the password kept for the group, else none; past 32 bytes nothing is
+     * taken (null).
+     */
+    static String join_invite(final AirInviteStore.Invite invite, @Nullable final String typed)
+    {
         if (invite == null)
         {
             return null;
@@ -9709,7 +9739,14 @@ public class MainActivity extends KqActivity
             {
                 return join_conference_invite(friend_number, invite.conferenceType, data, data.length);
             }
-            final String group_identifier = join_group_invite(friend_number, data, data.length, true);
+            final String chat_id = data.length >= GROUP_ID_LENGTH
+                                   ? bytes_to_hex(Arrays.copyOfRange(data, 0, GROUP_ID_LENGTH)) : null;
+            final GroupPasswordJoin.Step step = GroupPasswordJoin.joinCard(chat_id, invite.inviterKey, typed);
+            if (!step.has(GroupPasswordJoin.TAKE))
+            {
+                return null;
+            }
+            final String group_identifier = join_group_invite(friend_number, data, data.length, true, step.password);
             if (group_identifier != null)
             {
                 HelperGroup.name_group_from_invitation(group_identifier, invite.groupName);
@@ -9881,6 +9918,8 @@ public class MainActivity extends KqActivity
         final String group_identifier = tox_group_by_groupnum__wrapper(group_number);
 
         set_group_active(group_identifier);
+        // KHANDAQ (GRP-05, GRP-10): in, with the group's state: nothing of a refusal or an invitation is kept now.
+        HelperGroup.on_group_let_us_in(group_identifier);
         // KHANDAQ (inbox #137): connected now, a new member's attempt may ask.
         NewMemberHistoryClient.onPeersChanged(group_number);
         // KHANDAQ (testers' ideas, 0.2.67): in the four languages, as the lines of other members joining are.

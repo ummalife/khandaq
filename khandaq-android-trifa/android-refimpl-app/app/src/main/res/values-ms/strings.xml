@@ -448,10 +448,8 @@
     <string name="group_info_privacy_private">Kumpulan peribadi</string>
     <string name="group_info_privacy_unknown">Privasi tidak diketahui</string>
     <string name="group_delete_system_msgs_title">Padam mesej sistem</string>
-    <string name="group_member_action_private_msg">Mesej peribadi dalam kumpulan</string>
     <string name="group_member_action_send">Hantar</string>
     <string name="group_member_action_private_msg_sent">Mesej peribadi dihantar</string>
-    <string name="group_member_action_open_chat">Buka sembang terus</string>
     <string name="group_member_action_add_friend">Tambah ke kenalan</string>
     <string name="group_member_action_copy_id">Salin ID</string>
     <string name="group_member_action_copy_done">ID disalin</string>

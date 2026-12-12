@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Ýapyk topar</string>
     <string name="group_info_privacy_unknown">Gizlinligi näbelli</string>
     <string name="group_delete_system_msgs_title">Ulgam habarlaryny poz</string>
-    <string name="group_member_action_private_msg">Toparda şahsy habar</string>
     <string name="group_member_action_send">Iber</string>
     <string name="group_member_action_private_msg_sent">Şahsy habar iberildi</string>
-    <string name="group_member_action_open_chat">Şahsy çaty aç</string>
     <string name="group_member_action_add_friend">Kontaktlara goş</string>
     <string name="group_member_action_copy_id">ID-ni göçür</string>
     <string name="group_member_action_copy_done">ID göçürildi</string>

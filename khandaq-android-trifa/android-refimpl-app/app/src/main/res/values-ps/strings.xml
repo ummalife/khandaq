@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">خصوصي ګروپ</string>
     <string name="group_info_privacy_unknown">نامعلوم محرمیت</string>
     <string name="group_delete_system_msgs_title">سیسټمي پیغامونه ړنګ کړئ</string>
-    <string name="group_member_action_private_msg">په ګروپ کې خصوصي پیغام</string>
     <string name="group_member_action_send">لېږل</string>
     <string name="group_member_action_private_msg_sent">خصوصي پیغام ولېږل شو</string>
-    <string name="group_member_action_open_chat">مستقیم چټ پرانیزئ</string>
     <string name="group_member_action_add_friend">اړیکو ته زیاتول</string>
     <string name="group_member_action_copy_id">ID کاپي کړئ</string>
     <string name="group_member_action_copy_done">ID کاپي شو</string>

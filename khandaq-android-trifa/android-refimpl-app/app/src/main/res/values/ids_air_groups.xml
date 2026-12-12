@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GRP-10: the field of a group's password (Join with a password, Enter password) -->
+    <item name="air_group_password_field" type="id" />
+</resources>

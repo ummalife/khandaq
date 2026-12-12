@@ -392,6 +392,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final TextView key;
         final TextView accept;
         final TextView decline;
+        /** KHANDAQ (GRP-10): Join with a password, on an invitation to a group only. */
+        final TextView joinWithPassword;
         private AirModel.Request request;
 
         RequestHolder(final View view)
@@ -403,8 +405,17 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             key = view.findViewById(R.id.air_request_key);
             accept = view.findViewById(R.id.air_request_accept);
             decline = view.findViewById(R.id.air_request_decline);
+            joinWithPassword = view.findViewById(R.id.air_request_join_password);
             AirUi.markAsButton(accept);
             AirUi.markAsButton(decline);
+            AirUi.markAsButton(joinWithPassword);
+            joinWithPassword.setOnClickListener(v -> {
+                final android.app.Activity activity = AirSheet.activityOf(v.getContext());
+                if (request != null && request.kind == AirModel.Request.Kind.GROUP_INVITE && activity != null)
+                {
+                    AirGroupPasswordPrompt.joinWithPassword(activity, v, request);
+                }
+            });
             accept.setOnClickListener(v -> {
                 if (request != null)
                 {
@@ -425,6 +436,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             final Context context = itemView.getContext();
             time.setText(next.timeText);
             time.setVisibility(next.timeText.isEmpty() ? View.GONE : View.VISIBLE);
+            joinWithPassword.setVisibility(next.kind == AirModel.Request.Kind.GROUP_INVITE ? View.VISIBLE : View.GONE);
             if (next.kind == AirModel.Request.Kind.GROUP_INVITE)
             {
                 bindInvite(context, next);

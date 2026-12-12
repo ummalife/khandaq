@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Жабық топ</string>
     <string name="group_info_privacy_unknown">Топ түрі белгісіз</string>
     <string name="group_delete_system_msgs_title">Жүйелік хабарларды жою</string>
-    <string name="group_member_action_private_msg">Топтағы жеке хабар</string>
     <string name="group_member_action_send">Жіберу</string>
     <string name="group_member_action_private_msg_sent">Жеке хабар жіберілді</string>
-    <string name="group_member_action_open_chat">Жеке чатты ашу</string>
     <string name="group_member_action_add_friend">Контактілерге қосу</string>
     <string name="group_member_action_copy_id">ID-ді көшіру</string>
     <string name="group_member_action_copy_done">ID көшірілді</string>

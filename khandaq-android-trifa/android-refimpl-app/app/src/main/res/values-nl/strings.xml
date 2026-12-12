@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Privégroep</string>
     <string name="group_info_privacy_unknown">Onbekende privacy</string>
     <string name="group_delete_system_msgs_title">Systeemberichten verwijderen</string>
-    <string name="group_member_action_private_msg">Privébericht in de groep</string>
     <string name="group_member_action_send">Versturen</string>
     <string name="group_member_action_private_msg_sent">Privébericht verstuurd</string>
-    <string name="group_member_action_open_chat">Privéchat openen</string>
     <string name="group_member_action_add_friend">Toevoegen aan contacten</string>
     <string name="group_member_action_copy_id">ID kopiëren</string>
     <string name="group_member_action_copy_done">ID gekopieerd</string>

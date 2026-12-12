@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GRP-05 and GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 4, 6 and 9): why the members of a group do not let us in, an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits; iOS's words -->
+    <string name="air_group_join_refused_password">Неверный пароль группы.</string>
+    <string name="air_group_join_refused_full">Группа заполнена. Достигнут лимит участников.</string>
+    <string name="air_invite_join_password">Вступить с паролем</string>
+    <string name="air_group_password_if_set">Если основатель его задал</string>
+    <string name="air_group_enter_password">Введите пароль</string>
+    <string name="air_group_rejoin_new_member">Вы снова вступите в группу как новый участник: история останется на этом устройстве, ваша роль в группе не сохранится.</string>
+    <string name="air_group_ask_inviter_format">Если группа не откроется, попросите %1$s пригласить вас снова.</string>
+    <string name="air_group_ask_member">Если группа не откроется, попросите кого-нибудь из участников пригласить вас снова.</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md sections 7 and 8, and the dossier's name as iOS has it): the member menu in the words of iOS and the desktop, a member gone when an item runs, the question of Leave the group with the history kept or deleted, the line under it, and the name a group was made with -->
+    <string name="air_group_member_write">Написать лично</string>
+    <string name="air_group_member_open">Открыть переписку</string>
+    <string name="air_group_member_not_here_format">%1$s сейчас не в группе</string>
+    <string name="air_group_leave_keep">Выйти и сохранить историю</string>
+    <string name="air_group_leave_delete">Выйти и удалить историю</string>
+    <string name="air_group_leave_message_invite_only">Участники увидят, что вы вышли. Чтобы вернуться, понадобится новое приглашение.</string>
+    <string name="air_group_leave_note">Сообщения группы перестанут приходить. Вы сами выбираете, останется ли её история на этом устройстве.</string>
+    <string name="air_group_dossier_original_name_format">Изначально «%1$s»</string>
+    <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
+    <string name="air_gs_password_set">Задан</string>
+    <string name="air_gs_password_none">Нет</string>
+</resources>

@@ -115,6 +115,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private String membersShown = null;
 
     private TextView name;
+    /** KHANDAQ (inbox #13 on iOS, parity 12.12): "Originally “Book club”" under a name the group goes by now. */
+    private TextView originalName;
     private TextView counts;
     private View roleSection;
     private TextView roleText;
@@ -155,6 +157,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private LinearLayout historyPlate;
     private int historySystemCount = -1;
     private View leaveSection;
+    private View deleteSection;
 
     /** What the screen shows, read off the main thread. */
     private static final class State
@@ -173,6 +176,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         /** This device left the group: there is nothing to leave or invite to any more. */
         final boolean left;
         final int systemCount;
+        /**
+         * KHANDAQ (parity with iOS, 12.12.2026): the name the group was made with, toxcore's, display-safe; "" while
+         * toxcore does not say, and always for Khandaq Community, which has one name only.
+         */
+        String originalName = "";
 
         State(final AirGroupPanel.Snapshot group, final boolean inTox, final int selfRole, final int privacy,
               final long mutedUntil, final String chatSound, final boolean left, final int systemCount)
@@ -418,7 +426,22 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         // KHANDAQ (0.2.56): toxcore's privacy state of a group it has not synced is not the group's; the stored one is.
         final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.groupConnected, storedPrivacy);
-        return new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, chatSound, left, systemCount);
+        final State state = new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, chatSound, left,
+                                      systemCount);
+        if (groupNum >= 0 && !KhandaqCommunity.isCommunity(groupId))
+        {
+            try
+            {
+                // The JNI gives null without the group and "-1" for a name it could not read.
+                final String made = MainActivity.tox_group_get_name(groupNum);
+                state.originalName = (made == null || "-1".equals(made)) ? "" : HelperGroup.group_display_text(made);
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "read:name:EE:" + e.getMessage());
+            }
+        }
+        return state;
     }
 
     // ---- drawing ----
@@ -435,6 +458,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         shown = s;
         name.setText(s.group.title);
+        // KHANDAQ (parity with iOS): the name the group was made with, under the name it goes by now, says what it is.
+        final String original = originalLine(s.originalName, s.group.title);
+        originalName.setVisibility(original == null ? View.GONE : View.VISIBLE);
+        if (original != null)
+        {
+            setText(originalName, getString(R.string.air_group_dossier_original_name_format,
+                                             NameRules.isolate(original)));
+        }
         counts.setText(AirGroupPanel.headerLine(this, s.group));
 
         final int role = roleWords(s.selfRole, s.group.right);
@@ -480,6 +511,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         fillHistory(s.systemCount);
         leaveSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
+        deleteSection.setVisibility(s.left ? View.VISIBLE : View.GONE);
         if (wallpaperSection != null)
         {
             wallpaperSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
@@ -499,6 +531,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
         ViewCompat.setAccessibilityHeading(name, true);
         head.addView(name, AirScreenKit.matchWidth());
+        originalName = AirScreenKit.body(this, "");
+        originalName.setVisibility(View.GONE);
+        final LinearLayout.LayoutParams originalParams = AirScreenKit.matchWidth();
+        originalParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
+        head.addView(originalName, originalParams);
         counts = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
         counts.setFontFeatureSettings("tnum");
         final LinearLayout.LayoutParams countsParams = AirScreenKit.matchWidth();
@@ -603,7 +640,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         leave.setTextColor(AirUi.color(this, R.color.kq_danger));
         leave.setMaxLines(3);
         leave.setOnClickListener(v -> askLeave());
-        leaveSection = AirScreenKit.addSection(column, null, getString(R.string.air_group_leave_message), leave);
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 6): the question says what leaving means; the line under
+        // it says that the history is the person's choice.
+        leaveSection = AirScreenKit.addSection(column, null, getString(R.string.air_group_leave_note), leave);
+        // Rule 2: a group left with its history offers Delete in place of Leave the group.
+        final TextView delete = AirScreenKit.button(this, getString(R.string.layout___delete), false);
+        delete.setTextColor(AirUi.color(this, R.color.kq_danger));
+        delete.setOnClickListener(v -> askDelete());
+        deleteSection = AirScreenKit.addSection(column, null, null, delete);
+        deleteSection.setVisibility(View.GONE);
     }
 
     private EditText searchField()
@@ -1214,12 +1259,43 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             return;
         }
-        AirQuestion.ask(this, getString(R.string.air_group_leave_title_format, NameRules.isolate(s.group.title)),
-                        getString(R.string.air_group_leave_message), getString(R.string.air_group_leave), true, () -> {
-                    GroupListHolder.leave_group(groupId);
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 1): keep the history or delete it, the person's choice.
+        GroupListHolder.ask_leave(this, groupId, s.group.title,
+                                  s.privacy == ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value,
+                                  () -> {
+                                      AirRepository.requestRefresh();
+                                      finishWith(ACTION_LEFT);
+                                  });
+    }
+
+    /** KHANDAQ (X-3, section 8, rules 2 and 5): Delete of a group left with its history, asked once. */
+    private void askDelete()
+    {
+        final State s = shown;
+        if (s == null)
+        {
+            return;
+        }
+        AirQuestion.ask(this, getString(R.string.air_group_delete_title_format, NameRules.isolate(s.group.title)),
+                        getString(R.string.air_group_delete_message), getString(R.string.layout___delete), true, () -> {
+                    GroupListHolder.delete_group_by_id(groupId);
                     AirRepository.requestRefresh();
                     finishWith(ACTION_LEFT);
                 });
+    }
+
+    /**
+     * KHANDAQ (parity with iOS, AirGroupTopicWords.originalNameLine): the name the group was made with while it goes by
+     * another one now (its topic); null while it goes by that name, or toxcore does not say it.
+     */
+    @Nullable
+    static String originalLine(@Nullable final String original, @Nullable final String title)
+    {
+        if (original == null || original.isEmpty() || original.equals(title))
+        {
+            return null;
+        }
+        return original;
     }
 
     private void finishWith(final String action)

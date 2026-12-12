@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">نجی گروپ</string>
     <string name="group_info_privacy_unknown">نامعلوم پرائیویسی</string>
     <string name="group_delete_system_msgs_title">سسٹم پیغامات حذف کریں</string>
-    <string name="group_member_action_private_msg">گروپ میں نجی پیغام</string>
     <string name="group_member_action_send">بھیجیں</string>
     <string name="group_member_action_private_msg_sent">نجی پیغام بھیج دیا گیا</string>
-    <string name="group_member_action_open_chat">براہ راست چیٹ کھولیں</string>
     <string name="group_member_action_add_friend">رابطوں میں شامل کریں</string>
     <string name="group_member_action_copy_id">ID کاپی کریں</string>
     <string name="group_member_action_copy_done">ID کاپی ہو گئی</string>

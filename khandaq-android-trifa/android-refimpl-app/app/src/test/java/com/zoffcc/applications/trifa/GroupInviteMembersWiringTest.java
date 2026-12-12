@@ -39,7 +39,9 @@ public class GroupInviteMembersWiringTest
     {
         final String invite = method(read(TRIFA + "MainActivity.java"),
                                      "static void android_tox_callback_group_invite_cb_method(");
-        final int member = invite.indexOf("if (incoming_id != null && HelperGroup.is_member(incoming_id))");
+        // KHANDAQ (GRP-10): an instance this device never synced is no membership (case i16).
+        final int member = invite.indexOf("if (incoming_id != null && HelperGroup.is_member(incoming_id)"
+                                          + " && HelperGroup.group_synced(incoming_id))");
         assertTrue(member > 0);
         final int answer = invite.indexOf("GroupInviteMembers.alreadyIn(friend_number, incoming_id);", member);
         assertTrue(answer > member);

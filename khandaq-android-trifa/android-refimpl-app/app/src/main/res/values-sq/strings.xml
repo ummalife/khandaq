@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">Grup privat</string>
     <string name="group_info_privacy_unknown">Privatësi e panjohur</string>
     <string name="group_delete_system_msgs_title">Fshi mesazhet e sistemit</string>
-    <string name="group_member_action_private_msg">Mesazh privat në grup</string>
     <string name="group_member_action_send">Dërgo</string>
     <string name="group_member_action_private_msg_sent">Mesazhi privat u dërgua</string>
-    <string name="group_member_action_open_chat">Hap bisedë personale</string>
     <string name="group_member_action_add_friend">Shto te kontaktet</string>
     <string name="group_member_action_copy_id">Kopjo ID-në</string>
     <string name="group_member_action_copy_done">ID-ja u kopjua</string>

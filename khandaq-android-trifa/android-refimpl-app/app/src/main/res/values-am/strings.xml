@@ -453,10 +453,8 @@
     <string name="group_info_privacy_private">የግል ቡድን</string>
     <string name="group_info_privacy_unknown">ያልታወቀ ግላዊነት</string>
     <string name="group_delete_system_msgs_title">የስርዓት መልእክቶችን ሰርዝ</string>
-    <string name="group_member_action_private_msg">በቡድኑ ውስጥ የግል መልእክት</string>
     <string name="group_member_action_send">ላክ</string>
     <string name="group_member_action_private_msg_sent">የግል መልእክት ተልኳል</string>
-    <string name="group_member_action_open_chat">ቀጥተኛ ውይይት ክፈት</string>
     <string name="group_member_action_add_friend">ወደ እውቂያዎች አክል</string>
     <string name="group_member_action_copy_id">ID ቅዳ</string>
     <string name="group_member_action_copy_done">ID ተቀድቷል</string>

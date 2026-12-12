@@ -458,10 +458,8 @@
     <string name="group_info_privacy_private">Gruppo privato</string>
     <string name="group_info_privacy_unknown">Privacy sconosciuta</string>
     <string name="group_delete_system_msgs_title">Elimina messaggi di sistema</string>
-    <string name="group_member_action_private_msg">Messaggio privato nel gruppo</string>
     <string name="group_member_action_send">Invia</string>
     <string name="group_member_action_private_msg_sent">Messaggio privato inviato</string>
-    <string name="group_member_action_open_chat">Apri chat diretta</string>
     <string name="group_member_action_add_friend">Aggiungi ai contatti</string>
     <string name="group_member_action_copy_id">Copia ID</string>
     <string name="group_member_action_copy_done">ID copiato</string>

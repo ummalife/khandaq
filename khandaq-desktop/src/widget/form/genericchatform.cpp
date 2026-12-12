@@ -44,6 +44,7 @@
 #include "src/persistence/smileypack.h"
 #include "src/platform/mediaaccess.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/aircirclerecording.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airmediaparts.h"
@@ -905,9 +906,12 @@ void GenericChatForm::startVoiceNote(bool locked)
         }
         AirVoiceRecorder& voice = AirVoiceRecorder::instance();
         // A note of another window (a chat of its own) gives way to this one, and a note that plays
-        // stops: the microphone would hear it, as in a call.
+        // stops: the microphone would hear it, as in a call. KHANDAQ (MED-19, as iOS's
+        // PlayNext.recordingStarts): so does a circle that plays with sound, paused where it
+        // stands.
         voice.cancel();
         AirVoicePlayer::instance().stop();
+        AirCirclePlayer::instance().pauseSound();
         if (!voice.start(form)) {
             AirToast::post(form, AirStrings::text(AirStrings::Text::VoiceNoMicrophone));
             return;

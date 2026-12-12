@@ -535,7 +535,8 @@ auto_test(widget airvoicerecorder "" "")
 auto_test(widget aircirclerecorder "" "")
 # KHANDAQ (task 26, desktop recording): the button's gesture, the row, the circle over the
 # conversation and the whole way in a group's form, to the file and its tag.
-auto_test(widget circlerecording "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (MED-19): with the test circle, which a voice note recording pauses.
+auto_test(widget circlerecording "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc" "mock_library")
 auto_test(widget airyoupage "res/air.qrc" "") # the Plex faces and the icons of the page
 auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")

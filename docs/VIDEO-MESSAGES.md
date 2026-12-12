@@ -151,8 +151,8 @@ motion, at once), a progress ring in `accent`, 3 wide, runs around it, and the t
 second tap pauses; scrolling it away, playing another one or leaving the conversation stops it and it shrinks back.
 **A recording** that starts, of a voice note or of a circle, silences a circle that plays with sound at once, as the
 microphone would hear it, and nothing follows it (`PLAY-NEXT.md` e13): it pauses where it stands, as a second tap
-pauses it (iOS, and Android's voice note since 12.12.2026), or stops (Android's circle recording, its camera taking
-the place); a muted autoplay, which makes no sound, may go on.
+pauses it (iOS, and the voice note of Android and of the desktop since 12.12.2026), or stops (the circle recording
+of Android and of the desktop, its camera taking the place); a muted autoplay, which makes no sound, may go on.
 Sound follows the voice note's way of playing on each platform (iOS the playback session it uses; Android the
 media stream; the desktop OpenAL).
 

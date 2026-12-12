@@ -146,6 +146,14 @@ public:
      * behind the edit, out of sight, and is back with them.
      */
     void startEdit(ChatLogIdx idx);
+#ifdef KHANDAQ_SCREENSHOT_HOOK
+    /**
+     * Test builds only: a copy of the MP4 at source goes as a circle of ours of durationMs, under
+     * a circle's name and tag, the way a recording sends it (sendCircle), for the walks of a
+     * computer with no camera.
+     */
+    void sendCircleForShots(const QString& source, qint64 durationMs);
+#endif
     /**
      * KHANDAQ (task 24): as startEdit, of the caption at captionIdx, from the menu of the photo, the
      * video, the file or the album it stands under. Saved empty, the caption goes as Delete takes a

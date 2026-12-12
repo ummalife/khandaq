@@ -160,6 +160,13 @@ void AirCirclePlayer::toggle(const QString& path, const QByteArray& fileId, bool
     currentTheirs = theirs;
 }
 
+void AirCirclePlayer::pauseSound()
+{
+    if (currentMode == Mode::Sound) {
+        pauseHere();
+    }
+}
+
 void AirCirclePlayer::stop(const QString& path)
 {
     if (!path.isEmpty() && path == current) {

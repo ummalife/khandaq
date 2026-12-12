@@ -121,6 +121,12 @@ public:
     void stop(const QString& path);
     /** Whatever plays stops: the conversation was left. */
     void stopAll();
+    /**
+     * KHANDAQ (MED-19, docs/VIDEO-MESSAGES.md section 5): a recording starts: the circle that plays
+     * with sound pauses where it stands, as a second tap pauses it (the microphone would hear it,
+     * and nothing follows it); a muted autoplay goes on.
+     */
+    void pauseSound();
 
     Mode mode(const QString& path) const;
     /** Where the circle at path is, with sound or paused, in ms; 0 for any other. */

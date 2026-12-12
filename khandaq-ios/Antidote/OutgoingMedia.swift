@@ -59,13 +59,6 @@ enum OutgoingMedia {
         return named.map { name($0.stem == "video" ? .video : .photo, fileExtension: $0.ext) }
     }
 
-    /// Section 7 for a kind of section 6 that goes as it is (WebM, Matroska, AVI): `video_` and the extension of its
-    /// source.
-    private static func sourceExtension(_ source: String) -> String {
-        let own = source.lowercased().filter { ("a"..."z").contains($0) || ("0"..."9").contains($0) }
-        return own.isEmpty ? "bin" : String(own.prefix(8))
-    }
-
     // MARK: - What a send is
 
     /// Section 1: a file of a chat is forwarded as media when the chat shows it as a photo or a video; nil for a file
@@ -109,8 +102,8 @@ enum OutgoingMedia {
     /// A clean copy of the photo or the video of `source` for sending, written into `folder` under its media name (or
     /// `keepingName`, a circle's); `isVideo`: what the name of the file or the way it came says, for a kind its bytes do
     /// not tell. A picture whose structure cannot be walked is encoded anew; a video that cannot be cleaned in place
-    /// asks to be written again; WebM, Matroska and AVI go as they are (section 6). Reads and writes the whole file: off
-    /// the main queue for a large one.
+    /// asks to be written again; a video of kind other (WebM, Matroska, AVI) is no media and is refused (section 6,
+    /// version 2: no client writes one again). Reads and writes the whole file: off the main queue for a large one.
     static func cleanCopy(of source: Source, isVideo: Bool, keepingName: String? = nil,
                           into folder: URL = FileManager.default.temporaryDirectory) -> Prepared {
         guard let head = source.head(16) else {
@@ -159,21 +152,15 @@ enum OutgoingMedia {
                     }
                     return encodedAnew(data, keepingName: keepingName, into: folder)
                 }
-                guard goesAsItIs(head) else {
-                    return .rewrite
-                }
-                guard let target = freeURL(keepingName ?? name(.video, fileExtension: sourceExtension(source.fileExtension)),
-                                           in: folder),
-                      source.copy(to: target) else {
-                    return .refused
-                }
-                return .ready(target)
+                // Section 6 (version 2): a WebM, Matroska or AVI video, as any video of this kind, is not media; the
+                // send offers it as a file, which goes byte for byte under its own name.
+                return .refused
         }
     }
 
     /// A video this client prepared (its own copy at `url`), cleaned where it is and renamed with a media name in its
     /// folder (VideoSendPreprocessor, the circle keeps `keepingName`): `.rewrite` when its boxes cannot be walked, the
-    /// file left as it was.
+    /// file left as it was; `.refused` for a video of kind other (WebM, Matroska, AVI: section 6, version 2).
     static func cleanInPlace(videoAt url: URL, keepingName: String? = nil) -> Prepared {
         guard let head = OutgoingMedia.Source.file(url.path).head(16) else {
             return .refused
@@ -195,9 +182,9 @@ enum OutgoingMedia {
                     return .rewrite
                 }
                 wanted = goesAs
-            case .other where goesAsItIs(head):
-                wanted = keepingName ?? name(.video, fileExtension: sourceExtension(url.pathExtension))
-            case .jpeg, .png, .gif, .webp, .other:
+            case .other:
+                return .refused
+            case .jpeg, .png, .gif, .webp:
                 return .rewrite
         }
         guard wanted != url.lastPathComponent else {
@@ -304,16 +291,6 @@ enum OutgoingMedia {
 
     // MARK: - Helpers
 
-    /// WebM and Matroska (EBML) and AVI: no phone camera writes one, and no client can write them again without a new
-    /// library (section 6).
-    private static func goesAsItIs(_ head: [UInt8]) -> Bool {
-        if head.starts(with: [0x1A, 0x45, 0xDF, 0xA3]) {
-            return true
-        }
-        return head.count >= 12 && head.starts(with: MediaMetadata.ascii("RIFF"))
-            && Array(head[8..<12]) == MediaMetadata.ascii("AVI ")
-    }
-
     /// Section 6: a picture whose structure cannot be walked, decoded and drawn upright, encoded as a JPEG (a PNG when it
     /// has transparency) and cleaned.
     private static func encodedAnew(_ data: Data, keepingName: String?, into folder: URL) -> Prepared {
@@ -391,15 +368,6 @@ private extension OutgoingMedia.Source {
                 return data
             case .file(let path):
                 return FileManager.default.contents(atPath: path)
-        }
-    }
-
-    var fileExtension: String {
-        switch self {
-            case .bytes:
-                return ""
-            case .file(let path):
-                return (path as NSString).pathExtension
         }
     }
 

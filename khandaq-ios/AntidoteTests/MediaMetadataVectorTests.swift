@@ -8,7 +8,9 @@ import XCTest
 /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md): the port of tools/media-metadata/build_media_metadata_vectors.py
 /// (MediaMetadata) against every vector of media_metadata_vectors.json: the kind by the first bytes, the orientation of
 /// a TIFF, what a JPEG, a PNG, a GIF, a WebP and an ISO base media file keep (in memory, and for a file cleaned where
-/// it is), the parts and the orientation left, what is clean, and the name a media item goes with.
+/// it is), the parts and the orientation left, what is clean, and the name a media item goes with. Version 2 (MED-26):
+/// the groups heif (a HEIF or an AVIF keeps only the picture it shows) and otherVideos (a WebM, Matroska or AVI video is
+/// no media).
 final class MediaMetadataVectorTests: XCTestCase {
     private var vectors: [String: Any] = [:]
     private var directory: URL!
@@ -38,6 +40,21 @@ final class MediaMetadataVectorTests: XCTestCase {
         XCTAssertEqual(MediaMetadata.emptyExifItem, Array(MediaVectors.data(try XCTUnwrap(rules["emptyExifItemHex"] as? String))))
         XCTAssertEqual(MediaMetadata.pngKept, Set(try XCTUnwrap(rules["pngKept"] as? [String])))
         XCTAssertEqual(Int(MediaMetadata.vp8xExifAndXMP), rules["webpClearedFlags"] as? Int)
+        // The ISO base media files of section 3.5, and version 2 for a HEIF or an AVIF picture (section 3.5.1).
+        func names(_ key: String) throws -> [[UInt8]] {
+            return try XCTUnwrap(rules[key] as? [String], key).map(MediaMetadata.ascii)
+        }
+        XCTAssertEqual(MediaMetadata.blankedTop, try names("bmffBlankedAtTop"))
+        XCTAssertEqual(MediaMetadata.keptHandlers, try names("bmffKeptHandlers"))
+        XCTAssertEqual(MediaMetadata.heifHandler, MediaMetadata.ascii(try XCTUnwrap(rules["heifHandler"] as? String)))
+        XCTAssertEqual(MediaMetadata.heifBlankedItems, try names("heifEmptiedItems"))
+        XCTAssertEqual(MediaMetadata.heifInputs, MediaMetadata.ascii(try XCTUnwrap(rules["heifInputs"] as? String)))
+        XCTAssertEqual(MediaMetadata.heifAuxiliary, MediaMetadata.ascii(try XCTUnwrap(rules["heifAuxiliary"] as? String)))
+        XCTAssertEqual(MediaMetadata.heifAlpha, try names("heifKeptAuxiliaryTypes"))
+        XCTAssertEqual(MediaMetadata.heifDescriptions, try names("heifDescriptions"))
+        XCTAssertEqual(Int(MediaMetadata.heifHidden), rules["heifHiddenFlag"] as? Int)
+        XCTAssertEqual(MediaMetadata.droppedReference,
+                       MediaMetadata.ascii(try XCTUnwrap(rules["heifDroppedReference"] as? String)))
     }
 
     func testTheKindIsReadFromTheFirstBytes() throws {
@@ -76,6 +93,53 @@ final class MediaMetadataVectorTests: XCTestCase {
 
     func testMP4QuickTimeAndHEIF() throws {
         try runStripCases("bmff", count: 11)
+    }
+
+    /// Version 2 for a HEIF or an AVIF picture (section 3.5.1): every case cleaned to the bytes of the reference or
+    /// unreadable, in memory and on a file in place; the items kept and dropped as the cleaner reads them; after
+    /// cleaning, the items hidden and the references.
+    func testAHEIFOrAnAVIFKeepsOnlyThePictureItShows() throws {
+        try runStripCases("heif", count: 22)
+        let cases = try XCTUnwrap(vectors["heif"] as? [[String: Any]])
+        var parted = 0
+        for item in cases {
+            guard let kept = item["expectKept"] as? [Int] else {
+                continue
+            }
+            let what = "heif: \(item["what"] ?? "")"
+            let parts = try MediaMetadata.heifParts(MediaVectors.data(try XCTUnwrap(item["inHex"] as? String)))
+            XCTAssertEqual(parts.kept, kept, what)
+            XCTAssertEqual(parts.dropped, item["expectDropped"] as? [Int], what)
+            let after = try MediaMetadata.heifParts(MediaVectors.data(try XCTUnwrap(item["expectHex"] as? String)))
+            if let hidden = item["expectHidden"] as? [Int] {
+                XCTAssertEqual(after.hidden, hidden, what)
+            }
+            if let references = item["expectReferences"] as? [String] {
+                XCTAssertEqual(after.references, references, what)
+            }
+            parted += 1
+        }
+        XCTAssertEqual(parted, 14)
+    }
+
+    /// Section 6 of version 2: a WebM, Matroska or AVI video is of kind other, is not cleaned and has no media name: its
+    /// copy for sending is refused, and the send offers it as a file (OutgoingMediaTests).
+    func testAWebMMatroskaOrAVIVideoIsNoMedia() throws {
+        let cases = try XCTUnwrap(vectors["otherVideos"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 3)
+        for item in cases {
+            let what = "\(item["what"] ?? "")"
+            let data = MediaVectors.data(try XCTUnwrap(item["hex"] as? String))
+            XCTAssertEqual(MediaMetadata.kind(of: data).rawValue, item["expectKind"] as? String, what)
+            XCTAssertTrue(item["expectStem"] is NSNull && item["expectExtension"] is NSNull, what)
+            XCTAssertNil(try MediaMetadata.mediaName(data), what)
+            XCTAssertThrowsError(try MediaMetadata.strip(data), what)
+            XCTAssertFalse(MediaMetadata.isClean(data), what)
+            let file = directory.appendingPathComponent(UUID().uuidString)
+            try data.write(to: file)
+            XCTAssertThrowsError(try MediaMetadata.cleanFile(at: file), what)
+            XCTAssertEqual(try Data(contentsOf: file), data, "\(what): the file was changed")
+        }
     }
 
     func testCleanMeansThatCleaningChangesNothing() throws {
@@ -124,7 +188,7 @@ final class MediaMetadataVectorTests: XCTestCase {
             XCTAssertTrue(MediaMetadata.isClean(expect), "\(what): not a fixed point")
             XCTAssertTrue(cleaned, "\(what): the file was not cleaned")
             XCTAssertEqual(after, expect, "\(what): the file cleaned where it is")
-            if group == "bmff" {
+            if group == "bmff" || group == "heif" {
                 XCTAssertEqual(after.count, input.count, "\(what): the length changed")
             }
             if let parts = item["expectParts"] as? [String] {

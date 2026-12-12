@@ -117,12 +117,37 @@ final class OutgoingMediaTests: XCTestCase {
         assertPlays(prepared)
     }
 
-    func testAVideoChosenWithFileInAGroupGoesAsItIs() throws {
-        let source = try phoneVideo(width: 320, height: 240)
+    /// KHANDAQ (MED-26, docs/MEDIA-METADATA.md section 1): a video chosen with File for a group is a file, as to a
+    /// person: Send hands the core the file the person chose, byte for byte, under its own name, without a preparation
+    /// (no export that makes it smaller, no cleaning); one over the cap of a group is refused with that cap.
+    func testAVideoChosenWithFileInAGroupGoesByteForByte() throws {
+        // Wider than 1280 pixels: as media it would be exported smaller.
+        let source = try phoneVideo(width: 1920, height: 1080)
         let before = try Data(contentsOf: source)
-        let prepared = try prepare(source, asMedia: false)
-        XCTAssertEqual(try Data(contentsOf: prepared), before, "a file was changed")
-        XCTAssertFalse(OutgoingMedia.isMediaName(prepared.lastPathComponent))
+        let (screen, groups) = try groupScreen()
+        let presenter = try XCTUnwrap(window?.rootViewController)
+        let picker = UIDocumentPickerViewController(documentTypes: ["public.item"], in: .import)
+        screen.documentPicker(picker, didPickDocumentsAt: [source])
+        wait(until: "the question of the file") { presenter.presentedViewController is UIAlertController }
+        let sheet = try XCTUnwrap(presenter.presentedViewController as? UIAlertController)
+        XCTAssertEqual(sheet.title, source.lastPathComponent)
+        try tap(String(localized: "air_compose_send"), on: sheet)
+        XCTAssertEqual(groups.sentFilePaths, [source.path], "the file chosen was not handed to the core at once")
+        XCTAssertEqual(try Data(contentsOf: source), before, "a file was changed")
+        XCTAssertTrue(Self.wordsIn(before).count > 0, "the case carries what a camera writes, and it goes with it")
+        presenter.dismiss(animated: false)
+        wait(until: "the question went") { presenter.presentedViewController == nil }
+
+        // Over the cap of a group (and under the 500 MB a video of the preview may weigh): refused, with the cap.
+        let large = try folder().appendingPathComponent("lecture.mov")
+        XCTAssertTrue(FileManager.default.createFile(atPath: large.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: large)
+        try handle.truncate(atOffset: UInt64(AirFileLimits.groupCapBytes + 1))
+        try handle.close()
+        screen.documentPicker(picker, didPickDocumentsAt: [large])
+        wait(until: "the question of the large file") { presenter.presentedViewController is UIAlertController }
+        try tap(String(localized: "air_compose_send"), on: try XCTUnwrap(presenter.presentedViewController as? UIAlertController))
+        XCTAssertEqual(groups.sentFilePaths, [source.path], "a file over the cap of a group went")
     }
 
     func testThePhonesVideoOfTheVectorsIsCleanedInPlaceAsTheReferenceCleansIt() throws {
@@ -254,17 +279,28 @@ final class OutgoingMediaTests: XCTestCase {
         XCTAssertEqual(try MediaMetadata.orientation(of: data), 1, "a picture made anew keeps a turn")
         XCTAssertEqual(UIImage(data: data)?.size, CGSize(width: 8, height: 16), "not drawn upright")
 
-        // A "photo" that is no picture does not go; nor a "video" no muxer reads.
+        // A "photo" that is no picture does not go; nor a "video" of a kind no client writes again (section 6).
         let text = try write(Data("not a picture".utf8), "IMG_0002.JPG")
         XCTAssertEqual(OutgoingMedia.cleanCopy(of: .file(text.path), isVideo: false, into: try folder()), .refused)
-        XCTAssertEqual(OutgoingMedia.cleanCopy(of: .file(text.path), isVideo: true, into: try folder()), .rewrite)
-        // A WebM goes as it is (section 6).
-        let webm = try write(Data([0x1A, 0x45, 0xDF, 0xA3]) + Data(repeating: 0x42, count: 60), "clip.webm")
-        guard case .ready(let same) = OutgoingMedia.cleanCopy(of: .file(webm.path), isVideo: true, into: try folder()) else {
-            return XCTFail("a WebM did not go")
+        XCTAssertEqual(OutgoingMedia.cleanCopy(of: .file(text.path), isVideo: true, into: try folder()), .refused)
+    }
+
+    /// Section 6 of version 2 (MED-26): a WebM, a Matroska or an AVI video (the vectors otherVideos) is no media: its
+    /// copy for sending and the video a preparation staged are refused, the file as it was, so the send asks whether it
+    /// goes as a file, which goes byte for byte under its own name.
+    func testAWebMMatroskaOrAVIVideoIsRefusedAsMedia() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/media-metadata/media_metadata_vectors.json")
+        let cases = try XCTUnwrap(vectors["otherVideos"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 3)
+        for (item, name) in zip(cases, ["clip.webm", "clip.mkv", "clip.avi"]) {
+            let what = "\(item["what"] ?? "")"
+            let video = MediaVectors.data(try XCTUnwrap(item["hex"] as? String))
+            let source = try write(video, name)
+            XCTAssertEqual(OutgoingMedia.cleanCopy(of: .file(source.path), isVideo: true, into: try folder()), .refused, what)
+            XCTAssertEqual(OutgoingMedia.cleanInPlace(videoAt: source), .refused, what)
+            XCTAssertEqual(try Data(contentsOf: source), video, "\(what): the file was changed")
+            XCTAssertEqual(source.lastPathComponent, name, "\(what): the file was renamed")
         }
-        XCTAssertEqual(try Data(contentsOf: same), try Data(contentsOf: webm))
-        assertName(same.lastPathComponent, role: "video", ext: "webm")
     }
 
     func testANameOfMedia() {
@@ -494,11 +530,11 @@ final class OutgoingMediaTests: XCTestCase {
         return message
     }
 
-    /// Prepares `source` as a video of the send preview (or a file, `asMedia` false) and returns what it hands over.
-    private func prepare(_ source: URL, asMedia: Bool = true, timeout: TimeInterval = 30) throws -> URL {
+    /// Prepares `source` as a video of the send preview and returns what it hands over.
+    private func prepare(_ source: URL, timeout: TimeInterval = 30) throws -> URL {
         let ended = expectation(description: "the preparation ended")
         var outcome: Result<URL, Error>?
-        VideoSendPreprocessor.shared.prepareVideo(at: source, asMedia: asMedia, progress: { _ in }) { result in
+        VideoSendPreprocessor.shared.prepareVideo(at: source, progress: { _ in }) { result in
             outcome = result
             ended.fulfill()
         }

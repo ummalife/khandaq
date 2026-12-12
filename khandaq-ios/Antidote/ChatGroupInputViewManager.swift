@@ -370,24 +370,16 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
         // KHANDAQ (28.11.2026): with the reply bar open the file answers that message.
         let replyHeader = fileReplyHeaderTaker?()
         // KHANDAQ (task 14): a file over what goes is refused here, with its name, its size and the limit, and
-        // without the sound: a video over what is prepared was refused after the sound, a file over the cap of
-        // a group by the core after it had been moved out of its place, as "File is too large (max 200 MB).".
+        // without the sound: a file over the cap of a group was refused by the core after it had been moved out of its
+        // place, as "File is too large (max 200 MB).". KHANDAQ (MED-26, docs/MEDIA-METADATA.md section 1): a video
+        // chosen with File is a file as any other: it goes byte for byte up to the cap of the group, as to a person and
+        // as on Android and the desktop, never made smaller.
         let bytes = AirFileLimits.byteCount(atPath: url.path)
-        let video = isVideoFileURL(url)
-        let cap = video ? VideoSendPreprocessor.maxInputBytes : AirFileLimits.groupCapBytes
+        let cap = AirFileLimits.groupCapBytes
         if let bytes = bytes, bytes > cap {
             UIAlertController.showWithTitle(String(localized: "error_failed_send_file"),
                                             message: AirFileLimits.tooLargeText(name: url.lastPathComponent, bytes: bytes, capBytes: cap),
                                             retryBlock: nil)
-            return
-        }
-
-        if video {
-            // As the preview's videos: the sound goes as the send does, before the video is prepared. KHANDAQ (wave
-            // 10.12, docs/MEDIA-METADATA.md section 1): chosen with File, it is a file: made smaller when it must be,
-            // never cleaned.
-            AlertAudioPlayer.shared.playMessageSent()
-            enqueueVideoSend(from: url, replyHeader: replyHeader, asMedia: false)
             return
         }
 
@@ -761,11 +753,10 @@ private extension ChatGroupInputViewManager {
     /// `replyHeader`: the reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker). `staged` and `settled`:
     /// as GroupMediaBatch.Steps.stage says; a video that could not be prepared, or waits for another one of the group,
     /// is skipped, and one the person called off stops the batch.
-    func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, msgIdHex: String? = nil, asMedia: Bool = true,
+    func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, msgIdHex: String? = nil,
                           settled: (() -> Void)? = nil, staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
-            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex,
-                               asMedia: asMedia)
+            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
             staged?(.skipped)
             return
         }
@@ -787,7 +778,7 @@ private extension ChatGroupInputViewManager {
             self?.cancelVideoSend(banner: banner)
         })
 
-        let preparation = VideoSendPreprocessor.shared.prepareVideo(at: sourceURL, asMedia: asMedia, progress: { progress in
+        let preparation = VideoSendPreprocessor.shared.prepareVideo(at: sourceURL, progress: { progress in
             VideoPreparationBoard.shared.update(banner, progress: progress)
         }, completion: { [weak self] result in
             DispatchQueue.main.async {
@@ -814,8 +805,7 @@ private extension ChatGroupInputViewManager {
                     let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
                     staged?(taken ? .staged : .stopped)
                 case .failure(let error):
-                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex,
-                                            asMedia: asMedia)
+                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
                     staged?(.skipped)
                 }
             }
@@ -836,8 +826,7 @@ private extension ChatGroupInputViewManager {
 
     /// `replyHeader`: the reply of the video, which goes with it again on Retry. KHANDAQ (task 14, DESIGN-media-albums.md
     /// 2.5): `msgIdHex`, the id of an item of an album, which it goes under again, so that it keeps its cell.
-    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil, msgIdHex: String? = nil,
-                            asMedia: Bool = true) {
+    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil, msgIdHex: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
         // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): a video that could not be cleaned does not go as one;
         // it may go as a file, as it is, when the person says so.
@@ -862,7 +851,7 @@ private extension ChatGroupInputViewManager {
         }
         let retryBlock: (() -> Void)? = retryURL.map { url in
             { [weak self] in
-                self?.enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex, asMedia: asMedia)
+                self?.enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex)
             }
         }
 
@@ -941,12 +930,6 @@ private extension ChatGroupInputViewManager {
 
     func movieTypeIdentifiers() -> [String] {
         [kUTTypeMovie as String, kUTTypeMPEG4 as String, kUTTypeVideo as String]
-    }
-
-    func isVideoFileURL(_ url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        let videoExtensions = ["mp4", "mov", "m4v", "avi", "mkv", "webm", "3gp"]
-        return videoExtensions.contains(ext)
     }
 
     func requestMicrophoneAccess(completion: @escaping (Bool) -> Void) {

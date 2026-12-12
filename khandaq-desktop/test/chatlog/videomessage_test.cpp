@@ -367,6 +367,7 @@ private slots:
 
     void aCircleOfTheirsBeforeItsBytesSaysItsLengthSizeAndDownload();
     void aTapOnACircleOfAGroupTakesItAndStopsIt();
+    void aTapOnACircleOfOursThatGoesPlaysIt();
     void whatIsNotACircleByTheRulesStaysWhatItWas();
     void aCircleStandsRoundWithoutABubbleItsMetaOnAPlate();
     void aCircleThatIsHereShowsItsFirstPicture();
@@ -516,6 +517,53 @@ void TestVideoMessage::aTapOnACircleOfAGroupTakesItAndStopsIt()
     card->circleTile()->tap();
     QCOMPARE(wanted.size(), 2);
     QCOMPARE(wanted.at(1).at(1).toBool(), false);
+}
+
+/**
+ * KHANDAQ (MED-19, 12.12.2026, as on the phones): one of ours, here while it goes, plays on a tap
+ * with the ring of its transfer under the play mark, and nothing stops its sending (the menu's
+ * Delete does, MESSAGE-MENU.md 2.2); one that failed is sent again by a tap, as before.
+ */
+void TestVideoMessage::aTapOnACircleOfOursThatGoesPlaysIt()
+{
+    PlayerReset reset;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = copyOfFixture(dir, QStringLiteral("circle_1a2b3c4e.mp4"));
+    QVERIFY(!path.isEmpty());
+    AirCirclePlayer& player = AirCirclePlayer::instance();
+    player.setAudio(&audio);
+    ToxFile file = circleFile(24, path, QFileInfo(path).size(), fixtureMs, ToxFile::SENDING,
+                              ToxFile::INITIALIZING);
+    const ChatMessage::Ptr line = entryOf(ours(), file);
+    FileTransferWidget* const card = cardOf(*line);
+    QVERIFY(card && card->isCircle());
+    card->setConversation(true, QStringLiteral("Family"), true);
+    QSignalSpy cancelled(card, &FileTransferWidget::groupFileSendCancelled);
+    file.status = ToxFile::TRANSMITTING;
+    file.progress.addSample(QFileInfo(path).size() / 2, QTime::currentTime());
+    card->onFileTransferUpdate(file);
+    AirCircleTile* const tile = card->circleTile();
+    QCOMPARE(tile->path(), path);
+    QCOMPARE(tile->actionWords(), AirStrings::text(AirStrings::Text::VideoMessagePlay));
+    QVERIFY(tile->ringShare() > 0.4);
+
+    tile->tap();
+    QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Sound);
+    QCOMPARE(cancelled.size(), 0);
+    tile->tap();
+    QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Paused);
+    QCOMPARE(cancelled.size(), 0);
+    player.stopAll();
+
+    // One that failed in the group (broken): a tap sends it again.
+    file.status = ToxFile::BROKEN;
+    card->onFileTransferUpdate(file);
+    QCOMPARE(tile->actionWords(), AirStrings::fileActionText(Air::FileAction::SendAgain));
+    QSignalSpy again(card, &FileTransferWidget::groupFileSentAgain);
+    tile->tap();
+    QCOMPARE(again.size(), 1);
+    QVERIFY(player.mode(path) != AirCirclePlayer::Mode::Sound);
 }
 
 /**

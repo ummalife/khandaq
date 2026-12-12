@@ -57,6 +57,7 @@
 #endif
 #ifdef KHANDAQ_SCREENSHOT_HOOK
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/aircircletile.h"
 #include "src/chatlog/content/text.h"
 #include "src/platform/mediaaccess.h"
 #include "src/widget/air/airaccessible.h"
@@ -9254,10 +9255,12 @@ void Widget::runShotScript(const QString& path)
                 if (!popup || !popup->grab().save(rest)) {
                     qWarning() << "No menu to save:" << rest;
                 }
-            } else if (command == QStringLiteral("openfile")) {
+            } else if (command == QStringLiteral("openfile")
+                       || command == QStringLiteral("tapcircle")) {
                 // openfile <file name>: KHANDAQ (MED-04) Open of the entry of that file in the
                 // transcript on screen, as a click on its picture does. One * stands for any
                 // words, as for the copy a send makes (video_ and eight hex digits, MED-25).
+                // tapcircle <file name>: KHANDAQ (MED-19) a tap on the tile of that circle.
                 const QString head = rest.section(QLatin1Char('*'), 0, 0);
                 const QString tail = rest.contains(QLatin1Char('*'))
                                          ? rest.section(QLatin1Char('*'), 1)
@@ -9274,10 +9277,16 @@ void Widget::runShotScript(const QString& path)
                         entry = shown;
                     }
                 }
-                if (entry) {
-                    entry->perform(Air::FileAction::Open);
-                } else {
+                if (!entry) {
                     qWarning() << "No entry of a file to open";
+                } else if (command == QStringLiteral("tapcircle")) {
+                    if (AirCircleTile* const tile = entry->circleTile()) {
+                        tile->tap();
+                    } else {
+                        qWarning() << "Not a circle:" << rest;
+                    }
+                } else {
+                    entry->perform(Air::FileAction::Open);
                 }
             } else if (command == QStringLiteral("window")) {
                 // window <object name> grab <file.png> | key <key> | click <button name>: KHANDAQ

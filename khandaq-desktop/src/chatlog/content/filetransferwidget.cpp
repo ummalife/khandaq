@@ -975,14 +975,21 @@ namespace {
  */
 /**
  * KHANDAQ (task 26): what a tap on a circle does to its transfer, the first that holds: show one
- * held here, bring one of theirs (Accept, Download again, Resume), send ours again, or stop one that
- * moves or waits. False: nothing, and the tap plays it.
+ * held here, bring one of theirs (Accept, Download again, Resume), send ours again, or stop one of
+ * theirs that moves or waits; oursHere, one of ours whose file is here, only Send again. False:
+ * nothing, and the tap plays it.
  */
-bool circleTap(const QVector<Air::FileAction>& actions, Air::FileAction* action)
+bool circleTap(const QVector<Air::FileAction>& actions, bool oursHere, Air::FileAction* action)
 {
     for (const Air::FileAction wanted :
          {Air::FileAction::Show, Air::FileAction::Accept, Air::FileAction::DownloadAgain,
           Air::FileAction::Resume, Air::FileAction::SendAgain, Air::FileAction::Cancel}) {
+        // KHANDAQ (MED-19, 12.12.2026): one of ours, here while it goes, plays on a tap, as on the
+        // phones (iOS ChatCircleCell.middleAction, Android AirFileEntry.circleBinding); the menu's
+        // Delete stops its sending (MESSAGE-MENU.md 2.2). One that failed is sent again.
+        if (oursHere && wanted != Air::FileAction::SendAgain) {
+            continue;
+        }
         if (actions.contains(wanted)) {
             *action = wanted;
             return true;
@@ -1162,7 +1169,9 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
                           fileInfo.direction == ToxFile::RECEIVING);
         circle->onClick = [this] {
             Air::FileAction action = Air::FileAction::Open;
-            if (circleTap(offeredActions(), &action)) {
+            const bool oursHere = fileInfo.direction == ToxFile::SENDING && circle
+                                  && !circle->path().isEmpty();
+            if (circleTap(offeredActions(), oursHere, &action)) {
                 act(action);
             }
         };
@@ -1933,7 +1942,7 @@ void FileTransferWidget::refreshCircle(const Air::FileFacts& now, const Air::Fil
     const bool pathMoved = path != circle->path();
     circle->setPath(path);
     Air::FileAction tap = Air::FileAction::Open;
-    const bool waits = circleTap(state.actions, &tap);
+    const bool waits = circleTap(state.actions, !now.incoming && here, &tap);
     circle->setTransfer(waits ? circleGlyphName(tap) : QString(), state.progress, sizeText());
     circle->setTransferAction(waits ? AirStrings::fileActionText(tap) : QString());
 

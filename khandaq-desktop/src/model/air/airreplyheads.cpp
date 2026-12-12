@@ -19,6 +19,7 @@
 
 #include "airreplyheads.h"
 
+#include "src/model/air/airmedia.h"
 #include "src/model/names/namerules.h"
 
 #include <QChar>
@@ -194,7 +195,9 @@ const ReplyNear* targetOf(const QVector<ReplyNear>& nearby, const ReplyMeta& hea
 /**
  * Whether a head with our key is of a message of ours for certain: it is named by more than its
  * time, by its id in a reply of ours (an id in another is of the device of its author), by its
- * words or, being a file, by its name or a label of a file, in any of the languages.
+ * words or, being a file, by its name or a label of a file, in any of the languages. KHANDAQ (B1,
+ * docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 10): or it was edited since, its words or a
+ * picture's caption: only its author edits it.
  */
 bool quotesOurs(const QVector<ReplyNear>& nearby, const ReplyMeta& head, bool ourReply)
 {
@@ -203,7 +206,8 @@ bool quotesOurs(const QVector<ReplyNear>& nearby, const ReplyMeta& head, bool ou
         return false;
     }
     return (ourReply && head.localId > 0 && head.localId == row->row.localId)
-           || Air::quoteSays(head.words, row->row.words) || isNamedBy(*row, head.words);
+           || Air::quoteSays(head.words, row->row.words) || isNamedBy(*row, head.words)
+           || row->row.wordsEdited;
 }
 
 /**
@@ -333,6 +337,26 @@ QuotedAuthor quotedAuthor(const ReplyMeta& head, const ReplyChat& chat, bool our
     // The chat knows no more of the author than the name that came.
     const QString name = carriedName(head.authorName);
     return QuotedAuthor(name.isEmpty() ? Kind::Unknown : Kind::Header, name);
+}
+
+QString quotedWordsNow(const ReplyMeta& head, const QVector<ReplyNear>& nearby,
+                       const std::function<bool(qint64 fromMs, qint64 toMs)>& deletedWithin)
+{
+    if (head.timeMs <= 0) {
+        return QString();
+    }
+    const ReplyNear* const row = targetOf(nearby, head);
+    if (!row || isNamedBy(*row, head.words)) {
+        return QString();
+    }
+    if (row->row.words.isEmpty()) {
+        // A picture that shows no caption now, whose caption was saved empty.
+        const bool gone = row->ofAlbum ? row->albumHasCaption
+                                       : deletedWithin(row->timeMs, row->timeMs + captionWindowMs);
+        return !row->pictureLabel.isEmpty() && gone ? row->pictureLabel : QString();
+    }
+    return row->row.wordsEdited && !quoteSays(head.words, row->row.words) ? row->row.words
+                                                                          : QString();
 }
 
 } // namespace Air

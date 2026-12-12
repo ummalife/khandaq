@@ -87,6 +87,16 @@ struct ReplyNear
     bool file = false;
     QString fileName;
     bool ofAlbum = false;
+    /**
+     * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 6): a photo or a video, read with the
+     * caption under it: what a quote names it by when it shows no caption ("Photo", "Video", the
+     * label of its album) in the words of this device; empty for any other message.
+     */
+    QString pictureLabel;
+    /** Of an item of an album: whether the items say that the album has a caption. */
+    bool albumHasCaption = false;
+    /** Its time, as the messages deleted here are dated (DeletedTarget::timeMs). */
+    qint64 timeMs = 0;
 };
 
 /** Whom the line over the quote of a reply names. */
@@ -135,5 +145,16 @@ struct ReplyChat
  * the reply and nothing doubts it. The head stays as it came.
  */
 QuotedAuthor quotedAuthor(const ReplyMeta& head, const ReplyChat& chat, bool ourReply);
+
+/**
+ * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote of head says now, among
+ * nearby (ReplyChat::nearby): the words of the message it quotes when they were edited and are not
+ * those it carries; the label of a picture whose caption it quotes and that shows none now, when the
+ * items of its album say that it had one or deletedWithin(from, to) says that a message dated in the
+ * while of its caption was deleted here; else empty, and the quote says what it carries. A file it
+ * names by a label or by its name keeps them. A quote of a message deleted here says so before.
+ */
+QString quotedWordsNow(const ReplyMeta& head, const QVector<ReplyNear>& nearby,
+                       const std::function<bool(qint64 fromMs, qint64 toMs)>& deletedWithin);
 
 } // namespace Air

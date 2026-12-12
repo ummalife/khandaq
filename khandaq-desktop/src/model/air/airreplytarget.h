@@ -63,6 +63,11 @@ struct ReplyRow
      * quote names by a label.
      */
     QString words;
+    /**
+     * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): those words were edited since they came:
+     * a text's own, a picture's those of its caption.
+     */
+    bool wordsEdited = false;
 
     /** How far it is dated from timeMs: by its sending or its arrival, the nearer. */
     qint64 distanceTo(qint64 timeMs) const;

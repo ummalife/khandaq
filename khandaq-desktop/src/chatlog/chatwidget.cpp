@@ -169,8 +169,10 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
         chatMessage->setQuoteNamed(look.quoteNamed);
         // KHANDAQ (task 26): a reply to a video message quotes it round.
         const bool quoteRound = chatMessage->setQuoteCircle(look.quoteCircle, look.quoteCirclePath);
+        // KHANDAQ (B1): what the message it quotes says now.
+        const bool quoteWords = chatMessage->setQuoteWords(look.quoteWords);
         return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged
-               || quoteRound;
+               || quoteRound || quoteWords;
     }
     chatLine =
         createMessage(look, displayName, chatLogMessage, documentCache, smileyPack, settings, style);
@@ -314,6 +316,8 @@ struct DatedEntry
     /** The name of a file, and whether it is an item of an album. */
     QString fileName;
     bool ofAlbum;
+    /** KHANDAQ (B1): the tag of an item of an album, what it holds and whether it has a caption. */
+    Air::Album::Tag albumTag;
     /**
      * KHANDAQ (task 26): a video message (Air::VideoMessage::kindOf), and where its file is once it
      * is here; empty before.
@@ -356,6 +360,7 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
                                           !forOne,
                                           QString(),
                                           false,
+                                          Air::Album::Tag(),
                                           false,
                                           QString()};
                          if (ChatAlbums::rowOf(item, forOne, person, -1, &entry.part)) {
@@ -363,8 +368,8 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
                                  const ToxFile& file = item.getContentAsFile().file;
                                  entry.fileName = file.fileName;
                                  entry.pictured = Air::Album::isMedia(file.fileName);
-                                 entry.ofAlbum = Air::Album::readTag(file.resumeFileId,
-                                                                     Air::Album::Where::File);
+                                 entry.ofAlbum = Air::Album::readTag(
+                                     file.resumeFileId, Air::Album::Where::File, &entry.albumTag);
                                  // KHANDAQ (task 26): a reply to it quotes it round.
                                  entry.circle =
                                      Air::VideoMessage::kindOf(
@@ -409,6 +414,9 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
             if (grid.caption >= 0) {
                 entries[static_cast<size_t>(file)].row.words =
                     entries[static_cast<size_t>(grid.caption)].row.words;
+                // KHANDAQ (B1): and whether they were edited.
+                entries[static_cast<size_t>(file)].row.wordsEdited =
+                    entries[static_cast<size_t>(grid.caption)].row.wordsEdited;
             }
         }
         if (grid.caption >= 0) {
@@ -423,6 +431,7 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
             && apart <= Air::captionWindowMs && !inAlbum[i] && !inAlbum[i + 1]
             && saysItsOwnWords(text.raw)) {
             photo.row.words = text.row.words;
+            photo.row.wordsEdited = text.row.wordsEdited;
         }
     }
     return entries;
@@ -3163,6 +3172,9 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a reply to a video message quotes it as
     // a small circle.
     look.quoteCircle = named && quotedCircleAt(reply, head, &look.quoteCirclePath);
+    // KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): and what it says now, once the message
+    // it quotes was edited.
+    look.quoteWords = named && !look.quoteDeleted ? quoteWordsAt(reply, head) : QString();
     return look;
 }
 
@@ -3291,6 +3303,15 @@ QVector<Air::ReplyNear> ChatWidget::nearbyOf(ChatLogIdx reply, qint64 timeMs) co
         one.file = entry.part.file;
         one.fileName = entry.fileName;
         one.ofAlbum = entry.ofAlbum;
+        // KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 6): a photo or a video, as a quote
+        // names it without a caption, and its time as a deletion here is dated.
+        if (entry.part.file && !entry.circle && (entry.ofAlbum || entry.pictured)) {
+            one.pictureLabel = entry.ofAlbum
+                                   ? AirStrings::albumText(entry.albumTag.count, entry.albumTag.videos)
+                                   : AirStrings::quotedFileWords(entry.fileName);
+            one.albumHasCaption = entry.ofAlbum && entry.albumTag.hasCaption;
+        }
+        one.timeMs = entry.row.sentMs;
         if (!one.ours) {
             // By the whole key; an author who is not here by the name over their entry (signLook).
             const Air::QuotedAuthor author = replyAuthorOf(one.authorKey);
@@ -4182,8 +4203,10 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         const bool quoteChanged = line->setQuoteDeleted(look.quoteDeleted);
         line->setQuoteNamed(look.quoteNamed);
         const bool quoteRound = line->setQuoteCircle(look.quoteCircle, look.quoteCirclePath);
+        // KHANDAQ (B1): what the message it quotes says now.
+        const bool quoteWords = line->setQuoteWords(look.quoteWords);
         if (line->updateMarks(marks) || authorChanged || markChanged || replyChanged
-            || quoteChanged || quoteRound) {
+            || quoteChanged || quoteRound || quoteWords) {
             resizedLines.push_back(chatMessage);
             resizedLater->start();
         }
@@ -5096,7 +5119,10 @@ void ChatWidget::onTargetDeleted()
         QString circlePath;
         const bool circle = quotedCircleAt(reply, head, &circlePath);
         const bool rounded = message->setQuoteCircle(circle, circlePath);
-        if (message->setQuoteDeleted(quoteDeletedAt(reply, head)) || renamed || rounded) {
+        const bool deleted = quoteDeletedAt(reply, head);
+        // KHANDAQ (B1): and what it says now: the label of a picture whose caption went.
+        const bool reworded = message->setQuoteWords(deleted ? QString() : quoteWordsAt(reply, head));
+        if (message->setQuoteDeleted(deleted) || renamed || rounded || reworded) {
             resizedLines.push_back(line);
             resizedLater->start();
         }
@@ -5118,6 +5144,35 @@ bool ChatWidget::quoteDeletedAt(ChatLogIdx idx, const Air::ReplyMeta& head) cons
     found.deleted = deleted;
     found.deletedKnown = true;
     return deleted;
+}
+
+QString ChatWidget::quoteWordsAt(ChatLogIdx idx, const Air::ReplyMeta& head) const
+{
+    if (head.timeMs <= 0) {
+        return QString();
+    }
+    const QuoteFound& known = quoteFoundAt(idx, head);
+    if (known.wordsKnown) {
+        return known.words;
+    }
+    // The messages deleted here are read once, when a picture asks whether its caption went.
+    bool read = false;
+    QVector<Air::DeletedTarget> deleted;
+    const auto deletedWithin = [this, &read, &deleted](qint64 fromMs, qint64 toMs) {
+        if (!read) {
+            deleted = chatLog.deletedTargets();
+            read = true;
+        }
+        return std::any_of(deleted.cbegin(), deleted.cend(),
+                           [fromMs, toMs](const Air::DeletedTarget& target) {
+                               return target.timeMs >= fromMs && target.timeMs <= toMs;
+                           });
+    };
+    const QString words = Air::quotedWordsNow(head, nearbyOf(idx, head.timeMs), deletedWithin);
+    QuoteFound& found = quoteFoundAt(idx, head);
+    found.words = words;
+    found.wordsKnown = true;
+    return words;
 }
 
 std::vector<ChatLogIdx> ChatWidget::forgetQuotesNear(ChatLogIdx idx)
@@ -5142,7 +5197,9 @@ std::vector<ChatLogIdx> ChatWidget::forgetQuotesNear(ChatLogIdx idx)
             continue;
         }
         const ChatLogIdx line = albums->anchorOf(ChatLogIdx(known->first));
-        if (known->second.authorKnown && line != idx && chatLineStorage->contains(line)) {
+        // KHANDAQ (B1): and a quote whose words it found, which may say others now.
+        if ((known->second.authorKnown || known->second.wordsKnown) && line != idx
+            && chatLineStorage->contains(line)) {
             drawn.push_back(line);
         }
         known = quotesFound.erase(known);
@@ -5202,8 +5259,9 @@ qint64 ChatWidget::replyLocalId(const ChatLogItem& item)
     QString shown;
     switch (item.getContentType()) {
     case ChatLogItem::ContentType::message:
-        // KHANDAQ (28.11.2026): a place by the words it came as, as the phones quote it.
-        shown = AirStrings::quotedWords(item.getContentAsMessage().message.content);
+        // KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 10): never by its words, which an
+        // edit changes, so that a reply written here still names it after one. A head of before
+        // finds it by its words and time.
         break;
     case ChatLogItem::ContentType::fileTransfer:
         // A file is quoted by its name, as on the phones.
@@ -5249,6 +5307,8 @@ Air::ReplyRow ChatWidget::replyRowOf(const ChatLogItem& item, const ToxPk& self,
     row.authorTail = author.isEmpty() ? QString() : Air::keyTail(author.toString());
     if (item.getContentType() == ChatLogItem::ContentType::message) {
         row.words = AirStrings::quotedWords(item.getContentAsMessage().message.content);
+        // KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): edited since it came.
+        row.wordsEdited = item.getContentAsMessage().marks.edited;
     }
     return row;
 }
@@ -5856,7 +5916,9 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     const bool replyChanged = entry->updateFileReply(replyHeader) || quoteNameChanged;
     const bool quoteChanged = entry->setQuoteDeleted(albumLook.quoteDeleted)
                               || entry->setQuoteCircle(albumLook.quoteCircle,
-                                                       albumLook.quoteCirclePath);
+                                                       albumLook.quoteCirclePath)
+                              // KHANDAQ (B1): what the message it quotes says now.
+                              || entry->setQuoteWords(albumLook.quoteWords);
     entry->setQuoteNamed(albumLook.quoteNamed);
     if (entry->updateMarks(merged) || markChanged || authorChanged || replyChanged || quoteChanged
         || fresh) {

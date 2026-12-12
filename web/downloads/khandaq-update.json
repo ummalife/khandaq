@@ -4,20 +4,20 @@
     "android": {
       "channels": {
         "play": {
-          "build": 10910,
+          "build": 10920,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "تُرسل الصور ومقاطع الفيديو دون مكانها وجهازها وتواريخها. يمكن للمجموعات أن تُشعرك فقط عند الإشارة إليك، ويمكن إخفاء رسائل أحد الأعضاء. تُشغَّل الرسائل الصوتية ورسائل الفيديو واحدة تلو الأخرى. نسخ الصورة، وقائمة رسالة أوضح، والمعرض أولًا في المرفقات، والوقت حسب ساعة هاتفك 12 أو 24 ساعة. ينتقل السجل الأخير للمجموعة في المجموعات العامة فقط. الجديد منذ 0.2.101: 37 لغة، وسمات وخلفيات، وقفل جديد؛ ويبقى رمز PIN كما هو.",
-            "en": "Photos and videos you send leave without their place, device and dates. Groups can notify you only when someone mentions you, and a member's messages can be hidden. Voice and video messages play one after another. Copy Photo, a clearer message menu, Gallery first in attachments, times on your phone's 12 or 24 hour clock. A group's recent history travels in public groups only. New since 0.2.101: 37 languages, themes and wallpapers, a new lock; your PIN stays.",
-            "ru": "Фото и видео, которые вы отправляете, уходят без места, устройства и дат. Группы могут уведомлять, только когда вас упоминают, а сообщения участника можно скрыть. Голосовые и видеосообщения играют одно за другим. «Копировать фото», понятное меню сообщения, «Галерея» первой во вложениях, время по 12- или 24-часовым часам телефона. Недавняя история группы передаётся только в публичных группах. Новое после 0.2.101: 37 языков, темы и обои, новая блокировка; PIN-код сохраняется.",
-            "zh-Hans": "你发送的照片和视频不再带有拍摄地点、设备和日期。群组可设为仅在有人提到你时通知，也可以隐藏某位成员的消息。语音消息和视频消息会依次连续播放。新增“复制照片”，消息菜单更清晰，附件中“相册”排在首位，时间按手机的 12 或 24 小时制显示。群组的近期历史只在公开群组中传递。自 0.2.101 以来的新功能：37 种语言、主题和壁纸、新的锁定；现有 PIN 码保持不变。"
+            "ar": "نسخة احتياطية مشفّرة للملف الشخصي كله، واستعادة تفحص الملف كاملًا قبل أن تمسّ ملفك الشخصي. إذا حفظت نسخة احتياطية في إصدار سابق، فاحفظ نسخة جديدة: قد لا تحتوي النسخة القديمة على آخر الرسائل. تنسيق النص: *غامق* و/مائل/ و_تسطير_ و~يتوسطه خط~. أي رمز تعبيري كتفاعل. اقتباس الرد يتبع تعديل الرسالة. حذف عدة محادثات دفعة واحدة. الانضمام إلى مجموعة بكلمة مرور. الجديد منذ 0.2.101: 37 لغة، وسمات وخلفيات، وقفل جديد؛ ويبقى رمز PIN كما هو.",
+            "en": "An encrypted backup of the whole profile, and a restore that checks the file before your profile is touched. If you saved a backup in an earlier version, save a new one: the old one may miss the latest messages. Text formatting: *bold*, /italic/, _underline_, ~strike~. Every emoji as a reaction. A reply's quote follows an edit. Delete several chats at once. Join a group with a password. New since 0.2.101: 37 languages, themes and wallpapers, a new lock; your PIN stays.",
+            "ru": "Зашифрованный бэкап всего профиля; восстановление сначала проверяет файл, потом трогает профиль. Если вы сохраняли бэкап в прошлых версиях, сохраните новый: в старом могли не оказаться последние сообщения. Разметка текста: *жирный*, /курсив/, _подчёркнутый_, ~зачёркнутый~. Любой эмодзи как реакция. Цитата в ответе следует правке. Удаление нескольких чатов разом. Вступление в группу с паролем. Новое после 0.2.101: 37 языков, темы и обои, новая блокировка; PIN-код сохраняется.",
+            "zh-Hans": "整个个人资料的加密备份；恢复时先检查整个文件，之后才改动你的资料。如果你在以前的版本中保存过备份，请重新保存一份：旧备份可能缺少最近的消息。文本格式：*粗体*、/斜体/、_下划线_、~删除线~。任何表情都可以作为回应。回复中的引用会随被引用消息的编辑而更新。可一次删除多个聊天。可用密码加入群组。自 0.2.101 以来的新功能：37 种语言、主题和壁纸、新的锁定；现有 PIN 码保持不变。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-12",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.108"
+          "version": "0.2.109"
         }
       },
       "enabled": true
@@ -57,29 +57,29 @@
           "file": "khandaq-messenger_amd64.deb",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: photos and videos you send leave without place, device and dates\n- Groups: the last 130 minutes of history travel in public groups only\n- Groups: notify only when someone mentions you, and hide a member's messages\n- Voice and video messages play one after another\n- Desktop: crop and rotate a photo before sending\n- Desktop: videos play in the app with a seek bar\n- Desktop: choose several chats in the list and delete them at once\n- Desktop: group files and contact cards as on the phones"
+            "en": "- A private group's recent history waits for its sync\n- An encrypted backup of the whole profile\n- A reply's quote follows an edit\n- Every emoji as a reaction\n- HEIC and AVIF leave clean; WebM, MKV, AVI go as files\n- Join a group with a password; member limit for all\n- A voice recording pauses a playing video message\n- Settings in one order and one set of words\n- One menu of a chat in the list\n- Desktop: draw and write on a photo\n- Desktop: the message menu and Edit as on Android"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-12",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "778f5b173cc39efd740b22c4ceb2b7887113745299a604c6b8c50142edf60a43",
-          "size": 42562034,
-          "version": "0.2.108"
+          "sha256": "af9ed8730ff6d350d61d1ba78c26d8a8ff2d1a6fc8854ce936e588d7141110c5",
+          "size": 42931110,
+          "version": "0.2.109"
         },
         "portable": {
           "file": "khandaq-linux-x86_64-portable.tar.gz",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: photos and videos you send leave without place, device and dates\n- Groups: the last 130 minutes of history travel in public groups only\n- Groups: notify only when someone mentions you, and hide a member's messages\n- Voice and video messages play one after another\n- Desktop: crop and rotate a photo before sending\n- Desktop: videos play in the app with a seek bar\n- Desktop: choose several chats in the list and delete them at once\n- Desktop: group files and contact cards as on the phones"
+            "en": "- A private group's recent history waits for its sync\n- An encrypted backup of the whole profile\n- A reply's quote follows an edit\n- Every emoji as a reaction\n- HEIC and AVIF leave clean; WebM, MKV, AVI go as files\n- Join a group with a password; member limit for all\n- A voice recording pauses a playing video message\n- Settings in one order and one set of words\n- One menu of a chat in the list\n- Desktop: draw and write on a photo\n- Desktop: the message menu and Edit as on Android"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-12",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "b0ab6f39784d7d4b7dc2a231ff07cb544c6c8e72b5c80087c2beb6fa2f68bbab",
-          "size": 53705058,
-          "version": "0.2.108"
+          "sha256": "47775b768f21a1f6ddaa541647fea74ff2e99fece01a2d1d48e3bdafad0cb733",
+          "size": 54059444,
+          "version": "0.2.109"
         }
       },
       "enabled": true
@@ -90,15 +90,15 @@
           "file": "khandaq-macos.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: photos and videos you send leave without place, device and dates\n- Groups: the last 130 minutes of history travel in public groups only\n- Groups: notify only when someone mentions you, and hide a member's messages\n- Voice and video messages play one after another\n- Desktop: crop and rotate a photo before sending\n- Desktop: videos play in the app with a seek bar\n- Desktop: choose several chats in the list and delete them at once\n- Desktop: group files and contact cards as on the phones"
+            "en": "- A private group's recent history waits for its sync\n- An encrypted backup of the whole profile\n- A reply's quote follows an edit\n- Every emoji as a reaction\n- HEIC and AVIF leave clean; WebM, MKV, AVI go as files\n- Join a group with a password; member limit for all\n- A voice recording pauses a playing video message\n- Settings in one order and one set of words\n- One menu of a chat in the list\n- Desktop: draw and write on a photo\n- Desktop: the message menu and Edit as on Android"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-12",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "aed03d72783335f93b928ed7ec566d47c3b47ff450d731856d68ff1886531409",
-          "size": 34657700,
-          "version": "0.2.108"
+          "sha256": "4757812cde3bf11ceeeafe6479d47dcdd1f23b80d512a499e3a9289a3ca0db69",
+          "size": 34949476,
+          "version": "0.2.109"
         }
       },
       "enabled": true
@@ -109,34 +109,34 @@
           "file": "khandaq-windows-installer.exe",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: photos and videos you send leave without place, device and dates\n- Groups: the last 130 minutes of history travel in public groups only\n- Groups: notify only when someone mentions you, and hide a member's messages\n- Voice and video messages play one after another\n- Desktop: crop and rotate a photo before sending\n- Desktop: videos play in the app with a seek bar\n- Desktop: choose several chats in the list and delete them at once\n- Desktop: group files and contact cards as on the phones"
+            "en": "- A private group's recent history waits for its sync\n- An encrypted backup of the whole profile\n- A reply's quote follows an edit\n- Every emoji as a reaction\n- HEIC and AVIF leave clean; WebM, MKV, AVI go as files\n- Join a group with a password; member limit for all\n- A voice recording pauses a playing video message\n- Settings in one order and one set of words\n- One menu of a chat in the list\n- Desktop: draw and write on a photo\n- Desktop: the message menu and Edit as on Android"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-12",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "a627f6078e1d7b39f0ba2f3c8aa920b80d36597675170ab778b084dc838f98fd",
-          "size": 20756832,
-          "version": "0.2.108"
+          "sha256": "f8f0e5ae5918ba644bd0bcd0e93cb1ccc6ba930a053e2006f7b5f264b00c13b3",
+          "size": 21092954,
+          "version": "0.2.109"
         },
         "zip": {
           "file": "khandaq-windows-x86_64.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: photos and videos you send leave without place, device and dates\n- Groups: the last 130 minutes of history travel in public groups only\n- Groups: notify only when someone mentions you, and hide a member's messages\n- Voice and video messages play one after another\n- Desktop: crop and rotate a photo before sending\n- Desktop: videos play in the app with a seek bar\n- Desktop: choose several chats in the list and delete them at once\n- Desktop: group files and contact cards as on the phones"
+            "en": "- A private group's recent history waits for its sync\n- An encrypted backup of the whole profile\n- A reply's quote follows an edit\n- Every emoji as a reaction\n- HEIC and AVIF leave clean; WebM, MKV, AVI go as files\n- Join a group with a password; member limit for all\n- A voice recording pauses a playing video message\n- Settings in one order and one set of words\n- One menu of a chat in the list\n- Desktop: draw and write on a photo\n- Desktop: the message menu and Edit as on Android"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-12",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "aee2e9c9676b6c96313c896cbb28add00812886802d05a80180015c8c338dd3c",
-          "size": 29332629,
-          "version": "0.2.108"
+          "sha256": "264a272d0c3a675d52f120953e76e74d96291f2a5f9807f634c19c60fd6ed278",
+          "size": 29635006,
+          "version": "0.2.109"
         }
       },
       "enabled": true
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797021594
+  "serial": 1797096244
 }

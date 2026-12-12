@@ -333,7 +333,7 @@ void AirLabel::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
 void AirLabel::setWidth(float width_)
 {
     prepareGeometryChange();
-    width = width_;
+    width = static_cast<qreal>(width_);
 }
 
 ChatLineContent::Measure AirLabel::measureWithin(qreal most)
@@ -751,7 +751,7 @@ void AirCallLine::setText(const QString& text_)
 void AirCallLine::setWidth(float width_)
 {
     prepareGeometryChange();
-    width = width_;
+    width = static_cast<qreal>(width_);
 }
 
 ChatLineContent::Measure AirCallLine::measureWithin(qreal most)
@@ -899,7 +899,7 @@ qreal AirReadMore::baseline() const
 void AirReadMore::setWidth(float width_)
 {
     prepareGeometryChange();
-    width = width_;
+    width = static_cast<qreal>(width_);
 }
 
 ChatLineContent::Measure AirReadMore::measureWithin(qreal most)
@@ -976,7 +976,7 @@ AirPrivateNote::AirPrivateNote(const QString& note_)
 void AirPrivateNote::setWidth(float width_)
 {
     prepareGeometryChange();
-    width = width_;
+    width = static_cast<qreal>(width_);
     lines.fit(note, width - privateLockRoom);
 }
 
@@ -1217,7 +1217,7 @@ void AirQuote::fit(qreal most)
 void AirQuote::setWidth(float width_)
 {
     prepareGeometryChange();
-    width = width_;
+    width = static_cast<qreal>(width_);
     fit(width);
 }
 
@@ -1436,7 +1436,7 @@ qreal AirEntryNotes::height() const
 void AirEntryNotes::setWidth(float width_)
 {
     prepareGeometryChange();
-    width = width_;
+    width = static_cast<qreal>(width_);
     flow(width);
 }
 

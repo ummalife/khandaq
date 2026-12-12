@@ -100,19 +100,11 @@ target_compile_options(${PROJECT_NAME} INTERFACE
     $<$<AND:$<NOT:$<BOOL:${WIN32}>>,$<NOT:$<BOOL:${HAIKU}>>>:
         -Wstack-protector;
     >
-    # KHANDAQ (12.12.2026): AppleClang takes the warnings of Clang less those whose places would need the code
-    # changed, not only renamed (the Mac build of every target, 12.12.2026): -Wdouble-promotion (a float stored
-    # in a qreal, 8 places, src/chatlog/content/airlabel.cpp and two more), -Wold-style-cast
-    # (src/platform/capture_osx.mm), -Wunused-lambda-capture (src/widget/air/airlockflow.cpp,
-    # test/model/airmodel_test.cpp) and -Wunused-private-field (src/widget/trayicons.h). What Apple's compiler
-    # warned of before (11 deprecated declarations, 2 weak vtables, the variable length array of
-    # src/platform/camera/avfoundation.mm, an override not marked in test/persistence/smileypack_test.cpp) stays
-    # a warning with STRICT_OPTIONS too, so that a strict Mac build is made and stops at what the set finds.
+    # KHANDAQ (12.12.2026): what Apple's compiler warned of before it took the warnings of Clang (11 deprecated
+    # declarations, 2 weak vtables, the variable length array of src/platform/camera/avfoundation.mm, an
+    # override not marked in test/persistence/smileypack_test.cpp) stays a warning with STRICT_OPTIONS too, so
+    # that a strict Mac build is made and stops at what the set finds.
     $<$<BOOL:${APPLECLANG}>:
-        -Wno-double-promotion;
-        -Wno-old-style-cast;
-        -Wno-unused-lambda-capture;
-        -Wno-unused-private-field;
         -Wno-error=deprecated-declarations;
         -Wno-error=weak-vtables;
         -Wno-error=inconsistent-missing-override;

@@ -515,7 +515,7 @@ void setAfterForgot(QWidget* anchor, const Place& place, const Kept& kept, Done 
     }
     const QPointer<QWidget> over(anchor ? anchor->window() : nullptr);
     askNew(anchor, words(Text::LockSetNewTitle), words(Text::LockSetNewMessage), words(Text::LockSave), format,
-           [over, place, format, kept, done](std::shared_ptr<QString> typed) {
+           [over, place, kept, done](std::shared_ptr<QString> typed) {
                if (!over) {
                    wipe(*typed);
                    done(false);
@@ -525,7 +525,7 @@ void setAfterForgot(QWidget* anchor, const Place& place, const Kept& kept, Done 
                const QString profile = place.profile.name;
                offThread<LockSetup::Result>(
                    over.data(),
-                   [folder, profile, typed, format, kept]() -> LockSetup::Result {
+                   [folder, profile, typed, kept]() -> LockSetup::Result {
                        LockSetup::Result result;
                        if (kept.slot && kept.slot->slot == 1) {
                            // KHANDAQ (task 18, D8): the second space's recovery key opened it: its slot again, with

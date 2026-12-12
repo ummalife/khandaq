@@ -315,7 +315,7 @@ bool AirSystemLine::lastTextLine(QRectF* box, qreal* baseline) const
 
 void AirSystemLine::setWidth(float width_)
 {
-    const qreal wanted = width_;
+    const qreal wanted = static_cast<qreal>(width_);
     if (layout && qFuzzyCompare(1.0 + width, 1.0 + wanted)) {
         return;
     }

@@ -184,7 +184,7 @@ QPointF AirLocationCard::markerPoint() const
 void AirLocationCard::setWidth(float width_)
 {
     prepareGeometryChange();
-    width = width_;
+    width = static_cast<qreal>(width_);
 }
 
 ChatLineContent::Measure AirLocationCard::measureWithin(qreal most)

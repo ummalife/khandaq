@@ -56,5 +56,8 @@ public:
 
 private:
     QHash<QString, QIcon> drawn;
+#ifdef Q_OS_WIN
+    // Read on Windows only (light, lookAtTaskbar): elsewhere the system does not tell of its panel.
     bool taskbarDark = true;
+#endif
 };

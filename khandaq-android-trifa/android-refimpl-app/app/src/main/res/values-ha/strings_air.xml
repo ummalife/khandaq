@@ -335,6 +335,7 @@
         <item quantity="other">Saura haruffa %1$d.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Lambar tantancewa ba ta yi daidai ba: ID ɗin yana da kuskuren rubutu ko ba a kwafe shi duka ba. Ku sake kwafa shi.</string>
+    <string name="id_not_valid">ID ɗin bai dace ba: yana da kuskuren rubutu ko ba a kwafe shi duka ba.</string>
     <string name="air_nc_verdict_own">Wannan ID ɗinku ne: kuna aika shi ga wasu, ba kwa ƙara shi.</string>
     <string name="air_nc_verdict_contact_format">%1$s yana cikin abokan hulɗarku tuni.</string>
     <string name="air_nc_verdict_they_asked">Wannan mutum ya riga ya aiko muku da buƙata. Tana jira a “Buƙatu”.</string>

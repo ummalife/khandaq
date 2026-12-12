@@ -602,6 +602,10 @@ public final class AirNewContactActivity extends AirScreenActivity
                 words = getString(R.string.air_nc_verdict_bad);
                 color = R.color.kq_danger;
                 break;
+            case BAD_KEY:
+                words = getString(R.string.id_not_valid);
+                color = R.color.kq_danger;
+                break;
             case OWN:
                 words = getString(R.string.air_nc_verdict_own);
                 color = R.color.kq_danger;
@@ -677,6 +681,7 @@ public final class AirNewContactActivity extends AirScreenActivity
                 reason = R.string.air_nc_why_own;
                 break;
             case BAD_CHECK:
+            case BAD_KEY:
                 reason = R.string.air_nc_why_fix;
                 break;
             case CONTACT:
@@ -720,6 +725,7 @@ public final class AirNewContactActivity extends AirScreenActivity
             case PARTIAL:
                 return 0;
             case BAD_CHECK:
+            case BAD_KEY:
                 return 1;
             case OWN:
             case OWN_KEY:

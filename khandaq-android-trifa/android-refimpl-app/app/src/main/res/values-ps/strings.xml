@@ -294,7 +294,6 @@
     <string name="add_private_group_success">تاسو خصوصي ګروپ جوړ کړ</string>
     <string name="add_friend_failed">اړیکه زیاته نشوه</string>
     <string name="add_friend_failed_invalid_id">د اړیکې ID ناسم دی. Tox ID وګورئ او بیا هڅه وکړئ.</string>
-    <string name="add_friend_failed_bad_checksum">د اړیکې د ID کنټرولي کوډ ناسم دی. بشپړ ID بیا کاپي کړئ.</string>
     <string name="add_friend_failed_use_full_id">د خپلې اړیکې بشپړ Tox ID وکاروئ، نه یوازې عامه کیلي.</string>
     <string name="add_friend_failed_own_key">تاسو خپل ID د اړیکې په توګه نشئ زیاتولی.</string>
     <string name="add_friend_failed_not_ready">پیغام رسان لا لوډ کېږي. څو ثانیې وروسته بیا هڅه وکړئ.</string>

@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Je hebt een privégroep gemaakt</string>
     <string name="add_friend_failed">contact toevoegen is mislukt</string>
     <string name="add_friend_failed_invalid_id">Ongeldige contact-ID. Controleer de Tox-ID en probeer het opnieuw.</string>
-    <string name="add_friend_failed_bad_checksum">Ongeldige controlesom van de contact-ID. Kopieer de volledige ID opnieuw.</string>
     <string name="add_friend_failed_use_full_id">Gebruik de volledige Tox-ID van je contact, niet alleen de openbare sleutel.</string>
     <string name="add_friend_failed_own_key">Je kunt je eigen ID niet als contact toevoegen.</string>
     <string name="add_friend_failed_not_ready">De messenger wordt nog geladen. Probeer het over een paar seconden opnieuw.</string>

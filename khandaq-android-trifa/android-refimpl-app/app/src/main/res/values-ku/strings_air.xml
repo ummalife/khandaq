@@ -335,6 +335,7 @@
         <item quantity="other">%1$d tîp man.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Berhevoka kontrolê li hev nayê: di ID-yê de şaşiyek heye an jî bi tevahî nehatiye kopîkirin. Wê dîsa kopî bikin.</string>
+    <string name="id_not_valid">ID ne derbasdar e: şaşiyek tê de heye an bi tevahî nehatiye kopîkirin.</string>
     <string name="air_nc_verdict_own">Ev ID-ya we bi xwe ye: hûn wê ji yên din re dişînin, hûn wê zêde nakin.</string>
     <string name="air_nc_verdict_contact_format">%1$s jixwe di têkiliyên we de ye.</string>
     <string name="air_nc_verdict_they_asked">Vî kesî jixwe daxwazek ji we re şandiye. Ew di «Daxwaz» de li bendê ye.</string>

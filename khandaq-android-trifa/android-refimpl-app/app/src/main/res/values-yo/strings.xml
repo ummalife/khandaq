@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Ẹ ti ṣẹ̀dá ẹgbẹ́ àdáni kan</string>
     <string name="add_friend_failed">a kò lè ṣàfikún ọ̀rẹ́</string>
     <string name="add_friend_failed_invalid_id">ID olùbásọ̀rọ̀ kò tọ̀nà. Ẹ ṣàyẹ̀wò Tox ID náà, kí ẹ sì tún gbìyànjú.</string>
-    <string name="add_friend_failed_bad_checksum">Àròpọ̀ àyẹ̀wò ID olùbásọ̀rọ̀ kò tọ̀nà. Ẹ tún ṣe ẹ̀dà ID kíkún.</string>
     <string name="add_friend_failed_use_full_id">Ẹ lo Tox ID kíkún olùbásọ̀rọ̀ yín, kì í ṣe kọ́kọ́rọ́ gbangba nìkan.</string>
     <string name="add_friend_failed_own_key">Ẹ kò lè fi ID tiyín kún olùbásọ̀rọ̀.</string>
     <string name="add_friend_failed_not_ready">Áàpù náà ṣì ń gbé wọlé. Ẹ tún gbìyànjú ní ìṣẹ́jú-àáyá díẹ̀.</string>

@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Özel bir grup oluşturdunuz</string>
     <string name="add_friend_failed">Kişi eklenemedi</string>
     <string name="add_friend_failed_invalid_id">Geçersiz kişi ID’si. Tox ID’yi kontrol edip yeniden deneyin.</string>
-    <string name="add_friend_failed_bad_checksum">Kişi ID’sinin sağlama toplamı geçersiz. ID’nin tamamını yeniden kopyalayın.</string>
     <string name="add_friend_failed_use_full_id">Kişinizden yalnızca açık anahtarı değil, Tox ID’nin tamamını alın.</string>
     <string name="add_friend_failed_own_key">Kendi ID’nizi kişi olarak ekleyemezsiniz.</string>
     <string name="add_friend_failed_not_ready">Uygulama hâlâ yükleniyor. Birkaç saniye sonra yeniden deneyin.</string>

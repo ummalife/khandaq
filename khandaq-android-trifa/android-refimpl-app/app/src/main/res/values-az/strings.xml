@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Qapalı qrup yaratdınız</string>
     <string name="add_friend_failed">kontaktı əlavə etmək alınmadı</string>
     <string name="add_friend_failed_invalid_id">Kontaktın ID-si yanlışdır. Tox ID-ni yoxlayın və yenidən cəhd edin.</string>
-    <string name="add_friend_failed_bad_checksum">Kontakt ID-sinin yoxlama cəmi yanlışdır. Tam ID-ni yenidən kopyalayın.</string>
     <string name="add_friend_failed_use_full_id">Yalnız açıq açardan deyil, kontaktınızın tam Tox ID-sindən istifadə edin.</string>
     <string name="add_friend_failed_own_key">Öz ID-nizi kontakt kimi əlavə edə bilməzsiniz.</string>
     <string name="add_friend_failed_not_ready">Messencer hələ yüklənir. Bir neçə saniyədən sonra yenidən cəhd edin.</string>

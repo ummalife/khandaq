@@ -27,6 +27,7 @@
     <string name="air_settings_restore_network_note">‏Tor، پروکسی خودتان و «فقط اتصال مستقیم» به مقادیر یک پروفایل جدید برمی‌گردند. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شوند.</string>
     <string name="air_nc_id_label">‏ID مخاطب</string>
     <string name="air_nc_id_placeholder">‏ID را جای‌گذاری کنید: 76 کاراکتر، رقم‌ها و حروف A تا F</string>
+    <string name="id_not_valid">‏ID نامعتبر است: غلط تایپی دارد یا کامل کپی نشده است.</string>
     <string name="air_nc_verdict_ok">‏ID درست است. درخواست به‌محض آنلاین شدن او ارسال می‌شود.</string>
     <string name="air_nc_scan_photo">‏QR از عکس</string>
     <string name="air_nc_own_title">‏ID شما</string>

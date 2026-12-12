@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Siz yopiq guruh yaratdingiz</string>
     <string name="add_friend_failed">Kontaktni qoʻshib boʻlmadi</string>
     <string name="add_friend_failed_invalid_id">Kontakt ID’si notoʻgʻri. Tox ID’ni tekshiring va qayta urinib koʻring.</string>
-    <string name="add_friend_failed_bad_checksum">Kontakt ID’sining nazorat summasi notoʻgʻri. ID’ni toʻliq qayta nusxalang.</string>
     <string name="add_friend_failed_use_full_id">Kontaktingizdan faqat ochiq kalitni emas, toʻliq Tox ID’ni oling.</string>
     <string name="add_friend_failed_own_key">Oʻz ID’ingizni kontakt sifatida qoʻsha olmaysiz.</string>
     <string name="add_friend_failed_not_ready">Messenjer hali yuklanmoqda. Bir necha soniyadan keyin qayta urinib koʻring.</string>

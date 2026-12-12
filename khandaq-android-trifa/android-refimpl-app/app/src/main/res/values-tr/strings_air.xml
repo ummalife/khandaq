@@ -335,6 +335,7 @@
         <item quantity="other">%1$d karakter kaldı.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Sağlama toplamı tutmuyor: ID’de yazım hatası var ya da tamamı kopyalanmamış. Yeniden kopyalayın.</string>
+    <string name="id_not_valid">ID geçerli değil: yazım hatası var ya da tamamı kopyalanmamış.</string>
     <string name="air_nc_verdict_own">Bu sizin kendi ID’niz: onu başkalarına gönderirsiniz, eklemezsiniz.</string>
     <string name="air_nc_verdict_contact_format">%1$s zaten kişileriniz arasında.</string>
     <string name="air_nc_verdict_they_asked">Bu kişi size zaten bir istek gönderdi. İstek, “İstekler” bölümünde bekliyor.</string>

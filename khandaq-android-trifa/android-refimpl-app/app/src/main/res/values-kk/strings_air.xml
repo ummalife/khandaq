@@ -335,6 +335,7 @@
         <item quantity="other">%1$d таңба қалды.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Бақылау сомасы сәйкес келмейді: ID-де қате бар немесе ол толық көшірілмеген. Оны қайта көшіріңіз.</string>
+    <string name="id_not_valid">ID жарамсыз: онда қате бар немесе ол толық көшірілмеген.</string>
     <string name="air_nc_verdict_own">Бұл сіздің өз ID-іңіз: оны басқаларға жібересіз, қоспайсыз.</string>
     <string name="air_nc_verdict_contact_format">%1$s контактілеріңізде бұрыннан бар.</string>
     <string name="air_nc_verdict_they_asked">Бұл адам сізге сұрау жіберіп қойған. Ол «Сұраулар» бөлімінде күтіп тұр.</string>

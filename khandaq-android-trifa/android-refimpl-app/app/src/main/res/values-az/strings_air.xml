@@ -335,6 +335,7 @@
         <item quantity="other">%1$d simvol qalıb.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Yoxlama cəmi uyğun gəlmir: ID-də yazı səhvi var və ya o, tam kopyalanmayıb. Onu yenidən kopyalayın.</string>
+    <string name="id_not_valid">ID düzgün deyil: onda yazı səhvi var və ya o, tam kopyalanmayıb.</string>
     <string name="air_nc_verdict_own">Bu, sizin öz ID-nizdir: onu başqalarına göndərirsiniz, əlavə etmirsiniz.</string>
     <string name="air_nc_verdict_contact_format">%1$s artıq kontaktlarınızdadır.</string>
     <string name="air_nc_verdict_they_asked">Bu şəxs sizə artıq sorğu göndərib. O, «Sorğular» bölməsində gözləyir.</string>

@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Ви створили приватну групу</string>
     <string name="add_friend_failed">не вдалося додати друга</string>
     <string name="add_friend_failed_invalid_id">Неправильний ID контакту. Перевірте Tox ID і спробуйте ще раз.</string>
-    <string name="add_friend_failed_bad_checksum">Неправильна контрольна сума ID контакту. Скопіюйте повний ID ще раз.</string>
     <string name="add_friend_failed_use_full_id">Використовуйте повний Tox ID контакту, а не лише публічний ключ.</string>
     <string name="add_friend_failed_own_key">Не можна додати власний ID як контакт.</string>
     <string name="add_friend_failed_not_ready">Месенджер ще завантажується. Спробуйте ще раз за кілька секунд.</string>

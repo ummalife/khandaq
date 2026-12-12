@@ -1597,7 +1597,9 @@ public class HelperFriend
         }
         else if (errCode == TOX_ERR_FRIEND_ADD.TOX_ERR_FRIEND_ADD_BAD_CHECKSUM.ordinal())
         {
-            message = context_s.getString(R.string.add_friend_failed_bad_checksum);
+            // toxcore says this for a failed check and for a key it refuses alike (Messenger.c, m_addfriend):
+            // words true of both.
+            message = context_s.getString(R.string.id_not_valid);
         }
         else if (errCode == TOX_ERR_FRIEND_ADD.TOX_ERR_FRIEND_ADD_SET_NEW_NOSPAM.ordinal())
         {
@@ -1610,6 +1612,10 @@ public class HelperFriend
         else if (errCode == TOX_ERR_FRIEND_ADD.TOX_ERR_FRIEND_ADD_NULL.ordinal())
         {
             message = context_s.getString(R.string.add_friend_failed_not_ready);
+        }
+        else if (errCode == TOX_ERR_FRIEND_ADD.TOX_ERR_FRIEND_ADD_TOO_LONG.ordinal())
+        {
+            message = context_s.getString(R.string.air_nc_message_too_long);
         }
         else if (errCode == TOX_ERR_FRIEND_ADD.TOX_ERR_FRIEND_ADD_MALLOC.ordinal())
         {

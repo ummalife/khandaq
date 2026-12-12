@@ -425,7 +425,6 @@
     <string name="add_private_group_success">You have created a Private Group</string>
     <string name="add_friend_failed">adding Friend failed</string>
     <string name="add_friend_failed_invalid_id">Invalid contact ID. Check the Tox ID and try again.</string>
-    <string name="add_friend_failed_bad_checksum">Invalid contact ID checksum. Copy the full ID again.</string>
     <string name="add_friend_failed_use_full_id">Use the full Tox ID from your contact, not only the public key.</string>
     <string name="add_friend_failed_own_key">You cannot add your own ID as a contact.</string>
     <string name="add_friend_failed_not_ready">Messenger is still loading. Try again in a few seconds.</string>

@@ -346,6 +346,7 @@
         <item quantity="other">Mancano %1$d caratteri.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Il checksum non corrisponde: l’ID contiene un errore di battitura o non è stato copiato per intero. Copialo di nuovo.</string>
+    <string name="id_not_valid">L’ID non è valido: contiene un errore di battitura o non è stato copiato per intero.</string>
     <string name="air_nc_verdict_own">Questo è il tuo ID: lo invii agli altri, non lo aggiungi.</string>
     <string name="air_nc_verdict_contact_format">%1$s è già nei tuoi contatti.</string>
     <string name="air_nc_verdict_they_asked">Questa persona ti ha già inviato una richiesta. È in attesa in Richieste.</string>

@@ -357,6 +357,7 @@
         <item quantity="other">Залишилося %1$d символу.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Контрольна сума не збігається: в ID помилка, або його скопійовано не повністю. Скопіюйте його ще раз.</string>
+    <string name="id_not_valid">ID недійсний: у ньому помилка, або його скопійовано не повністю.</string>
     <string name="air_nc_verdict_own">Це ваш власний ID: його надсилають іншим, а не додають.</string>
     <string name="air_nc_verdict_contact_format">%1$s уже є у ваших контактах.</string>
     <string name="air_nc_verdict_they_asked">Ця людина вже надіслала вам запит. Він чекає в «Запитах».</string>

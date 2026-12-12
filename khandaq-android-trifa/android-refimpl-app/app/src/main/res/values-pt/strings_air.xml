@@ -346,6 +346,7 @@
         <item quantity="other">Faltam %1$d caracteres.</item>
     </plurals>
     <string name="air_nc_verdict_bad">A soma de verificação não confere: o ID tem um erro de digitação ou não foi copiado inteiro. Copie-o novamente.</string>
+    <string name="id_not_valid">O ID não é válido: tem um erro de digitação ou não foi copiado inteiro.</string>
     <string name="air_nc_verdict_own">Este é o seu próprio ID: você o envia para os outros, não o adiciona.</string>
     <string name="air_nc_verdict_contact_format">%1$s já está nos seus contatos.</string>
     <string name="air_nc_verdict_they_asked">Esta pessoa já enviou uma solicitação para você. Ela está aguardando em “Solicitações”.</string>

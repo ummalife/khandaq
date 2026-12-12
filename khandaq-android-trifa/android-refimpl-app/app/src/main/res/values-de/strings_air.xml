@@ -335,6 +335,7 @@
         <item quantity="other">Noch %1$d Zeichen.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Die Prüfsumme stimmt nicht: Die ID enthält einen Tippfehler oder wurde nicht vollständig kopiert. Kopieren Sie sie noch einmal.</string>
+    <string name="id_not_valid">Die ID ist ungültig: Sie enthält einen Tippfehler oder wurde nicht vollständig kopiert.</string>
     <string name="air_nc_verdict_own">Das ist Ihre eigene ID: Sie senden sie an andere, statt sie hinzuzufügen.</string>
     <string name="air_nc_verdict_contact_format">%1$s ist bereits in Ihren Kontakten.</string>
     <string name="air_nc_verdict_they_asked">Diese Person hat Ihnen bereits eine Anfrage gesendet. Sie wartet unter „Anfragen“.</string>

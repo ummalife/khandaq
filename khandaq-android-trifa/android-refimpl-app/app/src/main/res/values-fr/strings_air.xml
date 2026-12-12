@@ -346,6 +346,7 @@
         <item quantity="other">%1$d caractères restants.</item>
     </plurals>
     <string name="air_nc_verdict_bad">La somme de contrôle ne correspond pas : l’ID contient une faute de frappe ou n’a pas été copié en entier. Copiez-le à nouveau.</string>
+    <string name="id_not_valid">L’ID n’est pas valide : il contient une faute de frappe ou n’a pas été copié en entier.</string>
     <string name="air_nc_verdict_own">C’est votre propre ID : vous l’envoyez aux autres, vous ne l’ajoutez pas.</string>
     <string name="air_nc_verdict_contact_format">%1$s est déjà dans vos contacts.</string>
     <string name="air_nc_verdict_they_asked">Cette personne vous a déjà envoyé une demande. Elle attend dans « Demandes ».</string>

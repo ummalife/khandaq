@@ -809,9 +809,13 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   is computed (XOR of the even and of the odd bytes of key and antispam): the old field recomputed it
   and so hid typos.
   When it fails the check part turns red and shakes once; with reduced motion it only turns red.
-- **Verdicts** in this order: empty; characters left; check failed; your own ID (with any antispam);
-  already a contact (Open chat); they asked you already (Open Requests); blocked (sending the request
-  lifts the block); good.
+- **Verdicts** in this order: empty; characters left; check failed; a key toxcore refuses (the check
+  holds but the last byte of the key is 0x80 or more, which no key pair gives and `public_key_valid`
+  refuses: "The ID is not valid: it has a typo or was not copied whole.", Send off); your own ID (with
+  any antispam); already a contact (Open chat); they asked you already (Open Requests); blocked (sending
+  the request lifts the block); good. toxcore answers a request to a failed check and to a refused key
+  alike, with `TOX_ERR_FRIEND_ADD_BAD_CHECKSUM`: what a refused request says of it is those same words,
+  never a checksum that New contact had found good (12.12.2026).
 - **Send request** sits on a bar above the keyboard with one line that says why it is off; the field
   being typed in scrolls clear of the bar. The message may stay empty: the greeting in the field is
   sent then. After sending, "Request on its way" draws the path from you to them with running dashes

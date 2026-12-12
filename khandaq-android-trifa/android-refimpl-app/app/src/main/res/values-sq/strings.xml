@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Krijuat një grup privat</string>
     <string name="add_friend_failed">Shtimi i kontaktit dështoi</string>
     <string name="add_friend_failed_invalid_id">ID e pavlefshme e kontaktit. Kontrolloni ID-në Tox dhe provoni sërish.</string>
-    <string name="add_friend_failed_bad_checksum">Shuma e kontrollit e ID-së së kontaktit është e pavlefshme. Kopjojeni sërish ID-në e plotë.</string>
     <string name="add_friend_failed_use_full_id">Përdorni ID-në e plotë Tox të kontaktit, jo vetëm çelësin publik.</string>
     <string name="add_friend_failed_own_key">Nuk mund ta shtoni ID-në tuaj si kontakt.</string>
     <string name="add_friend_failed_not_ready">Aplikacioni ende po ngarkohet. Provoni sërish pas disa sekondash.</string>

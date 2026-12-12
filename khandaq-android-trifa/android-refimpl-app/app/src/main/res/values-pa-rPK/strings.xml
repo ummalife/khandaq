@@ -294,7 +294,6 @@
     <string name="add_private_group_success">تسیں اک نجی گروپ بݨایا اے</string>
     <string name="add_friend_failed">رابطہ نہیں جوڑیا جا سکیا</string>
     <string name="add_friend_failed_invalid_id">رابطے دی ID غلط اے۔ Tox ID جانچو تے فیر کوشش کرو۔</string>
-    <string name="add_friend_failed_bad_checksum">رابطے دی ID دا چیک سم غلط اے۔ پوری ID فیر کاپی کرو۔</string>
     <string name="add_friend_failed_use_full_id">اپݨے رابطے دی پوری Tox ID ورتو، صرف پبلک کنجی نہیں۔</string>
     <string name="add_friend_failed_own_key">تسیں اپݨی ID نوں رابطے دے طور تے نہیں جوڑ سکدے۔</string>
     <string name="add_friend_failed_not_ready">میسنجر اجے لوڈ ہو رہیا اے۔ کجھ سیکنڈاں بعد فیر کوشش کرو۔</string>

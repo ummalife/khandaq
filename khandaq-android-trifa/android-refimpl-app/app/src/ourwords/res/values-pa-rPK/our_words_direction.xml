@@ -44,6 +44,7 @@
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
     <string name="air_settings_restore_network_note">‏Tor، تہاڈی اپݨی پراکسی تے “صرف سدھے کنکشن” نویں پروفائل والیاں سیٹنگاں اُتے واپس آ جاندے نیں۔ ایہہ اگلی واری Khandaq چالو ہوݨ اُتے لاگو ہوݨ گے۔</string>
     <string name="air_nc_id_placeholder">‏ID پیسٹ کرو: 76 حرف، ہندسے تے A توں F تک اکھر</string>
+    <string name="id_not_valid">‏ID ٹھیک نہیں: ایہدے وچ ٹائپ دی غلطی اے یا ایہہ پوری کاپی نہیں ہوئی۔</string>
     <string name="air_nc_verdict_ok">‏ID ٹھیک اے۔ اوہناں دے آن لائن ہوندیاں ای درخواست ٹر جاوے گی۔</string>
     <string name="air_nc_scan">‏QR سکین کرو</string>
     <string name="air_nc_copied">‏ID کاپی ہو گئی</string>

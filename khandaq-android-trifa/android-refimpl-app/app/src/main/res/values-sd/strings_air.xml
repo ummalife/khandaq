@@ -335,6 +335,7 @@
         <item quantity="other">%1$d اکر باقي.</item>
     </plurals>
     <string name="air_nc_verdict_bad">چيڪ سم نٿو ملي: ID ۾ ٽائيپ جي غلطي آهي يا اها پوري ڪاپي نه ٿي. ان کي ٻيهر ڪاپي ڪريو.</string>
+    <string name="id_not_valid">ID صحيح ناهي: ان ۾ ٽائيپ جي غلطي آهي يا اها پوري ڪاپي نه ٿي.</string>
     <string name="air_nc_verdict_own">هي اوهان جي پنهنجي ID آهي: اها اوهان ٻين کي موڪليو ٿا، پاڻ شامل نٿا ڪريو.</string>
     <string name="air_nc_verdict_contact_format">%1$s اڳ ئي اوهان جي رابطن ۾ آهي.</string>
     <string name="air_nc_verdict_they_asked">هن ماڻهوءَ اڳ ئي اوهان کي درخواست موڪلي آهي. اها “درخواستون” ۾ انتظار ڪري رهي آهي.</string>

@@ -255,6 +255,32 @@ public class AirNewContactModelTest
         return Arrays.asList(parts[0].filled, parts[1].filled, parts[2].filled);
     }
 
+    /**
+     * A key toxcore refuses, its last byte 0x80 or more (crypto_core.c, public_key_valid), with a check that holds:
+     * toxcore answers a request to it as a failed checksum, and the field said "The ID is fine". It says the ID is not
+     * valid now, before Send, and Send stays off; the check part itself holds.
+     */
+    @Test
+    public void a_key_toxcore_refuses_is_named_before_the_request_goes()
+    {
+        final String refused = KEY.substring(0, 62) + "D3" + "914537A3";
+        final String id = refused + checkFor(refused);
+        assertTrue(AirNewContactModel.checkMatches(id));
+        assertFalse(AirNewContactModel.keyUsable(id));
+        final AirNewContactModel.Verdict verdict = verdict(id);
+        assertEquals(AirNewContactModel.Verdict.Kind.BAD_KEY, verdict.kind);
+        assertNull(verdict.address());
+        assertEquals(AirNewContactModel.RulerState.GOOD, verdict.checkState());
+        assertEquals(AirNewContactModel.CommandNote.BAD, AirNewContactModel.commandNote(id, OWN, key -> false));
+        // The bit, at its edge: 0x80 is refused, 0x7F is a key.
+        final String edge = KEY.substring(0, 62) + "80" + "914537A3";
+        assertEquals(AirNewContactModel.Verdict.Kind.BAD_KEY, verdict(edge + checkFor(edge)).kind);
+        final String under = KEY.substring(0, 62) + "7F" + "914537A3";
+        assertEquals(AirNewContactModel.Verdict.Kind.OK, verdict(under + checkFor(under)).kind);
+        // A failed check still says so first.
+        assertEquals(AirNewContactModel.Verdict.Kind.BAD_CHECK, verdict(refused + "0000").kind);
+    }
+
     /** The check toxcore puts at the end of an ID, for building one in a test. */
     private static String checkFor(final String keyAndAntispam)
     {

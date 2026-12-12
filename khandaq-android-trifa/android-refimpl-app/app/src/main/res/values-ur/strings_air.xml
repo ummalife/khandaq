@@ -335,6 +335,7 @@
         <item quantity="other">%1$d حروف باقی ہیں۔</item>
     </plurals>
     <string name="air_nc_verdict_bad">چیک سم میل نہیں کھاتا: ID میں ٹائپنگ کی غلطی ہے یا وہ پوری کاپی نہیں ہوئی۔ اسے دوبارہ کاپی کریں۔</string>
+    <string name="id_not_valid">ID درست نہیں: اس میں ٹائپنگ کی غلطی ہے یا یہ پوری کاپی نہیں ہوئی۔</string>
     <string name="air_nc_verdict_own">یہ آپ کی اپنی ID ہے: یہ آپ دوسروں کو بھیجتے ہیں، خود شامل نہیں کرتے۔</string>
     <string name="air_nc_verdict_contact_format">%1$s پہلے سے آپ کے رابطوں میں ہیں۔</string>
     <string name="air_nc_verdict_they_asked">اس شخص نے آپ کو پہلے ہی درخواست بھیج دی ہے۔ وہ “درخواستیں” میں انتظار کر رہی ہے۔</string>

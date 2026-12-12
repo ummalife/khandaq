@@ -294,7 +294,6 @@
     <string name="add_private_group_success">آپ نے نجی گروپ بنا لیا</string>
     <string name="add_friend_failed">رابطہ شامل نہیں ہو سکا</string>
     <string name="add_friend_failed_invalid_id">رابطے کی ID غلط ہے۔ Tox ID چیک کر کے دوبارہ کوشش کریں۔</string>
-    <string name="add_friend_failed_bad_checksum">رابطے کی ID کا چیک سم غلط ہے۔ پوری ID دوبارہ کاپی کریں۔</string>
     <string name="add_friend_failed_use_full_id">اپنے رابطے کی پوری Tox ID استعمال کریں، صرف پبلک کلید نہیں۔</string>
     <string name="add_friend_failed_own_key">آپ اپنی ID کو رابطے کے طور پر شامل نہیں کر سکتے۔</string>
     <string name="add_friend_failed_not_ready">میسنجر ابھی لوڈ ہو رہا ہے۔ چند سیکنڈ بعد دوبارہ کوشش کریں۔</string>

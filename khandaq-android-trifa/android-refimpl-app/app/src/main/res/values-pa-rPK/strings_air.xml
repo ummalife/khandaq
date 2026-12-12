@@ -335,6 +335,7 @@
         <item quantity="other">%1$d حرف باقی۔</item>
     </plurals>
     <string name="air_nc_verdict_bad">چیک سم نہیں ملدا: ID وچ ٹائپ دی غلطی اے یا ایہہ پوری کاپی نہیں ہوئی۔ ایہنوں فیر کاپی کرو۔</string>
+    <string name="id_not_valid">ID ٹھیک نہیں: ایہدے وچ ٹائپ دی غلطی اے یا ایہہ پوری کاپی نہیں ہوئی۔</string>
     <string name="air_nc_verdict_own">ایہہ تہاڈی اپݨی ID اے: ایہہ دوجیاں نوں گھلی جاندی اے، جوڑی نہیں جاندی۔</string>
     <string name="air_nc_verdict_contact_format">%1$s پہلاں ای تہاڈے رابطیاں وچ اے۔</string>
     <string name="air_nc_verdict_they_asked">ایس بندے نے پہلاں ای تہانوں درخواست گھلی ہوئی اے۔ ایہہ “درخواستاں” وچ اڈیک رہی اے۔</string>

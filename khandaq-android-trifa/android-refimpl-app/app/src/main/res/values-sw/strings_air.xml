@@ -335,6 +335,7 @@
         <item quantity="other">Zimebaki herufi %1$d.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Jumla ya ukaguzi hailingani: ID ina kosa la kuandika au haikunakiliwa yote. Inakili tena.</string>
+    <string name="id_not_valid">ID si sahihi: ina kosa la kuandika au haikunakiliwa yote.</string>
     <string name="air_nc_verdict_own">Hii ni ID yako mwenyewe: unaituma kwa wengine, huiongezi.</string>
     <string name="air_nc_verdict_contact_format">%1$s tayari yuko kwenye waasiliani wako.</string>
     <string name="air_nc_verdict_they_asked">Mtu huyu tayari amekutumia ombi. Linasubiri kwenye “Maombi”.</string>

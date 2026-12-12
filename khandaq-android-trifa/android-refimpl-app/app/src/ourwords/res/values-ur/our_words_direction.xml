@@ -45,6 +45,7 @@
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
     <string name="air_settings_restore_network_note">‏Tor، آپ کی اپنی پراکسی اور “صرف براہ راست کنکشنز” نئے پروفائل کی قدروں پر واپس جاتے ہیں۔ یہ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتے ہیں۔</string>
     <string name="air_nc_id_placeholder">‏ID پیسٹ کریں: 76 حروف، ہندسے اور A سے F تک کے حروف</string>
+    <string name="id_not_valid">‏ID درست نہیں: اس میں ٹائپنگ کی غلطی ہے یا یہ پوری کاپی نہیں ہوئی۔</string>
     <string name="air_nc_verdict_ok">‏ID درست ہے۔ ان کے آن لائن ہوتے ہی درخواست روانہ ہو جائے گی۔</string>
     <string name="air_nc_scan">‏QR اسکین کریں</string>
     <string name="air_nc_copied">‏ID کاپی ہو گئی</string>

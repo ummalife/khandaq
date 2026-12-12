@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Napravili ste privatnu grupu</string>
     <string name="add_friend_failed">dodavanje prijatelja nije uspjelo</string>
     <string name="add_friend_failed_invalid_id">Neispravan ID kontakta. Provjerite Tox ID i pokušajte ponovo.</string>
-    <string name="add_friend_failed_bad_checksum">Neispravan kontrolni zbir ID-a kontakta. Ponovo kopirajte cijeli ID.</string>
     <string name="add_friend_failed_use_full_id">Koristite cijeli Tox ID kontakta, a ne samo javni ključ.</string>
     <string name="add_friend_failed_own_key">Ne možete dodati vlastiti ID kao kontakt.</string>
     <string name="add_friend_failed_not_ready">Aplikacija se još učitava. Pokušajte ponovo za nekoliko sekundi.</string>

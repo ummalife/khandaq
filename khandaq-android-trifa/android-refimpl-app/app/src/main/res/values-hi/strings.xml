@@ -294,7 +294,6 @@
     <string name="add_private_group_success">आपने एक निजी ग्रुप बनाया है</string>
     <string name="add_friend_failed">संपर्क नहीं जोड़ा जा सका</string>
     <string name="add_friend_failed_invalid_id">संपर्क का ID ग़लत है। Tox ID जाँचें और फिर से कोशिश करें।</string>
-    <string name="add_friend_failed_bad_checksum">संपर्क के ID का चेकसम ग़लत है। पूरा ID फिर से कॉपी करें।</string>
     <string name="add_friend_failed_use_full_id">अपने संपर्क का पूरा Tox ID इस्तेमाल करें, सिर्फ़ सार्वजनिक कुंजी नहीं।</string>
     <string name="add_friend_failed_own_key">आप अपना ही ID संपर्क के रूप में नहीं जोड़ सकते।</string>
     <string name="add_friend_failed_not_ready">मैसेंजर अभी लोड हो रहा है। कुछ सेकंड बाद फिर से कोशिश करें।</string>

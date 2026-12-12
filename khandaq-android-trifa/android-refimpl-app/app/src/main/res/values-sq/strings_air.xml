@@ -335,6 +335,7 @@
         <item quantity="other">Mbeten %1$d karaktere.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Shuma e kontrollit nuk përputhet: ID-ja ka një gabim shtypi ose nuk u kopjua e plotë. Kopjojeni sërish.</string>
+    <string name="id_not_valid">ID-ja nuk është e vlefshme: ka një gabim shtypi ose nuk u kopjua e plotë.</string>
     <string name="air_nc_verdict_own">Kjo është ID-ja juaj: ua dërgoni të tjerëve, nuk e shtoni.</string>
     <string name="air_nc_verdict_contact_format">%1$s është tashmë në kontaktet tuaja.</string>
     <string name="air_nc_verdict_they_asked">Ky person ju ka dërguar tashmë një kërkesë. Ajo pret te „Kërkesat“.</string>

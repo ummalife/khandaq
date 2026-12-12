@@ -294,7 +294,6 @@
     <string name="add_private_group_success">የግል ቡድን ፈጥረዋል</string>
     <string name="add_friend_failed">እውቂያ ማከል አልተቻለም</string>
     <string name="add_friend_failed_invalid_id">ልክ ያልሆነ የእውቂያ ID። Tox IDውን ያረጋግጡ እና እንደገና ይሞክሩ።</string>
-    <string name="add_friend_failed_bad_checksum">የእውቂያው ID የማረጋገጫ ድምር ልክ አይደለም። ሙሉውን ID እንደገና ይቅዱ።</string>
     <string name="add_friend_failed_use_full_id">ከእውቂያዎ ይፋዊ ቁልፉን ብቻ ሳይሆን ሙሉውን Tox ID ይጠቀሙ።</string>
     <string name="add_friend_failed_own_key">የራስዎን ID እንደ እውቂያ ማከል አይችሉም።</string>
     <string name="add_friend_failed_not_ready">የመልእክት መተግበሪያው አሁንም በመጫን ላይ ነው። ከጥቂት ሰከንዶች በኋላ እንደገና ይሞክሩ።</string>

@@ -294,7 +294,6 @@
     <string name="add_private_group_success">非公開グループを作成しました</string>
     <string name="add_friend_failed">友だちを追加できませんでした</string>
     <string name="add_friend_failed_invalid_id">連絡先のIDが無効です。Tox IDを確認して、もう一度お試しください。</string>
-    <string name="add_friend_failed_bad_checksum">連絡先IDのチェックサムが無効です。IDをもう一度すべてコピーしてください。</string>
     <string name="add_friend_failed_use_full_id">公開鍵だけでなく、相手の完全なTox IDを使ってください。</string>
     <string name="add_friend_failed_own_key">自分のIDを連絡先として追加することはできません。</string>
     <string name="add_friend_failed_not_ready">メッセンジャーはまだ読み込み中です。数秒後にもう一度お試しください。</string>

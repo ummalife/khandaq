@@ -335,6 +335,7 @@
         <item quantity="other">আর %1$dটি অক্ষর বাকি।</item>
     </plurals>
     <string name="air_nc_verdict_bad">চেকসাম মেলেনি: ID-তে টাইপের ভুল আছে অথবা পুরোটা কপি হয়নি। আবার কপি করুন।</string>
+    <string name="id_not_valid">ID সঠিক নয়: এতে টাইপের ভুল আছে অথবা পুরোটা কপি হয়নি।</string>
     <string name="air_nc_verdict_own">এটি আপনার নিজের ID: এটি অন্যদের পাঠাতে হয়, যোগ করতে হয় না।</string>
     <string name="air_nc_verdict_contact_format">%1$s আগে থেকেই আপনার কন্টাক্টে আছেন।</string>
     <string name="air_nc_verdict_they_asked">এই ব্যক্তি আপনাকে আগেই অনুরোধ পাঠিয়েছেন। সেটি “অনুরোধ”-এ অপেক্ষা করছে।</string>

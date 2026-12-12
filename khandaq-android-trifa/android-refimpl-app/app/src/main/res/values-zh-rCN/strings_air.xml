@@ -341,6 +341,7 @@
         <item quantity="other">还差 %1$d 个字符。</item>
     </plurals>
     <string name="air_nc_verdict_bad">校验不符：ID 有错字或没有完整复制。请重新复制。</string>
+    <string name="id_not_valid">ID 无效：有输入错误，或没有完整复制。</string>
     <string name="air_nc_verdict_own">这是您自己的 ID：应把它发给对方，而不是添加。</string>
     <string name="air_nc_verdict_contact_format">%1$s 已在联系人中。</string>
     <string name="air_nc_verdict_they_asked">此人已向您发送了请求，它在「请求」中等待。</string>

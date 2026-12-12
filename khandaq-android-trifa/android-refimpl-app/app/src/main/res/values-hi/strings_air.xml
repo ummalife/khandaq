@@ -335,6 +335,7 @@
         <item quantity="other">%1$d अक्षर बाक़ी।</item>
     </plurals>
     <string name="air_nc_verdict_bad">चेकसम मेल नहीं खाता: ID में टाइपिंग की ग़लती है या वह पूरा कॉपी नहीं हुआ। इसे फिर से कॉपी करें।</string>
+    <string name="id_not_valid">ID सही नहीं है: उसमें टाइपिंग की ग़लती है या वह पूरा कॉपी नहीं हुआ।</string>
     <string name="air_nc_verdict_own">यह आपका अपना ID है: इसे दूसरों को भेजा जाता है, जोड़ा नहीं जाता।</string>
     <string name="air_nc_verdict_contact_format">%1$s पहले से आपके संपर्कों में हैं।</string>
     <string name="air_nc_verdict_they_asked">इस व्यक्ति ने आपको पहले ही अनुरोध भेजा है। वह “अनुरोध” में इंतज़ार कर रहा है।</string>

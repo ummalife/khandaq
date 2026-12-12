@@ -50,8 +50,9 @@ import java.util.function.Supplier;
  * <li>a picture whose structure cannot be walked, or one of another kind (BMP, a camera's raw file), encoded anew
  * upright from its pixels as a JPEG (a PNG with transparency), and that cleaned (sections 4 and 6);</li>
  * <li>a video of kind bmff that cannot be cleaned in place, written again by MediaExtractor and MediaMuxer with its
- * picture and its sound only, and that cleaned; a WebM, Matroska or AVI video as it is (section 6);</li>
- * <li>what cannot be so is not sent as media: the send says so and offers the item as a file.</li>
+ * picture and its sound only, and that cleaned (section 6);</li>
+ * <li>what cannot be so is not sent as media: the send says so and offers the item as a file. A video of another kind
+ * (WebM, Matroska, AVI) is never media (section 6, version 2): it is offered so too.</li>
  * </ul>
  * A media item leaves named {@code photo_} or {@code video_}, 8 random hex digits and the extension of its kind (section
  * 7); a circle keeps its own name (docs/VIDEO-MESSAGES.md). A file with no picture or video in it (a document, a voice
@@ -279,12 +280,9 @@ final class OutgoingMedia
                     }
                     if (hint == Hint.VIDEO)
                     {
-                        if (isWebmMatroskaOrAvi(part))
-                        {
-                            // Section 6: no client can write one again without a new library; it goes as it is.
-                            return OutgoingFilePreparation.Finished.media(false, keepName ? null : "video",
-                                                                          extensionOf(part.getName(), "webm"));
-                        }
+                        // Section 6 (version 2): a WebM, Matroska or AVI video, as any video of this kind, is not
+                        // media: no client cleans one in place or writes it again without a new library. Refused, it
+                        // is offered as a file (offerAsFile), which goes byte for byte under its own name.
                         return OutgoingFilePreparation.Finished.refused();
                     }
                     return OutgoingFilePreparation.Finished.asItIs();
@@ -618,46 +616,6 @@ final class OutgoingMedia
                 }
             }
         }
-    }
-
-    /** A WebM or Matroska file (EBML) or an AVI (RIFF ... AVI ). */
-    private static boolean isWebmMatroskaOrAvi(final File file) throws IOException
-    {
-        final byte[] head = new byte[12];
-        int got = 0;
-        try (java.io.InputStream in = new java.io.FileInputStream(file))
-        {
-            while (got < head.length)
-            {
-                final int read = in.read(head, got, head.length - got);
-                if (read < 0)
-                {
-                    break;
-                }
-                got += read;
-            }
-        }
-        if ((got >= 4) && ((head[0] & 0xFF) == 0x1A) && ((head[1] & 0xFF) == 0x45) && ((head[2] & 0xFF) == 0xDF)
-            && ((head[3] & 0xFF) == 0xA3))
-        {
-            return true;
-        }
-        return (got == 12) && (head[0] == 'R') && (head[1] == 'I') && (head[2] == 'F') && (head[3] == 'F')
-               && (head[8] == 'A') && (head[9] == 'V') && (head[10] == 'I') && (head[11] == ' ');
-    }
-
-    private static String extensionOf(final String name, final String otherwise)
-    {
-        final int dot = (name == null) ? -1 : name.lastIndexOf('.');
-        if ((dot > 0) && (dot < name.length() - 1))
-        {
-            final String ext = name.substring(dot + 1).toLowerCase(Locale.ROOT);
-            if (ext.matches("[a-z0-9]{1,8}"))
-            {
-                return ext;
-            }
-        }
-        return otherwise;
     }
 
     // ---- names (section 7) ----

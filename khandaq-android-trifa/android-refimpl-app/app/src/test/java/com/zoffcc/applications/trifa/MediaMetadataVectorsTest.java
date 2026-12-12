@@ -12,12 +12,15 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -26,7 +29,7 @@ import static org.junit.Assert.fail;
  * client runs: the kinds by their first bytes, the orientation of a TIFF, each case of JPEG, PNG, GIF, WebP and the ISO
  * base media files (MP4, QuickTime, HEIF) cleaned byte for byte or said to be unreadable, what is clean, and the rules
  * the cleaner writes (the TIFF of an orientation, the empty Exif item). Each case runs twice: on its bytes, and on a
- * file cleaned where it lies, as the copy for sending is.
+ * file cleaned where it lies, as the copy for sending is. Version 2 (MED-26): the groups heif and otherVideos.
  */
 public class MediaMetadataVectorsTest
 {
@@ -109,6 +112,39 @@ public class MediaMetadataVectorsTest
             kept++;
         }
         assertEquals(MediaMetadata.PNG_KEPT.size(), kept);
+        // The ISO base media files of section 3.5, and version 2 for a HEIF or an AVIF picture (section 3.5.1).
+        assertEquals(strings(rules, "bmffBlankedInMovie"), MediaMetadata.BLANKED);
+        assertEquals(strings(rules, "bmffBlankedAtTop"), MediaMetadata.BLANKED_TOP);
+        assertEquals(strings(rules, "bmffZeroedTimes"), MediaMetadata.TIMED);
+        assertEquals(strings(rules, "bmffKeptHandlers"), MediaMetadata.KEPT_HANDLERS);
+        assertEquals(rules.get("heifHandler").getAsString(), MediaMetadata.HEIF_HANDLER);
+        assertEquals(strings(rules, "heifEmptiedItems"), MediaMetadata.HEIF_BLANKED_ITEMS);
+        assertEquals(rules.get("heifInputs").getAsString(), MediaMetadata.HEIF_INPUTS);
+        assertEquals(rules.get("heifAuxiliary").getAsString(), MediaMetadata.HEIF_AUXILIARY);
+        assertEquals(strings(rules, "heifKeptAuxiliaryTypes"), MediaMetadata.HEIF_ALPHA);
+        assertEquals(strings(rules, "heifDescriptions"), MediaMetadata.HEIF_DESCRIPTIONS);
+        assertEquals(rules.get("heifHiddenFlag").getAsInt(), MediaMetadata.HEIF_HIDDEN);
+        assertEquals(rules.get("heifDroppedReference").getAsString(), MediaMetadata.DROPPED_REFERENCE);
+    }
+
+    private static List<String> strings(final JsonObject rules, final String name)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final JsonElement one : rules.getAsJsonArray(name))
+        {
+            out.add(one.getAsString());
+        }
+        return out;
+    }
+
+    private static List<Long> items(final JsonObject one, final String name)
+    {
+        final List<Long> out = new ArrayList<>();
+        for (final JsonElement item : one.getAsJsonArray(name))
+        {
+            out.add(item.getAsLong());
+        }
+        return out;
     }
 
     private int runCases(final String section) throws Exception
@@ -197,6 +233,83 @@ public class MediaMetadataVectorsTest
     public void bmff_cases() throws Exception
     {
         assertEquals(11, runCases("bmff"));
+    }
+
+    /**
+     * Version 2 for a HEIF or an AVIF picture (section 3.5.1): every case cleaned byte for byte or said to be unreadable,
+     * on its bytes and on a file in place; the items kept and dropped as the cleaner reads them; after cleaning, the
+     * items hidden and the references.
+     */
+    @Test
+    public void heif_cases() throws Exception
+    {
+        assertEquals(22, runCases("heif"));
+        int seen = 0;
+        for (final JsonElement element : vectors.getAsJsonArray("heif"))
+        {
+            final JsonObject one = element.getAsJsonObject();
+            if (!one.has("expectKept"))
+            {
+                continue;
+            }
+            final String what = one.get("what").getAsString();
+            final MediaMetadata.HeifParts parts = MediaMetadata.heifParts(hex(one.get("inHex").getAsString()));
+            assertEquals(what, items(one, "expectKept"), new ArrayList<>(parts.kept));
+            assertEquals(what, items(one, "expectDropped"), new ArrayList<>(parts.dropped));
+            final byte[] made = hex(one.get("expectHex").getAsString());
+            final MediaMetadata.HeifParts after = MediaMetadata.heifParts(made);
+            if (one.has("expectHidden"))
+            {
+                assertEquals(what, items(one, "expectHidden"), after.hidden(made));
+            }
+            if (one.has("expectReferences"))
+            {
+                final List<String> references = new ArrayList<>();
+                for (final JsonElement reference : one.getAsJsonArray("expectReferences"))
+                {
+                    references.add(reference.getAsString());
+                }
+                assertEquals(what, references, after.references());
+            }
+            seen++;
+        }
+        assertEquals(14, seen);
+    }
+
+    /**
+     * Section 6 of version 2: a WebM, Matroska or AVI video is of kind other, is not cleaned and has no media name: it is
+     * offered as a file (OutgoingMediaTest).
+     */
+    @Test
+    public void a_webm_matroska_or_avi_video_is_no_media() throws Exception
+    {
+        int seen = 0;
+        for (final JsonElement element : vectors.getAsJsonArray("otherVideos"))
+        {
+            final JsonObject one = element.getAsJsonObject();
+            final String what = one.get("what").getAsString();
+            final byte[] data = hex(one.get("hex").getAsString());
+            assertEquals(what, one.get("expectKind").getAsString(),
+                         MediaMetadata.kindOf(data).name().toLowerCase(Locale.ROOT));
+            assertTrue(what, one.get("expectStem").isJsonNull() && one.get("expectExtension").isJsonNull());
+            assertNull(what, MediaMetadata.mediaName(data));
+            assertFalse(what, MediaMetadata.isClean(data));
+            final File file = folder.newFile();
+            Files.write(file.toPath(), data);
+            final File scratch = new File(folder.getRoot(), ".other" + seen);
+            try
+            {
+                MediaMetadata.cleanFile(file, scratch);
+                fail(what + ": cleaned");
+            }
+            catch (MediaMetadata.Unreadable expected)
+            {
+                assertArrayEquals(what, data, Files.readAllBytes(file.toPath()));
+                assertFalse(what, scratch.exists());
+            }
+            seen++;
+        }
+        assertEquals(3, seen);
     }
 
     @Test

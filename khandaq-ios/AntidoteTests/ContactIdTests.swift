@@ -644,8 +644,9 @@ final class ContactIdTests: XCTestCase {
         let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
             .init(databaseFileURL: url, encryptionKey: nil))
         // The profile opens at the schema of today: 48 since the system rows keep their names (GroupSystemPayloadTests), 49
-        // since the marks of the chat list (ChatBadgesTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 49)
+        // since the marks of the chat list (ChatBadgesTests), 50 since a row a backup restored is marked
+        // (ProfileBackupHistoryTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 50)
         let row = try XCTUnwrap(contactRow(vectorKey, in: manager), "the contact of the profile of schema 46 is gone")
         XCTAssertEqual(row.value(forKey: "uniqueIdentifier") as? String, "friend-46")
         XCTAssertEqual(row.value(forKey: "nickname") as? String, "Amina")

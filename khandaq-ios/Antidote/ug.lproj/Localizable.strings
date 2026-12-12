@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ دا %2$@ دا قۇرۇلغان: %3$@، %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d سۆھبەت";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d ھۆججەت";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "ئۇ ئايرىم ئارخىپ بولۇپ قوشۇلىدۇ؛ بۇ يەردىكى ئارخىپلار قالىدۇ.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "بوشلۇق يېتىشمەيدۇ: زاپاس نۇسخىغا %1$@ كېرەك، %2$@ بوش.";
-
-"air_restore_chats" = "%d سۆھبەت";
-
-"air_restore_files" = "%d ھۆججەت";
-
-"air_restore_newer_messages" = "يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.";

@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ senesinde %2$@ enjamynda döredildi: %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d söhbetdeşlik";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d faýl";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "Has täze görnüşdäki %d hat goýberildi.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "Ol aýratyn profil hökmünde goşulýar; şu ýerdäki profiller galýar.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Ýer ýeterlik däl: ätiýaçlyk nusga üçin %1$@ gerek, %2$@ boş.";
-
-"air_restore_chats" = "%d söhbetdeşlik";
-
-"air_restore_files" = "%d faýl";
-
-"air_restore_newer_messages" = "Has täze görnüşdäki %d hat goýberildi.";

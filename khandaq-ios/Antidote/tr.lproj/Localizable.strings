@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ tarihinde %2$@ cihazında oluşturuldu: %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d sohbet";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d dosya";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "Daha yeni türden %d mesaj atlandı.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "Ayrı bir profil olarak eklenir; buradaki profiller kalır.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Yeterli alan yok: yedek için %1$@ gerekiyor, boş alan %2$@.";
-
-"air_restore_chats" = "%d sohbet";
-
-"air_restore_files" = "%d dosya";
-
-"air_restore_newer_messages" = "Daha yeni türden %d mesaj atlandı.";

@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@に%2$@で作成：%3$@、%4$@（%5$@）。";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d件のチャット";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d件のファイル";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "新しい種類のメッセージ%d件を省きました。";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "別のプロファイルとして追加されます。ここにあるプロファイルはそのまま残ります。";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "空き容量が足りません：バックアップには%1$@が必要ですが、空きは%2$@です。";
-
-"air_restore_chats" = "%d件のチャット";
-
-"air_restore_files" = "%d件のファイル";
-
-"air_restore_newer_messages" = "新しい種類のメッセージ%d件を省きました。";

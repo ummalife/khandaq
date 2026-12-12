@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ በ%2$@ ላይ የተሠራ፦ %3$@፣ %4$@ (%5$@)።";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d ውይይቶች";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d ፋይሎች";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "የአዲስ ዓይነት %d መልእክቶች ቀርተዋል።";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "እንደ የራሱ መገለጫ ይገባል፤ እዚህ ያሉት መገለጫዎች ይቆያሉ።";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "በቂ ቦታ የለም፦ ምትኬው %1$@ ያስፈልገዋል፣ %2$@ ነፃ ነው።";
-
-"air_restore_chats" = "%d ውይይቶች";
-
-"air_restore_files" = "%d ፋይሎች";
-
-"air_restore_newer_messages" = "የአዲስ ዓይነት %d መልእክቶች ቀርተዋል።";

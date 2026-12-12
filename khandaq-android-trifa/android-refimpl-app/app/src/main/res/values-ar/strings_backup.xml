@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="restore_done">تمت استعادة الملف الشخصي.</string>
+    <string name="restore_lock_level_one">بعد الاستعادة صار خيار «فتح الملف الشخصي برمز PIN فقط» متوقفًا. شغّله مجددًا من الإعدادات، الخصوصية، القفل.</string>
+</resources>

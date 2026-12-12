@@ -47,6 +47,9 @@ import static com.zoffcc.applications.trifa.TrifaToxService.vfs;
 public class StartMainActivityWrapper extends KqActivity
 {
     private static final String TAG = "trifa.MainActivityWrpr";
+    /** What the restore finished at this start came to (PRF-02), until its page is left; null for none. */
+    @Nullable
+    private ProfileRestore.Result restoreResult = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -132,7 +135,7 @@ public class StartMainActivityWrapper extends KqActivity
         LaunchTheme.forLock(this, AppLockHelper.isEnabled(this) && AppLockHelper.hasPin(this));
     }
 
-    /** The pending wipe, then the staged rekey, then the way to the profile (continueStartup). */
+    /** The pending wipe, then a staged restore, then the staged rekey, then the way to the profile (continueStartup). */
     private void openProfile()
     {
         if (Spaces.secondLive())
@@ -164,6 +167,36 @@ public class StartMainActivityWrapper extends KqActivity
         catch (Exception e)
         {
             Log.i(TAG, "pending_profile_wipe:EE:" + e.getMessage());
+        }
+
+        // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 6.4): a backup read, checked and staged in the last run is put in place
+        // of the profile here, in this fresh process (no open file handles, no toxcore), before anything of the profile
+        // opens; any failure puts this profile back. Renames, a few probes and the Keystore: off the main thread.
+        if (restoreResult == null && PasswordBackupHelper.restorePending(this))
+        {
+            showRestorePage();
+            new Thread(() -> {
+                ProfileRestore.Result result;
+                try
+                {
+                    result = PasswordBackupHelper.finishPendingRestore(this);
+                }
+                catch (Exception e)
+                {
+                    Log.i(TAG, "pending_restore:EE:" + e.getClass().getSimpleName());
+                    result = new ProfileRestore.Result(ProfileRestore.Outcome.FAILED, "start");
+                }
+                final ProfileRestore.Result finished = result;
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed())
+                    {
+                        // Once: the rest of the start (the rekey, the way to the profile) goes on from here.
+                        restoreResult = finished;
+                        openProfile();
+                    }
+                });
+            }, "kq-restore").start();
+            return;
         }
 
         // KHANDAQ (#10 change password): a staged rekey re-encrypts the DBs here, in this fresh
@@ -214,8 +247,52 @@ public class StartMainActivityWrapper extends KqActivity
         bars.setAppearanceLightNavigationBars(!night);
     }
 
+    /** The page of a restore at the start: the rekey's page with the restore's words. */
+    private void showRestorePage()
+    {
+        showRekeyPage();
+        ((TextView) findViewById(R.id.rekey_title)).setText(R.string.restore_in_progress);
+        findViewById(R.id.rekey_note).setVisibility(View.GONE);
+    }
+
     private void continueStartup()
     {
+        // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 6.4, 6.7, 6.8): the restore is said to be done only once the swap
+        // finished; a failure says the profile here stayed; both wait for Continue.
+        final ProfileRestore.Result restored = restoreResult;
+        if (restored != null && restored.outcome != ProfileRestore.Outcome.NONE)
+        {
+            showRestorePage();
+            final boolean failed = restored.outcome == ProfileRestore.Outcome.FAILED;
+            final View dot = findViewById(R.id.rekey_dot);
+            ViewCompat.setBackgroundTintList(dot, ColorStateList.valueOf(
+                    AirUi.color(this, failed ? R.color.kq_danger : R.color.kq_ink)));
+            final TextView title = findViewById(R.id.rekey_title);
+            final TextView note = findViewById(R.id.rekey_note);
+            if (failed)
+            {
+                title.setText(R.string.restore_password_title);
+                note.setText(getString(R.string.restore_failed) + " " + restored.step);
+                note.setVisibility(View.VISIBLE);
+            }
+            else
+            {
+                title.setText(R.string.restore_done);
+                if (restored.outcome == ProfileRestore.Outcome.RESTORED_LEVEL_ONE)
+                {
+                    note.setText(R.string.restore_lock_level_one);
+                    note.setVisibility(View.VISIBLE);
+                }
+            }
+            final View go = findViewById(R.id.rekey_continue);
+            go.setVisibility(View.VISIBLE);
+            go.setOnClickListener(v -> {
+                v.setEnabled(false);
+                restoreResult = null;
+                continueStartup();
+            });
+            return;
+        }
         // KHANDAQ (#10, redesign E21): a rolled-back password change must never be silent: the user
         // could be relying on the old password being retired. It is said on the page of the operation,
         // which waits for Continue, instead of in a toast that is gone before it is read.

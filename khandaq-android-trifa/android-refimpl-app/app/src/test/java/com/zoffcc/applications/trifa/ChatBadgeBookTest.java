@@ -315,9 +315,10 @@ public class ChatBadgeBookTest
                 assertTrue(one.getKey() + ": " + call, code.contains(call));
             }
         }
-        // Both imports of a profile over this one.
+        // The import of a .tox file over this one. A restored backup (PRF-02) replaces the database file whose
+        // ChatBadgeMark table holds the marks: it brings its own, and nothing is left to clear.
         final String generic = source("HelperGeneric.java");
-        assertEquals(2, generic.split(Pattern.quote("ChatBadgeBook.everythingGone();"), -1).length - 1);
+        assertEquals(1, generic.split(Pattern.quote("ChatBadgeBook.everythingGone();"), -1).length - 1);
         // Every message of a group is stored in one place, whatever brought it (live, a relay, the history sync).
         final String group = source("HelperGroup.java");
         assertEquals(1, group.split(Pattern.quote("orma.insertIntoGroupMessage("), -1).length - 1);

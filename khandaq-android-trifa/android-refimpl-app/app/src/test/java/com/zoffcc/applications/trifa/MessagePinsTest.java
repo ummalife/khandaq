@@ -425,4 +425,25 @@ public class MessagePinsTest
         MessagePins.unpin(prefs, MessagePins.directKey(AMINA), 9L);
         assertEquals(0, prefs.commits);
     }
+
+    /** PRF-02: a profile restored or imported over this one takes every pin along; the places stay for their store. */
+    @Test
+    public void a_profile_replaced_takes_every_pin_of_its_row_ids()
+    {
+        final MemoryPreferences prefs = new MemoryPreferences();
+        MessagePins.pin(prefs, MessagePins.directKey(AMINA), A);
+        MessagePins.pin(prefs, MessagePins.directKey(AMINA), B);
+        MessagePins.pin(prefs, MessagePins.groupKey(STUDY), C);
+        prefs.values.put(ChatResumeStore.placeKey(MessagePins.directKey(AMINA)), "41,1765500000000,12");
+        MessagePins.everythingGone(prefs);
+        assertTrue(MessagePins.pinnedIds(prefs, MessagePins.directKey(AMINA)).isEmpty());
+        assertTrue(MessagePins.pinnedIds(prefs, MessagePins.groupKey(STUDY)).isEmpty());
+        assertEquals(1, prefs.values.size());
+        ChatResumeStore.everythingGone(prefs);
+        assertTrue(prefs.values.isEmpty());
+        // Nothing to take: nothing written.
+        final int commits = prefs.commits;
+        MessagePins.everythingGone(prefs);
+        assertEquals(commits, prefs.commits);
+    }
 }

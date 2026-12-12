@@ -41,7 +41,7 @@ public final class DbRekeyHelper
     private static final String TAG = "trifa.DbRekeyHelper";
 
     /** libsqlfs (IOCipher) hardcodes this page size for the VFS container. */
-    private static final int IOCIPHER_PAGE_SIZE = 8192;
+    static final int IOCIPHER_PAGE_SIZE = 8192;
 
     private DbRekeyHelper()
     {

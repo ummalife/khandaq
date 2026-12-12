@@ -161,6 +161,12 @@ final class CircleRows
         return (group ? "g" : "p") + rowId;
     }
 
+    /** Every chat went (a profile restored or imported over this one): the marks by row id go with them. */
+    static void everythingGone(final Context context)
+    {
+        seen(context).edit().clear().apply();
+    }
+
     /** Whether a circle of theirs was played with sound to its end on this device. */
     static boolean played(final Context context, final boolean group, final long rowId)
     {

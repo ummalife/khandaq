@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (PRF-02): the end of a restore, in the words of docs/PROFILE-BACKUP.md section 8 (W26, W28) -->
+    <string name="restore_done">Profile restored.</string>
+    <string name="restore_lock_level_one">Open the profile only with the PIN is off after the restore. Turn it on again in Settings, Privacy, Lock.</string>
+</resources>

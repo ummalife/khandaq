@@ -288,7 +288,7 @@ public class GroupHiddenMembersTest
         assertTrue(group.contains("if (GroupHiddenMembers.isHidden(groupId, author))"));
         assertTrue(group.contains("m.filesize, peer_pubkey))"));
         assertTrue(squeezed(group).contains("(file_byte_buf == null) ? 0L : file_byte_buf.length, "
-                                            + "original_sender_peerpubkey))"));
+                                            + "original_sender_peerpubkey);"));
         assertTrue(squeezed(read("NgcGroupFileTransfer.java")).contains(
                 "ngc_incoming_download_allowed(groupId, msgIdHex, displayFilename, totalSize, beginFromPubkey)"));
         assertTrue(read("HelperMessageReaction.java").contains("if (GroupHiddenMembers.isHidden(groupIdentifier, "

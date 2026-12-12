@@ -2871,7 +2871,9 @@ public final class NgcGroupFileTransfer
         {
             return;
         }
-        if (!shouldUseChunkedTransfer(message.filesize))
+        // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): a file of one packet is asked for once the person tapped it.
+        if (!shouldUseChunkedTransfer(message.filesize)
+            && !HelperGroup.is_ngc_manual_download_requested(message.group_identifier, message.msg_id_hash))
         {
             return;
         }

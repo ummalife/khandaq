@@ -495,22 +495,27 @@ public class KhandaqCommunityTest
     public void files_of_others_from_history_sync_never_come_by_themselves_whatever_their_date()
     {
         // History sync carries a small file whole, with the date its sender claims (up to 200 minutes back). In
-        // the Community the gate says no for any date, so the synced file is refused before anything is written:
-        // it never shows in the chat. The gate itself takes no date.
+        // the Community the gate says no for any date, so nothing of the synced file is written. The gate itself takes
+        // no date. KHANDAQ (X-5, docs/LARGE-FILES.md section 2, 12.12.2026): its entry waits for a tap, which asks its
+        // author (it was refused with no entry).
         final String group = read(JAVA + "HelperGroup.java");
         final String synced = bare(method(group, "private static boolean group_file_add_from_sync("));
         assertTrue(synced.contains("{booleanstored_new_member_file_row=false;booleando_notification=true;"
                                    + "booleando_badge_update=true;"));
         // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the gate knows the file by its name and size; KHANDAQ
         // (parity GRP-09): and by its author, whose files wait for a tap while they are hidden here.
-        final String asked = "if(!ngc_incoming_download_allowed(group_identifier,message_id_hash,filename,"
-                             + "(file_byte_buf==null)?0L:file_byte_buf.length,original_sender_peerpubkey)){";
+        final String asked = "finalbooleantakes=ngc_incoming_download_allowed(group_identifier,message_id_hash,filename,"
+                             + "(file_byte_buf==null)?0L:file_byte_buf.length,original_sender_peerpubkey);";
         final int gate = synced.indexOf(asked);
         assertTrue(gate > 0);
-        // (bare() takes the spaces out of the log text too.)
-        assertTrue(synced.substring(gate).startsWith(asked
-                                                     + "HelperGeneric.logI(TAG,\"group_file_add_from_sync:attachment"
-                                                     + "downloadnotallowed->droppingsyncedfile\");returnfalse;}"));
+        // A file not taken: no bytes written, its row stored to wait for the tap, its bytes not charged to the budget.
+        assertFalse(synced.substring(gate).startsWith(asked + "if(!takes){HelperGeneric.logI(TAG,"
+                                                      + "\"group_file_add_from_sync:nottaken->anentrywaitingforatap\");"
+                                                      + "returnfalse;"));
+        assertTrue(synced.contains("if(takes){save_group_incoming_file(m.path_name,m.file_name,file_byte_buf,0,"
+                                   + "file_byte_buf.length);}"));
+        assertTrue(synced.contains("finalintsynced_file_bytes=(!takes||file_byte_buf==null)?0:file_byte_buf.length;"));
+        assertTrue(synced.indexOf("insert_into_group_message_db(m,") > gate);
         final String beforeGate = synced.substring(0, gate);
         assertFalse("nothing is stored before the gate", beforeGate.contains("insert_into_group_message_db"));
         assertFalse("nothing is written before the gate", beforeGate.contains("save_"));

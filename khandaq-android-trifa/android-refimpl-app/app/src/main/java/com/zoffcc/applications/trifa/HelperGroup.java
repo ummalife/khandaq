@@ -2927,7 +2927,12 @@ public class HelperGroup
 
         clear_ngc_file_transfer_failed(message.group_identifier, message.msg_id_hash);
 
-        if (NgcGroupFileTransfer.shouldUseChunkedTransfer(message.filesize))
+        // KHANDAQ (X-5, docs/LARGE-FILES.md section 2, 12.12.2026): a file of one packet the person tapped (one not taken
+        // when it came, live or relayed by the history) is asked of its author with REQUEST 0x14, as a file of chunks
+        // is, and the answer (a BEGIN and its one chunk) fills its row. Asked for the history again, the file came back
+        // as a row already held and was turned away (handle_incoming_sync_group_file), so the tap fetched nothing.
+        if (NgcGroupFileTransfer.shouldUseChunkedTransfer(message.filesize)
+            || is_ngc_manual_download_requested(message.group_identifier, message.msg_id_hash))
         {
             // Resumable: keep partial progress (prepareRetryReceive is non-destructive); never reset UI to 0.
             NgcGroupFileTransfer.prepareRetryReceive(message);
@@ -14912,17 +14917,17 @@ public class HelperGroup
         // The dedup that was supposed to bound repeats keys on msg_id_hash, which is 32 bytes taken
         // straight off the wire (attacker-chosen), so randomising it defeats the dedup entirely.
         //
-        // Refusing outright, rather than storing a row without its bytes: the bytes are not held
-        // anywhere to fetch later, so a "tap to download" entry would be permanently unfulfillable.
-        // History sync is best-effort and re-offers rows on the next request, so a file refused now
-        // arrives when the policy allows it.
-        // KHANDAQ (parity GRP-09): a file of a member hidden here is refused the same way, as one of Khandaq Community.
-        if (!ngc_incoming_download_allowed(group_identifier, message_id_hash, filename,
-                                           (file_byte_buf == null) ? 0L : file_byte_buf.length,
-                                           original_sender_peerpubkey))
+        // KHANDAQ (X-5, docs/LARGE-FILES.md section 2, 12.12.2026): a file the rule does not take keeps nothing, and its
+        // entry waits for the tap, which asks its author (REQUEST 0x14, retry_group_incoming_file_download): every sender
+        // keeps a file of one packet for such a request and answers it with a BEGIN and its one chunk. It was refused
+        // outright, with no entry, as the bytes were held nowhere to fetch later: Khandaq Community's files (which come
+        // only on a tap) and every file under Never or off Wi-Fi. (A hidden member's is dropped before, by its caller.)
+        final boolean takes = ngc_incoming_download_allowed(group_identifier, message_id_hash, filename,
+                                                            (file_byte_buf == null) ? 0L : file_byte_buf.length,
+                                                            original_sender_peerpubkey);
+        if (!takes)
         {
-            HelperGeneric.logI(TAG, "group_file_add_from_sync:attachment download not allowed -> dropping synced file");
-            return false;
+            HelperGeneric.logI(TAG, "group_file_add_from_sync:not taken -> an entry waiting for a tap");
         }
 
         final NgcHistorySyncBudget.State sync_budget = NgcHistorySyncBudget.stateFor(group_identifier);
@@ -14942,7 +14947,8 @@ public class HelperGroup
             }
             NgcHistorySyncBudget.seed(sync_budget, already_stored);
         }
-        final int synced_file_bytes = (file_byte_buf == null) ? 0 : file_byte_buf.length;
+        // A file not taken costs its row, not its bytes.
+        final int synced_file_bytes = (!takes || file_byte_buf == null) ? 0 : file_byte_buf.length;
         if (!new_member_row && !NgcHistorySyncBudget.fits(sync_budget, synced_file_bytes))
         {
             HelperGeneric.logI(TAG, "group_file_add_from_sync: history budget exhausted for group, dropping synced file");
@@ -15068,7 +15074,10 @@ public class HelperGroup
             info.guardianproject.iocipher.File f2 = new info.guardianproject.iocipher.File(f1.getParent());
             f2.mkdirs();
 
-            save_group_incoming_file(m.path_name, m.file_name, file_byte_buf, 0, file_byte_buf.length);
+            if (takes)
+            {
+                save_group_incoming_file(m.path_name, m.file_name, file_byte_buf, 0, file_byte_buf.length);
+            }
             stored_new_member_file_row = true;
             // Booked here, where the bytes actually reach the disk, so duplicates and early returns
             // above cost nothing. See the budget block at the top of this method.

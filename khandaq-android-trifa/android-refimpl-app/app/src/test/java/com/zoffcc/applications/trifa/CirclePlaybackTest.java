@@ -179,6 +179,51 @@ public class CirclePlaybackTest
     }
 
     /**
+     * KHANDAQ (12.12.2026, docs/VIDEO-MESSAGES.md section 5): a voice note's recording that starts pauses a circle
+     * that plays with sound where it stands, as a second tap pauses it (iOS PlayNext.recordingStarts), and the next
+     * tap plays it on from there with the same player; it played on into the recording, which heard it.
+     */
+    @Test
+    public void a_voice_recording_pauses_a_circle_with_sound_where_it_stands_and_a_tap_plays_it_on() throws Exception
+    {
+        CirclePlayback.tap(upper);
+        settle(upper);
+        assertTrue(CirclePlayback.soundPlays());
+
+        ChatVoiceSessionHelper.onVoiceRecordingStarting();
+
+        assertFalse("the recording paused it", CirclePlayback.soundPlays());
+        assertTrue("paused, not stopped: its player and its place stay", CirclePlayback.isSounding(upper));
+        assertTrue(paused());
+        assertEquals(1, CirclePlayback.livePlayers);
+        // On again at once, not opened anew from the start.
+        CirclePlayback.tap(upper);
+        assertTrue("the next tap plays it on", CirclePlayback.soundPlays());
+        assertEquals(1, CirclePlayback.livePlayers);
+    }
+
+    /** A muted autoplay makes no sound for the microphone to hear: a recording leaves it playing (section 5). */
+    @Test
+    public void a_recording_leaves_a_muted_autoplay_playing() throws Exception
+    {
+        CirclePlayback.update();
+        settle(lower);
+        assertTrue(CirclePlayback.isPlaying(lower));
+
+        ChatVoiceSessionHelper.onVoiceRecordingStarting();
+
+        assertTrue(CirclePlayback.isPlaying(lower));
+        assertFalse("it goes on", paused());
+    }
+
+    private static boolean paused() throws Exception
+    {
+        final java.lang.reflect.Field field = CirclePlayback.class.getDeclaredField("paused");
+        field.setAccessible(true);
+        return field.getBoolean(null);
+    }
+
+    /**
      * KHANDAQ (task 26, 08.12.2026, the hand pass across the clients): a circle of theirs heard to its end with its
      * conversation open lost its dot at once, but TalkBack still said "not played yet" until the conversation was
      * opened again: its entry is said anew as its dot goes.

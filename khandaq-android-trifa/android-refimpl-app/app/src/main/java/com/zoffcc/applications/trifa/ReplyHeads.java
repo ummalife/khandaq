@@ -1,9 +1,13 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
+
+import org.khandaq.messenger.R;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -81,6 +85,67 @@ final class ReplyHeads
         }
     }
 
+    /**
+     * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 6): a photo or a video near the time of a head, as a quote
+     * names it when it shows no caption: of its kind, or the label of its album.
+     */
+    static final class Picture
+    {
+        final boolean video;
+        /** The items of its album, and its videos; 0 for a picture of no album. */
+        final int albumCount;
+        final int albumVideos;
+        /** The items of its album say that it has a caption. */
+        final boolean albumHasCaption;
+        /** Its date as the marks of the messages deleted here date one (ReplyTargetTombstones). */
+        final long dateMs;
+
+        Picture(final boolean video, final int albumCount, final int albumVideos, final boolean albumHasCaption,
+                final long dateMs)
+        {
+            this.video = video;
+            this.albumCount = albumCount;
+            this.albumVideos = albumVideos;
+            this.albumHasCaption = albumHasCaption;
+            this.dateMs = dateMs;
+        }
+
+        boolean ofAlbum()
+        {
+            return albumCount > 0;
+        }
+
+        /** Its label in the words of this device: "Photo", "Video", "Album: 2 photos". */
+        String label(final Context context)
+        {
+            if (ofAlbum())
+            {
+                return MediaAlbum.albumText(albumCount, albumVideos, MediaAlbumUi.words(context));
+            }
+            return context.getString(video ? R.string.media_label_video : R.string.media_label_photo);
+        }
+
+        /** A file of a name, an item of an album by its tag: null for a file that is no photo nor video. */
+        @Nullable
+        static Picture of(@Nullable final MediaAlbum.Tag tag, @Nullable final String name, final long dateMs)
+        {
+            if (tag != null)
+            {
+                return new Picture(false, tag.count, tag.videos, tag.hasCaption, dateMs);
+            }
+            final String mime = (name == null) ? null : HelperFiletransfer.guess_mime_type_from_filename(name);
+            if (mime == null)
+            {
+                return null;
+            }
+            if (mime.startsWith("image/"))
+            {
+                return new Picture(false, 0, 0, false, dateMs);
+            }
+            return mime.startsWith("video/") ? new Picture(true, 0, 0, false, dateMs) : null;
+        }
+    }
+
     /** A message dated near the time of a head. */
     static final class Near
     {
@@ -99,6 +164,12 @@ final class ReplyHeads
         @Nullable
         private final List<String> fileNames;
         private final boolean ofAlbum;
+        /**
+         * KHANDAQ (B1): a photo or a video, when its row reads the caption under it; null for any other message, and
+         * for a picture read from the database alone, which knows no caption.
+         */
+        @Nullable
+        Picture picture;
 
         private Near(final ReplyTargetMatcher.Row row, final boolean ours, @Nullable final String authorKey,
                      @Nullable final String keptName, final boolean confirmed, final boolean toAll,
@@ -123,6 +194,38 @@ final class ReplyHeads
                             file ? Collections.singletonList(HelperFiletransfer.display_name_from_message_text(m.text))
                                  : null,
                             file && (MediaAlbum.readTag(m.ft_id_anchor_hex, MediaAlbum.Where.FILE) != null));
+        }
+
+        /**
+         * KHANDAQ (B1): a message of the chat with one person whose row reads the caption under a picture
+         * (MessagelistAdapter): a photo or a video says what it is.
+         */
+        static Near withCaptions(final Message m, final ReplyTargetMatcher.Row row)
+        {
+            final Near near = of(m, row);
+            if ((m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && !HelperFiletransfer.isVoiceMessage(m)
+                && (CircleRows.direct(m) == null))
+            {
+                near.picture = Picture.of(MediaAlbum.readTag(m.ft_id_anchor_hex, MediaAlbum.Where.FILE),
+                                          HelperFiletransfer.display_name_from_message_text(m.text),
+                                          HelperReply.replyDate(m));
+            }
+            return near;
+        }
+
+        /** KHANDAQ (B1): a message of a group whose row reads the caption under a picture (GroupMessagelistAdapter). */
+        static Near withCaptions(final GroupMessage m, final ReplyTargetMatcher.Row row)
+        {
+            final Near near = of(m, row);
+            if ((m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && !HelperFiletransfer.isGroupVoiceMessage(m)
+                && (CircleRows.group(m) == null))
+            {
+                final String name = ((m.file_name != null) && !m.file_name.isEmpty())
+                                    ? m.file_name : HelperFiletransfer.display_name_from_message_text(m.text);
+                near.picture = Picture.of(MediaAlbum.readTag(m.msg_id_hash, MediaAlbum.Where.FILE), name,
+                                          GroupMessageLayoutHelper.effectiveSortTimestampMs(m));
+            }
+            return near;
         }
 
         /** A message of a group. */
@@ -175,6 +278,51 @@ final class ReplyHeads
 
         /** The messages dated within ReplyTargetMatcher.SAME_TIME_MS of the head's time, without the reply itself. */
         List<Near> near(long headMs);
+    }
+
+    /** KHANDAQ (B1): whether a message of the chat dated from fromMs to toMs was deleted here (ReplyTargetTombstones). */
+    interface Deleted
+    {
+        boolean within(long fromMs, long toMs);
+    }
+
+    /**
+     * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote of a reply says now, set on it
+     * (wordsNow, pictureNow): the words of the message it quotes (target) when they were edited and are not those it
+     * carries; the label of a picture whose caption it quotes and that shows none now, when the items of its album say
+     * that it had one or a message was deleted here in the while of its caption; else nothing, and the quote says what
+     * it carries. A file it names by a label or by its name keeps them. A quote of a message deleted here says so
+     * before this is asked.
+     */
+    static void sayWordsNow(final MessageReplyHelper.ReplyMeta reply, final Chat chat, final Deleted deleted)
+    {
+        reply.wordsNow = null;
+        reply.pictureNow = null;
+        if (reply.targetDeleted || reply.legacyQuote || (reply.sortTimestampMs <= 0L))
+        {
+            return;
+        }
+        final Near row = target(chat.near(reply.sortTimestampMs), reply);
+        if ((row == null) || row.isNamedBy(reply.previewText))
+        {
+            return;
+        }
+        final String words = row.row.words();
+        if (words == null)
+        {
+            final Picture picture = row.picture;
+            if ((picture != null) && (picture.ofAlbum() ? picture.albumHasCaption
+                                                        : deleted.within(picture.dateMs,
+                                                                         picture.dateMs + MediaAlbum.CAPTION_WINDOW_MS)))
+            {
+                reply.pictureNow = picture;
+            }
+            return;
+        }
+        if (row.row.wordsEdited() && !ReplyTargetMatcher.sameWords(reply.previewText, words))
+        {
+            reply.wordsNow = words;
+        }
     }
 
     /** Whether a name is one of the words that older versions wrote in place of a name; such a word is no name. */
@@ -307,7 +455,8 @@ final class ReplyHeads
     /**
      * Whether a head with our key is of a message of ours for certain: it is named by more than its time, by its row in
      * a reply of ours (an id in another is of a row on the device of its author), by its words or, being a file, by its
-     * name or a label of a file, in any of the languages.
+     * name or a label of a file, in any of the languages. KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 10):
+     * or it was edited since, its words or a picture's caption: only its author edits it.
      */
     private static boolean quotesOurs(final List<Near> near, final MessageReplyHelper.ReplyMeta head,
                                       final boolean ourReply)
@@ -318,7 +467,7 @@ final class ReplyHeads
             return false;
         }
         return (ourReply && (head.localMessageId == row.row.rowId)) || row.says(head.previewText)
-               || row.isNamedBy(head.previewText);
+               || row.isNamedBy(head.previewText) || row.row.wordsEdited();
     }
 
     /**

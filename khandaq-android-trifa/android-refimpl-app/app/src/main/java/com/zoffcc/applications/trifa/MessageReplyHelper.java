@@ -54,6 +54,30 @@ final class MessageReplyHelper
          */
         @Nullable
         String shownName;
+        /**
+         * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote says in place of previewText: the
+         * words now of the message it quotes, edited since; null for the words it carries. Never on the wire; set where
+         * the reply is shown (HelperReply.markDeletedTarget, ReplyHeads.sayWordsNow).
+         */
+        @Nullable
+        String wordsNow;
+        /** KHANDAQ (B1): the picture whose caption it quotes was saved empty: its label in place of the words. */
+        @Nullable
+        ReplyHeads.Picture pictureNow;
+    }
+
+    /**
+     * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): the words the quote of a reply shows before they are
+     * written for the screen (quoteForDisplay): those of the message now, the label of a picture whose caption was
+     * saved empty, or those it carries.
+     */
+    static String shownWords(final Context context, final ReplyMeta reply)
+    {
+        if (reply.wordsNow != null)
+        {
+            return reply.wordsNow;
+        }
+        return (reply.pictureNow != null) ? reply.pictureNow.label(context) : reply.previewText;
     }
 
     static final class ParsedMessage

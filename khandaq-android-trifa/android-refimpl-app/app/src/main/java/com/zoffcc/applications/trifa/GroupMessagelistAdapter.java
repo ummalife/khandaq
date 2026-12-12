@@ -33,6 +33,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -945,12 +946,17 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     private ReplyTargetMatcher.Row replyRow(final GroupMessage message, final int at,
                                             @Nullable final Map<Long, Object> ofAlbums)
     {
+        // KHANDAQ (B1): the caption looked up once, for its words and for whether it was edited.
+        final Supplier<GroupMessage> caption = ReplyTargetMatcher.once(
+                () -> ofAlbums.containsKey(message.id)
+                      ? (GroupMessage) ofAlbums.get(message.id)
+                      : ChatCaptionHelper.group_caption_row(context, messagelistitems, at, album_index));
         return ReplyTargetMatcher.groupRow(message, () -> {
-            final GroupMessage caption = ofAlbums.containsKey(message.id)
-                                         ? (GroupMessage) ofAlbums.get(message.id)
-                                         : ChatCaptionHelper.group_caption_row(context, messagelistitems, at,
-                                                                               album_index);
-            return (caption == null) ? null : caption.text;
+            final GroupMessage shown = caption.get();
+            return (shown == null) ? null : shown.text;
+        }, () -> {
+            final GroupMessage shown = caption.get();
+            return (shown != null) && shown.edited;
         });
     }
 
@@ -977,7 +983,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             {
                 ofAlbums = album_index.captions();
             }
-            near.add(ReplyHeads.Near.of(message, replyRow(message, i, ofAlbums)));
+            // KHANDAQ (B1): a picture says what it is, its row reading the caption under it.
+            near.add(ReplyHeads.Near.withCaptions(message, replyRow(message, i, ofAlbums)));
         }
         return near;
     }

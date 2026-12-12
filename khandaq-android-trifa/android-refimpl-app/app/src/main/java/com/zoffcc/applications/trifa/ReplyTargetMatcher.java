@@ -6,6 +6,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
@@ -56,6 +57,11 @@ final class ReplyTargetMatcher
         @Nullable
         private final Supplier<String> captionText;
         private final boolean groupText;
+        /** KHANDAQ (B1): a text edited since it came. */
+        private final boolean textEdited;
+        /** KHANDAQ (B1): whether the caption {@link #captionText} gives was edited, looked up as late. */
+        @Nullable
+        private final BooleanSupplier captionEdited;
         @Nullable
         private String words;
         private boolean wordsRead;
@@ -64,14 +70,14 @@ final class ReplyTargetMatcher
         Row(final long rowId, final long sentMs, final long receivedMs, @Nullable final String authorTail,
             @Nullable final String words)
         {
-            this(rowId, sentMs, receivedMs, authorTail, null, null, false);
+            this(rowId, sentMs, receivedMs, authorTail, null, null, false, false, null);
             this.words = words;
             this.wordsRead = true;
         }
 
         private Row(final long rowId, final long sentMs, final long receivedMs, @Nullable final String authorTail,
                     @Nullable final String storedText, @Nullable final Supplier<String> captionText,
-                    final boolean groupText)
+                    final boolean groupText, final boolean textEdited, @Nullable final BooleanSupplier captionEdited)
         {
             this.rowId = rowId;
             this.sentMs = sentMs;
@@ -80,6 +86,8 @@ final class ReplyTargetMatcher
             this.storedText = storedText;
             this.captionText = captionText;
             this.groupText = groupText;
+            this.textEdited = textEdited;
+            this.captionEdited = captionEdited;
         }
 
         /** The words a quote of it carries, as the clients quote them (without a reply's header and mentions). */
@@ -101,6 +109,19 @@ final class ReplyTargetMatcher
         {
             return distance(sentMs, receivedMs, timeMs);
         }
+
+        /**
+         * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): the words it says were edited since it came: a text's
+         * own, a photo's or a video's those of its caption.
+         */
+        boolean wordsEdited()
+        {
+            if (captionText != null)
+            {
+                return (captionEdited != null) && captionEdited.getAsBoolean();
+            }
+            return textEdited;
+        }
     }
 
     private ReplyTargetMatcher()
@@ -114,22 +135,62 @@ final class ReplyTargetMatcher
      */
     static Row directRow(final Message message, @Nullable final String ownTail, final Supplier<String> caption)
     {
+        return directRow(message, ownTail, caption, null);
+    }
+
+    /** KHANDAQ (B1): and {@code captionEdited} tells whether that caption was edited. */
+    static Row directRow(final Message message, @Nullable final String ownTail, final Supplier<String> caption,
+                         @Nullable final BooleanSupplier captionEdited)
+    {
         final String author = message.direction == 0 ? MessageReplyHelper.pubkeyTail(message.tox_friendpubkey)
                                                      : (ownTail == null ? "" : ownTail);
         final boolean file = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
         final String text = file ? null : (message.text == null ? "" : message.text);
         return new Row(message.id, message.sent_timestamp, message.rcvd_timestamp, author, text,
-                       file ? caption : null, false);
+                       file ? caption : null, false, !file && message.edited, file ? captionEdited : null);
     }
 
     /** A message of a group: its row carries its author's key in the group, ours on what we sent. */
     static Row groupRow(final GroupMessage message, final Supplier<String> caption)
     {
+        return groupRow(message, caption, null);
+    }
+
+    /** KHANDAQ (B1): and {@code captionEdited} tells whether that caption was edited. */
+    static Row groupRow(final GroupMessage message, final Supplier<String> caption,
+                        @Nullable final BooleanSupplier captionEdited)
+    {
         final boolean file = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
         final boolean noWords = file || TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey);
         final String text = noWords ? null : (message.text == null ? "" : message.text);
         return new Row(message.id, message.sent_timestamp, message.rcvd_timestamp,
-                       MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey), text, file ? caption : null, true);
+                       MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey), text, file ? caption : null, true,
+                       !noWords && message.edited, file ? captionEdited : null);
+    }
+
+    /**
+     * KHANDAQ (B1): what {@code from} gives, asked of it once, the first time: a caption looked up for its words and for
+     * its edit.
+     */
+    static <T> Supplier<T> once(final Supplier<T> from)
+    {
+        return new Supplier<T>()
+        {
+            private boolean asked;
+            @Nullable
+            private T value;
+
+            @Override
+            public T get()
+            {
+                if (!asked)
+                {
+                    value = from.get();
+                    asked = true;
+                }
+                return value;
+            }
+        };
     }
 
     /** The index in {@code rows} of the message the quote names, or -1 when the chat holds none. */

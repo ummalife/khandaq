@@ -273,6 +273,34 @@ final class ReplyTargetTombstones
             return ReplyTargetTombstones.isDeleted(reply, copy, replyRowId, live);
         }
 
+        /**
+         * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 6): whether a message of the chat dated from fromMs
+         * to toMs was deleted here: the caption of a picture saved empty, whose quote then names the picture.
+         */
+        boolean anyWithin(@Nullable final String chatKey, final long fromMs, final long toMs)
+        {
+            if (chatKey == null)
+            {
+                return false;
+            }
+            synchronized (lock)
+            {
+                final List<Entry> book = book(chatKey);
+                if (book == null)
+                {
+                    return false;
+                }
+                for (final Entry entry : book)
+                {
+                    if ((entry.dateMs >= fromMs) && (entry.dateMs <= toMs))
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
         /** The chat is gone, and every reply in it. */
         void forget(@Nullable final String chatKey)
         {

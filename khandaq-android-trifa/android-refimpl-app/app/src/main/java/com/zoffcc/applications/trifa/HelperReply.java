@@ -95,7 +95,8 @@ final class HelperReply
 
     /**
      * The reply in the row m says so when the message it quotes was deleted here, and names the quoted author as this
-     * device knows them, and says who they are (nameQuotedAuthor). To be called before it is shown.
+     * device knows them, and says who they are (nameQuotedAuthor). KHANDAQ (B1): and what its quote says now
+     * (sayWordsNow). To be called before it is shown.
      */
     static void markDeletedTarget(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final Message m)
     {
@@ -107,6 +108,7 @@ final class HelperReply
         reply.targetDeleted = isDeleted(ReplyTargetTombstones.direct(friend), reply, m.id,
                                         date -> nearDirect(friend, date));
         nameQuotedAuthor(reply, m);
+        sayWordsNow(reply, new DirectChat(m), ReplyTargetTombstones.direct(friend));
     }
 
     static void markDeletedTarget(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final GroupMessage m)
@@ -119,6 +121,27 @@ final class HelperReply
         reply.targetDeleted = isDeleted(ReplyTargetTombstones.group(group), reply, m.id,
                                         date -> nearGroup(group, date));
         nameQuotedAuthor(reply, m);
+        sayWordsNow(reply, new GroupChat(m), ReplyTargetTombstones.group(group));
+    }
+
+    /**
+     * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote says now: the words of the message it
+     * quotes once they were edited, or the label of a picture whose caption was saved empty (ReplyHeads.sayWordsNow).
+     */
+    private static void sayWordsNow(final MessageReplyHelper.ReplyMeta reply, final ReplyHeads.Chat chat,
+                                    @Nullable final String chatKey)
+    {
+        try
+        {
+            ReplyHeads.sayWordsNow(reply, chat, (fromMs, toMs) -> REPLY_TARGETS.anyWithin(chatKey, fromMs, toMs));
+        }
+        catch (Throwable e)
+        {
+            // No database at hand: the words it carries.
+            reply.wordsNow = null;
+            reply.pictureNow = null;
+            Log.i(TAG, "sayWordsNow:EE:" + e.getMessage());
+        }
     }
 
     /**

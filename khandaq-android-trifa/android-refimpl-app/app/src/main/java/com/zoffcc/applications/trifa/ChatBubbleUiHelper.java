@@ -1413,10 +1413,11 @@ final class ChatBubbleUiHelper
         // Task 16: on Android 8 and 9 the runs another of our faces draws carry a span of it (KqType).
         quoteName.setText(KqType.scripted(context, MessageReplyHelper.shownAuthor(context, replyMeta), KqType.SEMIBOLD));
         quoteName.setTextColor(AirUi.color(context, R.color.kq_ink));
-        // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said.
+        // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said. KHANDAQ
+        // (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): else what it says now, once it was edited.
         quoteText.setText(replyMeta.targetDeleted ? context.getString(R.string.chat_reply_deleted)
-                          : KqType.scripted(context, MessageReplyHelper.quoteForDisplay(context, replyMeta.previewText, 160),
-                                            KqType.REGULAR));
+                          : KqType.scripted(context, MessageReplyHelper.quoteForDisplay(
+                                  context, MessageReplyHelper.shownWords(context, replyMeta), 160), KqType.REGULAR));
         quoteText.setTextColor(AirUi.color(context, R.color.kq_ink_2));
         quoteBlock.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_chat_reply_quote));
         // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.

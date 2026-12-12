@@ -1409,6 +1409,11 @@
         <translation>La somme de contrôle ne correspond pas : l’ID contient une faute de frappe ou n’a pas été copié en entier. Copiez-le à nouveau.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>L’ID n’est pas valide : il contient une faute de frappe ou n’a pas été copié en entier.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>C’est votre propre ID : vous l’envoyez aux autres, vous ne l’ajoutez pas.</translation>
@@ -7584,6 +7589,11 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Cette personne est déjà dans vos contacts.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>C’est votre propre ID : vous l’envoyez aux autres, vous ne l’ajoutez pas.</translation>
     </message>
     <message>
         <source>Group %1</source>

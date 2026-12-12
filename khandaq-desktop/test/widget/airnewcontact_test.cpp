@@ -64,6 +64,9 @@ const QString goodAddress =
 /** The same ID with its last character changed: the check no longer matches. */
 const QString badAddress =
     QStringLiteral("56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB6");
+/** An ID whose check holds but whose key toxcore refuses: its last byte is 0xD3. */
+const QString refusedKeyAddress =
+    QStringLiteral("56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE518D3914537A33D4B");
 /** The profile's own ID, also with a correct check. */
 const QString ownAddress =
     QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A7100000000062A");
@@ -141,6 +144,8 @@ private slots:
     void aRequestGoesAndWaitsForThePerson();
     void aRefusedRequestIsSaidInThePanel();
     void aRefusedRequestAfterClosingIsSaidOverTheWindow();
+    void aKeyToxcoreRefusesIsNamedBeforeSend();
+    void toxcoresReasonIsSaidInItsWords();
     void theCommandRowSaysWhatIsMissing();
     void theCommandRowOffersTheGroupOfAKey();
     void aKeyOfSixtyFourSaysWhoseItIs();
@@ -398,6 +403,67 @@ void TestAirNewContact::aRefusedRequestAfterClosingIsSaidOverTheWindow()
     QVERIFY(titleSaysIt);
     QVERIFY(messageSaysIt);
     QVERIFY(window.part<AirTextField>("newContactId")->text().isEmpty());
+}
+
+/**
+ * A whole ID whose check holds but whose key toxcore refuses (its last byte 0x80 or more): the line
+ * says the ID is not valid and Send stays off with its reason. The panel said "The ID is fine" for
+ * it, and toxcore then refused the request as a failed checksum (docs/PARITY.md CNT-13). The
+ * command line keeps its one short note.
+ */
+void TestAirNewContact::aKeyToxcoreRefusesIsNamedBeforeSend()
+{
+    Window window;
+    window.panel->open(refusedKeyAddress);
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictNotValid));
+    QVERIFY(!window.canSend());
+    QCOMPARE(window.part<QLabel>("newContactWhy")->text(), AirStrings::text(Text::NcWhyFix));
+    window.panel->open(goodAddress);
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictOk));
+    QVERIFY(window.canSend());
+
+    Air::IdVerdict verdict;
+    verdict.kind = Air::IdVerdict::Kind::BadKey;
+    QCOMPARE(AirCommandIdRow::noteFor(verdict, Air::toxAddressHexLength),
+             AirStrings::text(Text::CmdIdBad));
+}
+
+/**
+ * Tox's reason for refusing a request, in Core's words, is what the panel says under the button,
+ * also after the language changes; with none, that the request did not go. Folded away, the window
+ * says the same.
+ */
+void TestAirNewContact::toxcoresReasonIsSaidInItsWords()
+{
+    const QString reason =
+        QStringLiteral("The ID is not valid: it has a typo or was not copied whole.");
+    {
+        Window window;
+        window.panel->open(goodAddress);
+        window.part<AirButton>("newContactSend")->click();
+        window.panel->requestFailed(goodAddress.left(64), reason);
+        QVERIFY(window.shows("newContactError"));
+        QCOMPARE(window.part<QLabel>("newContactError")->text(), reason);
+        Translator::translate(QStringLiteral("en"));
+        QCOMPARE(window.part<QLabel>("newContactError")->text(), reason);
+        // The next refusal without a reason says that it did not go.
+        window.part<AirButton>("newContactSend")->click();
+        window.panel->requestFailed(goodAddress.left(64));
+        QCOMPARE(window.part<QLabel>("newContactError")->text(),
+                 AirStrings::text(Text::NcSendFailed));
+    }
+    Window window;
+    window.host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window.host));
+    window.panel->open(goodAddress);
+    window.part<AirButton>("newContactSend")->click();
+    window.panel->close();
+    window.panel->requestFailed(goodAddress.left(64), reason);
+    bool messageSaysIt = false;
+    for (QLabel* const label : window.host.findChildren<QLabel*>()) {
+        messageSaysIt = messageSaysIt || label->text() == reason;
+    }
+    QVERIFY(messageSaysIt);
 }
 
 /** The row over the list tells what the start of an ID in the command line still needs. */

@@ -1409,6 +1409,11 @@
         <translation>Nazorat summasi mos kelmadi: ID’da xato bor yoki u toʻliq nusxalanmagan. Uni qayta nusxalang.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID yaroqsiz: unda xato bor yoki u toʻliq nusxalanmagan.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Bu oʻz ID’ingiz: uni boshqalarga yuborasiz, qoʻshmaysiz.</translation>
@@ -7584,6 +7589,11 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Bu odam allaqachon kontaktlaringizda bor.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Bu oʻz ID’ingiz: uni boshqalarga yuborasiz, qoʻshmaysiz.</translation>
     </message>
     <message>
         <source>Group %1</source>

@@ -1409,6 +1409,11 @@
         <translation>کنټرولي کوډ سمون نه خوري: په ID کې د لیکلو تېروتنه ده یا بشپړ نه دی کاپي شوی. بیا یې کاپي کړئ.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID سم نه دی: د لیکلو تېروتنه لري یا بشپړ نه دی کاپي شوی.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>دا ستاسو خپل ID دی: تاسو یې نورو ته لېږئ، نه یې زیاتوئ.</translation>
@@ -7584,6 +7589,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>هغوی له مخکې ستاسو په اړیکو کې دي.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>دا ستاسو خپل ID دی: تاسو یې نورو ته لېږئ، نه یې زیاتوئ.</translation>
     </message>
     <message>
         <source>Group %1</source>

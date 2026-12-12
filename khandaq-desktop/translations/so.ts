@@ -1409,6 +1409,11 @@
         <translation>Wadarta hubintu isma waafaqdo: ID-ga waxaa ku jira khalad qoraal, ama si buuxda looma koobiyeyn. Mar kale koobiyee.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID-gu ma saxna: waxaa ku jira khalad qoraal, ama si buuxda looma koobiyeyn.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Kani waa ID-gaaga: waxaad u dirtaa dadka kale, ma ku dartid.</translation>
@@ -7584,6 +7589,11 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Horay ayuu ugu jiray xiriirradaada.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Kani waa ID-gaaga: waxaad u dirtaa dadka kale, ma ku dartid.</translation>
     </message>
     <message>
         <source>Group %1</source>

@@ -1409,6 +1409,11 @@
         <translation>Lambar tantancewa ba ta yi daidai ba: ID ɗin yana da kuskuren rubutu ko ba a kwafe shi duka ba. Ku sake kwafa shi.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID ɗin bai dace ba: yana da kuskuren rubutu ko ba a kwafe shi duka ba.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Wannan ID ɗinku ne: kuna aika shi ga wasu, ba kwa ƙara shi.</translation>
@@ -7584,6 +7589,11 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Yana cikin abokan hulɗarku tuni.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Wannan ID ɗinku ne: kuna aika shi ga wasu, ba kwa ƙara shi.</translation>
     </message>
     <message>
         <source>Group %1</source>

@@ -1162,6 +1162,11 @@ bool toxIdCheckMatches(const QString& hex)
     return hex.size() == toxAddressHexLength && isAllHex(hex) && ToxId(hex).isValid();
 }
 
+bool toxIdKeyUsable(const QString& hex)
+{
+    return hex.size() == toxAddressHexLength && isAllHex(hex) && ToxId(hex).hasUsableKey();
+}
+
 QString commandIdCandidate(const QString& raw)
 {
     const QString text = compactAddress(raw);
@@ -1218,6 +1223,8 @@ IdVerdict::Check IdVerdict::check() const
         return Check::Filling;
     case Kind::BadCheck:
         return Check::Bad;
+    // The check part holds: it is the key that toxcore refuses.
+    case Kind::BadKey:
     case Kind::Own:
     case Kind::Contact:
     case Kind::TheyAsked:
@@ -1242,6 +1249,10 @@ IdVerdict IdVerdict::of(const QString& hex, const QString& ownAddress, const Key
     }
     if (!toxIdCheckMatches(hex)) {
         verdict.kind = Kind::BadCheck;
+        return verdict;
+    }
+    if (!toxIdKeyUsable(hex)) {
+        verdict.kind = Kind::BadKey;
         return verdict;
     }
     const QString key = hex.left(toxKeyHexLength);

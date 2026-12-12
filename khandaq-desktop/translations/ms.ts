@@ -1394,6 +1394,11 @@
         <translation>Hasil tambah semak tidak sepadan: ID ini ada salah taip atau tidak disalin sepenuhnya. Salin semula.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID tidak sah: ada salah taip atau tidak disalin sepenuhnya.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Ini ID anda sendiri: anda menghantarnya kepada orang lain, bukan menambahnya.</translation>
@@ -7549,6 +7554,11 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Mereka sudah ada dalam kenalan anda.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Ini ID anda sendiri: anda menghantarnya kepada orang lain, bukan menambahnya.</translation>
     </message>
     <message>
         <source>Group %1</source>

@@ -1394,6 +1394,11 @@
         <translation>Àròpọ̀ àyẹ̀wò kò bá a mu: àṣìṣe títẹ̀ wà nínú ID náà, tàbí a kò ṣe ẹ̀dà rẹ̀ pé. Ẹ tún ṣe ẹ̀dà rẹ̀.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID náà kò tọ̀nà: àṣìṣe títẹ̀ wà nínú rẹ̀ tàbí a kò ṣe ẹ̀dà rẹ̀ pé.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>ID tiyín nìyí: ẹ ń fi í ránṣẹ́ sí àwọn mìíràn, ẹ kì í fi í kún un.</translation>
@@ -7549,6 +7554,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Wọ́n ti wà nínú àwọn olùbásọ̀rọ̀ yín tẹ́lẹ̀.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>ID tiyín nìyí: ẹ ń fi í ránṣẹ́ sí àwọn mìíràn, ẹ kì í fi í kún un.</translation>
     </message>
     <message>
         <source>Group %1</source>

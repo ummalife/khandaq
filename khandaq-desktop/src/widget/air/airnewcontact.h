@@ -342,8 +342,8 @@ public:
     QString awaitedKey() const;
     /** Core sent the request to key. */
     void requestSent(const QString& key);
-    /** Core could not send the request to key. */
-    void requestFailed(const QString& key);
+    /** Core could not send the request to key; reason is Tox's in Core's words, or empty. */
+    void requestFailed(const QString& key, const QString& reason = QString());
     /**
      * The person the request went to came online, so they accepted it: the path turns solid. name
      * is what the list calls them, empty while their name is not known yet.
@@ -399,6 +399,8 @@ private:
     AirKeyMatch keyCase;
     QString keyHex;
     QString sentKey;
+    /** Core's words for why the last request did not go, kept while they are shown. */
+    QString failureReason;
     /** The accepted person's name as the list shows it; empty while it is not known. */
     QString acceptedName;
     Air::LinkState acceptedLink = Air::LinkState::None;

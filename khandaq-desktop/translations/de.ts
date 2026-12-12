@@ -1409,6 +1409,11 @@
         <translation>Die Prüfsumme stimmt nicht: Die ID enthält einen Tippfehler oder wurde nicht vollständig kopiert. Kopieren Sie sie noch einmal.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>Die ID ist ungültig: Sie enthält einen Tippfehler oder wurde nicht vollständig kopiert.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Das ist Ihre eigene ID: Sie senden sie an andere, statt sie hinzuzufügen.</translation>
@@ -7584,6 +7589,11 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Die Person ist bereits in Ihren Kontakten.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Das ist Ihre eigene ID: Sie senden sie an andere, statt sie hinzuzufügen.</translation>
     </message>
     <message>
         <source>Group %1</source>

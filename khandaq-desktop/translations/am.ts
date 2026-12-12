@@ -1409,6 +1409,11 @@
         <translation>የማረጋገጫ ድምሩ አይዛመድም፦ IDው የትየባ ስህተት አለበት ወይም ሙሉ በሙሉ አልተቀዳም። እንደገና ይቅዱት።</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>IDው ልክ አይደለም፦ የትየባ ስህተት አለበት ወይም ሙሉ በሙሉ አልተቀዳም።</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>ይህ የራስዎ ID ነው፦ ለሌሎች ይልኩታል እንጂ አያክሉትም።</translation>
@@ -7584,6 +7589,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>አስቀድመው በእውቂያዎችዎ ውስጥ ናቸው።</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>ይህ የራስዎ ID ነው፦ ለሌሎች ይልኩታል እንጂ አያክሉትም።</translation>
     </message>
     <message>
         <source>Group %1</source>

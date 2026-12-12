@@ -41,11 +41,6 @@ final class GroupMessageBubbleTextHelper
             {
                 GroupMentionHelper.openMentionFromMatchedText(context, groupIdentifier, matchedText);
             }
-            else if (autoLinkMode == AutoLinkMode.MODE_HASHTAG)
-            {
-                AirLinkQuestion.openLink(context, "https://twitter.com/hashtag/"
-                                + matchedText.replaceFirst("^\\s", "").replaceFirst("^#", ""));
-            }
             else if (autoLinkMode == AutoLinkMode.MODE_CUSTOM)
             {
                 AirLinkQuestion.requestContact(context, matchedText.replaceFirst("^\\s", ""));

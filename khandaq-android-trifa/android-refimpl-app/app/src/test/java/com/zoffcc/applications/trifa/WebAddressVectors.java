@@ -37,7 +37,7 @@ final class WebAddressVectors
     static JsonArray cases() throws Exception
     {
         final JsonArray cases = doc().getAsJsonArray("cases");
-        assertEquals(122, cases.size());
+        assertEquals(126, cases.size());
         return cases;
     }
 

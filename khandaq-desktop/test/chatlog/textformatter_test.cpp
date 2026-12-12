@@ -579,7 +579,7 @@ void TestTextFormatter::urlEndVectors()
     QVERIFY2(file.open(QIODevice::ReadOnly), KHANDAQ_URL_END_VECTORS);
     const QJsonObject vectors = QJsonDocument::fromJson(file.readAll()).object();
     const QJsonArray cases = vectors.value(QStringLiteral("cases")).toArray();
-    QCOMPARE(cases.size(), 122);
+    QCOMPARE(cases.size(), 126);
     QStringList failures;
     for (const QJsonValue& value : cases) {
         const QJsonObject one = value.toObject();

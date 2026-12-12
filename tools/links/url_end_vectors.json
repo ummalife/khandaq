@@ -853,6 +853,30 @@
    "id": "scheme-and-signs",
    "text": "https://!.. and www...",
    "links": []
+  },
+  {
+   "id": "hashtag-and-mention",
+   "text": "#news from @isa: look https://example.com/page",
+   "links": [
+    "https://example.com/page"
+   ]
+  },
+  {
+   "id": "hashtags-alone",
+   "text": "#halal #food_2026",
+   "links": []
+  },
+  {
+   "id": "mentions-alone",
+   "text": "@amina, @isa_2!",
+   "links": []
+  },
+  {
+   "id": "hashtag-in-an-address",
+   "text": "look https://example.com/#news @isa",
+   "links": [
+    "https://example.com/#news"
+   ]
   }
  ]
 }

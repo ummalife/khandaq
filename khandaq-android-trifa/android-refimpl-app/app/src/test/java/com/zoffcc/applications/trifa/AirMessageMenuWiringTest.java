@@ -424,7 +424,7 @@ public class AirMessageMenuWiringTest
                                 "static void show_caption(final View itemView, final String original, "
                                 + "final boolean edited)")),
                       "tv.setCustomRegex(TOXURL_PATTERN);",
-                      "tv.addAutoLinkMode(AutoLinkMode.MODE_URL,AutoLinkMode.MODE_EMAIL,AutoLinkMode.MODE_CUSTOM);",
+                      "tv.addAutoLinkMode(ChatLinkModes.words());",
                       "tv.setAutoLinkOnClickListener((mode,matched)->AirLinkQuestion.open(context,mode,matched));",
                       "tv.setAutoLinkText(caption);",
                       "finalViewcontainer=itemView.findViewById(R.id.layout_message_container);",

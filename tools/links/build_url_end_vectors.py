@@ -260,6 +260,13 @@ def cases():
     yield case("scheme-only", "the scheme is https://", [])
     yield case("scheme-and-signs", "https://!.. and www...", [])
 
+    # No other word is a link (decision X-4, 10.12.2026): a #hashtag and an @word stay words (Android linked them to
+    # twitter.com until 12.12.2026), also around an address, which ends as the rules say.
+    yield case("hashtag-and-mention", "#news from @isa: look " + PAGE, [PAGE])
+    yield case("hashtags-alone", "#halal #food_2026", [])
+    yield case("mentions-alone", "@amina, @isa_2!", [])
+    yield case("hashtag-in-an-address", look + "https://example.com/#news @isa", ["https://example.com/#news"])
+
 
 def build():
     out = []

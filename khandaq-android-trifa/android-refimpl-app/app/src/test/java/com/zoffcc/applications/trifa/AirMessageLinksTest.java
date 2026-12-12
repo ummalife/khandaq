@@ -146,11 +146,8 @@ public class AirMessageLinksTest
         final List<String> shownLinks = new ArrayList<>();
         for (final ClickableSpan span : shown.getSpans(0, shown.length(), ClickableSpan.class))
         {
-            final String words = shown.subSequence(shown.getSpanStart(span), shown.getSpanEnd(span)).toString().trim();
-            if (!words.startsWith("#") && !words.startsWith("@"))
-            {
-                shownLinks.add(words);
-            }
+            // KHANDAQ (docs/LINKS.md section 16, X-4): no hashtag or @word among them any more (ChatLinkWordsTest).
+            shownLinks.add(shown.subSequence(shown.getSpanStart(span), shown.getSpanEnd(span)).toString().trim());
         }
         Collections.sort(shownLinks);
         final List<String> links = new ArrayList<>(AirMessageLinks.links(text));
@@ -461,8 +458,7 @@ public class AirMessageLinksTest
     {
         final EmojiTextViewLinks bubble = new EmojiTextViewLinks(context);
         bubble.setCustomRegex(TOXURL_PATTERN);
-        bubble.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG,
-                               AutoLinkMode.MODE_MENTION, AutoLinkMode.MODE_CUSTOM);
+        bubble.addAutoLinkMode(ChatLinkModes.words());
         bubble.setAutoLinkText(text);
         return bubble;
     }

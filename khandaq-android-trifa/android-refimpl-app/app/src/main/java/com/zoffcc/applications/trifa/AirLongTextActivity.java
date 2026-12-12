@@ -18,7 +18,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
@@ -269,7 +268,7 @@ public final class AirLongTextActivity extends AirScreenActivity
             AirTranscript.bodyFace(text);
             AirTranscript.bodySize(text, null);
             text.setCustomRegex(TOXURL_PATTERN);
-            text.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_CUSTOM);
+            text.addAutoLinkMode(ChatLinkModes.words());
             text.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
         }
     }

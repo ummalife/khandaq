@@ -226,8 +226,8 @@ public class GroupTextSendReadyTest
         assertTrue(end > join);
         final String body = main.substring(join, end);
 
-        final int publicOnly = body.indexOf(
-                "if (privacy_state == ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)");
+        // KHANDAQ (12.12.2026, rule 38): the block of a public group whose shared state this device has.
+        final int publicOnly = body.indexOf("if (NgcHistoryPrivacy.servesRecent(group_number))");
         final int flush = body.indexOf("HelperGroup.schedule_pending_group_message_flush(temp_group_identifier,");
         assertTrue(publicOnly > 0);
         assertTrue(flush > publicOnly);

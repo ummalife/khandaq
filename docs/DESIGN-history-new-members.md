@@ -238,11 +238,16 @@ The values are 500 and 7; the words around them are written for those values (Ru
     private groups on its own paths). Outside a new member's session, a member sends `01 02`, `02 02` and `01 03` only
     in a group whose privacy toxcore reports as public: as the answer to `01 01`, and on every path that serves by
     itself (a member who joins or comes back, the group connecting or opened, a reconnect, the network coming back, a
-    resync after a message or a file that did not get through). A privacy it cannot read counts as not public. A
-    member that gets `01 02`, `02 02` or `01 03` in a group that is not public drops it without a word, unless it
-    comes from the server of its open session (rule 27), which serves a private group whose founder made it Visible
-    (rule 14). A `01 01` in a group that is not public is answered by nothing, as before (Android sends that packet
-    to a member it cannot reach in any group, to wake the connection; it asks nothing there).
+    resync after a message or a file that did not get through). A privacy it cannot read counts as not public. The
+    privacy is read only from a group whose shared state this device has (its name is known); before that it is
+    unreadable, so neither served nor taken (found 12.12.2026: toxcore holds its defaults, public among them, until
+    the state comes in the answer to our sync request, and hands on a member's `01 01` as soon as it shook hands with
+    us; the three clients took that default for the group's privacy, so a group left with its history and let in
+    again, joined again by its ID or with a password, or restored, would answer with its last 130 minutes, a private
+    group's too). A member that gets `01 02`, `02 02` or `01 03` in a group that is not public drops it without a
+    word, unless it comes from the server of its open session (rule 27), which serves a private group whose founder
+    made it Visible (rule 14). A `01 01` in a group that is not public is answered by nothing, as before (Android
+    sends that packet to a member it cannot reach in any group, to wake the connection; it asks nothing there).
 
 ## 8. Tests and vectors
 

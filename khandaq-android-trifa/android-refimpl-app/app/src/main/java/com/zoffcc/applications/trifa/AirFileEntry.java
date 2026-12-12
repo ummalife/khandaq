@@ -202,6 +202,7 @@ final class AirFileEntry
         e.outgoing = outgoing;
         e.fill = AirTranscript.fillOf(m);
         e.voice = HelperFiletransfer.isAudioMessage(context, m);
+        e.voiceNote = HelperFiletransfer.isVoiceMessage(m);
         final String mime = HelperFiletransfer.guess_message_file_mime_type(context, m);
         e.video = mime != null && mime.startsWith("video/");
         e.picture = e.video || (mime != null && mime.startsWith("image/"));
@@ -520,6 +521,7 @@ final class AirFileEntry
         e.outgoing = outgoing;
         e.fill = AirTranscript.fillOf(m, false);
         e.voice = HelperFiletransfer.isGroupAudioMessage(context, m);
+        e.voiceNote = HelperFiletransfer.isGroupVoiceMessage(m);
         e.video = HelperFiletransfer.isGroupVideoMessage(context, m);
         e.picture = e.video || HelperFiletransfer.isGroupImageMessage(context, m);
         e.name = ChatMediaHelper.groupMessageMediaDisplayLabel(context, m);
@@ -1426,6 +1428,27 @@ final class AirFileEntry
         }
     }
 
+    /**
+     * What TalkBack calls the file. KHANDAQ (12.12.2026): "Voice message" only for a voice note by the rule of its name
+     * (HelperFiletransfer.isVoiceMessage, the label the row shows; iOS's VoiceMessageHelper and the desktop's
+     * Air::isVoiceNote go by the name too). An audio file the voice player plays as well (any audio/*) is called by its
+     * name, as a file is, not "Voice message"; anything else as its row names it.
+     */
+    static CharSequence spokenWhat(final CharSequence voiceWords, final boolean voiceNote, final boolean player,
+                                   @Nullable final String fileName, final CharSequence name)
+    {
+        if (!player)
+        {
+            // No player shown (a voice note still coming says "Voice message" by its label too).
+            return name;
+        }
+        if (voiceNote)
+        {
+            return voiceWords;
+        }
+        return (fileName != null && !fileName.trim().isEmpty()) ? fileName : name;
+    }
+
     /** One sentence for TalkBack: who, when, what it answers, what, how big, the state, and the mark of our own. */
     private static void describe(final Context context, final Views v, final Entry e)
     {
@@ -1440,7 +1463,8 @@ final class AirFileEntry
         append(sentence, v.time == null ? null : v.time.getText());
         final Object quote = v.root.getTag(R.id.air_file_spoken_quote);
         append(sentence, quote instanceof String ? (String) quote : null);
-        append(sentence, e.voice && visible(v.player) ? context.getString(R.string.air_voice_spoken) : e.name);
+        append(sentence, spokenWhat(context.getString(R.string.air_voice_spoken), e.voiceNote, e.voice && visible(v.player),
+                                    e.fileName, e.name));
         append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null);
         append(sentence, e.note);
         append(sentence, AirTranscript.statusWord(context, e.status));
@@ -1807,7 +1831,10 @@ final class AirFileEntry
         boolean outgoing;
         /** The colours of its bubble. */
         AirBubbleFill fill = AirBubbleFill.OTHER;
+        /** An audio file the voice player plays (any audio/*). */
         boolean voice;
+        /** A voice note by the rule of its name (HelperFiletransfer.isVoiceMessage), not any audio. */
+        boolean voiceNote;
         boolean video;
         /** A photo or a video: shown in the box. */
         boolean picture;

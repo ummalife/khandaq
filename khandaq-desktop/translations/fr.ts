@@ -7277,6 +7277,16 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>Le groupe, ses messages et ses fichiers sont supprimés de cet appareil. Si vous êtes encore dans le groupe, vous le quittez.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>Émojis</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

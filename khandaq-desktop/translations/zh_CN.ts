@@ -7245,6 +7245,16 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>群组及其消息和文件会从本设备删除。如果你仍在群组中，就会退出该群组。</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>表情</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

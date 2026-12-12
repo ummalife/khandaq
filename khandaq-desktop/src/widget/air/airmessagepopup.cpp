@@ -19,11 +19,13 @@
 
 #include "airmessagepopup.h"
 
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
 
 #include <QGraphicsDropShadowEffect>
+#include <QGridLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -31,6 +33,8 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
 
@@ -59,6 +63,12 @@ constexpr int widestMenu = 320;
 constexpr int narrowestMenu = 200;
 /** The size of an emoji over the menu. */
 constexpr int emojiPixels = 20;
+/**
+ * KHANDAQ (parity MSG-07): the list of every reaction, as wide as the reactions with their button
+ * and five and a half rows high, as on iOS (B2), so that a row cut in half says it scrolls.
+ */
+constexpr int listColumns = 8;
+constexpr qreal listRowsShown = 5.5;
 /** The icon of Edit, which the set has none of: a pencil, in its 24-unit box. */
 const QString pencilName = QStringLiteral("edit");
 
@@ -248,6 +258,36 @@ private:
     bool own = false;
     bool hovered = false;
 };
+
+/** The button at the end of the reactions that opens every one: a chevron on a sunken round. */
+class EveryReactionButton : public QAbstractButton
+{
+public:
+    explicit EveryReactionButton(QWidget* parent)
+        : QAbstractButton(parent)
+    {
+        setFocusPolicy(Qt::StrongFocus);
+        setCursor(Qt::PointingHandCursor);
+        setFixedSize(Size::control, Size::control);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(air().color(underMouse() ? Color::Line : Color::Sunken));
+        painter.drawEllipse(QRectF(rect()).adjusted(Space::s4, Space::s4, -Space::s4, -Space::s4));
+        const int icon = Size::iconSmall;
+        const QPixmap chevron = air().icon(QStringLiteral("chevron-down"), air().color(Color::Ink2),
+                                           icon, devicePixelRatioF());
+        painter.drawPixmap((width() - icon) / 2, (height() - icon) / 2, chevron);
+        if (AirPaint::keyboardFocus(this)) {
+            AirPaint::focusRing(painter, QRectF(rect()), Size::control / 2.0);
+        }
+    }
+};
 } // namespace
 
 AirMessageMenuRow::AirMessageMenuRow(const QString& iconName_, qreal rotation_, bool danger_,
@@ -356,6 +396,11 @@ void AirMessagePopup::setReactions(const QStringList& emoji, const QString& own,
     onReact = std::move(react);
 }
 
+void AirMessagePopup::setEveryReaction(const QStringList& emoji)
+{
+    everyReaction = emoji;
+}
+
 void AirMessagePopup::setActions(const QVector<Action>& chosen)
 {
     actions = chosen;
@@ -394,6 +439,15 @@ void AirMessagePopup::build()
                 const auto react = onReact;
                 dismiss([react, emoji] { react(emoji); });
             });
+        }
+        // KHANDAQ (parity MSG-07): the button at the end of the seven opens every emoji the rules
+        // offer, in their place and in the place of the actions (B2 on iOS).
+        if (!everyReaction.isEmpty()) {
+            auto* const more = new EveryReactionButton(reactionPlate);
+            more->setObjectName(QStringLiteral("reactionMore"));
+            more->setAccessibleName(AirStrings::text(AirStrings::Text::ReactionMore));
+            line->addWidget(more);
+            connect(more, &QAbstractButton::clicked, this, &AirMessagePopup::showEveryReaction);
         }
         outer->addWidget(reactionPlate, 0, Qt::AlignLeading);
     }
@@ -500,6 +554,115 @@ void AirMessagePopup::popup(const QPoint& globalPos)
     animation->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
+void AirMessagePopup::showEveryReaction()
+{
+    if (listPlate || closing || !onReact || !reactionPlate) {
+        return;
+    }
+    // The menu that still grows stands whole at once: the list takes its place.
+    if (motion) {
+        motion->stop();
+    }
+    lensOn = false;
+    shot = QPixmap();
+    setProgress(1);
+
+    listPlate = new Plate(this, Radius::sheet);
+    listPlate->setObjectName(QStringLiteral("reactionList"));
+    listPlate->setAccessibleName(AirStrings::text(AirStrings::Text::ReactionList));
+    auto* const frame = new QVBoxLayout(listPlate);
+    frame->setContentsMargins(Space::s4, Space::s4, Space::s4, Space::s4);
+    auto* const scroll = new QScrollArea(listPlate);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidgetResizable(true);
+    scroll->viewport()->setAutoFillBackground(false);
+    auto* const grid = new QWidget(scroll);
+    grid->setAutoFillBackground(false);
+    auto* const cells = new QGridLayout(grid);
+    cells->setContentsMargins(0, 0, 0, 0);
+    cells->setSpacing(Space::s2);
+    for (int i = 0; i < everyReaction.size(); ++i) {
+        const QString emoji = everyReaction.at(i);
+        auto* const button = new ReactionButton(emoji, emoji == ownReaction, grid);
+        cells->addWidget(button, i / listColumns, i % listColumns);
+        listButtons.append(button);
+        connect(button, &QAbstractButton::clicked, this, [this, emoji] {
+            const auto react = onReact;
+            dismiss([react, emoji] { react(emoji); });
+        });
+    }
+    scroll->setWidget(grid);
+    const int cell = Size::control + Space::s2;
+    const int bar = scroll->verticalScrollBar()->sizeHint().width();
+    scroll->setFixedSize(listColumns * cell - Space::s2 + bar, qRound(listRowsShown * cell));
+    frame->addWidget(scroll);
+
+    // One surface at a time: the reactions and the actions give way to the list.
+    const QPoint corner = mapToGlobal(reactionPlate->geometry().topLeft());
+    for (QWidget* plate : {reactionPlate, menuPlate}) {
+        if (plate) {
+            plate->hide();
+        }
+    }
+    static_cast<QVBoxLayout*>(layout())->insertWidget(0, listPlate, 0, Qt::AlignLeading);
+    setMinimumSize(0, 0);
+    setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    layout()->activate();
+    setFixedSize(sizeHint());
+    // The list stands where the reactions stood, turned in from the edges of the screen.
+    QScreen* screen = QGuiApplication::screenAt(corner);
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    const QRect room = screen ? screen->availableGeometry() : QRect(corner, size());
+    const QRect plate = listPlate->geometry();
+    int x = corner.x() - plate.left();
+    int y = corner.y() - plate.top();
+    x = std::max(room.left() - plate.left(), std::min(x, room.right() - plate.right()));
+    y = std::max(room.top() - plate.top(), std::min(y, room.bottom() - plate.bottom()));
+    move(x, y);
+    update();
+    if (!listButtons.isEmpty()) {
+        listButtons.first()->setFocus(Qt::PopupFocusReason);
+    }
+}
+
+bool AirMessagePopup::moveInList(int key)
+{
+    const int at = listButtons.indexOf(qobject_cast<QAbstractButton*>(focusWidget()));
+    if (at < 0) {
+        return false;
+    }
+    // Left and Right follow the reading direction.
+    const int forward = isRightToLeft() ? -1 : 1;
+    int to = at;
+    switch (key) {
+    case Qt::Key_Left:
+        to = at - forward;
+        break;
+    case Qt::Key_Right:
+        to = at + forward;
+        break;
+    case Qt::Key_Up:
+        to = at - listColumns;
+        break;
+    case Qt::Key_Down:
+        to = at + listColumns;
+        break;
+    default:
+        return false;
+    }
+    if (to >= 0 && to < listButtons.size()) {
+        QAbstractButton* const button = listButtons.at(to);
+        button->setFocus(Qt::TabFocusReason);
+        if (auto* const scroll = listPlate->findChild<QScrollArea*>()) {
+            scroll->ensureWidgetVisible(button, 0, Space::s4);
+        }
+    }
+    return true;
+}
+
 void AirMessagePopup::setProgress(qreal value)
 {
     progress = value;
@@ -542,7 +705,17 @@ void AirMessagePopup::keyPressEvent(QKeyEvent* event)
         return;
     case Qt::Key_Down:
     case Qt::Key_Up:
+        if (moveInList(event->key())) {
+            return;
+        }
         focusNextPrevChild(event->key() == Qt::Key_Down);
+        return;
+    case Qt::Key_Left:
+    case Qt::Key_Right:
+        if (moveInList(event->key())) {
+            return;
+        }
+        QWidget::keyPressEvent(event);
         return;
     case Qt::Key_Return:
     case Qt::Key_Enter:
@@ -562,8 +735,11 @@ void AirMessagePopup::mousePressEvent(QMouseEvent* event)
     // open. It closes the menu with nothing run, as a press outside does. The plates are known by
     // where they stand, not by whether they show: they hide while the menu grows (the lens).
     const QPoint at = event->pos();
-    const bool onPlate = (reactionPlate && reactionPlate->geometry().contains(at))
-                         || (menuPlate && menuPlate->geometry().contains(at));
+    // KHANDAQ (parity MSG-07): once the list of every reaction shows, it is the only plate.
+    const bool onPlate = listPlate
+                             ? listPlate->geometry().contains(at)
+                             : (reactionPlate && reactionPlate->geometry().contains(at))
+                                   || (menuPlate && menuPlate->geometry().contains(at));
     if (!onPlate && rect().contains(at)) {
         event->accept();
         dismiss();

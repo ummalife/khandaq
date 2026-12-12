@@ -659,6 +659,12 @@ private:
     void explainCircleAccess();
     /** KHANDAQ (0.2.63): the emoji we reacted with to a message or a file; empty for none. */
     static QString ownReactionOn(const ChatLogItem& item);
+    /**
+     * KHANDAQ (parity MSG-07, DESIGN-emoji.md 5): every emoji a reaction of ours may be, as the
+     * picker of the field offers them (SmileyPack::isOfferedInPicker): nothing removed, and no
+     * living being while Hide emoji of living beings is on.
+     */
+    QStringList everyReaction() const;
 
     /** KHANDAQ (wave 1, 30.11.2026): genericchatformmenu.cpp. */
     void setUpMessageMenu();

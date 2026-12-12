@@ -532,7 +532,8 @@ auto_test(widget airyoupage "res/air.qrc" "") # the Plex faces and the icons of 
 auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")
-auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
+# KHANDAQ (parity MSG-07): with the pack of the picker, for the list of every reaction.
+auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES};${SMILEY_RESOURCES}" "mock_library") # the edit in the field
 # KHANDAQ (power, 01.12.2026): a selection past an edge scrolls, and its timer runs only then.
 auto_test(widget chatselectionscroll "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (power, 01.12.2026): what a window shows is looked up at its pace only while it shows.

@@ -7245,6 +7245,16 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>Grup, mesajları ve dosyaları bu cihazdan silinir. Hâlâ gruptaysanız gruptan ayrılırsınız.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>Diğer</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>Emoji</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

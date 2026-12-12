@@ -104,10 +104,16 @@ private slots:
     void aPressBesideThePlatesClosesTheMenuAndRunsNothing();
     void aPressOnAPlateBetweenItsButtonsLeavesTheMenuOpen();
     void aPressOutsideClosesTheMenuAsBefore();
+    void noButtonOpensEveryReactionWithoutThem();
+    void everyReactionTakesThePlaceOfTheMenu();
+    void theArrowsMoveInTheListOfEveryReaction();
 
 private:
-    /** A menu of the seven reactions over two short actions: the panel narrower than the plate. */
-    QPointer<AirMessagePopup> open(Outcome& outcome);
+    /**
+     * A menu of the seven reactions over two short actions: the panel narrower than the plate.
+     * KHANDAQ (parity MSG-07): every, when given, behind the button at the end of the seven.
+     */
+    QPointer<AirMessagePopup> open(Outcome& outcome, const QStringList& every = QStringList());
     /** Waits until the menu has grown and shows its plates. */
     static bool grown(const QPointer<AirMessagePopup>& menu);
 
@@ -127,11 +133,12 @@ void TestAirMessagePopup::cleanup()
     host.reset();
 }
 
-QPointer<AirMessagePopup> TestAirMessagePopup::open(Outcome& outcome)
+QPointer<AirMessagePopup> TestAirMessagePopup::open(Outcome& outcome, const QStringList& every)
 {
     auto* const menu = new AirMessagePopup(host.get());
     menu->setReactions(sevenReactions, QString(),
                        [&outcome](const QString& emoji) { outcome.reacted = emoji; });
+    menu->setEveryReaction(every);
     QVector<AirMessagePopup::Action> actions;
     actions.append(AirMessagePopup::Action(QStringLiteral("copy"), 0, QStringLiteral("Copy"),
                                            false, false, [&outcome] { outcome.ran = true; }));
@@ -267,6 +274,108 @@ void TestAirMessagePopup::aPressOutsideClosesTheMenuAsBefore()
     QTRY_COMPARE(closed.count(), 1);
     QTRY_VERIFY(!menu);
     QVERIFY(!outcome.ran);
+}
+
+/** KHANDAQ (parity MSG-07): without every reaction there is no button for them. */
+void TestAirMessagePopup::noButtonOpensEveryReactionWithoutThem()
+{
+    Outcome outcome;
+    const QPointer<AirMessagePopup> menu = open(outcome);
+    QVERIFY(grown(menu));
+    QVERIFY(!menu->findChild<QAbstractButton*>(QStringLiteral("reactionMore")));
+    menu->close();
+}
+
+namespace {
+/** Thirty emoji, a list of every reaction of four rows. */
+QStringList thirtyEmoji()
+{
+    QStringList emoji;
+    for (uint point = 0x1F330; point < 0x1F330 + 30; ++point) {
+        emoji.append(QString::fromUcs4(&point, 1));
+    }
+    return emoji;
+}
+
+QVector<QAbstractButton*> listed(const AirMessagePopup& menu)
+{
+    QVector<QAbstractButton*> buttons;
+    if (QWidget* const list = menu.findChild<QWidget*>(QStringLiteral("reactionList"))) {
+        for (QAbstractButton* const button : list->findChildren<QAbstractButton*>()) {
+            buttons.append(button);
+        }
+    }
+    return buttons;
+}
+} // namespace
+
+/**
+ * KHANDAQ (parity MSG-07, B2 on iOS): the button at the end of the seven opens every reaction in
+ * the place of the seven and the actions, one surface at a time; one chosen there is the reaction
+ * and the menu closes, nothing else running.
+ */
+void TestAirMessagePopup::everyReactionTakesThePlaceOfTheMenu()
+{
+    Outcome outcome;
+    const QStringList every = thirtyEmoji();
+    const QPointer<AirMessagePopup> menu = open(outcome, every);
+    QVERIFY(grown(menu));
+    const Plates plates = platesOf(*menu);
+    auto* const more = menu->findChild<QAbstractButton*>(QStringLiteral("reactionMore"));
+    QVERIFY(more);
+    QCOMPARE(more->parentWidget(), plates.reactions);
+    QVERIFY(!more->accessibleName().isEmpty());
+    more->click();
+    QWidget* const list = menu->findChild<QWidget*>(QStringLiteral("reactionList"));
+    QVERIFY(list);
+    QTRY_VERIFY(list->isVisible());
+    QVERIFY(!plates.reactions->isVisible());
+    QVERIFY(!plates.actions->isVisible());
+    const QVector<QAbstractButton*> buttons = listed(*menu);
+    QCOMPARE(buttons.size(), every.size());
+    QStringList texts;
+    for (const QAbstractButton* const button : buttons) {
+        texts.append(button->text());
+    }
+    QCOMPARE(texts, every);
+    // The whole list stands inside the popup.
+    QVERIFY(menu->rect().contains(list->geometry()));
+    buttons.at(10)->click();
+    QTRY_VERIFY(!menu);
+    QCOMPARE(outcome.reacted, every.at(10));
+    QVERIFY(!outcome.ran);
+}
+
+/** Down goes a row, Right one on, Enter takes it; Escape closes it all. */
+void TestAirMessagePopup::theArrowsMoveInTheListOfEveryReaction()
+{
+    Outcome outcome;
+    const QStringList every = thirtyEmoji();
+    QPointer<AirMessagePopup> menu = open(outcome, every);
+    QVERIFY(grown(menu));
+    auto* more = menu->findChild<QAbstractButton*>(QStringLiteral("reactionMore"));
+    QVERIFY(more);
+    more->click();
+    const QVector<QAbstractButton*> buttons = listed(*menu);
+    QVERIFY(!buttons.isEmpty());
+    QTRY_COMPARE(menu->focusWidget(), static_cast<QWidget*>(buttons.first()));
+    QTest::keyClick(menu, Qt::Key_Down);
+    QTest::keyClick(menu, Qt::Key_Right);
+    QCOMPARE(menu->focusWidget(), static_cast<QWidget*>(buttons.at(9)));
+    QTest::keyClick(menu, Qt::Key_Return);
+    QTRY_VERIFY(!menu);
+    QCOMPARE(outcome.reacted, every.at(9));
+
+    Outcome closed;
+    menu = open(closed, every);
+    QVERIFY(grown(menu));
+    more = menu->findChild<QAbstractButton*>(QStringLiteral("reactionMore"));
+    QVERIFY(more);
+    more->click();
+    QTest::keyClick(menu, Qt::Key_Escape);
+    QTRY_VERIFY(!menu);
+    QVERIFY(closed.reacted.isEmpty());
+    QVERIFY(!closed.ran);
 }
 
 int main(int argc, char* argv[])

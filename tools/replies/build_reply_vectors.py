@@ -1068,7 +1068,8 @@ def glues():
     yield glue("edits",
                "Every case of the edits on the rows the client keeps: the quote of each head shows the words now of "
                "the message it quotes, or those it carries; an edit that comes while the reply is on the screen draws "
-               "its quote again.")
+               "its quote again.",
+               android=["every_case_of_the_edits", "a_quote_says_the_words_now_once_its_message_is_edited_on_the_screen"])
 
 
 def wrong_cases(all_cases):

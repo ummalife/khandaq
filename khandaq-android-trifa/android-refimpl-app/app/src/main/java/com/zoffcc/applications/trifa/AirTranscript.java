@@ -1084,8 +1084,10 @@ final class AirTranscript
                      + MessageReplyHelper.shownAuthor(context, reply);
         }
         // KHANDAQ (inbox #10, 27.11): as the quote shows it, of a message deleted here.
+        // KHANDAQ (B1): what it says now, as the quote shows it.
         return author + ", " + (reply.targetDeleted ? context.getString(R.string.chat_reply_deleted)
-                                : MessageReplyHelper.quoteForDisplay(context, reply.previewText, 160));
+                                : MessageReplyHelper.quoteForDisplay(context, MessageReplyHelper.shownWords(context, reply),
+                                                                     160));
     }
 
     private static void append(final StringBuilder sentence, final String part)

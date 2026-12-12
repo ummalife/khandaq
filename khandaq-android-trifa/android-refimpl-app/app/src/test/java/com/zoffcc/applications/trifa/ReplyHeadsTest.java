@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -71,6 +72,7 @@ public class ReplyHeadsTest
     private String savedName;
     private MessageListFragment directShown;
     private GroupMessageListFragment groupShown;
+    private ReplyTargetTombstones.Store replyTargets;
 
     @Before
     public void setUp()
@@ -81,6 +83,9 @@ public class ReplyHeadsTest
         directShown = MainActivity.message_list_fragment;
         groupShown = MainActivity.group_message_list_fragment;
         TRIFAGlobals.global_my_toxid = ME + "000000000000";
+        // KHANDAQ (B1): the marks of the messages deleted here, of this test alone.
+        replyTargets = HelperReply.REPLY_TARGETS;
+        HelperReply.REPLY_TARGETS = new ReplyTargetTombstones.Store(new MemoryRows());
     }
 
     @After
@@ -95,6 +100,7 @@ public class ReplyHeadsTest
         TRIFAGlobals.global_my_toxid = savedToxId;
         TRIFAGlobals.global_my_name = savedName;
         NamesIncomingBypassTest.Tox.reset(-1L, new byte[32]);
+        HelperReply.REPLY_TARGETS = replyTargets;
     }
 
     // ---- the cases of the clients ----
@@ -358,6 +364,100 @@ public class ReplyHeadsTest
         assertFalse(drawn.rows.toString(), drawn.rows.contains(2));
     }
 
+    // ---- the edits (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6) ----
+
+    /**
+     * Every case of the edits ("edits" of the vectors) in the chat on screen: the quote over a reply under each head
+     * says the words now of the message it quotes, the words it carries, the label of a picture whose caption was saved
+     * empty, or that the message was deleted here.
+     */
+    @Test
+    public void every_case_of_the_edits() throws Exception
+    {
+        final JsonArray cases = vectors().getAsJsonObject("edits").getAsJsonArray("cases");
+        assertTrue(cases.size() > 20);
+        final List<String> wrong = new ArrayList<>();
+        // The app's strings in English, with the plurals of an album (ReplyCaptionTest).
+        final Context words = ReplyCaptionTest.words(RuntimeEnvironment.getApplication());
+        int asked = 0;
+        for (final JsonElement e : cases)
+        {
+            final JsonObject one = e.getAsJsonObject();
+            final EditedChat chat = new EditedChat(one);
+            for (final JsonElement q : one.getAsJsonArray("quotes"))
+            {
+                asked++;
+                final JsonObject head = q.getAsJsonObject();
+                final String said = chat.quoteOf(head, words);
+                final String want = "deleted".equals(head.get("from").getAsString())
+                                    ? value("chat_reply_deleted")
+                                    : MessageReplyHelper.quoteForDisplay(context, head.get("shows").getAsString(), 160);
+                if (!want.equals(said))
+                {
+                    wrong.add(one.get("says").getAsString() + " " + head + ": " + said);
+                }
+                // KHANDAQ (B1, section 6.2, 10): "You" over a message of ours for certain, an edited one too.
+                if (chat.saidYou != head.get("you").getAsBoolean())
+                {
+                    wrong.add(one.get("says").getAsString() + " " + head + ": You " + chat.saidYou);
+                }
+            }
+        }
+        assertTrue(asked > 40);
+        assertTrue(wrong.size() + " of " + asked + " differ:\n" + String.join("\n", wrong), wrong.isEmpty());
+    }
+
+    /**
+     * An edit that comes while the reply is on the screen draws it again, and its quote says the words now; a caption
+     * saved empty, which goes as a delete, leaves the label of its photo; TalkBack says what the quote shows.
+     */
+    @Test
+    public void a_quote_says_the_words_now_once_its_message_is_edited_on_the_screen()
+    {
+        inGroup(true);
+        final GroupMessage lesson = groupText(1L, "A", true, 0L, LESSON);
+        final GroupMessage photo = groupText(2L, "A", true, 60_000L, "photo2.jpg");
+        photo.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+        final GroupMessage caption = groupText(3L, "A", true, 60_300L, "The sea this morning");
+        final GroupMessage answer = groupText(4L, "B", true, 120_000L, wire(head(0L, 0L, "A", "", LESSON)) + "Yes");
+        final GroupMessage another = groupText(5L, "B", true, 180_000L,
+                                               wire(head(0L, 60_000L, "A", "", "The sea this morning")) + "Lovely");
+        for (final GroupMessage row : new GroupMessage[]{lesson, photo, caption, answer, another})
+        {
+            assertEquals(row.id, TrifaToxService.orma.insertIntoGroupMessage(row));
+        }
+        final GroupMessagelistAdapter adapter = showGroup(lesson, photo, caption, answer, another);
+        final Drawn drawn = new Drawn();
+        adapter.registerAdapterDataObserver(drawn);
+        final MessageReplyHelper.ReplyMeta reply = MessageReplyHelper.parse(answer.text).reply;
+        HelperReply.markDeletedTarget(reply, answer);
+        assertEquals(LESSON, MessageReplyHelper.shownWords(context, reply));
+
+        final GroupMessage edited = groupText(1L, "A", true, 0L, "Is the lesson at ten?");
+        edited.edited = true;
+        assertTrue(adapter.update_item(edited));
+        assertTrue(drawn.rows.toString(), drawn.rows.contains(3));
+        assertFalse(drawn.rows.toString(), drawn.rows.contains(4));
+        HelperReply.markDeletedTarget(reply, answer);
+        assertEquals("Is the lesson at ten?", MessageReplyHelper.shownWords(context, reply));
+        assertTrue(AirTranscript.spokenQuote(context, reply).endsWith(", Is the lesson at ten?"));
+
+        final MessageReplyHelper.ReplyMeta ofCaption = MessageReplyHelper.parse(another.text).reply;
+        final GroupMessage newCaption = groupText(3L, "A", true, 60_300L, "The sea this evening");
+        newCaption.edited = true;
+        assertTrue(adapter.update_item(newCaption));
+        HelperReply.markDeletedTarget(ofCaption, another);
+        assertEquals("The sea this evening", MessageReplyHelper.shownWords(context, ofCaption));
+
+        // The caption saved empty: deleted, as a delete of its author is.
+        HelperReply.rememberDeletedReplyTarget(newCaption);
+        TrifaToxService.orma.deleteFromGroupMessage().idEq(3L).execute();
+        adapter.remove_item(newCaption);
+        HelperReply.markDeletedTarget(ofCaption, another);
+        assertFalse(ofCaption.targetDeleted);
+        assertEquals(value("media_label_photo"), MessageReplyHelper.shownWords(context, ofCaption));
+    }
+
     @Test
     public void the_line_over_a_quote_says_what_the_rule_comes_to()
     {
@@ -374,6 +474,164 @@ public class ReplyHeadsTest
     }
 
     // ---- a chat ----
+
+    /**
+     * KHANDAQ (B1): a case of the edits on the rows of the client, in its database and all of them in the list it
+     * shows; a row deleted here is gone from both, with its mark kept.
+     */
+    private final class EditedChat
+    {
+        private final boolean group;
+        /** The id each row of the case has in the database. */
+        private final Map<Long, Long> ids = new HashMap<>();
+        /** Whether the line over the last quote read said "You". */
+        boolean saidYou;
+
+        EditedChat(final JsonObject one)
+        {
+            group = one.get("group").getAsBoolean();
+            inGroup(group);
+            final InMemoryOrma db = (InMemoryOrma) TrifaToxService.orma;
+            HelperReply.REPLY_TARGETS = new ReplyTargetTombstones.Store(new MemoryRows());
+            final List<Message> messages = new ArrayList<>();
+            final List<GroupMessage> groupMessages = new ArrayList<>();
+            for (final JsonElement e : one.getAsJsonArray("log"))
+            {
+                final JsonObject row = e.getAsJsonObject();
+                final boolean edited = row.has("edited") && row.get("edited").getAsBoolean();
+                final boolean deleted = row.has("deleted") && row.get("deleted").getAsBoolean();
+                if (group)
+                {
+                    final GroupMessage m = groupRowOf(row);
+                    m.edited = edited;
+                    m.id = db.insertIntoGroupMessage(m);
+                    ids.put(number(row, "row"), m.id);
+                    if (deleted)
+                    {
+                        // Deleted here, by its author: its mark is kept for the replies to it.
+                        HelperReply.rememberDeletedReplyTarget(m);
+                        db.deleteFromGroupMessage().idEq(m.id).execute();
+                    }
+                    else
+                    {
+                        groupMessages.add(m);
+                    }
+                }
+                else
+                {
+                    final Message m = directRowOf(row);
+                    m.edited = edited;
+                    m.id = db.insertIntoMessage(m);
+                    ids.put(number(row, "row"), m.id);
+                    if (deleted)
+                    {
+                        HelperReply.rememberDeletedReplyTarget(m);
+                        db.deleteFromMessage().idEq(m.id).execute();
+                    }
+                    else
+                    {
+                        messages.add(m);
+                    }
+                }
+            }
+            if (group)
+            {
+                showGroup(groupMessages.toArray(new GroupMessage[0]));
+            }
+            else
+            {
+                showDirect(messages.toArray(new Message[0]));
+            }
+        }
+
+        /** What the quote over a reply under the head shows, said as the screen says it. */
+        String quoteOf(final JsonObject ask, final Context words)
+        {
+            final long id = (number(ask, "id") == 0L) ? 0L : ids.get(number(ask, "id"));
+            final MessageReplyHelper.ReplyMeta reply = MessageReplyHelper.parse(
+                    wire(head(id, number(ask, "ms"), ask.get("author").isJsonNull() ? null
+                                                                                   : ask.get("author").getAsString(),
+                              "", ask.get("words").getAsString())) + "Thank you").reply;
+            // An id is of a row here in a reply of ours alone; the reply an hour on, or when the case says.
+            final String writer = (id == 0L) ? "A" : "me";
+            final long at = ask.get("at").isJsonNull() ? 3_600_000L : number(ask, "at");
+            if (group)
+            {
+                HelperReply.markDeletedTarget(reply, groupText(ELSEWHERE, writer, true, at, "Thank you"));
+            }
+            else
+            {
+                HelperReply.markDeletedTarget(reply, directText(ELSEWHERE, writer, at, "Thank you"));
+            }
+            saidYou = reply.authorIsSelf;
+            return reply.targetDeleted ? value("chat_reply_deleted")
+                                       : MessageReplyHelper.quoteForDisplay(context, MessageReplyHelper.shownWords(
+                                               words, reply), 160);
+        }
+
+        private GroupMessage groupRowOf(final JsonObject row)
+        {
+            final GroupMessage m = groupText(number(row, "row"), row.get("author").getAsString(),
+                                             row.get("confirmed").getAsBoolean(), number(row, "ms"), words(row));
+            if (!isText(row))
+            {
+                m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+                m.msg_id_hash = row.has("album") ? tagOf(row) : null;
+            }
+            return m;
+        }
+
+        private Message directRowOf(final JsonObject row)
+        {
+            final Message m = directText(number(row, "row"), row.get("author").getAsString(), number(row, "ms"),
+                                         words(row));
+            if (!isText(row))
+            {
+                m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+                m.state = TOX_FILE_CONTROL_CANCEL.value;
+                m.filedb_id = m.id;
+                m.filetransfer_id = -1L;
+                m.filename_fullpath = "content://khandaq/" + m.id;
+                m.ft_id_anchor_hex = row.has("album") ? tagOf(row) : null;
+            }
+            else if (row.has("album"))
+            {
+                // The caption of an album to a person names its album by the msgV3 id (ReplyCaptionTest).
+                m.msg_idv3_hash = tagOf(row);
+            }
+            return m;
+        }
+    }
+
+    /** KHANDAQ (B1): the rows of a profile in memory, where the marks of the messages deleted here are kept. */
+    private static final class MemoryRows implements GroupMessageTombstones.Rows
+    {
+        private final Map<String, String> rows = new HashMap<>();
+
+        @Override
+        public boolean ready()
+        {
+            return true;
+        }
+
+        @Override
+        public String get(final String key)
+        {
+            return rows.get(key);
+        }
+
+        @Override
+        public void put(final String key, final String value)
+        {
+            rows.put(key, value);
+        }
+
+        @Override
+        public void remove(final String key)
+        {
+            rows.remove(key);
+        }
+    }
 
     /** A case of the vectors on the rows of the client: all of them in the list, or in the database alone. */
     private final class Chat
@@ -774,10 +1032,15 @@ public class ReplyHeadsTest
 
     private static JsonObject heads() throws Exception
     {
+        return vectors().getAsJsonObject("heads");
+    }
+
+    private static JsonObject vectors() throws Exception
+    {
         final File file = new File(VECTORS);
         assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());
         return JsonParser.parseString(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8))
-                         .getAsJsonObject().getAsJsonObject("heads");
+                         .getAsJsonObject();
     }
 
     private static String code(final String name)

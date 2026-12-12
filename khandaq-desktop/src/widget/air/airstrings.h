@@ -1558,6 +1558,10 @@ enum class Text
     ChatDeleteMessage,
     GroupDeleteTitle,
     GroupDeleteMessage,
+    // KHANDAQ (parity MSG-07): the button at the end of the quick reactions, and the list of every
+    // emoji it opens, as a screen reader names them.
+    ReactionMore,
+    ReactionList,
 };
 
 /** The translation context of every Air string. */

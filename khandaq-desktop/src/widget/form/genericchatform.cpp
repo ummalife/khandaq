@@ -231,6 +231,26 @@ QString GenericChatForm::ownReactionOn(const ChatLogItem& item)
     return QString();
 }
 
+QStringList GenericChatForm::everyReaction() const
+{
+    const bool hideLiving = settings.getHideLivingEmoji();
+    QStringList emoji;
+    for (const QStringList& set : smileyPack.getEmoticons()) {
+        if (!SmileyPack::isOfferedInPicker(set, hideLiving)) {
+            continue;
+        }
+        // The emoji of the set, not one of its shortcodes or smileys (":)"), which a pack may list
+        // first.
+        for (const QString& item : set) {
+            if (EmojiRules::unitsOf(item) == QStringList{item}) {
+                emoji.append(item);
+                break;
+            }
+        }
+    }
+    return emoji;
+}
+
 /**
  * @brief Searches for name (possibly alias) of someone with specified public key among all of your
  * friends or groups you are participated

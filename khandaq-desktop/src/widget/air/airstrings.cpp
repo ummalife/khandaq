@@ -1620,6 +1620,8 @@ const Source sources[] = {
     {Text::ChatDeleteMessage, QT_TRANSLATE_NOOP3("Air", "The conversation will be deleted from this device; the contact stays.", "under Delete the chat? of a person's row")},
     {Text::GroupDeleteTitle, QT_TRANSLATE_NOOP3("Air", "Delete %1?", "the question of Delete in the menu of a group's row; %1 the group's name")},
     {Text::GroupDeleteMessage, QT_TRANSLATE_NOOP3("Air", "The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.", "under the question of Delete of a group's row")},
+    {Text::ReactionMore, QT_TRANSLATE_NOOP3("Air", "More", "the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it")},
+    {Text::ReactionList, QT_TRANSLATE_NOOP3("Air", "Emoji", "the menu of a message: the list of every emoji a reaction may be, as a screen reader names it")},
 };
 // clang-format on
 

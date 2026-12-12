@@ -7277,6 +7277,16 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>Grupi, mesazhet dhe skedarët e tij fshihen nga kjo pajisje. Nëse jeni ende në grup, dilni prej tij.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>Më shumë</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>Emoji</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

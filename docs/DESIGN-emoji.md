@@ -19,7 +19,7 @@ any of them, and each is then one edit of `apply` in the rules. The rows are SET
 | E3 | Three classes | `removed` before `living` before `shown`, read on the unit without U+FE0E, U+FE0F and the skin tones, so that every spelling and every skin tone of an emoji is one (2). |
 | E4 | Removed, for everyone | LGBT imagery, devils and demons, the aliens of 17.08, intoxicants and pork, idols, amulets and fortune-telling, sorcery, the obscene, gambling, smoking, swimwear, and the symbols and festivals of other religions. Regardless of the setting (3). |
 | E5 | Living beings, by the setting | Faces, people, animals, things shaped as a being or carrying a face, signs drawn with a person, flags that carry a being. Not hands, body parts without a head, hearts, plants or food (4). |
-| E6 | Where | The pickers, the quick reactions, the reaction picker of iOS, recents, and every text and reaction Khandaq draws. No client has emoji search or emoji suggestions; the desktop's shortcodes follow the picker (5). |
+| E6 | Where | The pickers, the quick reactions, the reaction pickers of iOS, Android and the desktop, recents, and every text and reaction Khandaq draws. No client has emoji search or emoji suggestions; the desktop's shortcodes follow the picker (5). |
 | E7 | Received messages | A hidden unit is not drawn; the spaces around it are joined. When nothing visible is left, the message says "Emoji hidden" in the language of the app. The history keeps the message as it came (6). |
 | E8 | What we write | The composer never keeps a removed emoji, so nothing Khandaq sends, copies or forwards carries one. The living beings are a matter of what one sees, and are sent as typed (6.3). |
 | E9 | Reactions | Ours never use a hidden emoji. A received reaction with a hidden emoji is not drawn, nor counted on a chip (6.4). |
@@ -145,6 +145,7 @@ because they share a category; the coordinator confirmed the change (9.5).
 | Quick reactions | Never offered | The faces go |
 | iOS reaction picker (the expand button) | Opens the iOS emoji panel, filtered, in the place of the quick reactions and the card of the menu, under the message (B2, 12.12.2026; it was the keyboard of a hidden field, which came up under the menu that stayed); no keyboard, so nothing is typed there | Same |
 | Android reaction picker (the button at the end of the quick reactions, MSG-07, 12.12.2026) | Opens the Android picker's panel (vanniktech's `EmojiView` over the categories the rules filter, its recents as the picker's), without its backspace, in the place of the quick reactions and the card of the menu, under the message, as on iOS | Same |
+| Desktop reaction list (the button at the end of the quick reactions) | Every emoji the picker of the field offers, in the place of the quick reactions and the menu (MSG-07, 12.12.2026) | Never offered |
 | iOS push previews (the notification extension) | Not drawn: the extension carries the rules and reads the setting from the Keychain (`living`, mirrored by the app at each start and switch) | Same |
 | Messages: bubbles, reply quotes, the pinned bar, the chat list preview, notifications, group names and topics, status lines | Not drawn (`drawn`) | Not drawn |
 | Reactions on a message | Not drawn, not counted | Not drawn, not counted |

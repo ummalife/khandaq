@@ -7277,6 +7277,16 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>گروپ، ان جا پيغام ۽ فائلون هن ڊيوائس تان ميٽجي وينديون. جيڪڏهن اوهان اڃا گروپ ۾ آهيو، ته ان کي ڇڏي ويندا.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>وڌيڪ</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>ايموجي</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

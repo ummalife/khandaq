@@ -7277,6 +7277,16 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>Guruh, uning xabarlari va fayllari shu qurilmadan oʻchiriladi. Agar hali guruhda boʻlsangiz, uni tark etasiz.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>Yana</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>Emoji</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

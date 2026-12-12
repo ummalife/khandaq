@@ -7245,6 +7245,16 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>Grup beserta pesan dan file-nya akan dihapus dari perangkat ini. Jika Anda masih ada di grup, Anda akan keluar.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>Lainnya</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>Emoji</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

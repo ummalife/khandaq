@@ -100,6 +100,12 @@ public:
     /** The emoji over the menu, ours marked; choosing one runs onReact. None: no plate. */
     void setReactions(const QStringList& emoji, const QString& own,
                       std::function<void(const QString&)> onReact);
+    /**
+     * KHANDAQ (parity MSG-07, DESIGN-emoji.md 5): every emoji the rules offer. When set, a button
+     * at the end of the reactions opens them in the place of the reactions and the actions, one
+     * surface at a time; choosing one runs onReact and closes the menu, as a quick one does.
+     */
+    void setEveryReaction(const QStringList& emoji);
     void setActions(const QVector<Action>& actions);
     /**
      * The line under the actions: an icon of the set and the words; empty words, no line.
@@ -129,6 +135,10 @@ protected:
 private:
     void build();
     void setProgress(qreal progress);
+    /** The list of every reaction in the place of the reactions and the actions. */
+    void showEveryReaction();
+    /** Arrows in the list of every reaction: Left and Right by one, Up and Down by a row. */
+    bool moveInList(int key);
 
     QVector<Action> actions;
     QStringList reactions;
@@ -140,6 +150,9 @@ private:
 
     QWidget* reactionPlate = nullptr;
     QWidget* menuPlate = nullptr;
+    QStringList everyReaction;
+    QWidget* listPlate = nullptr;
+    QVector<QAbstractButton*> listButtons;
     QVector<AirMessageMenuRow*> rows;
     /** The menu as it stands, painted scaled while it comes. */
     QPixmap shot;

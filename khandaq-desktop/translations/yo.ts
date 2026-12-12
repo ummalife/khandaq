@@ -7245,6 +7245,16 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>A ó pa ẹgbẹ́ náà, àwọn ìfiránṣẹ́ rẹ̀ àti fáìlì rẹ̀ rẹ́ lórí ẹ̀rọ yìí. Tí ẹ bá ṣì wà nínú ẹgbẹ́ náà, ẹ ó fi í sílẹ̀.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>Púpọ̀ sí i</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>Émójì</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -7277,6 +7277,16 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>under the question of Delete of a group&apos;s row</comment>
         <translation>Za a goge rukunin, saƙonninsa da fayilolinsa daga wannan naʼura. Idan har yanzu kuna cikin rukunin, za ku fita daga ciki.</translation>
     </message>
+    <message>
+        <source>More</source>
+        <comment>the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it</comment>
+        <translation>Ƙari</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
+        <translation>Emoji</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

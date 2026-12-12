@@ -51,6 +51,7 @@
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/persistence/emojirules.h"
 #include "src/widget/air/airmessagepopup.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airdossier.h"
@@ -368,6 +369,7 @@ private slots:
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void severalPinsTakeTurnsOnTheBar();
     void theMenuOfANoteRepliesAndReactsOnThisDevice();
+    void everyReactionIsOneThePickerOffers();
     void theHeadNamesTheGroupAPersonNotLinkedIsOnlineIn();
     void aShorterNameLeavesNoChevronBehindIt();
     void screenshotsOfAPersonOnlineInAGroup();
@@ -1329,6 +1331,107 @@ void TestNotesForm::theMenuOfANoteRepliesAndReactsOnThisDevice()
     QVERIFY(bar->isReply());
     QCOMPARE(bar->quoteText(), QStringLiteral("Pack the dates"));
     bar->clearQuote();
+    form->setPinStore(nullptr, QString());
+}
+
+/**
+ * KHANDAQ (parity MSG-07, DESIGN-emoji.md 5): the button at the end of the quick reactions opens
+ * every emoji the picker of the field offers in the place of the reactions and the menu: nothing
+ * removed, no living being while Hide emoji of living beings is on; one chosen there is the
+ * reaction, as a quick one is.
+ */
+void TestNotesForm::everyReactionIsOneThePickerOffers()
+{
+    if (smileys->getEmoticons().isEmpty()) {
+        QSKIP("Built without the pack of emoji (SMILEYS=DISABLED)");
+    }
+    Translator::translate(QStringLiteral("en"));
+    QTest::qWait(20);
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Bring the lamp"));
+    const ChatLogIdx note{log->getNextIdx().get() - 1};
+    AirLocal local(*settings);
+    form->setPinStore(&local, QStringLiteral("saved"));
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    QTest::qWait(200);
+    // Opens the menu of the note and its list of every reaction; its emoji, as the list shows them.
+    const auto openList = [&](QPointer<AirMessagePopup>* opened) -> QVector<QAbstractButton*> {
+        const QWidget* const viewport = transcript->viewport();
+        QPoint point(-1, -1);
+        for (int y = viewport->height() - 1; y >= 0 && point.y() < 0; y -= 4) {
+            for (int x = 0; x < viewport->width(); x += 16) {
+                ChatLogIdx entry{0};
+                if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), entry)
+                    && entry == note) {
+                    point = QPoint(x, y);
+                    break;
+                }
+            }
+        }
+        QVector<QAbstractButton*> listed;
+        if (point.y() < 0) {
+            return listed;
+        }
+        QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+        QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+        *opened = form->findChild<AirMessagePopup*>();
+        auto* const more = *opened ? (*opened)->findChild<QAbstractButton*>(
+                                         QStringLiteral("reactionMore"))
+                                   : nullptr;
+        if (!more) {
+            return listed;
+        }
+        more->click();
+        QWidget* const list = (*opened)->findChild<QWidget*>(QStringLiteral("reactionList"));
+        if (list) {
+            for (QAbstractButton* const button : list->findChildren<QAbstractButton*>()) {
+                listed.append(button);
+            }
+        }
+        return listed;
+    };
+
+    settings->setHideLivingEmoji(false);
+    QPointer<AirMessagePopup> menu;
+    QVector<QAbstractButton*> listed = openList(&menu);
+    QVERIFY2(menu, "the note has no menu");
+    QVERIFY2(listed.size() > 100, "no list of every reaction");
+    // In the place of the quick reactions and the actions: they hide.
+    for (AirMessageMenuRow* const row : menu->actionRows()) {
+        QVERIFY(!row->isVisible());
+    }
+    QStringList shown;
+    for (QAbstractButton* const button : listed) {
+        QVERIFY2(EmojiRules::offered(button->text(), false), qPrintable(button->text()));
+        shown.append(button->text());
+    }
+    QVERIFY(shown.contains(QStringLiteral("\U0001F600")));
+    QVERIFY(shown.contains(QStringLiteral("\U0001F3E0")));
+    // One of the list is the reaction, and the menu closes.
+    QAbstractButton* house = nullptr;
+    for (QAbstractButton* const button : listed) {
+        if (button->text() == QStringLiteral("\U0001F3E0")) {
+            house = button;
+        }
+    }
+    QVERIFY(house);
+    house->click();
+    QTRY_VERIFY(!menu);
+    QCOMPARE(log->at(note).getContentAsMessage().marks.emojiOf(Air::ownReactionActor()),
+             QStringLiteral("\U0001F3E0"));
+
+    // With Hide emoji of living beings on, no face.
+    settings->setHideLivingEmoji(true);
+    listed = openList(&menu);
+    QVERIFY(menu);
+    QVERIFY(!listed.isEmpty());
+    for (QAbstractButton* const button : listed) {
+        QVERIFY2(EmojiRules::offered(button->text(), true), qPrintable(button->text()));
+        QVERIFY(button->text() != QStringLiteral("\U0001F600"));
+    }
+    menu->close();
+    QTRY_VERIFY(!menu);
+    settings->setHideLivingEmoji(false);
     form->setPinStore(nullptr, QString());
 }
 

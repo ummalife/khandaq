@@ -640,8 +640,6 @@
     <string name="call_log_failed">Звонок не удался</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Переключить уведомления</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Вы хотите отключить/включить звук уведомлений для этого друга?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Отменить передачу</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Вы хотите отменить передачу этого файла?</string>
     <string name="file_transfer_incomplete">Загрузка не завершена</string>
     <string name="file_transfer_incomplete_retry">Попросите отправителя переслать файл.</string>
     <string name="file_transfer_download_failed">Ошибка загрузки</string>
@@ -651,8 +649,6 @@
     <string name="file_transfer_connection_issue">Проблема с соединением. Передачу можно повторить.</string>
     <string name="file_transfer_downloading">Загружается</string>
     <string name="file_transfer_progress_format">%1$s / %2$s, %3$d%%</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Отменить передачу</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Вы хотите отменить передачу этого файла?</string>
     <string name="notification_fgs_title" translatable="false">Khandaq</string>
     <string name="notification_fgs_text">Работает в фоне</string>
     <string name="notification_channel_toxservice">Фоновый сервис</string>

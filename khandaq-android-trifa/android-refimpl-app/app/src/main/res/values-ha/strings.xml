@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Kalmar sirrin rukuni ta zaɓi</string>
     <string name="FriendListHolder_toggle_notification_silent_title">sauya sanarwa</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Kuna son sauya shirun sanarwa ga wannan aboki?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">soke musayar fayil</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Kuna son soke wannan musayar fayil?</string>
     <string name="file_transfer_incomplete">Saukewa ba ta kammala ba</string>
     <string name="file_transfer_incomplete_retry">Ku taɓa “Sake gwadawa” ko ku roƙi mai aikawa ya sake aikowa.</string>
     <string name="file_transfer_download_failed">Saukewa ta gaza</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Mai aikawa ba ya kan layi. Fayil ɗin zai sauka idan ya sake haɗuwa.</string>
     <string name="file_transfer_connection_issue">Matsalar haɗi. Kuna iya sake gwada musayar.</string>
     <string name="file_transfer_downloading">Ana saukewa</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">soke musayar fayil</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Kuna son soke wannan musayar fayil?</string>
     <string name="tab_contacts">Abokan hulɗa</string>
     <string name="tab_chats">Hirarraki</string>
     <string name="chat_filter_groups">Rukunoni</string>

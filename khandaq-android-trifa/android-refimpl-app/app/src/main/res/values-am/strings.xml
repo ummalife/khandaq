@@ -307,8 +307,6 @@
     <string name="group_create_private_password">አማራጭ የቡድን የይለፍ ቃል</string>
     <string name="FriendListHolder_toggle_notification_silent_title">ማሳወቂያን ቀያይር</string>
     <string name="FriendListHolder_toggle_notification_silent_message">ለዚህ እውቂያ የማሳወቂያ ጸጥታን መቀያየር ይፈልጋሉ?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">የፋይል ዝውውሩን ሰርዝ</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">ይህን የፋይል ዝውውር መሰረዝ ይፈልጋሉ?</string>
     <string name="file_transfer_incomplete">ማውረዱ አልተጠናቀቀም</string>
     <string name="file_transfer_incomplete_retry">«እንደገና ሞክር»ን ይንኩ ወይም ላኪው እንደገና እንዲልከው ይጠይቁ።</string>
     <string name="file_transfer_download_failed">ማውረድ አልተሳካም</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">ላኪው ከመስመር ውጭ ነው። ላኪው እንደገና ሲገናኙ ፋይሉ ይወርዳል።</string>
     <string name="file_transfer_connection_issue">የግንኙነት ችግር። ዝውውሩን እንደገና መሞከር ይችላሉ።</string>
     <string name="file_transfer_downloading">በመውረድ ላይ</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">የፋይል ዝውውሩን ሰርዝ</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">ይህን የፋይል ዝውውር መሰረዝ ይፈልጋሉ?</string>
     <string name="tab_contacts">እውቂያዎች</string>
     <string name="tab_chats">ውይይቶች</string>
     <string name="chat_filter_groups">ቡድኖች</string>

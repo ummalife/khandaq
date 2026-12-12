@@ -43,9 +43,6 @@
     <string name="group_create_private_password">விருப்ப குழு கடவுச்சொல்</string>
 
     <string name="FriendListHolder_toggle_notification_silent_title">அறிவிப்பை மாற்றவும்</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">FileTransfer ஐ ரத்துசெய்</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">இந்த ஃபைல்ட்ரான்ச்ஃபரை ரத்து செய்ய விரும்புகிறீர்களா?</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">FileTransfer ஐ ரத்துசெய்</string>
     <string name="MainActivity_about">பற்றி</string>
     <string name="MainActivity_available">கிடைக்கிறது</string>
     <string name="MainActivity_away">தொலைவில்</string>
@@ -144,7 +141,6 @@
     <string name="add_friend_failed">நண்பரைச் சேர்ப்பது தோல்வியடைந்தது</string>
     <string name="add_friend_success">நீங்கள் ஒரு புதிய நண்பரைச் சேர்த்துள்ளீர்கள்</string>
     <string name="FriendListHolder_toggle_notification_silent_message">இந்த நண்பருக்கு அறிவிப்பு ம silence னத்தை மாற்ற விரும்புகிறீர்களா?</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">இந்த ஃபைல்ட்ரான்ச்ஃபரை ரத்து செய்ய விரும்புகிறீர்களா?</string>
     <string name="MainActivity_maint">பராமரிப்பு</string>
     <string name="MainActivity_notification_new_message2">புதிய செய்தி</string>
     <string name="MainActivity_setup_push_tip_text">புச் அறிவிப்பு பயன்பாடு மற்றும் அமைவு புச் அறிவிப்பை நீங்கள் நிறுவவில்லை. புச் அறிவிப்பு இல்லாமல் ட்ரிஃபா முழுமையாக செயல்படும், ஆனால் செய்திகளைப் பெறுவதற்கு தொடர்ந்து ஆன்லைனில் இருக்க வேண்டும். புச் அறிவிப்புடன் நீங்கள் பேட்டரி மற்றும் இன்டர்நெட் பேண்ட்விட் சேமிக்க முடியும்.\n\n புச் அறிவிப்பை இப்போது எவ்வாறு அமைக்க முடியும் என்பதைப் பார்க்க விரும்புகிறீர்களா?</string>

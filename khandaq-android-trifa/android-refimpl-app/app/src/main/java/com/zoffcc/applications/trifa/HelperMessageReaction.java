@@ -1287,7 +1287,7 @@ public class HelperMessageReaction
             // the sizing below is what should normally make it unnecessary.
             scroll.setHorizontalScrollBarEnabled(true);
 
-            final android.app.AlertDialog dialog = new ScreenshotGuard.PlatformDialogBuilder(context).
+            final androidx.appcompat.app.AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context).
                     setView(scroll).create();
 
             for (final String emoji : quickReactions())
@@ -1322,7 +1322,7 @@ public class HelperMessageReaction
                 });
                 row.addView(tv);
             }
-            dialog.show();
+            AirUi.showDialog(context, dialog, false);
         }
         catch (Exception e)
         {

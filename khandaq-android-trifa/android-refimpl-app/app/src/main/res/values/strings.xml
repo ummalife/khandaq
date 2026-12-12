@@ -438,8 +438,6 @@
     <string name="group_create_private_password">Optional group password</string>
     <string name="FriendListHolder_toggle_notification_silent_title">toggle Notification</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Do you want to toggle Notification Silence for this Friend?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">cancel Filetransfer</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Do you want to cancel this Filetransfer?</string>
     <string name="file_transfer_incomplete">Download incomplete</string>
     <string name="file_transfer_incomplete_retry">Tap retry or ask the sender to resend.</string>
     <string name="file_transfer_download_failed">Download failed</string>
@@ -452,8 +450,6 @@
     <string name="file_transfer_sender_offline">Sender is offline. The file will download when they reconnect.</string>
     <string name="file_transfer_connection_issue">Connection problem. You can retry the transfer.</string>
     <string name="file_transfer_downloading">Downloading</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">cancel Filetransfer</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Do you want to cancel this Filetransfer?</string>
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->

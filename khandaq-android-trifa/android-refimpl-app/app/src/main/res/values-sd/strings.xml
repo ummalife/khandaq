@@ -307,8 +307,6 @@
     <string name="group_create_private_password">گروپ جو اختياري پاسورڊ</string>
     <string name="FriendListHolder_toggle_notification_silent_title">نوٽيفڪيشن چالو يا بند ڪريو</string>
     <string name="FriendListHolder_toggle_notification_silent_message">ڇا هن رابطي جا نوٽيفڪيشن خاموش يا چالو ڪرڻ چاهيو ٿا؟</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">فائل جي منتقلي منسوخ ڪريو</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">ڇا هن فائل جي منتقلي منسوخ ڪرڻ چاهيو ٿا؟</string>
     <string name="file_transfer_incomplete">ڊائونلوڊ پورو نه ٿيو</string>
     <string name="file_transfer_incomplete_retry">ٻيهر ڪوشش دٻايو يا موڪليندڙ کي ٻيهر موڪلڻ لاءِ چئو.</string>
     <string name="file_transfer_download_failed">ڊائونلوڊ ناڪام ٿيو</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">موڪليندڙ آف لائين آهي. هو ٻيهر ڪنيڪٽ ٿيندا ته فائل ڊائونلوڊ ٿيندي.</string>
     <string name="file_transfer_connection_issue">ڪنيڪشن جو مسئلو. اوهان منتقلي ٻيهر ڪري سگھو ٿا.</string>
     <string name="file_transfer_downloading">ڊائونلوڊ ٿي رهيو آهي</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">فائل جي منتقلي منسوخ ڪريو</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">ڇا هن فائل جي منتقلي منسوخ ڪرڻ چاهيو ٿا؟</string>
     <string name="tab_contacts">رابطا</string>
     <string name="tab_chats">چيٽون</string>
     <string name="chat_filter_groups">گروپ</string>

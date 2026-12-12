@@ -185,9 +185,6 @@
     <string name="layout___conf_id">ಕಾನ್ಫರೆನ್ಸ್ ID:</string>
     <string name="add_public_group_success">ನೀವು ಸಾರ್ವಜನಿಕ ಗುಂಪನ್ನು ರಚಿಸಿದ್ದೀರಿ</string>
     <string name="layout___conf_title">ಶೀರ್ಷಿಕೆ:</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">ನೀವು ಈ ಫೈಲ್ ವರ್ಗಾವಣೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲು ಬಯಸುವಿರಾ\?</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">ಫೈಲ್ ವರ್ಗಾವಣೆ ರದ್ದುಗೊಳಿಸಿ</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">ನೀವು ಈ ಫೈಲ್ ವರ್ಗಾವಣೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲು ಬಯಸುವಿರಾ\?</string>
     <string name="layout___remove_friends_pushurl">ಸ್ನೇಹಿತರ ಪುಶ್ URL ಅನ್ನು ತೆಗೆದುಹಾಕಿ</string>
     <string name="pref_title_speakerphone_tweak">ಕರೆಗಳಿಗೆ ಸ್ಪೀಕರ್ ಫಿಕ್ಸ್ ಮಾಡಿ</string>
     <string name="add_group_activity_name">ಖಾಸಗಿ ಸಮೂಹ ರಚಿಸಿ</string>
@@ -213,7 +210,6 @@
     <string name="join_public_group_failed_password">ಈ ಗುಂಪಿಗೆ ಪಾಸ್‌ವರ್ಡ್ ಅಗತ್ಯ.</string>
     <string name="join_public_group_error_length">ಗುಂಪು ID 64 hex ಅಕ್ಷರಗಳಾಗಿರಬೇಕು.</string>
 
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">ಫೈಲ್ ವರ್ಗಾವಣೆ ರದ್ದುಗೊಳಿಸಿ</string>
     <string name="group_video_join_title">ಗುಂಪು ವೀಡಿಯೊಗೆ ಸೇರಲು?</string>
     <string name="group_video_join_message">ಈ ಗುಂಪಿನ ಎಲ್ಲರಿಗೂ ನಿಮ್ಮ ವೀಡಿಯೊ ಮತ್ತು ಆಡಿಯೊ ಕಳುಹಿಸಲು?</string>
     <string name="group_video_join_confirm">ಹೌದು, ವೀಡಿಯೊ ಪ್ರಾರಂಭಿಸಿ</string>

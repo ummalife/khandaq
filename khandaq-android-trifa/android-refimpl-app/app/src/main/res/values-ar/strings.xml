@@ -144,7 +144,6 @@
     <string name="add_private_group_success">لقد قمت بإنشاء مجموعة خاصة</string>
     <string name="add_public_group_success">لقد قمت بإنشاء مجموعة عامة</string>
     <string name="join_public_group_activity_help">انضم إلى مجموعة عامة باستخدام معرف المجموعة المحدد.</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">إلغاء نقل الملفات</string>
     <string name="join_public_group_activity_warning">تحذير:
 \nالانضمام إلى مجموعة عامة عبر معرف المجموعة لا يعمل بشكل موثوق حتى الآن !!</string>
     <string name="join_public_group_failed">فشل الانضمام إلى المجموعة العامة</string>
@@ -156,7 +155,6 @@
 
     <string name="join_group_activity_join">إنضم للمجموعة</string>
     <string name="join_public_group_joined">لقد انضممت إلى المجموعة العامة</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">هل تريد إلغاء هذا الملف؟</string>
     <string name="FriendListHolder_toggle_notification_silent_title">تبديل الإعلام</string>
     <string name="FriendListHolder_toggle_notification_silent_message">هل تريد تبديل صمت الإشعارات لهذا الصديق؟</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">هل تريد ازالة صورة حسابك؟</string>
@@ -187,8 +185,6 @@
     <string name="add_public_group_failed">فشل إنشاء مجموعة عامة</string>
     <string name="add_friend_failed">فشل إضافة صديق</string>
     <string name="add_friend_success">لقد قمت بإضافة صديق جديد</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">إلغاء نقل الملفات</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">هل تريد إلغاء هذا الملف؟</string>
     <string name="layout___capabilities">الامكانيات:</string>
     <string name="add_private_group_failed">فشل إنشاء مجموعة خاصة</string>
     <string name="group_password_placeholder">كلمة مرور المجموعة (للمجموعات الخاصة فقط)</string>

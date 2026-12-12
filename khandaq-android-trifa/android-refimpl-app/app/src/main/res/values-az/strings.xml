@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Qrupun parolu (istəyə görə)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Bildirişləri dəyiş</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Bu kontakt üçün bildirişlərin səssiz rejimini dəyişmək istəyirsiniz?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Fayl ötürülməsini ləğv et</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Bu fayl ötürülməsini ləğv etmək istəyirsiniz?</string>
     <string name="file_transfer_incomplete">Yükləmə tamamlanmadı</string>
     <string name="file_transfer_incomplete_retry">Yenidən cəhd edin və ya göndərəndən faylı yenidən göndərməsini xahiş edin.</string>
     <string name="file_transfer_download_failed">Yükləmə alınmadı</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Göndərən oflayndır. O, yenidən qoşulanda fayl yüklənəcək.</string>
     <string name="file_transfer_connection_issue">Bağlantı problemi. Ötürülməni təkrarlaya bilərsiniz.</string>
     <string name="file_transfer_downloading">Yüklənir</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Fayl ötürülməsini ləğv et</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Bu fayl ötürülməsini ləğv etmək istəyirsiniz?</string>
     <string name="tab_contacts">Kontaktlar</string>
     <string name="tab_chats">Çatlar</string>
     <string name="chat_filter_groups">Qruplar</string>

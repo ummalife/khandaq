@@ -307,8 +307,6 @@
     <string name="group_create_private_password">رمز عبور اختیاری گروه</string>
     <string name="FriendListHolder_toggle_notification_silent_title">تغییر وضعیت اعلان</string>
     <string name="FriendListHolder_toggle_notification_silent_message">می‌خواهید بی‌صدا بودن اعلان‌های این دوست را تغییر دهید؟</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">لغو انتقال فایل</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">می‌خواهید انتقال این فایل را لغو کنید؟</string>
     <string name="file_transfer_incomplete">دانلود کامل نشد</string>
     <string name="file_transfer_incomplete_retry">روی «تلاش دوباره» بزنید یا از فرستنده بخواهید دوباره بفرستد.</string>
     <string name="file_transfer_download_failed">دانلود ناموفق بود</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">فرستنده آفلاین است. فایل وقتی دوباره وصل شود دانلود می‌شود.</string>
     <string name="file_transfer_connection_issue">مشکل اتصال. می‌توانید انتقال را دوباره امتحان کنید.</string>
     <string name="file_transfer_downloading">در حال دانلود</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">لغو انتقال فایل</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">می‌خواهید انتقال این فایل را لغو کنید؟</string>
     <string name="tab_contacts">مخاطبان</string>
     <string name="tab_chats">گفت‌وگوها</string>
     <string name="chat_filter_groups">گروه‌ها</string>

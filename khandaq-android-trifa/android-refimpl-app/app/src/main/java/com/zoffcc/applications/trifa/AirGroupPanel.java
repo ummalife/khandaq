@@ -939,12 +939,13 @@ final class AirGroupPanel
         {
             items[i] = askLine(activity, moderators.get(i), now);
         }
-        new ScreenshotGuard.DialogBuilder(activity).setTitle(activity.getString(
+        final AlertDialog choice = new ScreenshotGuard.DialogBuilder(activity).setTitle(activity.getString(
                 s.right.asksFounder() ? R.string.air_group_ask_founder : R.string.air_group_ask_moderator))
                 .setItems(items, (dialog, which) -> {
                     final AirGroupModel.Member member = moderators.get(which);
                     GroupMemberActions.showPrivateMessageDialog(activity, s.groupId, member.publicKey, member.name);
-                }).setNegativeButton(R.string.cancel, null).show();
+                }).setNegativeButton(R.string.cancel, null).create();
+        AirUi.showDialog(activity, choice, false);
     }
 
     /**

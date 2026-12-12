@@ -177,10 +177,6 @@
     <string name="layout___group_name">Nome do Grupo</string>
     <string name="FriendListHolder_toggle_notification_silent_title">ativar/desativar Notificações</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Deseja ativar/desativar o Silêncio de Notificações para este Amigo\?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">cancelar transferência de arquivos</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Deseja cancelar esta transferência de arquivos\?</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">cancelar a transferência de arquivos</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Deseja cancelar esta transferência de arquivos\?</string>
     <string name="join_public_group_activity_warning">Aviso:
 \nA participação em um Grupo Público via ID de Grupo não está funcionando ainda de forma confiável!!</string>
     <string name="layout___load_network_connections">carregar conexões de rede</string>

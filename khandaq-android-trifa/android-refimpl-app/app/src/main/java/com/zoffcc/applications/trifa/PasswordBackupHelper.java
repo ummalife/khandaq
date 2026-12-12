@@ -426,12 +426,12 @@ final class PasswordBackupHelper
                 {
                     try { if (progress.isShowing()) { progress.dismiss(); } } catch (Exception ignored) {}
                     // Nothing of the profile here was touched: it goes on as it was.
-                    new ScreenshotGuard.DialogBuilder(activity)
+                    AirUi.showDialog(activity, new ScreenshotGuard.DialogBuilder(activity)
                             .setTitle(R.string.restore_password_title)
                             .setMessage(activity.getString(R.string.restore_failed) + "\n"
                                     + (finalError != null ? finalError : ""))
                             .setPositiveButton(R.string.error_ok_button, null)
-                            .show();
+                            .create(), false);
                     return;
                 }
                 // Everything is staged: the start that comes next puts it in place.

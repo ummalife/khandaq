@@ -307,8 +307,6 @@
     <string name="group_create_private_password">ग्रुप का पासवर्ड (वैकल्पिक)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">नोटिफ़िकेशन चालू/बंद करें</string>
     <string name="FriendListHolder_toggle_notification_silent_message">क्या आप इस संपर्क के नोटिफ़िकेशन की आवाज़ चालू या बंद करना चाहते हैं?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">फ़ाइल ट्रांसफ़र रद्द करें</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">क्या आप यह फ़ाइल ट्रांसफ़र रद्द करना चाहते हैं?</string>
     <string name="file_transfer_incomplete">डाउनलोड अधूरा है</string>
     <string name="file_transfer_incomplete_retry">“फिर से कोशिश करें” पर टैप करें या भेजने वाले से दोबारा भेजने को कहें।</string>
     <string name="file_transfer_download_failed">डाउनलोड नहीं हो सका</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">भेजने वाले ऑफ़लाइन हैं। उनके दोबारा कनेक्ट होने पर फ़ाइल डाउनलोड होगी।</string>
     <string name="file_transfer_connection_issue">कनेक्शन में समस्या है। आप ट्रांसफ़र फिर से कर सकते हैं।</string>
     <string name="file_transfer_downloading">डाउनलोड हो रहा है</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">फ़ाइल ट्रांसफ़र रद्द करें</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">क्या आप यह फ़ाइल ट्रांसफ़र रद्द करना चाहते हैं?</string>
     <string name="tab_contacts">संपर्क</string>
     <string name="tab_chats">चैट</string>
     <string name="chat_filter_groups">ग्रुप</string>

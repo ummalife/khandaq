@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Kata laluan kumpulan (pilihan)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">togol pemberitahuan</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Adakah anda mahu menogol senyap pemberitahuan untuk rakan ini?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">batalkan pemindahan fail</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Adakah anda mahu membatalkan pemindahan fail ini?</string>
     <string name="file_transfer_incomplete">Muat turun tidak lengkap</string>
     <string name="file_transfer_incomplete_retry">Ketik cuba semula atau minta penghantar menghantar semula.</string>
     <string name="file_transfer_download_failed">Muat turun gagal</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Penghantar di luar talian. Fail akan dimuat turun apabila mereka bersambung semula.</string>
     <string name="file_transfer_connection_issue">Masalah sambungan. Anda boleh mencuba pemindahan semula.</string>
     <string name="file_transfer_downloading">Memuat turun</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">batalkan pemindahan fail</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Adakah anda mahu membatalkan pemindahan fail ini?</string>
     <string name="tab_contacts">Kenalan</string>
     <string name="tab_chats">Sembang</string>
     <string name="chat_filter_groups">Kumpulan</string>

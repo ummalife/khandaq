@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Топтун сырсөзү (милдеттүү эмес)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Эскертмелерди күйгүзүү же өчүрүү</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Бул дос үчүн эскертмелердин үнүн күйгүзүп же өчүрүүнү каалайсызбы?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Файл өткөрүүнү жокко чыгаруу</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Бул файл өткөрүүнү жокко чыгарууну каалайсызбы?</string>
     <string name="file_transfer_incomplete">Жүктөп алуу аягына чыккан жок</string>
     <string name="file_transfer_incomplete_retry">«Кайталоо» баскычын басыңыз же жөнөтүүчүдөн кайра жөнөтүүсүн сураныңыз.</string>
     <string name="file_transfer_download_failed">Жүктөп алуу ишке ашкан жок</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Жөнөтүүчү офлайн. Ал кайра туташканда файл жүктөлөт.</string>
     <string name="file_transfer_connection_issue">Байланышта көйгөй бар. Өткөрүүнү кайталай аласыз.</string>
     <string name="file_transfer_downloading">Жүктөлүүдө</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Файл өткөрүүнү жокко чыгаруу</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Бул файл өткөрүүнү жокко чыгарууну каалайсызбы?</string>
     <string name="tab_contacts">Контакттар</string>
     <string name="tab_chats">Маектер</string>
     <string name="chat_filter_groups">Топтор</string>

@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Пароли гурӯҳ (ихтиёрӣ)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">иваз кардани огоҳинома</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Мехоҳед бесадоии огоҳиномаҳоро барои ин мухотаб иваз кунед?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">бекор кардани интиқоли файл</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Мехоҳед ин интиқоли файлро бекор кунед?</string>
     <string name="file_transfer_incomplete">Боргирӣ анҷом наёфт</string>
     <string name="file_transfer_incomplete_retry">«Такрор кардан»-ро пахш кунед ё аз фиристанда хоҳиш кунед, ки дубора фиристад.</string>
     <string name="file_transfer_download_failed">Боргирӣ нашуд</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Фиристанда дар шабака нест. Файл вақте боргирӣ мешавад, ки ӯ дубора пайваст шавад.</string>
     <string name="file_transfer_connection_issue">Мушкили алоқа. Шумо метавонед интиқолро такрор кунед.</string>
     <string name="file_transfer_downloading">Боргирӣ мешавад</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">бекор кардани интиқоли файл</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Мехоҳед ин интиқоли файлро бекор кунед?</string>
     <string name="tab_contacts">Мухотабон</string>
     <string name="tab_chats">Чатҳо</string>
     <string name="chat_filter_groups">Гурӯҳҳо</string>

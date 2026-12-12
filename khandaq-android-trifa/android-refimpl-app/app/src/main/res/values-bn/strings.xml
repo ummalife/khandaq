@@ -307,8 +307,6 @@
     <string name="group_create_private_password">গ্রুপের পাসওয়ার্ড (ঐচ্ছিক)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">নোটিফিকেশন চালু বা বন্ধ করুন</string>
     <string name="FriendListHolder_toggle_notification_silent_message">এই কন্টাক্টের নোটিফিকেশন নীরব করা চালু বা বন্ধ করতে চান?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">ফাইল আদান-প্রদান বাতিল করুন</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">এই ফাইল আদান-প্রদান বাতিল করতে চান?</string>
     <string name="file_transfer_incomplete">ডাউনলোড অসম্পূর্ণ</string>
     <string name="file_transfer_incomplete_retry">“আবার চেষ্টা করুন” ট্যাপ করুন অথবা প্রেরককে আবার পাঠাতে বলুন।</string>
     <string name="file_transfer_download_failed">ডাউনলোড ব্যর্থ হয়েছে</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">প্রেরক অফলাইনে। তিনি আবার সংযুক্ত হলে ফাইলটি ডাউনলোড হবে।</string>
     <string name="file_transfer_connection_issue">সংযোগে সমস্যা। আবার আদান-প্রদানের চেষ্টা করতে পারেন।</string>
     <string name="file_transfer_downloading">ডাউনলোড হচ্ছে</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">ফাইল আদান-প্রদান বাতিল করুন</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">এই ফাইল আদান-প্রদান বাতিল করতে চান?</string>
     <string name="tab_contacts">কন্টাক্ট</string>
     <string name="tab_chats">চ্যাট</string>
     <string name="chat_filter_groups">গ্রুপ</string>

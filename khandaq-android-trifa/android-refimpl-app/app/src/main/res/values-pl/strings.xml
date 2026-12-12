@@ -137,7 +137,6 @@
     <string name="join_public_group_error_length">ID grupy musi mieć 64 znaki szesnastkowe.</string>
 
     <string name="add_group_activity_name">Stwórz Grupę Prywatną</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">przerwij transfer pliku</string>
     <string name="group_message_list_activity_name">Grupa</string>
     <string name="pref_title_X_misc_button_enabled">Przycisk Różne</string>
     <string name="add_public_group_activity_help">Utwórz nową Grupę Publiczną z daną Nazwą Grupy.</string>
@@ -157,7 +156,6 @@
     <string name="layout___status">Status:</string>
     <string name="add_friend_failed">Nie udało się dodać Kontaktu</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Czy chcesz wł/wył Powiadomienia dla tego Kontaktu\?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Czy chcesz przerwać transfer tego pliku\?</string>
     <string name="MainActivity_no_email_app_found">Nie znaleziono aplikacji do obsługi poczty Email</string>
     <string name="Aboutpage_0">Log awarii TRIfA</string>
     <string name="layout___waiting_for_orbot">oczekiwanie na Orbot ...</string>
@@ -177,8 +175,6 @@
     <string name="pref_description_speakerphone_tweak">Włącz opcję, jeżeli podczas rozmowy Aplikacja nie przełącza się automatycznie na Głośnik.</string>
     <string name="wrong_credentials_error">Błąd Uwierzytelnienia</string>
     <string name="pref_title_custom_bootstrap_nodes">Użyj Własnych węzłów Startowych</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">anuluj transfer Pliku</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Czy chcesz anulować transfer tego Pliku\?</string>
     <string name="MainActivity_setup_push_tip_text">Brak zainstalowanej i skonfigurowanej aplikacji dla powiadomień Push. TRIfA działa poprawnie bez powiadomień Push, jednak żeby otrzymywać wiadomości w czasie rzeczywistym TRIfA musi być cały czas online. Opcja może zmniejszyć wykorzystanie sieci oraz użycie baterii.
 \n
 \nCzy chcesz się teraz dowiedzieć jak skonfigurować powiadomienia Push\?</string>

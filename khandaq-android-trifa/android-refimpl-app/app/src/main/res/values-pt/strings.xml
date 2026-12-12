@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Senha do grupo opcional</string>
     <string name="FriendListHolder_toggle_notification_silent_title">alternar notificações</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Deseja ativar ou desativar o silêncio das notificações deste contato?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">cancelar transferência de arquivo</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Deseja cancelar esta transferência de arquivo?</string>
     <string name="file_transfer_incomplete">Download incompleto</string>
     <string name="file_transfer_incomplete_retry">Toque em “Tentar novamente” ou peça ao remetente para enviar de novo.</string>
     <string name="file_transfer_download_failed">Falha no download</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">O remetente está offline. O arquivo será baixado quando ele se reconectar.</string>
     <string name="file_transfer_connection_issue">Problema de conexão. Você pode tentar a transferência novamente.</string>
     <string name="file_transfer_downloading">Baixando</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">cancelar transferência de arquivo</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Deseja cancelar esta transferência de arquivo?</string>
     <string name="tab_contacts">Contatos</string>
     <string name="tab_chats">Conversas</string>
     <string name="chat_filter_groups">Grupos</string>

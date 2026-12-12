@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Ixtiyoriy guruh paroli</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Bildirishnomalarni yoqish/oʻchirish</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Bu kontakt uchun bildirishnomalar ovozini yoqmoqchi yoki oʻchirmoqchimisiz?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Fayl almashinuvini bekor qilish</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Bu fayl almashinuvini bekor qilmoqchimisiz?</string>
     <string name="file_transfer_incomplete">Yuklab olish tugallanmadi</string>
     <string name="file_transfer_incomplete_retry">«Qayta urinish»ni bosing yoki yuboruvchidan qayta yuborishni soʻrang.</string>
     <string name="file_transfer_download_failed">Yuklab olib boʻlmadi</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Yuboruvchi oflayn. U qayta ulanganda fayl yuklab olinadi.</string>
     <string name="file_transfer_connection_issue">Ulanishda muammo. Qayta urinib koʻrishingiz mumkin.</string>
     <string name="file_transfer_downloading">Yuklab olinmoqda</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Fayl almashinuvini bekor qilish</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Bu fayl almashinuvini bekor qilmoqchimisiz?</string>
     <string name="tab_contacts">Kontaktlar</string>
     <string name="tab_chats">Chatlar</string>
     <string name="chat_filter_groups">Guruhlar</string>

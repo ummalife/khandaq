@@ -7252,6 +7252,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>স্ক্রিনশট</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>তথ্য</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>চ্যাটটি মুছবেন?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>কথোপকথনটি এই ডিভাইস থেকে মুছে যাবে; কন্টাক্ট থেকে যাবে।</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>%1 মুছবেন?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>গ্রুপ, এর মেসেজ ও ফাইল এই ডিভাইস থেকে মুছে যাবে। আপনি এখনো গ্রুপে থাকলে গ্রুপ ছেড়ে যাবেন।</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7409,10 +7434,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>“%1” গ্রুপে আমন্ত্রণ জানান</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>বিস্তারিত দেখান</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

@@ -86,6 +86,8 @@ public:
     void setAir(AirLocal* local, AirSource* source);
     /** Unfolds the private messages with the member who has this key in the group. */
     void openPrivate(const QString& peerKey);
+    /** KHANDAQ (parity CNT-12): Info of the row: the dossier unfolds, if it is not open. */
+    void showDossier();
     /** Whether the private messages with this member are unfolded now. */
     bool isPrivateOpen(const QString& peerKey) const;
     /**

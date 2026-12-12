@@ -108,6 +108,7 @@
 #include "src/model/owngroupledger.h"
 #include "src/model/air/airautoaway.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airgroupattention.h"
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airfilesteps.h"
@@ -3248,6 +3249,8 @@ void Widget::addGroupDialog(const Group* group, ContentDialog* dialog)
     // KHANDAQ (task 16, stage 3, part 2): Wallpaper from the row in the chat window, as from the list.
     connect(groupWidget, &GroupWidget::wallpaperRequested, chatForm,
             [chatForm](GroupWidget*) { chatForm->openWallpaper(); });
+    connect(groupWidget, &GroupWidget::detailsRequested, chatForm,
+            [chatForm](GroupWidget*) { chatForm->showDossier(); });
     connect(groupWidget, &GroupWidget::middleMouseClicked, dialog,
             [=]() { dialog->removeGroup(groupId); });
     connect(groupWidget, &GroupWidget::chatroomWidgetClicked, chatForm, &ChatForm::focusInput);
@@ -6382,6 +6385,11 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
         emit row->chatroomWidgetClicked(row);
         form->openWallpaper();
     });
+    // KHANDAQ (parity CNT-12): Info opens the group with its dossier unfolded, as for a person.
+    connect(widget, &GroupWidget::detailsRequested, form, [form](GroupWidget* row) {
+        emit row->chatroomWidgetClicked(row);
+        form->showDossier();
+    });
     connect(newgroup, &Group::titleChangedByUser, this, &Widget::titleChangedByUser);
     // A rename of the profile passes to the group unless it has a name of our own
     // (Core::setUsername).
@@ -7883,22 +7891,46 @@ void Widget::followNewContact()
 void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
 {
     using AirStrings::Text;
-    if (entryId == AirSource::savedEntryId()) {
-        // KHANDAQ (wave 1, 30.11.2026): Saved Messages has a menu of its own: Pin or Unpin.
-        const bool pinned = !settings.getSavedUnpinned();
-        QMenu menu(this);
-        QAction* const pinAction =
-            menu.addAction(AirStrings::text(pinned ? Text::ChatUnpin : Text::ChatPin));
-        // KHANDAQ (parity CNT-07, 10.12.2026): and Select (MESSAGE-MENU.md 5.1).
-        QAction* const selectAction = airList && airList->canChoose(entryId)
-                                          ? menu.addAction(AirStrings::text(Text::ChatSelect))
-                                          : nullptr;
-        QAction* const chosen = menu.exec(globalPos);
-        if (chosen && chosen == pinAction) {
-            setChatPinned(entryId, !pinned);
-        } else if (chosen && chosen == selectAction) {
+    // KHANDAQ (parity CNT-12, X-1): the items and the order of docs/MESSAGE-MENU.md 5.1
+    // (Air::rowItems): the list keeps Pin, Mute notifications, the favourite, Select, Leave the
+    // group and Delete; the row adds its own. Leave the group, Delete and Remove contact stand
+    // last, after a separator, each asking once.
+    Air::RowFacts facts;
+    QMap<Air::RowItem, QAction*> given;
+    const bool saved = entryId == AirSource::savedEntryId();
+    // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin; Saved Messages by its flag.
+    const bool pinned =
+        saved ? !settings.getSavedUnpinned() : settings.getPinnedChats().contains(entryId);
+    facts.pinned = pinned;
+    QAction pinAction(AirStrings::text(pinned ? Text::ChatUnpin : Text::ChatPin));
+    connect(&pinAction, &QAction::triggered, this,
+            [this, entryId, pinned] { setChatPinned(entryId, !pinned); });
+    given.insert(Air::RowItem::Pin, &pinAction);
+    given.insert(Air::RowItem::Unpin, &pinAction);
+    // KHANDAQ (parity CNT-07, 10.12.2026): Select, as on iOS: choosing chats to delete starts with
+    // this one. A row that cannot be chosen (Air::isChoosable) has none.
+    QAction selectAction(AirStrings::text(Text::ChatSelect));
+    connect(&selectAction, &QAction::triggered, this, [this, entryId] {
+        if (airList) {
             airList->startChoice(entryId);
         }
+    });
+    if (airList && airList->canChoose(entryId)) {
+        given.insert(Air::RowItem::Select, &selectAction);
+    }
+    // Delete asks once, as the chat's kind has it asked (5.1), and goes as several chats chosen
+    // go (deleteChosenChats).
+    QAction deleteAction(AirStrings::text(Text::Delete));
+    given.insert(Air::RowItem::Delete, &deleteAction);
+
+    if (saved) {
+        facts.kind = Air::RowKind::Saved;
+        connect(&deleteAction, &QAction::triggered, this, [this, entryId] {
+            AirDialog::confirm(this, AirStrings::text(Text::ChatDeleteTitle), QString(),
+                               AirStrings::text(Text::Delete), AirDialog::Verb::Danger,
+                               [this, entryId] { deleteChosenChats({entryId}); });
+        });
+        showRowMenu(globalPos, facts, given);
         return;
     }
     GenericChatroomWidget* widget = chatroomWidgetOf(entryId);
@@ -7906,59 +7938,100 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
         return;
     }
     const bool favorite = settings.isFavoriteChat(entryId);
+    facts.favorite = favorite;
     QAction favoriteAction(AirStrings::text(favorite ? Text::RemoveFavorite : Text::AddFavorite));
     connect(&favoriteAction, &QAction::triggered, this, [this, entryId, favorite] {
         settings.setFavoriteChat(entryId, !favorite);
         settings.savePersonal();
     });
-    // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin.
-    const bool pinned = settings.getPinnedChats().contains(entryId);
-    QAction pinAction(AirStrings::text(pinned ? Text::ChatUnpin : Text::ChatPin));
-    connect(&pinAction, &QAction::triggered, this,
-            [this, entryId, pinned] { setChatPinned(entryId, !pinned); });
+    given.insert(Air::RowItem::Favorite, &favoriteAction);
+    given.insert(Air::RowItem::Unfavorite, &favoriteAction);
     // KHANDAQ (sounds v2, 30.11.2026): Mute notifications, a submenu (docs/SOUNDS.md, rules 11
     // and 15).
     QMenu muteMenu(AirStrings::text(Text::MuteNotifications));
-    // KHANDAQ (parity CNT-07, 10.12.2026): Select, as on iOS: choosing chats to delete starts with
-    // this one, right after Wallpaper (MESSAGE-MENU.md 5.1). A contact with no conversation has
-    // none (Air::isChoosable).
-    QAction selectAction(AirStrings::text(Text::ChatSelect));
-    connect(&selectAction, &QAction::triggered, this, [this, entryId] {
-        if (airList) {
-            airList->startChoice(entryId);
-        }
-    });
-    const QList<QAction*> afterWallpaper =
-        airList && airList->canChoose(entryId) ? QList<QAction*>{&selectAction} : QList<QAction*>{};
-    // The chat's own menu, as on the old list, after Telegram's first two: Pin, Mute notifications,
-    // then the favourite and the rest.
-    const auto leadingFor = [this, &favoriteAction, &pinAction,
-                             &muteMenu](const ToxPk& key, bool offersPin) -> QList<QAction*> {
+    const auto addMute = [this, &muteMenu, &given](const ToxPk& key) {
         AirMuteMenu::fill(muteMenu, AirMuteMenu::Chat{airLocal, key}, this);
-        QList<QAction*> leading;
-        if (offersPin) {
-            leading.append(&pinAction);
-        }
         if (!muteMenu.isEmpty()) {
-            leading.append(muteMenu.menuAction());
+            given.insert(Air::RowItem::Mute, muteMenu.menuAction());
         }
-        leading.append(&favoriteAction);
-        return leading;
     };
     if (auto* friendWidget = qobject_cast<FriendWidget*>(widget)) {
         const ToxPk friendPk = friendWidget->getFriend()->getPublicKey();
-        friendWidget->showContextMenu(globalPos, leadingFor(friendPk, true), afterWallpaper);
+        // A contact with no conversation yet has Invite to group, Rename and Remove contact.
+        Air::EntryKind kind = Air::EntryKind::Direct;
+        const bool contact =
+            airList && airList->entryKind(entryId, &kind) && kind == Air::EntryKind::Contact;
+        facts.kind = contact ? Air::RowKind::Contact : Air::RowKind::Person;
+        addMute(friendPk);
+        connect(&deleteAction, &QAction::triggered, this, [this, entryId] {
+            AirDialog::confirm(this, AirStrings::text(Text::ChatDeleteTitle),
+                               AirStrings::text(Text::ChatDeleteMessage),
+                               AirStrings::text(Text::Delete), AirDialog::Verb::Danger,
+                               [this, entryId] { deleteChosenChats({entryId}); });
+        });
+        friendWidget->showContextMenu(globalPos, facts, given);
     } else if (auto* groupWidget = qobject_cast<GroupWidget*>(widget)) {
+        Group* const group = groupWidget->getGroup();
         // A group by invitation only shares no key, as its dossier shows none. KHANDAQ (11.12.2026):
         // nor one whose privacy toxcore cannot read, which may be by invitation only.
-        const int groupNumber = static_cast<int>(groupWidget->getGroup()->getId());
-        const bool sharesKey = core->isGroupPublic(groupNumber);
-        const GroupId& groupId = groupWidget->getGroup()->getPersistentId();
+        facts.sharesKey = core->isGroupPublic(static_cast<int>(group->getId()));
+        const GroupId groupId = group->getPersistentId();
         // Khandaq Community is pinned by the product: no Pin or Unpin for it.
-        const bool community = Air::Community::isCommunity(groupId.getByteArray());
-        groupWidget->showContextMenu(globalPos, leadingFor(ToxPk(groupId.getByteArray()), !community),
-                                     sharesKey, afterWallpaper);
+        facts.kind = Air::Community::isCommunity(groupId.getByteArray()) ? Air::RowKind::Community
+                                                                          : Air::RowKind::Group;
+        facts.renames = groupWidget->offersRename();
+        addMute(ToxPk(groupId.getByteArray()));
+        // Leave the group asks what the dossier asks (AirGroupDossier), the group going with its
+        // history as there.
+        QAction leaveAction(AirStrings::text(Text::GroupLeave));
+        const bool open = facts.sharesKey;
+        connect(&leaveAction, &QAction::triggered, this, [this, groupId, open] {
+            const Group* const leaving = groupList->findGroup(groupId);
+            if (!leaving) {
+                return;
+            }
+            const QString name = Names::isolate(leaving->getDisplayedName());
+            AirDialog::confirm(
+                this, AirStrings::text(Text::GroupLeaveTitle).arg(name),
+                AirStrings::text(open ? Text::GroupLeaveMessage : Text::GroupLeavePrivateMessage),
+                AirStrings::text(Text::GroupLeaveVerb), AirDialog::Verb::Danger,
+                [this, groupId] { leaveGroup(groupId); });
+        });
+        given.insert(Air::RowItem::LeaveGroup, &leaveAction);
+        connect(&deleteAction, &QAction::triggered, this, [this, entryId, groupId] {
+            const Group* const deleting = groupList->findGroup(groupId);
+            if (!deleting) {
+                return;
+            }
+            // GROUP-SETTINGS.md 8.5: "Delete %1?", the group left first while we are in it.
+            const QString name = Names::isolate(deleting->getDisplayedName());
+            AirDialog::confirm(
+                this, AirStrings::text(Text::GroupDeleteTitle).arg(name),
+                AirStrings::text(Text::GroupDeleteMessage), AirStrings::text(Text::Delete),
+                AirDialog::Verb::Danger, [this, entryId] { deleteChosenChats({entryId}); });
+        });
+        groupWidget->showContextMenu(globalPos, facts, given);
     }
+}
+
+void Widget::showRowMenu(const QPoint& globalPos, const Air::RowFacts& facts,
+                         const QMap<Air::RowItem, QAction*>& given)
+{
+    // Saved Messages: Pin or Unpin, Select, then Delete after a separator (MESSAGE-MENU.md 5.1).
+    QMenu menu(this);
+    bool apart = false;
+    for (const Air::RowItem item : Air::rowItems(facts)) {
+        QAction* const action = given.value(item, nullptr);
+        if (!action) {
+            continue;
+        }
+        if (Air::rowItemIsLast(item) && !apart) {
+            menu.addSeparator();
+            apart = true;
+        }
+        menu.addAction(action);
+    }
+    menu.exec(globalPos);
 }
 
 void Widget::setChatPinned(const QString& entryId, bool pin)

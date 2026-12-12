@@ -7252,6 +7252,31 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>Picha ya skrini</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>Taarifa</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>Ungependa kufuta gumzo?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>Mazungumzo yatafutwa kwenye kifaa hiki; mwasiliani atabaki.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>Ungependa kufuta %1?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>Kikundi, jumbe zake na faili zake vitafutwa kwenye kifaa hiki. Ikiwa bado uko kwenye kikundi, utaondoka.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7409,10 +7434,6 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>Alika kwenye kikundi “%1”</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>Onyesha maelezo</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

@@ -259,4 +259,53 @@ AttachMenu attachItems(const AttachFacts& facts)
     return menu;
 }
 
+QVector<RowItem> rowItems(const RowFacts& facts)
+{
+    if (facts.kind == RowKind::Contact) {
+        return {RowItem::InviteToGroup, RowItem::Rename, RowItem::RemoveContact};
+    }
+    QVector<RowItem> items;
+    // Khandaq Community is pinned by the product: no Pin, no Unpin.
+    if (facts.kind != RowKind::Community) {
+        items.append(facts.pinned ? RowItem::Unpin : RowItem::Pin);
+    }
+    if (facts.kind == RowKind::Saved) {
+        return items + QVector<RowItem>{RowItem::Select, RowItem::Delete};
+    }
+    const bool person = facts.kind == RowKind::Person;
+    const bool group = facts.kind == RowKind::Group || facts.kind == RowKind::Community;
+    const bool present = person || facts.joined;
+    if (present) {
+        items.append(RowItem::Mute);
+    }
+    items.append(facts.favorite ? RowItem::Unfavorite : RowItem::Favorite);
+    if (present) {
+        items.append(RowItem::Wallpaper);
+    }
+    items.append(RowItem::Info);
+    items.append(RowItem::Select);
+    if (person) {
+        items.append(RowItem::InviteToGroup);
+    }
+    if (group && present && facts.sharesKey) {
+        items.append(RowItem::CopyGroupId);
+    }
+    if (person || (facts.kind == RowKind::Group && present && facts.renames)) {
+        items.append(RowItem::Rename);
+    }
+    if (group && present) {
+        items.append(RowItem::LeaveGroup);
+    }
+    items.append(RowItem::Delete);
+    if (person) {
+        items.append(RowItem::RemoveContact);
+    }
+    return items;
+}
+
+bool rowItemIsLast(RowItem item)
+{
+    return item == RowItem::LeaveGroup || item == RowItem::Delete || item == RowItem::RemoveContact;
+}
+
 } // namespace Air

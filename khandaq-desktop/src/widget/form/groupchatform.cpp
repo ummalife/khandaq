@@ -913,6 +913,13 @@ void GroupChatForm::offerSelfNameFix()
     dossier->offerSelfNameFix();
 }
 
+void GroupChatForm::showDossier()
+{
+    if (!dossier->isOpen()) {
+        toggleDossier();
+    }
+}
+
 void GroupChatForm::toggleDossier()
 {
     if (dossier->isOpen()) {

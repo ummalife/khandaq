@@ -7252,6 +7252,31 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>Hoton allo</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>Bayani</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>A goge hirar?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>Za a goge hirar daga wannan naʼura; abokin hulɗa zai ci gaba da kasancewa.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>A goge %1?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>Za a goge rukunin, saƙonninsa da fayilolinsa daga wannan naʼura. Idan har yanzu kuna cikin rukunin, za ku fita daga ciki.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7409,10 +7434,6 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>Gayyata zuwa rukunin “%1”</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>Nuna cikakken bayani</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

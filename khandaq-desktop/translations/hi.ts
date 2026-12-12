@@ -7252,6 +7252,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>स्क्रीनशॉट</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>जानकारी</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>चैट डिलीट करें?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>बातचीत इस डिवाइस से डिलीट हो जाएगी; संपर्क बना रहेगा।</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>%1 डिलीट करें?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>ग्रुप, उसके मैसेज और फ़ाइलें इस डिवाइस से डिलीट हो जाएँगे। अगर आप अभी भी ग्रुप में हैं, तो आप उसे छोड़ देंगे।</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7409,10 +7434,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>“%1” ग्रुप में आमंत्रित करें</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>विवरण दिखाएँ</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

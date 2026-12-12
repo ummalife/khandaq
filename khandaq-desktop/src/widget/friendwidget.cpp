@@ -105,9 +105,10 @@ void FriendWidget::setInGroup(std::function<bool(const Group& group, const ToxPk
     inGroup = std::move(asked);
 }
 
-void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions,
-                                   const QList<QAction*>& afterWallpaper)
+void FriendWidget::showContextMenu(const QPoint& globalPos, const Air::RowFacts& facts,
+                                   const QMap<Air::RowItem, QAction*>& given)
 {
+    using AirStrings::Text;
     if (!active) {
         setBackgroundRole(QPalette::Highlight);
     }
@@ -115,28 +116,88 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
     installEventFilter(this); // Disable leave event.
 
     QMenu menu;
+    // KHANDAQ (parity CNT-12, docs/MESSAGE-MENU.md 5.3): what only a computer has, between Rename
+    // and the items that cannot be taken back.
+    bool ownAdded = false;
+    const auto addOwn = [this, &menu, &ownAdded] {
+        if (ownAdded) {
+            return;
+        }
+        ownAdded = true;
+        auto autoAccept =
+            menu.addAction(tr("Auto accept files from this friend", "context menu entry"));
+        autoAccept->setCheckable(true);
+        autoAccept->setChecked(!chatroom->autoAcceptEnabled());
+        connect(autoAccept, &QAction::triggered, this, &FriendWidget::changeAutoAccept);
+        if (chatroom->possibleToOpenInNewWindow()) {
+            const auto openChatWindow = menu.addAction(tr("Open chat in new window"));
+            connect(openChatWindow, &QAction::triggered, [=]() { emit newWindowOpened(this); });
+        }
+        if (chatroom->canBeRemovedFromWindow()) {
+            const auto removeChatWindow = menu.addAction(tr("Remove chat from this window"));
+            connect(removeChatWindow, &QAction::triggered, this, &FriendWidget::removeChatWindow);
+        }
+        menu.addSeparator();
+    };
 
-    if (!leadingActions.isEmpty()) {
-        menu.addActions(leadingActions);
+    for (const Air::RowItem item : Air::rowItems(facts)) {
+        if (Air::rowItemIsLast(item)) {
+            addOwn();
+        }
+        if (QAction* const action = given.value(item, nullptr)) {
+            menu.addAction(action);
+            continue;
+        }
+        switch (item) {
+        case Air::RowItem::Wallpaper: {
+            // KHANDAQ (task 16, stage 3, part 2): the chat opens with its Wallpaper page over it.
+            const auto wallpaper = menu.addAction(AirStrings::text(Text::WallpaperMenu));
+            connect(wallpaper, &QAction::triggered, this,
+                    [this] { emit wallpaperRequested(this); });
+            break;
+        }
+        case Air::RowItem::Info: {
+            // KHANDAQ (task 19A, 03.12.2026): the dossier of the chat, not qTox's window of its
+            // own.
+            const auto details = menu.addAction(AirStrings::text(Text::RowInfo));
+            connect(details, &QAction::triggered, this, [this] { emit detailsRequested(this); });
+            break;
+        }
+        case Air::RowItem::InviteToGroup:
+            addInviteMenu(menu);
+            break;
+        case Air::RowItem::Rename: {
+            const auto setAlias = menu.addAction(AirStrings::text(Text::DossierRename));
+            connect(setAlias, &QAction::triggered, this, &FriendWidget::editAlias);
+            break;
+        }
+        case Air::RowItem::RemoveContact:
+            if (chatroom->friendCanBeRemoved()) {
+                const auto friendPk = chatroom->getFriend()->getPublicKey();
+                const auto removeAction =
+                    menu.addAction(AirStrings::text(AirStrings::Text::ContactRemove));
+                connect(removeAction, &QAction::triggered, this,
+                        [=]() { emit removeFriend(friendPk); }, Qt::QueuedConnection);
+            }
+            break;
+        default:
+            // The Air list's own (Pin, Mute notifications, the favourite, Select, Delete).
+            break;
+        }
     }
-    // KHANDAQ (task 16, stage 3, part 2): Wallpaper, after Pin, Mute and Favourite (design/DESIGN.md,
-    // "A wallpaper for one chat, in detail").
-    const auto wallpaper = menu.addAction(AirStrings::text(AirStrings::Text::WallpaperMenu));
-    connect(wallpaper, &QAction::triggered, this, [this] { emit wallpaperRequested(this); });
-    menu.addActions(afterWallpaper);
-    menu.addSeparator();
+    addOwn();
 
-    if (chatroom->possibleToOpenInNewWindow()) {
-        const auto openChatWindow = menu.addAction(tr("Open chat in new window"));
-        connect(openChatWindow, &QAction::triggered, [=]() { emit newWindowOpened(this); });
+    menu.exec(globalPos);
+
+    removeEventFilter(this);
+
+    if (!active) {
+        setBackgroundRole(QPalette::Window);
     }
+}
 
-    if (chatroom->canBeRemovedFromWindow()) {
-        const auto removeChatWindow = menu.addAction(tr("Remove chat from this window"));
-        connect(removeChatWindow, &QAction::triggered, this, &FriendWidget::removeChatWindow);
-    }
-
-    menu.addSeparator();
+void FriendWidget::addInviteMenu(QMenu& menu)
+{
     QMenu* inviteMenu =
         menu.addMenu(tr("Invite to group", "Menu to invite a friend to a groupchat"));
     const auto newGroupAction = inviteMenu->addAction(tr("To new group"));
@@ -166,39 +227,8 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
             }
         });
     }
-
     // KHANDAQ (task 19A, 03.12.2026): no "Move to circle...": the list shows no circles, so a move
     // changed nothing anyone sees.
-    const auto setAlias = menu.addAction(AirStrings::text(AirStrings::Text::DossierRename));
-    connect(setAlias, &QAction::triggered, this, &FriendWidget::editAlias);
-
-    menu.addSeparator();
-    auto autoAccept =
-        menu.addAction(tr("Auto accept files from this friend", "context menu entry"));
-    autoAccept->setCheckable(true);
-    autoAccept->setChecked(!chatroom->autoAcceptEnabled());
-    connect(autoAccept, &QAction::triggered, this, &FriendWidget::changeAutoAccept);
-    menu.addSeparator();
-
-    if (chatroom->friendCanBeRemoved()) {
-        const auto friendPk = chatroom->getFriend()->getPublicKey();
-        const auto removeAction = menu.addAction(AirStrings::text(AirStrings::Text::ContactRemove));
-        connect(removeAction, &QAction::triggered, this, [=]() { emit removeFriend(friendPk); },
-                Qt::QueuedConnection);
-    }
-
-    menu.addSeparator();
-    // KHANDAQ (task 19A, 03.12.2026): the dossier of the chat, not qTox's window of its own.
-    const auto details = menu.addAction(tr("Show details"));
-    connect(details, &QAction::triggered, this, [this] { emit detailsRequested(this); });
-
-    menu.exec(globalPos);
-
-    removeEventFilter(this);
-
-    if (!active) {
-        setBackgroundRole(QPalette::Window);
-    }
 }
 
 void FriendWidget::editAlias()

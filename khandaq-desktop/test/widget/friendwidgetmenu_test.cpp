@@ -149,9 +149,12 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
     void theMenuOffersNoCircles();
-    void showDetailsAsksForTheDossier();
+    void infoAsksForTheDossier();
     void wallpaperFollowsPinMuteAndFavourite();
     void aGroupsMenuOffersWallpaperToo();
+    void aPersonsMenuIsInTheOrderOfEveryClient();
+    void aContactsMenuHasInviteRenameAndRemove();
+    void aGroupsMenuIsInTheOrderOfEveryClient();
     void menuShots();
 
 private:
@@ -192,15 +195,18 @@ void TestFriendWidgetMenu::theMenuOffersNoCircles()
 
     const QStringList items = menuOpenedBy([&row] { row.showContextMenu(QPoint(10, 10)); });
     QVERIFY2(!items.isEmpty(), "no menu opened");
-    QVERIFY2(items.contains(QStringLiteral("Show details")), qPrintable(items.join(QLatin1Char('|'))));
+    QVERIFY2(items.contains(QStringLiteral("Info")), qPrintable(items.join(QLatin1Char('|'))));
     for (const QString& item : items) {
         QVERIFY2(!item.contains(QStringLiteral("circle"), Qt::CaseInsensitive),
                  qPrintable(items.join(QLatin1Char('|'))));
     }
 }
 
-/** "Show details" asks for the dossier of the chat (Widget opens it), not a window of its own. */
-void TestFriendWidgetMenu::showDetailsAsksForTheDossier()
+/**
+ * Info (KHANDAQ, parity CNT-12: "Show details" before) asks for the dossier of the chat (Widget
+ * opens it), not a window of its own.
+ */
+void TestFriendWidgetMenu::infoAsksForTheDossier()
 {
     Friend amina(0, ToxPk(QByteArray(ToxPk::size, '\x43')), QString(), QStringLiteral("Amina"));
     const auto chatroom = std::make_shared<FriendChatroom>(&amina, &dialogs, *settings, groupList);
@@ -211,33 +217,59 @@ void TestFriendWidgetMenu::showDetailsAsksForTheDossier()
     QSignalSpy asked(&row, &FriendWidget::detailsRequested);
 
     const QStringList items = menuOpenedBy([&row] { row.showContextMenu(QPoint(10, 10)); },
-                                           QStringLiteral("Show details"));
-    QVERIFY2(items.contains(QStringLiteral("Show details")), qPrintable(items.join(QLatin1Char('|'))));
+                                           QStringLiteral("Info"));
+    QVERIFY2(items.contains(QStringLiteral("Info")), qPrintable(items.join(QLatin1Char('|'))));
     QTRY_COMPARE(asked.count(), 1);
     QCOMPARE(asked.first().first().value<FriendWidget*>(), &row);
 }
 
 namespace {
 /**
- * The first items of the menu of a chat's row in the list (Widget::showAirEntryMenu): Pin, Mute, Favourite, in the
- * words of the language of the moment.
+ * The items of the menu of a chat's row the list keeps (Widget::showAirEntryMenu): Pin, Mute,
+ * Favourite, Select, Leave the group and Delete, in the words of the language of the moment.
  */
 struct Leading
 {
     QAction pin{AirStrings::text(AirStrings::Text::ChatPin)};
     QAction mute{AirStrings::text(AirStrings::Text::MuteNotifications)};
     QAction favourite{AirStrings::text(AirStrings::Text::AddFavorite)};
-    QList<QAction*> all()
+    QAction select{AirStrings::text(AirStrings::Text::ChatSelect)};
+    QAction leave{AirStrings::text(AirStrings::Text::GroupLeave)};
+    QAction remove{AirStrings::text(AirStrings::Text::Delete)};
+    QMap<Air::RowItem, QAction*> all()
     {
-        return {&pin, &mute, &favourite};
+        return {{Air::RowItem::Pin, &pin},       {Air::RowItem::Mute, &mute},
+                {Air::RowItem::Favorite, &favourite}, {Air::RowItem::Select, &select},
+                {Air::RowItem::LeaveGroup, &leave},   {Air::RowItem::Delete, &remove}};
     }
-    /** Pin, Mute, Favourite, then Wallpaper and the separator after it. */
+    /** Pin, Mute, Favourite, then Wallpaper. */
     QStringList withWallpaper() const
     {
         return {pin.text(), mute.text(), favourite.text(),
-                AirStrings::text(AirStrings::Text::WallpaperMenu), QStringLiteral("-")};
+                AirStrings::text(AirStrings::Text::WallpaperMenu)};
     }
 };
+
+/** The items of the menu, those under them left out. */
+QStringList topItems(const QStringList& items)
+{
+    QStringList top;
+    for (const QString& item : items) {
+        if (!item.startsWith(QLatin1Char('>'))) {
+            top.append(item);
+        }
+    }
+    return top;
+}
+
+Air::RowFacts groupFacts()
+{
+    Air::RowFacts facts;
+    facts.kind = Air::RowKind::Group;
+    facts.renames = true;
+    facts.sharesKey = true;
+    return facts;
+}
 } // namespace
 
 /**
@@ -255,10 +287,10 @@ void TestFriendWidgetMenu::wallpaperFollowsPinMuteAndFavourite()
     QVERIFY(QTest::qWaitForWindowExposed(&row));
     QSignalSpy asked(&row, &FriendWidget::wallpaperRequested);
     Leading leading;
-    const QStringList items =
-        menuOpenedBy([&row, &leading] { row.showContextMenu(QPoint(10, 10), leading.all()); },
-                     QStringLiteral("Wallpaper"));
-    QCOMPARE(items.mid(0, 5), leading.withWallpaper());
+    const QStringList items = menuOpenedBy(
+        [&row, &leading] { row.showContextMenu(QPoint(10, 10), Air::RowFacts(), leading.all()); },
+        QStringLiteral("Wallpaper"));
+    QCOMPARE(items.mid(0, 4), leading.withWallpaper());
     QCOMPARE(items.count(QStringLiteral("Wallpaper")), 1);
     QTRY_COMPARE(asked.count(), 1);
     QCOMPARE(asked.first().first().value<FriendWidget*>(), &row);
@@ -279,12 +311,114 @@ void TestFriendWidgetMenu::aGroupsMenuOffersWallpaperToo()
     QVERIFY(QTest::qWaitForWindowExposed(&row));
     QSignalSpy asked(&row, &GroupWidget::wallpaperRequested);
     Leading leading;
-    const QStringList items =
-        menuOpenedBy([&row, &leading] { row.showContextMenu(QPoint(10, 10), leading.all()); },
-                     QStringLiteral("Wallpaper"));
-    QCOMPARE(items.mid(0, 5), leading.withWallpaper());
+    const QStringList items = menuOpenedBy(
+        [&row, &leading] { row.showContextMenu(QPoint(10, 10), groupFacts(), leading.all()); },
+        QStringLiteral("Wallpaper"));
+    QCOMPARE(items.mid(0, 4), leading.withWallpaper());
     QTRY_COMPARE(asked.count(), 1);
     QCOMPARE(asked.first().first().value<GroupWidget*>(), &row);
+}
+
+/**
+ * KHANDAQ (parity CNT-12, X-1): a person's row in the order of every client (docs/MESSAGE-MENU.md
+ * 5.1): Pin, Mute, the favourite, Wallpaper, Info, Select, Invite to group, Rename, the desktop's
+ * own Auto accept and windows (5.3), then after a separator Delete and Remove contact, last.
+ */
+void TestFriendWidgetMenu::aPersonsMenuIsInTheOrderOfEveryClient()
+{
+    Friend amina(0, ToxPk(QByteArray(ToxPk::size, '\x47')), QString(), QStringLiteral("Amina"));
+    const auto chatroom = std::make_shared<FriendChatroom>(&amina, &dialogs, *settings, groupList);
+    FriendWidget row(chatroom, false, *settings, style);
+    row.resize(320, 64);
+    row.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&row));
+    Leading leading;
+    const QStringList items = topItems(menuOpenedBy(
+        [&row, &leading] { row.showContextMenu(QPoint(10, 10), Air::RowFacts(), leading.all()); }));
+    const QStringList expected{leading.pin.text(),
+                               leading.mute.text(),
+                               leading.favourite.text(),
+                               AirStrings::text(AirStrings::Text::WallpaperMenu),
+                               AirStrings::text(AirStrings::Text::RowInfo),
+                               leading.select.text(),
+                               QStringLiteral("Invite to group"),
+                               AirStrings::text(AirStrings::Text::DossierRename),
+                               QStringLiteral("Auto accept files from this friend"),
+                               QStringLiteral("Open chat in new window"),
+                               QStringLiteral("-"),
+                               leading.remove.text(),
+                               AirStrings::text(AirStrings::Text::ContactRemove)};
+    QCOMPARE(items, expected);
+}
+
+/** A contact with no conversation yet: Invite to group, Rename and Remove contact (5.1). */
+void TestFriendWidgetMenu::aContactsMenuHasInviteRenameAndRemove()
+{
+    Friend amina(0, ToxPk(QByteArray(ToxPk::size, '\x48')), QString(), QStringLiteral("Amina"));
+    const auto chatroom = std::make_shared<FriendChatroom>(&amina, &dialogs, *settings, groupList);
+    FriendWidget row(chatroom, false, *settings, style);
+    row.resize(320, 64);
+    row.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&row));
+    Leading leading;
+    Air::RowFacts facts;
+    facts.kind = Air::RowKind::Contact;
+    const QStringList items = topItems(menuOpenedBy(
+        [&row, &leading, &facts] { row.showContextMenu(QPoint(10, 10), facts, leading.all()); }));
+    const QStringList expected{QStringLiteral("Invite to group"),
+                               AirStrings::text(AirStrings::Text::DossierRename),
+                               QStringLiteral("Auto accept files from this friend"),
+                               QStringLiteral("Open chat in new window"),
+                               QStringLiteral("-"),
+                               AirStrings::text(AirStrings::Text::ContactRemove)};
+    QCOMPARE(items, expected);
+}
+
+/**
+ * A group's row: Pin, Mute, the favourite, Wallpaper, Info, Select, Copy Group ID, Rename, then
+ * Leave the group and Delete after a separator; Info asks for the group's dossier.
+ */
+void TestFriendWidgetMenu::aGroupsMenuIsInTheOrderOfEveryClient()
+{
+    MockGroupQuery groupQuery;
+    MockCoreIdHandler idHandler;
+    FriendList friendList;
+    Group group(0, GroupId(QByteArray(GroupId::size, '\x49')), QStringLiteral("Study circle"),
+                false, QStringLiteral("selfName"), groupQuery, idHandler, friendList);
+    const auto chatroom = std::make_shared<GroupChatroom>(&group, &dialogs, friendList);
+    GroupWidget row(chatroom, false, *settings, style);
+    row.resize(320, 64);
+    row.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&row));
+    QSignalSpy asked(&row, &GroupWidget::detailsRequested);
+    Leading leading;
+    const QStringList items = menuOpenedBy(
+        [&row, &leading] { row.showContextMenu(QPoint(10, 10), groupFacts(), leading.all()); },
+        AirStrings::text(AirStrings::Text::RowInfo));
+    const QStringList expected{leading.pin.text(),
+                               leading.mute.text(),
+                               leading.favourite.text(),
+                               AirStrings::text(AirStrings::Text::WallpaperMenu),
+                               AirStrings::text(AirStrings::Text::RowInfo),
+                               leading.select.text(),
+                               QStringLiteral("Copy Group ID"),
+                               AirStrings::text(AirStrings::Text::DossierRename),
+                               QStringLiteral("Open chat in new window"),
+                               QStringLiteral("-"),
+                               leading.leave.text(),
+                               leading.remove.text()};
+    QCOMPARE(items, expected);
+    QTRY_COMPARE(asked.count(), 1);
+    QCOMPARE(asked.first().first().value<GroupWidget*>(), &row);
+    // By invitation only and a role that may not rename: no Copy Group ID, no Rename.
+    Air::RowFacts closed = groupFacts();
+    closed.sharesKey = false;
+    closed.renames = false;
+    const QStringList fewer = menuOpenedBy(
+        [&row, &leading, &closed] { row.showContextMenu(QPoint(10, 10), closed, leading.all()); });
+    const QByteArray said = fewer.join(QLatin1Char('|')).toUtf8();
+    QVERIFY2(!fewer.contains(QStringLiteral("Copy Group ID")), said.constData());
+    QVERIFY2(!fewer.contains(AirStrings::text(AirStrings::Text::DossierRename)), said.constData());
 }
 
 /** The menu of a person's row with Wallpaper, English and Arabic, into KHANDAQ_THEME_SHOTS. */
@@ -318,7 +452,7 @@ void TestFriendWidgetMenu::menuShots()
             menu->close();
         });
         poll.start();
-        row.showContextMenu(QPoint(10, 10), leading.all());
+        row.showContextMenu(QPoint(10, 10), Air::RowFacts(), leading.all());
         poll.stop();
         QVERIFY(!shot.isNull());
         QVERIFY(shot.save(QDir(folder).filePath(

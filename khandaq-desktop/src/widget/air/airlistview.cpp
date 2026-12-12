@@ -1468,6 +1468,16 @@ bool AirListView::canChoose(const QString& entryId) const
     return index >= 0 && isChoosableLine(lines[index]);
 }
 
+bool AirListView::entryKind(const QString& entryId, Air::EntryKind* kind) const
+{
+    const int index = lineIndexOf(QStringLiteral("entry:") + entryId);
+    if (index < 0 || lines[index].row.type != Air::Row::Type::Entry) {
+        return false;
+    }
+    *kind = lines[index].row.item.entry.kind;
+    return true;
+}
+
 bool AirListView::isChoosableLine(const Line& line) const
 {
     return !line.leaving && line.row.type == Air::Row::Type::Entry

@@ -8807,7 +8807,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": true
      },
      {
       "id": 0,
@@ -8817,7 +8818,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": true
      },
      {
       "id": 1,
@@ -8827,7 +8829,8 @@
       "reply": null,
       "at": 2000,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": true
      }
     ]
    },
@@ -8862,7 +8865,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -8872,7 +8876,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -8882,7 +8887,8 @@
       "reply": null,
       "at": null,
       "shows": "Look",
-      "from": "head"
+      "from": "head",
+      "you": true
      }
     ]
    },
@@ -8909,7 +8915,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -8919,7 +8926,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -8929,7 +8937,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at nine",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -8963,7 +8972,8 @@
       "reply": null,
       "at": null,
       "shows": "The sea this evening",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 2,
@@ -8973,7 +8983,8 @@
       "reply": null,
       "at": null,
       "shows": "The sea this evening",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -8983,7 +8994,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9036,7 +9048,8 @@
       "reply": null,
       "at": null,
       "shows": "The sea this evening",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9046,7 +9059,8 @@
       "reply": null,
       "at": null,
       "shows": "Album: 2 photos",
-      "from": "head"
+      "from": "head",
+      "you": false
      },
      {
       "id": 0,
@@ -9056,7 +9070,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9083,7 +9098,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": true
      },
      {
       "id": 0,
@@ -9093,7 +9109,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": true
      },
      {
       "id": 1,
@@ -9103,7 +9120,8 @@
       "reply": null,
       "at": 2000,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": true
      }
     ]
    },
@@ -9138,7 +9156,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9148,7 +9167,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9158,7 +9178,8 @@
       "reply": null,
       "at": null,
       "shows": "Look",
-      "from": "head"
+      "from": "head",
+      "you": true
      }
     ]
    },
@@ -9185,7 +9206,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9195,7 +9217,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9205,7 +9228,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at nine",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9239,7 +9263,8 @@
       "reply": null,
       "at": null,
       "shows": "The sea this evening",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 2,
@@ -9249,7 +9274,8 @@
       "reply": null,
       "at": null,
       "shows": "The sea this evening",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9259,7 +9285,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9318,7 +9345,8 @@
       "reply": null,
       "at": null,
       "shows": "The sea this evening",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9328,7 +9356,8 @@
       "reply": null,
       "at": null,
       "shows": "Album: 2 photos",
-      "from": "head"
+      "from": "head",
+      "you": false
      },
      {
       "id": 0,
@@ -9338,7 +9367,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9372,7 +9402,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "label"
+      "from": "label",
+      "you": false
      },
      {
       "id": 2,
@@ -9382,7 +9413,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "label"
+      "from": "label",
+      "you": false
      }
     ]
    },
@@ -9435,7 +9467,8 @@
       "reply": null,
       "at": null,
       "shows": "Album: 2 photos",
-      "from": "label"
+      "from": "label",
+      "you": false
      }
     ]
    },
@@ -9462,7 +9495,8 @@
       "reply": null,
       "at": null,
       "shows": null,
-      "from": "deleted"
+      "from": "deleted",
+      "you": false
      },
      {
       "id": 1,
@@ -9472,7 +9506,8 @@
       "reply": null,
       "at": null,
       "shows": null,
-      "from": "deleted"
+      "from": "deleted",
+      "you": false
      }
     ]
    },
@@ -9506,7 +9541,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "label"
+      "from": "label",
+      "you": false
      },
      {
       "id": 2,
@@ -9516,7 +9552,8 @@
       "reply": null,
       "at": null,
       "shows": "Photo",
-      "from": "label"
+      "from": "label",
+      "you": false
      }
     ]
    },
@@ -9575,7 +9612,8 @@
       "reply": null,
       "at": null,
       "shows": "Album: 2 photos",
-      "from": "label"
+      "from": "label",
+      "you": false
      }
     ]
    },
@@ -9602,7 +9640,8 @@
       "reply": null,
       "at": null,
       "shows": null,
-      "from": "deleted"
+      "from": "deleted",
+      "you": false
      },
      {
       "id": 1,
@@ -9612,7 +9651,8 @@
       "reply": null,
       "at": null,
       "shows": null,
-      "from": "deleted"
+      "from": "deleted",
+      "you": false
      }
     ]
    },
@@ -9646,7 +9686,8 @@
       "reply": null,
       "at": null,
       "shows": "Video",
-      "from": "label"
+      "from": "label",
+      "you": false
      }
     ]
    },
@@ -9680,7 +9721,8 @@
       "reply": null,
       "at": null,
       "shows": "The sea this morning",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9707,7 +9749,46 @@
       "reply": null,
       "at": 3000,
       "shows": "Тест111",
-      "from": "message"
+      "from": "message",
+      "you": true
+     }
+    ]
+   },
+   {
+    "says": "A text of ours never edited, dated near the head of a reply that came from elsewhere, and the quoted one not here: the tail of our key and the time alone do not make the line over the quote say You; its words do.",
+    "group": true,
+    "log": [
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Look"
+     }
+    ],
+    "quotes": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "words": "The lesson is at nine",
+      "reply": null,
+      "at": null,
+      "shows": "The lesson is at nine",
+      "from": "head",
+      "you": false
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "words": "Look",
+      "reply": null,
+      "at": null,
+      "shows": "Look",
+      "from": "head",
+      "you": true
      }
     ]
    },
@@ -9733,7 +9814,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at nine",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9760,7 +9842,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      }
     ]
    },
@@ -9787,7 +9870,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at nine",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9814,7 +9898,8 @@
       "reply": null,
       "at": null,
       "shows": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9841,7 +9926,8 @@
       "reply": null,
       "at": null,
       "shows": "Today. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. ",
-      "from": "message"
+      "from": "message",
+      "you": false
      }
     ]
    },
@@ -9877,7 +9963,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      },
      {
       "id": 0,
@@ -9887,7 +9974,8 @@
       "reply": null,
       "at": null,
       "shows": "Fine, at ten",
-      "from": "message"
+      "from": "message",
+      "you": false
      }
     ]
    },
@@ -9922,7 +10010,8 @@
       "reply": null,
       "at": null,
       "shows": "report.pdf",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    },
@@ -9949,7 +10038,8 @@
       "reply": null,
       "at": null,
       "shows": "The lesson is at nine",
-      "from": "head"
+      "from": "head",
+      "you": false
      }
     ]
    }

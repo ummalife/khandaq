@@ -40,6 +40,7 @@
   "android:air_lock_title": "Kunci aplikasi",
   "android:album_group": "Kelompokkan",
   "android:link_card_title": "Tautan",
+  "android:restore_verb": "Pulihkan",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Kelompokkan",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kunci aplikasi",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kunci aplikasi",
@@ -92,6 +93,7 @@
   "Wallpaper",
   "Zellij",
   "antispam",
+  "iPhone",
   "moderator",
   "offline",
   "on/off",
@@ -226,11 +228,12 @@
   "Always": "Selalu",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Alamat IP, seperti 127.0.0.1 untuk aplikasi di ponsel ini. Nama tidak diterima: pencariannya akan berjalan di luar proxy.",
   "An accent or vowel mark must follow a letter.": "Tanda aksen atau tanda vokal harus mengikuti huruf.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Cadangan terenkripsi dilindungi kata sandi pilihan Anda, dan juga memuat chat serta file Anda. Pilih file .tox tanpa enkripsi hanya jika Anda memindahkan profil ini ke aplikasi Tox lain: file itu adalah identitas Anda dan tidak memiliki kata sandi.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Cadangan terenkripsi membawa seluruh profil beserta chat dan filenya, dengan kata sandi yang Anda pilih. File .tox hanya membawa ID dan kontak Anda, untuk pindah ke aplikasi Tox lain.",
   "An important update is available": "Pembaruan penting tersedia",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Undangan dikirim lewat koneksi Anda dengan kontak: kontak yang sedang offline akan menerimanya begitu online.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Pengamat tidak dapat menulis di sini, bahkan secara pribadi: hubungi moderator di luar grup.",
   "An observer reads the group but cannot write.": "Pengamat bisa membaca grup tetapi tidak bisa menulis.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 dan yang lebih baru tidak mengizinkan aplikasi terbuka sendiri setelah ponsel dinyalakan ulang, jadi di ponsel ini sakelar ini tidak berpengaruh. Setelah ponsel dinyalakan ulang, buka Khandaq sekali agar online.",
   "Android does not show notifications from Khandaq.": "Android tidak menampilkan notifikasi dari Khandaq.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android mungkin menjeda Khandaq untuk menghemat baterai, sehingga pesan baru masuk lebih lambat.",
@@ -748,7 +751,7 @@
   "Export profile": "Ekspor profil",
   "Export profile (.tox)": "Ekspor profil (.tox)",
   "Export refused: this request was not confirmed.": "Ekspor ditolak: permintaan ini tidak dikonfirmasi.",
-  "Export the plain .tox file": "Ekspor file .tox tanpa enkripsi",
+  "Export the .tox file": "Ekspor file .tox",
   "Export to file": "Ekspor ke file",
   "Exporting": "Mengekspor",
   "Extra large": "Sangat besar",
@@ -953,7 +956,9 @@
   "In transit: {n} message(s)": {
    "other": "Dalam pengiriman: {n} pesan"
   },
+  "Include files ({1})": "Sertakan file ({1})",
   "Include my photo ({1})": "Sertakan foto saya ({1})",
+  "Include my photos ({1})": "Sertakan foto saya ({1})",
   "Incognito keyboard": "Keyboard samaran",
   "Incoming call": "Panggilan masuk",
   "Incoming calls": "Panggilan masuk",
@@ -1149,6 +1154,7 @@
   "Looks like the colour of the keyboard focus": "Mirip warna fokus keyboard",
   "Low": "Rendah",
   "Low (16 kbps)": "Rendah (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Dibuat {1} di {2}: {3}, {4} ({5}). Cadangan ini menggantikan profil di perangkat ini: chat, file, dan pengaturan orangnya hilang, lalu profil ini menggantikannya.",
   "Maintenance": "Pemeliharaan",
   "Make": "Buat",
   "Make an encrypted backup": "Buat cadangan terenkripsi",
@@ -1353,6 +1359,7 @@
   "Not enough memory to add a contact.": "Memori tidak cukup untuk menambahkan kontak.",
   "Not enough memory.": "Memori tidak cukup.",
   "Not enough space on this device for {1}.": "Ruang di perangkat ini tidak cukup untuk {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Ruang tidak cukup: cadangan memerlukan {1}, tersedia {2}.",
   "Not enough space: {1} needs {2}, {3} free.": "Ruang tidak cukup: {1} memerlukan {2}, tersedia {3}.",
   "Not everyone was invited": "Tidak semua berhasil diundang",
   "Not installed: permission was not given": "Gagal dipasang: izin tidak diberikan",
@@ -1488,7 +1495,6 @@
   "Password is empty": "Kata sandi kosong",
   "Password is too long.": "Kata sandi terlalu panjang.",
   "Password is wrong or file is corrupted.": "Kata sandi salah atau file rusak.",
-  "Password must be at least 8 characters": "Kata sandi minimal 8 karakter",
   "Password must be at least 8 characters.": "Kata sandi minimal 8 karakter.",
   "Password must include letters and numbers.": "Kata sandi harus berisi huruf dan angka.",
   "Password removed": "Kata sandi dihapus",
@@ -1518,6 +1524,7 @@
   "Permission required": "Izin diperlukan",
   "Photo": "Foto",
   "Photo Library": "Pustaka foto",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Foto, video, pesan suara, dan file dari setiap chat yang ada di perangkat ini.",
   "Pick a time later than now": "Pilih waktu setelah saat ini",
   "Pick the .tox file in the file picker: your profile will be imported": "Pilih file .tox di pemilih file: profil Anda akan diimpor",
   "Pictures up to 12 MB download without asking.": "Gambar hingga 12 MB diunduh tanpa meminta konfirmasi.",
@@ -1720,6 +1727,7 @@
   "Restore default network settings?": "Pulihkan pengaturan jaringan default?",
   "Restore failed:": "Pemulihan gagal:",
   "Restore from backup (password)": "Pulihkan dari cadangan (kata sandi)",
+  "Restore this backup?": "Pulihkan cadangan ini?",
   "Restoring the backup": "Memulihkan cadangan",
   "Resume": "Lanjutkan",
   "Resume recording": "Lanjutkan rekaman",
@@ -1960,6 +1968,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Aplikasi akan keluar dari profil ini dan membuka profil dari file. Profil ini tetap ada di perangkat; Anda bisa masuk lagi dengan kata sandinya.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Aplikasi akan dimulai ulang untuk menerapkan pengaturan jaringan. Tetap di Khandaq sampai proses mulai ulang selesai.",
   "The appearance did not go into the file you chose. Try again.": "Tampilan gagal disimpan ke file yang Anda pilih. Coba lagi.",
+  "The backup did not include files; they show as not on this device.": "Cadangan tidak menyertakan file; file itu ditampilkan sebagai tidak ada di perangkat ini.",
+  "The backup is damaged and cannot be restored.": "Cadangan rusak dan tidak dapat dipulihkan.",
+  "The backup was not made: the file could not be written there.": "Cadangan tidak dibuat: file tidak dapat ditulis di sana.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Cadangan tidak dibuat: ruang kosong di tempat penyimpanannya tidak cukup.",
   "The call starts on its own once they are online.": "Panggilan dimulai dengan sendirinya begitu ia online.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamera tidak menyala. Tutup aplikasi lain yang memakainya dan pindai lagi, atau pilih foto kodenya",
   "The caption is too long: shorten it": "Keterangan terlalu panjang: persingkat",
@@ -2162,7 +2174,7 @@
   "This appearance is damaged and cannot be imported.": "Tampilan ini rusak dan tidak dapat diimpor.",
   "This appearance is too large for a code. Export it as a file.": "Tampilan ini terlalu besar untuk kode. Simpan sebagai file.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Tampilan ini dibuat dengan versi Khandaq yang lebih baru. Perbarui aplikasinya untuk mengimpornya.",
-  "This backup was made by a newer app version. Update the app first.": "Cadangan ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi dulu.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Cadangan ini dibuat oleh versi Khandaq yang lebih baru. Perbarui aplikasinya dulu.",
   "This build does not update itself": "Build ini tidak memperbarui dirinya sendiri",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Komputer ini tidak mengirim sinyal tanpa teks: pesan akan sampai saat orang tersebut membuka Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Komputer ini terhubung ke internet dan aplikasi sedang mencari jaringan. Pesan baru menunggu dalam pengiriman dan akan terkirim dengan sendirinya.",
@@ -2502,6 +2514,7 @@
   "You: {1}": "Anda: {1}",
   "Your ID": "ID Anda",
   "Your ID is ready": "ID Anda sudah siap",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Tampilan Anda tidak dipulihkan: tampilan itu dibuat oleh versi Khandaq yang lebih baru.",
   "Your camera": "Kamera Anda",
   "Your colours": "Warna Anda",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profil, chat, dan data lokal Anda saat ini akan diganti. Hanya ID Tox dan kontak dari file .tox yang akan tersisa. Riwayat chat tidak dipindahkan.",
@@ -2525,6 +2538,7 @@
   "Your version: {1}": "Versi Anda: {1}",
   "Zellij": "Zellij",
   "Zoom Videocall Window": "Zoom jendela panggilan video",
+  "a computer": "komputer",
   "a key, not an ID": "kunci, bukan ID",
   "a while ago": "sudah lama",
   "active Network Connections:": "koneksi jaringan aktif:",
@@ -2566,6 +2580,7 @@
   "from the end": "dari akhir",
   "gets the invitation once online": "menerima undangan begitu online",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS yang mengaktifkan dan menonaktifkan notifikasi Khandaq: ketuk untuk membuka halamannya di pengaturan iOS.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "jika grup terbuka bagi siapa pun yang punya kuncinya",
   "import tox savedata *unsecure*": "impor savedata tox *tidak aman*",
   "in transit": "dalam pengiriman",
@@ -2725,6 +2740,9 @@
   "{1} characters missing": {
    "other": "kurang {1} karakter"
   },
+  "{1} chats": {
+   "other": "{1} chat"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "other": "{1} kontak yang online akan diminta untuk memasukkan Anda. Hanya grup terbuka."
   },
@@ -2733,6 +2751,9 @@
   "{1} d ago": "{1} hr lalu",
   "{1} did not send it again. It may no longer be on their device.": "{1} tidak mengirimnya lagi. Mungkin file itu sudah tidak ada di perangkatnya.",
   "{1} digits": "{1} digit",
+  "{1} files": {
+   "other": "{1} file"
+  },
   "{1} h": {
    "other": "{1} jam"
   },
@@ -2784,6 +2805,9 @@
   },
   "{1} messages": {
    "other": "{1} pesan"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "other": "{1} pesan jenis yang lebih baru dilewati."
   },
   "{1} min": {
    "other": "{1} mnt"

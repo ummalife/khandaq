@@ -94,11 +94,14 @@
     <string name="abc_menu_shift_shortcut_label">‏Shift+</string>
     <string name="abc_menu_sym_shortcut_label">‏Sym+</string>
     <string name="air_appearance_scan_code">‏QR کوڈ سکین کرو</string>
+    <string name="restore_made_on_android">‏Android</string>
+    <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="link_card_hide_id">‏ID لکاؤ</string>
     <string name="link_error_enter_id">‏ID آپ پاؤ</string>
     <string name="link_error_update_app">‏Khandaq اپ ڈیٹ کرو</string>
     <string name="link_share_text_format">‏Khandaq اُتے مینوں جوڑو: %1$s</string>
     <string name="air_battery_question">‏Khandaq نوں بیک گراؤنڈ وچ کم کرن دیو؟</string>
+    <string name="air_transfer_plain_verb">‏‎.tox فائل ایکسپورٹ کرو</string>
     <string name="air_import_wait">‏Khandaq رکدا اے، فائل والا پروفائل ایس دی تھاں رکھدا اے تے اوہدے نال فیر کھلدا اے۔</string>
     <string name="air_about_toxcore_version">‏Toxcore ورژن</string>
 </resources>

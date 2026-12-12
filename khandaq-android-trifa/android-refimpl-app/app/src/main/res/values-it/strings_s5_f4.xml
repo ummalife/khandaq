@@ -6,7 +6,7 @@
     <string name="air_battery_open">Apri le impostazioni della batteria</string>
     <string name="air_transfer_import_question">Sostituire questo profilo con quello di un file?</string>
     <string name="air_transfer_backup_verb">Crea un backup crittografato</string>
-    <string name="air_transfer_plain_verb">Esporta il file .tox non crittografato</string>
+    <string name="air_transfer_plain_verb">Esporta il file .tox</string>
     <string name="air_backup_choose_place">Scegli dove salvare</string>
     <string name="air_import_wait">Khandaq si ferma, mette il profilo del file al posto di questo e si riapre con quello.</string>
 </resources>

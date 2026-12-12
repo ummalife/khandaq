@@ -3,4 +3,36 @@
     <!-- KHANDAQ (PRF-02): the end of a restore, in the words of docs/PROFILE-BACKUP.md section 8 (W26, W28) -->
     <string name="restore_done">Profile restored.</string>
     <string name="restore_lock_level_one">Open the profile only with the PIN is off after the restore. Turn it on again in Settings, Privacy, Lock.</string>
+    <!-- KHANDAQ (PRF-02, version 2): the backup sheet (W10 to W12, W16) -->
+    <string name="backup_include_files">Include files (%1$s)</string>
+    <string name="backup_include_files_line">Photos, videos, voice messages and files of every chat that are on this device.</string>
+    <string name="backup_include_photos">Include my photos (%1$s)</string>
+    <string name="backup_failed_space">The backup was not made: there is not enough free space where it was to be saved.</string>
+    <string name="backup_failed_write">The backup was not made: the file could not be written there.</string>
+    <!-- KHANDAQ (PRF-02, version 2): Import profile with a backup (W19, W21 to W23, W27) and its refusals (section 9) -->
+    <string name="restore_open">Open</string>
+    <string name="restore_question_title">Restore this backup?</string>
+    <!-- %1$s the day it was made, %2$s Android, iPhone or a computer, %3$s the chats, %4$s the files, %5$s their size -->
+    <string name="restore_question_line">Made %1$s on %2$s: %3$s, %4$s (%5$s). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d chat</item>
+        <item quantity="other">%d chats</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">a computer</string>
+    <string name="restore_verb">Restore</string>
+    <string name="restore_newer">This backup was made by a newer version of Khandaq. Update the app first.</string>
+    <string name="restore_damaged">The backup is damaged and cannot be restored.</string>
+    <string name="restore_no_space">Not enough space: the backup needs %1$s, %2$s free.</string>
+    <string name="restore_look_newer">Your appearance was not restored: it was made by a newer version of Khandaq.</string>
+    <string name="restore_no_files">The backup did not include files; they show as not on this device.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d message of a newer kind was left out.</item>
+        <item quantity="other">%d messages of a newer kind were left out.</item>
+    </plurals>
 </resources>

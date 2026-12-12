@@ -6,7 +6,7 @@
     <string name="air_battery_open">بیٹری کی ترتیبات کھولیں</string>
     <string name="air_transfer_import_question">اس پروفائل کی جگہ فائل والا پروفائل لگائیں؟</string>
     <string name="air_transfer_backup_verb">انکرپٹڈ بیک اپ بنائیں</string>
-    <string name="air_transfer_plain_verb">غیر انکرپٹڈ tox فائل ایکسپورٹ کریں</string>
+    <string name="air_transfer_plain_verb">‎.tox فائل ایکسپورٹ کریں</string>
     <string name="air_backup_choose_place">منتخب کریں کہ کہاں محفوظ کرنا ہے</string>
     <string name="air_import_wait">Khandaq رک جاتا ہے، اس پروفائل کی جگہ فائل والا پروفائل رکھتا ہے اور اس کے ساتھ دوبارہ کھلتا ہے۔</string>
 </resources>

@@ -66,18 +66,37 @@ public class BackupImportRouteTest
                                            + "@Nullable final Uri uri, @NonNull final ImportMode mode, "
                                            + "@Nullable final Runnable onFirstLaunchSuccess, "
                                            + "@Nullable final android.view.View anchor)");
-        final int route = picked.indexOf("if ((mode == ImportMode.REPLACE_EXISTING) && isEncryptedBackup(activity, uri))");
+        final int route = picked.indexOf("if (isEncryptedBackup(activity, uri))");
         final int copy = picked.indexOf("copyUriToFile(activity, uri, importStaging)");
         assertTrue(route > 0 && copy > route);
         final String restore = picked.substring(route, copy);
-        assertTrue(restore.contains("PasswordBackupHelper.promptPassphraseForRestore(activity, passphrase -> "
-                                    + "PasswordBackupHelper.performRestore(activity, uri, passphrase));"));
+        assertTrue(restore.contains("PasswordBackupHelper.restoreFrom(activity, uri, anchor);"));
         assertTrue(restore.contains("return;"));
         // The import was asked for already (showReplaceImportConfirmation), and the picker takes any file.
         assertTrue(java("SettingsTabFragment.java").contains(
                 "ToxProfileImportHelper.showReplaceImportConfirmation(activity, () -> "
                 + "importProfileLauncher.launch(ToxProfileImportHelper.TOX_IMPORT_MIME_TYPES));"));
         assertTrue(java("ToxProfileImportHelper.java").contains("\"*/*\""));
+    }
+
+    /**
+     * Section 6.9: the first start's Move a profile from another device read every file as a Tox save, so a backup
+     * was refused there as "not a Khandaq profile file".
+     */
+    @Test
+    public void the_first_start_restores_a_backup_before_it_reads_a_profile_file()
+    {
+        final String picked = body(java("AirFirstLaunchActivity.java"),
+                                   "private void onProfilePicked(@Nullable final Uri uri)");
+        final int route = picked.indexOf("if (ToxProfileImportHelper.isEncryptedBackup(app, uri))");
+        final int copy = picked.indexOf("ToxProfileImportHelper.copyUriToFile(app, uri, staging)");
+        assertTrue(route > 0 && copy > route);
+        final String restore = picked.substring(route, copy);
+        assertTrue(restore.contains("PasswordBackupHelper.restoreFrom(this, uri, null);"));
+        assertTrue(restore.contains("return;"));
+        // Its picker takes any file, as the one of Settings does.
+        assertTrue(java("AirFirstLaunchActivity.java").contains(
+                "pickProfile.launch(ToxProfileImportHelper.TOX_IMPORT_MIME_TYPES);"));
     }
 
     private static boolean isBackup(final byte[] bytes)

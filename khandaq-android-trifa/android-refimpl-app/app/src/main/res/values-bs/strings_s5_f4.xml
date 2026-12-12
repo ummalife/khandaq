@@ -6,7 +6,7 @@
     <string name="air_battery_open">Otvori postavke baterije</string>
     <string name="air_transfer_import_question">Zamijeniti ovaj profil profilom iz datoteke?</string>
     <string name="air_transfer_backup_verb">Napravi šifrovanu rezervnu kopiju</string>
-    <string name="air_transfer_plain_verb">Izvezi nešifrovanu datoteku .tox</string>
+    <string name="air_transfer_plain_verb">Izvezi datoteku .tox</string>
     <string name="air_backup_choose_place">Izaberi gdje sačuvati</string>
     <string name="air_import_wait">Khandaq se zaustavlja, stavlja profil iz datoteke umjesto ovog i ponovo se otvara s njim.</string>
 </resources>

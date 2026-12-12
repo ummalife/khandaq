@@ -757,7 +757,14 @@ final class KqExchange
     @Nullable
     static Object parseJson(@NonNull final byte[] data) throws Refused
     {
-        if (depth(data) > DEPTH_MAX)
+        return parseJson(data, DEPTH_MAX);
+    }
+
+    /** As above with another ceiling of nesting (PRF-02: a backup's JSON goes 16 deep, docs/PROFILE-BACKUP.md 2.5). */
+    @Nullable
+    static Object parseJson(@NonNull final byte[] data, final int depthMax) throws Refused
+    {
+        if (depth(data) > depthMax)
         {
             throw new Refused(DAMAGED, "depth");
         }

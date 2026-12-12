@@ -40,6 +40,7 @@
   "android:air_network_internet_no": "قطع",
   "android:album_group": "گروه‌بندی",
   "android:notification_incoming_call_accept": "پاسخ",
+  "android:restore_verb": "بازیابی",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "گروه‌بندی",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "قفل کردن",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "قفل برنامه",
@@ -70,6 +71,7 @@
   "Plex",
   "SD",
   "Tor (Orbot)",
+  "iPhone",
   "on/off",
   "{1}",
   "{1} / {2}",
@@ -189,11 +191,12 @@
   "Always": "همیشه",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "یک نشانی IP، مثلاً 127.0.0.1 برای برنامه‌ای روی این گوشی. نام دامنه پذیرفته نمی‌شود: پیدا کردن آن پروکسی را دور می‌زند.",
   "An accent or vowel mark must follow a letter.": "علامت تأکید یا اعراب باید پس از یک حرف بیاید.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "نسخهٔ پشتیبان رمزگذاری‌شده با رمز عبوری که خودتان انتخاب می‌کنید محافظت می‌شود و گفت‌وگوها و فایل‌های شما را هم در بر دارد. فایل tox بدون رمزگذاری را فقط وقتی انتخاب کنید که این پروفایل را به برنامهٔ Tox دیگری منتقل می‌کنید: آن فایل هویت شماست و هیچ رمز عبوری ندارد.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "نسخهٔ پشتیبان رمزگذاری‌شده کل پروفایل را با گفت‌وگوها و فایل‌هایش، زیر رمز عبوری که خودتان انتخاب می‌کنید، نگه می‌دارد. فایل ‎.tox فقط ID و مخاطبانتان را دارد، برای رفتن به یک برنامهٔ Tox دیگر.",
   "An important update is available": "به‌روزرسانی مهمی در دسترس است",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "دعوت‌نامه از طریق اتصال شما با مخاطب ارسال می‌شود: مخاطبی که اکنون آفلاین است، وقتی آنلاین شود آن را دریافت می‌کند.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "تماشاگر اینجا نمی‌تواند بنویسد، حتی به‌صورت خصوصی: بیرون از گروه از یک مدیر بخواهید.",
   "An observer reads the group but cannot write.": "تماشاگر گروه را می‌خواند اما نمی‌تواند بنویسد.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 و نسخه‌های بعدی اجازه نمی‌دهند برنامه پس از راه‌اندازی مجدد گوشی خودش باز شود، پس روی این گوشی این گزینه تغییری ایجاد نمی‌کند. پس از راه‌اندازی مجدد، برای آنلاین شدن یک بار Khandaq را باز کنید.",
   "Android does not show notifications from Khandaq.": "Android اعلان‌های Khandaq را نشان نمی‌دهد.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "ممکن است Android برای صرفه‌جویی در باتری Khandaq را متوقف کند و پیام‌های جدید دیرتر برسند.",
@@ -712,7 +715,7 @@
   "Export profile": "خروجی گرفتن از پروفایل",
   "Export profile (.tox)": "خروجی گرفتن از پروفایل (tox)",
   "Export refused: this request was not confirmed.": "خروجی گرفتن رد شد: این درخواست تأیید نشده بود.",
-  "Export the plain .tox file": "خروجی گرفتن فایل tox بدون رمزگذاری",
+  "Export the .tox file": "خروجی گرفتن فایل ‎.tox",
   "Export to file": "خروجی گرفتن به‌صورت فایل",
   "Exporting": "در حال خروجی گرفتن",
   "Extra large": "خیلی بزرگ",
@@ -917,7 +920,9 @@
    "one": "در راه: {n} پیام",
    "other": "در راه: {n} پیام"
   },
+  "Include files ({1})": "افزودن فایل‌ها ({1})",
   "Include my photo ({1})": "افزودن عکس من ({1})",
+  "Include my photos ({1})": "افزودن عکس‌های من ({1})",
   "Incognito keyboard": "صفحه‌کلید ناشناس",
   "Incoming call": "تماس ورودی",
   "Incoming calls": "تماس‌های ورودی",
@@ -1116,6 +1121,7 @@
   "Looks like the colour of the keyboard focus": "شبیه رنگ فوکوس صفحه‌کلید است",
   "Low": "پایین",
   "Low (16 kbps)": "پایین (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "ساخته‌شده در {1} روی {2}: {3}، {4} ({5}). جای پروفایل این دستگاه را می‌گیرد: گفت‌وگوها، فایل‌ها و تنظیمات افراد آن حذف می‌شوند و این یکی جایشان را می‌گیرد.",
   "Maintenance": "نگهداری",
   "Make": "ساخت",
   "Make an encrypted backup": "ساخت نسخهٔ پشتیبان رمزگذاری‌شده",
@@ -1320,6 +1326,7 @@
   "Not enough memory to add a contact.": "حافظه برای افزودن مخاطب کافی نیست.",
   "Not enough memory.": "حافظه کافی نیست.",
   "Not enough space on this device for {1}.": "فضای کافی برای {1} روی این دستگاه نیست.",
+  "Not enough space: the backup needs {1}, {2} free.": "فضای کافی نیست: نسخهٔ پشتیبان به {1} نیاز دارد، {2} آزاد است.",
   "Not enough space: {1} needs {2}, {3} free.": "فضای کافی نیست: {1} به {2} نیاز دارد، {3} آزاد است.",
   "Not everyone was invited": "همه دعوت نشدند",
   "Not installed: permission was not given": "نصب نشد: اجازه داده نشد",
@@ -1454,7 +1461,6 @@
   "Password is empty": "رمز عبور خالی است",
   "Password is too long.": "رمز عبور خیلی طولانی است.",
   "Password is wrong or file is corrupted.": "رمز عبور اشتباه است یا فایل خراب است.",
-  "Password must be at least 8 characters": "رمز عبور باید دست‌کم 8 کاراکتر باشد",
   "Password must be at least 8 characters.": "رمز عبور باید دست‌کم 8 کاراکتر باشد.",
   "Password must include letters and numbers.": "رمز عبور باید شامل حروف و اعداد باشد.",
   "Password removed": "رمز عبور حذف شد",
@@ -1484,6 +1490,7 @@
   "Permission required": "مجوز لازم است",
   "Photo": "عکس",
   "Photo Library": "کتابخانهٔ عکس",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "عکس‌ها، ویدیوها، پیام‌های صوتی و فایل‌های همهٔ گفت‌وگوهایی که روی این دستگاه هستند.",
   "Pick a time later than now": "زمانی بعد از اکنون انتخاب کنید",
   "Pick the .tox file in the file picker: your profile will be imported": "در انتخابگر فایل، فایل tox را انتخاب کنید: پروفایل شما وارد می‌شود",
   "Pictures up to 12 MB download without asking.": "تصاویر تا 12 مگابایت بدون پرسش دانلود می‌شوند.",
@@ -1686,6 +1693,7 @@
   "Restore default network settings?": "تنظیمات پیش‌فرض شبکه بازگردانده شود؟",
   "Restore failed:": "بازیابی ناموفق بود:",
   "Restore from backup (password)": "بازیابی از نسخهٔ پشتیبان (رمز عبور)",
+  "Restore this backup?": "این نسخهٔ پشتیبان بازیابی شود؟",
   "Restoring the backup": "در حال بازیابی نسخهٔ پشتیبان",
   "Resume": "ادامه",
   "Resume recording": "ادامهٔ ضبط",
@@ -1926,6 +1934,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "برنامه از این پروفایل خارج می‌شود و پروفایل داخل فایل را باز می‌کند. این پروفایل روی دستگاه می‌ماند؛ می‌توانید دوباره با رمز عبورش وارد شوید.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "برنامه برای اعمال تنظیمات شبکه دوباره راه‌اندازی می‌شود. تا پایان راه‌اندازی مجدد در Khandaq بمانید.",
   "The appearance did not go into the file you chose. Try again.": "ظاهر در فایلی که انتخاب کردید نوشته نشد. دوباره تلاش کنید.",
+  "The backup did not include files; they show as not on this device.": "نسخهٔ پشتیبان فایل‌ها را نداشت؛ آن‌ها به‌صورت «روی این دستگاه نیست» نشان داده می‌شوند.",
+  "The backup is damaged and cannot be restored.": "نسخهٔ پشتیبان آسیب دیده است و نمی‌توان آن را بازیابی کرد.",
+  "The backup was not made: the file could not be written there.": "نسخهٔ پشتیبان ساخته نشد: فایل در آنجا نوشته نشد.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "نسخهٔ پشتیبان ساخته نشد: جایی که قرار بود ذخیره شود، فضای خالی کافی ندارد.",
   "The call starts on its own once they are online.": "تماس به‌محض آنلاین شدن او خودبه‌خود شروع می‌شود.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "دوربین شروع به کار نکرد. برنامه‌های دیگری را که از آن استفاده می‌کنند ببندید و دوباره اسکن کنید، یا عکسی از کد انتخاب کنید",
   "The caption is too long: shorten it": "توضیح خیلی طولانی است: آن را کوتاه کنید",
@@ -2128,7 +2140,7 @@
   "This appearance is damaged and cannot be imported.": "این ظاهر آسیب دیده است و نمی‌توان آن را وارد کرد.",
   "This appearance is too large for a code. Export it as a file.": "این ظاهر برای کد بیش از حد بزرگ است. آن را به‌صورت فایل ذخیره کنید.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "این ظاهر با نسخهٔ جدیدتری از Khandaq ساخته شده است. برای وارد کردن آن، برنامه را به‌روزرسانی کنید.",
-  "This backup was made by a newer app version. Update the app first.": "این نسخهٔ پشتیبان با نسخهٔ جدیدتری از برنامه ساخته شده است. اول برنامه را به‌روزرسانی کنید.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "این نسخهٔ پشتیبان با نسخهٔ جدیدتری از Khandaq ساخته شده است. اول برنامه را به‌روزرسانی کنید.",
   "This build does not update itself": "این بیلد خودش به‌روزرسانی نمی‌شود",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "این کامپیوتر سیگنال بدون متن نمی‌فرستد: پیام‌ها وقتی به آن شخص می‌رسند که Khandaq را باز کند.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "این کامپیوتر اینترنت دارد و برنامه در حال یافتن شبکه است. پیام‌های جدید در راه منتظر می‌مانند و خودشان ارسال می‌شوند.",
@@ -2467,6 +2479,7 @@
   "You: {1}": "شما: {1}",
   "Your ID": "ID شما",
   "Your ID is ready": "ID شما آماده است",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "ظاهر شما بازیابی نشد: با نسخهٔ جدیدتری از Khandaq ساخته شده است.",
   "Your camera": "دوربین شما",
   "Your colours": "رنگ‌های شما",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "پروفایل، گفت‌وگوها و داده‌های محلی فعلی شما جایگزین می‌شوند. فقط Tox ID و مخاطبان فایل tox باقی می‌مانند. تاریخچهٔ گفت‌وگوها منتقل نمی‌شود.",
@@ -2490,6 +2503,7 @@
   "Your version: {1}": "نسخهٔ شما: {1}",
   "Zellij": "زلیج",
   "Zoom Videocall Window": "بزرگ‌نمایی پنجرهٔ تماس تصویری",
+  "a computer": "یک رایانه",
   "a key, not an ID": "یک کلید، نه ID",
   "a while ago": "مدتی پیش",
   "active Network Connections:": "اتصال‌های فعال شبکه:",
@@ -2531,6 +2545,7 @@
   "from the end": "از انتها",
   "gets the invitation once online": "وقتی آنلاین شود دعوت‌نامه را دریافت می‌کند",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS اعلان‌های Khandaq را روشن و خاموش می‌کند: با یک لمس، صفحهٔ آن‌ها در تنظیمات iOS باز می‌شود.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "اگر گروه برای هر کسی که کلید آن را دارد باز باشد",
   "import tox savedata *unsecure*": "وارد کردن داده‌های ذخیرهٔ Tox *ناامن*",
   "in transit": "در راه",
@@ -2702,6 +2717,10 @@
    "one": "{1} کاراکتر کم است",
    "other": "{1} کاراکتر کم است"
   },
+  "{1} chats": {
+   "one": "{1} گفت‌وگو",
+   "other": "{1} گفت‌وگو"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "از {1} مخاطب آنلاین خواسته می‌شود شما را راه دهند. فقط گروه‌های باز.",
    "other": "از {1} مخاطب آنلاین خواسته می‌شود شما را راه دهند. فقط گروه‌های باز."
@@ -2714,6 +2733,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} آن را دوباره ارسال نکرد. شاید دیگر روی دستگاهش نباشد.",
   "{1} digits": "{1} رقم",
+  "{1} files": {
+   "one": "{1} فایل",
+   "other": "{1} فایل"
+  },
   "{1} h": {
    "one": "{1} ساعت",
    "other": "{1} ساعت"
@@ -2774,6 +2797,10 @@
   "{1} messages": {
    "one": "{1} پیام",
    "other": "{1} پیام"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "{1} پیام از نوعی جدیدتر کنار گذاشته شد.",
+   "other": "{1} پیام از نوعی جدیدتر کنار گذاشته شد."
   },
   "{1} min": {
    "one": "{1} دقیقه",

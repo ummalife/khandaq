@@ -6,7 +6,7 @@
     <string name="air_battery_open">Batterij-instellingen openen</string>
     <string name="air_transfer_import_question">Dit profiel vervangen door een profiel uit een bestand?</string>
     <string name="air_transfer_backup_verb">Een versleutelde back-up maken</string>
-    <string name="air_transfer_plain_verb">Het onversleutelde .tox-bestand exporteren</string>
+    <string name="air_transfer_plain_verb">Het .tox-bestand exporteren</string>
     <string name="air_backup_choose_place">Kies waar je het opslaat</string>
     <string name="air_import_wait">Khandaq stopt, zet het profiel uit het bestand in de plaats van dit profiel en opent daarmee opnieuw.</string>
 </resources>

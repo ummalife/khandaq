@@ -42,6 +42,7 @@
   "android:air_lock_title": "Kufuli ya programu",
   "android:album_group": "Weka pamoja",
   "android:notification_incoming_call_accept": "Jibu",
+  "android:restore_verb": "Rejesha",
   "desktop:Air|Accept|file entry: receive the file": "Pokea",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Weka pamoja",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kufuli ya programu",
@@ -81,6 +82,7 @@
   "Tor (Orbot)",
   "Video",
   "Zellij",
+  "iPhone",
   "on/off",
   "🎬 Video"
  ],
@@ -196,11 +198,12 @@
   "Always": "Kila wakati",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Anwani ya IP, kama 127.0.0.1 kwa programu iliyo kwenye simu hii. Jina halikubaliwi: kulitafuta kungepita nje ya proksi.",
   "An accent or vowel mark must follow a letter.": "Alama ya lafudhi au ya irabu lazima ifuate herufi.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Nakala rudufu iliyosimbwa inalindwa na nenosiri unalochagua, na pia hubeba gumzo na faili zako. Chagua faili ya .tox isiyosimbwa tu ikiwa unahamishia wasifu huu kwenye programu nyingine ya Tox: faili hiyo ndiyo utambulisho wako na haina nenosiri.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Nakala rudufu iliyosimbwa inabeba wasifu wote pamoja na gumzo na faili zake, chini ya nenosiri unalochagua. Faili ya .tox inabeba ID yako na anwani zako tu, kwa kuhamia programu nyingine ya Tox.",
   "An important update is available": "Sasisho muhimu linapatikana",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Mwaliko hupitia muunganisho wako na mwasiliani: mwasiliani aliye nje ya mtandao sasa ataupata akiingia mtandaoni.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Mtazamaji hawezi kuandika hapa, hata kwa faragha: muulize mdhibiti nje ya kikundi.",
   "An observer reads the group but cannot write.": "Mtazamaji husoma kikundi lakini hawezi kuandika.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 na matoleo mapya hayaruhusu programu kujifungua yenyewe baada ya simu kuwashwa upya, kwa hiyo kwenye simu hii swichi haibadilishi chochote. Baada ya kuwasha upya, fungua Khandaq mara moja ili uwe mtandaoni.",
   "Android does not show notifications from Khandaq.": "Android haionyeshi arifa kutoka Khandaq.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android inaweza kusitisha Khandaq ili kuokoa betri, na jumbe mpya basi hufika baadaye.",
@@ -719,7 +722,7 @@
   "Export profile": "Hamisha wasifu",
   "Export profile (.tox)": "Hamisha wasifu (.tox)",
   "Export refused: this request was not confirmed.": "Uhamishaji umekataliwa: ombi hili halikuthibitishwa.",
-  "Export the plain .tox file": "Hamisha faili ya .tox isiyosimbwa",
+  "Export the .tox file": "Hamisha faili ya .tox",
   "Export to file": "Hamisha kwenye faili",
   "Exporting": "Inahamisha",
   "Extra large": "Kubwa sana",
@@ -924,7 +927,9 @@
    "one": "Njiani: ujumbe {n}",
    "other": "Njiani: jumbe {n}"
   },
+  "Include files ({1})": "Jumuisha faili ({1})",
   "Include my photo ({1})": "Jumuisha picha yangu ({1})",
+  "Include my photos ({1})": "Jumuisha picha zangu ({1})",
   "Incognito keyboard": "Kibodi ya hali fiche",
   "Incoming call": "Simu inayoingia",
   "Incoming calls": "Simu zinazoingia",
@@ -1122,6 +1127,7 @@
   "Looks like the colour of the keyboard focus": "Inafanana na rangi ya kiashiria cha kibodi",
   "Low": "Chini",
   "Low (16 kbps)": "Chini (kbps 16)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Iliundwa {1} kwenye {2}: {3}, {4} ({5}). Inachukua nafasi ya wasifu ulio kwenye kifaa hiki: gumzo zake, faili zake na mipangilio ya watu zinaondoka, na huu unakuja mahali pake.",
   "Maintenance": "Matengenezo",
   "Make": "Unda",
   "Make an encrypted backup": "Unda nakala rudufu iliyosimbwa",
@@ -1325,6 +1331,7 @@
   "Not enough memory to add a contact.": "Hakuna kumbukumbu ya kutosha kuongeza mwasiliani.",
   "Not enough memory.": "Hakuna kumbukumbu ya kutosha.",
   "Not enough space on this device for {1}.": "Hakuna nafasi ya kutosha kwenye kifaa hiki kwa {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Hakuna nafasi ya kutosha: nakala rudufu inahitaji {1}, {2} zimebaki wazi.",
   "Not enough space: {1} needs {2}, {3} free.": "Hakuna nafasi ya kutosha: {1} inahitaji {2}, {3} zimebaki wazi.",
   "Not everyone was invited": "Si wote walioalikwa",
   "Not installed: permission was not given": "Halijasakinishwa: ruhusa haikutolewa",
@@ -1459,7 +1466,6 @@
   "Password is empty": "Nenosiri ni tupu",
   "Password is too long.": "Nenosiri ni refu mno.",
   "Password is wrong or file is corrupted.": "Nenosiri si sahihi au faili imeharibika.",
-  "Password must be at least 8 characters": "Nenosiri lazima liwe na angalau herufi 8",
   "Password must be at least 8 characters.": "Nenosiri lazima liwe na angalau herufi 8.",
   "Password must include letters and numbers.": "Nenosiri lazima liwe na herufi na tarakimu.",
   "Password removed": "Nenosiri limeondolewa",
@@ -1489,6 +1495,7 @@
   "Permission required": "Ruhusa inahitajika",
   "Photo": "Picha",
   "Photo Library": "Maktaba ya picha",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Picha, video, jumbe za sauti na faili za kila gumzo zilizo kwenye kifaa hiki.",
   "Pick a time later than now": "Chagua muda ulio baada ya sasa",
   "Pick the .tox file in the file picker: your profile will be imported": "Chagua faili ya .tox kwenye kichagua faili: wasifu wako utaletwa",
   "Pictures up to 12 MB download without asking.": "Picha za hadi MB 12 hupakuliwa bila kuuliza.",
@@ -1691,6 +1698,7 @@
   "Restore default network settings?": "Ungependa kurejesha mipangilio chaguomsingi ya mtandao?",
   "Restore failed:": "Urejeshaji umeshindwa:",
   "Restore from backup (password)": "Rejesha kutoka kwenye nakala rudufu (nenosiri)",
+  "Restore this backup?": "Ungependa kurejesha nakala rudufu hii?",
   "Restoring the backup": "Inarejesha nakala rudufu",
   "Resume": "Endelea",
   "Resume recording": "Endelea kurekodi",
@@ -1931,6 +1939,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Programu itaondoka kwenye wasifu huu na kufungua ule ulio kwenye faili. Wasifu huu unabaki kwenye kifaa; unaweza kuingia tena kwa nenosiri lake.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Programu itaanzishwa upya ili kutumia mipangilio ya mtandao. Baki kwenye Khandaq hadi uanzishaji upya ukamilike.",
   "The appearance did not go into the file you chose. Try again.": "Mwonekano haukuingia kwenye faili uliyochagua. Jaribu tena.",
+  "The backup did not include files; they show as not on this device.": "Nakala rudufu haikujumuisha faili; zinaonekana kana kwamba hazipo kwenye kifaa hiki.",
+  "The backup is damaged and cannot be restored.": "Nakala rudufu imeharibika na haiwezi kurejeshwa.",
+  "The backup was not made: the file could not be written there.": "Nakala rudufu haikuundwa: faili haikuweza kuandikwa hapo.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Nakala rudufu haikuundwa: hakuna nafasi ya kutosha mahali ilipopaswa kuhifadhiwa.",
   "The call starts on its own once they are online.": "Simu itaanza yenyewe akiingia mtandaoni.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamera haikuwaka. Funga programu nyingine zinazoitumia kisha uchanganue tena, au chagua picha ya msimbo",
   "The caption is too long: shorten it": "Maelezo mafupi ni marefu mno: yafupishe",
@@ -2133,7 +2145,7 @@
   "This appearance is damaged and cannot be imported.": "Mwonekano huu umeharibika na hauwezi kuletwa.",
   "This appearance is too large for a code. Export it as a file.": "Mwonekano huu ni mkubwa mno kwa msimbo. Uhifadhi kama faili.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Mwonekano huu uliundwa na toleo jipya zaidi la Khandaq. Sasisha programu ili kuuleta.",
-  "This backup was made by a newer app version. Update the app first.": "Nakala rudufu hii iliundwa na toleo jipya zaidi la programu. Sasisha programu kwanza.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Nakala rudufu hii iliundwa na toleo jipya zaidi la Khandaq. Sasisha programu kwanza.",
   "This build does not update itself": "Muundo huu haujisasishi wenyewe",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Kompyuta hii haitumi ishara isiyo na maandishi: jumbe humfikia mtu huyo anapofungua Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Kompyuta hii ina intaneti na programu inatafuta mtandao. Jumbe mpya zinasubiri njiani na zitaondoka zenyewe.",
@@ -2471,6 +2483,7 @@
   "You: {1}": "Wewe: {1}",
   "Your ID": "ID yako",
   "Your ID is ready": "ID yako iko tayari",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Mwonekano wako haukurejeshwa: uliundwa na toleo jipya zaidi la Khandaq.",
   "Your camera": "Kamera yako",
   "Your colours": "Rangi zako",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Wasifu wako wa sasa, gumzo na data ya kifaa hiki vitabadilishwa. Ni ID ya Tox na waasiliani kutoka kwenye faili ya .tox pekee vitakavyobaki. Historia ya gumzo haihamishwi.",
@@ -2493,6 +2506,7 @@
   "Your traffic goes through the Tor network, so contacts do not see your internet address. It needs the Orbot app, is slower, and applies the next time Khandaq starts.": "Data yako hupitia mtandao wa Tor, kwa hiyo waasiliani hawaoni anwani yako ya intaneti. Inahitaji programu ya Orbot, ni ya polepole zaidi, na hutumika Khandaq itakapoanza tena.",
   "Your version: {1}": "Toleo lako: {1}",
   "Zoom Videocall Window": "Kuza dirisha la simu ya video",
+  "a computer": "kompyuta",
   "a key, not an ID": "ni ufunguo, si ID",
   "a while ago": "zamani",
   "active Network Connections:": "miunganisho hai ya mtandao:",
@@ -2534,6 +2548,7 @@
   "from the end": "kutoka mwisho",
   "gets the invitation once online": "atapata mwaliko akiingia mtandaoni",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS ndiyo huwasha na kuzima arifa za Khandaq: ukigusa, ukurasa wake hufunguka kwenye “Settings”.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "ikiwa kikundi kiko wazi kwa yeyote mwenye ufunguo wake",
   "import tox savedata *unsecure*": "leta data ya tox iliyohifadhiwa *si salama*",
   "in transit": "njiani",
@@ -2707,6 +2722,10 @@
    "one": "herufi {1} inakosekana",
    "other": "herufi {1} zinakosekana"
   },
+  "{1} chats": {
+   "one": "gumzo {1}",
+   "other": "gumzo {1}"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "Mwasiliani {1} aliye mtandaoni ataombwa akuruhusu kuingia. Vikundi vilivyo wazi tu.",
    "other": "Waasiliani {1} walio mtandaoni wataombwa wakuruhusu kuingia. Vikundi vilivyo wazi tu."
@@ -2719,6 +2738,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} hakuituma tena. Huenda haipo tena kwenye kifaa chake.",
   "{1} digits": "tarakimu {1}",
+  "{1} files": {
+   "one": "faili {1}",
+   "other": "faili {1}"
+  },
   "{1} h": {
    "one": "saa {1}",
    "other": "saa {1}"
@@ -2779,6 +2802,10 @@
   "{1} messages": {
    "one": "ujumbe {1}",
    "other": "jumbe {1}"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "Ujumbe {1} wa aina mpya zaidi umeachwa.",
+   "other": "Jumbe {1} za aina mpya zaidi zimeachwa."
   },
   "{1} min": {
    "one": "dak. {1}",

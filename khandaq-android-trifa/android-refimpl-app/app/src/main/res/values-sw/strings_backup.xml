@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Wasifu umerejeshwa.</string>
     <string name="restore_lock_level_one">Baada ya kurejesha, “Fungua wasifu kwa PIN pekee” imezimwa. Iwashe tena kwenye “Mipangilio, Faragha, Kufuli ya programu”.</string>
+    <string name="backup_include_files">Jumuisha faili (%1$s)</string>
+    <string name="backup_include_files_line">Picha, video, jumbe za sauti na faili za kila gumzo zilizo kwenye kifaa hiki.</string>
+    <string name="backup_include_photos">Jumuisha picha zangu (%1$s)</string>
+    <string name="backup_failed_space">Nakala rudufu haikuundwa: hakuna nafasi ya kutosha mahali ilipopaswa kuhifadhiwa.</string>
+    <string name="backup_failed_write">Nakala rudufu haikuundwa: faili haikuweza kuandikwa hapo.</string>
+    <string name="restore_open">Fungua</string>
+    <string name="restore_question_title">Ungependa kurejesha nakala rudufu hii?</string>
+    <string name="restore_question_line">Iliundwa %1$s kwenye %2$s: %3$s, %4$s (%5$s). Inachukua nafasi ya wasifu ulio kwenye kifaa hiki: gumzo zake, faili zake na mipangilio ya watu zinaondoka, na huu unakuja mahali pake.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">gumzo %d</item>
+        <item quantity="other">gumzo %d</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">faili %d</item>
+        <item quantity="other">faili %d</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kompyuta</string>
+    <string name="restore_verb">Rejesha</string>
+    <string name="restore_newer">Nakala rudufu hii iliundwa na toleo jipya zaidi la Khandaq. Sasisha programu kwanza.</string>
+    <string name="restore_damaged">Nakala rudufu imeharibika na haiwezi kurejeshwa.</string>
+    <string name="restore_no_space">Hakuna nafasi ya kutosha: nakala rudufu inahitaji %1$s, %2$s zimebaki wazi.</string>
+    <string name="restore_look_newer">Mwonekano wako haukurejeshwa: uliundwa na toleo jipya zaidi la Khandaq.</string>
+    <string name="restore_no_files">Nakala rudufu haikujumuisha faili; zinaonekana kana kwamba hazipo kwenye kifaa hiki.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Ujumbe %d wa aina mpya zaidi umeachwa.</item>
+        <item quantity="other">Jumbe %d za aina mpya zaidi zimeachwa.</item>
+    </plurals>
 </resources>

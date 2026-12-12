@@ -350,10 +350,12 @@ public final class ToxProfileImportHelper
         // KHANDAQ (task 19C, PRF-02): Export profile makes an encrypted backup first, and its restore was only on the
         // maintenance screen, which nothing opens. Import profile in Settings takes the backup as well: it asks for
         // the backup's password and restores the whole profile, as that screen did. The import was confirmed already.
-        if ((mode == ImportMode.REPLACE_EXISTING) && isEncryptedBackup(activity, uri))
+        // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.1, 6, 6.9): the version byte decides (1 Android's, 2 every client's,
+        // a later one refused before the password), then the password sheet, then what the backup holds; at the first
+        // start too, where the restored profile is the first one.
+        if (isEncryptedBackup(activity, uri))
         {
-            PasswordBackupHelper.promptPassphraseForRestore(activity, passphrase ->
-                    PasswordBackupHelper.performRestore(activity, uri, passphrase));
+            PasswordBackupHelper.restoreFrom(activity, uri, anchor);
             return;
         }
 

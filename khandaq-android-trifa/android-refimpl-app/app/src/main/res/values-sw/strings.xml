@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Hamisha</string>
     <string name="settings_export_tox_profile_done_persists">Faili imehifadhiwa:\n%1$s\n\nFaili hii itabaki hata ukiondoa programu.</string>
     <string name="settings_export_choose_title">Hamisha wasifu</string>
-    <string name="settings_export_choose_message">Nakala rudufu iliyosimbwa inalindwa na nenosiri unalochagua, na pia hubeba gumzo na faili zako. Chagua faili ya .tox isiyosimbwa tu ikiwa unahamishia wasifu huu kwenye programu nyingine ya Tox: faili hiyo ndiyo utambulisho wako na haina nenosiri.</string>
+    <string name="settings_export_choose_message">Nakala rudufu iliyosimbwa inabeba wasifu wote pamoja na gumzo na faili zake, chini ya nenosiri unalochagua. Faili ya .tox inabeba ID yako na anwani zako tu, kwa kuhamia programu nyingine ya Tox.</string>
     <string name="plaintext_export_warning_title">Faili hii ndiyo utambulisho wako</string>
     <string name="plaintext_export_warning_message">Faili ya .tox isiyosimbwa ni ufunguo wako binafsi. Yeyote anayepata nakala yake anakuwa wewe kwenye Tox: anaweza kuingia kama wewe, kusoma kinachotumwa kwako na kuandika kama wewe. Haina nenosiri, na haiwezi kubatilishwa baadaye.\n\nIhamishe tu ili kuhamishia wasifu huu kwenye programu nyingine ya Tox, na usiiweke kwenye folda za wingu, hifadhi ya pamoja wala viambatisho vya gumzo. Kwa nakala rudufu, tumia nakala rudufu iliyosimbwa badala yake.</string>
     <string name="plaintext_export_reauth_title">Thibitisha kwamba ni wewe</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Nenosiri la nakala rudufu</string>
     <string name="backup_password_confirm">Rudia nenosiri</string>
     <string name="backup_password_warning">Nenosiri hili hulinda wasifu wote: jumbe, picha na video, na utambulisho. Ukilipoteza, nakala rudufu haiwezi kufunguliwa; hakuna njia ya kuirejesha.</string>
-    <string name="backup_password_too_short">Nenosiri lazima liwe na angalau herufi 8</string>
-    <string name="backup_password_mismatch">Manenosiri hayalingani</string>
     <string name="backup_in_progress">Inaunda nakala rudufu iliyosimbwa</string>
     <string name="backup_done">Nakala rudufu imeundwa.</string>
     <string name="backup_failed">Nakala rudufu imeshindwa:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Hii itabadilisha wasifu wako wa sasa (jumbe, picha na video, na utambulisho) kwa nakala rudufu. Ungependa kuendelea?</string>
     <string name="restore_in_progress">Inarejesha nakala rudufu</string>
     <string name="restore_failed">Urejeshaji umeshindwa:</string>
-    <string name="restore_too_new">Nakala rudufu hii iliundwa na toleo jipya zaidi la programu. Sasisha programu kwanza.</string>
     <string name="files_exported_to">Faili zimehamishwa kwenda:\n%1$s</string>
     <string name="CallingActivity_0">Ucheleweshaji wa video:</string>
     <string name="CallingActivity_23">Ucheleweshaji wa video:</string>

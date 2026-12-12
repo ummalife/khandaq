@@ -3,4 +3,39 @@
 <resources>
     <string name="restore_done">Профіль відновлено.</string>
     <string name="restore_lock_level_one">Після відновлення «Відкривати профіль лише за PIN-кодом» вимкнено. Увімкніть це знову в розділі «Налаштування, Конфіденційність, Блокування застосунку».</string>
+    <string name="backup_include_files">Додати файли (%1$s)</string>
+    <string name="backup_include_files_line">Фото, відео, голосові повідомлення та файли всіх чатів, які є на цьому пристрої.</string>
+    <string name="backup_include_photos">Додати мої фото (%1$s)</string>
+    <string name="backup_failed_space">Резервну копію не створено: там, де її мали зберегти, замало вільного місця.</string>
+    <string name="backup_failed_write">Резервну копію не створено: файл не вдалося туди записати.</string>
+    <string name="restore_open">Відкрити</string>
+    <string name="restore_question_title">Відновити цю резервну копію?</string>
+    <string name="restore_question_line">Створено %1$s на %2$s: %3$s, %4$s (%5$s). Вона замінить профіль на цьому пристрої: його чати, файли та налаштування людей зникнуть, а цей профіль стане на їхнє місце.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d чат</item>
+        <item quantity="few">%d чати</item>
+        <item quantity="many">%d чатів</item>
+        <item quantity="other">%d чату</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d файл</item>
+        <item quantity="few">%d файли</item>
+        <item quantity="many">%d файлів</item>
+        <item quantity="other">%d файлу</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">комп’ютері</string>
+    <string name="restore_verb">Відновити</string>
+    <string name="restore_newer">Цю резервну копію створено новішою версією Khandaq. Спершу оновіть застосунок.</string>
+    <string name="restore_damaged">Резервна копія пошкоджена, відновити її неможливо.</string>
+    <string name="restore_no_space">Недостатньо місця: для резервної копії потрібно %1$s, вільно %2$s.</string>
+    <string name="restore_look_newer">Ваше оформлення не відновлено: його створено новішою версією Khandaq.</string>
+    <string name="restore_no_files">Резервна копія не містила файлів; вони показуються як відсутні на цьому пристрої.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Пропущено %d повідомлення новішого типу.</item>
+        <item quantity="few">Пропущено %d повідомлення новішого типу.</item>
+        <item quantity="many">Пропущено %d повідомлень новішого типу.</item>
+        <item quantity="other">Пропущено %d повідомлення новішого типу.</item>
+    </plurals>
 </resources>

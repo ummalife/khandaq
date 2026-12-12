@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">ايڪسپورٽ ڪريو</string>
     <string name="settings_export_tox_profile_done_persists">فائل محفوظ ٿي وئي:\n%1$s\n\nايپ ان انسٽال ڪرڻ کان پوءِ به هيءَ فائل رهندي.</string>
     <string name="settings_export_choose_title">پروفائل ايڪسپورٽ ڪريو</string>
-    <string name="settings_export_choose_message">انڪرپٽ ٿيل بيڪ اپ اوهان جي چونڊيل پاسورڊ سان محفوظ آهي، ۽ ان ۾ اوهان جون چيٽون ۽ فائلون به هونديون آهن. انڪرپشن کانسواءِ tox فائل صرف تڏهن چونڊيو جڏهن اوهان هي پروفائل ڪنهن ٻي Tox ايپ ۾ منتقل ڪري رهيا هجو: اها فائل اوهان جي سڃاڻپ آهي ۽ ان تي ڪو پاسورڊ ناهي.</string>
+    <string name="settings_export_choose_message">انڪرپٽ ٿيل بيڪ اپ توهان جي چونڊيل پاسورڊ هيٺ پوري پروفائل کي ان جي چيٽن ۽ فائلن سميت رکي ٿو. ‎.tox فائل صرف توهان جي ID ۽ رابطا رکي ٿي، ڪنهن ٻي Tox ايپ ڏانهن وڃڻ لاءِ.</string>
     <string name="plaintext_export_warning_title">هيءَ فائل اوهان جي سڃاڻپ آهي</string>
     <string name="plaintext_export_warning_message">انڪرپشن کانسواءِ tox فائل اوهان جي ڳجھي ڪنجي آهي. جنهن وٽ به ان جي ڪاپي هوندي، اهو Tox ۾ اوهان بڻجي ويندو: اهو اوهان جي نالي سان سائن ان ٿي سگھي ٿو، اوهان ڏانهن موڪليل پيغام پڙهي سگھي ٿو ۽ اوهان جي نالي سان لکي سگھي ٿو. ان تي ڪو پاسورڊ ناهي، ۽ پوءِ ان کي رد نٿو ڪري سگھجي.\n\nان کي صرف هي پروفائل ڪنهن ٻي Tox ايپ ۾ منتقل ڪرڻ لاءِ ايڪسپورٽ ڪريو، ۽ ان کي ڪلائوڊ فولڊرن، گڏيل اسٽوريج ۽ چيٽ جي منسلڪ فائلن کان پري رکو. بيڪ اپ لاءِ ان بدران انڪرپٽ ٿيل بيڪ اپ استعمال ڪريو.</string>
     <string name="plaintext_export_reauth_title">تصديق ڪريو ته اهو اوهان آهيو</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">بيڪ اپ جو پاسورڊ</string>
     <string name="backup_password_confirm">پاسورڊ ٻيهر لکو</string>
     <string name="backup_password_warning">هي پاسورڊ سڄي پروفائل کي محفوظ رکي ٿو: پيغام، ميڊيا ۽ سڃاڻپ. جيڪڏهن اهو گم ٿي ويو، ته بيڪ اپ کلي نه سگھندو؛ بحالي جو ڪو طريقو ناهي.</string>
-    <string name="backup_password_too_short">پاسورڊ گھٽ ۾ گھٽ 8 اکرن جو هجڻ گھرجي</string>
-    <string name="backup_password_mismatch">پاسورڊ پاڻ ۾ نٿا ملن</string>
     <string name="backup_in_progress">انڪرپٽ ٿيل بيڪ اپ ٺهي رهيو آهي</string>
     <string name="backup_done">بيڪ اپ ٺهي ويو.</string>
     <string name="backup_failed">بيڪ اپ ناڪام ٿيو:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">هي اوهان جي هاڻوڪي پروفائل (پيغام، ميڊيا ۽ سڃاڻپ) کي بيڪ اپ سان بدلائي ٿو. جاري رکو؟</string>
     <string name="restore_in_progress">بيڪ اپ بحال ٿي رهيو آهي</string>
     <string name="restore_failed">بحالي ناڪام ٿي:</string>
-    <string name="restore_too_new">هي بيڪ اپ ايپ جي نئين ورزن ٺاهيو هو. پهريان ايپ اپڊيٽ ڪريو.</string>
     <string name="files_exported_to">فائلون هتي ايڪسپورٽ ٿيون:\n%1$s</string>
     <string name="CallingActivity_0">وڊيو جي دير:</string>
     <string name="CallingActivity_23">وڊيو جي دير:</string>

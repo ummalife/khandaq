@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">خروجی گرفتن</string>
     <string name="settings_export_tox_profile_done_persists">فایل ذخیره شد:\n%1$s\n\nاین فایل حتی اگر برنامه را حذف کنید باقی می‌ماند.</string>
     <string name="settings_export_choose_title">خروجی گرفتن از پروفایل</string>
-    <string name="settings_export_choose_message">نسخهٔ پشتیبان رمزگذاری‌شده با رمز عبوری که خودتان انتخاب می‌کنید محافظت می‌شود و گفت‌وگوها و فایل‌های شما را هم در بر دارد. فایل tox بدون رمزگذاری را فقط وقتی انتخاب کنید که این پروفایل را به برنامهٔ Tox دیگری منتقل می‌کنید: آن فایل هویت شماست و هیچ رمز عبوری ندارد.</string>
+    <string name="settings_export_choose_message">نسخهٔ پشتیبان رمزگذاری‌شده کل پروفایل را با گفت‌وگوها و فایل‌هایش، زیر رمز عبوری که خودتان انتخاب می‌کنید، نگه می‌دارد. فایل ‎.tox فقط ID و مخاطبانتان را دارد، برای رفتن به یک برنامهٔ Tox دیگر.</string>
     <string name="plaintext_export_warning_title">این فایل هویت شماست</string>
     <string name="plaintext_export_warning_message">فایل tox بدون رمزگذاری، کلید خصوصی شماست. هر کسی که نسخه‌ای از آن داشته باشد در Tox جای شما را می‌گیرد: می‌تواند با نام شما وارد شود، آنچه برایتان فرستاده می‌شود را بخواند و از طرف شما بنویسد. هیچ رمز عبوری ندارد و بعداً هم نمی‌توان آن را باطل کرد.\n\nفقط برای انتقال این پروفایل به برنامهٔ Tox دیگری از آن خروجی بگیرید و آن را از پوشه‌های ابری، فضای ذخیره‌سازی مشترک و پیوست‌های گفت‌وگو دور نگه دارید. برای پشتیبان‌گیری، به‌جای آن از نسخهٔ پشتیبان رمزگذاری‌شده استفاده کنید.</string>
     <string name="plaintext_export_reauth_title">تأیید کنید که خودتان هستید</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">رمز عبور پشتیبان</string>
     <string name="backup_password_confirm">تکرار رمز عبور</string>
     <string name="backup_password_warning">این رمز عبور از کل پروفایل محافظت می‌کند: پیام‌ها، رسانه‌ها و هویت. اگر آن را گم کنید، نسخهٔ پشتیبان باز نمی‌شود؛ هیچ راه بازیابی‌ای وجود ندارد.</string>
-    <string name="backup_password_too_short">رمز عبور باید دست‌کم 8 کاراکتر باشد</string>
-    <string name="backup_password_mismatch">رمزهای عبور یکسان نیستند</string>
     <string name="backup_in_progress">در حال ساخت نسخهٔ پشتیبان رمزگذاری‌شده</string>
     <string name="backup_done">نسخهٔ پشتیبان ساخته شد.</string>
     <string name="backup_failed">پشتیبان‌گیری ناموفق بود:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">این کار پروفایل فعلی شما (پیام‌ها، رسانه‌ها و هویت) را با نسخهٔ پشتیبان جایگزین می‌کند. ادامه می‌دهید؟</string>
     <string name="restore_in_progress">در حال بازیابی نسخهٔ پشتیبان</string>
     <string name="restore_failed">بازیابی ناموفق بود:</string>
-    <string name="restore_too_new">این نسخهٔ پشتیبان با نسخهٔ جدیدتری از برنامه ساخته شده است. اول برنامه را به‌روزرسانی کنید.</string>
     <string name="files_exported_to">فایل‌ها در این مسیر خروجی گرفته شدند:\n%1$s</string>
     <string name="CallingActivity_0">تأخیر ویدیو:</string>
     <string name="CallingActivity_23">تأخیر ویدیو:</string>

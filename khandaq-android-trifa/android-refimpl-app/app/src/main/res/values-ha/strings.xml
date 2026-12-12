@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Fitarwa</string>
     <string name="settings_export_tox_profile_done_persists">An ajiye fayil:\n%1$s\n\nWannan fayil zai ci gaba da kasancewa ko da kun cire manhajar.</string>
     <string name="settings_export_choose_title">Fitar da bayanan martaba</string>
-    <string name="settings_export_choose_message">Kwafin ajiya a ɓoye yana da kariyar kalmar sirrin da kuka zaɓa, kuma yana ɗauke da hirarrakinku da fayilolinku. Ku zaɓi fayil ɗin .tox mara ɓoyewa ne kawai idan kuna matsar da waɗannan bayanan martaba zuwa wata manhajar Tox dabam: wannan fayil shaidarku ne kuma ba shi da kalmar sirri.</string>
+    <string name="settings_export_choose_message">Kwafin ajiya mai ɓoyewa yana ɗauke da bayanan martaba gaba ɗaya tare da hirarsa da fayilolinsa, ƙarƙashin kalmar sirri da kuka zaɓa. Fayil ɗin .tox yana ɗauke da ID ɗinku da abokan hulɗarku kawai, don komawa wata manhajar Tox.</string>
     <string name="plaintext_export_warning_title">Wannan fayil shaidarku ne</string>
     <string name="plaintext_export_warning_message">Fayil ɗin .tox mara ɓoyewa maɓallinku na sirri ne. Duk wanda ya samu kwafinsa ya zama ku a Tox: zai iya shiga a matsayinku, ya karanta abin da ake aiko muku, kuma ya rubuta a matsayinku. Ba shi da kalmar sirri, kuma ba za a iya soke shi daga baya ba.\n\nKu fitar da shi ne kawai don matsar da waɗannan bayanan martaba zuwa wata manhajar Tox, kuma ku nisanta shi daga manyan fayilolin girgije, maʼajiyar bai ɗaya da fayilolin da ake haɗawa a hira. Don kwafin ajiya, ku yi amfani da kwafin ajiya a ɓoye.</string>
     <string name="plaintext_export_reauth_title">Ku tabbatar ku ne</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Kalmar sirrin kwafin ajiya</string>
     <string name="backup_password_confirm">Maimaita kalmar sirri</string>
     <string name="backup_password_warning">Wannan kalmar sirri tana kare dukkan bayanan martaba: saƙonni, hotuna da bidiyo da shaida. Idan ta ɓace, ba za a iya buɗe kwafin ajiya ba; babu hanyar dawo da ita.</string>
-    <string name="backup_password_too_short">Dole kalmar sirri ta kasance aƙalla alamomi 8</string>
-    <string name="backup_password_mismatch">Kalmomin sirri ba su yi daidai ba</string>
     <string name="backup_in_progress">Ana ƙirƙirar kwafin ajiya a ɓoye</string>
     <string name="backup_done">An ƙirƙiri kwafin ajiya.</string>
     <string name="backup_failed">Kwafin ajiya ya gaza:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Wannan zai maye gurbin bayanan martabarku na yanzu (saƙonni, hotuna da bidiyo da shaida) da kwafin ajiya. A ci gaba?</string>
     <string name="restore_in_progress">Ana maido da kwafin ajiya</string>
     <string name="restore_failed">Maidowa ta gaza:</string>
-    <string name="restore_too_new">Sabuwar sigar manhaja ce ta yi wannan kwafin ajiya. Ku fara sabunta manhajar.</string>
     <string name="files_exported_to">An fitar da fayiloli zuwa:\n%1$s</string>
     <string name="CallingActivity_0">Jinkirin bidiyo:</string>
     <string name="CallingActivity_23">Jinkirin bidiyo:</string>

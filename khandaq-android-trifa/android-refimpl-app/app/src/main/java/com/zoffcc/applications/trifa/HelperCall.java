@@ -266,6 +266,16 @@ public final class HelperCall
                          : String.format(Locale.ROOT, "%d:%02d", minutes, rest);
     }
 
+    /** KHANDAQ (PRF-02): what a call entry of the history says (a backup carries it), null for none or unread words. */
+    static StoredCall storedCall(final Context context, final Message m)
+    {
+        if ((context == null) || (m == null) || !HelperMessageEdit.isLocalCallLogRow(m))
+        {
+            return null;
+        }
+        return readStoredCall(m.text, callWords(context));
+    }
+
     /** What a stored call entry says, read back from its words in any language the app ships. */
     static final class StoredCall
     {

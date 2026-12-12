@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">پروفایل بازیابی شد.</string>
     <string name="restore_lock_level_one">پس از بازیابی، «باز کردن پروفایل فقط با PIN» خاموش است. آن را دوباره در «تنظیمات»، «حریم خصوصی»، «قفل برنامه» روشن کنید.</string>
+    <string name="backup_include_files">افزودن فایل‌ها (%1$s)</string>
+    <string name="backup_include_files_line">عکس‌ها، ویدیوها، پیام‌های صوتی و فایل‌های همهٔ گفت‌وگوهایی که روی این دستگاه هستند.</string>
+    <string name="backup_include_photos">افزودن عکس‌های من (%1$s)</string>
+    <string name="backup_failed_space">نسخهٔ پشتیبان ساخته نشد: جایی که قرار بود ذخیره شود، فضای خالی کافی ندارد.</string>
+    <string name="backup_failed_write">نسخهٔ پشتیبان ساخته نشد: فایل در آنجا نوشته نشد.</string>
+    <string name="restore_open">باز کردن</string>
+    <string name="restore_question_title">این نسخهٔ پشتیبان بازیابی شود؟</string>
+    <string name="restore_question_line">ساخته‌شده در %1$s روی %2$s: %3$s، %4$s (%5$s). جای پروفایل این دستگاه را می‌گیرد: گفت‌وگوها، فایل‌ها و تنظیمات افراد آن حذف می‌شوند و این یکی جایشان را می‌گیرد.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d گفت‌وگو</item>
+        <item quantity="other">%d گفت‌وگو</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d فایل</item>
+        <item quantity="other">%d فایل</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">یک رایانه</string>
+    <string name="restore_verb">بازیابی</string>
+    <string name="restore_newer">این نسخهٔ پشتیبان با نسخهٔ جدیدتری از Khandaq ساخته شده است. اول برنامه را به‌روزرسانی کنید.</string>
+    <string name="restore_damaged">نسخهٔ پشتیبان آسیب دیده است و نمی‌توان آن را بازیابی کرد.</string>
+    <string name="restore_no_space">فضای کافی نیست: نسخهٔ پشتیبان به %1$s نیاز دارد، %2$s آزاد است.</string>
+    <string name="restore_look_newer">ظاهر شما بازیابی نشد: با نسخهٔ جدیدتری از Khandaq ساخته شده است.</string>
+    <string name="restore_no_files">نسخهٔ پشتیبان فایل‌ها را نداشت؛ آن‌ها به‌صورت «روی این دستگاه نیست» نشان داده می‌شوند.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>
+        <item quantity="other">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>
+    </plurals>
 </resources>

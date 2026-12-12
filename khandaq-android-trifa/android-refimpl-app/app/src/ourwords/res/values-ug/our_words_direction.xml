@@ -102,10 +102,13 @@
     <string name="abc_menu_shift_shortcut_label">‏Shift+</string>
     <string name="abc_menu_sym_shortcut_label">‏Sym+</string>
     <string name="air_appearance_scan_code">‏QR كودنى سكانېرلاش</string>
+    <string name="restore_made_on_android">‏Android</string>
+    <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="link_card_hide_id">‏ID نى يوشۇرۇش</string>
     <string name="link_error_enter_id">‏ID نى ئۆزىڭىز كىرگۈزۈڭ</string>
     <string name="link_error_update_app">‏Khandaq نى يېڭىلاش</string>
     <string name="air_battery_question">‏Khandaq نىڭ ئارقا سۇپىدا ئىشلىشىگە رۇخسەت قىلامسىز؟</string>
+    <string name="air_transfer_plain_verb">‏‎.tox ھۆججىتىنى چىقىرىش</string>
     <string name="air_import_wait">‏Khandaq توختايدۇ، ھۆججەتتىكى ئارخىپنى بۇنىڭ ئورنىغا قويىدۇ ۋە ئۇنىڭ بىلەن قايتا ئېچىلىدۇ.</string>
     <string name="air_about_toxcore_version">‏Toxcore نەشرى</string>
 </resources>

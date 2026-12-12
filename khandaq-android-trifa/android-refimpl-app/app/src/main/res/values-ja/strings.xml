@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">エクスポート</string>
     <string name="settings_export_tox_profile_done_persists">ファイルを保存しました：\n%1$s\n\nこのファイルは、アプリをアンインストールしても残ります。</string>
     <string name="settings_export_choose_title">プロファイルをエクスポート</string>
-    <string name="settings_export_choose_message">暗号化されたバックアップは、あなたが選んだパスワードで保護され、チャットとファイルも含まれます。暗号化されていない.toxファイルは、このプロファイルを別のToxアプリに移す場合にのみ選んでください。そのファイルはあなたの秘密鍵そのもので、パスワードはかかっていません。</string>
+    <string name="settings_export_choose_message">暗号化バックアップは、自分で決めたパスワードのもとで、チャットとファイルを含むプロファイル全体を保存します。.toxファイルに入るのはIDと連絡先だけで、別のToxアプリへ移るためのものです。</string>
     <string name="plaintext_export_warning_title">このファイルはあなたの秘密鍵そのものです</string>
     <string name="plaintext_export_warning_message">暗号化されていない.toxファイルは、あなたの秘密鍵です。コピーを手に入れた人は、Toxであなたになりすますことができます。あなたとしてログインし、あなた宛てのメッセージを読み、あなたとして書き込めます。パスワードはなく、あとから無効にすることもできません。\n\nこのプロファイルを別のToxアプリに移すときにだけエクスポートし、クラウドのフォルダ、共有ストレージ、チャットの添付ファイルには置かないでください。バックアップには、暗号化されたバックアップを使ってください。</string>
     <string name="plaintext_export_reauth_title">本人確認</string>
@@ -517,8 +517,6 @@
     <string name="backup_password_enter">バックアップのパスワード</string>
     <string name="backup_password_confirm">パスワードを再入力</string>
     <string name="backup_password_warning">このパスワードは、メッセージ、メディア、秘密鍵を含むプロファイル全体を保護します。パスワードを失うとバックアップを開けなくなり、復元する方法はありません。</string>
-    <string name="backup_password_too_short">パスワードは8文字以上にしてください</string>
-    <string name="backup_password_mismatch">パスワードが一致しません</string>
     <string name="backup_in_progress">暗号化されたバックアップを作成中</string>
     <string name="backup_done">バックアップを作成しました。</string>
     <string name="backup_failed">バックアップに失敗しました：</string>
@@ -528,7 +526,6 @@
     <string name="restore_confirm">現在のプロファイル（メッセージ、メディア、秘密鍵）がバックアップで置き換えられます。続けますか？</string>
     <string name="restore_in_progress">バックアップを復元中</string>
     <string name="restore_failed">復元に失敗しました：</string>
-    <string name="restore_too_new">このバックアップは、より新しいバージョンのアプリで作成されました。先にアプリをアップデートしてください。</string>
     <string name="files_exported_to">ファイルのエクスポート先：\n%1$s</string>
     <string name="CallingActivity_0">映像の遅延：</string>
     <string name="CallingActivity_23">映像の遅延：</string>

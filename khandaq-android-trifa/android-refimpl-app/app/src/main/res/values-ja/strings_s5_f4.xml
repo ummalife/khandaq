@@ -6,7 +6,7 @@
     <string name="air_battery_open">バッテリーの設定を開く</string>
     <string name="air_transfer_import_question">このプロファイルをファイルのプロファイルで置き換えますか？</string>
     <string name="air_transfer_backup_verb">暗号化されたバックアップを作成</string>
-    <string name="air_transfer_plain_verb">暗号化されていない.toxファイルをエクスポート</string>
+    <string name="air_transfer_plain_verb">.toxファイルをエクスポート</string>
     <string name="air_backup_choose_place">保存先を選択</string>
     <string name="air_import_wait">Khandaqは停止し、ファイルのプロファイルをこのプロファイルと置き換えてから、そのプロファイルで再び開きます。</string>
 </resources>

@@ -6,7 +6,7 @@
     <string name="air_battery_open">ব্যাটারি সেটিংস খুলুন</string>
     <string name="air_transfer_import_question">এই প্রোফাইলের জায়গায় ফাইল থেকে একটি প্রোফাইল বসাবেন?</string>
     <string name="air_transfer_backup_verb">এনক্রিপ্ট করা ব্যাকআপ তৈরি করুন</string>
-    <string name="air_transfer_plain_verb">এনক্রিপ্ট না করা .tox ফাইল এক্সপোর্ট করুন</string>
+    <string name="air_transfer_plain_verb">.tox ফাইল এক্সপোর্ট করুন</string>
     <string name="air_backup_choose_place">কোথায় সেভ করবেন বেছে নিন</string>
     <string name="air_import_wait">Khandaq বন্ধ হবে, এই প্রোফাইলের জায়গায় ফাইলের প্রোফাইলটি বসাবে এবং সেটি নিয়ে আবার খুলবে।</string>
 </resources>

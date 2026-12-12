@@ -6,7 +6,7 @@
     <string name="air_battery_open">Akkueinstellungen öffnen</string>
     <string name="air_transfer_import_question">Dieses Profil durch eines aus einer Datei ersetzen?</string>
     <string name="air_transfer_backup_verb">Verschlüsselte Sicherung erstellen</string>
-    <string name="air_transfer_plain_verb">Unverschlüsselte .tox-Datei exportieren</string>
+    <string name="air_transfer_plain_verb">.tox-Datei exportieren</string>
     <string name="air_backup_choose_place">Speicherort wählen</string>
     <string name="air_import_wait">Khandaq wird beendet, setzt das Profil aus der Datei an die Stelle dieses Profils und öffnet sich wieder damit.</string>
 </resources>

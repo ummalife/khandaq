@@ -3,4 +3,30 @@
 <resources>
     <string name="restore_done">Профил барқарор шуд.</string>
     <string name="restore_lock_level_one">Пас аз барқарорсозӣ «Кушодани профил танҳо бо PIN» хомӯш аст. Онро дар «Танзимот», «Махфият», «Қулфи барнома» аз нав фаъол кунед.</string>
+    <string name="backup_include_files">Илова кардани файлҳо (%1$s)</string>
+    <string name="backup_include_files_line">Аксҳо, видеоҳо, паёмҳои овозӣ ва файлҳои ҳар чате, ки дар ин дастгоҳ ҳастанд.</string>
+    <string name="backup_include_photos">Илова кардани аксҳои ман (%1$s)</string>
+    <string name="backup_failed_space">Нусхаи эҳтиётӣ сохта нашуд: дар ҷое, ки бояд нигоҳ дошта мешуд, ҷои холии кофӣ нест.</string>
+    <string name="backup_failed_write">Нусхаи эҳтиётӣ сохта нашуд: файл дар он ҷо навишта нашуд.</string>
+    <string name="restore_open">Кушодан</string>
+    <string name="restore_question_title">Ин нусхаи эҳтиётӣ барқарор карда шавад?</string>
+    <string name="restore_question_line">%1$s дар %2$s сохта шудааст: %3$s, %4$s (%5$s). Он ҷойи профили ин дастгоҳро мегирад: чатҳо, файлҳо ва танзимоти одамони он мераванд ва ин профил ба ҷойи онҳо меояд.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="other">%d чат</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="other">%d файл</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">компютер</string>
+    <string name="restore_verb">Барқарор кардан</string>
+    <string name="restore_newer">Ин нусхаи эҳтиётӣ бо версияи навтари Khandaq сохта шудааст. Аввал барномаро навсозӣ кунед.</string>
+    <string name="restore_damaged">Нусхаи эҳтиётӣ вайрон шудааст ва барқарор карда намешавад.</string>
+    <string name="restore_no_space">Ҷой кифоя нест: нусхаи эҳтиётӣ %1$s талаб мекунад, %2$s холӣ аст.</string>
+    <string name="restore_look_newer">Намуди зоҳирии шумо барқарор нашуд: он бо версияи навтари Khandaq сохта шудааст.</string>
+    <string name="restore_no_files">Дар нусхаи эҳтиётӣ файлҳо набуданд; онҳо ҳамчун дар ин дастгоҳ набуда нишон дода мешаванд.</string>
+    <plurals name="restore_skipped">
+        <item quantity="other">%d паёми навъи навтар партофта шуд.</item>
+    </plurals>
 </resources>

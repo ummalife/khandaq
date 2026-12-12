@@ -3,4 +3,30 @@
 <resources>
     <string name="restore_done">プロファイルを復元しました。</string>
     <string name="restore_lock_level_one">復元後は「PINでのみプロファイルを開く」がオフになっています。「設定」の「プライバシー」の「アプリのロック」でもう一度オンにしてください。</string>
+    <string name="backup_include_files">ファイルを含める（%1$s）</string>
+    <string name="backup_include_files_line">このデバイスにある、すべてのチャットの写真、動画、ボイスメッセージ、ファイル。</string>
+    <string name="backup_include_photos">自分の写真を含める（%1$s）</string>
+    <string name="backup_failed_space">バックアップは作成されませんでした：保存先に十分な空き容量がありません。</string>
+    <string name="backup_failed_write">バックアップは作成されませんでした：保存先にファイルを書き込めませんでした。</string>
+    <string name="restore_open">開く</string>
+    <string name="restore_question_title">このバックアップを復元しますか？</string>
+    <string name="restore_question_line">%1$sに%2$sで作成：%3$s、%4$s（%5$s）。このデバイスのプロファイルと置き換わります：そのチャット、ファイル、相手ごとの設定はなくなり、代わりにこのプロファイルが入ります。</string>
+    <plurals name="restore_chats_count">
+        <item quantity="other">%d件のチャット</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="other">%d件のファイル</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">パソコン</string>
+    <string name="restore_verb">復元</string>
+    <string name="restore_newer">このバックアップは新しいバージョンのKhandaqで作成されました。先にアプリをアップデートしてください。</string>
+    <string name="restore_damaged">バックアップが破損しているため、復元できません。</string>
+    <string name="restore_no_space">空き容量が足りません：バックアップには%1$sが必要ですが、空きは%2$sです。</string>
+    <string name="restore_look_newer">外観は復元されませんでした：新しいバージョンのKhandaqで作成されています。</string>
+    <string name="restore_no_files">バックアップにファイルは含まれていませんでした。ファイルはこのデバイスにないものとして表示されます。</string>
+    <plurals name="restore_skipped">
+        <item quantity="other">新しい種類のメッセージ%d件を省きました。</item>
+    </plurals>
 </resources>

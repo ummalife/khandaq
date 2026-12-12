@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Exporter</string>
     <string name="settings_export_tox_profile_done_persists">Fichier enregistré :\n%1$s\n\nCe fichier restera même si vous désinstallez l’application.</string>
     <string name="settings_export_choose_title">Exporter le profil</string>
-    <string name="settings_export_choose_message">Une sauvegarde chiffrée est protégée par un mot de passe de votre choix, et elle contient aussi vos conversations et vos fichiers. Ne choisissez le fichier .tox non chiffré que si vous transférez ce profil vers une autre application Tox : ce fichier est votre identité et n’est protégé par aucun mot de passe.</string>
+    <string name="settings_export_choose_message">Une sauvegarde chiffrée contient tout le profil avec ses discussions et ses fichiers, sous un mot de passe que vous choisissez. Le fichier .tox ne contient que votre ID et vos contacts, pour passer à une autre application Tox.</string>
     <string name="plaintext_export_warning_title">Ce fichier est votre identité</string>
     <string name="plaintext_export_warning_message">Un fichier .tox non chiffré est votre clé privée. Quiconque en obtient une copie devient vous dans Tox : il peut se connecter en votre nom, lire ce qui vous est envoyé et écrire à votre place. Il n’a pas de mot de passe et ne peut pas être révoqué par la suite.\n\nExportez-le uniquement pour transférer ce profil vers une autre application Tox, et tenez-le à l’écart des dossiers cloud, des stockages partagés et des pièces jointes de conversations. Pour une sauvegarde, utilisez plutôt la sauvegarde chiffrée.</string>
     <string name="plaintext_export_reauth_title">Confirmez que c’est bien vous</string>
@@ -527,8 +527,6 @@
     <string name="backup_password_enter">Mot de passe de la sauvegarde</string>
     <string name="backup_password_confirm">Répétez le mot de passe</string>
     <string name="backup_password_warning">Ce mot de passe protège tout le profil : messages, médias et identité. Si vous le perdez, la sauvegarde ne pourra pas être ouverte ; aucune récupération n’est possible.</string>
-    <string name="backup_password_too_short">Le mot de passe doit comporter au moins 8 caractères</string>
-    <string name="backup_password_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="backup_in_progress">Création d’une sauvegarde chiffrée</string>
     <string name="backup_done">Sauvegarde créée.</string>
     <string name="backup_failed">Échec de la sauvegarde :</string>
@@ -538,7 +536,6 @@
     <string name="restore_confirm">Cela remplace votre profil actuel (messages, médias et identité) par la sauvegarde. Continuer ?</string>
     <string name="restore_in_progress">Restauration de la sauvegarde</string>
     <string name="restore_failed">Échec de la restauration :</string>
-    <string name="restore_too_new">Cette sauvegarde a été créée par une version plus récente de l’application. Mettez d’abord l’application à jour.</string>
     <string name="files_exported_to">Fichiers exportés vers :\n%1$s</string>
     <string name="CallingActivity_0">Délai vidéo :</string>
     <string name="CallingActivity_23">Délai vidéo :</string>

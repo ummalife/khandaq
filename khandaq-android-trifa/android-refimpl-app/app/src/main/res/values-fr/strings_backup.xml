@@ -3,4 +3,36 @@
 <resources>
     <string name="restore_done">Profil restauré.</string>
     <string name="restore_lock_level_one">« Ouvrir le profil uniquement avec le code PIN » est désactivé après la restauration. Réactivez-le dans Paramètres, Confidentialité, Verrouillage de l’application.</string>
+    <string name="backup_include_files">Inclure les fichiers (%1$s)</string>
+    <string name="backup_include_files_line">Les photos, vidéos, messages vocaux et fichiers de toutes les discussions qui sont sur cet appareil.</string>
+    <string name="backup_include_photos">Inclure mes photos (%1$s)</string>
+    <string name="backup_failed_space">La sauvegarde n’a pas été créée : il n’y a pas assez d’espace libre à l’endroit prévu.</string>
+    <string name="backup_failed_write">La sauvegarde n’a pas été créée : le fichier n’a pas pu y être écrit.</string>
+    <string name="restore_open">Ouvrir</string>
+    <string name="restore_question_title">Restaurer cette sauvegarde ?</string>
+    <string name="restore_question_line">Créée le %1$s sur %2$s : %3$s, %4$s (%5$s). Elle remplace le profil de cet appareil : ses discussions, ses fichiers et ses réglages des personnes disparaissent, et celui-ci prend leur place.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d discussion</item>
+        <item quantity="many">%d discussions</item>
+        <item quantity="other">%d discussions</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d fichier</item>
+        <item quantity="many">%d fichiers</item>
+        <item quantity="other">%d fichiers</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">un ordinateur</string>
+    <string name="restore_verb">Restaurer</string>
+    <string name="restore_newer">Cette sauvegarde a été créée par une version plus récente de Khandaq. Mettez d’abord l’application à jour.</string>
+    <string name="restore_damaged">La sauvegarde est endommagée et ne peut pas être restaurée.</string>
+    <string name="restore_no_space">Espace insuffisant : la sauvegarde nécessite %1$s, %2$s libres.</string>
+    <string name="restore_look_newer">Votre apparence n’a pas été restaurée : elle a été créée par une version plus récente de Khandaq.</string>
+    <string name="restore_no_files">La sauvegarde ne contenait pas les fichiers ; ils apparaissent comme absents de cet appareil.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d message d’un type plus récent a été ignoré.</item>
+        <item quantity="many">%d messages d’un type plus récent ont été ignorés.</item>
+        <item quantity="other">%d messages d’un type plus récent ont été ignorés.</item>
+    </plurals>
 </resources>

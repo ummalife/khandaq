@@ -8,7 +8,7 @@
     <!-- Move a profile (redesign, stage 5): the transfer dialogs of Settings as sheets from below -->
     <string name="air_transfer_import_question">استبدال هذا الملف الشخصي بآخر من ملف؟</string>
     <string name="air_transfer_backup_verb">إنشاء نسخة احتياطية مشفرة</string>
-    <string name="air_transfer_plain_verb">تصدير ملف &#x200E;.tox عادي</string>
+    <string name="air_transfer_plain_verb">تصدير ملف ‎.tox</string>
     <string name="air_backup_choose_place">اختيار مكان الحفظ</string>
     <string name="air_import_wait">سيتوقف Khandaq، ويضع الملف الشخصي الذي في الملف مكان هذا الملف الشخصي، ثم يفتح من جديد به.</string>
 </resources>

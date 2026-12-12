@@ -398,10 +398,9 @@ or anything of the second space.
    restored profile starts without level 2, as any new profile.
 8. **At the end** the restore says what came back and what did not: the look of a newer version, the files the backup
    did not include, messages of a kind a newer version wrote.
-9. **At the first start** the import of a profile on the first screen (Android `ImportMode.FIRST_LAUNCH`, iOS's and
-   the desktop's first screens) takes a backup as Import profile does: the same password sheet, the same staging,
-   and the restored profile is the first one. Android takes only a `.tox` file there today
-   (A `ToxProfileImportHelper.java:353`).
+9. **At the first start** the import of a profile on the first screen (Android's Move a profile from another device
+   in `AirFirstLaunchActivity`, iOS's and the desktop's first screens) takes a backup as Import profile does: the
+   same password sheet, the same staging, and the restored profile is the first one.
 10. **Reading a newer or an older file.** Older: every version 2 file is read by every later reader. Newer: a version
    byte above 2 or an unknown needed section is refused as `newer` with the words of an update; an unknown section
    that is not needed, an unknown key or a message line of an unknown kind is skipped, and what was skipped is named
@@ -523,10 +522,30 @@ What changes:
   profile goes unless the key is the same; the pins, the reading places and the played marks of old row ids go (the
   `.tox` import forgets the pins too); level 2 whose `key.bin` held another key goes to level 1 with W28.
 - `ToxProfileImportHelper.java:353-358`: the version byte decides (2.1): 1 as now, 2 to the new restore, above 2
-  refused before the password; at the first start too (`ImportMode.FIRST_LAUNCH`, section 6.9).
+  refused before the password; at the first start too (`AirFirstLaunchActivity.onProfilePicked`, section 6.9), which
+  had read every file as a Tox save.
 - `SettingsTabFragment.java:1578-1611`: W2, W4; strings `strings.xml:40`, `:158-159`, `:667-683`.
 
 What stays readable: every version 1 file Android wrote (restored as now, through the new swap).
+
+Done (12.12.2026): `BackupV2.java` (2.1 to 2.4: the header, the keys, the chunks written and read as a stream) and
+`BackupContent.java` (2.5, 4: every section read with every rule, written as the reference lays it out) pass every
+vector (`BackupV2Test`), and a file Android writes is read by the reference (`profile_backup.py --show`). The content
+is laid out by `BackupExport.java` from `AndroidBackupSource.java` and built back by `AndroidBackupImport.java` into a
+new database and media store at the start, then swapped in as section 6.4 says (`ProfileRestore.stageV2`, `build`).
+Export profile writes version 2 only; Import profile reads both, at the first start too (6.9). Where Android differs, and why:
+- A text of ours that was `"sent"` (no receipt yet) is restored as delivered: every row of ours without a receipt is
+  sent again by Android's loops (`TrifaToxService`, `MessageDeliveryWatchdog`), and the rule of 4.7 says never sent
+  again. `"unsent"` is restored as a text whose sending failed (Send again by hand), outside every loop; after the
+  contact comes online it shows as waiting, never sent by itself. `"read"` is restored as delivered (the seen
+  watermark of the conversation is not written).
+- `action` is never written and is restored as a plain text: Android keeps no "/me". `note` has no place on Android.
+- `signKey` is written but not restored: the app has no way to make the history-signing key from its seed, so the
+  restored profile makes a new key in each group (its signed history goes on verifiable from there).
+- The block list keeps Android's 1000 keys, the hidden members its 2000.
+- A restored line of a group counts as synced, so the history of the group never serves it as first-hand.
+- The identity is checked by its first bytes only before the swap (one toxcore runs in a process); the first start
+  loads it, re-anchored once.
 
 ### 10.2 The desktop
 

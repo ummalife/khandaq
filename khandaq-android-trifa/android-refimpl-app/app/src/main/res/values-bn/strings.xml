@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">এক্সপোর্ট করুন</string>
     <string name="settings_export_tox_profile_done_persists">ফাইল সেভ হয়েছে:\n%1$s\n\nঅ্যাপ আনইনস্টল করলেও এই ফাইলটি থেকে যাবে।</string>
     <string name="settings_export_choose_title">প্রোফাইল এক্সপোর্ট করুন</string>
-    <string name="settings_export_choose_message">এনক্রিপ্ট করা ব্যাকআপ আপনার বেছে নেওয়া পাসওয়ার্ড দিয়ে সুরক্ষিত, আর এতে আপনার চ্যাট ও ফাইলও থাকে। এনক্রিপ্ট না করা .tox ফাইল শুধু তখনই বেছে নিন, যখন এই প্রোফাইল অন্য কোনো Tox অ্যাপে নিচ্ছেন: সেই ফাইলটিই আপনার পরিচয়, আর তাতে কোনো পাসওয়ার্ড নেই।</string>
+    <string name="settings_export_choose_message">এনক্রিপ্ট করা ব্যাকআপ আপনার বেছে নেওয়া পাসওয়ার্ডের অধীনে চ্যাট ও ফাইলসহ পুরো প্রোফাইল বহন করে। .tox ফাইল শুধু আপনার ID ও কন্টাক্ট বহন করে, অন্য Tox অ্যাপে যাওয়ার জন্য।</string>
     <string name="plaintext_export_warning_title">এই ফাইলটিই আপনার পরিচয়</string>
     <string name="plaintext_export_warning_message">এনক্রিপ্ট না করা .tox ফাইলটি আপনার প্রাইভেট কি। যে কেউ এর একটি কপি পেলে Tox-এ আপনি হয়ে যেতে পারেন: আপনার নামে সাইন ইন করতে, আপনাকে পাঠানো মেসেজ পড়তে এবং আপনার হয়ে লিখতে পারেন। এতে কোনো পাসওয়ার্ড নেই, আর পরে এটি বাতিলও করা যায় না।\n\nশুধু এই প্রোফাইল অন্য কোনো Tox অ্যাপে নিতে হলেই এটি এক্সপোর্ট করুন, এবং এটি ক্লাউড ফোল্ডার, শেয়ার করা স্টোরেজ ও চ্যাটের অ্যাটাচমেন্ট থেকে দূরে রাখুন। ব্যাকআপের জন্য বরং এনক্রিপ্ট করা ব্যাকআপ ব্যবহার করুন।</string>
     <string name="plaintext_export_reauth_title">নিশ্চিত করুন যে এটি আপনি</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">ব্যাকআপের পাসওয়ার্ড</string>
     <string name="backup_password_confirm">আবার পাসওয়ার্ড দিন</string>
     <string name="backup_password_warning">এই পাসওয়ার্ড পুরো প্রোফাইল সুরক্ষিত রাখে: মেসেজ, মিডিয়া ও পরিচয়। এটি হারালে ব্যাকআপ খোলা যাবে না; পুনরুদ্ধারের কোনো উপায় নেই।</string>
-    <string name="backup_password_too_short">পাসওয়ার্ডে অন্তত 8টি অক্ষর থাকতে হবে</string>
-    <string name="backup_password_mismatch">পাসওয়ার্ড মেলেনি</string>
     <string name="backup_in_progress">এনক্রিপ্ট করা ব্যাকআপ তৈরি হচ্ছে</string>
     <string name="backup_done">ব্যাকআপ তৈরি হয়েছে।</string>
     <string name="backup_failed">ব্যাকআপ ব্যর্থ হয়েছে:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">এতে আপনার বর্তমান প্রোফাইলের (মেসেজ, মিডিয়া ও পরিচয়) জায়গায় ব্যাকআপটি বসবে। চালিয়ে যাবেন?</string>
     <string name="restore_in_progress">ব্যাকআপ ফিরিয়ে আনা হচ্ছে</string>
     <string name="restore_failed">ফিরিয়ে আনা ব্যর্থ হয়েছে:</string>
-    <string name="restore_too_new">এই ব্যাকআপ অ্যাপের নতুনতর সংস্করণে তৈরি। আগে অ্যাপ আপডেট করুন।</string>
     <string name="files_exported_to">ফাইল এক্সপোর্ট হয়েছে এখানে:\n%1$s</string>
     <string name="CallingActivity_0">ভিডিওর বিলম্ব:</string>
     <string name="CallingActivity_23">ভিডিওর বিলম্ব:</string>

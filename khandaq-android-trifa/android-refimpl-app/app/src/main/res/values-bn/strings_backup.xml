@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">প্রোফাইল ফিরিয়ে আনা হয়েছে।</string>
     <string name="restore_lock_level_one">ফিরিয়ে আনার পর “শুধু PIN দিয়ে প্রোফাইল খুলুন” বন্ধ আছে। “সেটিংস”, “গোপনীয়তা”, “অ্যাপ লক”-এ গিয়ে এটি আবার চালু করুন।</string>
+    <string name="backup_include_files">ফাইল যুক্ত করুন (%1$s)</string>
+    <string name="backup_include_files_line">এই ডিভাইসে থাকা প্রতিটি চ্যাটের ছবি, ভিডিও, ভয়েস মেসেজ ও ফাইল।</string>
+    <string name="backup_include_photos">আমার ছবিগুলো যুক্ত করুন (%1$s)</string>
+    <string name="backup_failed_space">ব্যাকআপ তৈরি হয়নি: যেখানে সেভ হওয়ার কথা, সেখানে যথেষ্ট খালি জায়গা নেই।</string>
+    <string name="backup_failed_write">ব্যাকআপ তৈরি হয়নি: ফাইলটি সেখানে লেখা যায়নি।</string>
+    <string name="restore_open">খুলুন</string>
+    <string name="restore_question_title">এই ব্যাকআপ ফিরিয়ে আনবেন?</string>
+    <string name="restore_question_line">%1$s তারিখে %2$s-এ তৈরি: %3$s, %4$s (%5$s)। এটি এই ডিভাইসের প্রোফাইলের জায়গা নেবে: তার চ্যাট, ফাইল ও মানুষদের সেটিংস চলে যাবে, আর এটি তাদের জায়গায় আসবে।</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%dটি চ্যাট</item>
+        <item quantity="other">%dটি চ্যাট</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%dটি ফাইল</item>
+        <item quantity="other">%dটি ফাইল</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">একটি কম্পিউটার</string>
+    <string name="restore_verb">ফিরিয়ে আনুন</string>
+    <string name="restore_newer">এই ব্যাকআপ Khandaq-এর নতুন সংস্করণে তৈরি। আগে অ্যাপটি আপডেট করুন।</string>
+    <string name="restore_damaged">ব্যাকআপটি ক্ষতিগ্রস্ত, তাই ফিরিয়ে আনা যাবে না।</string>
+    <string name="restore_no_space">যথেষ্ট জায়গা নেই: ব্যাকআপের জন্য %1$s দরকার, খালি আছে %2$s।</string>
+    <string name="restore_look_newer">আপনার চেহারা ফিরিয়ে আনা হয়নি: এটি Khandaq-এর নতুন সংস্করণে তৈরি।</string>
+    <string name="restore_no_files">ব্যাকআপে ফাইল ছিল না; সেগুলো এই ডিভাইসে নেই বলে দেখাবে।</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>
+        <item quantity="other">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>
+    </plurals>
 </resources>

@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Eksporto</string>
     <string name="settings_export_tox_profile_done_persists">Skedari u ruajt:\n%1$s\n\nKy skedar do të mbetet edhe nëse e çinstaloni aplikacionin.</string>
     <string name="settings_export_choose_title">Eksporto profilin</string>
-    <string name="settings_export_choose_message">Një kopje rezervë e enkriptuar mbrohet nga një fjalëkalim që zgjidhni ju dhe mbart edhe bisedat e skedarët tuaj. Zgjidhni skedarin .tox të paenkriptuar vetëm nëse po e transferoni këtë profil në një aplikacion tjetër Tox: ai skedar është identiteti juaj dhe nuk ka fjalëkalim.</string>
+    <string name="settings_export_choose_message">Një kopje rezervë e enkriptuar mban gjithë profilin me bisedat dhe skedarët e tij, nën një fjalëkalim që zgjidhni ju. Skedari .tox mban vetëm ID-në dhe kontaktet tuaja, për të kaluar në një aplikacion tjetër Tox.</string>
     <string name="plaintext_export_warning_title">Ky skedar është identiteti juaj</string>
     <string name="plaintext_export_warning_message">Një skedar .tox i paenkriptuar është çelësi juaj privat. Kushdo që merr një kopje bëhet ju në Tox: mund të hyjë si ju, të lexojë çfarë ju dërgohet dhe të shkruajë si ju. Nuk ka fjalëkalim dhe nuk mund të revokohet më pas.\n\nEksportojeni vetëm për ta transferuar këtë profil në një aplikacion tjetër Tox, dhe mbajeni larg dosjeve në re, hapësirave të përbashkëta dhe bashkëngjitjeve në biseda. Për një kopje rezervë, përdorni kopjen rezervë të enkriptuar.</string>
     <string name="plaintext_export_reauth_title">Konfirmoni që jeni ju</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Fjalëkalimi i kopjes rezervë</string>
     <string name="backup_password_confirm">Përsërit fjalëkalimin</string>
     <string name="backup_password_warning">Ky fjalëkalim mbron të gjithë profilin: mesazhet, mediat dhe identitetin. Nëse e humbni, kopja rezervë nuk mund të hapet; nuk ka rikuperim.</string>
-    <string name="backup_password_too_short">Fjalëkalimi duhet të ketë të paktën 8 karaktere</string>
-    <string name="backup_password_mismatch">Fjalëkalimet nuk përputhen</string>
     <string name="backup_in_progress">Po krijohet një kopje rezervë e enkriptuar</string>
     <string name="backup_done">Kopja rezervë u krijua.</string>
     <string name="backup_failed">Kopja rezervë dështoi:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Kjo e zëvendëson profilin tuaj aktual (mesazhet, mediat dhe identitetin) me kopjen rezervë. Të vazhdohet?</string>
     <string name="restore_in_progress">Po rikthehet kopja rezervë</string>
     <string name="restore_failed">Rikthimi dështoi:</string>
-    <string name="restore_too_new">Kjo kopje rezervë u krijua nga një version më i ri i aplikacionit. Përditësoni më parë aplikacionin.</string>
     <string name="files_exported_to">Skedarët u eksportuan në:\n%1$s</string>
     <string name="CallingActivity_0">Vonesa e videos:</string>
     <string name="CallingActivity_23">Vonesa e videos:</string>

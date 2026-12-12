@@ -6,7 +6,7 @@
     <string name="air_battery_open">Кушодани танзимоти батарея</string>
     <string name="air_transfer_import_question">Ин профил бо профили аз файл иваз карда шавад?</string>
     <string name="air_transfer_backup_verb">Сохтани нусхаи эҳтиётии рамзгузоришуда</string>
-    <string name="air_transfer_plain_verb">Содир кардани файли рамзгузоринашудаи .tox</string>
+    <string name="air_transfer_plain_verb">Содир кардани файли .tox</string>
     <string name="air_backup_choose_place">Интихоби ҷои захира</string>
     <string name="air_import_wait">Khandaq қатъ мешавад, профилро аз файл ба ҷои ин мегузорад ва бо он боз кушода мешавад.</string>
 </resources>

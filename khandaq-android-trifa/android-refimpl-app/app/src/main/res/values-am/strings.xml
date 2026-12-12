@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">ወደ ውጭ ላክ</string>
     <string name="settings_export_tox_profile_done_persists">ፋይሉ ተቀምጧል፦\n%1$s\n\nመተግበሪያውን ቢያራግፉም ይህ ፋይል ይቆያል።</string>
     <string name="settings_export_choose_title">መገለጫ ወደ ውጭ ላክ</string>
-    <string name="settings_export_choose_message">የተመሰጠረ ምትኬ እርስዎ በሚመርጡት የይለፍ ቃል የተጠበቀ ነው፤ ውይይቶችዎን እና ፋይሎችዎንም ይይዛል። ያልተመሰጠረውን .tox ፋይል የሚመርጡት ይህን መገለጫ ወደ ሌላ የTox መተግበሪያ የሚያዛውሩ ከሆነ ብቻ ነው፦ ያ ፋይል ማንነትዎ ነው፣ የይለፍ ቃልም የለውም።</string>
+    <string name="settings_export_choose_message">የተመሰጠረ ምትኬ እርስዎ በሚመርጡት የይለፍ ቃል ስር መገለጫውን በሙሉ ከውይይቶቹ እና ከፋይሎቹ ጋር ይይዛል። የ.tox ፋይሉ ID-ዎን እና እውቂያዎችዎን ብቻ ይይዛል፣ ወደ ሌላ የTox መተግበሪያ ለመዛወር።</string>
     <string name="plaintext_export_warning_title">ይህ ፋይል ማንነትዎ ነው</string>
     <string name="plaintext_export_warning_message">ያልተመሰጠረ .tox ፋይል የእርስዎ የግል ቁልፍ ነው። ቅጂውን ያገኘ ማንኛውም ሰው በTox ውስጥ እርስዎን ይሆናል፦ እንደ እርስዎ መግባት፣ ለእርስዎ የተላከውን ማንበብ እና እንደ እርስዎ መጻፍ ይችላል። የይለፍ ቃል የለውም፣ ከዚያ በኋላም ሊሻር አይችልም።\n\nወደ ውጭ የሚልኩት ይህን መገለጫ ወደ ሌላ የTox መተግበሪያ ለማዛወር ብቻ ይሁን፤ ከደመና አቃፊዎች፣ ከጋራ ማከማቻ እና ከውይይት አባሪዎች ያርቁት። ለምትኬ በምትኩ የተመሰጠረውን ምትኬ ይጠቀሙ።</string>
     <string name="plaintext_export_reauth_title">እርስዎ መሆንዎን ያረጋግጡ</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">የምትኬ የይለፍ ቃል</string>
     <string name="backup_password_confirm">የይለፍ ቃሉን ይድገሙ</string>
     <string name="backup_password_warning">ይህ የይለፍ ቃል ሙሉውን መገለጫ ይጠብቃል፦ መልእክቶችን፣ ሚዲያን እና ማንነትን። ካጡት ምትኬው ሊከፈት አይችልም፤ መልሶ ማግኘት የለም።</string>
-    <string name="backup_password_too_short">የይለፍ ቃሉ ቢያንስ 8 ቁምፊዎች መሆን አለበት</string>
-    <string name="backup_password_mismatch">የይለፍ ቃላቱ አይዛመዱም</string>
     <string name="backup_in_progress">የተመሰጠረ ምትኬ በመፍጠር ላይ</string>
     <string name="backup_done">ምትኬው ተፈጥሯል።</string>
     <string name="backup_failed">ምትኬው አልተሳካም፦</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">ይህ የአሁኑን መገለጫዎን (መልእክቶችን፣ ሚዲያን እና ማንነትን) በምትኬው ይተካል። ይቀጥሉ?</string>
     <string name="restore_in_progress">ምትኬውን በመመለስ ላይ</string>
     <string name="restore_failed">መመለሱ አልተሳካም፦</string>
-    <string name="restore_too_new">ይህ ምትኬ የተሠራው በአዲስ የመተግበሪያ ስሪት ነው። መጀመሪያ መተግበሪያውን ያዘምኑ።</string>
     <string name="files_exported_to">ፋይሎቹ ወደዚህ ተልከዋል፦\n%1$s</string>
     <string name="CallingActivity_0">የቪዲዮ መዘግየት፦</string>
     <string name="CallingActivity_23">የቪዲዮ መዘግየት፦</string>

@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">چىقىرىش</string>
     <string name="settings_export_tox_profile_done_persists">ھۆججەت ساقلاندى:\n%1$s\n\nئەپنى ئۆچۈرۈۋەتسىڭىزمۇ بۇ ھۆججەت قالىدۇ.</string>
     <string name="settings_export_choose_title">ئارخىپنى چىقىرىش</string>
-    <string name="settings_export_choose_message">شىفىرلانغان زاپاس نۇسخا سىز تاللىغان پارول بىلەن قوغدىلىدۇ، ئۇنىڭدا سۆھبەتلىرىڭىز ۋە ھۆججەتلىرىڭىزمۇ بار. شىفىرلانمىغان tox ھۆججىتىنى پەقەت بۇ ئارخىپنى باشقا Tox ئەپىگە يۆتكىمەكچى بولغاندىلا تاللاڭ: ئۇ ھۆججەت سىزنىڭ كىملىكىڭىز، ئۇنىڭدا پارول يوق.</string>
+    <string name="settings_export_choose_message">شىفىرلانغان زاپاس نۇسخا پۈتۈن ئارخىپنى سۆھبەت ۋە ھۆججەتلىرى بىلەن بىرگە ئۆزىڭىز تاللىغان پارول ئاستىدا ساقلايدۇ. ‎.tox ھۆججىتىدە پەقەت ID ۋە ئالاقىداشلىرىڭىزلا بولىدۇ، باشقا Tox ئەپىگە كۆچۈش ئۈچۈن.</string>
     <string name="plaintext_export_warning_title">بۇ ھۆججەت سىزنىڭ كىملىكىڭىز</string>
     <string name="plaintext_export_warning_message">شىفىرلانمىغان tox ھۆججىتى سىزنىڭ مەخپىي ئاچقۇچىڭىز. ئۇنىڭ نۇسخىسىغا ئېرىشكەن ھەر قانداق كىشى Tox تا سىزگە ئايلىنىدۇ: سىزنىڭ نامىڭىزدا كىرەلەيدۇ، سىزگە يوللانغانلارنى ئوقۇيالايدۇ ۋە سىزنىڭ نامىڭىزدا يازالايدۇ. ئۇنىڭدا پارول يوق، كېيىن ئۇنى بىكار قىلغىلى بولمايدۇ.\n\nئۇنى پەقەت بۇ ئارخىپنى باشقا Tox ئەپىگە يۆتكەش ئۈچۈنلا چىقىرىڭ، بۇلۇت قىسقۇچلىرى، ئورتاق ساقلاش ئورنى ۋە سۆھبەت قوشۇمچە ھۆججەتلىرىدىن يىراق تۇتۇڭ. زاپاس نۇسخا ئۈچۈن ئۇنىڭ ئورنىغا شىفىرلانغان زاپاس نۇسخىنى ئىشلىتىڭ.</string>
     <string name="plaintext_export_reauth_title">بۇ سىز ئىكەنلىكىڭىزنى جەزملەڭ</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">زاپاس نۇسخا پارولى</string>
     <string name="backup_password_confirm">پارولنى قايتا كىرگۈزۈڭ</string>
     <string name="backup_password_warning">بۇ پارول پۈتۈن ئارخىپنى قوغدايدۇ: ئۇچۇرلار، مېدىيا ۋە كىملىك. ئۇنى يوقىتىپ قويسىڭىز، زاپاس نۇسخىنى ئاچقىلى بولمايدۇ؛ ئەسلىگە كەلتۈرۈش يوق.</string>
-    <string name="backup_password_too_short">پارول كەم دېگەندە 8 بەلگە بولۇشى كېرەك</string>
-    <string name="backup_password_mismatch">پاروللار ماس كەلمىدى</string>
     <string name="backup_in_progress">شىفىرلانغان زاپاس نۇسخا قۇرۇلۇۋاتىدۇ</string>
     <string name="backup_done">زاپاس نۇسخا قۇرۇلدى.</string>
     <string name="backup_failed">زاپاس نۇسخا قۇرۇلمىدى:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">بۇ ھازىرقى ئارخىپىڭىزنى (ئۇچۇرلار، مېدىيا ۋە كىملىك) زاپاس نۇسخا بىلەن ئالماشتۇرىدۇ. داۋاملاشتۇرامسىز؟</string>
     <string name="restore_in_progress">زاپاس نۇسخا ئەسلىگە كەلتۈرۈلۈۋاتىدۇ</string>
     <string name="restore_failed">ئەسلىگە كەلتۈرگىلى بولمىدى:</string>
-    <string name="restore_too_new">بۇ زاپاس نۇسخا ئەپنىڭ يېڭىراق نەشرىدە قۇرۇلغان. ئالدى بىلەن ئەپنى يېڭىلاڭ.</string>
     <string name="files_exported_to">ھۆججەتلەر بۇ يەرگە چىقىرىلدى:\n%1$s</string>
     <string name="CallingActivity_0">سىن كېچىكىشى:</string>
     <string name="CallingActivity_23">سىن كېچىكىشى:</string>

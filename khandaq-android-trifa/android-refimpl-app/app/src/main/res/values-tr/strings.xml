@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Dışa aktar</string>
     <string name="settings_export_tox_profile_done_persists">Dosya kaydedildi:\n%1$s\n\nUygulamayı kaldırsanız bile bu dosya kalır.</string>
     <string name="settings_export_choose_title">Profili dışa aktar</string>
-    <string name="settings_export_choose_message">Şifreli yedek, seçtiğiniz bir parolayla korunur ve sohbetlerinizi ve dosyalarınızı da taşır. Şifresiz .tox dosyasını yalnızca bu profili başka bir Tox uygulamasına taşıyorsanız seçin: bu dosya kimliğinizdir ve parolası yoktur.</string>
+    <string name="settings_export_choose_message">Şifreli yedek, tüm profili sohbetleri ve dosyalarıyla birlikte seçtiğiniz bir parolayla taşır. .tox dosyası yalnızca ID’nizi ve kişilerinizi taşır, başka bir Tox uygulamasına geçmek için.</string>
     <string name="plaintext_export_warning_title">Bu dosya sizin kimliğinizdir</string>
     <string name="plaintext_export_warning_message">Şifresiz .tox dosyası sizin gizli anahtarınızdır. Bir kopyasını ele geçiren herkes Tox’ta siz olur: sizin adınıza oturum açabilir, size gönderilenleri okuyabilir ve sizin adınıza yazabilir. Parolası yoktur ve sonradan iptal edilemez.\n\nBu dosyayı yalnızca profili başka bir Tox uygulamasına taşımak için dışa aktarın; bulut klasörlerinden, paylaşılan depolamadan ve sohbet eklerinden uzak tutun. Yedekleme için bunun yerine şifreli yedeği kullanın.</string>
     <string name="plaintext_export_reauth_title">Siz olduğunuzu doğrulayın</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Yedek parolası</string>
     <string name="backup_password_confirm">Parolayı tekrarlayın</string>
     <string name="backup_password_warning">Bu parola profilin tamamını korur: mesajlar, medya ve kimlik. Parolayı kaybederseniz yedek açılamaz; kurtarma yolu yoktur.</string>
-    <string name="backup_password_too_short">Parola en az 8 karakter olmalıdır</string>
-    <string name="backup_password_mismatch">Parolalar eşleşmiyor</string>
     <string name="backup_in_progress">Şifreli yedek oluşturuluyor</string>
     <string name="backup_done">Yedek oluşturuldu.</string>
     <string name="backup_failed">Yedekleme başarısız oldu:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Bu işlem mevcut profilinizi (mesajlar, medya ve kimlik) yedekle değiştirir. Devam edilsin mi?</string>
     <string name="restore_in_progress">Yedek geri yükleniyor</string>
     <string name="restore_failed">Geri yükleme başarısız oldu:</string>
-    <string name="restore_too_new">Bu yedek uygulamanın daha yeni bir sürümüyle oluşturulmuş. Önce uygulamayı güncelleyin.</string>
     <string name="files_exported_to">Dosyalar şuraya aktarıldı:\n%1$s</string>
     <string name="CallingActivity_0">Video gecikmesi:</string>
     <string name="CallingActivity_23">Video gecikmesi:</string>

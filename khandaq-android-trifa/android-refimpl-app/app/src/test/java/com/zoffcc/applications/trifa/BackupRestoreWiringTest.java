@@ -57,7 +57,8 @@ public class BackupRestoreWiringTest
         final String cont = body(start, "private void continueStartup()");
         assertTrue(cont.contains("title.setText(R.string.restore_done);"));
         assertTrue(cont.contains("note.setText(getString(R.string.restore_failed) + \" \" + restored.step);"));
-        assertTrue(cont.contains("note.setText(R.string.restore_lock_level_one);"));
+        assertTrue(cont.contains("restoreNotes(restored.outcome == ProfileRestore.Outcome.RESTORED_LEVEL_ONE)"));
+        assertTrue(body(start, "private String restoreNotes(").contains("getString(R.string.restore_lock_level_one)"));
     }
 
     @Test

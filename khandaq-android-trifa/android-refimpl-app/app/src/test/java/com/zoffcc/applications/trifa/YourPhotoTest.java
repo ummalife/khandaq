@@ -505,12 +505,12 @@ public class YourPhotoTest
         final Context context = ApplicationProvider.getApplicationContext();
         // Where it lives: wallpapers/main under noBackupFilesDir, outside what a .kbk copies (the database, the store).
         assertEquals(new File(new File(context.getNoBackupFilesDir(), "wallpapers"), "main"), folder.dir);
-        // What a .kbk copies whole beside the identity (PasswordBackupHelper.performBackup): the database, the store.
+        // A .kbk of version 2 (PRF-02) holds the photos only when Include my photos was on (off as the sheet opens);
+        // a version 1 file, which this test writes below, copied the database and the store whole.
         final String copier = BubbleTokens.read(JAVA + "PasswordBackupHelper.java");
-        assertTrue(copier.contains("final File dbFile = new File(activity.getDir(\"dbs\", Context.MODE_PRIVATE), "
-                                   + "MainActivity.MAIN_DB_NAME);"));
-        assertTrue(copier.contains("final File vfsFile = new File(activity.getDir(\"vfs\", Context.MODE_PRIVATE), "
-                                   + "MainActivity.MAIN_VFS_NAME);"));
+        assertTrue(copier.contains("lastChoices = new BackupExport.Choices(true, false);"));
+        assertTrue(copier.contains("withSwitch(false, (button, checked) -> include[1] = checked);"));
+        assertTrue(BubbleTokens.read(JAVA + "BackupExport.java").contains("final byte[] look = source.look(choices.photos);"));
         final File[] backedUp = {new File(context.getDir("dbs", Context.MODE_PRIVATE), MainActivity.MAIN_DB_NAME),
                                  new File(context.getDir("vfs", Context.MODE_PRIVATE), MainActivity.MAIN_VFS_NAME)};
         for (final File file : backedUp)

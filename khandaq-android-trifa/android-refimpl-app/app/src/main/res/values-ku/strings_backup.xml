@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profîl hate vegerandin.</string>
     <string name="restore_lock_level_one">Piştî vegerandinê «Profîlê tenê bi PIN-ê vekin» girtî ye. Wê dîsa di «Mîheng, Nepenî, Kilîta sepanê» de vekin.</string>
+    <string name="backup_include_files">Pelan tevlî bikin (%1$s)</string>
+    <string name="backup_include_files_line">Wêne, vîdyo, peyamên dengî û pelên her sohbetê ku li ser vê cîhazê ne.</string>
+    <string name="backup_include_photos">Wêneyên min tevlî bikin (%1$s)</string>
+    <string name="backup_failed_space">Paşkopî nehat çêkirin: li cihê ku dê lê bihata tomarkirin cihê vala têr nake.</string>
+    <string name="backup_failed_write">Paşkopî nehat çêkirin: pel li wir nehat nivîsandin.</string>
+    <string name="restore_open">Vekin</string>
+    <string name="restore_question_title">Ev paşkopî vegere?</string>
+    <string name="restore_question_line">Di %1$s de li ser %2$s hatiye çêkirin: %3$s, %4$s (%5$s). Li şûna profîla vê cîhazê tê: sohbet, pel û mîhengên wê yên kesan diçin, û ev yek tê şûna wan.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d sohbet</item>
+        <item quantity="other">%d sohbet</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d pel</item>
+        <item quantity="other">%d pel</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kompîturekê</string>
+    <string name="restore_verb">Vegerînin</string>
+    <string name="restore_newer">Ev paşkopî bi guhertoyeke nûtir a Khandaq hatiye çêkirin. Pêşî sepanê rojane bikin.</string>
+    <string name="restore_damaged">Paşkopî xera bûye û nayê vegerandin.</string>
+    <string name="restore_no_space">Cih têr nake: paşkopî %1$s dixwaze, %2$s vala ye.</string>
+    <string name="restore_look_newer">Xuyanga we nehat vegerandin: bi guhertoyeke nûtir a Khandaq hatiye çêkirin.</string>
+    <string name="restore_no_files">Pel di paşkopiyê de tune bûn; ew wekî ne li ser vê cîhazê têne nîşandan.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d peyama cureyekî nûtir hate hiştin.</item>
+        <item quantity="other">%d peyamên cureyekî nûtir hatin hiştin.</item>
+    </plurals>
 </resources>

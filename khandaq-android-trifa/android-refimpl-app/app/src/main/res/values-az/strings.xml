@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">İxrac et</string>
     <string name="settings_export_tox_profile_done_persists">Fayl saxlanıldı:\n%1$s\n\nTətbiqi silsəniz belə, bu fayl qalacaq.</string>
     <string name="settings_export_choose_title">Profili ixrac et</string>
-    <string name="settings_export_choose_message">Şifrələnmiş ehtiyat surəti seçdiyiniz parolla qorunur və çatlarınızı və fayllarınızı da daşıyır. Şifrəsiz .tox faylını yalnız bu profili başqa Tox tətbiqinə köçürürsünüzsə seçin: həmin fayl sizin kimliyinizdir və parolla qorunmur.</string>
+    <string name="settings_export_choose_message">Şifrələnmiş ehtiyat surəti bütün profili çatları və faylları ilə birlikdə seçdiyiniz parolun altında saxlayır. .tox faylı isə yalnız ID-nizi və kontaktlarınızı saxlayır, başqa Tox tətbiqinə keçmək üçün.</string>
     <string name="plaintext_export_warning_title">Bu fayl sizin kimliyinizdir</string>
     <string name="plaintext_export_warning_message">Şifrəsiz .tox faylı sizin gizli açarınızdır. Onun surətini əldə edən hər kəs Tox-da siz olur: sizin adınızdan daxil ola, sizə göndərilənləri oxuya və sizin adınızdan yaza bilər. Onun parolu yoxdur və sonradan onu ləğv etmək mümkün deyil.\n\nOnu yalnız bu profili başqa Tox tətbiqinə köçürmək üçün ixrac edin və bulud qovluqlarında, ümumi yaddaşda və çat qoşmalarında saxlamayın. Ehtiyat surəti üçün bunun əvəzinə şifrələnmiş ehtiyat surətindən istifadə edin.</string>
     <string name="plaintext_export_reauth_title">Siz olduğunuzu təsdiqləyin</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Ehtiyat surətinin parolu</string>
     <string name="backup_password_confirm">Parolu təkrarlayın</string>
     <string name="backup_password_warning">Bu parol bütün profili qoruyur: mesajları, medianı və kimliyi. Onu itirsəniz, ehtiyat surəti açılmayacaq; bərpa yoxdur.</string>
-    <string name="backup_password_too_short">Parol ən azı 8 simvol olmalıdır</string>
-    <string name="backup_password_mismatch">Parollar üst-üstə düşmür</string>
     <string name="backup_in_progress">Şifrələnmiş ehtiyat surəti yaradılır</string>
     <string name="backup_done">Ehtiyat surəti yaradıldı.</string>
     <string name="backup_failed">Ehtiyat surətini yaratmaq alınmadı:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Bu, cari profilinizi (mesajlar, media və kimlik) ehtiyat surəti ilə əvəz edir. Davam edilsin?</string>
     <string name="restore_in_progress">Ehtiyat surəti bərpa olunur</string>
     <string name="restore_failed">Bərpa alınmadı:</string>
-    <string name="restore_too_new">Bu ehtiyat surəti tətbiqin daha yeni versiyası ilə yaradılıb. Əvvəlcə tətbiqi yeniləyin.</string>
     <string name="files_exported_to">Fayllar bura ixrac edildi:\n%1$s</string>
     <string name="CallingActivity_0">Video gecikməsi:</string>
     <string name="CallingActivity_23">Video gecikməsi:</string>

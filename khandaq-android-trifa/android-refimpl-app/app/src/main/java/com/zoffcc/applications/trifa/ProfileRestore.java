@@ -40,6 +40,12 @@ final class ProfileRestore
     static final String ABSENT = "absent-";
     /** In the restore folder: the staged key opens the database it replaces (a backup of this very profile). */
     static final String SAME_KEY = "same-key";
+    /** In the restore folder: a version 2 backup, read and checked whole, whose profile is built at the start. */
+    static final String BACKUP = "backup.kbk";
+    /** In the restore folder: the key of the chunks of {@link #BACKUP}, sealed for this device. */
+    static final String DATA_KEY = "data.sealed";
+    /** In the restore folder: what a build left for the end of the swap (Built.after), sealed for this device. */
+    static final String AFTER = "after.sealed";
 
     static final String STAGED_STATE = "staged";
     static final String SWAPPING_STATE = "swapping";
@@ -70,6 +76,31 @@ final class ProfileRestore
         boolean store(File file, String key);
     }
 
+    /**
+     * Builds a new profile from the content of a version 2 backup (docs/PROFILE-BACKUP.md 4, 6.3): its database and
+     * media store into the files given (new, encrypted under a new key), at the start before the swap; what it
+     * returns is the key of those files and the identity. A refusal or a failure throws: nothing is swapped then.
+     */
+    interface Builder
+    {
+        Built build(InputStream content, File database, File store) throws IOException;
+    }
+
+    static final class Built
+    {
+        final String key;
+        final byte[] save;
+        /** What waits for the end of the swap (Device.profileReplaced), sealed meanwhile; null for nothing. */
+        final byte[] after;
+
+        Built(final String key, final byte[] save, final byte[] after)
+        {
+            this.key = key;
+            this.save = save;
+            this.after = after;
+        }
+    }
+
     /** What the device keeps beside the files of its profile. */
     interface Device
     {
@@ -81,10 +112,11 @@ final class ProfileRestore
 
         /**
          * The profile was replaced: the restored identity is the one this device expects (PREF_IDENTITY_REANCHOR_ONCE,
-         * as the import of a .tox file), the marks kept by row ids of the old profile go, and the profile's password
-         * stays only when the key did not change; true once stored.
+         * as the import of a .tox file), the marks kept by row ids of the old profile go, the profile's password
+         * stays only when the key did not change, and what a build left for this moment ({@code after}, null for
+         * nothing) is written where the device keeps it; true once stored.
          */
-        boolean profileReplaced(boolean sameKey, boolean lockLevelOne);
+        boolean profileReplaced(boolean sameKey, boolean lockLevelOne, byte[] after);
     }
 
     /** The files of the profile on this device, and the folder of the restore. */
@@ -230,6 +262,90 @@ final class ProfileRestore
         return Refusal.DAMAGED;
     }
 
+    /**
+     * Reads a version 2 backup to its end and stages it: every chunk opened, every section checked as a restore
+     * reads it (the counts at the end included), the file itself kept in the restore folder as it came (sealed by its
+     * password already) with the key of its chunks sealed for this device, then the state that says the restore
+     * waits for the next start, which builds the profile from it and swaps it in. Throws on any refusal; whatever was
+     * staged is removed then, and the profile on this device is never touched.
+     */
+    static BackupContent.Summary stageV2(final InputStream in, final LockVault.Primitives primitives,
+                                         final String password, final Places places, final Seal seal,
+                                         final BackupContent.Sink check) throws IOException
+    {
+        final String state = readState(places);
+        if (SWAPPING_STATE.equals(state) || COMMITTED_STATE.equals(state))
+        {
+            throw new BackupHelper.BackupException("a restore is being finished");
+        }
+        discard(places);
+        mkdirs(places.folder);
+        final File copy = new File(places.folder, BACKUP);
+        try (FileOutputStream out = new FileOutputStream(copy);
+             BackupV2.Reader reader = new BackupV2.Reader(new Tee(in, out), primitives, password))
+        {
+            final byte[] dataKey = reader.dataKey();
+            try
+            {
+                final BackupContent.Summary summary =
+                        BackupContent.read(reader, check == null ? BackupContent.CHECK_ONLY : check);
+                // The stream to its end: no byte after the last chunk.
+                if (reader.read() >= 0)
+                {
+                    throw new BackupV2.Refused(BackupV2.Refused.DAMAGED, "trailing");
+                }
+                out.getFD().sync();
+                writeSynced(new File(places.folder, DATA_KEY), seal.seal(dataKey));
+                writeState(places, STAGED_STATE);
+                return summary;
+            }
+            finally
+            {
+                Arrays.fill(dataKey, (byte) 0);
+            }
+        }
+        catch (IOException | RuntimeException e)
+        {
+            discard(places);
+            throw e;
+        }
+    }
+
+    /** The bytes read from in, written to out as they go. */
+    private static final class Tee extends InputStream
+    {
+        private final InputStream in;
+        private final java.io.OutputStream out;
+
+        Tee(final InputStream in, final java.io.OutputStream out)
+        {
+            this.in = in;
+            this.out = out;
+        }
+
+        @Override
+        public int read() throws IOException
+        {
+            final int b = in.read();
+            if (b >= 0)
+            {
+                out.write(b);
+            }
+            return b;
+        }
+
+        @Override
+        public int read(final byte[] b, final int off, final int len) throws IOException
+        {
+            final int n = in.read(b, off, len);
+            if (n > 0)
+            {
+                out.write(b, off, n);
+            }
+            return n;
+        }
+    }
+
     /** Whether a restore waits for the next start. */
     static boolean pending(final Places places)
     {
@@ -246,7 +362,23 @@ final class ProfileRestore
      */
     static Result finish(final Places places, final Seal seal, final Probe probe, final Device device)
     {
+        return finish(places, seal, probe, device, null, null);
+    }
+
+    /** As above; a version 2 backup staged is first built into a new profile by builder (primitives open it). */
+    static Result finish(final Places places, final Seal seal, final Probe probe, final Device device,
+                         final Builder builder, final LockVault.Primitives primitives)
+    {
         final String state = readState(places);
+        if (STAGED_STATE.equals(state) && new File(places.folder, BACKUP).isFile())
+        {
+            final String step = build(places, seal, builder, primitives);
+            if (step != null)
+            {
+                discard(places);
+                return failed(step);
+            }
+        }
         if (state == null)
         {
             // A staging cut short (no state written) leaves nothing for a start to take.
@@ -260,11 +392,79 @@ final class ProfileRestore
             case SWAPPING_STATE:
                 return recover(places, seal, probe, device);
             case COMMITTED_STATE:
-                return commit(places, device, sameKeyRecorded(places));
+                return commit(places, seal, device, sameKeyRecorded(places));
             default:
                 discard(places);
                 return failed("state");
         }
+    }
+
+    /**
+     * The profile of a staged version 2 backup built beside the live one (a start cut short in the middle builds it
+     * again from the start); then it is staged as a version 1 restore is, and the backup's copy goes. The step that
+     * failed, or null.
+     */
+    private static String build(final Places places, final Seal seal, final Builder builder,
+                                final LockVault.Primitives primitives)
+    {
+        if (builder == null || primitives == null)
+        {
+            return "build";
+        }
+        deleteWithSidecars(staged(places.database));
+        deleteWithSidecars(staged(places.store));
+        final byte[] dataKey = openSealed(new File(places.folder, DATA_KEY), seal);
+        if (dataKey == null)
+        {
+            return "staging unreadable";
+        }
+        final Built built;
+        try (InputStream file = new FileInputStream(new File(places.folder, BACKUP));
+             BackupV2.Reader reader = new BackupV2.Reader(file, primitives, dataKey))
+        {
+            built = builder.build(reader, staged(places.database), staged(places.store));
+        }
+        catch (BackupV2.Refused e)
+        {
+            return "build: " + e.getMessage();
+        }
+        catch (IOException | RuntimeException e)
+        {
+            return "build";
+        }
+        finally
+        {
+            Arrays.fill(dataKey, (byte) 0);
+        }
+        try
+        {
+            if (built == null || built.key == null || !isToxSave(built.save))
+            {
+                return "build";
+            }
+            writeSynced(new File(places.folder, KEY), seal.seal(built.key.getBytes(StandardCharsets.UTF_8)));
+            writeSynced(new File(places.folder, SAVE), seal.seal(built.save));
+            if (built.after != null)
+            {
+                writeSynced(new File(places.folder, AFTER), seal.seal(built.after));
+            }
+        }
+        catch (IOException e)
+        {
+            return "staging unwritable";
+        }
+        finally
+        {
+            if (built != null && built.save != null)
+            {
+                Arrays.fill(built.save, (byte) 0);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        new File(places.folder, BACKUP).delete();
+        //noinspection ResultOfMethodCallIgnored
+        new File(places.folder, DATA_KEY).delete();
+        return null;
     }
 
     private static Result swap(final Places places, final Seal seal, final Probe probe, final Device device)
@@ -344,7 +544,7 @@ final class ProfileRestore
             }
             // The point of no return: from here a start cut short finishes the restore.
             writeState(places, COMMITTED_STATE);
-            return commit(places, device, sameKey);
+            return commit(places, seal, device, sameKey);
         }
         finally
         {
@@ -371,7 +571,7 @@ final class ProfileRestore
                 && probe.database(places.database, key) && device.holdsKey(key))
             {
                 writeState(places, COMMITTED_STATE);
-                return commit(places, device, sameKeyRecorded(places));
+                return commit(places, seal, device, sameKeyRecorded(places));
             }
         }
         catch (IOException ignored)
@@ -390,10 +590,11 @@ final class ProfileRestore
         return failed("cut short");
     }
 
-    private static Result commit(final Places places, final Device device, final boolean sameKey)
+    private static Result commit(final Places places, final Seal seal, final Device device, final boolean sameKey)
     {
         final boolean levelOne = places.lockKey != null && old(places.lockKey).isFile();
-        if (!device.profileReplaced(sameKey, levelOne))
+        final byte[] after = openSealed(new File(places.folder, AFTER), seal);
+        if (!device.profileReplaced(sameKey, levelOne, after))
         {
             // The state stays: the next start finishes it.
             return failed("finishing");

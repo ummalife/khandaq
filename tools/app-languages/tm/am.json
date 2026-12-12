@@ -35,6 +35,7 @@
   "android:air_lock_title": "የመተግበሪያ መቆለፊያ",
   "android:album_group": "በአንድ ላይ",
   "android:link_card_title": "አገናኝ",
+  "android:restore_verb": "መልስ",
   "desktop:Air|Enter password|button after a wrong group password: opens joining by key on its password field": "የይለፍ ቃል አስገባ",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "በአንድ ላይ",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "ቆልፍ",
@@ -75,6 +76,7 @@
   "Space",
   "Tor (Orbot)",
   "Zellij",
+  "iPhone",
   "on/off",
   "{1}",
   "{1} GB",
@@ -192,11 +194,12 @@
   "Always": "ሁልጊዜ",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "IP አድራሻ፣ ለምሳሌ በዚህ ስልክ ላይ ላለ መተግበሪያ 127.0.0.1። ስም ተቀባይነት የለውም፦ እሱን መፈለግ ፕሮክሲውን አልፎ ይሄዳል።",
   "An accent or vowel mark must follow a letter.": "የአክሰንት ወይም የአናባቢ ምልክት ከፊደል በኋላ መምጣት አለበት።",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "የተመሰጠረ ምትኬ እርስዎ በሚመርጡት የይለፍ ቃል የተጠበቀ ነው፤ ውይይቶችዎን እና ፋይሎችዎንም ይይዛል። ያልተመሰጠረውን .tox ፋይል የሚመርጡት ይህን መገለጫ ወደ ሌላ የTox መተግበሪያ የሚያዛውሩ ከሆነ ብቻ ነው፦ ያ ፋይል ማንነትዎ ነው፣ የይለፍ ቃልም የለውም።",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "የተመሰጠረ ምትኬ እርስዎ በሚመርጡት የይለፍ ቃል ስር መገለጫውን በሙሉ ከውይይቶቹ እና ከፋይሎቹ ጋር ይይዛል። የ.tox ፋይሉ ID-ዎን እና እውቂያዎችዎን ብቻ ይይዛል፣ ወደ ሌላ የTox መተግበሪያ ለመዛወር።",
   "An important update is available": "አስፈላጊ ዝማኔ አለ",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "ግብዣው የሚላከው ከእውቂያው ጋር ባለዎት ግንኙነት በኩል ነው፦ አሁን ከመስመር ውጭ ያለ እውቂያ መስመር ላይ ሲገባ ይደርሰዋል።",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "ታዛቢ እዚህ መጻፍ አይችልም፣ በግልም ቢሆን፦ ከቡድኑ ውጭ አወያይን ይጠይቁ።",
   "An observer reads the group but cannot write.": "ታዛቢ ቡድኑን ያነባል፣ መጻፍ ግን አይችልም።",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 እና ከዚያ በኋላ ያሉ ስሪቶች ስልኩ ዳግም ከተነሳ በኋላ መተግበሪያ ራሱን እንዲከፍት አይፈቅዱም፤ ስለዚህ በዚህ ስልክ ላይ ማብሪያው ምንም አይቀይርም። ዳግም ከተነሳ በኋላ መስመር ላይ ለመሆን Khandaqን አንድ ጊዜ ይክፈቱ።",
   "Android does not show notifications from Khandaq.": "Android የKhandaq ማሳወቂያዎችን አያሳይም።",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android ባትሪ ለመቆጠብ Khandaqን ለአፍታ ሊያቆም ይችላል፤ ያኔ አዲስ መልእክቶች ዘግይተው ይመጣሉ።",
@@ -714,7 +717,7 @@
   "Export profile": "መገለጫ ወደ ውጭ ላክ",
   "Export profile (.tox)": "መገለጫ ወደ ውጭ ላክ (.tox)",
   "Export refused: this request was not confirmed.": "ወደ ውጭ መላክ ተከልክሏል፦ ይህ ጥያቄ አልተረጋገጠም።",
-  "Export the plain .tox file": "ያልተመሰጠረውን .tox ፋይል ወደ ውጭ ላክ",
+  "Export the .tox file": ".tox ፋይሉን ወደ ውጭ ላክ",
   "Export to file": "ወደ ፋይል ላክ",
   "Exporting": "ወደ ውጭ በመላክ ላይ",
   "Extra large": "በጣም ትልቅ",
@@ -919,7 +922,9 @@
    "one": "በመንገድ ላይ፦ {n} መልእክት",
    "other": "በመንገድ ላይ፦ {n} መልእክቶች"
   },
+  "Include files ({1})": "ፋይሎችን አካትት ({1})",
   "Include my photo ({1})": "የእኔን ፎቶ አካትት ({1})",
+  "Include my photos ({1})": "የእኔን ፎቶዎች አካትት ({1})",
   "Incognito keyboard": "ማንነትን የማይመዘግብ የቁልፍ ሰሌዳ",
   "Incoming call": "ገቢ ጥሪ",
   "Incoming calls": "ገቢ ጥሪዎች",
@@ -1117,6 +1122,7 @@
   "Looks like the colour of the keyboard focus": "የቁልፍ ሰሌዳ ትኩረት ቀለም ይመስላል",
   "Low": "ዝቅተኛ",
   "Low (16 kbps)": "ዝቅተኛ (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} በ{2} ላይ የተሠራ፦ {3}፣ {4} ({5})። በዚህ መሣሪያ ላይ ያለውን መገለጫ ይተካል፦ ውይይቶቹ፣ ፋይሎቹ እና የሰዎች ቅንብሮቹ ይጠፋሉ፣ ይህኛውም በቦታቸው ይገባል።",
   "Maintenance": "ጥገና",
   "Make": "ፍጠር",
   "Make an encrypted backup": "የተመሰጠረ ምትኬ ፍጠር",
@@ -1320,6 +1326,7 @@
   "Not enough memory to add a contact.": "እውቂያ ለማከል በቂ ማህደረ ትውስታ የለም።",
   "Not enough memory.": "በቂ ማህደረ ትውስታ የለም።",
   "Not enough space on this device for {1}.": "በዚህ መሣሪያ ላይ ለ{1} የሚበቃ ቦታ የለም።",
+  "Not enough space: the backup needs {1}, {2} free.": "በቂ ቦታ የለም፦ ምትኬው {1} ያስፈልገዋል፣ {2} ነፃ ነው።",
   "Not enough space: {1} needs {2}, {3} free.": "በቂ ቦታ የለም፦ {1} {2} ያስፈልገዋል፣ {3} ነፃ ነው።",
   "Not everyone was invited": "ሁሉም አልተጋበዙም",
   "Not installed: permission was not given": "አልተጫነም፦ ፈቃድ አልተሰጠም",
@@ -1454,7 +1461,6 @@
   "Password is empty": "የይለፍ ቃሉ ባዶ ነው",
   "Password is too long.": "የይለፍ ቃሉ በጣም ረጅም ነው።",
   "Password is wrong or file is corrupted.": "የይለፍ ቃሉ የተሳሳተ ነው ወይም ፋይሉ ተበላሽቷል።",
-  "Password must be at least 8 characters": "የይለፍ ቃሉ ቢያንስ 8 ቁምፊዎች መሆን አለበት",
   "Password must be at least 8 characters.": "የይለፍ ቃል ቢያንስ 8 ቁምፊዎች መሆን አለበት።",
   "Password must include letters and numbers.": "የይለፍ ቃል ፊደላትን እና ቁጥሮችን መያዝ አለበት።",
   "Password removed": "የይለፍ ቃሉ ተወግዷል",
@@ -1484,6 +1490,7 @@
   "Permission required": "ፈቃድ ያስፈልጋል",
   "Photo": "ፎቶ",
   "Photo Library": "የፎቶ ቤተ-መጽሐፍት",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "በዚህ መሣሪያ ላይ ያሉ የእያንዳንዱ ውይይት ፎቶዎች፣ ቪዲዮዎች፣ የድምፅ መልእክቶች እና ፋይሎች።",
   "Pick a time later than now": "ከአሁኑ በኋላ ያለ ጊዜ ይምረጡ",
   "Pick the .tox file in the file picker: your profile will be imported": "በፋይል መምረጫው ውስጥ .tox ፋይሉን ይምረጡ፦ መገለጫዎ ይገባል",
   "Pictures up to 12 MB download without asking.": "እስከ 12 MB የሚደርሱ ምስሎች ሳይጠየቅ ይወርዳሉ።",
@@ -1686,6 +1693,7 @@
   "Restore default network settings?": "ነባሪ የአውታረ መረብ ቅንብሮች ይመለሱ?",
   "Restore failed:": "መመለሱ አልተሳካም፦",
   "Restore from backup (password)": "ከምትኬ መልስ (የይለፍ ቃል)",
+  "Restore this backup?": "ይህ ምትኬ ይመለስ?",
   "Restoring the backup": "ምትኬውን በመመለስ ላይ",
   "Resume": "ቀጥል",
   "Resume recording": "ቀረጻን ቀጥል",
@@ -1925,6 +1933,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "መተግበሪያው ከዚህ መገለጫ ወጥቶ ከፋይሉ ያለውን ይከፍታል። ይህ መገለጫ በመሣሪያው ላይ ይቆያል፤ በይለፍ ቃሉ እንደገና መግባት ይችላሉ።",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "የአውታረ መረብ ቅንብሮችን ለመተግበር መተግበሪያው ዳግም ይጀምራል። ዳግም መጀመሩ እስኪጠናቀቅ ድረስ በKhandaq ውስጥ ይቆዩ።",
   "The appearance did not go into the file you chose. Try again.": "መልኩ በመረጡት ፋይል ውስጥ አልተጻፈም። እንደገና ይሞክሩ።",
+  "The backup did not include files; they show as not on this device.": "ምትኬው ፋይሎችን አላካተተም፤ በዚህ መሣሪያ ላይ እንደሌሉ ይታያሉ።",
+  "The backup is damaged and cannot be restored.": "ምትኬው ተበላሽቷል፤ ሊመለስ አይችልም።",
+  "The backup was not made: the file could not be written there.": "ምትኬው አልተሠራም፦ ፋይሉ እዚያ ሊጻፍ አልቻለም።",
+  "The backup was not made: there is not enough free space where it was to be saved.": "ምትኬው አልተሠራም፦ ሊቀመጥ በነበረበት ቦታ በቂ ነፃ ቦታ የለም።",
   "The call starts on its own once they are online.": "ሰውየው መስመር ላይ ሲገቡ ጥሪው በራሱ ይጀምራል።",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "ካሜራው አልጀመረም። እሱን የሚጠቀሙ ሌሎች መተግበሪያዎችን ይዝጉ እና እንደገና ይቃኙ፣ ወይም የኮዱን ፎቶ ይምረጡ",
   "The caption is too long: shorten it": "መግለጫ ጽሑፉ በጣም ረጅም ነው፦ ያሳጥሩት",
@@ -2127,7 +2139,7 @@
   "This appearance is damaged and cannot be imported.": "ይህ መልክ ተበላሽቷል፤ ማስመጣት አይቻልም።",
   "This appearance is too large for a code. Export it as a file.": "ይህ መልክ ለኮድ በጣም ትልቅ ነው። እንደ ፋይል ያስቀምጡት።",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "ይህ መልክ የተሰራው በአዲስ የKhandaq ስሪት ነው። ለማስመጣት መተግበሪያውን ያዘምኑ።",
-  "This backup was made by a newer app version. Update the app first.": "ይህ ምትኬ የተሠራው በአዲስ የመተግበሪያ ስሪት ነው። መጀመሪያ መተግበሪያውን ያዘምኑ።",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "ይህ ምትኬ የተሠራው በአዲስ የKhandaq ስሪት ነው። መጀመሪያ መተግበሪያውን ያዘምኑ።",
   "This build does not update itself": "ይህ ግንባታ ራሱን አያዘምንም",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "ይህ ኮምፒውተር ጽሑፍ የሌለበትን ምልክት አይልክም፦ መልእክቶች ሰውየው Khandaqን ሲከፍቱ ይደርሳሉ።",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "ይህ ኮምፒውተር በይነመረብ አለው፣ መተግበሪያውም አውታረ መረቡን በመፈለግ ላይ ነው። አዲስ መልእክቶች «በመንገድ ላይ» ይጠብቃሉ፣ በራሳቸውም ይላካሉ።",
@@ -2466,6 +2478,7 @@
   "You: {1}": "እርስዎ፦ {1}",
   "Your ID": "የእርስዎ ID",
   "Your ID is ready": "የእርስዎ ID ዝግጁ ነው",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "መልክዎ አልተመለሰም፦ የተሠራው በአዲስ የKhandaq ስሪት ነው።",
   "Your camera": "የእርስዎ ካሜራ",
   "Your colours": "የእርስዎ ቀለሞች",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "የአሁኑ መገለጫዎ፣ ውይይቶችዎ እና በመሣሪያው ላይ ያለ ውሂብ ይተካሉ። ከ.tox ፋይሉ የሚቀሩት Tox ID እና እውቂያዎች ብቻ ናቸው። የውይይት ታሪክ አይዛወርም።",
@@ -2488,6 +2501,7 @@
   "Your traffic goes through the Tor network, so contacts do not see your internet address. It needs the Orbot app, is slower, and applies the next time Khandaq starts.": "ትራፊክዎ በTor አውታረ መረብ በኩል ያልፋል፣ ስለዚህ እውቂያዎች የበይነመረብ አድራሻዎን አያዩም። የOrbot መተግበሪያን ይፈልጋል፣ ቀርፋፋ ነው፣ Khandaq በሚቀጥለው ጊዜ ሲጀምርም ይተገበራል።",
   "Your version: {1}": "የእርስዎ ስሪት፦ {1}",
   "Zoom Videocall Window": "የቪዲዮ ጥሪ መስኮትን አጉላ",
+  "a computer": "ኮምፒውተር",
   "a key, not an ID": "ቁልፍ ነው እንጂ ID አይደለም",
   "a while ago": "ከረጅም ጊዜ በፊት",
   "active Network Connections:": "ንቁ የአውታረ መረብ ግንኙነቶች፦",
@@ -2529,6 +2543,7 @@
   "from the end": "ከመጨረሻው",
   "gets the invitation once online": "መስመር ላይ ሲገቡ ግብዣው ይደርሳቸዋል",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "የKhandaq ማሳወቂያዎችን የሚያበራውና የሚያጠፋው iOS ነው፦ መንካት በ«Settings» ውስጥ ያለውን ገጻቸውን ይከፍታል።",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "ቡድኑ ቁልፉ ላለው ሁሉ ክፍት ከሆነ",
   "import tox savedata *unsecure*": "የTox savedata አስመጣ *ደህንነቱ ያልተጠበቀ*",
   "in transit": "በመንገድ ላይ",
@@ -2698,6 +2713,10 @@
    "one": "{1} ቁምፊ ይጎድላል",
    "other": "{1} ቁምፊዎች ይጎድላሉ"
   },
+  "{1} chats": {
+   "one": "{1} ውይይት",
+   "other": "{1} ውይይቶች"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "መስመር ላይ ያለ {1} እውቂያ እንዲያስገባዎ ይጠየቃል። ለክፍት ቡድኖች ብቻ።",
    "other": "መስመር ላይ ያሉ {1} እውቂያዎች እንዲያስገቡዎ ይጠየቃሉ። ለክፍት ቡድኖች ብቻ።"
@@ -2710,6 +2729,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} ፋይሉን እንደገና አልላኩም። ምናልባት በመሣሪያቸው ላይ ላይኖር ይችላል።",
   "{1} digits": "{1} አሃዞች",
+  "{1} files": {
+   "one": "{1} ፋይል",
+   "other": "{1} ፋይሎች"
+  },
   "{1} h": {
    "one": "{1} ሰዓት",
    "other": "{1} ሰዓት"
@@ -2770,6 +2793,10 @@
   "{1} messages": {
    "one": "{1} መልእክት",
    "other": "{1} መልእክቶች"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "የአዲስ ዓይነት {1} መልእክት ቀርቷል።",
+   "other": "የአዲስ ዓይነት {1} መልእክቶች ቀርተዋል።"
   },
   "{1} min": {
    "one": "{1} ደቂቃ",

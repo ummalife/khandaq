@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profil geri yüklendi.</string>
     <string name="restore_lock_level_one">Geri yüklemeden sonra “Profili yalnızca PIN ile aç” kapalı. Bunu “Ayarlar”, “Gizlilik”, “Uygulama kilidi” bölümünden yeniden açın.</string>
+    <string name="backup_include_files">Dosyaları ekle (%1$s)</string>
+    <string name="backup_include_files_line">Bu cihazdaki her sohbetin fotoğrafları, videoları, sesli mesajları ve dosyaları.</string>
+    <string name="backup_include_photos">Fotoğraflarımı ekle (%1$s)</string>
+    <string name="backup_failed_space">Yedek oluşturulmadı: kaydedileceği yerde yeterli boş alan yok.</string>
+    <string name="backup_failed_write">Yedek oluşturulmadı: dosya oraya yazılamadı.</string>
+    <string name="restore_open">Aç</string>
+    <string name="restore_question_title">Bu yedek geri yüklensin mi?</string>
+    <string name="restore_question_line">%1$s tarihinde %2$s cihazında oluşturuldu: %3$s, %4$s (%5$s). Bu cihazdaki profilin yerini alır: onun sohbetleri, dosyaları ve kişilere ait ayarları gider, yerine bu profil gelir.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d sohbet</item>
+        <item quantity="other">%d sohbet</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d dosya</item>
+        <item quantity="other">%d dosya</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">bilgisayar</string>
+    <string name="restore_verb">Geri yükle</string>
+    <string name="restore_newer">Bu yedek Khandaq’ın daha yeni bir sürümüyle oluşturuldu. Önce uygulamayı güncelleyin.</string>
+    <string name="restore_damaged">Yedek bozuk ve geri yüklenemiyor.</string>
+    <string name="restore_no_space">Yeterli alan yok: yedek için %1$s gerekiyor, boş alan %2$s.</string>
+    <string name="restore_look_newer">Görünümünüz geri yüklenmedi: Khandaq’ın daha yeni bir sürümüyle oluşturulmuş.</string>
+    <string name="restore_no_files">Yedekte dosyalar yoktu; bu cihazda yokmuş gibi gösterilirler.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Daha yeni türden %d mesaj atlandı.</item>
+        <item quantity="other">Daha yeni türden %d mesaj atlandı.</item>
+    </plurals>
 </resources>

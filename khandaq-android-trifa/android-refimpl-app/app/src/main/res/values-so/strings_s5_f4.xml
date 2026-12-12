@@ -6,7 +6,7 @@
     <string name="air_battery_open">Fur dejinta batteriga</string>
     <string name="air_transfer_import_question">Ma ku beddeshaa profile-kan mid fayl ku jira?</string>
     <string name="air_transfer_backup_verb">Samee nuqul kayd ah oo sireysan</string>
-    <string name="air_transfer_plain_verb">Dhoofi faylka .tox ee aan sireysnayn</string>
+    <string name="air_transfer_plain_verb">Dhoofi faylka .tox</string>
     <string name="air_backup_choose_place">Dooro meesha lagu keydinayo</string>
     <string name="air_import_wait">Khandaq wuu istaagayaa, profile-ka faylka ku jira ayuu meesha kan dhigayaa, kadibna wuu ku furmayaa.</string>
 </resources>

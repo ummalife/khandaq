@@ -42,6 +42,7 @@
   "android:album_group": "Kom bikin",
   "android:link_card_title": "Girêdan",
   "android:notification_call_title": "Bang",
+  "android:restore_verb": "Vegerînin",
   "android:title_activity_calling": "Bang",
   "desktop:Air|Check for updates|Settings, About: switch": "Kontrolkirina rojanekirinan",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Kom bikin",
@@ -79,6 +80,7 @@
   "Plex",
   "SD",
   "Tor (Orbot)",
+  "iPhone",
   "on/off",
   "{1} B",
   "{1} GB",
@@ -196,11 +198,12 @@
   "Always": "Her tim",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Navnîşaneke IP, wek 127.0.0.1 ji bo sepanekê li ser vê telefonê. Nav nayê qebûlkirin: lêgerîna wê dê ji derveyî proksiyê biçe.",
   "An accent or vowel mark must follow a letter.": "Nîşaneke aksanê an dengdêrê divê li pey tîpekê be.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Paşkopiyeke şîfrekirî bi şîfreyeke ku hûn hildibijêrin tê parastin, û sohbet û pelên we jî dihewîne. Pelê .tox ê neşîfrekirî tenê wê demê hilbijêrin ku hûn vê profîlê derbasî sepaneke din a Tox dikin: ew pel nasnameya we ye û şîfre li ser tune.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Paşkopiyeke şîfrekirî tevahiya profîlê bi sohbet û pelên wê re, di bin şîfreyeke ku hûn hilbijêrin de, digire. Pelê .tox tenê ID û têkiliyên we digire, ji bo derbasbûna sepaneke din a Tox.",
   "An important update is available": "Rojanekirineke girîng heye",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Vexwendin bi rêya pêwendiya we ya bi têkiliyê re diçe: têkiliyek ku niha ne serhêl e, gava serhêl bibe wê distîne.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Temaşevan li vir nikare binivîse, ne jî bi taybetî: li derveyî komê ji serperiştekî bixwazin.",
   "An observer reads the group but cannot write.": "Temaşevan komê dixwîne lê nikare binivîse.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 û nûtir nahêlin ku sepanek piştî ku telefon ji nû ve dest pê dike bi serê xwe vebe, ji ber vê li ser vê telefonê ev mîheng tiştekî naguherîne. Piştî destpêkirina ji nû ve, carekê Khandaq vekin da ku serhêl bin.",
   "Android does not show notifications from Khandaq.": "Android agahdariyên Khandaq nîşan nade.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Dibe ku Android ji bo parastina pîlê Khandaq rawestîne, û wê demê peyamên nû paşê tên.",
@@ -718,7 +721,7 @@
   "Export profile": "Profîlê derxin",
   "Export profile (.tox)": "Profîlê derxin (.tox)",
   "Export refused: this request was not confirmed.": "Derxistin hate redkirin: ev daxwaz nehat piştrastkirin.",
-  "Export the plain .tox file": "Pelê .tox ê neşîfrekirî derxin",
+  "Export the .tox file": "Pelê .tox derxin",
   "Export to file": "Di pelekî de derxin",
   "Exporting": "Tê derxistin",
   "Extra large": "Pir mezin",
@@ -923,7 +926,9 @@
    "one": "Di rê de: {n} peyam",
    "other": "Di rê de: {n} peyam"
   },
+  "Include files ({1})": "Pelan tevlî bikin ({1})",
   "Include my photo ({1})": "Wêneyê min tevlî bikin ({1})",
+  "Include my photos ({1})": "Wêneyên min tevlî bikin ({1})",
   "Incognito keyboard": "Klavyeya veşartî",
   "Incoming call": "Banga tê",
   "Incoming calls": "Bangên tên",
@@ -1122,6 +1127,7 @@
   "Looks like the colour of the keyboard focus": "Dişibe rengê fokusa klavyeyê",
   "Low": "Nizm",
   "Low (16 kbps)": "Nizm (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Di {1} de li ser {2} hatiye çêkirin: {3}, {4} ({5}). Li şûna profîla vê cîhazê tê: sohbet, pel û mîhengên wê yên kesan diçin, û ev yek tê şûna wan.",
   "Maintenance": "Lênêrîn",
   "Make": "Çêkin",
   "Make an encrypted backup": "Paşkopiyeke şîfrekirî çêkin",
@@ -1325,6 +1331,7 @@
   "Not enough memory to add a contact.": "Ji bo zêdekirina têkiliyê bîr têr nake.",
   "Not enough memory.": "Bîra têr tune.",
   "Not enough space on this device for {1}.": "Li ser vê amûrê ji bo {1} cih têr nake.",
+  "Not enough space: the backup needs {1}, {2} free.": "Cih têr nake: paşkopî {1} dixwaze, {2} vala ye.",
   "Not enough space: {1} needs {2}, {3} free.": "Cih têr nake: {1} {2} dixwaze, {3} vala ye.",
   "Not everyone was invited": "Ne her kes hate vexwendin",
   "Not installed: permission was not given": "Nehat sazkirin: destûr nehat dayîn",
@@ -1458,7 +1465,6 @@
   "Password is empty": "Şîfre vala ye",
   "Password is too long.": "Şîfre pir dirêj e.",
   "Password is wrong or file is corrupted.": "Şîfre şaş e an pel xera bûye.",
-  "Password must be at least 8 characters": "Divê şîfre herî kêm 8 tîp be",
   "Password must be at least 8 characters.": "Divê şîfre herî kêm 8 tîp be.",
   "Password must include letters and numbers.": "Divê şîfre hem tîp hem jî reqem tê de hebin.",
   "Password removed": "Şîfre hate rakirin",
@@ -1488,6 +1494,7 @@
   "Permission required": "Destûr pêwîst e",
   "Photo": "Wêne",
   "Photo Library": "Pirtûkxaneya wêneyan",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Wêne, vîdyo, peyamên dengî û pelên her sohbetê ku li ser vê cîhazê ne.",
   "Pick a time later than now": "Demeke piştî niha hilbijêrin",
   "Pick the .tox file in the file picker: your profile will be imported": "Di hilbijêra pelan de pelê .tox hilbijêrin: profîla we dê were têxistin",
   "Pictures up to 12 MB download without asking.": "Wêneyên heta 12 MB bê pirsîn tên daxistin.",
@@ -1690,6 +1697,7 @@
   "Restore default network settings?": "Mîhengên torê yên destpêkê vegerînin?",
   "Restore failed:": "Vegerandin bi ser neket:",
   "Restore from backup (password)": "Ji paşkopiyê vegerînin (şîfre)",
+  "Restore this backup?": "Ev paşkopî vegere?",
   "Restoring the backup": "Paşkopî tê vegerandin",
   "Resume": "Bidomînin",
   "Resume recording": "Tomarkirinê bidomînin",
@@ -1930,6 +1938,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Sepan ji vê profîlê derdikeve û ya ji pelê vedike. Ev profîl li ser amûrê dimîne; hûn dikarin bi şîfreya wê dîsa têkevin.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Sepan dê ji bo sepandina mîhengên torê ji nû ve dest pê bike. Heta ku destpêkirina ji nû ve biqede, di Khandaq de bimînin.",
   "The appearance did not go into the file you chose. Try again.": "Xuyang neçû pelê ku we hilbijart. Dîsa biceribînin.",
+  "The backup did not include files; they show as not on this device.": "Pel di paşkopiyê de tune bûn; ew wekî ne li ser vê cîhazê têne nîşandan.",
+  "The backup is damaged and cannot be restored.": "Paşkopî xera bûye û nayê vegerandin.",
+  "The backup was not made: the file could not be written there.": "Paşkopî nehat çêkirin: pel li wir nehat nivîsandin.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Paşkopî nehat çêkirin: li cihê ku dê lê bihata tomarkirin cihê vala têr nake.",
   "The call starts on its own once they are online.": "Gava ew serhêl bibin, bang bi serê xwe dest pê dike.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamera dest pê nekir. Sepanên din ên ku wê bi kar tînin bigirin û dîsa bixwînin, an wêneyekî kodê hilbijêrin",
   "The caption is too long: shorten it": "Binnivîs pir dirêj e: wê kurt bikin",
@@ -2132,7 +2144,7 @@
   "This appearance is damaged and cannot be imported.": "Ev xuyang xera bûye û nayê têxistin.",
   "This appearance is too large for a code. Export it as a file.": "Ev xuyang ji bo kodekê pir mezin e. Wê wekî pel tomar bikin.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Ev xuyang bi guhertoyeke nûtir a Khandaq hatiye çêkirin. Ji bo têxistinê sepanê rojane bikin.",
-  "This backup was made by a newer app version. Update the app first.": "Ev paşkopî bi guhertoyeke nûtir a sepanê hatiye çêkirin. Pêşî sepanê rojane bikin.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Ev paşkopî bi guhertoyeke nûtir a Khandaq hatiye çêkirin. Pêşî sepanê rojane bikin.",
   "This build does not update itself": "Ev guherto xwe rojane nake",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Ev komputer nîşana bê nivîs naşîne: peyam gava kes Khandaq veke digihîjin wî.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Li ser vê komputerê înternet heye û sepan li torê digere. Peyamên nû di rê de li bendê dimînin û bi serê xwe diçin.",
@@ -2471,6 +2483,7 @@
   "You: {1}": "Hûn: {1}",
   "Your ID": "ID-ya we",
   "Your ID is ready": "ID-ya we amade ye",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Xuyanga we nehat vegerandin: bi guhertoyeke nûtir a Khandaq hatiye çêkirin.",
   "Your camera": "Kameraya we",
   "Your colours": "Rengên we",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profîl, sohbet û daneyên we yên herêmî yên niha dê werin guhertin. Tenê ID-ya Tox û têkiliyên ji pelê .tox dê bimînin. Dîroka sohbetê nayê veguhestin.",
@@ -2494,6 +2507,7 @@
   "Your version: {1}": "Guhertoya we: {1}",
   "Zellij": "Zelîc",
   "Zoom Videocall Window": "Mezinkirina pencereya banga vîdyoyî",
+  "a computer": "kompîturekê",
   "a key, not an ID": "kilîl e, ne ID",
   "a while ago": "demek berê",
   "active Network Connections:": "pêwendiyên torê yên çalak:",
@@ -2535,6 +2549,7 @@
   "from the end": "ji dawiyê",
   "gets the invitation once online": "gava serhêl bibe vexwendinê distîne",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS agahdariyên Khandaq vedike û digire: tikandinek rûpela wan di mîhengên wê de vedike.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "heke kom ji bo her kesê ku kilîla wê heye vekirî be",
   "import tox savedata *unsecure*": "daneyên tomarkirî yên tox têxin *ne ewle*",
   "in transit": "di rê de",
@@ -2704,6 +2719,10 @@
    "one": "{1} tîp kêm e",
    "other": "{1} tîp kêm in"
   },
+  "{1} chats": {
+   "one": "{1} sohbet",
+   "other": "{1} sohbet"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "Dê ji {1} têkiliya serhêl were xwestin ku we bihêle hundir. Tenê komên vekirî.",
    "other": "Dê ji {1} têkiliyên serhêl were xwestin ku we bihêlin hundir. Tenê komên vekirî."
@@ -2716,6 +2735,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} ew dîsa neşand. Dibe ku êdî li ser amûra wan nebe.",
   "{1} digits": "{1} reqem",
+  "{1} files": {
+   "one": "{1} pel",
+   "other": "{1} pel"
+  },
   "{1} h": {
    "one": "{1} saet",
    "other": "{1} saet"
@@ -2776,6 +2799,10 @@
   "{1} messages": {
    "one": "{1} peyam",
    "other": "{1} peyam"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "{1} peyama cureyekî nûtir hate hiştin.",
+   "other": "{1} peyamên cureyekî nûtir hatin hiştin."
   },
   "{1} min": {
    "one": "{1} deq",

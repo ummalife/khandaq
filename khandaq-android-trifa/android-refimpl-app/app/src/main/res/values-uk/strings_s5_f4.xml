@@ -6,7 +6,7 @@
     <string name="air_battery_open">Відкрити налаштування батареї</string>
     <string name="air_transfer_import_question">Замінити цей профіль профілем із файлу?</string>
     <string name="air_transfer_backup_verb">Створити зашифровану резервну копію</string>
-    <string name="air_transfer_plain_verb">Експортувати незашифрований файл .tox</string>
+    <string name="air_transfer_plain_verb">Експортувати файл .tox</string>
     <string name="air_backup_choose_place">Виберіть, куди зберегти</string>
     <string name="air_import_wait">Khandaq зупиниться, поставить профіль із файлу на місце цього й знову відкриється з ним.</string>
 </resources>

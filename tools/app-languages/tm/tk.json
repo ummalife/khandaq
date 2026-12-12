@@ -38,6 +38,7 @@
   "android:album_group": "Albom",
   "android:chat_filter_audio_only": "Ses faýllary",
   "android:link_card_title": "Salgy",
+  "android:restore_verb": "Dikelt",
   "desktop:Air|Audio|Attachments: the tab of the audio files": "Ses faýllary",
   "desktop:Air|Downloads|Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language": "Downloads",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Albom",
@@ -80,6 +81,7 @@
   "SD",
   "Tor (Orbot)",
   "antispam",
+  "iPhone",
   "moderator",
   "on/off",
   "{1}",
@@ -206,11 +208,12 @@
   "Always": "Hemişe",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "IP salgysy, meselem, bu telefondaky programma üçin 127.0.0.1. At kabul edilmeýär: ony gözlemek proksiden aýlanyp geçerdi.",
   "An accent or vowel mark must follow a letter.": "Urgy ýa-da çekimli belgisi harpdan soň durmaly.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Şifrlenen ätiýaçlyk nusga siziň saýlan parolyňyz bilen goralýar we onda çatlaryňyz hem-de faýllaryňyz hem bar. Şifrlenmedik .tox faýlyny diňe bu profili başga Tox programmasyna geçirýän bolsaňyz saýlaň: ol faýl siziň şahsyýetiňiz we onda parol ýok.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Şifrlenen ätiýaçlyk nusga tutuş profili söhbetdeşlikleri we faýllary bilen siziň saýlan parolyňyzyň astynda saklaýar. .tox faýlynda diňe ID-ňiz we kontaktlaryňyz bolýar, başga bir Tox programmasyna geçmek üçin.",
   "An important update is available": "Möhüm täzelenme elýeterli",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Çakylyk kontakt bilen baglanyşygyňyz arkaly gidýär: häzir oflaýn kontakt ony onlaýn bolanda alar.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Synçy bu ýerde, hatda şahsy hem ýazyp bilmeýär: topardan daşarda moderatordan soraň.",
   "An observer reads the group but cannot write.": "Synçy topary okaýar, ýöne ýazyp bilmeýär.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 we has täze wersiýalar telefon täzeden açylandan soň programmanyň özbaşdak açylmagyna ýol bermeýär, şonuň üçin bu telefonda bu sazlama hiç zady üýtgetmeýär. Täzeden açylandan soň onlaýn bolmak üçin Khandaq-y bir gezek açyň.",
   "Android does not show notifications from Khandaq.": "Android Khandaq bildirişlerini görkezmeýär.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android batareýany tygşytlamak üçin Khandaq-y duruzyp biler, şonda täze habarlar giç geler.",
@@ -728,7 +731,7 @@
   "Export profile": "Profili eksport et",
   "Export profile (.tox)": "Profili eksport et (.tox)",
   "Export refused: this request was not confirmed.": "Eksport ret edildi: bu haýyş tassyklanmady.",
-  "Export the plain .tox file": "Şifrlenmedik .tox faýlyny eksport et",
+  "Export the .tox file": ".tox faýlyny eksport et",
   "Export to file": "Faýla eksport et",
   "Exporting": "Eksport edilýär",
   "Extra large": "Örän uly",
@@ -932,7 +935,9 @@
    "one": "Ýolda: {n} habar",
    "other": "Ýolda: {n} habar"
   },
+  "Include files ({1})": "Faýllary goş ({1})",
   "Include my photo ({1})": "Suratymy goş ({1})",
+  "Include my photos ({1})": "Suratlarymy goş ({1})",
   "Incognito keyboard": "Inkognito klawiatura",
   "Incoming call": "Gelýän jaň",
   "Incoming calls": "Gelýän jaňlar",
@@ -1130,6 +1135,7 @@
   "Looks like the colour of the keyboard focus": "Klawiatura fokusynyň reňkine meňzeýär",
   "Low": "Pes",
   "Low (16 kbps)": "Pes (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} senesinde {2} enjamynda döredildi: {3}, {4} ({5}). Ol bu enjamdaky profiliň ornuny tutýar: onuň söhbetdeşlikleri, faýllary we adamlar boýunça sazlamalary aýrylýar, ornuna bu profil gelýär.",
   "Maintenance": "Tehniki hyzmat",
   "Make": "Döret",
   "Make an encrypted backup": "Şifrlenen ätiýaçlyk nusga döret",
@@ -1332,6 +1338,7 @@
   "Not enough memory to add a contact.": "Kontakt goşmak üçin ýat ýeterlik däl.",
   "Not enough memory.": "Ýat ýeterlik däl.",
   "Not enough space on this device for {1}.": "Bu enjamda {1} üçin ýeterlik ýer ýok.",
+  "Not enough space: the backup needs {1}, {2} free.": "Ýer ýeterlik däl: ätiýaçlyk nusga üçin {1} gerek, {2} boş.",
   "Not enough space: {1} needs {2}, {3} free.": "Ýer ýeterlik däl: {1} üçin {2} gerek, {3} boş.",
   "Not everyone was invited": "Hemmäni çagyryp bolmady",
   "Not installed: permission was not given": "Gurnap bolmady: rugsat berilmedi",
@@ -1466,7 +1473,6 @@
   "Password is empty": "Parol boş",
   "Password is too long.": "Parol gaty uzyn.",
   "Password is wrong or file is corrupted.": "Parol nädogry ýa-da faýl zaýalanan.",
-  "Password must be at least 8 characters": "Parol azyndan 8 nyşandan ybarat bolmaly",
   "Password must be at least 8 characters.": "Parol azyndan 8 nyşandan ybarat bolmaly.",
   "Password must include letters and numbers.": "Parolda harplar we sifrler bolmaly.",
   "Password removed": "Parol aýryldy",
@@ -1496,6 +1502,7 @@
   "Permission required": "Rugsat gerek",
   "Photo": "Surat",
   "Photo Library": "Surat kitaphanasy",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Bu enjamdaky her söhbetdeşligiň suratlary, wideolary, sesli hatlary we faýllary.",
   "Pick a time later than now": "Häzirkiden giçräk wagt saýlaň",
   "Pick the .tox file in the file picker: your profile will be imported": "Faýl saýlaýjyda .tox faýlyny saýlaň: profiliňiz import ediler",
   "Pictures up to 12 MB download without asking.": "Ölçegi 12 MB-dan uly bolmadyk suratlar soralman ýüklenip alynýar.",
@@ -1698,6 +1705,7 @@
   "Restore default network settings?": "Deslapky tor sazlamalary dikeldilsinmi?",
   "Restore failed:": "Dikeldip bolmady:",
   "Restore from backup (password)": "Ätiýaçlyk nusgadan dikelt (parol)",
+  "Restore this backup?": "Bu ätiýaçlyk nusga dikeldilsinmi?",
   "Restoring the backup": "Ätiýaçlyk nusga dikeldilýär",
   "Resume": "Dowam et",
   "Resume recording": "Ýazgyny dowam et",
@@ -1938,6 +1946,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Programma bu profilden çykýar we faýldaky profili açýar. Bu profil enjamda galýar; onuň paroly bilen täzeden girip bilersiňiz.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Tor sazlamalaryny ulanmak üçin programma täzeden başlar. Täzeden başlama tamamlanýança Khandaq-da galyň.",
   "The appearance did not go into the file you chose. Try again.": "Daşky görnüşi siziň saýlan faýlyňyza ýazyp bolmady. Täzeden synanyşyň.",
+  "The backup did not include files; they show as not on this device.": "Ätiýaçlyk nusgada faýllar ýokdy; olar bu enjamda ýok ýaly görkeziler.",
+  "The backup is damaged and cannot be restored.": "Ätiýaçlyk nusga zaýalanan, ony dikeldip bolmaýar.",
+  "The backup was not made: the file could not be written there.": "Ätiýaçlyk nusga döredilmedi: faýly ol ýere ýazyp bolmady.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Ätiýaçlyk nusga döredilmedi: saklanmaly ýerinde ýeterlik boş ýer ýok.",
   "The call starts on its own once they are online.": "Ol onlaýn bolan badyna jaň özbaşdak başlar.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamera işe başlamady. Ony ulanýan beýleki programmalary ýapyň we täzeden skanirläň ýa-da kodyň suratyny saýlaň",
   "The caption is too long: shorten it": "Düşündiriş gaty uzyn: ony gysgaldyň",
@@ -2140,7 +2152,7 @@
   "This appearance is damaged and cannot be imported.": "Bu daşky görnüş zaýalanan, ony import edip bolmaýar.",
   "This appearance is too large for a code. Export it as a file.": "Bu daşky görnüş kod üçin örän uly. Ony faýl hökmünde ýatda saklaň.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Bu daşky görnüş Khandaq-yň has täze wersiýasynda döredilen. Ony import etmek üçin programmany täzeläň.",
-  "This backup was made by a newer app version. Update the app first.": "Bu ätiýaçlyk nusga programmanyň has täze wersiýasynda döredilipdir. Ilki programmany täzeläň.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Bu ätiýaçlyk nusga Khandaq-yň has täze wersiýasy bilen döredildi. Ilki programmany täzeläň.",
   "This build does not update itself": "Bu ýygnam özbaşdak täzelenmeýär",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Bu kompýuter tekstsiz signal ibermeýär: habarlar adama ol Khandaq-y açanda ýetýär.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Bu kompýuterde internet bar we programma tory gözleýär. Täze habarlar ýolda garaşýar we özbaşdak gider.",
@@ -2479,6 +2491,7 @@
   "You: {1}": "Siz: {1}",
   "Your ID": "Siziň ID-ňiz",
   "Your ID is ready": "ID-ňiz taýýar",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Daşky görnüşiňiz dikeldilmedi: ol Khandaq-yň has täze wersiýasy bilen döredildi.",
   "Your camera": "Siziň kameraňyz",
   "Your colours": "Siziň reňkleriňiz",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Häzirki profiliňiz, çatlaryňyz we enjamdaky maglumatlar çalşylar. Diňe .tox faýlyndaky Tox ID we kontaktlar galar. Çatlaryň taryhy geçirilmeýär.",
@@ -2502,6 +2515,7 @@
   "Your version: {1}": "Siziň wersiýaňyz: {1}",
   "Zellij": "Zelliž",
   "Zoom Videocall Window": "Wideo jaň penjiresini ulaltmak",
+  "a computer": "kompýuter",
   "a key, not an ID": "ID däl-de, açar",
   "a while ago": "köp wagt öň",
   "active Network Connections:": "işjeň tor baglanyşyklary:",
@@ -2542,6 +2556,7 @@
   "from the end": "ahyryndan",
   "gets the invitation once online": "onlaýn bolanda çakylygy alar",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "Khandaq-yň bildirişlerini iOS açýar we öçürýär: basanyňyzda iOS sazlamalarynda olaryň sahypasy açylýar.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "topar açary bolan her kim üçin açyk bolsa",
   "import tox savedata *unsecure*": "tox maglumatlaryny import et *howpsuz däl*",
   "in transit": "ýolda",
@@ -2707,6 +2722,10 @@
    "one": "{1} nyşan ýetmeýär",
    "other": "{1} nyşan ýetmeýär"
   },
+  "{1} chats": {
+   "one": "{1} söhbetdeşlik",
+   "other": "{1} söhbetdeşlik"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "Sizi içeri goýbermek üçin onlaýn {1} kontakta ýüz tutular. Diňe açyk toparlar üçin.",
    "other": "Sizi içeri goýbermek üçin onlaýn {1} kontakta ýüz tutular. Diňe açyk toparlar üçin."
@@ -2719,6 +2738,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} ony täzeden ibermedi. Ol indi onuň enjamynda bolmazlygy mümkin.",
   "{1} digits": "{1} sifrli",
+  "{1} files": {
+   "one": "{1} faýl",
+   "other": "{1} faýl"
+  },
   "{1} h": {
    "one": "{1} sag",
    "other": "{1} sag"
@@ -2779,6 +2802,10 @@
   "{1} messages": {
    "one": "{1} habar",
    "other": "{1} habar"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "Has täze görnüşdäki {1} hat goýberildi.",
+   "other": "Has täze görnüşdäki {1} hat goýberildi."
   },
   "{1} min": {
    "one": "{1} minut",

@@ -41,6 +41,7 @@
   "android:link_card_title": "Xiriiriye",
   "android:notification_call_title": "Wicitaan",
   "android:notification_incoming_call_video": "Muuqaal",
+  "android:restore_verb": "Soo celi",
   "android:title_activity_calling": "Wicitaan",
   "desktop:Air|%1 of %2|voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12": "{1} ee {2}",
   "desktop:Air|Downloads|Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language": "Downloads",
@@ -79,6 +80,7 @@
   "SD",
   "Tor (Orbot)",
   "Zellij",
+  "iPhone",
   "on/off",
   "profile",
   "{1}",
@@ -207,11 +209,12 @@
   "Always": "Mar walba",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Cinwaan IP ah, sida 127.0.0.1 oo loogu talagalay app taleefankan ku jira. Magac lama aqbalo: raadintiisu waxay ka gudbi lahayd proxy-ga.",
   "An accent or vowel mark must follow a letter.": "Calaamadda shaqalka ama codka waa inay xaraf raacdaa.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Nuqul kayd ah oo sireysan waxaa ilaaliya eray sir ah oo aad dooratay, wuxuuna sidoo kale qaadaa wada-sheekaysiyadaada iyo faylashaada. Dooro faylka .tox ee aan sireysnayn oo keliya haddii aad profile-kan u wareejinayso app Tox oo kale: faylkaasi waa aqoonsigaaga, eray sir ahna ma leh.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Nuqul kayd oo sir ah wuxuu xambaarsan yahay profile-ka oo dhan iyo sheekooyinkiisa iyo faylashiisa, oo ku hoos jira erey sir ah oo aad dooratay. Faylka .tox wuxuu xambaarsan yahay oo keliya ID-gaaga iyo xiriiradaada, si aad ugu guurto app kale oo Tox ah.",
   "An important update is available": "Cusboonaysiin muhiim ah ayaa diyaar ah",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Casuumaaddu waxay maraysaa xiriirka kaa dhexeeya qofka: qof hadda khadka ka maqan wuxuu heli doonaa marka uu khadka soo galo.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Daawade halkan wax kuma qori karo, xitaa si gaar ah: maamule ka codso kooxda dibaddeeda.",
   "An observer reads the group but cannot write.": "Daawaduhu kooxda wuu akhriyaa laakiin wax kuma qori karo.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 iyo wixii ka dambeeya uma oggola app inuu iskiis u furmo marka taleefanku dib u kaco, sidaa darteed taleefankan doorashadani waxba ma beddesho. Dib u kicinta kadib, hal mar fur Khandaq si aad khadka ugu jirto.",
   "Android does not show notifications from Khandaq.": "Android ma muujiyo ogeysiisyada Khandaq.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android wuxuu hakad gelin karaa Khandaq si uu u badbaadiyo batteriga, fariimaha cusubna markaas way soo daahaan.",
@@ -731,7 +734,7 @@
   "Export profile": "Dhoofi profile-ka",
   "Export profile (.tox)": "Dhoofi profile-ka (.tox)",
   "Export refused: this request was not confirmed.": "Dhoofinta waa la diiday: codsigan lama xaqiijin.",
-  "Export the plain .tox file": "Dhoofi faylka .tox ee aan sireysnayn",
+  "Export the .tox file": "Dhoofi faylka .tox",
   "Export to file": "U dhoofi fayl",
   "Exporting": "Waa la dhoofinayaa",
   "Extra large": "Aad u weyn",
@@ -936,7 +939,9 @@
    "one": "Jidka ku jira: {n} fariin",
    "other": "Jidka ku jira: {n} fariimood"
   },
+  "Include files ({1})": "Ku dar faylasha ({1})",
   "Include my photo ({1})": "Ku dar sawirkayga ({1})",
+  "Include my photos ({1})": "Ku dar sawirradayda ({1})",
   "Incognito keyboard": "Kiiboodh qarsoodi ah",
   "Incoming call": "Wicitaan soo galaya",
   "Incoming calls": "Wicitaannada soo gala",
@@ -1135,6 +1140,7 @@
   "Looks like the colour of the keyboard focus": "Wuxuu u eg yahay midabka diiradda kiiboodhka",
   "Low": "Hoose",
   "Low (16 kbps)": "Hoose (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Waxaa la sameeyay {1} oo ku jira {2}: {3}, {4} ({5}). Wuxuu beddelayaa profile-ka qalabkan: sheekooyinkiisa, faylashiisa iyo dejinta dadka way baxayaan, kanna wuxuu galayaa meeshooda.",
   "Maintenance": "Dayactir",
   "Make": "Samee",
   "Make an encrypted backup": "Samee nuqul kayd ah oo sireysan",
@@ -1338,6 +1344,7 @@
   "Not enough memory to add a contact.": "Xusuus ku filan uma jirto ku darista xiriir.",
   "Not enough memory.": "Xusuus ku filan ma jirto.",
   "Not enough space on this device for {1}.": "Qalabkan meel ku filan uma laha {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Meel ku filan ma jirto: nuqulka kaydka wuxuu u baahan yahay {1}, {2} ayaa bannaan.",
   "Not enough space: {1} needs {2}, {3} free.": "Meel ku filan ma jirto: {1} wuxuu u baahan yahay {2}, {3} ayaa bannaan.",
   "Not everyone was invited": "Qof walba lama casuumin",
   "Not installed: permission was not given": "Lama rakibin: oggolaansho lama bixin",
@@ -1471,7 +1478,6 @@
   "Password is empty": "Erayga sirta ahi waa bannaan yahay",
   "Password is too long.": "Erayga sirta ahi aad buu u dheer yahay.",
   "Password is wrong or file is corrupted.": "Erayga sirta ah waa khaldan yahay ama faylka ayaa xumaaday.",
-  "Password must be at least 8 characters": "Erayga sirta ahi waa inuu ahaadaa ugu yaraan 8 xaraf",
   "Password must be at least 8 characters.": "Erayga sirta ahi waa inuu ahaadaa ugu yaraan 8 xaraf.",
   "Password must include letters and numbers.": "Erayga sirta ahi waa inuu lahaadaa xarfo iyo tirooyin.",
   "Password removed": "Erayga sirta ah waa la saaray",
@@ -1501,6 +1507,7 @@
   "Permission required": "Oggolaansho ayaa loo baahan yahay",
   "Photo": "Sawir",
   "Photo Library": "Maktabadda sawirrada",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Sawirrada, fiidiyowyada, fariimaha codka iyo faylasha sheeko kasta ee ku jira qalabkan.",
   "Pick a time later than now": "Dooro waqti ka dambeeya hadda",
   "Pick the .tox file in the file picker: your profile will be imported": "Ka dooro faylka .tox daaqadda doorashada faylasha: profile-kaaga waa la soo gelin doonaa",
   "Pictures up to 12 MB download without asking.": "Sawirrada ilaa 12 MB waxaa la soo dejiyaa iyadoo aan la weydiin.",
@@ -1702,6 +1709,7 @@
   "Restore default network settings?": "Ma ku celisaa dejinta shabakadda ee asalka?",
   "Restore failed:": "Soo celintu way fashilantay:",
   "Restore from backup (password)": "Ka soo celi nuqul kayd ah (eray sir ah)",
+  "Restore this backup?": "Ma la soo celiyaa nuqulkan kaydka?",
   "Restoring the backup": "Nuqulka kaydka ayaa la soo celinayaa",
   "Resume": "Sii wad",
   "Resume recording": "Sii wad duubista",
@@ -1942,6 +1950,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "App-ku wuxuu ka baxayaa profile-kan, wuxuuna furayaa kan faylka ku jira. Profile-kani qalabka ayuu ku jirayaa; mar kale waad ku geli kartaa erayga sirta ah.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "App-ku dib ayuu u kici doonaa si uu u dhaqan geliyo dejinta shabakadda. Ku sii jir Khandaq ilaa dib u kicintu dhammaato.",
   "The appearance did not go into the file you chose. Try again.": "Qaabka muuqaalka ma gelin faylka aad dooratay. Isku day mar kale.",
+  "The backup did not include files; they show as not on this device.": "Nuqulka kaydka kuma jirin faylasha; waxay u muuqdaan sidii aan ku jirin qalabkan.",
+  "The backup is damaged and cannot be restored.": "Nuqulka kaydka waa jaban yahay, lamana soo celin karo.",
+  "The backup was not made: the file could not be written there.": "Nuqulka kaydka lama samayn: faylka halkaas laguma qori karin.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Nuqulka kaydka lama samayn: meesha lagu kaydin lahaa meel bannaan oo ku filan ma leh.",
   "The call starts on its own once they are online.": "Wicitaanku wuxuu iskiis u bilaabmayaa marka uu khadka soo galo.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamaradu ma bilaabmin. Xir app-yada kale ee isticmaalaya oo mar kale iskaan garee, ama dooro sawirka koodhka",
   "The caption is too long: shorten it": "Sharraxaaddu aad bay u dheer tahay: gaabi",
@@ -2144,7 +2156,7 @@
   "This appearance is damaged and cannot be imported.": "Qaabkan muuqaalka waa uu jaban yahay, lamana soo gelin karo.",
   "This appearance is too large for a code. Export it as a file.": "Qaabkan muuqaalka aad ayuu ugu weyn yahay koodh. U keydi fayl ahaan.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Qaabkan muuqaalka waxaa lagu sameeyay nooc ka cusub oo Khandaq ah. Cusboonaysii app-ka si aad u soo geliso.",
-  "This backup was made by a newer app version. Update the app first.": "Nuqulkan kaydka waxaa sameeyay nooc ka cusub oo app-ka ah. Marka hore cusboonaysii app-ka.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Nuqulkan kaydka waxaa lagu sameeyay nooc ka cusub oo Khandaq ah. Marka hore cusboonaysii app-ka.",
   "This build does not update itself": "Dhismahani isma cusboonaysiiyo",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Kombiyuutarkani ma diro calaamadda aan qoraalka lahayn: fariimuhu waxay qofka gaaraan marka uu furo Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Kombiyuutarkani wuxuu leeyahay internet, app-kuna wuxuu raadinayaa shabakadda. Fariimaha cusub jidka ayay ku sugayaan, iskoodna way u bixi doonaan.",
@@ -2483,6 +2495,7 @@
   "You: {1}": "Adiga: {1}",
   "Your ID": "ID-gaaga",
   "Your ID is ready": "ID-gaagu waa diyaar",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Muuqaalkaaga lama soo celin: waxaa lagu sameeyay nooc ka cusub oo Khandaq ah.",
   "Your camera": "Kamaradaada",
   "Your colours": "Midabbadaada",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profile-kaaga hadda, wada-sheekaysiyadaada iyo xogta qalabka waa la beddeli doonaa. Waxaa hari doona oo keliya ID-ga Tox iyo xiriirrada faylka .tox. Taariikhda wada-sheekaysiga lama wareejiyo.",
@@ -2505,6 +2518,7 @@
   "Your traffic goes through the Tor network, so contacts do not see your internet address. It needs the Orbot app, is slower, and applies the next time Khandaq starts.": "Xogtaadu waxay martaa shabakadda Tor, sidaa darteed xiriirradu ma arkaan cinwaankaaga internetka. Waxay u baahan tahay app-ka Orbot, way ka gaabisaa, waxayna dhaqan gelaysaa marka xigta ee Khandaq kaco.",
   "Your version: {1}": "Noocaaga: {1}",
   "Zoom Videocall Window": "Weyneyso daaqadda wicitaanka muuqaalka",
+  "a computer": "kombiyuutar",
   "a key, not an ID": "fure, ma aha ID",
   "a while ago": "muddo ka hor",
   "active Network Connections:": "isku-xirnaanta shabakadda ee firfircoon:",
@@ -2546,6 +2560,7 @@
   "from the end": "laga bilaabo dhammaadka",
   "gets the invitation once online": "wuxuu heli doonaa casuumaadda marka uu khadka soo galo",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS ayaa shida oo damiya ogeysiisyada Khandaq: taabasho ayaa ku furaysa boggooda ee dejinta iOS.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "haddii kooxdu u furan tahay qof kasta oo haysta furaheeda",
   "import tox savedata *unsecure*": "soo geli xogta keydka tox *aan ammaan ahayn*",
   "in transit": "jidka ku jira",
@@ -2710,6 +2725,10 @@
    "one": "{1} xaraf ayaa ka maqan",
    "other": "{1} xaraf ayaa ka maqan"
   },
+  "{1} chats": {
+   "one": "{1} sheeko",
+   "other": "{1} sheeko"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "{1} xiriir oo khadka ku jira ayaa la weydiin doonaa inuu ku soo geliyo. Kooxaha furan oo keliya.",
    "other": "{1} xiriir oo khadka ku jira ayaa la weydiin doonaa inay ku soo geliyaan. Kooxaha furan oo keliya."
@@ -2722,6 +2741,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} mar kale ma soo dirin. Waxaa laga yaabaa inaanu ku jirin qalabkiisa mar dambe.",
   "{1} digits": "{1} tiro",
+  "{1} files": {
+   "one": "{1} fayl",
+   "other": "{1} fayl"
+  },
   "{1} h": {
    "one": "{1} saacad",
    "other": "{1} saacadood"
@@ -2782,6 +2805,10 @@
   "{1} messages": {
    "one": "{1} fariin",
    "other": "{1} fariimood"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "{1} fariin oo nooc cusub ah ayaa laga reebay.",
+   "other": "{1} fariimood oo nooc cusub ah ayaa laga reebay."
   },
   "{1} min": {
    "one": "{1} daqiiqo",

@@ -42,6 +42,7 @@
   "android:air_pref_resolution_entries[0]": "Standarde",
   "android:album_group": "Grupo",
   "android:notification_call_title": "Thirrje",
+  "android:restore_verb": "Rikthe",
   "android:title_activity_calling": "Thirrje",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Grupo",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kyçja e aplikacionit",
@@ -88,6 +89,7 @@
   "Tor (Orbot)",
   "Video",
   "antispam",
+  "iPhone",
   "moderator",
   "on/off",
   "{1}",
@@ -219,11 +221,12 @@
   "Always": "Gjithmonë",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Një adresë IP, si 127.0.0.1 për një aplikacion në këtë telefon. Një emër nuk pranohet: kërkimi i tij do të kalonte jashtë proxy-t.",
   "An accent or vowel mark must follow a letter.": "Një theks ose shenjë zanoreje duhet të vijë pas një shkronje.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Një kopje rezervë e enkriptuar mbrohet nga një fjalëkalim që zgjidhni ju dhe mbart edhe bisedat e skedarët tuaj. Zgjidhni skedarin .tox të paenkriptuar vetëm nëse po e transferoni këtë profil në një aplikacion tjetër Tox: ai skedar është identiteti juaj dhe nuk ka fjalëkalim.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Një kopje rezervë e enkriptuar mban gjithë profilin me bisedat dhe skedarët e tij, nën një fjalëkalim që zgjidhni ju. Skedari .tox mban vetëm ID-në dhe kontaktet tuaja, për të kaluar në një aplikacion tjetër Tox.",
   "An important update is available": "Ka një përditësim të rëndësishëm",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Ftesa niset përmes lidhjes suaj me kontaktin: një kontakt që tani është jashtë linje e merr sapo të jetë në linjë.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Një vëzhgues nuk mund të shkruajë këtu, as privatisht: kërkojini një moderatori jashtë grupit.",
   "An observer reads the group but cannot write.": "Një vëzhgues e lexon grupin, por nuk mund të shkruajë.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 e më i ri nuk e lejon një aplikacion të hapet vetë pasi telefoni riniset, ndaj në këtë telefon ky opsion nuk ndryshon asgjë. Pas rinisjes, hapeni Khandaq një herë për të qenë në linjë.",
   "Android does not show notifications from Khandaq.": "Android nuk shfaq njoftimet nga Khandaq.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android mund ta ndalë përkohësisht Khandaq për të kursyer baterinë, dhe atëherë mesazhet e reja vijnë më vonë.",
@@ -739,7 +742,7 @@
   "Export profile": "Eksporto profilin",
   "Export profile (.tox)": "Eksporto profilin (.tox)",
   "Export refused: this request was not confirmed.": "Eksportimi u refuzua: kjo kërkesë nuk u konfirmua.",
-  "Export the plain .tox file": "Eksporto skedarin .tox të paenkriptuar",
+  "Export the .tox file": "Eksporto skedarin .tox",
   "Export to file": "Eksporto në skedar",
   "Exporting": "Po eksportohet",
   "Extra large": "Shumë e madhe",
@@ -944,7 +947,9 @@
    "one": "Në tranzit: {n} mesazh",
    "other": "Në tranzit: {n} mesazhe"
   },
+  "Include files ({1})": "Përfshi skedarët ({1})",
   "Include my photo ({1})": "Përfshi foton time ({1})",
+  "Include my photos ({1})": "Përfshi fotot e mia ({1})",
   "Incognito keyboard": "Tastierë inkognito",
   "Incoming call": "Thirrje hyrëse",
   "Incoming calls": "Thirrjet hyrëse",
@@ -1142,6 +1147,7 @@
   "Looks like the colour of the keyboard focus": "Duket si ngjyra e fokusit të tastierës",
   "Low": "E ulët",
   "Low (16 kbps)": "E ulët (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Krijuar më {1} në {2}: {3}, {4} ({5}). Zëvendëson profilin në këtë pajisje: bisedat, skedarët dhe cilësimet e personave të tij largohen, dhe ky vjen në vendin e tyre.",
   "Maintenance": "Mirëmbajtja",
   "Make": "Krijo",
   "Make an encrypted backup": "Krijo një kopje rezervë të enkriptuar",
@@ -1344,6 +1350,7 @@
   "Not enough memory to add a contact.": "Nuk ka memorie të mjaftueshme për të shtuar një kontakt.",
   "Not enough memory.": "Nuk ka memorie të mjaftueshme.",
   "Not enough space on this device for {1}.": "Nuk ka hapësirë të mjaftueshme në këtë pajisje për {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Nuk ka hapësirë të mjaftueshme: kopja rezervë kërkon {1}, të lira janë {2}.",
   "Not enough space: {1} needs {2}, {3} free.": "Nuk ka hapësirë të mjaftueshme: {1} kërkon {2}, të lira janë {3}.",
   "Not everyone was invited": "Nuk u ftuan të gjithë",
   "Not installed: permission was not given": "Nuk u instalua: leja nuk u dha",
@@ -1478,7 +1485,6 @@
   "Password is empty": "Fjalëkalimi është bosh",
   "Password is too long.": "Fjalëkalimi është shumë i gjatë.",
   "Password is wrong or file is corrupted.": "Fjalëkalimi është i gabuar ose skedari është i dëmtuar.",
-  "Password must be at least 8 characters": "Fjalëkalimi duhet të ketë të paktën 8 karaktere",
   "Password must be at least 8 characters.": "Fjalëkalimi duhet të ketë të paktën 8 karaktere.",
   "Password must include letters and numbers.": "Fjalëkalimi duhet të përmbajë shkronja dhe numra.",
   "Password removed": "Fjalëkalimi u hoq",
@@ -1508,6 +1514,7 @@
   "Permission required": "Nevojitet leje",
   "Photo": "Foto",
   "Photo Library": "Biblioteka e fotove",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Fotot, videot, mesazhet zanore dhe skedarët e çdo bisede që janë në këtë pajisje.",
   "Pick a time later than now": "Zgjidhni një orë më vonë se tani",
   "Pick the .tox file in the file picker: your profile will be imported": "Zgjidhni skedarin .tox te zgjedhësi i skedarëve: profili juaj do të importohet",
   "Pictures up to 12 MB download without asking.": "Imazhet deri në 12 MB shkarkohen pa pyetur.",
@@ -1709,6 +1716,7 @@
   "Restore default network settings?": "Të rikthehen cilësimet e parazgjedhura të rrjetit?",
   "Restore failed:": "Rikthimi dështoi:",
   "Restore from backup (password)": "Rikthe nga kopja rezervë (fjalëkalim)",
+  "Restore this backup?": "Të rikthehet kjo kopje rezervë?",
   "Restoring the backup": "Po rikthehet kopja rezervë",
   "Resume": "Vazhdo",
   "Resume recording": "Vazhdo regjistrimin",
@@ -1949,6 +1957,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Aplikacioni del nga ky profil dhe hap atë nga skedari. Ky profil mbetet në pajisje; mund të hyni sërish me fjalëkalimin e tij.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Aplikacioni do të riniset për të zbatuar cilësimet e rrjetit. Qëndroni në Khandaq derisa të përfundojë rinisja.",
   "The appearance did not go into the file you chose. Try again.": "Pamja nuk u shkrua në skedarin që zgjodhët. Provoni sërish.",
+  "The backup did not include files; they show as not on this device.": "Kopja rezervë nuk i përfshinte skedarët; ata shfaqen si jo në këtë pajisje.",
+  "The backup is damaged and cannot be restored.": "Kopja rezervë është e dëmtuar dhe nuk mund të rikthehet.",
+  "The backup was not made: the file could not be written there.": "Kopja rezervë nuk u krijua: skedari nuk mund të shkruhej aty.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Kopja rezervë nuk u krijua: aty ku do të ruhej nuk ka hapësirë të lirë të mjaftueshme.",
   "The call starts on its own once they are online.": "Thirrja nis vetë sapo personi të jetë në linjë.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamera nuk u nis. Mbyllni aplikacionet e tjera që e përdorin dhe skanoni sërish, ose zgjidhni një foto të kodit",
   "The caption is too long: shorten it": "Përshkrimi është shumë i gjatë: shkurtojeni",
@@ -2151,7 +2163,7 @@
   "This appearance is damaged and cannot be imported.": "Kjo pamje është e dëmtuar dhe nuk mund të importohet.",
   "This appearance is too large for a code. Export it as a file.": "Kjo pamje është shumë e madhe për një kod. Ruajeni si skedar.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Kjo pamje është krijuar me një version më të ri të Khandaq. Përditësoni aplikacionin për ta importuar.",
-  "This backup was made by a newer app version. Update the app first.": "Kjo kopje rezervë u krijua nga një version më i ri i aplikacionit. Përditësoni më parë aplikacionin.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Kjo kopje rezervë u krijua nga një version më i ri i Khandaq. Përditësoni fillimisht aplikacionin.",
   "This build does not update itself": "Ky ndërtim nuk përditësohet vetë",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Ky kompjuter nuk e dërgon sinjalin pa tekst: mesazhet i arrijnë personit sapo ai të hapë Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Ky kompjuter ka internet dhe aplikacioni po kërkon rrjetin. Mesazhet e reja presin në tranzit dhe nisen vetë.",
@@ -2489,6 +2501,7 @@
   "You: {1}": "Ju: {1}",
   "Your ID": "ID-ja juaj",
   "Your ID is ready": "ID-ja juaj është gati",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Pamja juaj nuk u rikthye: u krijua nga një version më i ri i Khandaq.",
   "Your camera": "Kamera juaj",
   "Your colours": "Ngjyrat tuaja",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profili, bisedat dhe të dhënat tuaja lokale aktuale do të zëvendësohen. Do të mbeten vetëm ID-ja Tox dhe kontaktet nga skedari .tox. Historiku i bisedave nuk transferohet.",
@@ -2512,6 +2525,7 @@
   "Your version: {1}": "Versioni juaj: {1}",
   "Zellij": "Zelixh",
   "Zoom Videocall Window": "Zmadho dritaren e thirrjes me video",
+  "a computer": "një kompjuter",
   "a key, not an ID": "një çelës, jo një ID",
   "a while ago": "kohë më parë",
   "active Network Connections:": "Lidhjet aktive të rrjetit:",
@@ -2552,6 +2566,7 @@
   "from the end": "nga fundi",
   "gets the invitation once online": "e merr ftesën sapo të jetë në linjë",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "Njoftimet e Khandaq i aktivizon dhe i çaktivizon iOS: një prekje hap faqen e tyre te cilësimet e sistemit.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "nëse grupi është i hapur për këdo që ka çelësin e tij",
   "import tox savedata *unsecure*": "Importo savedata të tox *e pasigurt*",
   "in transit": "në tranzit",
@@ -2716,6 +2731,10 @@
    "one": "mungon {1} karakter",
    "other": "mungojnë {1} karaktere"
   },
+  "{1} chats": {
+   "one": "{1} bisedë",
+   "other": "{1} biseda"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "{1} kontakt në linjë do të pyetet t’ju lejojë të hyni. Vetëm grupe të hapura.",
    "other": "{1} kontakte në linjë do të pyeten t’ju lejojnë të hyni. Vetëm grupe të hapura."
@@ -2728,6 +2747,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} nuk e dërgoi sërish. Ndoshta nuk ndodhet më në pajisjen e tij.",
   "{1} digits": "{1} shifra",
+  "{1} files": {
+   "one": "{1} skedar",
+   "other": "{1} skedarë"
+  },
   "{1} h": {
    "one": "{1} orë",
    "other": "{1} orë"
@@ -2788,6 +2811,10 @@
   "{1} messages": {
    "one": "{1} mesazh",
    "other": "{1} mesazhe"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "{1} mesazh i një lloji më të ri u la jashtë.",
+   "other": "{1} mesazhe të një lloji më të ri u lanë jashtë."
   },
   "{1} min": {
    "one": "{1} min",

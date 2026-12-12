@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profil dikeldildi.</string>
     <string name="restore_lock_level_one">Dikeldilenden soň “Profili diňe PIN kod bilen aç” öçürildi. Ony “Sazlamalar, Gizlinlik, Programma gulpy” bölüminde täzeden açyň.</string>
+    <string name="backup_include_files">Faýllary goş (%1$s)</string>
+    <string name="backup_include_files_line">Bu enjamdaky her söhbetdeşligiň suratlary, wideolary, sesli hatlary we faýllary.</string>
+    <string name="backup_include_photos">Suratlarymy goş (%1$s)</string>
+    <string name="backup_failed_space">Ätiýaçlyk nusga döredilmedi: saklanmaly ýerinde ýeterlik boş ýer ýok.</string>
+    <string name="backup_failed_write">Ätiýaçlyk nusga döredilmedi: faýly ol ýere ýazyp bolmady.</string>
+    <string name="restore_open">Aç</string>
+    <string name="restore_question_title">Bu ätiýaçlyk nusga dikeldilsinmi?</string>
+    <string name="restore_question_line">%1$s senesinde %2$s enjamynda döredildi: %3$s, %4$s (%5$s). Ol bu enjamdaky profiliň ornuny tutýar: onuň söhbetdeşlikleri, faýllary we adamlar boýunça sazlamalary aýrylýar, ornuna bu profil gelýär.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d söhbetdeşlik</item>
+        <item quantity="other">%d söhbetdeşlik</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d faýl</item>
+        <item quantity="other">%d faýl</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kompýuter</string>
+    <string name="restore_verb">Dikelt</string>
+    <string name="restore_newer">Bu ätiýaçlyk nusga Khandaq-yň has täze wersiýasy bilen döredildi. Ilki programmany täzeläň.</string>
+    <string name="restore_damaged">Ätiýaçlyk nusga zaýalanan, ony dikeldip bolmaýar.</string>
+    <string name="restore_no_space">Ýer ýeterlik däl: ätiýaçlyk nusga üçin %1$s gerek, %2$s boş.</string>
+    <string name="restore_look_newer">Daşky görnüşiňiz dikeldilmedi: ol Khandaq-yň has täze wersiýasy bilen döredildi.</string>
+    <string name="restore_no_files">Ätiýaçlyk nusgada faýllar ýokdy; olar bu enjamda ýok ýaly görkeziler.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Has täze görnüşdäki %d hat goýberildi.</item>
+        <item quantity="other">Has täze görnüşdäki %d hat goýberildi.</item>
+    </plurals>
 </resources>

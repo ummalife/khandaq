@@ -3,4 +3,30 @@
 <resources>
     <string name="restore_done">A ti dá profáìlì padà.</string>
     <string name="restore_lock_level_one">Lẹ́yìn ìdápadà, “Ṣí profáìlì pẹ̀lú PIN nìkan” ti wà ní pípa. Ẹ tún tàn án nínú “Ètò, Àṣírí, Títìpa áàpù”.</string>
+    <string name="backup_include_files">Fi àwọn fáìlì kún un (%1$s)</string>
+    <string name="backup_include_files_line">Àwọn fọ́tò, fídíò, ìfiránṣẹ́ ohùn àti fáìlì ti gbogbo ìjíròrò tó wà lórí ẹ̀rọ yìí.</string>
+    <string name="backup_include_photos">Fi àwọn fọ́tò mi kún un (%1$s)</string>
+    <string name="backup_failed_space">A kò ṣe ẹ̀dà ìpamọ́ náà: kò sí àyè tó tó níbi tí a ó ti fi pamọ́.</string>
+    <string name="backup_failed_write">A kò ṣe ẹ̀dà ìpamọ́ náà: a kò lè kọ fáìlì náà síbẹ̀.</string>
+    <string name="restore_open">Ṣí i</string>
+    <string name="restore_question_title">Ṣé kí a dá ẹ̀dà ìpamọ́ yìí padà?</string>
+    <string name="restore_question_line">A ṣe é ní %1$s lórí %2$s: %3$s, %4$s (%5$s). Ó máa rọ́pò profáìlì tó wà lórí ẹ̀rọ yìí: àwọn ìjíròrò rẹ̀, àwọn fáìlì rẹ̀ àti ètò àwọn ènìyàn rẹ̀ máa lọ, èyí sì máa wọlé dípò wọn.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="other">ìjíròrò %d</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="other">fáìlì %d</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kọ̀ǹpútà</string>
+    <string name="restore_verb">Dá padà</string>
+    <string name="restore_newer">Ẹ̀yà Khandaq tuntun ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ kọ́kọ́ ṣe àtúnṣe áàpù náà.</string>
+    <string name="restore_damaged">Ẹ̀dà ìpamọ́ náà ti bàjẹ́, a kò sì lè dá a padà.</string>
+    <string name="restore_no_space">Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò %1$s, %2$s ló ṣófo.</string>
+    <string name="restore_look_newer">A kò dá ìrísí yín padà: ẹ̀yà Khandaq tuntun ni a fi ṣe é.</string>
+    <string name="restore_no_files">Ẹ̀dà ìpamọ́ náà kò ní àwọn fáìlì nínú; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.</string>
+    <plurals name="restore_skipped">
+        <item quantity="other">A fi ìfiránṣẹ́ %d ti irú tuntun sílẹ̀.</item>
+    </plurals>
 </resources>

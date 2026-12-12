@@ -43,6 +43,7 @@
   "android:error_ok_button": "Жарайды",
   "android:link_card_title": "Сілтеме",
   "android:notification_call_title": "Қоңырау",
+  "android:restore_verb": "Қалпына келтіру",
   "android:title_activity_calling": "Қоңырау",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Топтау",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Қолданба құлпы",
@@ -80,6 +81,7 @@
   "Push URL:",
   "SD",
   "Tor (Orbot)",
+  "iPhone",
   "on/off",
   "{1}",
   "{1} / {2}",
@@ -204,11 +206,12 @@
   "Always": "Әрқашан",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "IP мекенжайы, мысалы, осы телефондағы қолданба үшін 127.0.0.1. Атау қабылданбайды: оны іздеу проксиді айналып өтеді.",
   "An accent or vowel mark must follow a letter.": "Екпін немесе дауысты белгісі әріптен кейін тұруы керек.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Шифрланған сақтық көшірме сіз таңдаған құпиясөзбен қорғалады және онда чаттарыңыз бен файлдарыңыз да болады. Шифрланбаған .tox файлын тек бұл профильді басқа Tox қолданбасына тасымалдағанда ғана таңдаңыз: бұл файл сіздің жеке басыңыз және онда құпиясөз жоқ.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Шифрланған сақтық көшірме бүкіл профильді чаттарымен және файлдарымен бірге өзіңіз таңдаған құпиясөзбен сақтайды. .tox файлында тек ID-іңіз бен контактілеріңіз болады, басқа Tox қолданбасына көшу үшін.",
   "An important update is available": "Маңызды жаңарту қолжетімді",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Шақыру контактімен байланысыңыз арқылы жіберіледі: қазір желіде жоқ контакт оны желіге қосылғанда алады.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Бақылаушы мұнда жаза алмайды, тіпті жеке де: модераторға топтан тыс хабарласыңыз.",
   "An observer reads the group but cannot write.": "Бақылаушы топты оқиды, бірақ жаза алмайды.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 және одан кейінгі нұсқалар телефон қайта іске қосылғаннан кейін қолданбаның өздігінен ашылуына жол бермейді, сондықтан бұл телефонда ауыстырғыш ештеңені өзгертпейді. Қайта іске қосылғаннан кейін желіде болу үшін Khandaq-ты бір рет ашыңыз.",
   "Android does not show notifications from Khandaq.": "Android Khandaq хабарландыруларын көрсетпейді.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android батареяны үнемдеу үшін Khandaq-ты тоқтатып қоюы мүмкін, сонда жаңа хабарлар кешірек келеді.",
@@ -728,7 +731,7 @@
   "Export profile": "Профильді экспорттау",
   "Export profile (.tox)": "Профильді экспорттау (.tox)",
   "Export refused: this request was not confirmed.": "Экспорттау қабылданбады: бұл сұрау расталмаған.",
-  "Export the plain .tox file": "Шифрланбаған .tox файлын экспорттау",
+  "Export the .tox file": ".tox файлын экспорттау",
   "Export to file": "Файлға экспорттау",
   "Exporting": "Экспортталуда",
   "Extra large": "Өте үлкен",
@@ -933,7 +936,9 @@
    "one": "Жолда: {n} хабар",
    "other": "Жолда: {n} хабар"
   },
+  "Include files ({1})": "Файлдарды қосу ({1})",
   "Include my photo ({1})": "Өз фотомды қосу ({1})",
+  "Include my photos ({1})": "Өз фотоларымды қосу ({1})",
   "Incognito keyboard": "Инкогнито пернетақта",
   "Incoming call": "Кіріс қоңырау",
   "Incoming calls": "Кіріс қоңыраулар",
@@ -1132,6 +1137,7 @@
   "Looks like the colour of the keyboard focus": "Пернетақта фокусының түсіне ұқсайды",
   "Low": "Төмен",
   "Low (16 kbps)": "Төмен (16 кбит/с)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} күні {2} құрылғысында жасалған: {3}, {4} ({5}). Ол осы құрылғыдағы профильді алмастырады: оның чаттары, файлдары және адамдарға арналған баптаулары жойылып, орнына осы профиль келеді.",
   "Maintenance": "Қызмет көрсету",
   "Make": "Жасау",
   "Make an encrypted backup": "Шифрланған сақтық көшірме жасау",
@@ -1336,6 +1342,7 @@
   "Not enough memory to add a contact.": "Контакт қосуға жад жеткіліксіз.",
   "Not enough memory.": "Жад жеткіліксіз.",
   "Not enough space on this device for {1}.": "Бұл құрылғыда {1} үшін орын жеткіліксіз.",
+  "Not enough space: the backup needs {1}, {2} free.": "Орын жеткіліксіз: сақтық көшірмеге {1} керек, бос орын {2}.",
   "Not enough space: {1} needs {2}, {3} free.": "Орын жеткіліксіз: {1} үшін {2} керек, бос орын {3}.",
   "Not everyone was invited": "Барлығы шақырылмады",
   "Not installed: permission was not given": "Орнату мүмкін болмады: рұқсат берілмеді",
@@ -1469,7 +1476,6 @@
   "Password is empty": "Құпиясөз бос",
   "Password is too long.": "Құпиясөз тым ұзын.",
   "Password is wrong or file is corrupted.": "Құпиясөз қате немесе файл бүлінген.",
-  "Password must be at least 8 characters": "Құпиясөз кемінде 8 таңбадан тұруы керек",
   "Password must be at least 8 characters.": "Құпиясөз кемінде 8 таңбадан тұруы керек.",
   "Password must include letters and numbers.": "Құпиясөзде әріптер мен сандар болуы керек.",
   "Password removed": "Құпиясөз алынды",
@@ -1499,6 +1505,7 @@
   "Permission required": "Рұқсат қажет",
   "Photo": "Фото",
   "Photo Library": "Фотолар",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Осы құрылғыдағы әр чаттың фотолары, бейнелері, дауыстық хабарлары мен файлдары.",
   "Pick a time later than now": "Қазіргіден кейінгі уақытты таңдаңыз",
   "Pick the .tox file in the file picker: your profile will be imported": "Файл таңдау терезесінде .tox файлын таңдаңыз: профиліңіз импортталады",
   "Pictures up to 12 MB download without asking.": "12 МБ-қа дейінгі суреттер сұраусыз жүктеп алынады.",
@@ -1701,6 +1708,7 @@
   "Restore default network settings?": "Әдепкі желі баптаулары қалпына келтірілсін бе?",
   "Restore failed:": "Қалпына келтіру сәтсіз аяқталды:",
   "Restore from backup (password)": "Сақтық көшірмеден қалпына келтіру (құпиясөз)",
+  "Restore this backup?": "Осы сақтық көшірме қалпына келтірілсін бе?",
   "Restoring the backup": "Сақтық көшірме қалпына келтірілуде",
   "Resume": "Жалғастыру",
   "Resume recording": "Жазуды жалғастыру",
@@ -1941,6 +1949,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Қолданба осы профильден шығып, файлдағы профильді ашады. Бұл профиль құрылғыда қалады; оның құпиясөзімен қайта кіре аласыз.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Желі баптауларын қолдану үшін қолданба қайта іске қосылады. Қайта іске қосу аяқталғанша Khandaq-тан шықпаңыз.",
   "The appearance did not go into the file you chose. Try again.": "Сыртқы түрді сіз таңдаған файлға жазу мүмкін болмады. Қайталап көріңіз.",
+  "The backup did not include files; they show as not on this device.": "Сақтық көшірмеде файлдар болмады; олар осы құрылғыда жоқ болып көрсетіледі.",
+  "The backup is damaged and cannot be restored.": "Сақтық көшірме бүлінген, оны қалпына келтіру мүмкін емес.",
+  "The backup was not made: the file could not be written there.": "Сақтық көшірме жасалмады: файлды ол жерге жазу мүмкін болмады.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Сақтық көшірме жасалмады: сақталатын жерде бос орын жеткіліксіз.",
   "The call starts on its own once they are online.": "Ол желіге қосылғанда қоңырау өздігінен басталады.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Камера іске қосылмады. Оны пайдаланатын басқа қолданбаларды жауып, қайта сканерлеңіз немесе кодтың фотосын таңдаңыз",
   "The caption is too long: shorten it": "Сипаттама тым ұзын: оны қысқартыңыз",
@@ -2143,7 +2155,7 @@
   "This appearance is damaged and cannot be imported.": "Бұл сыртқы түр бүлінген, оны импорттау мүмкін емес.",
   "This appearance is too large for a code. Export it as a file.": "Бұл сыртқы түр кодқа сыймайды. Оны файл ретінде сақтаңыз.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Бұл сыртқы түр Khandaq-тың жаңа нұсқасында жасалған. Оны импорттау үшін қолданбаны жаңартыңыз.",
-  "This backup was made by a newer app version. Update the app first.": "Бұл сақтық көшірмені қолданбаның жаңарақ нұсқасы жасаған. Алдымен қолданбаны жаңартыңыз.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Бұл сақтық көшірме Khandaq-тың жаңа нұсқасымен жасалған. Алдымен қолданбаны жаңартыңыз.",
   "This build does not update itself": "Бұл құрастыру өзін-өзі жаңартпайды",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Бұл компьютер мәтінсіз сигнал жібермейді: хабарлар адамға ол Khandaq-ты ашқанда жетеді.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Бұл компьютерде интернет бар, қолданба желіні іздеп жатыр. Жаңа хабарлар жолда күтеді де, өздігінен жіберіледі.",
@@ -2482,6 +2494,7 @@
   "You: {1}": "Сіз: {1}",
   "Your ID": "Сіздің ID-іңіз",
   "Your ID is ready": "ID-іңіз дайын",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Сыртқы түріңіз қалпына келтірілмеді: ол Khandaq-тың жаңа нұсқасымен жасалған.",
   "Your camera": "Сіздің камераңыз",
   "Your colours": "Сіздің түстеріңіз",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Ағымдағы профиліңіз, чаттарыңыз және жергілікті деректеріңіз ауыстырылады. .tox файлынан тек Tox ID мен контактілер қалады. Чат тарихы тасымалданбайды.",
@@ -2505,6 +2518,7 @@
   "Your version: {1}": "Сіздің нұсқаңыз: {1}",
   "Zellij": "Зеллидж",
   "Zoom Videocall Window": "Бейне қоңырау терезесін масштабтау",
+  "a computer": "компьютер",
   "a key, not an ID": "бұл ID емес, кілт",
   "a while ago": "біраз бұрын",
   "active Network Connections:": "белсенді желі қосылымдары:",
@@ -2546,6 +2560,7 @@
   "from the end": "соңынан",
   "gets the invitation once online": "желіге қосылғанда шақыруды алады",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "Khandaq хабарландыруларын iOS қосады және өшіреді: түрту олардың «Реттеулер» ішіндегі бетін ашады.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "егер топ кілті бар кез келген адамға ашық болса",
   "import tox savedata *unsecure*": "Tox сақталған деректерін импорттау *қауіпті*",
   "in transit": "жолда",
@@ -2715,6 +2730,10 @@
    "one": "{1} таңба жетіспейді",
    "other": "{1} таңба жетіспейді"
   },
+  "{1} chats": {
+   "one": "{1} чат",
+   "other": "{1} чат"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "Сізді кіргізуді желідегі {1} контактіден сұраймыз. Тек ашық топтар үшін.",
    "other": "Сізді кіргізуді желідегі {1} контактіден сұраймыз. Тек ашық топтар үшін."
@@ -2727,6 +2746,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} оны тағы жібермеді. Ол оның құрылғысында енді жоқ болуы мүмкін.",
   "{1} digits": "{1} цифр",
+  "{1} files": {
+   "one": "{1} файл",
+   "other": "{1} файл"
+  },
   "{1} h": {
    "one": "{1} сағ",
    "other": "{1} сағ"
@@ -2787,6 +2810,10 @@
   "{1} messages": {
    "one": "{1} хабар",
    "other": "{1} хабар"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "Жаңа түрдегі {1} хабар өткізіп жіберілді.",
+   "other": "Жаңа түрдегі {1} хабар өткізіп жіберілді."
   },
   "{1} min": {
    "one": "{1} мин",

@@ -2,4 +2,31 @@
 <resources>
     <string name="restore_done">档案已恢复。</string>
     <string name="restore_lock_level_one">恢复后，“仅凭 PIN 码打开档案”已关闭。请在“设置”“隐私”“锁定”中重新打开。</string>
+    <string name="backup_include_files">包含文件（%1$s）</string>
+    <string name="backup_include_files_line">这台设备上每个聊天的照片、视频、语音消息和文件。</string>
+    <string name="backup_include_photos">包含我的照片（%1$s）</string>
+    <string name="backup_failed_space">备份未创建：要保存的位置没有足够的可用空间。</string>
+    <string name="backup_failed_write">备份未创建：无法在那里写入文件。</string>
+    <string name="restore_question_title">恢复这个备份？</string>
+    <string name="restore_question_line">%1$s 在%2$s上创建：%3$s，%4$s（%5$s）。它会替换这台设备上的档案：其中的聊天、文件和对联系人的设置都会移除，由这个档案取而代之。</string>
+    <plurals name="restore_chats_count">
+        <item quantity="other">%d 个聊天</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="other">%d 个文件</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">电脑</string>
+    <string name="restore_newer">这个备份由更新版本的 Khandaq 创建。请先更新应用。</string>
+    <string name="restore_damaged">备份已损坏，无法恢复。</string>
+    <string name="restore_no_space">空间不足：备份需要 %1$s，可用 %2$s。</string>
+    <string name="restore_look_newer">你的外观没有恢复：它由更新版本的 Khandaq 创建。</string>
+    <string name="restore_no_files">备份中不包含文件；它们会显示为不在这台设备上。</string>
+    <plurals name="restore_skipped">
+        <item quantity="other">略过了 %d 条新类型的消息。</item>
+    </plurals>
+    <string name="restore_verb">恢复</string>
+    <string name="restore_open">打开</string>
+
 </resources>

@@ -6,7 +6,7 @@
     <string name="air_battery_open">باز کردن تنظیمات باتری</string>
     <string name="air_transfer_import_question">این پروفایل با پروفایلی از یک فایل جایگزین شود؟</string>
     <string name="air_transfer_backup_verb">ساخت نسخهٔ پشتیبان رمزگذاری‌شده</string>
-    <string name="air_transfer_plain_verb">خروجی گرفتن فایل tox بدون رمزگذاری</string>
+    <string name="air_transfer_plain_verb">خروجی گرفتن فایل ‎.tox</string>
     <string name="air_backup_choose_place">انتخاب محل ذخیره</string>
     <string name="air_import_wait">Khandaq متوقف می‌شود، پروفایل داخل فایل را جای این پروفایل می‌گذارد و دوباره با آن باز می‌شود.</string>
 </resources>

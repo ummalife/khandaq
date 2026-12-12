@@ -6,7 +6,7 @@
     <string name="air_battery_open">Mîhengên pîlê vekin</string>
     <string name="air_transfer_import_question">Vê profîlê bi yeke ji pelekî biguherînin?</string>
     <string name="air_transfer_backup_verb">Paşkopiyeke şîfrekirî çêkin</string>
-    <string name="air_transfer_plain_verb">Pelê .tox ê neşîfrekirî derxin</string>
+    <string name="air_transfer_plain_verb">Pelê .tox derxin</string>
     <string name="air_backup_choose_place">Hilbijêrin ku derê tomar bikin</string>
     <string name="air_import_wait">Khandaq disekine, profîla ji pelê li şûna vê datîne û bi wê dîsa vedibe.</string>
 </resources>

@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">एक्सपोर्ट करें</string>
     <string name="settings_export_tox_profile_done_persists">फ़ाइल सेव हो गई:\n%1$s\n\nऐप अनइंस्टॉल करने के बाद भी यह फ़ाइल बनी रहेगी।</string>
     <string name="settings_export_choose_title">प्रोफ़ाइल एक्सपोर्ट करें</string>
-    <string name="settings_export_choose_message">एन्क्रिप्टेड बैकअप आपके चुने हुए पासवर्ड से सुरक्षित होता है, और उसमें आपकी चैट और फ़ाइलें भी होती हैं। बिना एन्क्रिप्शन वाली .tox फ़ाइल सिर्फ़ तभी चुनें जब आप यह प्रोफ़ाइल किसी दूसरे Tox ऐप में ले जा रहे हों: वह फ़ाइल आपकी पहचान है और उस पर कोई पासवर्ड नहीं होता।</string>
+    <string name="settings_export_choose_message">एन्क्रिप्टेड बैकअप आपके चुने पासवर्ड के तहत पूरी प्रोफ़ाइल को उसकी चैट और फ़ाइलों के साथ रखता है। .tox फ़ाइल सिर्फ़ आपकी ID और संपर्क रखती है, किसी दूसरे Tox ऐप पर जाने के लिए।</string>
     <string name="plaintext_export_warning_title">यह फ़ाइल आपकी पहचान है</string>
     <string name="plaintext_export_warning_message">बिना एन्क्रिप्शन वाली .tox फ़ाइल आपकी निजी कुंजी है। जिसके पास इसकी कॉपी होगी, वह Tox में आप बन जाएगा: वह आपकी तरह लॉग इन कर सकता है, आपको भेजा गया पढ़ सकता है और आपकी तरह लिख सकता है। इस पर कोई पासवर्ड नहीं है, और बाद में इसे रद्द नहीं किया जा सकता।\n\nइसे सिर्फ़ इस प्रोफ़ाइल को किसी दूसरे Tox ऐप में ले जाने के लिए एक्सपोर्ट करें, और इसे क्लाउड फ़ोल्डर, साझा स्टोरेज और चैट अटैचमेंट से दूर रखें। बैकअप के लिए, इसके बजाय एन्क्रिप्टेड बैकअप इस्तेमाल करें।</string>
     <string name="plaintext_export_reauth_title">पुष्टि करें कि यह आप ही हैं</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">बैकअप का पासवर्ड</string>
     <string name="backup_password_confirm">पासवर्ड दोबारा डालें</string>
     <string name="backup_password_warning">यह पासवर्ड पूरी प्रोफ़ाइल को सुरक्षित रखता है: मैसेज, मीडिया और पहचान। अगर यह खो गया, तो बैकअप नहीं खुल सकेगा; इसे वापस पाने का कोई तरीक़ा नहीं है।</string>
-    <string name="backup_password_too_short">पासवर्ड कम से कम 8 कैरेक्टर का होना चाहिए</string>
-    <string name="backup_password_mismatch">पासवर्ड मेल नहीं खाते</string>
     <string name="backup_in_progress">एन्क्रिप्टेड बैकअप बन रहा है</string>
     <string name="backup_done">बैकअप बन गया।</string>
     <string name="backup_failed">बैकअप नहीं बन सका:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">इससे आपकी मौजूदा प्रोफ़ाइल (मैसेज, मीडिया और पहचान) की जगह बैकअप आ जाएगा। जारी रखें?</string>
     <string name="restore_in_progress">बैकअप रिस्टोर हो रहा है</string>
     <string name="restore_failed">रिस्टोर नहीं हो सका:</string>
-    <string name="restore_too_new">यह बैकअप ऐप के नए वर्शन से बना है। पहले ऐप अपडेट करें।</string>
     <string name="files_exported_to">फ़ाइलें यहाँ एक्सपोर्ट हुईं:\n%1$s</string>
     <string name="CallingActivity_0">वीडियो देरी:</string>
     <string name="CallingActivity_23">वीडियो देरी:</string>

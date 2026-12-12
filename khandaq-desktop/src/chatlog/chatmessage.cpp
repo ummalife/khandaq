@@ -113,7 +113,10 @@ AirLabel* metaLabel(const QDateTime& date, const Settings& settings)
 AirQuote* quoteOf(const ChatMessage::AirLook& look, const QString& preview,
                   const Settings& settings)
 {
-    auto* const quoted = new AirQuote(look.quoted, preview);
+    // KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the message it quotes says now.
+    auto* const quoted =
+        new AirQuote(look.quoted, preview.isEmpty() || look.quoteWords.isEmpty() ? preview
+                                                                                   : look.quoteWords);
     quoted->setDeleted(look.quoteDeleted);
     quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
     quoted->setNamed(look.quoteNamed);
@@ -307,6 +310,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     msg->mentions = look.mentions;
     msg->quoted = look.quoted;
     msg->quoteRaw = rawMessage;
+    msg->quoteNow = look.quoteWords;
     msg->senderName = sender;
     msg->messageType = type;
     msg->editable = true;
@@ -409,6 +413,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     const Air::MessageText reply = Air::readMessageText(file.replyHeader);
     msg->quoted = look.quoted;
     msg->quoteRaw = file.replyHeader;
+    msg->quoteNow = look.quoteWords;
     msg->addColumn(quoteOf(look, reply.reply ? reply.replyPreview : QString(), settings),
                    ColumnFormat());
     // A file is not edited, but people react to it.
@@ -451,6 +456,7 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     // KHANDAQ (names, 01.12.2026): the quote names whom it answers as a file's quote does.
     msg->quoted = look.quoted;
     msg->quoteRaw = replyHeader;
+    msg->quoteNow = look.quoteWords;
     msg->addColumn(quoteOf(look, reply.reply ? reply.replyPreview : QString(), settings),
                    ColumnFormat());
     Air::EntryMarks reactions = marks;
@@ -654,7 +660,18 @@ bool ChatMessage::showQuote()
         return false;
     }
     const Air::MessageText read = Air::readMessageText(quoteRaw);
-    return quote->setQuote(quoted, read.reply ? read.replyPreview : QString());
+    // KHANDAQ (B1): what the message it quotes says now, in place of the words of its head.
+    const QString words = quoteNow.isEmpty() ? read.replyPreview : quoteNow;
+    return quote->setQuote(quoted, read.reply ? words : QString());
+}
+
+bool ChatMessage::setQuoteWords(const QString& words)
+{
+    if (quoteNow == words) {
+        return false;
+    }
+    quoteNow = words;
+    return showQuote();
 }
 
 void ChatMessage::readForward()

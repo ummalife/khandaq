@@ -62,8 +62,10 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/form/genericchatform.h"
+#include "src/widget/form/notesform.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/chatquotepreview.h"
+#include "src/widget/tool/chattextedit.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 
@@ -83,6 +85,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QScrollBar>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -444,6 +447,11 @@ private slots:
     void aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel();
     void languageShots();
     void aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges();
+    void everyCaseOfTheEdits_data();
+    void everyCaseOfTheEdits();
+    void aQuoteSaysTheWordsNowOnceItsMessageIsEdited();
+    void theTestersNoteInSavedMessagesQuotesItsEdit();
+    void aHeadOfBeforeTheIdLostItsWordsFindsItsMessage();
     void aQuoteNamesItsAuthorAsTheirOwnMessageComes();
     void aForwardNamesItsAuthorByTheNameTheyGaveThemselves();
     void ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader();
@@ -464,9 +472,13 @@ private:
     void makeLog(int count);
     void putText(int place, const ToxPk& author, qint64 timeMs, const QString& words,
                  const QByteArray& wireId = QByteArray());
-    /** A text of author into a log, under the name sender they came by. */
+    /**
+     * A text of author into a log, under the name sender they came by; KHANDAQ (B1): with marks,
+     * edited since it came.
+     */
     void putText(CaseLog& into, int place, const ToxPk& author, const QString& sender,
-                 qint64 timeMs, const QString& words, const QByteArray& wireId);
+                 qint64 timeMs, const QString& words, const QByteArray& wireId,
+                 const Air::EntryMarks& marks = Air::EntryMarks());
     /** A file that came, or went, whole; with an empty path one that is not here. */
     void putFile(int place, const ToxPk& author, qint64 timeMs, const QString& name,
                  const QString& path, const QByteArray& fileId = QByteArray());
@@ -519,6 +531,11 @@ private:
     qreal offCentre(const QVector<int>& places) const;
     /** Whom the quote over the entry at place names (describe); what stands there when none. */
     QString quoteOver(int place) const;
+    /**
+     * KHANDAQ (B1): what a screen reader says of the quote over the entry at place, its words as
+     * the quote shows them; what stands there when none.
+     */
+    QString quoteSaysAt(int place) const;
 
     /**
      * KHANDAQ (02.12.2026, inbox #115): a reply begun to each message of a case of the heads: the
@@ -647,7 +664,7 @@ void TestChatReplyCaption::putText(int place, const ToxPk& author, qint64 timeMs
 
 void TestChatReplyCaption::putText(CaseLog& into, int place, const ToxPk& author,
                                    const QString& sender, qint64 timeMs, const QString& words,
-                                   const QByteArray& wireId)
+                                   const QByteArray& wireId, const Air::EntryMarks& marks)
 {
     Message message;
     message.isAction = false;
@@ -655,8 +672,8 @@ void TestChatReplyCaption::putText(CaseLog& into, int place, const ToxPk& author
     message.timestamp = QDateTime::fromMSecsSinceEpoch(timeMs);
     message.wireId = wireId;
     into.insertCompleteMessageAtIdx(ChatLogIdx(static_cast<size_t>(place)), author, sender,
-                                    ChatLogMessage{MessageState::complete, message,
-                                                   Air::EntryMarks(), QStringList()});
+                                    ChatLogMessage{MessageState::complete, message, marks,
+                                                   QStringList()});
 }
 
 void TestChatReplyCaption::putFile(int place, const ToxPk& author, qint64 timeMs,
@@ -716,8 +733,12 @@ void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& r
         if (id.isEmpty()) {
             id = QByteArray(group ? 4 : 32, static_cast<char>(1 + place));
         }
+        // KHANDAQ (B1): a text of the edits, edited since it came.
+        Air::EntryMarks marks;
+        marks.edited = row.value(QStringLiteral("edited")).toBool();
+        marks.editedAt = marks.edited ? static_cast<quint32>(timeMs / 1000 + 60) : 0;
         putText(into, place, author, sender, timeMs, head + textIn(row, QStringLiteral("words")),
-                id);
+                id, marks);
     } else if (kind == QStringLiteral("video")) {
         const QString name = named.isEmpty() ? QStringLiteral("video %1.mp4").arg(place) : named;
         putFile(into, place, author, sender, timeMs, name, video(name), id);
@@ -831,6 +852,10 @@ std::map<int, ChatLine::Ptr> TestChatReplyCaption::lines() const
     std::map<int, ChatLine::Ptr> found;
     size_t next = 0;
     for (int place = 0; place < static_cast<int>(log->getNextIdx().get()); ++place) {
+        // KHANDAQ (B1): an entry deleted here draws nothing.
+        if (!log->isShown(ChatLogIdx(static_cast<size_t>(place)))) {
+            continue;
+        }
         // A part of an album draws nothing: its anchor draws the album.
         const Air::Album::Grid* const album =
             view->albumOf(ChatLogIdx(static_cast<size_t>(place)));
@@ -917,6 +942,17 @@ QString TestChatReplyCaption::quoteOver(int place) const
     }
     const AirQuote* const quote = quoteIn(*line->second);
     return quote ? describe(quote->quotedAuthor()) : QStringLiteral("no quote");
+}
+
+QString TestChatReplyCaption::quoteSaysAt(int place) const
+{
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    const auto line = drawn.find(place);
+    if (line == drawn.end()) {
+        return QStringLiteral("no line");
+    }
+    const AirQuote* const quote = quoteIn(*line->second);
+    return quote ? quote->getSpokenText() : QStringLiteral("no quote");
 }
 
 void TestChatReplyCaption::everyCaseOfTheVectors_data()
@@ -1733,6 +1769,322 @@ void TestChatReplyCaption::aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges()
     QCOMPARE(quoteOver(2), bilal);
     QCOMPARE(log->at(ChatLogIdx(size_t{1})).getContentAsMessage().message.content, atTen);
     QCOMPARE(log->at(ChatLogIdx(size_t{2})).getContentAsMessage().message.content, toYou);
+}
+
+void TestChatReplyCaption::everyCaseOfTheEdits_data()
+{
+    QTest::addColumn<QJsonObject>("one");
+    const QJsonArray cases =
+        vectors().value(QStringLiteral("edits")).toObject().value(QStringLiteral("cases")).toArray();
+    QVERIFY(cases.size() > 20);
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        QTest::newRow(qPrintable(textIn(one, QStringLiteral("says")))) << one;
+    }
+}
+
+/**
+ * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): every case of the edits ("edits" of the
+ * vectors) in a transcript on the screen: the quote over a reply under each head says the words now
+ * of the message it quotes, the words it carries, the label of a picture whose caption was saved
+ * empty, or that the message was deleted here. A row of the case deleted here is taken from the log
+ * as a deletion takes it, its mark kept. A reply stands an hour on, or at the time the case gives it
+ * between two people (a group stands its entries by their time, which lines() does not follow).
+ */
+void TestChatReplyCaption::everyCaseOfTheEdits()
+{
+    QFETCH(QJsonObject, one);
+    const bool group = one.value(QStringLiteral("group")).toBool();
+    const QJsonArray rows = one.value(QStringLiteral("log")).toArray();
+    const QJsonArray quotes = one.value(QStringLiteral("quotes")).toArray();
+    QJsonObject known;
+    known.insert(QStringLiteral("A"), QJsonObject{{QStringLiteral("name"), QStringLiteral("Amina")}});
+    known.insert(QStringLiteral("B"), QJsonObject{{QStringLiteral("name"), QStringLiteral("Bilal")}});
+    known.insert(QStringLiteral("me"), QJsonObject{{QStringLiteral("name"), QStringLiteral("Yusuf")}});
+    makeLog(rows.size() + quotes.size());
+    std::map<int, int> placeOf;
+    for (int at = 0; at < rows.size(); ++at) {
+        const QJsonObject row = rows.at(at).toObject();
+        placeOf[static_cast<int>(numberIn(row, QStringLiteral("row")))] = at;
+        putRow(*log, at, row, group, nameIn(known, textIn(row, QStringLiteral("author"))));
+    }
+    for (int at = 0; at < rows.size(); ++at) {
+        if (rows.at(at).toObject().value(QStringLiteral("deleted")).toBool()) {
+            QVERIFY(log->removeEntry(ChatLogIdx(static_cast<size_t>(at))).change
+                    == SessionChatLog::EffectResult::Change::Deleted);
+        }
+    }
+    for (int at = 0; at < quotes.size(); ++at) {
+        const QJsonObject read = quotes.at(at).toObject();
+        Air::ReplyMeta head;
+        const int id = static_cast<int>(numberIn(read, QStringLiteral("id")));
+        if (id != 0) {
+            head.localId = ChatWidget::replyLocalId(
+                log->at(ChatLogIdx(static_cast<size_t>(placeOf.at(id)))));
+        }
+        const QJsonValue author = read.value(QStringLiteral("author"));
+        if (!author.isNull()) {
+            head.authorKey = keyIn(author.toString(), group).toString();
+        }
+        head.timeMs = start + numberIn(read, QStringLiteral("ms"));
+        head.words = textIn(read, QStringLiteral("words"));
+        // Ours when its head names a message by its id: an id is of a row on the device that wrote
+        // the reply.
+        const bool ours = id != 0;
+        const QJsonValue when = read.value(QStringLiteral("at"));
+        const qint64 timeMs = !group && !when.isNull() ? start + numberIn(read, QStringLiteral("at"))
+                                                        : start + 60 * minute + at * 1000;
+        const int place = rows.size() + at;
+        putText(*log, place, ours ? core->getSelfPublicKey() : maryam,
+                nameIn(known, ours ? QStringLiteral("me") : QStringLiteral("A")), timeMs,
+                Air::replyHead(head) + QStringLiteral("Thank you"),
+                QByteArray(group ? 4 : 32, static_cast<char>(0x40 + place)));
+    }
+    open(group ? Kind::Group : Kind::Person, group ? membersOf(known) : contactOf(known));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    for (int at = 0; at < quotes.size(); ++at) {
+        const QJsonObject read = quotes.at(at).toObject();
+        const std::map<int, ChatLine::Ptr> drawn = lines();
+        const auto line = drawn.find(rows.size() + at);
+        QVERIFY2(line != drawn.end(), "the reply is not drawn");
+        const AirQuote* const quote = quoteIn(*line->second);
+        QVERIFY2(quote, "the reply shows no quote");
+        const QString from = textIn(read, QStringLiteral("from"));
+        const QString shows = textIn(read, QStringLiteral("shows"));
+        // A label is in English in the vectors: here in the words of this build, as it shows one.
+        const QRegularExpressionMatch album =
+            QRegularExpression(QStringLiteral("^Album: (\\d+) photos?$")).match(shows);
+        const QString label =
+            shows == QStringLiteral("Photo")   ? AirStrings::quotedFileWords(QStringLiteral("a.png"))
+            : shows == QStringLiteral("Video") ? AirStrings::quotedFileWords(QStringLiteral("a.mp4"))
+            : album.hasMatch()                 ? AirStrings::albumText(album.captured(1).toInt(), 0)
+                                               : shows;
+        const QString words = from == QStringLiteral("deleted")
+                                  ? AirStrings::text(AirStrings::Text::ReplyDeleted)
+                                  : AirStrings::shownQuote(from == QStringLiteral("label") ? label : shows);
+        const QString asked =
+            QString::fromUtf8(QJsonDocument(read).toJson(QJsonDocument::Compact))
+            + QStringLiteral(": ");
+        QTRY_COMPARE(asked + quoteSaysAt(rows.size() + at),
+                     asked + AirStrings::spokenQuote(quote->quotedAuthor(), words));
+        // KHANDAQ (B1, section 6.2, 10): "You" over a message of ours for certain, an edited one too.
+        const QString you = QStringLiteral("you");
+        const QString notYou = QStringLiteral("not you");
+        QCOMPARE(asked + (quote->quotedAuthor().kind == Air::QuotedAuthor::Kind::Us ? you : notYou),
+                 asked + (read.value(QStringLiteral("you")).toBool() ? you : notYou));
+    }
+}
+
+/**
+ * KHANDAQ (B1): an edit that comes while the reply is on the screen draws its quote again with the
+ * words now, a text's and a caption's; a caption saved empty, which goes as a delete, leaves the
+ * label of its photo; the message deleted says so.
+ */
+void TestChatReplyCaption::aQuoteSaysTheWordsNowOnceItsMessageIsEdited()
+{
+    const QString lesson = QStringLiteral("Is the lesson at nine?");
+    Air::ReplyMeta toLesson;
+    toLesson.authorKey = maryam.toString();
+    toLesson.timeMs = start;
+    toLesson.words = lesson;
+    Air::ReplyMeta toCaption;
+    toCaption.authorKey = maryam.toString();
+    toCaption.timeMs = start + minute;
+    toCaption.words = seaWords;
+    makeLog(5);
+    putText(*log, 0, maryam, QStringLiteral("Amina"), start, lesson, QByteArray(4, '\x01'));
+    const QString name = QStringLiteral("photo 1.png");
+    putFile(*log, 1, maryam, QStringLiteral("Amina"), start + minute, name, photo(name),
+            QByteArray(32, '\x21'));
+    putText(*log, 2, maryam, QStringLiteral("Amina"), start + minute + 300, seaWords,
+            QByteArray(4, '\x02'));
+    putText(*log, 3, yusuf, QStringLiteral("Bilal"), start + 2 * minute,
+            Air::replyHead(toLesson) + QStringLiteral("Yes"), QByteArray(4, '\x03'));
+    putText(*log, 4, yusuf, QStringLiteral("Bilal"), start + 3 * minute,
+            Air::replyHead(toCaption) + QStringLiteral("Lovely"), QByteArray(4, '\x04'));
+    QJsonObject known;
+    known.insert(QStringLiteral("A"), QJsonObject{{QStringLiteral("name"), QStringLiteral("Amina")}});
+    known.insert(QStringLiteral("B"), QJsonObject{{QStringLiteral("name"), QStringLiteral("Bilal")}});
+    open(Kind::Group, membersOf(known));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const auto says = [this](int place, const QString& words) {
+        const std::map<int, ChatLine::Ptr> drawn = lines();
+        const auto line = drawn.find(place);
+        const AirQuote* const quote = line == drawn.end() ? nullptr : quoteIn(*line->second);
+        return quote ? AirStrings::spokenQuote(quote->quotedAuthor(), words) : QStringLiteral("none");
+    };
+    QTRY_COMPARE(quoteSaysAt(3), says(3, lesson));
+    QTRY_COMPARE(quoteSaysAt(4), says(4, seaWords));
+
+    // Its author changes the words of the text, then of the caption.
+    Air::MessageEffect edit;
+    edit.kind = Air::MessageEffect::Kind::Edit;
+    edit.anchor = Air::MessageEffect::Anchor::Text;
+    edit.anchorId = QByteArray(4, '\x01');
+    edit.time = static_cast<quint32>(start / 1000 + 60);
+    edit.text = QStringLiteral("Is the lesson at ten?");
+    QVERIFY(log->applyEffect(maryam, edit, groupSelf, true).change
+            == SessionChatLog::EffectResult::Change::Edited);
+    QTRY_COMPARE(quoteSaysAt(3), says(3, QStringLiteral("Is the lesson at ten?")));
+    QCOMPARE(quoteSaysAt(4), says(4, seaWords));
+    edit.anchorId = QByteArray(4, '\x02');
+    edit.time = static_cast<quint32>((start + minute) / 1000 + 60);
+    edit.text = QStringLiteral("The sea this evening");
+    QVERIFY(log->applyEffect(maryam, edit, groupSelf, true).change
+            == SessionChatLog::EffectResult::Change::Edited);
+    QTRY_COMPARE(quoteSaysAt(4), says(4, QStringLiteral("The sea this evening")));
+
+    // The caption saved empty goes as the delete of its text; then the text quoted is deleted.
+    QVERIFY(log->removeEntry(ChatLogIdx(size_t{2})).change
+            == SessionChatLog::EffectResult::Change::Deleted);
+    QTRY_COMPARE(quoteSaysAt(4), says(4, AirStrings::quotedFileWords(name)));
+    QVERIFY(log->removeEntry(ChatLogIdx(size_t{0})).change
+            == SessionChatLog::EffectResult::Change::Deleted);
+    QTRY_COMPARE(quoteSaysAt(3), says(3, AirStrings::text(AirStrings::Text::ReplyDeleted)));
+    // The heads stay as they came.
+    QVERIFY(log->at(ChatLogIdx(size_t{3})).getContentAsMessage().message.content.startsWith(
+        Air::replyHead(toLesson)));
+}
+
+/**
+ * KHANDAQ (B1): the tester's report of 11.12.2026 in Saved Messages, through the form, in the
+ * tester's own words: a note sent, a reply to it, then the note edited as its menu starts an edit:
+ * the quote of the reply says the words now, and the reply keeps the head it was sent with. Saved
+ * Messages offer no Reply on the desktop yet (docs/PARITY.md MSG-29): the reply goes with the head a
+ * reply begun to the note carries (GenericChatForm::startReply). With KHANDAQ_QUOTE_EDIT_SHOTS the
+ * form is drawn into that folder before and after the edit.
+ */
+void TestChatReplyCaption::theTestersNoteInSavedMessagesQuotesItsEdit()
+{
+    NotesChat chat;
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<SessionChatLog> notes =
+        makeNotesLog(nullptr, dispatcher, *core, friendList, groupList);
+    NotesForm form(*core, chat, *notes, dispatcher, *documents, *smileys, *settings, style, messages,
+                   friendList, groupList);
+    form.resize(640, 900);
+    form.setVisible(true);
+    ChatTextEdit* const field = form.findChild<ChatTextEdit*>();
+    QVERIFY(field);
+    view = form.findChild<ChatWidget*>();
+    QVERIFY(view);
+    const QString folder = qEnvironmentVariable("KHANDAQ_QUOTE_EDIT_SHOTS");
+    const auto shoot = [&form, &folder](const QString& name) {
+        if (!folder.isEmpty()) {
+            QDir().mkpath(folder);
+            QVERIFY(form.grab().save(QDir(folder).filePath(name + QStringLiteral(".png"))));
+        }
+    };
+    // The quote over the one reply of the transcript, as a screen reader says it.
+    const auto quoteSays = [this](const QString& words) {
+        for (const ChatLine::Ptr& line : view->spokenLines()) {
+            const AirQuote* const quote = line ? quoteIn(*line) : nullptr;
+            if (quote && !quote->getSpokenText().isEmpty()) {
+                return quote->getSpokenText() + QStringLiteral(" / ")
+                       + AirStrings::spokenQuote(quote->quotedAuthor(), words);
+            }
+        }
+        return QStringLiteral("no quote");
+    };
+    const auto same = [](const QString& said) {
+        return said.section(QStringLiteral(" / "), 0, 0) == said.section(QStringLiteral(" / "), 1);
+    };
+
+    std::ignore = dispatcher.sendMessage(false, QStringLiteral("Тест1"));
+    const ChatLogIdx note{notes->getNextIdx().get() - 1};
+    Air::ReplyMeta toNote;
+    toNote.localId = ChatWidget::replyLocalId(notes->at(note));
+    toNote.authorKey = core->getSelfPublicKey().toString();
+    toNote.timeMs = notes->at(note).getTimestamp().toMSecsSinceEpoch();
+    toNote.words = QStringLiteral("Тест1");
+    std::ignore = dispatcher.sendMessage(false, Air::replyHead(toNote) + QStringLiteral("Тест2"));
+    const ChatLogIdx reply{notes->getNextIdx().get() - 1};
+    QCOMPARE(reply.get(), note.get() + 1);
+    const QString sent = notes->at(reply).getContentAsMessage().message.content;
+    Air::ReplyMeta head;
+    QVERIFY(Air::readReplyHead(sent, &head));
+    QCOMPARE(head.words, QStringLiteral("Тест1"));
+    settle();
+    QTRY_VERIFY2(same(quoteSays(QStringLiteral("Тест1"))), qPrintable(quoteSays(QStringLiteral("Тест1"))));
+    shoot(QStringLiteral("saved-1-reply-sent"));
+
+    form.startEdit(note);
+    field->setPlainText(QStringLiteral("Тест111"));
+    QTest::keyClick(field, Qt::Key_Return);
+    QCOMPARE(notes->at(note).getContentAsMessage().message.content, QStringLiteral("Тест111"));
+    QVERIFY(notes->at(note).getContentAsMessage().marks.edited);
+    settle();
+    // Drawn as it stands within a while, whatever it says, then asked.
+    QElapsedTimer waited;
+    waited.start();
+    while (!same(quoteSays(QStringLiteral("Тест111"))) && waited.elapsed() < 5000) {
+        QTest::qWait(50);
+    }
+    shoot(QStringLiteral("saved-2-after-edit"));
+    QVERIFY2(same(quoteSays(QStringLiteral("Тест111"))), qPrintable(quoteSays(QStringLiteral("Тест111"))));
+    QCOMPARE(notes->at(reply).getContentAsMessage().message.content, sent);
+    view = nullptr;
+}
+
+/**
+ * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 10): the id of a reply written here no
+ * longer reads the words of a text, so an edit leaves it as it was and the quote still says "You"
+ * by it. A head written with the id of before, which hashed the words, finds its message by its
+ * words and its time, leads to it and says "You"; once the message is edited, by the edit.
+ */
+void TestChatReplyCaption::aHeadOfBeforeTheIdLostItsWordsFindsItsMessage()
+{
+    const ToxPk self = core->getSelfPublicKey();
+    const QString lesson = QStringLiteral("Is the lesson at nine?");
+    makeLog(3);
+    putText(*log, 0, self, QStringLiteral("Ibrahim"), start, lesson, QByteArray(32, '\x01'));
+    const ChatLogItem& item = log->at(ChatLogIdx(size_t{0}));
+    const qint64 now = ChatWidget::replyLocalId(item);
+    QCOMPARE(now, Air::stableLocalId(self.toString() + QLatin1Char('|') + QString::number(start)
+                                     + QLatin1Char('|')));
+    Air::ReplyMeta before;
+    before.localId = Air::stableLocalId(self.toString() + QLatin1Char('|') + QString::number(start)
+                                        + QLatin1Char('|') + lesson);
+    before.authorKey = self.toString();
+    before.authorName = QStringLiteral("Ibrahim");
+    before.timeMs = start;
+    before.words = lesson;
+    Air::ReplyMeta written = before;
+    written.localId = now;
+    putText(*log, 1, self, QStringLiteral("Ibrahim"), start + minute,
+            Air::replyHead(before) + QStringLiteral("Yes"), QByteArray(32, '\x02'));
+    putText(*log, 2, self, QStringLiteral("Ibrahim"), start + 2 * minute,
+            Air::replyHead(written) + QStringLiteral("At ten?"), QByteArray(32, '\x03'));
+    open(Kind::Person);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QString you = describe(Air::QuotedAuthor(Air::QuotedAuthor::Kind::Us, QString(), Air::youTone));
+    QTRY_COMPARE(quoteOver(1), you);
+    QTRY_COMPARE(quoteOver(2), you);
+    ChatLogIdx found{0};
+    Air::ReplyMeta head;
+    QVERIFY(Air::readReplyHead(log->at(ChatLogIdx(size_t{1})).getContentAsMessage().message.content, &head));
+    QVERIFY(ChatWidget::replyTargetIdx(*log, Kind::Person, ChatLogIdx(size_t{1}), head, self, ToxPk(), &found));
+    QCOMPARE(found.get(), size_t{0});
+
+    // Edited: both still say "You", and the words now.
+    QVERIFY(log->editOwnMessage(ChatLogIdx(size_t{0}), false, QStringLiteral("Is the lesson at ten?"),
+                                static_cast<quint32>(start / 1000 + 60)));
+    const auto saysNow = [this] {
+        const std::map<int, ChatLine::Ptr> drawn = lines();
+        const auto line = drawn.find(1);
+        const AirQuote* const quote = line == drawn.end() ? nullptr : quoteIn(*line->second);
+        return quote ? AirStrings::spokenQuote(quote->quotedAuthor(), QStringLiteral("Is the lesson at ten?"))
+                     : QStringLiteral("none");
+    };
+    QTRY_COMPARE(quoteSaysAt(1), saysNow());
+    QCOMPARE(quoteOver(1), you);
+    QCOMPARE(quoteOver(2), you);
 }
 
 void TestChatReplyCaption::aQuoteNamesItsAuthorAsTheirOwnMessageComes()

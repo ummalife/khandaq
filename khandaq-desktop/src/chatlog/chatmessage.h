@@ -115,6 +115,13 @@ public:
         bool quoteCircle = false;
         QString quoteCirclePath;
         /**
+         * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what its quote says in place of
+         * the words its head carries: the words now of the message it quotes, edited since, or the
+         * label of a picture whose caption was saved empty (Air::quotedWordsNow); empty for those
+         * it carries.
+         */
+        QString quoteWords;
+        /**
          * KHANDAQ (names, 30.11.2026, NAMES.md §4): the mentions of its block that name a member by
          * the handle this client gives them (Air::knownMentions); only these stand out as
          * mentions. None outside a group.
@@ -241,6 +248,11 @@ public:
     /** KHANDAQ (29.11.2026, review): the quote over the entry names its message by its time. */
     void setQuoteNamed(bool named);
     /**
+     * KHANDAQ (B1): what its quote says now (AirLook::quoteWords), empty for the words its head
+     * carries. Returns whether the entry may have changed its height.
+     */
+    bool setQuoteWords(const QString& words);
+    /**
      * KHANDAQ (names, 30.11.2026): the name of the author its quote answers as this device has it
      * now (AirLook::quoted). Returns whether the entry may have changed its height.
      */
@@ -326,6 +338,8 @@ private:
     Air::QuotedAuthor quoted;
     /** What the quote is read from: the message, or the reply a file was sent as. */
     QString quoteRaw;
+    /** KHANDAQ (B1): AirLook::quoteWords, what the quote says in place of the words of its head. */
+    QString quoteNow;
     DocumentCache& documentCache;
     Settings& settings;
     Style& style;

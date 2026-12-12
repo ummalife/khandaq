@@ -232,8 +232,8 @@ public:
     const std::vector<ChatLogIdx>& replyTrail() const;
     /**
      * KHANDAQ (28.11.2026, owner item 2): the id the head of a reply written here names the entry
-     * by (GenericChatForm::startReply): of its sender, its time and the words a quote of it
-     * shows, the name of a file. 0 for a line nobody wrote.
+     * by (GenericChatForm::startReply): of its sender, its time and, for a file, its name. KHANDAQ
+     * (B1): never the words of a text, which an edit changes. 0 for a line nobody wrote.
      */
     static qint64 replyLocalId(const ChatLogItem& item);
     /** The head of the reply the entry is, a text's or a file's (ToxFile::replyHeader). */
@@ -868,8 +868,14 @@ private:
      */
     bool quoteDeletedAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;
     /**
+     * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote of the reply at idx
+     * says now (Air::quotedWordsNow), as it was found the last time for the same head; empty for
+     * the words its head carries.
+     */
+    QString quoteWordsAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;
+    /**
      * Forgets what was found for the quotes the entry at idx may answer, and gives those of them
-     * that are drawn and may name somebody else now.
+     * that are drawn and may name somebody else, or say other words (B1), now.
      */
     std::vector<ChatLogIdx> forgetQuotesNear(ChatLogIdx idx);
     /**
@@ -1082,6 +1088,9 @@ private:
         bool circleKnown = false;
         bool circle = false;
         QString circlePath;
+        /** KHANDAQ (B1): what it says now (quoteWordsAt). */
+        bool wordsKnown = false;
+        QString words;
     };
     mutable std::unordered_map<size_t, QuoteFound> quotesFound;
     QuoteFound& quoteFoundAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;

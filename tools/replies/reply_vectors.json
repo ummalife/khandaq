@@ -10179,7 +10179,12 @@
      "every_case_of_the_edits",
      "a_quote_says_the_words_now_once_its_message_is_edited_on_the_screen"
     ],
-    "desktop": [],
+    "desktop": [
+     "everyCaseOfTheEdits",
+     "aQuoteSaysTheWordsNowOnceItsMessageIsEdited",
+     "theTestersNoteInSavedMessagesQuotesItsEdit",
+     "aHeadOfBeforeTheIdLostItsWordsFindsItsMessage"
+    ],
     "ios": []
    }
   }

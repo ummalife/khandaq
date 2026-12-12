@@ -430,8 +430,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             Log.i(TAG, "read:system:EE:" + e.getMessage());
         }
         // KHANDAQ (0.2.56): toxcore's privacy state of a group it has not synced is not the group's; the stored one is.
-        // KHANDAQ (GRP-05, section 6, rule 6): nor is the one stored at a join that no member answered yet.
-        final boolean unsynced = groupNum >= 0 && !HelperGroup.group_synced(groupNum);
+        // KHANDAQ (GRP-05, section 6, rule 6): nor is the one stored at a join that no member answered yet, nor the
+        // one of a group toxcore does not hold yet (AirGroupModel.privacyUnknownHere).
+        final boolean unsynced = AirGroupModel.privacyUnknownHere(groupNum >= 0,
+                                                                  groupNum >= 0 && HelperGroup.group_synced(groupNum),
+                                                                  left);
         final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.groupConnected, storedPrivacy, unsynced);
         final State state = new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, chatSound, left,
                                       systemCount);

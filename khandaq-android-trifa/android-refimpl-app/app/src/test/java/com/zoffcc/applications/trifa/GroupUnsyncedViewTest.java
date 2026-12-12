@@ -79,7 +79,9 @@ public class GroupUnsyncedViewTest
     public void the_screens_read_the_sync()
     {
         final String dossier = read(TRIFA + "AirGroupDossierActivity.java");
-        assertTrue(dossier.contains("final boolean unsynced = groupNum >= 0 && !HelperGroup.group_synced(groupNum);"));
+        assertTrue(dossier.contains("final boolean unsynced = AirGroupModel.privacyUnknownHere(groupNum >= 0,\n"
+                                    + "                                                                  groupNum >= 0 && HelperGroup.group_synced(groupNum),\n"
+                                    + "                                                                  left);"));
         assertTrue(dossier.contains("AirGroupModel.privacyToShow(toxPrivacy, group.groupConnected, storedPrivacy, unsynced);"));
         assertTrue(dossier.contains("(s.unsynced ? R.string.air_network_title_connecting : 0)"));
         // Copy and the QR code ask the same privacy as the key they show.
@@ -94,7 +96,8 @@ public class GroupUnsyncedViewTest
         assertTrue(helper.contains("conf_new.privacy_state = privacy_to_store(synced_here, privacy_state_in, AirGroupModel.PRIVACY_UNKNOWN);"));
         // The menu of the group's row offers Copy group key as the dossier shows the key.
         final String rows = read(TRIFA + "AirRowActions.java");
-        assertTrue(rows.contains("unsynced = !HelperGroup.group_synced(num);"));
+        assertTrue(rows.contains("synced = HelperGroup.group_synced(num);"));
+        assertTrue(rows.contains("final boolean unsynced = AirGroupModel.privacyUnknownHere(inTox, synced, !joined);"));
         assertTrue(rows.contains("row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN,\n"
                                  + "                                                        unsynced);"));
         // A friend who asks to be invited (M-01) is refused while the group's privacy is not known.

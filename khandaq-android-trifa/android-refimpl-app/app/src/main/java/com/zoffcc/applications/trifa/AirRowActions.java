@@ -208,14 +208,16 @@ final class AirRowActions
         boolean renames = false;
         int toxPrivacy = AirGroupModel.PRIVACY_UNKNOWN;
         boolean connected = false;
-        boolean unsynced = false;
+        boolean inTox = false;
+        boolean synced = false;
         try
         {
             final long num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             if (num >= 0)
             {
+                inTox = true;
                 // KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): no key to copy before the group synced.
-                unsynced = !HelperGroup.group_synced(num);
+                synced = HelperGroup.group_synced(num);
                 final int role = MainActivity.tox_group_self_get_role(num);
                 int lock = -1;
                 if (HelperGroup.is_tox_group_extended_state_jni_supported())
@@ -232,6 +234,9 @@ final class AirRowActions
         {
             Log.i(TAG, "groupFacts:EE:" + e.getMessage());
         }
+        // KHANDAQ (GRP-05, section 6, rule 6): nor while toxcore does not hold the group (the first seconds after a
+        // start), whose stored privacy may be the public an older version stored at a join by its ID.
+        final boolean unsynced = AirGroupModel.privacyUnknownHere(inTox, synced, !joined);
         final int privacy = AirGroupModel.privacyToShow(toxPrivacy, connected,
                                                         row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN,
                                                         unsynced);

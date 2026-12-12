@@ -406,6 +406,30 @@ final class LargeFileRules
      */
     static final String AVIF = "avif";
 
+    /**
+     * KHANDAQ (12.12.2026, section 11.1): a HEIC or a HEIF is a photo from Android 9 (API 28), where BitmapFactory
+     * reads HEIF, and a file with its name before it (Android 8, API 26 and 27), by the rule of AVIF; it was called a
+     * photo there too, a box that stayed empty. By the level of the system alone: no probe, as every Android 9 reads
+     * it.
+     */
+    static boolean decodesHeif()
+    {
+        return decodesHeif(android.os.Build.VERSION.SDK_INT);
+    }
+
+    static boolean decodesHeif(final int sdk)
+    {
+        return sdk >= android.os.Build.VERSION_CODES.P;
+    }
+
+    /** "heic" or "heif" for a name of either, by the letters after its last dot in any case; null for any other. */
+    @Nullable
+    static String heifExtension(@Nullable final String name)
+    {
+        final String lower = (name == null) ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".heic") ? "heic" : lower.endsWith(".heif") ? "heif" : null;
+    }
+
     private static final java.util.Set<String> PHOTO_NAMES = new java.util.HashSet<>(
             java.util.Arrays.asList("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", AVIF));
     private static final java.util.Set<String> VIDEO_NAMES = new java.util.HashSet<>(
@@ -477,7 +501,15 @@ final class LargeFileRules
     {
         // The phone is asked only for an AVIF: any other name never waits for its decoder.
         final TheirFileKind kind = kindBeforeBytes(name, true);
-        return (kind == TheirFileKind.PHOTO && avifName(name) && !decodesAvif()) ? TheirFileKind.FILE : kind;
+        if (kind != TheirFileKind.PHOTO)
+        {
+            return kind;
+        }
+        if (avifName(name) && !decodesAvif())
+        {
+            return TheirFileKind.FILE;
+        }
+        return (heifExtension(name) != null && !decodesHeif()) ? TheirFileKind.FILE : kind;
     }
 
     private static boolean avifName(@Nullable final String name)

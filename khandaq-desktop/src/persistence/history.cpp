@@ -741,6 +741,59 @@ QByteArray History::unconfirmedFileRecord()
     return Air::unconfirmedAuthorStamp(QByteArray());
 }
 
+QVector<RawDatabase::Query> History::restoredTextQueries(const ChatId& chatId, const QString& message,
+                                                         const ToxPk& sender, const QDateTime& time,
+                                                         const QString& dispName,
+                                                         const QByteArray& msgV3Id, bool failed)
+{
+    QVector<RawDatabase::Query> queries = generateNewTextMessageQueries(
+        chatId, message, sender, time, true, ExtensionSet(), dispName, {}, msgV3Id, FirstHandMark());
+    if (failed) {
+        // As markAsBroken: the row's id is the one just put in.
+        queries += RawDatabase::Query(QStringLiteral("INSERT INTO broken_messages (id, reason) "
+                                                     "VALUES (last_insert_rowid(), %1);")
+                                          .arg(static_cast<int>(BrokenMessageReason::unknown)));
+    }
+    return queries;
+}
+
+QVector<RawDatabase::Query>
+History::restoredFileQueries(const ChatId& chatId, const QByteArray& fileId, const QString& fileName,
+                             const QString& filePath, qint64 size, const ToxPk& sender,
+                             const QDateTime& time, const QString& dispName,
+                             ToxFile::FileDirection direction, ToxFile::FileStatus state,
+                             const QByteArray& fileHash)
+{
+    QVector<RawDatabase::Query> queries;
+    queries += generateEnsurePkInChats(chatId);
+    queries += generateEnsurePkInAuthors(sender);
+    queries += generateUpdateAlias(sender, dispName);
+    queries += generateHistoryTableInsertion('F', time, chatId);
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral(
+        "INSERT INTO file_transfers (id, message_type, sender_alias, file_restart_id, file_name, "
+        "file_path, file_hash, file_size, direction, file_state) "
+        "VALUES (last_insert_rowid(), 'F', (SELECT id FROM aliases WHERE owner=");
+    addAuthorIdSubQuery(queryString, boundParams, sender);
+    queryString += QStringLiteral(" AND display_name=?), ?, ?, ?, ?, %1, %2, %3);")
+                       .arg(size)
+                       .arg(static_cast<int>(direction))
+                       .arg(static_cast<int>(state));
+    boundParams += dispName.toUtf8();
+    boundParams += fileId;
+    boundParams += fileName.toUtf8();
+    boundParams += filePath.toUtf8();
+    boundParams += fileHash;
+    queries += RawDatabase::Query(queryString, boundParams);
+    return queries;
+}
+
+QVector<RawDatabase::Query> History::restoredSystemQueries(const ChatId& chatId,
+                                                           const SystemMessage& systemMessage)
+{
+    return generateNewSystemMessageQueries(chatId, systemMessage);
+}
+
 QByteArray History::stampRecord(const ToxFile::Stamp& stamp)
 {
     QByteArray record = stampMark;

@@ -73,6 +73,13 @@ void TestFileOpenRouter::aLinkAndAProfileFileAreRequests()
                                       &request));
     QVERIFY(request.profileFile);
     QCOMPARE(request.target, QStringLiteral("/Users/isa/Maryam.tox"));
+    // KHANDAQ (PRF-02): a backup goes the same way.
+    QVERIFY(FileOpenRouter::requestOf(QFileOpenEvent(QStringLiteral("/Users/isa/khandaq-backup-2026-12-12.kbk")),
+                                      &request));
+    QVERIFY(request.profileFile);
+    QCOMPARE(request.target, QStringLiteral("/Users/isa/khandaq-backup-2026-12-12.kbk"));
+    QVERIFY(FileOpenRouter::requestOf(QFileOpenEvent(QStringLiteral("/Users/isa/Backup.KBK")), &request));
+    QVERIFY(request.profileFile);
 
     // KHANDAQ (links, task 11): every link of ours, as it came; one whose check does not match
     // too, so the card says it is damaged.

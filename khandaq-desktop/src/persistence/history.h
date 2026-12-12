@@ -385,6 +385,26 @@ public:
      * for Send again after a restart.
      */
     static QByteArray stampRecord(const ToxFile::Stamp& stamp);
+    /**
+     * KHANDAQ (PRF-02): the queries a restore of a backup writes a row of a chat with into a new
+     * database (src/persistence/profilebackuprestore.cpp), as the rows of addNewMessage,
+     * addNewFileMessage and addNewSystemMessage are written, to be run together in one transaction.
+     * A text never waits to be sent again: one that had not reached them is failed (failed), the
+     * mark of Send again, and every other is delivered. No first-hand mark: a restored row of a
+     * group is never served to its new members.
+     */
+    static QVector<RawDatabase::Query> restoredTextQueries(const ChatId& chatId, const QString& message,
+                                                           const ToxPk& sender, const QDateTime& time,
+                                                           const QString& dispName,
+                                                           const QByteArray& msgV3Id, bool failed);
+    /** A file in its end state: state FINISHED with its path and hash, or CANCELED (not here). */
+    static QVector<RawDatabase::Query>
+    restoredFileQueries(const ChatId& chatId, const QByteArray& fileId, const QString& fileName,
+                        const QString& filePath, qint64 size, const ToxPk& sender, const QDateTime& time,
+                        const QString& dispName, ToxFile::FileDirection direction,
+                        ToxFile::FileStatus state, const QByteArray& fileHash);
+    static QVector<RawDatabase::Query> restoredSystemQueries(const ChatId& chatId,
+                                                             const SystemMessage& systemMessage);
 
     void addNewSystemMessage(const ChatId& chatId, const SystemMessage& systemMessage);
 

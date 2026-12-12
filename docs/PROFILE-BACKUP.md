@@ -577,6 +577,25 @@ What changes:
 
 What stays readable: nothing to keep (no backup before); `.tox` files as now.
 
+As built (12.12.2026): `persistence/profilebackup.cpp` (the file and every rule of sections 2 and 4, on the strict
+JSON reader `model/air/airstrictjson.h` that Import appearance reads with), `persistence/profilebackupexport.cpp`
+(what goes in, taken on the main thread; hashed, counted and sealed off it) and `persistence/profilebackuprestore.cpp`
+(the staging folder `restore-<id>.staging` in the folder of the profiles, held by a lock file while it stages, so
+that one a crash or a kill left goes at the next restore; then the swap: a profile of its own, or in
+place of the profile of the same ID, whose files are set aside and put back when the swap fails); the sheets in
+`widget/air/airbackup.cpp` and the pages of the start window (`widget/loginscreen.cpp`), which ask the password of
+the restored profile on the page of step 2. What the desktop has no place for, and leaves out: a chat's `draft` (the
+desktop keeps drafts in memory only), `signKey` (it signs no history), `left` (it keeps no group it left), `name` of a
+group (toxcore brings it), `private` of a file and the `caption` mark on reading (a caption is the album's: its tag
+and its place say it). It knows a profile of the same ID by the profile the import began from, by the save of a
+profile without a password, and by the owner file of the folder of a profile's wallpapers; a profile with a password
+it never opened with a photo wallpaper is not known, and the backup comes beside it. Restored files of chats go to the
+download folder of Settings under names of their own, as files that come; those of Saved Messages to `<name>.saved/`.
+A text of ours "sent" to a person is restored as delivered (the desktop has no state between delivered and waiting
+to go, and a restored text never goes again); a group text of ours "delivered" with one confirmation, the member unknown; hidden members the desktop
+keeps for the profile, not for a group, go into the group whose history or members name them, the others into the
+first group.
+
 ### 10.3 iOS
 
 What changes:

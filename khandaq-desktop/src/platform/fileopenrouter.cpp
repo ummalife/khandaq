@@ -43,9 +43,12 @@ bool FileOpenRouter::requestOf(const QFileOpenEvent& event, Request* request)
         request->target = text;
         return true;
     }
-    // A file comes with its path, and with a file: URL as well.
+    // A file comes with its path, and with a file: URL as well. KHANDAQ (PRF-02): a backup (.kbk) goes to
+    // Import profile as a profile file does; its first bytes decide what it is (docs/PROFILE-BACKUP.md 2.1).
     const QString file = event.file();
-    if (!file.isEmpty() && file.endsWith(QLatin1String(".tox"), Qt::CaseInsensitive)) {
+    if (!file.isEmpty()
+        && (file.endsWith(QLatin1String(".tox"), Qt::CaseInsensitive)
+            || file.endsWith(QLatin1String(".kbk"), Qt::CaseInsensitive))) {
         request->profileFile = true;
         request->target = file;
         return true;

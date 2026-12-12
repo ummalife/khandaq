@@ -210,9 +210,11 @@ void Nexus::setLoginFailure(const QString& profileName, const Air::OpenFailure& 
     loginFailure = failure;
 }
 
-void Nexus::setPendingImport(const QString& path)
+void Nexus::setPendingImport(const QString& path, const QString& fromProfile, const QString& fromKey)
 {
     pendingImport = path;
+    pendingImportProfile = fromProfile;
+    pendingImportKey = fromKey;
 }
 
 /**
@@ -238,8 +240,11 @@ int Nexus::showLogin(const QString& profileName)
     loginFailureProfile.clear();
     loginFailure = Air::OpenFailure();
     if (!pendingImport.isEmpty()) {
+        loginScreen.knowImportOrigin(pendingImportProfile, pendingImportKey);
         loginScreen.moveIn(pendingImport);
         pendingImport.clear();
+        pendingImportProfile.clear();
+        pendingImportKey.clear();
     }
 
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);

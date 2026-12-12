@@ -44,6 +44,7 @@
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Kelompokkan",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kunci aplikasi",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kunci aplikasi",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Pulihkan",
   "ios:Localizable:air_security_lock": "Kunci aplikasi",
   "ios:Localizable:media_album_group_switch": "Kelompokkan"
  },
@@ -1001,6 +1002,7 @@
   "Invites you to the group {1}": "Mengundang Anda ke grup {1}",
   "Is this your profile?": "Apakah ini profil Anda?",
   "It cannot be sent right now: the line under the field says why": "Belum bisa dikirim sekarang: alasannya tertulis di bawah kolom",
+  "It comes as a profile of its own; the profiles here stay.": "Cadangan ini masuk sebagai profil tersendiri; profil yang ada di sini tetap.",
   "It didn't open by itself at start. Log in to it here.": "Profil tidak terbuka sendiri saat mulai. Masuk ke profil di sini.",
   "It does not download to this phone. The sender sees that it did not go through.": "File tidak akan diunduh ke ponsel ini. Pengirim akan melihat bahwa file tidak sampai.",
   "It ends if you go on.": "Itu akan berakhir jika Anda melanjutkan.",
@@ -1050,6 +1052,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq meminta PIN atau kata sandi saat dibuka, saat Anda menguncinya, dan setelah waktu di bawah ini.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq meminta PIN saat Anda kembali ke aplikasi.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq meminta PIN saat Anda kembali ke aplikasi. PIN tidak dapat dipulihkan.",
+  "Khandaq backup (*.kbk)": "Cadangan Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq akan ditutup; saat Anda membukanya lagi, profil akan dienkripsi dengan kata sandi baru, lalu Khandaq akan memintanya.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq hanya terhubung secara langsung, tidak pernah lewat relay, sehingga kontak di jaringan yang memblokir jalur langsung tidak dapat dijangkau. Berlaku saat Khandaq dimulai berikutnya.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq terhubung lewat proxy yang Anda jalankan, seperti port lokal v2rayNG, NekoBox, atau Hiddify, dan hanya lewat relay. Proxy tidak boleh meminta kata sandi. Berlaku saat Khandaq dimulai berikutnya.",
@@ -1152,6 +1155,7 @@
   "Looks like the colour of the keyboard focus": "Mirip warna fokus keyboard",
   "Low": "Rendah",
   "Low (16 kbps)": "Rendah (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Dibuat {1} di {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Dibuat {1} di {2}: {3}, {4} ({5}). Cadangan ini menggantikan profil di perangkat ini: chat, file, dan pengaturan orangnya hilang, lalu profil ini menggantikannya.",
   "Maintenance": "Pemeliharaan",
   "Make": "Buat",
@@ -1570,6 +1574,7 @@
   "Profile is encrypted.": "Profil terenkripsi.",
   "Profile name": "Nama profil",
   "Profile on this device": "Profil di perangkat ini",
+  "Profile or backup (*.tox *.kbk)": "Profil atau cadangan (*.tox *.kbk)",
   "Profile password": "Kata sandi profil",
   "Profile photo": "Foto profil",
   "Profile picture updated": "Foto profil diperbarui",
@@ -1683,6 +1688,7 @@
   "Repeat password": "Ulangi kata sandi",
   "Repeat the PIN": "Ulangi PIN",
   "Repeat the password": "Ulangi kata sandi",
+  "Replace": "Ganti",
   "Replace this profile with one from a file?": "Ganti profil ini dengan profil dari file?",
   "Reply": "Balas",
   "Reply to a message": "Membalas pesan",
@@ -2172,6 +2178,7 @@
   "This appearance is too large for a code. Export it as a file.": "Tampilan ini terlalu besar untuk kode. Simpan sebagai file.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Tampilan ini dibuat dengan versi Khandaq yang lebih baru. Perbarui aplikasinya untuk mengimpornya.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Cadangan ini dibuat oleh versi Khandaq yang lebih baru. Perbarui aplikasinya dulu.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Cadangan ini dibuat oleh Khandaq untuk Android versi lama. Pulihkan di Android, lalu buat cadangan baru di sana.",
   "This build does not update itself": "Build ini tidak memperbarui dirinya sendiri",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Komputer ini tidak mengirim sinyal tanpa teks: pesan akan sampai saat orang tersebut membuka Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Komputer ini terhubung ke internet dan aplikasi sedang mencari jaringan. Pesan baru menunggu dalam pengiriman dan akan terkirim dengan sendirinya.",
@@ -2237,6 +2244,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Orang ini sudah mengirimi Anda permintaan. Permintaan itu menunggu di “Permintaan”.",
   "This picture could not be opened": "Gambar ini tidak dapat dibuka",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Profil ini tidak memiliki kata sandi: profil terbuka tanpa kata sandi, dan file-nya di perangkat ini tidak terenkripsi.",
+  "This profile is already on this device. Replace it with the backup?": "Profil ini sudah ada di perangkat ini. Ganti dengan cadangan?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Profil ini sudah terbuka di Khandaq di komputer ini. Tutup di sana, lalu masuk di sini.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Profil ini sebelumnya dibuka tanpa kata sandi, dengan kunci perangkat tempat profil dibuat. Kunci itu tidak ada di perangkat ini, sehingga profil tidak akan terbuka di sini.",
   "This profile opens without a password, on this device only.": "Profil ini terbuka tanpa kata sandi, hanya di perangkat ini.",
@@ -2878,8 +2886,14 @@
   "{n} character(s) missing": {
    "other": "kurang {n} karakter"
   },
+  "{n} chat(s)": {
+   "other": "{n} chat"
+  },
   "{n} d ago": {
    "other": "{n} hr lalu"
+  },
+  "{n} file(s)": {
+   "other": "{n} file"
   },
   "{n} h": {
    "other": "{n} jam"
@@ -2901,6 +2915,9 @@
   },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "{n} pesan yang belum terkirim tidak akan dikirim."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "other": "{n} pesan jenis yang lebih baru dilewati."
   },
   "{n} min": {
    "other": "{n} mnt"

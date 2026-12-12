@@ -24,6 +24,9 @@
 #include <QObject>
 
 class ToxId;
+namespace ProfileBackup {
+struct Snapshot;
+}
 
 class IProfileInfo
 {
@@ -66,6 +69,15 @@ public:
     virtual QString getProfileFolder() const = 0;
     virtual RenameResult renameProfile(const QString& name) = 0;
     virtual SaveResult exportProfile(const QString& path) const = 0;
+    /**
+     * KHANDAQ (PRF-02): what an encrypted backup of the open profile takes now
+     * (ProfileBackup::gather); false where none can be made.
+     */
+    virtual bool backupSnapshot(ProfileBackup::Snapshot* snapshot)
+    {
+        (void)snapshot;
+        return false;
+    }
     /** Deletes the profile from this computer and goes to the login screen, after this call. */
     virtual void removeProfile() = 0;
     /** Goes to the login screen after this call; the next starts open it until a login. */

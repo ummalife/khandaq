@@ -299,6 +299,11 @@ public:
     };
 
     explicit AirButton(Kind kind, QWidget* parent = nullptr);
+    /**
+     * KHANDAQ (PRF-02): another kind for the same button, as the main button of the start window
+     * that restores a backup, in danger when it replaces the profile of the same ID.
+     */
+    void setKind(Kind kind);
 
     /** The text is someone's own words, such as a file name: it keeps its own direction in either
      * interface, as the names in the list do. */

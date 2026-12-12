@@ -1622,6 +1622,43 @@ const Source sources[] = {
     {Text::GroupDeleteMessage, QT_TRANSLATE_NOOP3("Air", "The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.", "under the question of Delete of a group's row")},
     {Text::ReactionMore, QT_TRANSLATE_NOOP3("Air", "More", "the menu of a message: the button at the end of the quick reactions that opens every emoji, as a screen reader names it")},
     {Text::ReactionList, QT_TRANSLATE_NOOP3("Air", "Emoji", "the menu of a message: the list of every emoji a reaction may be, as a screen reader names it")},
+    {Text::BackupExportLine, QT_TRANSLATE_NOOP3("Air", "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.", "Export profile: the line under its title, before the two ways to export")},
+    {Text::BackupMake, QT_TRANSLATE_NOOP3("Air", "Make an encrypted backup", "Export profile: the main button, opens the sheet of the backup")},
+    {Text::BackupExportTox, QT_TRANSLATE_NOOP3("Air", "Export the .tox file", "Export profile: the button under the backup, saves the profile file for another Tox app; keep .tox")},
+    {Text::BackupTitle, QT_TRANSLATE_NOOP3("Air", "Encrypted backup", "the sheet of a backup: its title; also the title of what went wrong with one")},
+    {Text::BackupWarning, QT_TRANSLATE_NOOP3("Air", "This password protects the whole profile: messages, media and identity. If you lose it, the backup cannot be opened; there is no recovery.", "the sheet of a backup: said before the password is chosen")},
+    {Text::BackupPassword, QT_TRANSLATE_NOOP3("Air", "Backup password", "the sheet of a backup, and restoring one: the placeholder of the password field")},
+    {Text::BackupRepeat, QT_TRANSLATE_NOOP3("Air", "Repeat password", "the sheet of a backup: the placeholder of the field that repeats the password")},
+    {Text::BackupIncludeFiles, QT_TRANSLATE_NOOP3("Air", "Include files (%1)", "the sheet of a backup: a switch, on by default; %1 how large the files are, as 2.25 GB")},
+    {Text::BackupIncludeFilesNote, QT_TRANSLATE_NOOP3("Air", "Photos, videos, voice messages and files of every chat that are on this device.", "the sheet of a backup: what Include files takes")},
+    {Text::BackupIncludePhotos, QT_TRANSLATE_NOOP3("Air", "Include my photos (%1)", "the sheet of a backup: a switch, off by default, for the photos of wallpapers; %1 how large they are, as 340 KB")},
+    {Text::BackupChoosePlace, QT_TRANSLATE_NOOP3("Air", "Choose where to save", "the sheet of a backup: the main button, opens the dialog where the file goes")},
+    {Text::BackupCreating, QT_TRANSLATE_NOOP3("Air", "Creating an encrypted backup", "while a backup is being made: the title over its bar")},
+    {Text::BackupCreated, QT_TRANSLATE_NOOP3("Air", "Backup created.", "a toast once the backup is saved")},
+    {Text::BackupNoSpace, QT_TRANSLATE_NOOP3("Air", "The backup was not made: there is not enough free space where it was to be saved.", "why a backup failed")},
+    {Text::BackupNotWritten, QT_TRANSLATE_NOOP3("Air", "The backup was not made: the file could not be written there.", "why a backup failed")},
+    {Text::BackupFilter, QT_TRANSLATE_NOOP3("Air", "Khandaq backup (*.kbk)", "the kind of file a backup is saved as, in the file dialog; keep (*.kbk)")},
+    {Text::ImportFilterBoth, QT_TRANSLATE_NOOP3("Air", "Profile or backup (*.tox *.kbk)", "Import profile: the kind of file the file dialog shows first; keep (*.tox *.kbk)")},
+    {Text::RestoreTitle, QT_TRANSLATE_NOOP3("Air", "Restore backup", "restoring a backup: the title of the page that asks for its password")},
+    {Text::RestoreOpen, QT_TRANSLATE_NOOP3("Air", "Open", "restoring a backup: the main button under its password")},
+    {Text::RestoreQuestion, QT_TRANSLATE_NOOP3("Air", "Restore this backup?", "restoring a backup: the title of the page that says what it holds")},
+    {Text::RestoreSummary, QT_TRANSLATE_NOOP3("Air", "Made %1 on %2: %3, %4 (%5).", "restoring a backup: what it holds; %1 the day it was made, %2 Android, iPhone or a computer, %3 how many chats, %4 how many files, %5 their size")},
+    {Text::RestoreBeside, QT_TRANSLATE_NOOP3("Air", "It comes as a profile of its own; the profiles here stay.", "restoring a backup: after what it holds, when it is added beside the profiles of this device")},
+    {Text::RestoreChats, QT_TRANSLATE_N_NOOP3("Air", "%n chat(s)", "restoring a backup: how many chats it holds, in the line of what it holds"), true},
+    {Text::RestoreFiles, QT_TRANSLATE_N_NOOP3("Air", "%n file(s)", "restoring a backup: how many files it holds, in the line of what it holds"), true},
+    {Text::RestoreOnComputer, QT_TRANSLATE_NOOP3("Air", "a computer", "restoring a backup: where it was made, in Made 12 December on a computer")},
+    {Text::RestoreVerb, QT_TRANSLATE_NOOP3("Air", "Restore", "restoring a backup: the main button that restores it")},
+    {Text::RestoreSameId, QT_TRANSLATE_NOOP3("Air", "This profile is already on this device. Replace it with the backup?", "restoring a backup of a profile that is here: the title of the page")},
+    {Text::RestoreReplace, QT_TRANSLATE_NOOP3("Air", "Replace", "restoring a backup of a profile that is here: the main button, the backup takes its place")},
+    {Text::RestoreRunning, QT_TRANSLATE_NOOP3("Air", "Restoring the backup", "while a backup is restored: the title over its bar")},
+    {Text::RestoreDone, QT_TRANSLATE_NOOP3("Air", "Profile restored.", "once a backup is restored, before the profile opens")},
+    {Text::RestoreLookNewer, QT_TRANSLATE_NOOP3("Air", "Your appearance was not restored: it was made by a newer version of Khandaq.", "once a backup is restored: what did not come")},
+    {Text::RestoreNoFiles, QT_TRANSLATE_NOOP3("Air", "Some files were not in the backup; they show as not on this device.", "once a backup is restored: what did not come")},
+    {Text::RestoreNewerMessages, QT_TRANSLATE_N_NOOP3("Air", "%n message(s) of a newer kind were left out.", "once a backup is restored: what did not come"), true},
+    {Text::RestoreAndroidV1, QT_TRANSLATE_NOOP3("Air", "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.", "restoring a backup: why one made by an older Android app is not restored")},
+    {Text::RestoreNewer, QT_TRANSLATE_NOOP3("Air", "This backup was made by a newer version of Khandaq. Update the app first.", "restoring a backup: why it is not restored")},
+    {Text::RestoreDamaged, QT_TRANSLATE_NOOP3("Air", "The backup is damaged and cannot be restored.", "restoring a backup: why it is not restored; Details give the code")},
+    {Text::RestoreNoRoom, QT_TRANSLATE_NOOP3("Air", "Not enough space: the backup needs %1, %2 free.", "restoring a backup: why it does not start; %1 the room it needs, %2 the room free, as 2.4 GB")},
 };
 // clang-format on
 
@@ -2073,6 +2110,20 @@ QString importProblemText(ProfileFile::Contents::Problem problem)
         break;
     }
     return text(Text::ImportUnreadable);
+}
+
+QString restoreRefusalText(const QString& code)
+{
+    if (code == QLatin1String("not_backup")) {
+        return text(Text::ImportNotProfile);
+    }
+    if (code == QLatin1String("android_v1")) {
+        return text(Text::RestoreAndroidV1);
+    }
+    if (code == QLatin1String("newer")) {
+        return text(Text::RestoreNewer);
+    }
+    return text(Text::RestoreDamaged);
 }
 
 QString networkText(Air::NetworkState state)

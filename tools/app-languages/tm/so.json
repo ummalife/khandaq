@@ -47,6 +47,7 @@
   "desktop:Air|Downloads|Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language": "Downloads",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Qufulka app-ka",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Qufulka app-ka",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Soo celi",
   "ios:Localizable:air_security_lock": "Qufulka app-ka",
   "ios:Localizable:air_voice_position_format": "{1} ee {2}",
   "ios:Localizable:media_album_group_switch": "Isku ururi",
@@ -985,6 +986,7 @@
   "Invites you to the group {1}": "Wuxuu kugu casuumayaa kooxda {1}",
   "Is this your profile?": "Kani ma profile-kaaga baa?",
   "It cannot be sent right now: the line under the field says why": "Hadda lama diri karo: sadarka ka hooseeya goobta ayaa sheegaya sababta",
+  "It comes as a profile of its own; the profiles here stay.": "Wuxuu u imanayaa sidii profile u gaar ah; profile-yada halkan ku jira way sii jirayaan.",
   "It didn't open by itself at start. Log in to it here.": "Iskiis uma furmin markii la bilaabay. Halkan ka gal.",
   "It does not download to this phone. The sender sees that it did not go through.": "Laguma soo dejinayo taleefankan. Soo diruhu wuxuu arkayaa inuusan gaarin.",
   "It ends if you go on.": "Way joogsan doontaa haddii aad sii wadato.",
@@ -1034,6 +1036,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq wuxuu weydiinayaa PIN ama eray sir ah marka uu furmo, marka aad qufusho iyo waqtiga hoose kadib.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq wuxuu weydiinayaa PIN-ka marka aad ku soo noqoto.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq wuxuu weydiinayaa PIN-ka marka aad ku soo noqoto. PIN dib looma soo celin karo.",
+  "Khandaq backup (*.kbk)": "Nuqulka kaydka Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq wuu xirmayaa; marka aad mar kale furto, wuxuu profile-ka ku sireynayaa erayga sirta ah ee cusub, kadibna wuu ku weydiinayaa.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq wuxuu ku xirmaa si toos ah oo keliya, weligiis gudbiye ma maro, sidaa darteed xiriirrada ku jira shabakadaha xannibaya jidadka tooska ah lama gaari karo. Wuxuu dhaqan gelayaa marka xigta ee Khandaq kaco.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq wuxuu ku xirmaa proxy aad adigu maamusho, sida port-ka gudaha ee v2rayNG, NekoBox ama Hiddify, kadibna gudbiyeyaal keliya. Proxy-gu waa inuusan weydiin eray sir ah. Wuxuu dhaqan gelayaa marka xigta ee Khandaq kaco.",
@@ -1138,6 +1141,7 @@
   "Looks like the colour of the keyboard focus": "Wuxuu u eg yahay midabka diiradda kiiboodhka",
   "Low": "Hoose",
   "Low (16 kbps)": "Hoose (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Waxaa la sameeyay {1} oo ku jira {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Waxaa la sameeyay {1} oo ku jira {2}: {3}, {4} ({5}). Wuxuu beddelayaa profile-ka qalabkan: sheekooyinkiisa, faylashiisa iyo dejinta dadka way baxayaan, kanna wuxuu galayaa meeshooda.",
   "Maintenance": "Dayactir",
   "Make": "Samee",
@@ -1551,6 +1555,7 @@
   "Profile is encrypted.": "Profile-ku waa sireysan yahay.",
   "Profile name": "Magaca profile-ka",
   "Profile on this device": "Profile-ka qalabkan",
+  "Profile or backup (*.tox *.kbk)": "Profile ama nuqul kayd ah (*.tox *.kbk)",
   "Profile password": "Erayga sirta ah ee profile-ka",
   "Profile photo": "Sawirka profile-ka",
   "Profile picture updated": "Sawirka profile-ka waa la cusboonaysiiyay",
@@ -1664,6 +1669,7 @@
   "Repeat password": "Ku celi erayga sirta ah",
   "Repeat the PIN": "Ku celi PIN-ka",
   "Repeat the password": "Ku celi erayga sirta ah",
+  "Replace": "Ku beddel",
   "Replace this profile with one from a file?": "Ma ku beddeshaa profile-kan mid fayl ku jira?",
   "Reply": "Ka jawaab",
   "Reply to a message": "Jawaabta fariin",
@@ -2154,6 +2160,7 @@
   "This appearance is too large for a code. Export it as a file.": "Qaabkan muuqaalka aad ayuu ugu weyn yahay koodh. U keydi fayl ahaan.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Qaabkan muuqaalka waxaa lagu sameeyay nooc ka cusub oo Khandaq ah. Cusboonaysii app-ka si aad u soo geliso.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Nuqulkan kaydka waxaa lagu sameeyay nooc ka cusub oo Khandaq ah. Marka hore cusboonaysii app-ka.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Nuqulkan kaydka waxaa lagu sameeyay nooc hore oo Khandaq ee Android ah. Ku soo celi Android, kadibna halkaas ku samee nuqul kayd ah oo cusub.",
   "This build does not update itself": "Dhismahani isma cusboonaysiiyo",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Kombiyuutarkani ma diro calaamadda aan qoraalka lahayn: fariimuhu waxay qofka gaaraan marka uu furo Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Kombiyuutarkani wuxuu leeyahay internet, app-kuna wuxuu raadinayaa shabakadda. Fariimaha cusub jidka ayay ku sugayaan, iskoodna way u bixi doonaan.",
@@ -2219,6 +2226,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Qofkani horay ayuu codsi kuugu soo diray. Wuxuu ku sugayaa “Codsiyada”.",
   "This picture could not be opened": "Sawirkan lama furi karin",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Profile-kan eray sir ah ma laha: wuxuu furmaa la'aantiis, faylashiisa qalabkan ku jirana lama sireyn.",
+  "This profile is already on this device. Replace it with the backup?": "Profile-kan horay ayuu ugu jiray qalabkan. Ma ku beddeshaa nuqulka kaydka?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Profile-kan horay ayaa loogu furay Khandaq kombiyuutarkan. Halkaas ka xir, kadibna halkan ka gal.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Profile-kan wuxuu ku furmi jiray eray sir ah la'aan, isagoo isticmaalaya furaha qalabkii lagu sameeyay. Furahaasi kuma jiro qalabkan, sidaa darteed profile-ku halkan kuma furmi doono.",
   "This profile opens without a password, on this device only.": "Profile-kani wuxuu furmaa eray sir ah la'aan, qalabkan oo keliya.",
@@ -2886,9 +2894,17 @@
    "one": "{n} xaraf ayaa ka maqan",
    "other": "{n} xaraf ayaa ka maqan"
   },
+  "{n} chat(s)": {
+   "one": "{n} sheeko",
+   "other": "{n} sheeko"
+  },
   "{n} d ago": {
    "one": "{n} maalin ka hor",
    "other": "{n} maalmood ka hor"
+  },
+  "{n} file(s)": {
+   "one": "{n} fayl",
+   "other": "{n} fayl"
   },
   "{n} h": {
    "one": "{n} saacad",
@@ -2917,6 +2933,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} fariin oo aan weli la dirin lama diri doono.",
    "other": "{n} fariimood oo aan weli la dirin lama diri doono."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "{n} fariin oo nooc cusub ah ayaa laga reebay.",
+   "other": "{n} fariimood oo nooc cusub ah ayaa laga reebay."
   },
   "{n} min": {
    "one": "{n} daqiiqo",

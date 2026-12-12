@@ -35,6 +35,7 @@
 #include "src/persistence/locksession.h"
 #include "src/persistence/locktries.h"
 #include "src/persistence/profile.h"
+#include "src/persistence/profilebackuprestore.h"
 #include "src/persistence/profilefile.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
@@ -2861,7 +2862,8 @@ void AirSettingsPage::buildTransfer()
     actions->addWidget(exportButton);
     actions->addWidget(importButton);
     file->addLayout(actions);
-    note(file, words(Text::YouExportNote));
+    // KHANDAQ (PRF-02): what the two ways of Export profile carry, in the words of its sheet (W2).
+    note(file, words(Text::BackupExportLine));
     // KHANDAQ (K5, X-2): Export profile and Import profile, as on the phones; they said Export and Import.
     wordings.push_back([exportButton, importButton] {
         exportButton->setText(AirStrings::text(Text::YouExport));
@@ -2892,11 +2894,12 @@ void AirSettingsPage::askImport()
                            if (!page) {
                                return;
                            }
-                           const QString path =
-                               QFileDialog::getOpenFileName(page->window(),
-                                                            AirStrings::text(Text::SettingsImportProfile),
-                                                            QDir::homePath(),
-                                                            AirStrings::text(Text::YouExportFilter));
+                           // KHANDAQ (PRF-02): a profile file or a backup, told apart by their first bytes.
+                           const QString path = QFileDialog::getOpenFileName(
+                               page->window(), AirStrings::text(Text::SettingsImportProfile), QDir::homePath(),
+                               AirStrings::text(Text::ImportFilterBoth) + QStringLiteral(";;")
+                                   + AirStrings::text(Text::YouExportFilter) + QStringLiteral(";;")
+                                   + AirStrings::text(Text::BackupFilter));
                            // The dialog runs its own loop: the page may be gone when it closes.
                            AirSettingsPage* const still = self.data();
                            if (still && !path.isEmpty()) {
@@ -2912,9 +2915,24 @@ void AirSettingsPage::importProfile(const QString& path)
 
 bool AirSettingsPage::moveProfileIn(QWidget* anchor, IProfileInfo& info, const QString& path, bool asked)
 {
+    // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.1, 6.1): a backup by its first bytes; one this version does
+    // not restore is said here, before anything is logged out of. The start window asks its password.
+    QFile head(path);
+    const bool backup = head.open(QIODevice::ReadOnly)
+                        && ProfileBackup::kindOfFile(head.read(8)) == ProfileBackup::FileKind::Backup;
+    head.close();
+    if (backup) {
+        const ProfileBackup::Refusal refusal = ProfileBackup::checkHead(path);
+        if (refusal.refused()) {
+            AirDialog::notice(anchor, AirStrings::text(Text::SettingsImportFailedTitle),
+                              AirStrings::restoreRefusalText(refusal.code), refusal.code);
+            return false;
+        }
+    }
     // Read first, so a file that is no profile is said here, before anything is logged out of.
     // The profile takes a name of its own on this device: no profile here is replaced by it.
-    const ProfileFile::Contents contents = ProfileFile::readFile(path, QString());
+    const ProfileFile::Contents contents =
+        backup ? ProfileFile::Contents() : ProfileFile::readFile(path, QString());
     using Problem = ProfileFile::Contents::Problem;
     if (contents.problem != Problem::None && contents.problem != Problem::NeedsPassword) {
         AirDialog::notice(anchor, AirStrings::text(Text::SettingsImportFailedTitle),

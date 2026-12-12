@@ -46,6 +46,7 @@
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "একত্র করুন",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "অ্যাপ লক",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "অ্যাপ লক",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "ফিরিয়ে আনুন",
   "ios:Localizable:air_security_lock": "অ্যাপ লক",
   "ios:Localizable:media_album_group_switch": "একত্র করুন"
  },
@@ -966,6 +967,7 @@
   "Invites you to the group {1}": "আপনাকে “{1}” গ্রুপে আমন্ত্রণ জানাচ্ছেন",
   "Is this your profile?": "এটি কি আপনার প্রোফাইল?",
   "It cannot be sent right now: the line under the field says why": "এখন পাঠানো যাচ্ছে না: কেন, তা ঘরের নিচের লাইনে লেখা আছে",
+  "It comes as a profile of its own; the profiles here stay.": "এটি আলাদা একটি প্রোফাইল হিসেবে যুক্ত হবে; এখানকার প্রোফাইলগুলো থেকে যাবে।",
   "It didn't open by itself at start. Log in to it here.": "চালু হওয়ার সময় এটি নিজে থেকে খোলেনি। এখানে লগ ইন করুন।",
   "It does not download to this phone. The sender sees that it did not go through.": "এটি এই ফোনে ডাউনলোড হবে না। প্রেরক দেখবেন যে ফাইলটি পৌঁছায়নি।",
   "It ends if you go on.": "চালিয়ে গেলে এটি শেষ হবে।",
@@ -1015,6 +1017,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq খোলার সময়, আপনি লক করলে এবং নিচের সময় পার হলে PIN বা পাসওয়ার্ড চায়।",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq-এ ফিরে এলে PIN চাওয়া হবে।",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq-এ ফিরে এলে PIN চাওয়া হবে। PIN পুনরুদ্ধার করা যায় না।",
+  "Khandaq backup (*.kbk)": "Khandaq ব্যাকআপ (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq বন্ধ হবে; আবার খুললে এটি নতুন পাসওয়ার্ড দিয়ে প্রোফাইল এনক্রিপ্ট করবে, তারপর সেই পাসওয়ার্ড চাইবে।",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq শুধু সরাসরি সংযোগ করে, কখনো রিলের মাধ্যমে নয়, তাই যে নেটওয়ার্ক সরাসরি পথ আটকায় সেখানকার কন্টাক্টদের কাছে পৌঁছানো যায় না। Khandaq পরের বার চালু হলে কার্যকর হবে।",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq আপনার চালানো কোনো প্রক্সির মাধ্যমে সংযোগ করে, যেমন v2rayNG, NekoBox বা Hiddify-র লোকাল পোর্ট, আর তখন শুধু রিলের মাধ্যমে। প্রক্সি যেন পাসওয়ার্ড না চায়। Khandaq পরের বার চালু হলে কার্যকর হবে।",
@@ -1119,6 +1122,7 @@
   "Looks like the colour of the keyboard focus": "কিবোর্ড ফোকাসের রঙের মতো দেখায়",
   "Low": "নিম্ন",
   "Low (16 kbps)": "নিম্ন (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} তারিখে {2}-এ তৈরি: {3}, {4} ({5})।",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} তারিখে {2}-এ তৈরি: {3}, {4} ({5})। এটি এই ডিভাইসের প্রোফাইলের জায়গা নেবে: তার চ্যাট, ফাইল ও মানুষদের সেটিংস চলে যাবে, আর এটি তাদের জায়গায় আসবে।",
   "Maintenance": "রক্ষণাবেক্ষণ",
   "Make": "তৈরি করুন",
@@ -1534,6 +1538,7 @@
   "Profile is encrypted.": "প্রোফাইলটি এনক্রিপ্টেড।",
   "Profile name": "প্রোফাইলের নাম",
   "Profile on this device": "এই ডিভাইসের প্রোফাইল",
+  "Profile or backup (*.tox *.kbk)": "প্রোফাইল বা ব্যাকআপ (*.tox *.kbk)",
   "Profile password": "প্রোফাইলের পাসওয়ার্ড",
   "Profile photo": "প্রোফাইলের ছবি",
   "Profile picture updated": "প্রোফাইলের ছবি আপডেট হয়েছে",
@@ -1646,6 +1651,7 @@
   "Repeat password": "আবার পাসওয়ার্ড দিন",
   "Repeat the PIN": "আবার PIN দিন",
   "Repeat the password": "আবার পাসওয়ার্ড দিন",
+  "Replace": "বদলে দিন",
   "Replace this profile with one from a file?": "এই প্রোফাইলের জায়গায় ফাইল থেকে একটি প্রোফাইল বসাবেন?",
   "Reply": "উত্তর দিন",
   "Reply to a message": "মেসেজের উত্তর",
@@ -2136,6 +2142,7 @@
   "This appearance is too large for a code. Export it as a file.": "এই চেহারাটি কোডের জন্য খুব বড়। এটি ফাইল হিসেবে সেভ করুন।",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "এই চেহারাটি Khandaq-এর নতুন সংস্করণে তৈরি। এটি ইমপোর্ট করতে অ্যাপটি আপডেট করুন।",
   "This backup was made by a newer version of Khandaq. Update the app first.": "এই ব্যাকআপ Khandaq-এর নতুন সংস্করণে তৈরি। আগে অ্যাপটি আপডেট করুন।",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "এই ব্যাকআপ Android-এর Khandaq-এর পুরোনো সংস্করণে তৈরি। এটি Android-এ ফিরিয়ে আনুন, তারপর সেখানে নতুন ব্যাকআপ তৈরি করুন।",
   "This build does not update itself": "এই বিল্ড নিজে থেকে আপডেট হয় না",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "এই কম্পিউটার লেখা ছাড়া সংকেত পাঠায় না: অপরজন Khandaq খুললে তবেই মেসেজ তাঁর কাছে পৌঁছায়।",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "এই কম্পিউটারে ইন্টারনেট আছে, আর অ্যাপ নেটওয়ার্ক খুঁজছে। নতুন মেসেজ পথে অপেক্ষা করে এবং নিজে থেকেই চলে যাবে।",
@@ -2201,6 +2208,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "এই ব্যক্তি আপনাকে আগেই অনুরোধ পাঠিয়েছেন। সেটি “অনুরোধ”-এ অপেক্ষা করছে।",
   "This picture could not be opened": "এই ছবিটি খোলা যায়নি",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "এই প্রোফাইলের কোনো পাসওয়ার্ড নেই: এটি পাসওয়ার্ড ছাড়াই খোলে, আর এই ডিভাইসে এর ফাইল এনক্রিপ্ট করা নয়।",
+  "This profile is already on this device. Replace it with the backup?": "এই প্রোফাইলটি এই ডিভাইসে আগে থেকেই আছে। ব্যাকআপ দিয়ে এটি বদলে দেবেন?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "এই প্রোফাইলটি এই কম্পিউটারে Khandaq-এ আগেই খোলা আছে। সেখানে বন্ধ করে তারপর এখানে লগ ইন করুন।",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "এই প্রোফাইল পাসওয়ার্ড ছাড়া খুলত, যে ডিভাইসে এটি তৈরি হয়েছিল সেই ডিভাইসের কি-টি দিয়ে। সেই কি-টি এই ডিভাইসে নেই, তাই প্রোফাইলটি এখানে খুলবে না।",
   "This profile opens without a password, on this device only.": "এই প্রোফাইল পাসওয়ার্ড ছাড়াই খোলে, শুধু এই ডিভাইসে।",
@@ -2882,9 +2890,17 @@
    "one": "{n}টি অক্ষর কম",
    "other": "{n}টি অক্ষর কম"
   },
+  "{n} chat(s)": {
+   "one": "{n}টি চ্যাট",
+   "other": "{n}টি চ্যাট"
+  },
   "{n} d ago": {
    "one": "{n} দিন আগে",
    "other": "{n} দিন আগে"
+  },
+  "{n} file(s)": {
+   "one": "{n}টি ফাইল",
+   "other": "{n}টি ফাইল"
   },
   "{n} h": {
    "one": "{n} ঘণ্টা",
@@ -2913,6 +2929,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "এখনো না পাঠানো {n}টি মেসেজ আর পাঠানো হবে না।",
    "other": "এখনো না পাঠানো {n}টি মেসেজ আর পাঠানো হবে না।"
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "নতুন ধরনের {n}টি মেসেজ বাদ পড়েছে।",
+   "other": "নতুন ধরনের {n}টি মেসেজ বাদ পড়েছে।"
   },
   "{n} min": {
    "one": "{n} মিনিট",

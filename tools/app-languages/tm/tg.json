@@ -46,6 +46,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Қулфи барнома",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Қулфи барнома",
   "desktop:Air|Reset|You: the verb of the question before resetting the link": "Иваз кардан",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Барқарор кардан",
   "ios:Localizable:air_security_lock": "Қулфи барнома",
   "ios:Localizable:air_you_reset_link_action": "Иваз кардан",
   "ios:Localizable:media_album_group_switch": "Гурӯҳбандӣ"
@@ -954,6 +955,7 @@
   "Invites you to the group {1}": "Шуморо ба гурӯҳи {1} даъват мекунад",
   "Is this your profile?": "Ин профили шумост?",
   "It cannot be sent right now: the line under the field says why": "Ҳоло онро фиристодан ғайриимкон аст: сатри зери майдон сабабашро мегӯяд",
+  "It comes as a profile of its own; the profiles here stay.": "Он ҳамчун профили алоҳида илова мешавад; профилҳои ин ҷо мемонанд.",
   "It didn't open by itself at start. Log in to it here.": "Он ҳангоми оғоз худ ба худ кушода нашуд. Дар ин ҷо ба он ворид шавед.",
   "It does not download to this phone. The sender sees that it did not go through.": "Он ба ин телефон боргирӣ намешавад. Фиристанда мебинад, ки он нарасид.",
   "It ends if you go on.": "Агар идома диҳед, он қатъ мешавад.",
@@ -1003,6 +1005,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq ҳангоми кушодан, вақте ки шумо онро қулф мекунед ва пас аз вақти зер PIN ё парол мепурсад.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq ҳангоми бозгашти шумо PIN-ро мепурсад.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq ҳангоми бозгашти шумо PIN-ро мепурсад. PIN-ро барқарор кардан ғайриимкон аст.",
+  "Khandaq backup (*.kbk)": "Нусхаи эҳтиётии Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq пӯшида мешавад; вақте ки онро боз кушоед, профилро бо пароли нав рамзгузорӣ мекунад ва баъд онро мепурсад.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq танҳо бевосита пайваст мешавад, ҳеҷ гоҳ тавассути миёнарав, бинобар ин мухотабон дар шабакаҳое, ки роҳҳои бевоситаро мебанданд, дастнорас мешаванд. Дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунад.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq тавассути проксие, ки шумо идора мекунед, масалан порти маҳаллии v2rayNG, NekoBox ё Hiddify, пайваст мешавад ва он гоҳ танҳо тавассути миёнаравҳо. Прокси набояд парол талаб кунад. Дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунад.",
@@ -1105,6 +1108,7 @@
   "Looks like the colour of the keyboard focus": "Ба ранги фокуси клавиатура монанд аст",
   "Low": "Паст",
   "Low (16 kbps)": "Паст (16 кбит/с)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} дар {2} сохта шудааст: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} дар {2} сохта шудааст: {3}, {4} ({5}). Он ҷойи профили ин дастгоҳро мегирад: чатҳо, файлҳо ва танзимоти одамони он мераванд ва ин профил ба ҷойи онҳо меояд.",
   "Maintenance": "Хизматрасонии техникӣ",
   "Make": "Сохтан",
@@ -1523,6 +1527,7 @@
   "Profile is encrypted.": "Профил рамзгузорӣ шудааст.",
   "Profile name": "Номи профил",
   "Profile on this device": "Профил дар ин дастгоҳ",
+  "Profile or backup (*.tox *.kbk)": "Профил ё нусхаи эҳтиётӣ (*.tox *.kbk)",
   "Profile password": "Пароли профил",
   "Profile photo": "Акси профил",
   "Profile picture updated": "Акси профил навсозӣ шуд",
@@ -1636,6 +1641,7 @@
   "Repeat password": "Такрори парол",
   "Repeat the PIN": "PIN-ро такрор кунед",
   "Repeat the password": "Паролро такрор кунед",
+  "Replace": "Иваз кардан",
   "Replace this profile with one from a file?": "Ин профил бо профили аз файл иваз карда шавад?",
   "Reply": "Ҷавоб додан",
   "Reply to a message": "Ҷавоб ба паём",
@@ -2125,6 +2131,7 @@
   "This appearance is too large for a code. Export it as a file.": "Ин намуди зоҳирӣ барои код хеле калон аст. Онро ҳамчун файл захира кунед.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Ин намуди зоҳирӣ дар версияи навтари Khandaq сохта шудааст. Барои ворид кардани он барномаро навсозӣ кунед.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Ин нусхаи эҳтиётӣ бо версияи навтари Khandaq сохта шудааст. Аввал барномаро навсозӣ кунед.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Ин нусхаи эҳтиётӣ бо версияи кӯҳнаи Khandaq барои Android сохта шудааст. Онро дар Android барқарор кунед, баъд дар он ҷо нусхаи эҳтиётии нав созед.",
   "This build does not update itself": "Ин сохта худ ба худ навсозӣ намешавад",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Ин компютер сигнали бе матнро намефиристад: паёмҳо вақте ба шахс мерасанд, ки ӯ Khandaq-ро кушояд.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Ин компютер интернет дорад ва барнома шабакаро ҷустуҷӯ мекунад. Паёмҳои нав дар роҳ интизор мешаванд ва худ ба худ мераванд.",
@@ -2190,6 +2197,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Ин шахс аллакай ба шумо дархост фиристодааст. Он дар «Дархостҳо» интизор аст.",
   "This picture could not be opened": "Ин тасвир кушода нашуд",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Ин профил парол надорад: он бе парол кушода мешавад ва файлҳои он дар ин дастгоҳ рамзгузорӣ нашудаанд.",
+  "This profile is already on this device. Replace it with the backup?": "Ин профил аллакай дар ин дастгоҳ ҳаст. Бо нусхаи эҳтиётӣ иваз карда шавад?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Ин профил аллакай дар Khandaq дар ин компютер кушода аст. Онро дар он ҷо пӯшед, баъд дар ин ҷо ворид шавед.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Ин профил бе парол, бо калиди дастгоҳе, ки дар он сохта шуда буд, кушода мешуд. Он калид дар ин дастгоҳ нест, бинобар ин профил дар ин ҷо кушода намешавад.",
   "This profile opens without a password, on this device only.": "Ин профил бе парол, танҳо дар ҳамин дастгоҳ кушода мешавад.",
@@ -2831,8 +2839,14 @@
   "{n} character(s) missing": {
    "other": "{n} аломат намерасад"
   },
+  "{n} chat(s)": {
+   "other": "{n} чат"
+  },
   "{n} d ago": {
    "other": "{n} рӯз пеш"
+  },
+  "{n} file(s)": {
+   "other": "{n} файл"
   },
   "{n} h": {
    "other": "{n} соат"
@@ -2854,6 +2868,9 @@
   },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "{n} паёми ҳанӯз фиристоданашуда фиристода намешавад."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "other": "{n} паёми навъи навтар партофта шуд."
   },
   "{n} min": {
    "other": "{n} дақ."

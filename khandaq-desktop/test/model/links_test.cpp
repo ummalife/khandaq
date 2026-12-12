@@ -603,6 +603,9 @@ void TestLinks::everyLinkOfOursIsAStartArgument()
             == Links::StartArgument::ProfileFile);
     QVERIFY(Links::startArgumentOf(QStringLiteral("C:\\Users\\Jane Doe\\Maryam.tox"))
             == Links::StartArgument::ProfileFile);
+    // KHANDAQ (PRF-02): a backup too.
+    QVERIFY(Links::startArgumentOf(QStringLiteral("C:\\Users\\Jane Doe\\khandaq-backup-2026-12-12.kbk"))
+            == Links::StartArgument::ProfileFile);
 }
 
 void TestLinks::otherArgumentsNoLongerStopTheApp()

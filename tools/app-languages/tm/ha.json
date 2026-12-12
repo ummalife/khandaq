@@ -43,6 +43,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kullen manhaja",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kullen manhaja",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Buɗe saitunan tsarin",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Maido",
   "ios:Localizable:air_security_lock": "Kullen manhaja",
   "ios:Localizable:media_album_group_switch": "Haɗa wuri ɗaya",
   "ios:Localizable:open_settings": "Buɗe “Settings”"
@@ -980,6 +981,7 @@
   "Invites you to the group {1}": "Yana gayyatar ku zuwa rukunin {1}",
   "Is this your profile?": "Waɗannan bayanan martabarku ne?",
   "It cannot be sent right now: the line under the field says why": "Ba za a iya aika shi yanzu ba: layin da ke ƙarƙashin akwatin yana faɗin dalili",
+  "It comes as a profile of its own; the profiles here stay.": "Yana shigowa a matsayin bayanan martaba na kansa; bayanan martaba da ke nan za su zauna.",
   "It didn't open by itself at start. Log in to it here.": "Bai buɗe da kansa a farawa ba. Ku shiga cikinsa a nan.",
   "It does not download to this phone. The sender sees that it did not go through.": "Ba zai sauka a wannan waya ba. Mai aikawa zai ga cewa bai isa ba.",
   "It ends if you go on.": "Zai tsaya idan kun ci gaba.",
@@ -1029,6 +1031,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq yana neman PIN ko kalmar sirri idan ya buɗe, idan kun kulle shi, da kuma bayan lokacin da ke ƙasa.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq yana neman PIN idan kun dawo gare shi.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq yana neman PIN idan kun dawo gare shi. Ba za a iya dawo da PIN ba.",
+  "Khandaq backup (*.kbk)": "Kwafin ajiya na Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq zai rufe; idan kuka sake buɗe shi, zai ɓoye bayanan martaba da sabuwar kalmar sirri, sannan ya nemi ta.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq yana haɗuwa kai tsaye kawai, ba ta mai isarwa ba kwata-kwata, don haka ba za a iya kaiwa ga abokan hulɗa a hanyoyin sadarwa da ke toshe hanya kai tsaye ba. Yana fara aiki lokacin da Khandaq ya sake farawa.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq yana haɗuwa ta proxy da kuke gudanarwa, kamar port na cikin gida na v2rayNG, NekoBox ko Hiddify, sannan ta masu isarwa kawai. Kada proxy ɗin ya nemi kalmar sirri. Yana fara aiki lokacin da Khandaq ya sake farawa.",
@@ -1133,6 +1136,7 @@
   "Looks like the colour of the keyboard focus": "Yana kama da launin zaɓin madannai (focus)",
   "Low": "Ƙarami",
   "Low (16 kbps)": "Ƙarami (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "An yi shi a {1} a kan {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "An yi shi a {1} a kan {2}: {3}, {4} ({5}). Yana maye gurbin bayanan martaba na wannan na'ura: hirarsa, fayilolinsa da saitunan mutane za su tafi, wannan kuma zai shigo a madadinsu.",
   "Maintenance": "Kulawa",
   "Make": "Ƙirƙira",
@@ -1547,6 +1551,7 @@
   "Profile is encrypted.": "Bayanan martaba a ɓoye suke.",
   "Profile name": "Sunan bayanan martaba",
   "Profile on this device": "Bayanan martaba a wannan naʼura",
+  "Profile or backup (*.tox *.kbk)": "Bayanan martaba ko kwafin ajiya (*.tox *.kbk)",
   "Profile password": "Kalmar sirrin bayanan martaba",
   "Profile photo": "Hoton martaba",
   "Profile picture updated": "An sabunta hoton martaba",
@@ -1658,6 +1663,7 @@
   "Repeat password": "Maimaita kalmar sirri",
   "Repeat the PIN": "Maimaita PIN",
   "Repeat the password": "Maimaita kalmar sirri",
+  "Replace": "Maye gurbi",
   "Replace this profile with one from a file?": "A maye gurbin waɗannan bayanan martaba da waɗanda ke cikin fayil?",
   "Reply": "Amsa",
   "Reply to a message": "Amsa ga saƙo",
@@ -2147,6 +2153,7 @@
   "This appearance is too large for a code. Export it as a file.": "Wannan kamanni ya yi girma da yawa ga QR code. Ku ajiye shi a matsayin fayil.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "An yi wannan kamanni da sabuwar sigar Khandaq. Ku sabunta manhajar don shigar da shi.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "An yi wannan kwafin ajiya da sabuwar sigar Khandaq. Da farko ku sabunta manhajar.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Tsohuwar sigar Khandaq na Android ce ta yi wannan kwafin ajiya. Ku maido da shi a Android, sannan ku yi sabon kwafin ajiya a can.",
   "This build does not update itself": "Wannan gini ba ya sabunta kansa",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Wannan kwamfuta ba ta aika siginar da babu rubutu: saƙonni suna isa ga mutumin da zarar ya buɗe Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Wannan kwamfuta tana da intanet kuma manhajar tana neman hanyar sadarwa. Sababbin saƙonni suna jira a kan hanya kuma za su tafi da kansu.",
@@ -2212,6 +2219,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Wannan mutum ya riga ya aiko muku da buƙata. Tana jira a “Buƙatu”.",
   "This picture could not be opened": "Ba a iya buɗe wannan hoto ba",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Waɗannan bayanan martaba ba su da kalmar sirri: suna buɗewa ba tare da ita ba, kuma fayilolinsu a wannan naʼura ba a ɓoye suke ba.",
+  "This profile is already on this device. Replace it with the backup?": "Waɗannan bayanan martaba suna kan wannan na'ura tuni. A maye gurbinsu da kwafin ajiyar?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Waɗannan bayanan martaba suna buɗe a Khandaq a wannan kwamfuta tuni. Ku rufe su a can, sannan ku shiga a nan.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Waɗannan bayanan martaba sun buɗe ba tare da kalmar sirri ba, da maɓallin naʼurar da aka ƙirƙira su a kai. Wannan maɓalli ba ya kan wannan naʼura, don haka bayanan martaba ba za su buɗe a nan ba.",
   "This profile opens without a password, on this device only.": "Waɗannan bayanan martaba suna buɗewa ba tare da kalmar sirri ba, a wannan naʼura kaɗai.",
@@ -2881,9 +2889,17 @@
    "one": "saura harafi {n}",
    "other": "saura haruffa {n}"
   },
+  "{n} chat(s)": {
+   "one": "hira {n}",
+   "other": "hirarraki {n}"
+  },
   "{n} d ago": {
    "one": "kwana {n} da ya wuce",
    "other": "kwana {n} da suka wuce"
+  },
+  "{n} file(s)": {
+   "one": "fayil {n}",
+   "other": "fayiloli {n}"
   },
   "{n} h": {
    "one": "awa {n}",
@@ -2912,6 +2928,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Saƙo {n} da ba a aika ba tukuna ba za a aika shi ba.",
    "other": "Saƙonni {n} da ba a aika ba tukuna ba za a aika su ba."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "An bar saƙo {n} na sabon nau'i.",
+   "other": "An bar saƙonni {n} na sabon nau'i."
   },
   "{n} min": {
    "one": "minti {n}",

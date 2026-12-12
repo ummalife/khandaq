@@ -196,6 +196,11 @@ public:
     QStringList getGroupPeerNames(int groupId) const override;
     QString getGroupName(int groupId) const;
     /**
+     * KHANDAQ (PRF-02): the groups toxcore holds, by their chat id with their name, for the backup
+     * of the profile: those it saves, then those joined by their ID that have not synced yet.
+     */
+    QVector<QPair<GroupId, QString>> heldGroups() const;
+    /**
      * KHANDAQ (inbox #13, 27.11): the topic of the group, which a rename sets (changeGroupTitle);
      * empty while it has none, or when the group is unknown.
      */

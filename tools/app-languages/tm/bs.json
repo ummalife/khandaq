@@ -51,6 +51,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Zaključavanje aplikacije",
   "desktop:Air|Medium|Settings, Appearance: a message size, as a screen reader says XS to XL": "Srednja",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Vrati zadano",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Vrati",
   "ios:Localizable:air_dossier_notifications_title": "Obavijesti",
   "ios:Localizable:air_dossier_push_off": "Nema obavijesti: aplikacija druge osobe ih nije uključila. Poruke stižu kad ta osoba otvori Khandaq.",
   "ios:Localizable:air_dossier_push_on_format": "Obavijesti prolaze. Kad je {1} van mreže, telefon dobija signal bez teksta i sam preuzima poruke.",
@@ -993,6 +994,7 @@
   "Invites you to the group {1}": "Poziva vas u grupu {1}",
   "Is this your profile?": "Je li ovo vaš profil?",
   "It cannot be sent right now: the line under the field says why": "Trenutno se ne može poslati: red ispod polja kaže zašto",
+  "It comes as a profile of its own; the profiles here stay.": "Dolazi kao zaseban profil; profili koji su ovdje ostaju.",
   "It didn't open by itself at start. Log in to it here.": "Nije se sam otvorio pri pokretanju. Prijavite se u njega ovdje.",
   "It does not download to this phone. The sender sees that it did not go through.": "Neće se preuzeti na ovaj telefon. Pošiljalac vidi da nije prošla.",
   "It ends if you go on.": "Prekinut će se ako nastavite.",
@@ -1042,6 +1044,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq traži PIN ili lozinku kad se otvori, kad ga zaključate i nakon vremena navedenog ispod.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq traži PIN kad mu se vratite.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq traži PIN kad mu se vratite. PIN se ne može vratiti.",
+  "Khandaq backup (*.kbk)": "Khandaq rezervna kopija (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq se zatvara; kad ga ponovo otvorite, šifruje profil novom lozinkom i zatim je traži.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq se povezuje samo direktno, nikad preko releja, pa kontakti na mrežama koje blokiraju direktne puteve nisu dostupni. Važi od sljedećeg pokretanja Khandaqa.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq se povezuje preko proksija koji sami pokrećete, npr. lokalnog porta aplikacija v2rayNG, NekoBox ili Hiddify, i tada samo preko releja. Proksi ne smije tražiti lozinku. Važi od sljedećeg pokretanja Khandaqa.",
@@ -1148,6 +1151,7 @@
   "Looks like the colour of the keyboard focus": "Izgleda kao boja fokusa tastature",
   "Low": "Nizak",
   "Low (16 kbps)": "Nizak (16 kb/s)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Napravljena {1} na uređaju {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Napravljena {1} na uređaju {2}: {3}, {4} ({5}). Zamjenjuje profil na ovom uređaju: njegovi chatovi, datoteke i postavke za ljude nestaju, a ovaj dolazi na njihovo mjesto.",
   "Maintenance": "Održavanje",
   "Make": "Napravi",
@@ -1564,6 +1568,7 @@
   "Profile is encrypted.": "Profil je šifrovan.",
   "Profile name": "Naziv profila",
   "Profile on this device": "Profil na ovom uređaju",
+  "Profile or backup (*.tox *.kbk)": "Profil ili rezervna kopija (*.tox *.kbk)",
   "Profile password": "Lozinka profila",
   "Profile photo": "Profilna fotografija",
   "Profile picture updated": "Profilna slika je ažurirana",
@@ -1677,6 +1682,7 @@
   "Repeat password": "Ponovite lozinku",
   "Repeat the PIN": "Ponovite PIN",
   "Repeat the password": "Ponovite lozinku",
+  "Replace": "Zamijeni",
   "Replace this profile with one from a file?": "Zamijeniti ovaj profil profilom iz datoteke?",
   "Reply": "Odgovori",
   "Reply to a message": "Odgovor na poruku",
@@ -2169,6 +2175,7 @@
   "This appearance is too large for a code. Export it as a file.": "Ovaj izgled je prevelik za kod. Sačuvajte ga kao datoteku.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Ovaj izgled je napravljen u novijoj verziji aplikacije Khandaq. Ažurirajte aplikaciju da biste ga uvezli.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Ova rezervna kopija napravljena je novijom verzijom aplikacije Khandaq. Prvo ažurirajte aplikaciju.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Ova rezervna kopija napravljena je starijom verzijom aplikacije Khandaq za Android. Vratite je na Androidu, a zatim tamo napravite novu rezervnu kopiju.",
   "This build does not update itself": "Ova verzija se ne ažurira sama",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Ovaj računar ne šalje signal bez teksta: poruke stižu do osobe kad otvori Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Ovaj računar ima internet i aplikacija traži mrežu. Nove poruke čekaju u tranzitu i odlaze same.",
@@ -2234,6 +2241,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Ova osoba vam je već poslala zahtjev. Čeka u „Zahtjevima“.",
   "This picture could not be opened": "Ovu sliku nije bilo moguće otvoriti",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Ovaj profil nema lozinku: otvara se bez nje, a njegove datoteke na ovom uređaju nisu šifrovane.",
+  "This profile is already on this device. Replace it with the backup?": "Ovaj profil je već na ovom uređaju. Zamijeniti ga rezervnom kopijom?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Ovaj profil je već otvoren u Khandaqu na ovom računaru. Tamo ga zatvorite, a zatim se prijavite ovdje.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Ovaj profil se otvarao bez lozinke, ključem uređaja na kojem je napravljen. Tog ključa nema na ovom uređaju, pa se profil ovdje neće otvoriti.",
   "This profile opens without a password, on this device only.": "Ovaj profil se otvara bez lozinke, samo na ovom uređaju.",
@@ -2953,10 +2961,20 @@
    "one": "nedostaje {n} znak",
    "other": "nedostaje {n} znakova"
   },
+  "{n} chat(s)": {
+   "few": "{n} chata",
+   "one": "{n} chat",
+   "other": "{n} chatova"
+  },
   "{n} d ago": {
    "few": "prije {n} dana",
    "one": "prije {n} dana",
    "other": "prije {n} dana"
+  },
+  "{n} file(s)": {
+   "few": "{n} datoteke",
+   "one": "{n} datoteka",
+   "other": "{n} datoteka"
   },
   "{n} h": {
    "few": "{n} sata",
@@ -2992,6 +3010,11 @@
    "few": "{n} poruke koje još nisu poslane neće biti poslane.",
    "one": "{n} poruka koja još nije poslana neće biti poslana.",
    "other": "{n} poruka koje još nisu poslane neće biti poslane."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "few": "Izostavljene su {n} poruke novije vrste.",
+   "one": "Izostavljena je {n} poruka novije vrste.",
+   "other": "Izostavljeno je {n} poruka novije vrste."
   },
   "{n} min": {
    "few": "{n} minute",

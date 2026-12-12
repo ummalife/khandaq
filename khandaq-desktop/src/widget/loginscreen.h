@@ -21,6 +21,7 @@
 #pragma once
 
 #include "src/model/air/airstart.h"
+#include "src/persistence/profilebackuprestore.h"
 #include "src/persistence/profilefile.h"
 
 #include <QDialog>
@@ -28,7 +29,9 @@
 #include <QShortcut>
 #include <QVector>
 
+#include <atomic>
 #include <functional>
+#include <memory>
 
 class AirButton;
 class AirFieldNote;
@@ -36,6 +39,7 @@ class AirNameCheck;
 class AirIdParts;
 class AirIconButton;
 class AirPageStack;
+class AirProgressBar;
 class AirQrCard;
 class AirRadioRow;
 class AirSecretField;
@@ -78,6 +82,11 @@ public:
      * main window or a page is busy.
      */
     bool moveIn(const QString& path);
+    /**
+     * KHANDAQ (PRF-02): the profile Import profile began from, by its name and public key: a backup
+     * of that ID takes its place rather than coming beside it (docs/PROFILE-BACKUP.md 6.5).
+     */
+    void knowImportOrigin(const QString& profileName, const QString& publicKey);
     /** Files of a profile deleted from You that stayed on disk, named over the window once it shows. */
     void tellLeftovers(const QStringList& files);
     /**
@@ -189,6 +198,16 @@ private:
     void showPreview(const ProfileFile::Contents& contents);
     void showImportProblem(const ProfileFile::Contents& contents);
     void confirmMoveIn();
+    // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md sections 6, 8 and 9): restoring a backup.
+    void buildBackupPages();
+    void readBackup();
+    void showBackupRefusal(const ProfileBackup::Refusal& refusal);
+    void showRestore();
+    void askRestorePassword();
+    void restoreBackup();
+    void restored(const ProfileBackup::Outcome& outcome, const QString& password);
+    QString backupRefusalText() const;
+    void endRestore();
     void finishFirstLaunch(bool addFirstPerson);
     /** KHANDAQ (links, task 11): reads the clipboard, on the tap only, for an invitation link. */
     void pasteInvitation();
@@ -282,6 +301,31 @@ private:
     ProfileFile::Contents importContents;
     /** The name the profile moved in got here, while it is being opened. */
     QString movingIn;
+
+    Page* backupPasswordPage = nullptr;
+    AirSecretField* backupField = nullptr;
+    AirFieldNote* backupNote = nullptr;
+    Page* restorePage = nullptr;
+    Page* restoringPage = nullptr;
+    AirProgressBar* restoreBar = nullptr;
+    /** Step 2's page asks for the password of the profile restored, not of a new one. */
+    bool restoring = false;
+    /** The backup's password, held only while the restore needs it. */
+    QString backupPassword;
+    ProfileBackup::Summary backupSummary;
+    /** Why the backup was refused, for the problem page; none for a profile file's problem. */
+    ProfileBackup::Refusal backupRefusal;
+    qint64 backupNeedBytes = 0;
+    qint64 backupFreeBytes = 0;
+    QString restoreName;
+    bool restoreReplace = false;
+    QString importOriginName;
+    QString importOriginKey;
+    std::shared_ptr<std::atomic<bool>> restoreCancel;
+    /** A restore is under way: another file waits until it ends. */
+    bool restoreRunning = false;
+    /** The profile a restore put in place, while it opens. */
+    QString restoredProfile;
 
     /** The page waiting on a profile to open or be made, if any. */
     Page* busyPage = nullptr;

@@ -3077,6 +3077,19 @@ uint32_t Core::getGroupNumberPeers(int groupId) const
     return count;
 }
 
+QVector<QPair<GroupId, QString>> Core::heldGroups() const
+{
+    QMutexLocker ml{&coreLoopLock};
+    QVector<QPair<GroupId, QString>> groups;
+    for (const uint32_t groupNumber : heldGroupNumbers()) {
+        const GroupId id = getGroupPersistentId(groupNumber);
+        if (!id.isEmpty()) {
+            groups.append(qMakePair(id, getGroupName(static_cast<int>(groupNumber))));
+        }
+    }
+    return groups;
+}
+
 /**
  * @brief Get the NGC group name (shared state set by the founder).
  */

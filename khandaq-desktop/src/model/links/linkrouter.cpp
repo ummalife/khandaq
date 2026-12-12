@@ -202,7 +202,9 @@ StartArgument startArgumentOf(const QString& argument)
     if (isOurs(argument)) {
         return StartArgument::Link;
     }
-    if (argument.endsWith(QLatin1String(".tox"))) {
+    // KHANDAQ (PRF-02): a backup goes to Import profile as a profile file does.
+    if (argument.endsWith(QLatin1String(".tox"))
+        || argument.endsWith(QLatin1String(".kbk"), Qt::CaseInsensitive)) {
         return StartArgument::ProfileFile;
     }
     return StartArgument::Other;

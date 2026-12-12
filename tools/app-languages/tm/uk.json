@@ -56,6 +56,7 @@
   "desktop:Air|Mute|button of the picker of Until a date and time: mutes the chat until the time picked": "Вимкнути",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Відкрити параметри",
   "desktop:Air|Remove|dialog before photos go: the control on a photo or video that takes it out of what goes": "Прибрати",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Відновити",
   "ios:Localizable:air_call_open_settings": "Відкрити Параметри",
   "ios:Localizable:air_signin_key_missing_move": "Перенести профіль",
   "ios:Localizable:chat_notify_picker_mute": "Вимкнути",
@@ -1004,6 +1005,7 @@
   "Invites you to the group {1}": "Запрошує вас до групи «{1}»",
   "Is this your profile?": "Це ваш профіль?",
   "It cannot be sent right now: the line under the field says why": "Зараз це не можна надіслати: причину вказано в рядку під полем",
+  "It comes as a profile of its own; the profiles here stay.": "Вона з’явиться як окремий профіль; профілі, що вже тут є, залишаться.",
   "It didn't open by itself at start. Log in to it here.": "Він не відкрився сам під час запуску. Увійдіть у нього тут.",
   "It does not download to this phone. The sender sees that it did not go through.": "Він не завантажиться на цей телефон. Відправник побачить, що файл не дійшов.",
   "It ends if you go on.": "Якщо продовжити, їх буде перервано.",
@@ -1053,6 +1055,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq запитує PIN-код або пароль під час відкриття, коли ви його блокуєте, і через вказаний нижче час.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq запитує PIN-код, коли ви до нього повертаєтеся.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq запитує PIN-код, коли ви до нього повертаєтеся. PIN-код неможливо відновити.",
+  "Khandaq backup (*.kbk)": "Резервна копія Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq закриється; коли ви відкриєте його знову, він зашифрує профіль новим паролем і потім запитає його.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq підключається лише напряму, ніколи через ретранслятор, тож контакти в мережах, що блокують прямі шляхи, будуть недоступні. Діє з наступного запуску Khandaq.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq підключається через ваш власний проксі, наприклад локальний порт v2rayNG, NekoBox чи Hiddify, і тоді лише через ретранслятори. Проксі не повинен вимагати пароля. Діє з наступного запуску Khandaq.",
@@ -1161,6 +1164,7 @@
   "Looks like the colour of the keyboard focus": "Схоже на колір фокуса клавіатури",
   "Low": "Низька",
   "Low (16 kbps)": "Низька (16 кбіт/с)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Створено {1} на {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Створено {1} на {2}: {3}, {4} ({5}). Вона замінить профіль на цьому пристрої: його чати, файли та налаштування людей зникнуть, а цей профіль стане на їхнє місце.",
   "Maintenance": "Обслуговування",
   "Make": "Створити",
@@ -1575,6 +1579,7 @@
   "Profile is encrypted.": "Профіль зашифровано.",
   "Profile name": "Назва профілю",
   "Profile on this device": "Профіль на цьому пристрої",
+  "Profile or backup (*.tox *.kbk)": "Профіль або резервна копія (*.tox *.kbk)",
   "Profile password": "Пароль профілю",
   "Profile photo": "Фото профілю",
   "Profile picture updated": "Фото профілю оновлено",
@@ -1688,6 +1693,7 @@
   "Repeat password": "Повторіть пароль",
   "Repeat the PIN": "Повторіть PIN-код",
   "Repeat the password": "Повторіть пароль",
+  "Replace": "Замінити",
   "Replace this profile with one from a file?": "Замінити цей профіль профілем із файлу?",
   "Reply": "Відповісти",
   "Reply to a message": "Відповідь на повідомлення",
@@ -2182,6 +2188,7 @@
   "This appearance is too large for a code. Export it as a file.": "Це оформлення не вміщається в код. Збережіть його у файл.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Це оформлення створено в новішій версії Khandaq. Оновіть застосунок, щоб імпортувати його.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Цю резервну копію створено новішою версією Khandaq. Спершу оновіть застосунок.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Цю резервну копію створено старішою версією Khandaq для Android. Відновіть її на Android, потім створіть там нову резервну копію.",
   "This build does not update itself": "Ця збірка не оновлюється сама",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Цей комп’ютер не надсилає сигнал без тексту: повідомлення дійдуть до людини, щойно вона відкриє Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "На цьому комп’ютері є інтернет, і застосунок шукає мережу. Нові повідомлення чекають у дорозі й вирушать самі.",
@@ -2247,6 +2254,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Ця людина вже надіслала вам запит. Він чекає в «Запитах».",
   "This picture could not be opened": "Не вдалося відкрити це зображення",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Цей профіль не має пароля: він відкривається без нього, а його файли на цьому пристрої не зашифровано.",
+  "This profile is already on this device. Replace it with the backup?": "Цей профіль уже є на цьому пристрої. Замінити його резервною копією?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Цей профіль уже відкрито в Khandaq на цьому комп’ютері. Закрийте його там, потім увійдіть тут.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Цей профіль відкривався без пароля, ключем пристрою, на якому його створено. Цього ключа немає на цьому пристрої, тому профіль тут не відкриється.",
   "This profile opens without a password, on this device only.": "Цей профіль відкривається без пароля, лише на цьому пристрої.",
@@ -3002,11 +3010,23 @@
    "one": "бракує {n} символу",
    "other": "бракує {n} символу"
   },
+  "{n} chat(s)": {
+   "few": "{n} чати",
+   "many": "{n} чатів",
+   "one": "{n} чат",
+   "other": "{n} чату"
+  },
   "{n} d ago": {
    "few": "{n} дн. тому",
    "many": "{n} дн. тому",
    "one": "{n} дн. тому",
    "other": "{n} дн. тому"
+  },
+  "{n} file(s)": {
+   "few": "{n} файли",
+   "many": "{n} файлів",
+   "one": "{n} файл",
+   "other": "{n} файлу"
   },
   "{n} h": {
    "few": "{n} год",
@@ -3049,6 +3069,12 @@
    "many": "{n} ще не надісланих повідомлень не буде надіслано.",
    "one": "{n} ще не надіслане повідомлення не буде надіслано.",
    "other": "{n} ще не надісланого повідомлення не буде надіслано."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "few": "Пропущено {n} повідомлення новішого типу.",
+   "many": "Пропущено {n} повідомлень новішого типу.",
+   "one": "Пропущено {n} повідомлення новішого типу.",
+   "other": "Пропущено {n} повідомлення новішого типу."
   },
   "{n} min": {
    "few": "{n} хв",

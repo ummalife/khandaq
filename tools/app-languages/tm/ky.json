@@ -46,6 +46,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Колдонмо кулпусу",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Колдонмо кулпусу",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Баштапкыга кайтаруу",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Калыбына келтирүү",
   "ios:Localizable:air_security_lock": "Колдонмо кулпусу",
   "ios:Localizable:media_album_group_switch": "Топтоо"
  },
@@ -970,6 +971,7 @@
   "Invites you to the group {1}": "Сизди «{1}» тобуна чакырат",
   "Is this your profile?": "Бул сиздин профилиңизби?",
   "It cannot be sent right now: the line under the field says why": "Билдирүүнү азыр жөнөтүү мүмкүн эмес: себеби талаанын астындагы сапта жазылган",
+  "It comes as a profile of its own; the profiles here stay.": "Ал өзүнчө профиль болуп кошулат; бул жердеги профилдер калат.",
   "It didn't open by itself at start. Log in to it here.": "Профиль ишке киргизүүдө өзү ачылган жок. Ага бул жерден кириңиз.",
   "It does not download to this phone. The sender sees that it did not go through.": "Файл бул телефонго жүктөлбөйт. Жөнөтүүчү анын жетпегенин көрөт.",
   "It ends if you go on.": "Улантсаңыз, ал токтойт.",
@@ -1019,6 +1021,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq ачылганда, сиз аны кулпулаганда жана төмөндөгү убакыт өткөндөн кийин PIN-кодду же сырсөздү сурайт.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq’ка кайтып келгениңизде ал PIN-кодду сурайт.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq’ка кайтып келгениңизде ал PIN-кодду сурайт. PIN-кодду калыбына келтирүү мүмкүн эмес.",
+  "Khandaq backup (*.kbk)": "Khandaq камдык көчүрмөсү (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq жабылат; аны кайра ачканыңызда, ал профилди жаңы сырсөз менен шифрлеп, андан кийин аны сурайт.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq ретранслятор аркылуу эмес, түз гана туташат, ошондуктан түз жолдорду бөгөттөгөн тармактардагы контакттарга жетүү мүмкүн болбойт. Khandaq кийинки жолу ачылганда колдонулат.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq сиз иштеткен прокси аркылуу туташат (мисалы, v2rayNG, NekoBox же Hiddify колдонмосунун жергиликтүү порту), анда ретрансляторлор аркылуу гана. Прокси сырсөз сурабашы керек. Khandaq кийинки жолу ачылганда колдонулат.",
@@ -1123,6 +1126,7 @@
   "Looks like the colour of the keyboard focus": "Баскычтоп фокусунун түсүнө окшош",
   "Low": "Төмөн",
   "Low (16 kbps)": "Төмөн (16 кбит/с)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} күнү {2} түзмөгүндө жасалган: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} күнү {2} түзмөгүндө жасалган: {3}, {4} ({5}). Ал бул түзмөктөгү профилдин ордун алат: анын чаттары, файлдары жана адамдарга тиешелүү жөндөөлөрү жок болуп, ордуна бул профиль келет.",
   "Maintenance": "Тейлөө",
   "Make": "Түзүү",
@@ -1539,6 +1543,7 @@
   "Profile is encrypted.": "Профиль шифрленген.",
   "Profile name": "Профилдин аты",
   "Profile on this device": "Бул түзмөктөгү профиль",
+  "Profile or backup (*.tox *.kbk)": "Профиль же камдык көчүрмө (*.tox *.kbk)",
   "Profile password": "Профилдин сырсөзү",
   "Profile photo": "Профилдин сүрөтү",
   "Profile picture updated": "Профилдин сүрөтү жаңыртылды",
@@ -1652,6 +1657,7 @@
   "Repeat password": "Сырсөздү кайталаңыз",
   "Repeat the PIN": "PIN-кодду кайталаңыз",
   "Repeat the password": "Сырсөздү кайталаңыз",
+  "Replace": "Алмаштыруу",
   "Replace this profile with one from a file?": "Бул профиль файлдагы профиль менен алмаштырылсынбы?",
   "Reply": "Жооп берүү",
   "Reply to a message": "Билдирүүгө жооп",
@@ -2143,6 +2149,7 @@
   "This appearance is too large for a code. Export it as a file.": "Бул көрүнүш кодго батпайт. Аны файл катары сактаңыз.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Бул көрүнүш Khandaq’тын жаңыраак версиясында жасалган. Аны импорттоо үчүн колдонмону жаңыртыңыз.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Бул камдык көчүрмө Khandaq’тын жаңыраак версиясы менен жасалган. Адегенде колдонмону жаңыртыңыз.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Бул камдык көчүрмө Android үчүн Khandaq’тын эски версиясы менен жасалган. Аны Android’де калыбына келтирип, андан кийин ошол жерде жаңы камдык көчүрмө жасаңыз.",
   "This build does not update itself": "Бул курама өзү жаңыланбайт",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Бул компьютер тексти жок сигналды жөнөтпөйт: билдирүүлөр ал адам Khandaq’ты ачканда жетет.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Бул компьютерде интернет бар жана колдонмо тармакты издеп жатат. Жаңы билдирүүлөр жолдо күтүп, өзү эле жөнөп кетет.",
@@ -2208,6 +2215,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Бул адам сизге мурунтан эле сурам жөнөткөн. Ал «Сурамдар» бөлүмүндө күтүп турат.",
   "This picture could not be opened": "Бул сүрөттү ачуу мүмкүн болгон жок",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Бул профилдин сырсөзү жок: ал сырсөзсүз ачылат жана анын бул түзмөктөгү файлдары шифрленген эмес.",
+  "This profile is already on this device. Replace it with the backup?": "Бул профиль бул түзмөктө мурунтан эле бар. Камдык көчүрмө менен алмаштырылсынбы?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Бул профиль бул компьютерде Khandaq’та мурунтан эле ачык. Аны ал жерде жаап, андан кийин бул жерден кириңиз.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Бул профиль сырсөзсүз, ал түзүлгөн түзмөктүн ачкычы менен ачылчу. Ал ачкыч бул түзмөктө жок, ошондуктан профиль бул жерде ачылбайт.",
   "This profile opens without a password, on this device only.": "Бул профиль сырсөзсүз ачылат, ушул түзмөктө гана.",
@@ -2883,9 +2891,17 @@
    "one": "{n} белги жетишпейт",
    "other": "{n} белги жетишпейт"
   },
+  "{n} chat(s)": {
+   "one": "{n} чат",
+   "other": "{n} чат"
+  },
   "{n} d ago": {
    "one": "{n} күн мурун",
    "other": "{n} күн мурун"
+  },
+  "{n} file(s)": {
+   "one": "{n} файл",
+   "other": "{n} файл"
   },
   "{n} h": {
    "one": "{n} саат",
@@ -2914,6 +2930,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Азырынча жөнөтүлө элек {n} билдирүү жөнөтүлбөйт.",
    "other": "Азырынча жөнөтүлө элек {n} билдирүү жөнөтүлбөйт."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "Жаңыраак түрдөгү {n} билдирүү калтырылды.",
+   "other": "Жаңыраак түрдөгү {n} билдирүү калтырылды."
   },
   "{n} min": {
    "one": "{n} мүн.",

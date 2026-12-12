@@ -24,6 +24,7 @@
 
 #include <QDebug>
 #include <QFile>
+#include <QVector>
 
 #include <tox/tox.h>
 #include <tox/toxencryptsave.h>
@@ -113,6 +114,20 @@ Contents read(const QByteArray& data, const QString& password)
     tox_self_get_name(tox, reinterpret_cast<uint8_t*>(name.data()));
     QByteArray address(TOX_ADDRESS_SIZE, '\0');
     tox_self_get_address(tox, reinterpret_cast<uint8_t*>(address.data()));
+    QVector<uint32_t> friends(static_cast<int>(tox_self_get_friend_list_size(tox)));
+    tox_self_get_friend_list(tox, friends.data());
+    for (const uint32_t number : friends) {
+        QByteArray key(TOX_PUBLIC_KEY_SIZE, '\0');
+        if (!tox_friend_get_public_key(tox, number, reinterpret_cast<uint8_t*>(key.data()), nullptr)) {
+            continue;
+        }
+        const size_t nameSize = tox_friend_get_name_size(tox, number, nullptr);
+        QByteArray friendName(static_cast<int>(nameSize), '\0');
+        if (nameSize > 0 && !tox_friend_get_name(tox, number, reinterpret_cast<uint8_t*>(friendName.data()), nullptr)) {
+            continue;
+        }
+        contents.contactNames.insert(QString::fromLatin1(key.toHex()).toUpper(), ToxString(friendName).getQString());
+    }
     tox_kill(tox);
 
     contents.name = ToxString(name).getQString();

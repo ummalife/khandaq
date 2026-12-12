@@ -54,6 +54,7 @@ public:
     QString getProfileFolder() const override;
     RenameResult renameProfile(const QString& name) override;
     SaveResult exportProfile(const QString& path) const override;
+    bool backupSnapshot(ProfileBackup::Snapshot* snapshot) override;
     void removeProfile() override;
     void logout() override;
     void logoutToImport(const QString& path) override;
@@ -69,6 +70,11 @@ public:
      * chosen at first launch is read before there is a profile to take it.
      */
     static SetAvatarResult readAvatar(const QString& path, QByteArray& avatar);
+    /**
+     * KHANDAQ (PRF-02): the same for a picture already read, the person's own picture in a backup that is restored
+     * (src/persistence/profilebackuprestore.cpp): decoded and written again, never kept as it came.
+     */
+    static SetAvatarResult readAvatarData(const QByteArray& data, QByteArray& avatar);
 
     SIGNAL_IMPL(ProfileInfo, idChanged, const ToxId& id)
     SIGNAL_IMPL(ProfileInfo, usernameChanged, const QString& name)

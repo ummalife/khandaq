@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Keluar kumpulan";
 
-"air_group_leave_note" = "Mesejnya berhenti datang, dan sejarahnya dibuang daripada peranti ini.";
-
 "air_group_leave_title_format" = "Keluar daripada %@?";
 
 "air_group_leave_message" = "Ahli akan melihat bahawa anda telah keluar. Untuk kembali, anda memerlukan jemputan atau kunci kumpulan.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Sembunyikan mesej mereka";
 
 "air_group_member_show" = "Tunjukkan mesej mereka";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Kunci dan sambungan";
+
+"air_group_member_bot_info" = "Apakah bot ini?";
+
+"air_group_bot_title" = "Klien automatik";
+
+"air_group_bot_body_format" = "Bukan penguji manusia: klien TRIfA/CI tanpa antara muka dalam kumpulan awam. Nama seperti Cameron Willis datang daripada RandomNameGenerator dalam TRIfA. Kunci dalam kumpulan ini: %@";
+
+"air_group_member_copy_key" = "Salin kunci";
+
+"air_group_member_title" = "Ahli kumpulan";
+
+"air_group_member_muted" = "disenyapkan";
+
+"air_group_leave_message_invite_only" = "Ahli akan melihat bahawa anda telah keluar. Untuk kembali, anda memerlukan jemputan baharu.";
+
+"air_group_leave_keep" = "Keluar dan simpan sejarah";
+
+"air_group_leave_delete" = "Keluar dan padam sejarah";
+
+"air_group_leave_choice_note" = "Mesejnya berhenti datang. Anda memilih sama ada sejarahnya kekal pada peranti ini.";
+
+"air_group_left_bar" = "Anda telah keluar daripada kumpulan ini.";
+
+
+
+"air_group_delete" = "Padam";
 
 "air_group_member_hidden_format" = "%@: mesej disembunyikan pada peranti ini";
 

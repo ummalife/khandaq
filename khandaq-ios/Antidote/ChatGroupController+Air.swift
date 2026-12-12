@@ -159,7 +159,13 @@ extension ChatGroupController {
                                  photo: nil)
         groupTitleView.presence = reach.headerText
 
-        if let text = right.readOnlyText {
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group left with its history: the field gives way to
+        // "You left this group.", nothing to ask anyone.
+        if submanagerGroups.isGroupLeft(for: chat) {
+            readOnlyBar.configure(text: String(localized: "air_group_left_bar"), askTitle: nil, canAsk: false, note: nil)
+            setGroupReadOnly(true)
+        }
+        else if let text = right.readOnlyText {
             readOnlyBar.configure(text: text,
                                   askTitle: right.askTitle,
                                   canAsk: !AirGroupRoster.askable(members, right: right).isEmpty,

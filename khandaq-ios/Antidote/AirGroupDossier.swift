@@ -52,6 +52,10 @@ final class AirGroupDossierController: AirScrollController {
     /// Who can join as the key section was last built for, and the watch on the stored privacy that
     /// rebuilds it once that changes. KHANDAQ (02.12.2026, GRP-05): the same watch follows who writes.
     private var shownPrivacy: AirGroupPrivacy?
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 6 and 8): whether the group had synced here and whether it was left,
+    /// as the screen was last built.
+    private var shownSynced: Bool?
+    private var shownLeft: Bool?
     private var privacyToken: RLMNotificationToken?
     /// Who writes as the line of your role, the heading of the members and the note under it were last drawn for.
     private var shownVoice: OCTToxGroupVoiceState?
@@ -164,6 +168,8 @@ final class AirGroupDossierController: AirScrollController {
                 return
             }
             self?.reloadMembers(animated: false)
+            // KHANDAQ (X-3, section 6, rule 6): the group may have synced: who can join is known now.
+            self?.privacyMayHaveChanged()
         })
         // KHANDAQ (UX-1, NET-01): our own node went off or came back: the head and the marks of the members lose their
         // presence, or have it back at once.
@@ -219,8 +225,19 @@ final class AirGroupDossierController: AirScrollController {
         return AirGroupComposeRight.make(selfRole: selfRole, voiceState: voiceState)
     }
 
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8): a group left with its history.
+    private var isLeft: Bool {
+        return submanagerGroups.isGroupLeft(for: chat)
+    }
+
     private func build() {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let left = isLeft
+        shownLeft = left
+        if left {
+            buildLeft()
+            return
+        }
         let role = selfRole
 
         // The group, and how many are here.
@@ -270,11 +287,21 @@ final class AirGroupDossierController: AirScrollController {
         let key = chatIdHex
         let privacy = self.privacy
         shownPrivacy = privacy
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): before the group synced here toxcore holds its own
+        // default (public), which is no privacy of the group: its key is neither shown nor copied nor shared as a QR
+        // code, and Who can join says Connecting, without a note; Invite stays.
+        let synced = submanagerGroups.isGroupSynced(for: chat)
+        shownSynced = synced
         if !key.isEmpty {
             let invite = AirButton(style: .normal, title: String(localized: "air_group_invite"), icon: "user-plus")
             invite.accessibilityIdentifier = "air.group.dossier.invite"
             invite.addTarget(self, action: #selector(inviteTapped), for: .touchUpInside)
-            if privacy == .inviteOnly {
+            if !synced {
+                let line = AirKit.body(String(localized: "air_network_title_connecting"))
+                line.accessibilityIdentifier = "air.group.dossier.joinUnknown"
+                addSection(String(localized: "air_group_settings_join"), views: [line, AirKit.leading(invite)])
+            }
+            else if privacy == .inviteOnly {
                 let line = AirKit.body(privacy.consequence)
                 line.accessibilityIdentifier = "air.group.dossier.inviteOnly"
                 var rows: [UIView] = []
@@ -343,14 +370,72 @@ final class AirGroupDossierController: AirScrollController {
         settings.addTarget(self, action: #selector(settingsTapped), for: .touchUpInside)
         addSection(nil, rows: [settings])
 
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rules 1 and 6): Leave the group asks whether its history stays.
         let leave = AirButton(style: .danger, title: String(localized: "air_group_leave"))
         leave.accessibilityIdentifier = "air.group.dossier.leave"
         leave.addTarget(self, action: #selector(leaveTapped(_:)), for: .touchUpInside)
-        addSection(nil, views: [leave], note: String(localized: "air_group_leave_note"))
+        addSection(nil, views: [leave], note: String(localized: "air_group_leave_choice_note"))
 
         reloadMembers(animated: false)
         counts.text = reach.headerText
         countsLabel = counts
+    }
+
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): the dossier of a group left with its history: its name,
+    /// the members this device saw last, whose rows open nothing, its key while anyone with it can join, its files, and
+    /// Delete in place of Leave the group.
+    private func buildLeft() {
+        shownPrivacy = privacy
+        shownSynced = false
+        let name = AirKit.label(.display, color: KQColor.ink, lines: 0)
+        name.text = groupName
+        name.accessibilityTraits = UIAccessibilityTraitHeader
+        name.accessibilityIdentifier = "air.group.dossier.name"
+        var head: [UIView] = [name]
+        if let original = AirGroupTopicWords.originalNameLine(for: chat) {
+            let line = AirKit.body(original)
+            line.accessibilityIdentifier = "air.group.dossier.originalName"
+            head.append(line)
+        }
+        let leftLine = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+        leftLine.text = String(localized: "air_group_left_bar")
+        leftLine.accessibilityIdentifier = "air.group.dossier.left"
+        head.append(leftLine)
+        column.addArrangedSubview(AirKit.column(head, spacing: KQSpace.x4))
+
+        let membersSection = addSection(String(localized: "air_group_members"), views: [membersNote, membersHolder])
+        membersHeading = membersSection.arrangedSubviews.first as? UILabel
+        membersHeading?.accessibilityIdentifier = "air.group.dossier.membersHeading"
+        roleLabel = nil
+        search = nil
+
+        let key = chatIdHex
+        if !key.isEmpty && privacy == .openById {
+            let keyLabel = AirKit.label(.mono, color: KQColor.ink, lines: 0)
+            keyLabel.text = AirKeyFormat.lines(key)
+            keyLabel.accessibilityLabel = String(localized: "air_group_key")
+            keyLabel.accessibilityValue = AirKeyFormat.groups(key).joined(separator: " ")
+            keyLabel.accessibilityIdentifier = "air.group.dossier.key"
+            let copy = AirButton(style: .normal, title: String(localized: "air_group_copy_key"), icon: "copy")
+            copy.accessibilityIdentifier = "air.group.dossier.copy"
+            copy.addTarget(self, action: #selector(copyKey), for: .touchUpInside)
+            let qr = AirButton(style: .normal, title: String(localized: "air_dossier_qr"), icon: "scan")
+            qr.accessibilityIdentifier = "air.group.dossier.qr"
+            qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
+            addSection(String(localized: "air_group_key"), views: [keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])
+        }
+
+        let files = AirSettingRow(title: String(localized: "air_dossier_files_title"))
+        files.accessibilityIdentifier = "air.group.dossier.files"
+        files.addTarget(self, action: #selector(filesTapped), for: .touchUpInside)
+        addSection(String(localized: "air_group_history"), rows: [files])
+
+        let delete = AirButton(style: .danger, title: String(localized: "air_group_delete"))
+        delete.accessibilityIdentifier = "air.group.dossier.delete"
+        delete.addTarget(self, action: #selector(deleteTapped(_:)), for: .touchUpInside)
+        addSection(nil, views: [delete])
+
+        reloadMembers(animated: false)
     }
 
     private weak var countsLabel: UILabel?
@@ -424,7 +509,10 @@ final class AirGroupDossierController: AirScrollController {
         if let label = roleLabel, label.text != roleLine {
             label.text = roleLine
         }
-        let heading = AirGroupDossierController.membersHeading(right, seen: counted.seenHeadingCount, ownNode: reachNow.ownNode)
+        let left = shownLeft == true
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left: the members this device saw last.
+        let heading = left ? String(localized: "air_group_members")
+            : AirGroupDossierController.membersHeading(right, seen: counted.seenHeadingCount, ownNode: reachNow.ownNode)
         if let label = membersHeading, label.text != heading {
             label.text = heading
         }
@@ -436,9 +524,10 @@ final class AirGroupDossierController: AirScrollController {
         }
         let note: String?
         if shown.isEmpty {
-            note = String(localized: "air_group_nobody_found")
+            // A group we left with nobody kept says nothing of a search it does not offer.
+            note = left && query.isEmpty ? nil : String(localized: "air_group_nobody_found")
         }
-        else if right == .write {
+        else if right == .write && !left {
             note = reachNow.noteText
         }
         else {
@@ -450,6 +539,11 @@ final class AirGroupDossierController: AirScrollController {
         let noteHidden = (note ?? "").isEmpty
         if membersNote.isHidden != noteHidden {
             membersNote.isHidden = noteHidden
+        }
+        // A group we left before this device saw any member: no heading over nothing.
+        let sectionHidden = left && members.isEmpty
+        if let section = membersHeading?.superview, section.isHidden != sectionHidden {
+            section.isHidden = sectionHidden
         }
 
         if animated && onScreen && (!moves || before.isEmpty) {
@@ -610,7 +704,8 @@ final class AirGroupDossierController: AirScrollController {
     /// Whether the row of a member opens the actions on them: yours only says who you are. A member toxcore does not
     /// list now (inbox #50) has no peer id to act on; KHANDAQ (GRP-09): their key still takes Hide their messages.
     private func opensActions(_ member: AirGroupMember) -> Bool {
-        return !member.isSelf && (member.isListed || !member.publicKey.isEmpty)
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 1): every row of a group we left opens nothing.
+        return !member.isSelf && (member.isListed || !member.publicKey.isEmpty) && shownLeft != true
     }
 
     /// A member row: yours only says who you are, any other opens the actions on a tap or a long press.
@@ -678,8 +773,9 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     @objc private func copyKey() {
-        // The founder may have closed the group a moment ago: its key is not handed out then.
-        guard privacy == .openById else {
+        // The founder may have closed the group a moment ago: its key is not handed out then. KHANDAQ (X-3, section 6,
+        // rule 6): nor before the group synced here (a left group keeps what the profile has of it).
+        guard privacy == .openById, isLeft || submanagerGroups.isGroupSynced(for: chat) else {
             privacyMayHaveChanged()
             return
         }
@@ -689,7 +785,7 @@ final class AirGroupDossierController: AirScrollController {
 
     @objc private func qrTapped() {
         let key = chatIdHex
-        guard !key.isEmpty, privacy == .openById else {
+        guard !key.isEmpty, privacy == .openById, isLeft || submanagerGroups.isGroupSynced(for: chat) else {
             privacyMayHaveChanged()
             return
         }
@@ -745,7 +841,14 @@ final class AirGroupDossierController: AirScrollController {
     /// Rebuilds the screen once who can join is not what the key section shows. A write of the same
     /// value notifies too, so nothing is rebuilt then.
     private func privacyMayHaveChanged() {
-        guard isViewLoaded, !chat.isInvalidated, let shown = shownPrivacy, shown != privacy else {
+        guard isViewLoaded, !chat.isInvalidated, let shown = shownPrivacy else {
+            return
+        }
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 6 and 8): and once the group synced here, or was left or joined
+        // again.
+        let left = isLeft
+        let synced = left ? false : submanagerGroups.isGroupSynced(for: chat)
+        guard shown != privacy || shownSynced != synced || shownLeft != left else {
             return
         }
         build()
@@ -839,38 +942,26 @@ final class AirGroupDossierController: AirScrollController {
         navigationController?.pushViewController(controller, animated: true)
     }
 
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 1): Leave and keep the history, Leave and delete the history,
+    /// Cancel. Kept, the group stays as one we left and the conversation shows it so; deleted, it goes from this device.
     @objc private func leaveTapped(_ sender: UIView) {
-        let sheet = UIAlertController(title: String(localized: "air_group_leave_title_format", NameDisplay.isolate(groupName)),
-                                      message: String(localized: "air_group_leave_message"),
-                                      preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: String(localized: "air_group_leave"), style: .destructive) { [weak self] _ in
-            self?.leave()
-        })
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        anchor(sheet, at: sender)
-        present(sheet, animated: true, completion: nil)
+        AirGroupLeave.ask(chat, groups: submanagerGroups, on: self, source: sender) { [weak self] choice in
+            guard let self = self else {
+                return
+            }
+            switch choice {
+                case .keep:
+                    self.navigationController?.popViewController(animated: true)
+                case .delete:
+                    self.navigationController?.popToRootViewController(animated: true)
+            }
+        }
     }
 
-    private func leave() {
-        guard chat.groupNumber >= 0 else {
-            return
-        }
-        do {
-            try submanagerGroups.leaveGroup(withNumber: OCTToxGroupNumber(chat.groupNumber), partMessage: nil)
-            KhandaqCommunity.willLeave(chat)
-            // KHANDAQ (mute for a time, 30.11.2026): and its muted_until and sound on this device.
-            ChatNotifications.forget(chat)
-            // KHANDAQ (task 16, stage 3, part 2): and its own wallpaper.
-            ThemeAppearance.resetChatBackground(chat: ChatWallpaperTarget.key(of: chat))
-            // KHANDAQ (0.2.60): our invitations to it that wait for their contacts go too.
-            AirLocalStore.shared.dropOutgoingInvites(groupKey: chat.groupChatIdHex ?? "")
-            // KHANDAQ (29.11.2026, inbox #70): and which of its members each contact said they are.
-            AirLocalStore.shared.dropInviteMembers(groupKey: chat.groupChatIdHex ?? "")
-            submanagerGroups.removeAllMessages(in: chat, removeChat: true, leaveGroup: false)
-            navigationController?.popToRootViewController(animated: true)
-        }
-        catch let error as NSError {
-            handleErrorWithType(.leaveGroup, error: error)
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 5): Delete of a group we left.
+    @objc private func deleteTapped(_ sender: UIView) {
+        AirGroupLeave.askDelete(chat, groups: submanagerGroups, on: self, source: sender) { [weak self] in
+            self?.navigationController?.popToRootViewController(animated: true)
         }
     }
 }
@@ -910,97 +1001,128 @@ final class AirGroupMemberSheet {
     }
 
     /// The sheet on `member`; where it shows as a popover it points at `rect` of `source`, its bounds unless
-    /// given. Nothing for you. KHANDAQ (GRP-09): a member toxcore no longer lists gets Hide their messages (or Show their
-    /// messages) alone, by their key.
+    /// given. KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7): the items of rule 2 in their order (AirGroupMemberMenu),
+    /// for a member toxcore does not list now too: what their key allows. Nothing for you, a row without a key nobody
+    /// lists, or a member of a group we left: a menu with no item does not open.
     func present(for member: AirGroupMember, from source: UIView, rect: CGRect? = nil) {
-        guard let host = host, !chat.isInvalidated, !member.isSelf else {
+        guard let host = host, !chat.isInvalidated else {
             return
         }
-        guard let peer = currentPeer(of: member) else {
-            presentHide(for: member, from: source, rect: rect)
+        let items = offered(for: member)
+        guard !items.isEmpty else {
             return
         }
         let sheet = UIAlertController(title: member.name,
                                       message: AirGroupRoster.statusLine(for: member, now: Date().timeIntervalSince1970),
                                       preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: String(localized: "air_group_write_privately"), style: .default) { [weak self] _ in
-            self?.openPrivate(with: member)
-        })
+        for item in items {
+            let action = UIAlertAction(title: item.title, style: item == .remove ? .destructive : .default) { [weak self] _ in
+                self?.run(item, on: member, from: source, rect: rect)
+            }
+            action.accessibilityIdentifier = "air.group.member.item." + item.rawValue
+            sheet.addAction(action)
+        }
+        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        point(sheet, at: source, rect: rect)
+        host.present(sheet, animated: true, completion: nil)
+    }
+
+    /// What the menu of rule 2 knows of the member now.
+    func facts(of member: AirGroupMember) -> AirGroupMemberFacts {
+        var facts = AirGroupMemberFacts()
+        facts.isSelf = member.isSelf
+        facts.groupLeft = submanagerGroups.isGroupLeft(for: chat)
+        let peer = facts.groupLeft ? nil : currentPeer(of: member)
+        let key = member.publicKey
+        facts.listed = peer != nil
+        facts.key = !key.isEmpty
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): the contact behind a member is the one the
         // two of them exchanged IDs for; their key in the group is theirs there only and makes no contact.
-        let contact = AirGroupContactOffer.contact(ofMemberKey: member.publicKey, in: chat,
-                                                   submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
-        if let friend = contact {
-            if let open = onOpenFriend {
-                sheet.addAction(UIAlertAction(title: String(localized: "air_group_open_chat"), style: .default) { _ in
-                    open(friend)
-                })
-            }
-        }
-        else if !member.publicKey.isEmpty {
-            sheet.addAction(UIAlertAction(title: String(localized: "air_group_add_contact"), style: .default) { [weak self] _ in
-                self?.addContact(member)
-            })
-        }
-        if contact != nil, let address = submanagerGroups.contactAddress(forMemberPublicKeyHex: member.publicKey, in: chat) {
-            sheet.addAction(UIAlertAction(title: String(localized: "group_member_action_copy_id"), style: .default) { [weak self] _ in
-                UIPasteboard.general.string = address
-                self?.toast(String(localized: "group_member_action_copy_done"))
-            })
-        }
-        let silent = peer.peerNotificationsSilent
-        sheet.addAction(UIAlertAction(title: String(localized: silent ? "air_group_member_unmute" : "air_group_member_mute"), style: .default) { [weak self] _ in
-            guard let self = self, !self.chat.isInvalidated, let now = self.currentPeerId(of: member) else {
-                return
-            }
-            self.submanagerGroups.setPeerNotificationsSilent(!silent, peerId: now, for: self.chat)
-            self.toast(String(localized: silent ? "air_group_member_unmuted_format" : "air_group_member_muted_format",
-                              NameDisplay.isolate(member.name)))
-        })
-        addHideAction(for: member, to: sheet)
-        let selfRole = submanagerGroups.selfRole(in: chat)
-        for action in AirGroupMemberAction.available(on: member.role, by: selfRole) where allowed(action, on: member) {
-            sheet.addAction(UIAlertAction(title: action.title, style: action == .kick ? .destructive : .default) { [weak self] _ in
-                self?.confirm(action, on: member, from: source, rect: rect)
-            })
-        }
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        point(sheet, at: source, rect: rect)
-        host.present(sheet, animated: true, completion: nil)
+        let contact = key.isEmpty ? nil : AirGroupContactOffer.contact(ofMemberKey: key, in: chat,
+                                                                       submanagerGroups: submanagerGroups,
+                                                                       submanagerObjects: submanagerObjects)
+        facts.contact = contact != nil
+        facts.id = contact != nil && submanagerGroups.contactAddress(forMemberPublicKeyHex: key, in: chat) != nil
+        facts.muted = key.isEmpty ? (peer?.peerNotificationsSilent ?? false)
+            : submanagerGroups.isGroupMemberMuted(withPublicKeyHex: key, in: chat)
+        facts.hidden = !key.isEmpty && AirLocalStore.shared.isHidden(memberKey: key)
+        // The name toxcore gives them, without the end of a key another member's same name adds (NAMES.md 5.5).
+        facts.name = (member.cleanName ?? "").isEmpty ? member.name : (member.cleanName ?? member.name)
+        facts.role = peer.map { submanagerGroups.peerRole(withId: UInt32(bitPattern: $0.peerId), in: chat) } ?? member.role
+        facts.selfRole = submanagerGroups.selfRole(in: chat)
+        return facts
     }
 
-    /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): the sheet of a member toxcore does not list now: their
-    /// key still takes Hide their messages, or Show their messages.
-    private func presentHide(for member: AirGroupMember, from source: UIView, rect: CGRect?) {
-        guard let host = host, !member.publicKey.isEmpty else {
-            return
+    /// The items of rule 2 this sheet offers: those of the contract, but Open the conversation where the host opens
+    /// none, and a change of role or Remove that toxcore would refuse (it has the last word).
+    func offered(for member: AirGroupMember, excluding excluded: Set<AirGroupMemberItem> = []) -> [AirGroupMemberItem] {
+        let facts = self.facts(of: member)
+        return AirGroupMemberMenu.items(facts).filter { item in
+            if excluded.contains(item) || (item == .open && onOpenFriend == nil) {
+                return false
+            }
+            guard let action = item.action, let peer = currentPeer(of: member) else {
+                return true
+            }
+            return allowed(action, onPeerId: UInt32(bitPattern: peer.peerId))
         }
-        let sheet = UIAlertController(title: member.name,
-                                      message: AirGroupRoster.statusLine(for: member, now: Date().timeIntervalSince1970),
-                                      preferredStyle: .actionSheet)
-        addHideAction(for: member, to: sheet)
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        point(sheet, at: source, rect: rect)
-        host.present(sheet, animated: true, completion: nil)
     }
 
-    /// KHANDAQ (GRP-09): Hide their messages, or Show their messages on a member hidden here, by their key, with its
-    /// toast. The log, the row of the group, its counts and the marks follow the list (AirHiddenMembers).
-    private func addHideAction(for member: AirGroupMember, to sheet: UIAlertController) {
-        guard !member.publicKey.isEmpty else {
+    /// What an item does, on the member as the group lists them when it is chosen (rule 4).
+    func run(_ item: AirGroupMemberItem, on member: AirGroupMember, from source: UIView, rect: CGRect?) {
+        guard !chat.isInvalidated else {
             return
         }
-        let hidden = AirLocalStore.shared.isHidden(memberKey: member.publicKey)
-        let title = String(localized: hidden ? "air_group_member_show" : "air_group_member_hide")
-        let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-            guard let self = self, !self.chat.isInvalidated else {
-                return
-            }
-            AirLocalStore.shared.setHidden(!hidden, memberKey: member.publicKey)
-            self.toast(String(localized: hidden ? "air_group_member_shown_format" : "air_group_member_hidden_format",
-                              NameDisplay.isolate(member.name)))
+        let key = member.publicKey
+        switch item {
+            case .write:
+                openPrivate(with: member)
+            case .open:
+                if let friend = AirGroupContactOffer.contact(ofMemberKey: key, in: chat, submanagerGroups: submanagerGroups,
+                                                             submanagerObjects: submanagerObjects) {
+                    onOpenFriend?(friend)
+                }
+            case .add:
+                addContact(member)
+            case .copyId:
+                if let address = submanagerGroups.contactAddress(forMemberPublicKeyHex: key, in: chat) {
+                    UIPasteboard.general.string = address
+                    toast(String(localized: "group_member_action_copy_done"))
+                }
+            case .mute, .unmute:
+                // KHANDAQ (X-3, section 7, rule 2): kept by their key, listed or not.
+                let mute = item == .mute
+                submanagerGroups.setGroupMemberMuted(mute, publicKeyHex: key, for: chat)
+                toast(String(localized: mute ? "air_group_member_muted_format" : "air_group_member_unmuted_format",
+                             NameDisplay.isolate(member.name)))
+                onMembersChanged?()
+            case .hide, .show:
+                let hide = item == .hide
+                AirLocalStore.shared.setHidden(hide, memberKey: key)
+                toast(String(localized: hide ? "air_group_member_hidden_format" : "air_group_member_shown_format",
+                             NameDisplay.isolate(member.name)))
+            case .details:
+                guard let host = host else {
+                    return
+                }
+                let page = AirGroupMemberPageController(theme: theme, chat: chat, member: member,
+                                                        submanagerGroups: submanagerGroups,
+                                                        submanagerObjects: submanagerObjects,
+                                                        submanagerFriends: submanagerFriends)
+                page.onOpenFriend = onOpenFriend
+                host.navigationController?.pushViewController(page, animated: true)
+            case .botInfo:
+                guard let host = host else {
+                    return
+                }
+                AirAutomatedClient.present(on: host, key: key, source: source) { [weak self] text in
+                    self?.toast(text)
+                }
+            case .makeModerator, .makeMember, .makeObserver, .remove:
+                if let action = item.action {
+                    confirm(action, on: member, from: source, rect: rect)
+                }
         }
-        sheet.addAction(action)
     }
 
     /// A toast of the sheet: over the host's navigation, or above the anchor in the host's view.
@@ -1047,11 +1169,11 @@ final class AirGroupMemberSheet {
     }
 
     /// The rules say what may be offered; toxcore has the last word.
-    private func allowed(_ action: AirGroupMemberAction, on member: AirGroupMember) -> Bool {
+    private func allowed(_ action: AirGroupMemberAction, onPeerId peerId: UInt32) -> Bool {
         if let role = action.role {
-            return submanagerGroups.canSetPeerRole(role, peerId: member.peerId, in: chat)
+            return submanagerGroups.canSetPeerRole(role, peerId: peerId, in: chat)
         }
-        return submanagerGroups.canKickPeer(withId: member.peerId, in: chat)
+        return submanagerGroups.canKickPeer(withId: peerId, in: chat)
     }
 
     private func confirm(_ action: AirGroupMemberAction, on member: AirGroupMember, from source: UIView, rect: CGRect?) {
@@ -1350,9 +1472,13 @@ enum AirGroupMembers {
         let connected = !chat.isInvalidated && submanagerGroups.isGroupConnected(for: chat)
         var privacyError: NSError?
         let privacy = chat.isInvalidated ? .public : submanagerGroups.groupPrivacyState(for: chat, error: &privacyError)
-        // Privacy not known yet is public: better no number than a wrong one.
+        // Privacy not known yet is public: better no number than a wrong one. KHANDAQ (X-3, docs/GROUP-SETTINGS.md section
+        // 6, rule 6): so is a group that has not synced here.
         let isPublic = privacyError != nil || privacy != .private
-        let listed = chat.isInvalidated ? [] : listedMembers(chat: chat, submanagerGroups: submanagerGroups)
+            || (!chat.isInvalidated && chat.groupNumber >= 0 && !submanagerGroups.isGroupSynced(for: chat))
+        // KHANDAQ (X-3, section 8, rule 2): toxcore lists nobody of a group we left, nor us: the members it saw last.
+        let left = !chat.isInvalidated && submanagerGroups.isGroupLeft(for: chat)
+        let listed = chat.isInvalidated || left ? [] : listedMembers(chat: chat, submanagerGroups: submanagerGroups)
         let known = chat.isInvalidated ? [] : knownMembers(chat: chat, submanagerGroups: submanagerGroups)
         // KHANDAQ (names, docs/NAMES.md §5.5): the same names apart among everyone the list shows: a key toxcore lists
         // is shown by its listed row, and the name kept of it is not one more name.

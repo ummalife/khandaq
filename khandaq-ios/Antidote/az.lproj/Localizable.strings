@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Qrupu tərk et";
 
-"air_group_leave_note" = "Qrupun mesajları gəlməyəcək, tarixçə isə bu cihazdan silinəcək.";
-
 "air_group_leave_title_format" = "«%@» qrupunu tərk edirsiniz?";
 
 "air_group_leave_message" = "Üzvlər qrupu tərk etdiyinizi görəcək. Qayıtmaq üçün dəvət və ya qrupun açarı lazımdır.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Onun mesajlarını gizlət";
 
 "air_group_member_show" = "Onun mesajlarını göstər";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Açar və əlaqə";
+
+"air_group_member_bot_info" = "Bu nə botdur?";
+
+"air_group_bot_title" = "Avtomatik klient";
+
+"air_group_bot_body_format" = "İnsan testçi deyil: ictimai qrupda interfeyssiz TRIfA/CI klienti. Cameron Willis kimi adlar TRIfA-dakı RandomNameGenerator-dan gəlir. Bu qrupdakı açar: %@";
+
+"air_group_member_copy_key" = "Açarı kopyala";
+
+"air_group_member_title" = "Qrup üzvü";
+
+"air_group_member_muted" = "səssiz";
+
+"air_group_leave_message_invite_only" = "Üzvlər qrupu tərk etdiyinizi görəcək. Qayıtmaq üçün yeni dəvət lazımdır.";
+
+"air_group_leave_keep" = "Tərk et və tarixçəni saxla";
+
+"air_group_leave_delete" = "Tərk et və tarixçəni sil";
+
+"air_group_leave_choice_note" = "Qrupun mesajları gəlməyəcək. Tarixçənin bu cihazda qalıb-qalmayacağını siz seçirsiniz.";
+
+"air_group_left_bar" = "Bu qrupu tərk etdiniz.";
+
+
+
+"air_group_delete" = "Sil";
 
 "air_group_member_hidden_format" = "%@: mesajlar bu cihazda gizlədildi";
 

@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Quitter le groupe";
 
-"air_group_leave_note" = "Ses messages n’arrivent plus, et l’historique est supprimé de cet appareil.";
-
 "air_group_leave_title_format" = "Quitter « %@ » ?";
 
 "air_group_leave_message" = "Les membres verront votre départ. Pour revenir, il vous faudra une invitation ou la clé du groupe.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Masquer ses messages";
 
 "air_group_member_show" = "Afficher ses messages";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Clé et connexion";
+
+"air_group_member_bot_info" = "Qu’est-ce que ce bot ?";
+
+"air_group_bot_title" = "Client automatisé";
+
+"air_group_bot_body_format" = "Pas un testeur humain : un client TRIfA/CI sans interface dans le groupe public. Les noms comme Cameron Willis viennent du RandomNameGenerator de TRIfA. Clé dans ce groupe : %@";
+
+"air_group_member_copy_key" = "Copier la clé";
+
+"air_group_member_title" = "Membre du groupe";
+
+"air_group_member_muted" = "en sourdine";
+
+"air_group_leave_message_invite_only" = "Les membres verront votre départ. Pour revenir, il vous faudra une nouvelle invitation.";
+
+"air_group_leave_keep" = "Quitter et garder l’historique";
+
+"air_group_leave_delete" = "Quitter et supprimer l’historique";
+
+"air_group_leave_choice_note" = "Ses messages n’arrivent plus. Vous choisissez si son historique reste sur cet appareil.";
+
+"air_group_left_bar" = "Vous avez quitté ce groupe.";
+
+
+
+"air_group_delete" = "Supprimer";
 
 "air_group_member_hidden_format" = "%@ : messages masqués sur cet appareil";
 

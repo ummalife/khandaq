@@ -968,6 +968,39 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     return result;
 }
 
+- (BOOL)isGroupLeftForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    return chat.isGroup && [[self.dataSource managerGetRealmManager] isGroupLeftForChat:chat];
+}
+
+- (BOOL)leaveGroupKeepingHistoryInChat:(OCTChat *)chat error:(NSError **)error
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    if (chat.groupNumber >= 0) {
+        // The members this device lists now are the ones it saw last: kept by key (knownMembersForChat:).
+        [self refreshPeersForChat:chat];
+
+        if (! [self leaveGroupWithNumber:(OCTToxGroupNumber)chat.groupNumber partMessage:nil error:error]) {
+            return NO;
+        }
+    }
+
+    // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): its history stays, nothing comes and nothing goes, and no
+    // join of it starts by itself; toxcore gives its number to the next group.
+    [self cancelGroupJoinRetryForChat:chat];
+    [realmManager markGroupLeftKeepingHistoryForChat:chat];
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupConnectionStatusChangeNotification
+                                                                  object:nil
+                                                                userInfo:@{kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey: chat.uniqueIdentifier}];
+    return YES;
+}
+
 - (BOOL)sendMessage:(NSString *)message
                type:(OCTToxMessageType)type
         groupNumber:(OCTToxGroupNumber)groupNumber
@@ -1349,10 +1382,12 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     __block NSArray<NSNumber *> *groupNumbers = nil;
     __block NSDictionary<NSNumber *, NSString *> *chatIdHexByGroupNumber = nil;
+    __block NSDictionary<NSNumber *, NSNumber *> *privacyByGroupNumber = nil;
 
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         groupNumbers = [tox groupNumbers];
         NSMutableDictionary<NSNumber *, NSString *> *chatIds = [NSMutableDictionary dictionaryWithCapacity:groupNumbers.count];
+        NSMutableDictionary<NSNumber *, NSNumber *> *privacies = [NSMutableDictionary dictionaryWithCapacity:groupNumbers.count];
 
         for (NSNumber *number in groupNumbers) {
             OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)number.unsignedIntValue;
@@ -1369,6 +1404,11 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
             }
 
             chatIds[number] = chatIdHex;
+            // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): who can join of a group that synced; before, its
+            // chat keeps what it has, and a new one is not public (toxcore's public is its default then).
+            if ([OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:groupNumber]) {
+                privacies[number] = @([tox groupPrivacyStateForGroupNumber:groupNumber error:nil]);
+            }
             int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
 
             if (connectionStatus < 0 && ! [self.groupJoinRefusals holdsChatIdHex:chatIdHex]) {
@@ -1377,6 +1417,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         }
 
         chatIdHexByGroupNumber = chatIds;
+        privacyByGroupNumber = privacies;
     }];
 
     for (NSNumber *number in groupNumbers) {
@@ -1387,10 +1428,17 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         }
 
         OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)number.unsignedIntValue;
+        NSNumber *privacy = privacyByGroupNumber[number];
+
+        if (privacy == nil) {
+            OCTChat *stored = [realmManager chatWithGroupChatIdHex:chatIdHex];
+            privacy = @(stored ? (OCTToxGroupPrivacyState)stored.groupPrivacyState : OCTToxGroupPrivacyStatePrivate);
+        }
+
         OCTChat *chat = [realmManager getOrCreateGroupChatWithGroupNumber:groupNumber
                                                                 chatIdHex:chatIdHex
                                                                 groupName:nil
-                                                             privacyState:OCTToxGroupPrivacyStatePublic];
+                                                             privacyState:(OCTToxGroupPrivacyState)privacy.intValue];
         [self refreshPeersForChat:chat];
     }
 
@@ -1511,7 +1559,12 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
         [self markGroupJoinedForFirstSaveWithChatIdHex:resolvedChatIdHex];
 
-        privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:nil];
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): an invitation says nothing of who can join, and
+        // toxcore's public is its default until the group synced: not public until the group says so. Stored public,
+        // the maintenance sent the chat id of a group by invitation only to every friend online (184).
+        privacyState = [OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:groupNumber]
+            ? [tox groupPrivacyStateForGroupNumber:groupNumber error:nil]
+            : OCTToxGroupPrivacyStatePrivate;
 
         if ([tox groupConnectionStatusForGroupNumber:groupNumber error:nil] <= 0) {
             [tox groupReconnectWithGroupNumber:groupNumber error:nil];
@@ -2652,6 +2705,36 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     [self scheduleGroupWakeBroadcast];
 }
 
+- (OCTToxConnectionStatus)groupPeerConnectionStatusWithId:(uint32_t)peerId inChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    if (chat.isInvalidated || chat.groupNumber < 0) {
+        return OCTToxConnectionStatusNone;
+    }
+
+    return [[self.dataSource managerGetTox] groupPeerConnectionStatusForGroupNumber:(OCTToxGroupNumber)chat.groupNumber
+                                                                             peerId:peerId
+                                                                              error:nil];
+}
+
+- (BOOL)isGroupMemberMutedWithPublicKeyHex:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    return [[self.dataSource managerGetRealmManager] isGroupMemberMutedWithPublicKeyHex:publicKeyHex chat:chat];
+}
+
+- (void)setGroupMemberMuted:(BOOL)muted publicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    [[self.dataSource managerGetRealmManager] setGroupMemberMuted:muted publicKeyHex:publicKeyHex chat:chat];
+    // KHANDAQ (0.2.69, group message wakes): a muted member wakes us no more, when it is one of our contacts.
+    [self scheduleGroupWakeBroadcast];
+}
+
 - (void)groupMembersHiddenChanged
 {
     id<OCTSubmanagerChats> chats = [(id)self.dataSource respondsToSelector:@selector(managerGetChats)]
@@ -2928,6 +3011,14 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:nil];
     OCTToxGroupVoiceState voiceState = [tox groupVoiceStateForGroupNumber:groupNumber error:nil];
 
+    // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6, and section 3, rule 2): before the group synced toxcore
+    // holds its own defaults, public and 100, not the group's: what the profile has of who can join stays, and the
+    // limit is not known. It wrote public and 100 over a group by invitation only.
+    if (liveName.length == 0) {
+        privacyState = (OCTToxGroupPrivacyState)chat.groupPrivacyState;
+        peerLimit = 0;
+    }
+
     // KHANDAQ (task 19A, PWR-02): in one write, and none when toxcore says what the profile has (seven writes before,
     // at every refresh of the peers).
     [realmManager updateGroupMetadataForChat:chat
@@ -3183,7 +3274,38 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return (OCTToxGroupPrivacyState)chat.groupPrivacyState;
     }
 
-    return [[self.dataSource managerGetTox] groupPrivacyStateForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:error];
+    OCTTox *tox = [self.dataSource managerGetTox];
+
+    // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): before the group synced toxcore holds its own default,
+    // public, which is no privacy of the group: not public then (rule 38 of DESIGN-history-new-members.md).
+    if (! [OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:(OCTToxGroupNumber)chat.groupNumber]) {
+        return OCTToxGroupPrivacyStatePrivate;
+    }
+
+    return [tox groupPrivacyStateForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:error];
+}
+
+- (BOOL)isGroupSyncedForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    if (chat.isInvalidated || chat.groupNumber < 0) {
+        return NO;
+    }
+
+    return [OCTSubmanagerGroupsImpl groupSyncedOnTox:[self.dataSource managerGetTox]
+                                         groupNumber:(OCTToxGroupNumber)chat.groupNumber];
+}
+
+- (int32_t)knownGroupPeerLimitForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    if (! [self isGroupSyncedForChat:chat]) {
+        return 0;
+    }
+
+    return (int32_t)[[self.dataSource managerGetTox] groupPeerLimitForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:nil];
 }
 
 - (BOOL)setGroupPrivacyState:(OCTToxGroupPrivacyState)privacyState forChat:(OCTChat *)chat error:(NSError **)error
@@ -3841,6 +3963,11 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 /// Whether we muted this member in the group: their offers are dropped as their messages ring nothing.
 - (BOOL)isGroupContactSenderMutedWithKey:(NSString *)memberKey peerId:(uint32_t)peerId chat:(OCTChat *)chat
 {
+    // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): a member is muted by their key, listed or not.
+    if (memberKey.length > 0) {
+        return [[self.dataSource managerGetRealmManager] isGroupMemberMutedWithPublicKeyHex:memberKey chat:chat];
+    }
+
     RLMResults *peers = [[self.dataSource managerGetRealmManager] groupPeersForChatUniqueIdentifier:chat.uniqueIdentifier];
     for (OCTGroupPeer *peer in peers) {
         BOOL same = peer.peerPublicKeyHex.length > 0
@@ -7615,6 +7742,18 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group left with its history is joined again only by an
+    // invitation taken or a join by its ID, never by itself (a start of the app, opening it, sending, the maintenance).
+    if ([realmManager isGroupLeftForChat:chat]) {
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupSendMessageGroupNotFound
+                                     description:@"Cannot prepare group chat"
+                                   failureReason:@"The group was left"];
+        }
+        return NO;
+    }
+
     NSString *resolvedPeerName = peerName.length > 0 ? peerName : [self defaultGroupPeerName];
     NSString *normalizedChatId = [self normalizedGroupChatIdHexString:chat.groupChatIdHex];
     __block BOOL success = NO;

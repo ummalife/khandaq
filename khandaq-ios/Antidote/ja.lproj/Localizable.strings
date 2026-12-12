@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "グループを退出";
 
-"air_group_leave_note" = "メッセージが届かなくなり、履歴はこの端末から削除されます。";
-
 "air_group_leave_title_format" = "%@を退出しますか？";
 
 "air_group_leave_message" = "あなたが退出したことはメンバーに表示されます。戻るには、招待かグループの公開鍵が必要です。";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "このメンバーのメッセージを非表示";
 
 "air_group_member_show" = "このメンバーのメッセージを表示";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "公開鍵と接続";
+
+"air_group_member_bot_info" = "このボットは何ですか？";
+
+"air_group_bot_title" = "自動クライアント";
+
+"air_group_bot_body_format" = "人間のテスターではありません。公開グループにいる、画面を持たないTRIfA/CIクライアントです。Cameron Willisのような名前は、TRIfAのRandomNameGeneratorによるものです。このグループでの公開鍵：%@";
+
+"air_group_member_copy_key" = "公開鍵をコピー";
+
+"air_group_member_title" = "グループのメンバー";
+
+"air_group_member_muted" = "ミュート中";
+
+"air_group_leave_message_invite_only" = "あなたが退出したことはメンバーに表示されます。戻るには新しい招待が必要です。";
+
+"air_group_leave_keep" = "退出して履歴を残す";
+
+"air_group_leave_delete" = "退出して履歴を削除";
+
+"air_group_leave_choice_note" = "メッセージは届かなくなります。履歴をこの端末に残すかどうかを選べます。";
+
+"air_group_left_bar" = "このグループを退出しました。";
+
+
+
+"air_group_delete" = "削除";
 
 "air_group_member_hidden_format" = "%@：この端末でメッセージを非表示にしました";
 

@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Fita daga rukunin";
 
-"air_group_leave_note" = "Saƙonninsa za su daina zuwa, kuma tarihin zai bar wannan naʼura.";
-
 "air_group_leave_title_format" = "A fita daga %@?";
 
 "air_group_leave_message" = "Membobi za su ga cewa kun fita. Don ku dawo, kuna buƙatar gayyata ko maɓallin rukunin.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Ɓoye saƙonninsa";
 
 "air_group_member_show" = "Nuna saƙonninsa";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Maɓalli da haɗi";
+
+"air_group_member_bot_info" = "Menene wannan bot?";
+
+"air_group_bot_title" = "Manhaja mai aiki da kanta";
+
+"air_group_bot_body_format" = "Ba mutum mai gwaji ba ne: manhajar TRIfA/CI marar allo a cikin rukuni na jamaʼa. Sunaye kamar Cameron Willis suna fitowa daga RandomNameGenerator na TRIfA. Maɓalli a wannan rukuni: %@";
+
+"air_group_member_copy_key" = "Kwafi maɓalli";
+
+"air_group_member_title" = "Memban rukuni";
+
+"air_group_member_muted" = "sanarwa a kashe";
+
+"air_group_leave_message_invite_only" = "Membobi za su ga cewa kun fita. Don ku dawo, kuna buƙatar sabuwar gayyata.";
+
+"air_group_leave_keep" = "Fita ku ajiye tarihi";
+
+"air_group_leave_delete" = "Fita ku share tarihi";
+
+"air_group_leave_choice_note" = "Saƙonninsa za su daina zuwa. Ku ne za ku zaɓa ko tarihinsa zai kasance a wannan naʼura.";
+
+"air_group_left_bar" = "Kun fita daga wannan rukuni.";
+
+
+
+"air_group_delete" = "Goge";
 
 "air_group_member_hidden_format" = "%@: an ɓoye saƙonni a wannan naʼura";
 

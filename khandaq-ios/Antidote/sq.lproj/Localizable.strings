@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Dil nga grupi";
 
-"air_group_leave_note" = "Mesazhet e tij nuk vijnë më, dhe historiku largohet nga kjo pajisje.";
-
 "air_group_leave_title_format" = "Të dilni nga „%@“?";
 
 "air_group_leave_message" = "Anëtarët e shohin që dolët. Për t’u kthyer ju duhet një ftesë ose çelësi i grupit.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Fshih mesazhet e këtij anëtari";
 
 "air_group_member_show" = "Shfaq mesazhet e këtij anëtari";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Çelësi dhe lidhja";
+
+"air_group_member_bot_info" = "Çfarë është ky bot?";
+
+"air_group_bot_title" = "Klient i automatizuar";
+
+"air_group_bot_body_format" = "Nuk është testues njeri: një klient TRIfA/CI pa ndërfaqe në grupin publik. Emra si Cameron Willis vijnë nga RandomNameGenerator në TRIfA. Çelësi në këtë grup: %@";
+
+"air_group_member_copy_key" = "Kopjo çelësin";
+
+"air_group_member_title" = "Anëtar i grupit";
+
+"air_group_member_muted" = "në heshtje";
+
+"air_group_leave_message_invite_only" = "Anëtarët e shohin që dolët. Për t’u kthyer ju duhet një ftesë e re.";
+
+"air_group_leave_keep" = "Dil dhe mbaje historikun";
+
+"air_group_leave_delete" = "Dil dhe fshije historikun";
+
+"air_group_leave_choice_note" = "Mesazhet e tij nuk vijnë më. Ju zgjidhni nëse historiku i tij mbetet në këtë pajisje.";
+
+"air_group_left_bar" = "Dolët nga ky grup.";
+
+
+
+"air_group_delete" = "Fshi";
 
 "air_group_member_hidden_format" = "%@: mesazhet u fshehën në këtë pajisje";
 

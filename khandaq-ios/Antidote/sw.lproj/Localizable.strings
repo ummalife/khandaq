@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Ondoka kwenye kikundi";
 
-"air_group_leave_note" = "Jumbe zake zitaacha kufika, na historia itaondolewa kwenye kifaa hiki.";
-
 "air_group_leave_title_format" = "Ungependa kuondoka kwenye %@?";
 
 "air_group_leave_message" = "Wanachama wataona kwamba umeondoka. Ili kurudi, utahitaji mwaliko au ufunguo wa kikundi.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Ficha jumbe zake";
 
 "air_group_member_show" = "Onyesha jumbe zake";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Ufunguo na muunganisho";
+
+"air_group_member_bot_info" = "Boti hii ni nini?";
+
+"air_group_bot_title" = "Programu ya kiotomatiki";
+
+"air_group_bot_body_format" = "Si mjaribu halisi: ni programu ya TRIfA/CI isiyo na kiolesura kwenye kikundi cha umma. Majina kama Cameron Willis hutoka kwa RandomNameGenerator ya TRIfA. Ufunguo kwenye kikundi hiki: %@";
+
+"air_group_member_copy_key" = "Nakili ufunguo";
+
+"air_group_member_title" = "Mwanachama wa kikundi";
+
+"air_group_member_muted" = "amenyamazishwa";
+
+"air_group_leave_message_invite_only" = "Wanachama wataona kwamba umeondoka. Ili kurudi, utahitaji mwaliko mpya.";
+
+"air_group_leave_keep" = "Ondoka na uhifadhi historia";
+
+"air_group_leave_delete" = "Ondoka na ufute historia";
+
+"air_group_leave_choice_note" = "Jumbe zake zitaacha kufika. Wewe unachagua kama historia yake ibaki kwenye kifaa hiki.";
+
+"air_group_left_bar" = "Umeondoka kwenye kikundi hiki.";
+
+
+
+"air_group_delete" = "Futa";
 
 "air_group_member_hidden_format" = "%@: jumbe zimefichwa kwenye kifaa hiki";
 

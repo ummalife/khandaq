@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "ከቡድኑ ውጣ";
 
-"air_group_leave_note" = "መልእክቶቹ መምጣት ያቆማሉ፣ ታሪኩም ከዚህ መሣሪያ ይወገዳል።";
-
 "air_group_leave_title_format" = "ከ%@ ይውጡ?";
 
 "air_group_leave_message" = "አባላቱ እንደወጡ ያያሉ። ለመመለስ ግብዣ ወይም የቡድኑ ቁልፍ ያስፈልግዎታል።";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "መልእክቶቻቸውን ደብቅ";
 
 "air_group_member_show" = "መልእክቶቻቸውን አሳይ";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "ቁልፍ እና ግንኙነት";
+
+"air_group_member_bot_info" = "ይህ ቦት ምንድን ነው?";
+
+"air_group_bot_title" = "አውቶማቲክ ደንበኛ";
+
+"air_group_bot_body_format" = "ሰው ሞካሪ አይደለም፦ በይፋዊው ቡድን ውስጥ ያለ ማያ ገጽ የሌለው የTRIfA/CI ደንበኛ ነው። እንደ Cameron Willis ያሉ ስሞች በTRIfA ውስጥ ካለው RandomNameGenerator ይመጣሉ። በዚህ ቡድን ውስጥ ያለ ቁልፍ፦ %@";
+
+"air_group_member_copy_key" = "ቁልፍ ቅዳ";
+
+"air_group_member_title" = "የቡድን አባል";
+
+"air_group_member_muted" = "ማሳወቂያ ጠፍቷል";
+
+"air_group_leave_message_invite_only" = "አባላቱ እንደወጡ ያያሉ። ለመመለስ አዲስ ግብዣ ያስፈልግዎታል።";
+
+"air_group_leave_keep" = "ውጣ፣ ታሪኩን አቆይ";
+
+"air_group_leave_delete" = "ውጣ፣ ታሪኩን ሰርዝ";
+
+"air_group_leave_choice_note" = "መልእክቶቹ መምጣት ያቆማሉ። ታሪኩ በዚህ መሣሪያ ላይ ይቆይ እንደሆነ እርስዎ ይመርጣሉ።";
+
+"air_group_left_bar" = "ከዚህ ቡድን ወጥተዋል።";
+
+
+
+"air_group_delete" = "ሰርዝ";
 
 "air_group_member_hidden_format" = "%@፦ መልእክቶች በዚህ መሣሪያ ላይ ተደብቀዋል";
 

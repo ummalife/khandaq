@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Napusti grupu";
 
-"air_group_leave_note" = "Poruke grupe prestaju stizati, a historija se briše s ovog uređaja.";
-
 "air_group_leave_title_format" = "Napustiti grupu „%@“?";
 
 "air_group_leave_message" = "Članovi vide da ste otišli. Za povratak vam treba pozivnica ili ključ grupe.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Sakrij poruke člana";
 
 "air_group_member_show" = "Prikaži poruke člana";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Ključ i veza";
+
+"air_group_member_bot_info" = "Šta je ovaj bot?";
+
+"air_group_bot_title" = "Automatizovani klijent";
+
+"air_group_bot_body_format" = "Nije ljudski tester: TRIfA/CI klijent bez grafičkog interfejsa u javnoj grupi. Imena poput Cameron Willis dolaze iz RandomNameGenerator u TRIfA. Ključ u ovoj grupi: %@";
+
+"air_group_member_copy_key" = "Kopiraj ključ";
+
+"air_group_member_title" = "Član grupe";
+
+"air_group_member_muted" = "utišano";
+
+"air_group_leave_message_invite_only" = "Članovi vide da ste otišli. Za povratak vam treba nova pozivnica.";
+
+"air_group_leave_keep" = "Napusti i zadrži historiju";
+
+"air_group_leave_delete" = "Napusti i obriši historiju";
+
+"air_group_leave_choice_note" = "Poruke grupe prestaju stizati. Vi birate hoće li njena historija ostati na ovom uređaju.";
+
+"air_group_left_bar" = "Napustili ste ovu grupu.";
+
+
+
+"air_group_delete" = "Izbriši";
 
 "air_group_member_hidden_format" = "%@: poruke su skrivene na ovom uređaju";
 

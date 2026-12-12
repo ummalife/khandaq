@@ -2648,7 +2648,9 @@ private extension ChatGroupController {
     }
 
     func updateConnectionBanner() {
-        guard !submanagerGroups.isGroupConnected(for: chat) else {
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8): a group left with its history joins nothing, so it says nothing
+        // of connecting; its field says "You left this group.".
+        guard !submanagerGroups.isGroupConnected(for: chat) && !submanagerGroups.isGroupLeft(for: chat) else {
             if connectionNote != nil {
                 connectionNote = nil
                 refreshLogEnd()

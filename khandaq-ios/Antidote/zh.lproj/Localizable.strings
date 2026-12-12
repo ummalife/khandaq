@@ -1026,7 +1026,6 @@
 "air_group_settings_detail" = "你在群组中的名字、主题、谁能加入、谁能发言";
 "air_group_settings_detail_group_name" = "你在群组中的名字、群组名称、谁能加入、谁能发言";
 "air_group_leave" = "退出群组";
-"air_group_leave_note" = "将不再收到群组消息，历史记录会从本设备删除。";
 "air_group_leave_title_format" = "退出 %@？";
 "air_group_leave_message" = "成员会看到你已退出。要回来，需要邀请或群组密钥。";
 "air_group_write_privately" = "私信";
@@ -1045,6 +1044,20 @@
 "air_group_member_unmuted_format" = "已取消 %@ 的静音";
 "air_group_member_hide" = "隐藏其消息";
 "air_group_member_show" = "显示其消息";
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "密钥和连接";
+"air_group_member_bot_info" = "这个机器人是什么？";
+"air_group_bot_title" = "自动化客户端";
+"air_group_bot_body_format" = "不是真人测试者，而是公开群里的 TRIfA/CI 无界面客户端。像 Cameron Willis 这样的名字来自 TRIfA 的 RandomNameGenerator。它在此群组中的密钥：%@";
+"air_group_member_copy_key" = "复制密钥";
+"air_group_member_title" = "群成员";
+"air_group_member_muted" = "已静音";
+"air_group_leave_message_invite_only" = "成员会看到你已退出。要回来，需要新的邀请。";
+"air_group_leave_keep" = "退出并保留历史记录";
+"air_group_leave_delete" = "退出并删除历史记录";
+"air_group_leave_choice_note" = "将不再收到群组消息。历史记录是否留在本设备上，由您决定。";
+"air_group_left_bar" = "你已退出该群组。";
+"air_group_delete" = "删除";
 "air_group_member_hidden_format" = "%@：消息已在此设备上隐藏";
 "air_group_member_shown_format" = "%@：消息已重新显示";
 "air_group_make_moderator" = "设为管理员";

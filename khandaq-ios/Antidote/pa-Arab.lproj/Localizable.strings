@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "گروپ چھڈو";
 
-"air_group_leave_note" = "ایہدے سنیہے آوݨے بند ہو جاݨ گے، تے ہسٹری ایس ڈیوائس توں ہٹ جاوے گی۔";
-
 "air_group_leave_title_format" = "%@ چھڈو؟";
 
 "air_group_leave_message" = "ممبر ویکھݨ گے کہ تسیں چھڈ گئے او۔ واپس آوݨ لئی سدّا یا گروپ دی کنجی لوڑیندی اے۔";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "اوہناں دے سنیہے لکاؤ";
 
 "air_group_member_show" = "اوہناں دے سنیہے وکھاؤ";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "کنجی تے کنکشن";
+
+"air_group_member_bot_info" = "ایہہ بوٹ کی اے؟";
+
+"air_group_bot_title" = "آٹومیٹک کلائنٹ";
+
+"air_group_bot_body_format" = "ایہہ کوئی انسان ٹیسٹر نہیں: پبلک گروپ وچ اک بغیر سکرین والا TRIfA/CI کلائنٹ اے۔ Cameron Willis ورگے ناں TRIfA دے RandomNameGenerator توں آوندے نیں۔ ایس گروپ وچ کنجی: %@";
+
+"air_group_member_copy_key" = "کنجی کاپی کرو";
+
+"air_group_member_title" = "گروپ دا ممبر";
+
+"air_group_member_muted" = "اطلاعاں بند";
+
+"air_group_leave_message_invite_only" = "ممبر ویکھݨ گے کہ تسیں چھڈ گئے او۔ واپس آوݨ لئی نواں سدّا لوڑیندا اے۔";
+
+"air_group_leave_keep" = "چھڈو تے ہسٹری رکھو";
+
+"air_group_leave_delete" = "چھڈو تے ہسٹری مٹاؤ";
+
+"air_group_leave_choice_note" = "ایہدے سنیہے آوݨے بند ہو جاݨ گے۔ ایہدی ہسٹری ایس ڈیوائس تے رہوے یا نہ، ایہہ تسیں چُݨدے او۔";
+
+"air_group_left_bar" = "تسیں ایہہ گروپ چھڈ دتا اے۔";
+
+
+
+"air_group_delete" = "مٹاؤ";
 
 "air_group_member_hidden_format" = "%@: ایس ڈیوائس اُتے سنیہے لکے ہوئے";
 

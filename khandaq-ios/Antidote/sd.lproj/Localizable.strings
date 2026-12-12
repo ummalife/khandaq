@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "گروپ ڇڏيو";
 
-"air_group_leave_note" = "ان جا پيغام اچڻ بند ٿي ويندا، ۽ رڪارڊ هن ڊيوائس تان هليو ويندو.";
-
 "air_group_leave_title_format" = "“%@” ڇڏيو؟";
 
 "air_group_leave_message" = "ميمبر ڏسندا ته اوهان ڇڏي ويا. واپس اچڻ لاءِ دعوت يا گروپ جي ڪنجي گھربي.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "سندن پيغام لڪايو";
 
 "air_group_member_show" = "سندن پيغام ڏيکاريو";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "ڪنجي ۽ ڪنيڪشن";
+
+"air_group_member_bot_info" = "هي بوٽ ڇا آهي؟";
+
+"air_group_bot_title" = "خودڪار ڪلائنٽ";
+
+"air_group_bot_body_format" = "هي انساني ٽيسٽر ناهي: عوامي گروپ ۾ اسڪرين کانسواءِ هلندڙ TRIfA/CI ڪلائنٽ آهي. Cameron Willis جھڙا نالا TRIfA جي RandomNameGenerator مان اچن ٿا. هن گروپ ۾ ڪنجي: %@";
+
+"air_group_member_copy_key" = "ڪنجي ڪاپي ڪريو";
+
+"air_group_member_title" = "گروپ جو ميمبر";
+
+"air_group_member_muted" = "نوٽيفڪيشن خاموش";
+
+"air_group_leave_message_invite_only" = "ميمبر ڏسندا ته اوهان ڇڏي ويا. واپس اچڻ لاءِ نئين دعوت گھربي.";
+
+"air_group_leave_keep" = "ڇڏيو ۽ رڪارڊ رکو";
+
+"air_group_leave_delete" = "ڇڏيو ۽ رڪارڊ ميٽيو";
+
+"air_group_leave_choice_note" = "ان جا پيغام اچڻ بند ٿي ويندا. ان جو رڪارڊ هن ڊيوائس تي رهي يا نه، اهو توهان چونڊيو ٿا.";
+
+"air_group_left_bar" = "اوهان هي گروپ ڇڏي ڏنو.";
+
+
+
+"air_group_delete" = "ميٽيو";
 
 "air_group_member_hidden_format" = "%@: هن ڊيوائس تي پيغام لڪيل";
 

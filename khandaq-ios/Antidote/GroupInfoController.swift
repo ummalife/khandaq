@@ -26,7 +26,12 @@ final class GroupInfoController: AirScrollController {
     private var voice: OCTToxGroupVoiceState = .all
     private var topicLocked = false
     private var hasPassword = false
-    private var peerLimit: Int32 = kOCTDefaultGroupPeerLimit
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 3, rule 2): 0 while toxcore does not know the limit.
+    private var peerLimit: Int32 = 0
+    private var peers = 0
+    private var connected = false
+    /// KHANDAQ (X-3, section 6, rule 6): toxcore holds its own defaults, not the group's, before the group synced here.
+    private var synced = true
 
     private var privacyRows: [AirChoiceRow] = []
     private var voiceRows: [AirChoiceRow] = []
@@ -132,10 +137,12 @@ final class GroupInfoController: AirScrollController {
         privacy = AirGroupPrivacy(state: submanagerGroups.groupPrivacyState(for: chat, error: &error))
         voice = submanagerGroups.groupVoiceState(for: chat, error: &error)
         topicLocked = submanagerGroups.groupTopicLock(for: chat, error: &error) == .enabled
-        peerLimit = submanagerGroups.groupPeerLimit(for: chat, error: &error)
-        if peerLimit < 1 {
-            peerLimit = kOCTDefaultGroupPeerLimit
-        }
+        // KHANDAQ (X-3, section 3, rule 2, and section 6, rule 6): no number for a limit toxcore does not know, nor
+        // before the group synced here (it showed toxcore's default of 100 then).
+        synced = submanagerGroups.isGroupSynced(for: chat)
+        peerLimit = submanagerGroups.knownGroupPeerLimit(for: chat)
+        peers = Int(submanagerGroups.peerCount(for: chat))
+        connected = submanagerGroups.isGroupConnected(for: chat)
         canChooseHistory = submanagerGroups.canChooseNewMemberHistory(in: chat)
         historyVisible = submanagerGroups.isNewMemberHistoryVisible(in: chat)
     }
@@ -174,8 +181,16 @@ final class GroupInfoController: AirScrollController {
         topicRow.addTarget(self, action: #selector(topicTapped), for: .touchUpInside)
         addSection(nil, rows: [topicRow], note: words.note(canEdit: canEditTopic, locked: topicLocked))
 
-        // Who can join.
-        if isFounder {
+        // Who can join. KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): before the group synced here toxcore
+        // holds its own default (public), which is no privacy of the group: Connecting, without a note.
+        if !synced {
+            let row = AirSettingRow(title: String(localized: "air_network_title_connecting"), opens: false)
+            row.isUserInteractionEnabled = false
+            row.accessibilityTraits = UIAccessibilityTraitStaticText
+            row.accessibilityIdentifier = "air.group.settings.join"
+            addSection(String(localized: "air_group_settings_join"), rows: [row])
+        }
+        else if isFounder {
             privacyRows = [AirGroupPrivacy.inviteOnly, AirGroupPrivacy.openById].map { option in
                 let row = AirChoiceRow(title: option.title, detail: option.consequence)
                 row.accessibilityIdentifier = option == .inviteOnly ? "air.group.settings.inviteOnly" : "air.group.settings.open"
@@ -185,20 +200,6 @@ final class GroupInfoController: AirScrollController {
             let join = addSection(String(localized: "air_group_settings_join"), rows: privacyRows)
             join.addArrangedSubview(joinFailure)
             updateChoices()
-
-            let passwordRow = AirSettingRow(title: String(localized: "group_password_header"),
-                                            value: String(localized: hasPassword ? "air_group_settings_password_set" : "air_group_settings_password_none"))
-            passwordRow.accessibilityIdentifier = "air.group.settings.password"
-            passwordRow.addTarget(self, action: #selector(passwordTapped), for: .touchUpInside)
-            let limitRow = AirSettingRow(title: String(localized: "air_group_settings_limit"),
-                                         value: AirGroupSettingsText.number(Int(peerLimit)))
-            limitRow.accessibilityIdentifier = "air.group.settings.limit"
-            limitRow.addTarget(self, action: #selector(limitTapped), for: .touchUpInside)
-            var note = String(localized: "air_group_settings_password_note")
-            if submanagerGroups.isGroupAtPeerCapacity(for: chat) {
-                note += " " + String(localized: "air_group_settings_limit_full")
-            }
-            addSection(nil, rows: [passwordRow, limitRow], note: note)
         }
         else {
             let row = AirSettingRow(title: privacy.title, detail: privacy.consequence, opens: false)
@@ -206,30 +207,8 @@ final class GroupInfoController: AirScrollController {
             row.accessibilityTraits = UIAccessibilityTraitStaticText
             row.accessibilityIdentifier = "air.group.settings.join"
             addSection(String(localized: "air_group_settings_join"), rows: [row])
-
-            // KHANDAQ (GRP-10, section 6, rule 4, and section 4, rule 9.4): a group that refused our password says so as
-            // the value of Group password, with Enter password; while the join by its ID that took another waits, the
-            // line under it asks the inviter.
-            let offers = submanagerGroups.groupOffersPasswordEntry(for: chat)
-            let line = AirGroupPasswordJoinLine.text(for: chat, submanagerGroups: submanagerGroups,
-                                                     submanagerObjects: submanagerObjects)
-            if offers || line != nil {
-                let passwordRow = AirSettingRow(title: String(localized: "group_password_header"),
-                                                value: offers ? String(localized: "group_join_fail_invalid_password")
-                                                              : String(localized: "air_group_settings_password_set"),
-                                                opens: offers)
-                passwordRow.accessibilityIdentifier = "air.group.settings.password"
-                if offers {
-                    passwordRow.accessibilityHint = String(localized: "air_group_enter_password")
-                    passwordRow.addTarget(self, action: #selector(enterPasswordTapped), for: .touchUpInside)
-                }
-                else {
-                    passwordRow.isUserInteractionEnabled = false
-                    passwordRow.accessibilityTraits = UIAccessibilityTraitStaticText
-                }
-                addSection(nil, rows: [passwordRow], note: offers ? nil : line)
-            }
         }
+        buildPasswordAndLimit()
 
         // Who can write.
         let states: [OCTToxGroupVoiceState] = [.all, .moderator, .founder]
@@ -276,6 +255,60 @@ final class GroupInfoController: AirScrollController {
             history.addArrangedSubview(historyFailure)
             updateChoices()
         }
+    }
+
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6): Group password and Member limit right after Who can join, to
+    /// everyone (AirGroupSettingsView, the `view` cases). The founder's rows open the place of the password and the field
+    /// of the limit, off while the group is disconnected (section 1, rule 3); a member's say what toxcore holds. KHANDAQ
+    /// (GRP-10, section 6, rule 4, and section 4, rule 9.4): a group that refused our password says so as the value of
+    /// Group password, with Enter password; while the join by its ID that took another waits, the line under it asks the
+    /// inviter.
+    private func buildPasswordAndLimit() {
+        let line = isFounder ? nil : AirGroupPasswordJoinLine.text(for: chat, submanagerGroups: submanagerGroups,
+                                                                  submanagerObjects: submanagerObjects)
+        let view = AirGroupSettingsView.make(founder: isFounder, connected: connected, hasPassword: hasPassword,
+                                             peerLimit: Int(peerLimit), peers: peers,
+                                             asksPassword: submanagerGroups.groupOffersPasswordEntry(for: chat))
+        // The founder's rows open while toxcore takes a change; off, they still say what it holds.
+        let opens = view.opens && view.enabled
+        let passwordRow = AirSettingRow(title: String(localized: "group_password_header"), value: view.passwordValue,
+                                        opens: opens || view.enterPassword)
+        passwordRow.accessibilityIdentifier = "air.group.settings.password"
+        if view.enterPassword {
+            passwordRow.accessibilityHint = String(localized: "air_group_enter_password")
+            passwordRow.addTarget(self, action: #selector(enterPasswordTapped), for: .touchUpInside)
+        }
+        else if opens {
+            passwordRow.addTarget(self, action: #selector(passwordTapped), for: .touchUpInside)
+        }
+        else {
+            stand(passwordRow, off: view.opens)
+        }
+        var rows: [UIView] = [passwordRow]
+        if view.limitRow {
+            let limitRow = AirSettingRow(title: String(localized: "air_group_settings_limit"), value: view.limitValue,
+                                         opens: opens)
+            limitRow.accessibilityIdentifier = "air.group.settings.limit"
+            if opens {
+                limitRow.addTarget(self, action: #selector(limitTapped), for: .touchUpInside)
+            }
+            else {
+                stand(limitRow, off: view.opens)
+            }
+            rows.append(limitRow)
+        }
+        var notes = view.notes
+        if let line = line, !view.enterPassword {
+            notes.append(line)
+        }
+        addSection(nil, rows: rows, note: notes.isEmpty ? nil : notes.joined(separator: " "))
+    }
+
+    /// A row that only says its value: a member's, or the founder's while the group is disconnected (`off`).
+    private func stand(_ row: AirSettingRow, off: Bool) {
+        row.isUserInteractionEnabled = false
+        row.isEnabled = !off
+        row.accessibilityTraits = off ? UIAccessibilityTraitStaticText | UIAccessibilityTraitNotEnabled : UIAccessibilityTraitStaticText
     }
 
     private func updateChoices() {
@@ -412,7 +445,7 @@ final class GroupInfoController: AirScrollController {
     }
 
     @objc private func limitTapped() {
-        open(.peerLimit, value: String(peerLimit))
+        open(.peerLimit, value: peerLimit > 0 ? String(peerLimit) : "")
     }
 
     private func open(_ kind: AirGroupFieldController.Kind, value: String) {

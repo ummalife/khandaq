@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "De groep verlaten";
 
-"air_group_leave_note" = "Je krijgt geen berichten meer van de groep, en de geschiedenis verdwijnt van dit apparaat.";
-
 "air_group_leave_title_format" = "%@ verlaten?";
 
 "air_group_leave_message" = "De leden zien dat je bent vertrokken. Om terug te komen heb je een uitnodiging of de groepssleutel nodig.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Berichten verbergen";
 
 "air_group_member_show" = "Berichten tonen";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Sleutel en verbinding";
+
+"air_group_member_bot_info" = "Wat is deze bot?";
+
+"air_group_bot_title" = "Geautomatiseerde client";
+
+"air_group_bot_body_format" = "Geen menselijke tester: een headless TRIfA/CI-client in de openbare groep. Namen zoals Cameron Willis komen van RandomNameGenerator in TRIfA. Sleutel in deze groep: %@";
+
+"air_group_member_copy_key" = "Sleutel kopiëren";
+
+"air_group_member_title" = "Groepslid";
+
+"air_group_member_muted" = "gedempt";
+
+"air_group_leave_message_invite_only" = "De leden zien dat je bent vertrokken. Om terug te komen heb je een nieuwe uitnodiging nodig.";
+
+"air_group_leave_keep" = "Verlaten en geschiedenis bewaren";
+
+"air_group_leave_delete" = "Verlaten en geschiedenis verwijderen";
+
+"air_group_leave_choice_note" = "Je krijgt geen berichten meer van de groep. Je kiest zelf of de geschiedenis op dit apparaat blijft.";
+
+"air_group_left_bar" = "Je hebt deze groep verlaten.";
+
+
+
+"air_group_delete" = "Verwijderen";
 
 "air_group_member_hidden_format" = "%@: berichten verborgen op dit apparaat";
 

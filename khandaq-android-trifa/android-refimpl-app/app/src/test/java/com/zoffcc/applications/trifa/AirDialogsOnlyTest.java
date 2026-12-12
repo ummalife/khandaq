@@ -203,8 +203,9 @@ public class AirDialogsOnlyTest
     }
 
     /**
-     * A dialog over a media screen (an activity of KhandaqMediaTheme, dark in both themes) is drawn in the app's theme:
-     * built on AirUi.appThemed, which takes the app's theme and the palette in force on the side the screen draws.
+     * A dialog or a menu over a media screen (an activity of KhandaqMediaTheme, dark in both themes) is drawn in the
+     * app's theme: built on AirUi.appThemed, which takes the app's theme and the palette in force on the side the
+     * screen draws. The menu of Edit in the media preview was AppCompat's dark menu of the media theme.
      * Built on the media screen itself it was AppCompat's dark dialog, and AirUi's inks of the app drew dark on dark
      * (Add text of Draw and write on the emulator, 12.12.2026).
      */
@@ -233,16 +234,22 @@ public class AirDialogsOnlyTest
                 continue;
             }
             final String source = read(file);
-            final Matcher builder = BUILT.matcher(source);
+            final Matcher builder = Pattern.compile(
+                    BUILT.pattern() + "|new (androidx\\.appcompat\\.widget\\.)?PopupMenu\\(").matcher(source);
             while (builder.find())
             {
-                final String argument = source.substring(builder.end(), source.indexOf(')', builder.end())).trim();
-                assertTrue(name + ":" + lineOf(source, builder.start()) + " builds a dialog on " + argument,
+                final String arguments = source.substring(builder.end(), source.indexOf(')', builder.end()));
+                final String argument = arguments.split(",")[0].trim();
+                assertTrue(name + ":" + lineOf(source, builder.start()) + " builds a dialog or a menu on " + argument,
                            bare(source).contains("Context" + argument + "=AirUi.appThemed("));
                 built++;
             }
         }
-        assertTrue("Add text of Draw and write is one", built >= 1);
+        assertTrue("Add text of Draw and write and the menu of Edit", built >= 2);
+        final String edit = bare(method("MediaSendPreviewActivity.java",
+                                        "private void showEditMenu(final View anchor, final int position)"));
+        assertTrue(edit, edit.contains(
+                "finalContextthemed=AirUi.appThemed(this);finalPopupMenumenu=newPopupMenu(themed,anchor);"));
         final String markup = bare(method("PhotoMarkupActivity.java", "private void askForText()"));
         assertTrue(markup, markup.contains("finalContextthemed=AirUi.appThemed(this);"));
         assertTrue(markup, markup.contains("newEditText(themed)") && markup.contains("FrameLayout(themed)"));

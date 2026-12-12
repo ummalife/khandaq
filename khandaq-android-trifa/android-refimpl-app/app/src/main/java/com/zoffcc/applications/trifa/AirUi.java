@@ -291,11 +291,12 @@ final class AirUi
     }
 
     /**
-     * KHANDAQ (design/DESIGN.md, "A dialog over a media screen"): a context in the app's theme for a dialog, a sheet
-     * or a field shown over a media screen, whose own theme is dark in both themes (KhandaqMediaTheme): the app's
-     * dialog theme (KhandaqAlertDialog) and the palette in force on the side the app draws, with the person's colours
-     * of the screen. Its surface and its inks come from that one theme; built on the media screen itself, the dialog
-     * was AppCompat's dark one, and coloured by the app's inks it drew dark ink on a dark surface.
+     * KHANDAQ (design/DESIGN.md, "A dialog over a media screen"): a context in the app's theme for a dialog, a sheet, a
+     * menu or a field shown over a media screen, whose own theme is dark in both themes (KhandaqMediaTheme): the app's
+     * dialog theme (KhandaqAlertDialog), its menus (KhandaqPopupMenu) and the palette in force on the side the app
+     * draws, with the person's colours of the screen. Its surface and its inks come from that one theme; built on the
+     * media screen itself, the dialog was AppCompat's dark one, and coloured by the app's inks it drew dark ink on a
+     * dark surface.
      */
     static Context appThemed(final Context base)
     {

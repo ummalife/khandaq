@@ -545,7 +545,9 @@ public class MediaSendPreviewActivity extends KqActivity
     /** KHANDAQ (Khandaq Testers 8264): the edit button asks which edit, as on iOS: crop it, or draw on it. */
     private void showEditMenu(final View anchor, final int position)
     {
-        final PopupMenu menu = new PopupMenu(this, anchor);
+        // A menu over a media screen is in the app's theme (design/DESIGN.md).
+        final Context themed = AirUi.appThemed(this);
+        final PopupMenu menu = new PopupMenu(themed, anchor);
         menu.getMenu().add(0, EDIT_CROP, 0, R.string.media_send_edit_crop);
         menu.getMenu().add(0, EDIT_MARKUP, 1, R.string.media_send_edit_markup);
         menu.setOnMenuItemClickListener(item -> {

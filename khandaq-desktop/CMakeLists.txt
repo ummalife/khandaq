@@ -476,6 +476,8 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (task 16, stage 5): export and import of the appearance, the port of exchange.py.
   src/model/air/airexchange.cpp
   src/model/air/airexchange.h
+  src/model/air/airstrictjson.cpp
+  src/model/air/airstrictjson.h
   # KHANDAQ (task 16, stage 3, part 3): Your photo, the port of derive.py's photo rules and the picture's way.
   src/model/air/airphoto.cpp
   src/model/air/airphoto.h
@@ -614,6 +616,12 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/paths.h
   src/persistence/profile.cpp
   src/persistence/profile.h
+  src/persistence/profilebackup.cpp
+  src/persistence/profilebackup.h
+  src/persistence/profilebackupexport.cpp
+  src/persistence/profilebackupexport.h
+  src/persistence/profilebackuprestore.cpp
+  src/persistence/profilebackuprestore.h
   src/persistence/profilefile.cpp
   src/persistence/profilefile.h
   src/persistence/profilelocker.cpp
@@ -672,6 +680,8 @@ set(${PROJECT_NAME}_SOURCES
   src/video/videosurface.h
   src/widget/air/airattachmentspanel.cpp
   src/widget/air/airattachmentspanel.h
+  src/widget/air/airbackup.cpp
+  src/widget/air/airbackup.h
   src/widget/air/airband.cpp
   src/widget/air/airband.h
   src/widget/air/aircallparts.cpp

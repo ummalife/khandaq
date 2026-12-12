@@ -108,6 +108,12 @@ public:
     static bool passwordOpens(const QString& name, const QString& password, Paths& paths);
     static QString getDbPath(const QString& profileName, Paths& paths);
     /**
+     * KHANDAQ (PRF-02): the name of the file in the avatars folder that keeps the picture of owner for the profile
+     * whose own key is self: the key in upper case for a profile without a password, a keyed hash of it for one with
+     * (avatarPath). A restore writes the profile's own picture there before the profile opens.
+     */
+    static QString avatarFileName(const ToxPk& owner, const ToxPk& self, bool withPassword);
+    /**
      * Deletes the files of a profile that is not open: name.tox, name.ini and name.db. Returns the
      * files that stayed; a profile open in this or another Khandaq keeps all of them.
      * KHANDAQ (task 16, stage 3, part 3): and the folder of its photos under photosRoot whose owner

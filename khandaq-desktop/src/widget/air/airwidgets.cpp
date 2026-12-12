@@ -689,6 +689,16 @@ void AirButton::setOwnWords(bool ownWords_)
     update();
 }
 
+void AirButton::setKind(Kind kind_)
+{
+    if (kind == kind_) {
+        return;
+    }
+    kind = kind_;
+    updateGeometry();
+    update();
+}
+
 void AirButton::setEmphasis(bool emphasis_)
 {
     if (emphasis == emphasis_) {

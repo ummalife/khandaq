@@ -863,6 +863,11 @@ public:
     }
 
     static uint32_t makeProfileId(const QString& profile);
+    /**
+     * KHANDAQ (PRF-02): the version of the personal settings this build writes, which a restore of a backup writes
+     * its profile's file at (src/persistence/profilebackuprestore.cpp), so nothing upgrades it when it opens.
+     */
+    static int writtenPersonalVersion();
 
 private:
     struct friendProp;

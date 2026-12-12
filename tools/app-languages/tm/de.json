@@ -52,6 +52,7 @@
   "desktop:Air|None|group dossier: the group has no password": "Ohne",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Systemeinstellungen öffnen",
   "desktop:Air|Paste|the Edit menu of macOS: puts the clipboard into the field that has the focus": "Einsetzen",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Wiederherstellen",
   "desktop:Air|Undo|the Edit menu of macOS: takes back the last change of the field that has the focus": "Widerrufen",
   "ios:Localizable:air_dossier_notifications_title": "Mitteilungen",
   "ios:Localizable:air_dossier_push_off": "Keine Mitteilungen: Die App der anderen Person hat sie nicht eingeschaltet. Nachrichten kommen an, wenn die Person Khandaq öffnet.",
@@ -1032,6 +1033,7 @@
   "Invites you to the group {1}": "Lädt Sie in die Gruppe {1} ein",
   "Is this your profile?": "Ist das Ihr Profil?",
   "It cannot be sent right now: the line under the field says why": "Das kann gerade nicht gesendet werden: Die Zeile unter dem Feld sagt, warum",
+  "It comes as a profile of its own; the profiles here stay.": "Die Sicherung kommt als eigenes Profil hinzu; die Profile hier bleiben erhalten.",
   "It didn't open by itself at start. Log in to it here.": "Es hat sich beim Start nicht von selbst geöffnet. Melden Sie sich hier an.",
   "It does not download to this phone. The sender sees that it did not go through.": "Sie wird nicht auf dieses Smartphone heruntergeladen. Der Absender sieht, dass sie nicht angekommen ist.",
   "It ends if you go on.": "Das endet, wenn Sie fortfahren.",
@@ -1081,6 +1083,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq fragt beim Öffnen, wenn Sie die App sperren, und nach der unten gewählten Zeit nach einer PIN oder einem Passwort.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq fragt nach der PIN, wenn Sie zurückkehren.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq fragt nach der PIN, wenn Sie zurückkehren. Eine PIN lässt sich nicht wiederherstellen.",
+  "Khandaq backup (*.kbk)": "Khandaq-Sicherung (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq wird geschlossen; wenn Sie die App wieder öffnen, verschlüsselt sie das Profil mit dem neuen Passwort und fragt dann danach.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq verbindet sich nur direkt, nie über ein Relay, daher sind Kontakte in Netzwerken, die direkte Wege sperren, nicht erreichbar. Gilt ab dem nächsten Start von Khandaq.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq verbindet sich über einen Proxy, den Sie betreiben, etwa den lokalen Port von v2rayNG, NekoBox oder Hiddify, und dann nur über Relays. Der Proxy darf kein Passwort verlangen. Gilt ab dem nächsten Start von Khandaq.",
@@ -1184,6 +1187,7 @@
   "Looks like the colour of the keyboard focus": "Sieht aus wie die Farbe des Tastaturfokus",
   "Low": "Niedrig",
   "Low (16 kbps)": "Niedrig (16 kbit/s)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Erstellt am {1} auf {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Erstellt am {1} auf {2}: {3}, {4} ({5}). Sie ersetzt das Profil auf diesem Gerät: Seine Chats, Dateien und Einstellungen zu Personen verschwinden, und dieses tritt an ihre Stelle.",
   "Maintenance": "Wartung",
   "Make": "Erstellen",
@@ -1593,6 +1597,7 @@
   "Profile is encrypted.": "Das Profil ist verschlüsselt.",
   "Profile name": "Profilname",
   "Profile on this device": "Profil auf diesem Gerät",
+  "Profile or backup (*.tox *.kbk)": "Profil oder Sicherung (*.tox *.kbk)",
   "Profile password": "Profilpasswort",
   "Profile photo": "Profilfoto",
   "Profile picture updated": "Profilbild aktualisiert",
@@ -1705,6 +1710,7 @@
   "Repeat password": "Passwort wiederholen",
   "Repeat the PIN": "Wiederholen Sie die PIN",
   "Repeat the password": "Wiederholen Sie das Passwort",
+  "Replace": "Ersetzen",
   "Replace this profile with one from a file?": "Dieses Profil durch eines aus einer Datei ersetzen?",
   "Reply": "Antworten",
   "Reply to a message": "Antwort auf eine Nachricht",
@@ -2190,6 +2196,7 @@
   "This appearance is too large for a code. Export it as a file.": "Diese Darstellung ist zu groß für einen Code. Speichern Sie sie als Datei.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Diese Darstellung wurde mit einer neueren Version von Khandaq erstellt. Aktualisieren Sie die App, um sie zu importieren.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Diese Sicherung wurde mit einer neueren Version von Khandaq erstellt. Aktualisieren Sie zuerst die App.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Diese Sicherung wurde mit einer älteren Version von Khandaq für Android erstellt. Stellen Sie sie unter Android wieder her und erstellen Sie dort dann eine neue Sicherung.",
   "This build does not update itself": "Dieser Build aktualisiert sich nicht selbst",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Dieser Computer sendet kein Signal ohne Text: Nachrichten erreichen die Person, sobald sie Khandaq öffnet.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Dieser Computer hat Internet, und die App sucht das Netzwerk. Neue Nachrichten warten in „Unterwegs“ und werden von selbst gesendet.",
@@ -2255,6 +2262,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Diese Person hat Ihnen bereits eine Anfrage gesendet. Sie wartet unter „Anfragen“.",
   "This picture could not be opened": "Dieses Bild konnte nicht geöffnet werden",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Dieses Profil hat kein Passwort: Es öffnet sich ohne, und seine Dateien auf diesem Gerät sind nicht verschlüsselt.",
+  "This profile is already on this device. Replace it with the backup?": "Dieses Profil ist bereits auf diesem Gerät. Es durch die Sicherung ersetzen?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Dieses Profil ist in Khandaq auf diesem Computer bereits geöffnet. Schließen Sie es dort und melden Sie sich dann hier an.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Dieses Profil hat sich ohne Passwort geöffnet, mit dem Schlüssel des Geräts, auf dem es erstellt wurde. Dieser Schlüssel ist nicht auf diesem Gerät, daher öffnet sich das Profil hier nicht.",
   "This profile opens without a password, on this device only.": "Dieses Profil öffnet sich ohne Passwort, nur auf diesem Gerät.",
@@ -2937,9 +2945,17 @@
    "one": "es fehlt {n} Zeichen",
    "other": "es fehlen {n} Zeichen"
   },
+  "{n} chat(s)": {
+   "one": "{n} Chat",
+   "other": "{n} Chats"
+  },
   "{n} d ago": {
    "one": "vor {n} Tg.",
    "other": "vor {n} Tg."
+  },
+  "{n} file(s)": {
+   "one": "{n} Datei",
+   "other": "{n} Dateien"
   },
   "{n} h": {
    "one": "{n} Std.",
@@ -2968,6 +2984,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} noch nicht gesendete Nachricht wird nicht mehr gesendet.",
    "other": "{n} noch nicht gesendete Nachrichten werden nicht mehr gesendet."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "{n} Nachricht einer neueren Art wurde ausgelassen.",
+   "other": "{n} Nachrichten einer neueren Art wurden ausgelassen."
   },
   "{n} min": {
    "one": "{n} Min.",

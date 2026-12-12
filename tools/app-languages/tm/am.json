@@ -41,6 +41,7 @@
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "ቆልፍ",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "የመተግበሪያ መቆለፊያ",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "«System Settings» ክፈት",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "መልስ",
   "ios:Localizable:air_call_open_settings": "«Settings» ክፈት",
   "ios:Localizable:air_security_lock": "የመተግበሪያ መቆለፊያ",
   "ios:Localizable:media_album_group_switch": "በአንድ ላይ",
@@ -968,6 +969,7 @@
   "Invites you to the group {1}": "ወደ {1} ቡድን ይጋብዝዎታል",
   "Is this your profile?": "ይህ የእርስዎ መገለጫ ነው?",
   "It cannot be sent right now: the line under the field says why": "አሁን መላክ አይቻልም፦ ምክንያቱን ከመስኩ በታች ያለው መስመር ይገልጻል",
+  "It comes as a profile of its own; the profiles here stay.": "እንደ የራሱ መገለጫ ይገባል፤ እዚህ ያሉት መገለጫዎች ይቆያሉ።",
   "It didn't open by itself at start. Log in to it here.": "ሲጀመር በራሱ አልተከፈተም። እዚህ ይግቡበት።",
   "It does not download to this phone. The sender sees that it did not go through.": "ወደዚህ ስልክ አይወርድም። ላኪው እንዳልደረሰ ያያል።",
   "It ends if you go on.": "ከቀጠሉ ይቋረጣል።",
@@ -1017,6 +1019,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq ሲከፈት፣ ሲቆልፉት እና ከታች ካለው ጊዜ በኋላ PIN ወይም የይለፍ ቃል ይጠይቃል።",
   "Khandaq asks for the PIN when you come back to it.": "ወደ Khandaq ሲመለሱ PIN ይጠይቃል።",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "ወደ Khandaq ሲመለሱ PIN ይጠይቃል። PIN መልሶ ማግኘት አይቻልም።",
+  "Khandaq backup (*.kbk)": "የKhandaq ምትኬ (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq ይዘጋል፤ እንደገና ሲከፍቱት መገለጫውን በአዲሱ የይለፍ ቃል ያመሰጥራል፣ ከዚያም ይጠይቅዎታል።",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq የሚገናኘው በቀጥታ ብቻ ነው፣ በአስተላላፊ በኩል በጭራሽ፤ ስለዚህ ቀጥተኛ መንገዶችን በሚያግዱ አውታረ መረቦች ላይ ያሉ እውቂያዎችን ማግኘት አይቻልም። Khandaq በሚቀጥለው ጊዜ ሲጀምር ይተገበራል።",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq እርስዎ በሚያሄዱት ፕሮክሲ በኩል ይገናኛል፣ ለምሳሌ የv2rayNG፣ የNekoBox ወይም የHiddify የአካባቢ ፖርት፤ ያኔም በአስተላላፊዎች ብቻ። ፕሮክሲው የይለፍ ቃል መጠየቅ የለበትም። Khandaq በሚቀጥለው ጊዜ ሲጀምር ይተገበራል።",
@@ -1120,6 +1123,7 @@
   "Looks like the colour of the keyboard focus": "የቁልፍ ሰሌዳ ትኩረት ቀለም ይመስላል",
   "Low": "ዝቅተኛ",
   "Low (16 kbps)": "ዝቅተኛ (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} በ{2} ላይ የተሠራ፦ {3}፣ {4} ({5})።",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} በ{2} ላይ የተሠራ፦ {3}፣ {4} ({5})። በዚህ መሣሪያ ላይ ያለውን መገለጫ ይተካል፦ ውይይቶቹ፣ ፋይሎቹ እና የሰዎች ቅንብሮቹ ይጠፋሉ፣ ይህኛውም በቦታቸው ይገባል።",
   "Maintenance": "ጥገና",
   "Make": "ፍጠር",
@@ -1535,6 +1539,7 @@
   "Profile is encrypted.": "መገለጫው ተመስጥሯል።",
   "Profile name": "የመገለጫ ስም",
   "Profile on this device": "በዚህ መሣሪያ ላይ ያለ መገለጫ",
+  "Profile or backup (*.tox *.kbk)": "መገለጫ ወይም ምትኬ (*.tox *.kbk)",
   "Profile password": "የመገለጫ የይለፍ ቃል",
   "Profile photo": "የመገለጫ ፎቶ",
   "Profile picture updated": "የመገለጫ ፎቶው ተዘምኗል",
@@ -1648,6 +1653,7 @@
   "Repeat password": "የይለፍ ቃሉን ይድገሙ",
   "Repeat the PIN": "PINን ይድገሙ",
   "Repeat the password": "የይለፍ ቃሉን ይድገሙ",
+  "Replace": "ተካ",
   "Replace this profile with one from a file?": "ይህ መገለጫ ከፋይል በመጣ መገለጫ ይተካ?",
   "Reply": "መልስ",
   "Reply to a message": "ለመልእክት ምላሽ",
@@ -2137,6 +2143,7 @@
   "This appearance is too large for a code. Export it as a file.": "ይህ መልክ ለኮድ በጣም ትልቅ ነው። እንደ ፋይል ያስቀምጡት።",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "ይህ መልክ የተሰራው በአዲስ የKhandaq ስሪት ነው። ለማስመጣት መተግበሪያውን ያዘምኑ።",
   "This backup was made by a newer version of Khandaq. Update the app first.": "ይህ ምትኬ የተሠራው በአዲስ የKhandaq ስሪት ነው። መጀመሪያ መተግበሪያውን ያዘምኑ።",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "ይህ ምትኬ የተሠራው በቆየ የAndroid Khandaq ስሪት ነው። በAndroid ላይ ይመልሱት፣ ከዚያም እዚያ አዲስ ምትኬ ይሥሩ።",
   "This build does not update itself": "ይህ ግንባታ ራሱን አያዘምንም",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "ይህ ኮምፒውተር ጽሑፍ የሌለበትን ምልክት አይልክም፦ መልእክቶች ሰውየው Khandaqን ሲከፍቱ ይደርሳሉ።",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "ይህ ኮምፒውተር በይነመረብ አለው፣ መተግበሪያውም አውታረ መረቡን በመፈለግ ላይ ነው። አዲስ መልእክቶች «በመንገድ ላይ» ይጠብቃሉ፣ በራሳቸውም ይላካሉ።",
@@ -2202,6 +2209,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "ይህ ሰው አስቀድሞ ጥያቄ ልኮልዎታል። በ«ጥያቄዎች» ውስጥ እየጠበቀ ነው።",
   "This picture could not be opened": "ይህን ምስል መክፈት አልተቻለም",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "ይህ መገለጫ የይለፍ ቃል የለውም፦ ያለ የይለፍ ቃል ይከፈታል፣ በዚህ መሣሪያ ላይ ያሉት ፋይሎቹም አልተመሰጠሩም።",
+  "This profile is already on this device. Replace it with the backup?": "ይህ መገለጫ በዚህ መሣሪያ ላይ አስቀድሞ አለ። በምትኬው ይተካ?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "ይህ መገለጫ በዚህ ኮምፒውተር ላይ በKhandaq ውስጥ አስቀድሞ ተከፍቷል። እዚያ ይዝጉት፣ ከዚያም እዚህ ይግቡ።",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "ይህ መገለጫ የተከፈተው ያለ የይለፍ ቃል፣ በተፈጠረበት መሣሪያ ቁልፍ ነበር። ያ ቁልፍ በዚህ መሣሪያ ላይ ስለሌለ መገለጫው እዚህ አይከፈትም።",
   "This profile opens without a password, on this device only.": "ይህ መገለጫ ያለ የይለፍ ቃል የሚከፈተው በዚህ መሣሪያ ላይ ብቻ ነው።",
@@ -2880,9 +2888,17 @@
    "one": "{n} ቁምፊ ይጎድላል",
    "other": "{n} ቁምፊዎች ይጎድላሉ"
   },
+  "{n} chat(s)": {
+   "one": "{n} ውይይት",
+   "other": "{n} ውይይቶች"
+  },
   "{n} d ago": {
    "one": "ከ{n} ቀን በፊት",
    "other": "ከ{n} ቀን በፊት"
+  },
+  "{n} file(s)": {
+   "one": "{n} ፋይል",
+   "other": "{n} ፋይሎች"
   },
   "{n} h": {
    "one": "{n} ሰዓት",
@@ -2911,6 +2927,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "ገና ያልተላከ {n} መልእክት አይላክም።",
    "other": "ገና ያልተላኩ {n} መልእክቶች አይላኩም።"
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "የአዲስ ዓይነት {n} መልእክት ቀርቷል።",
+   "other": "የአዲስ ዓይነት {n} መልእክቶች ቀርተዋል።"
   },
   "{n} min": {
    "one": "{n} ደቂቃ",

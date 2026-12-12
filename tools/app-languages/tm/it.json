@@ -62,6 +62,7 @@
   "desktop:Air|On|Settings, Appearance: the value of the Your colours row while they are the theme": "Attivi",
   "desktop:Air|On|dossier, Notifications: the chat notifies as usual (the phones' value of the Notifications row)": "Attive",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Apri Impostazioni di Sistema",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Ripristina",
   "desktop:Air|Sound|the video call stage: the switch of the other person's voice, under its circle": "Audio",
   "desktop:FilesForm|Downloads|": "Ricevuti",
   "desktop:QObject|None|No camera device set": "Nessuna",
@@ -1039,6 +1040,7 @@
   "Invites you to the group {1}": "Ti invita nel gruppo {1}",
   "Is this your profile?": "È il tuo profilo?",
   "It cannot be sent right now: the line under the field says why": "Al momento non può essere inviato: la riga sotto il campo spiega perché",
+  "It comes as a profile of its own; the profiles here stay.": "Viene aggiunto come profilo a sé; i profili già presenti restano.",
   "It didn't open by itself at start. Log in to it here.": "Non si è aperto da solo all’avvio. Accedi qui.",
   "It does not download to this phone. The sender sees that it did not go through.": "Non viene scaricato su questo telefono. Il mittente vede che non è arrivato.",
   "It ends if you go on.": "Terminerà se continui.",
@@ -1088,6 +1090,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq chiede un PIN o una password all’apertura, quando lo blocchi e dopo il tempo indicato qui sotto.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq chiede il PIN quando ci torni.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq chiede il PIN quando ci torni. Un PIN non si può recuperare.",
+  "Khandaq backup (*.kbk)": "Backup di Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq si chiude; quando lo riapri, crittografa il profilo con la nuova password e poi te la chiede.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq si connette solo direttamente, mai tramite un relay, quindi i contatti su reti che bloccano i percorsi diretti non sono raggiungibili. Si applica al prossimo avvio di Khandaq.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq si connette tramite un proxy gestito da te, come la porta locale di v2rayNG, NekoBox o Hiddify, e poi solo attraverso i relay. Il proxy non deve chiedere una password. Si applica al prossimo avvio di Khandaq.",
@@ -1193,6 +1196,7 @@
   "Looks like the colour of the keyboard focus": "Sembra il colore del focus della tastiera",
   "Low": "Bassa",
   "Low (16 kbps)": "Bassa (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Creato il {1} su {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Creato il {1} su {2}: {3}, {4} ({5}). Sostituisce il profilo di questo dispositivo: le sue chat, i suoi file e le impostazioni delle persone vanno via, e questo prende il loro posto.",
   "Maintenance": "Manutenzione",
   "Make": "Crea",
@@ -1602,6 +1606,7 @@
   "Profile is encrypted.": "Il profilo è crittografato.",
   "Profile name": "Nome del profilo",
   "Profile on this device": "Profilo su questo dispositivo",
+  "Profile or backup (*.tox *.kbk)": "Profilo o backup (*.tox *.kbk)",
   "Profile password": "Password del profilo",
   "Profile photo": "Foto del profilo",
   "Profile picture updated": "Foto del profilo aggiornata",
@@ -1713,6 +1718,7 @@
   "Repeat password": "Ripeti la password",
   "Repeat the PIN": "Ripeti il PIN",
   "Repeat the password": "Ripeti la password",
+  "Replace": "Sostituisci",
   "Replace this profile with one from a file?": "Sostituire questo profilo con quello di un file?",
   "Reply": "Rispondi",
   "Reply to a message": "Risposta a un messaggio",
@@ -2203,6 +2209,7 @@
   "This appearance is too large for a code. Export it as a file.": "Questo aspetto è troppo grande per un codice. Salvalo come file.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Questo aspetto è stato creato con una versione più recente di Khandaq. Aggiorna l’app per importarlo.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Questo backup è stato creato con una versione più recente di Khandaq. Aggiorna prima l’app.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Questo backup è stato creato con una versione precedente di Khandaq per Android. Ripristinalo su Android, poi crea lì un nuovo backup.",
   "This build does not update itself": "Questa build non si aggiorna da sola",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Questo computer non invia il segnale senza testo: i messaggi raggiungono la persona quando apre Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Questo computer ha internet e l’app sta cercando la rete. I nuovi messaggi aspettano in transito e partono da soli.",
@@ -2268,6 +2275,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Questa persona ti ha già inviato una richiesta. È in attesa in Richieste.",
   "This picture could not be opened": "Impossibile aprire questa immagine",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Questo profilo non ha password: si apre senza, e i suoi file su questo dispositivo non sono crittografati.",
+  "This profile is already on this device. Replace it with the backup?": "Questo profilo è già su questo dispositivo. Sostituirlo con il backup?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Questo profilo è già aperto in Khandaq su questo computer. Chiudilo lì, poi accedi qui.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Questo profilo si apriva senza password, con la chiave del dispositivo su cui è stato creato. Quella chiave non è su questo dispositivo, quindi il profilo qui non si aprirà.",
   "This profile opens without a password, on this device only.": "Questo profilo si apre senza password, solo su questo dispositivo.",
@@ -2969,10 +2977,20 @@
    "one": "manca {n} carattere",
    "other": "mancano {n} caratteri"
   },
+  "{n} chat(s)": {
+   "many": "{n} chat",
+   "one": "{n} chat",
+   "other": "{n} chat"
+  },
   "{n} d ago": {
    "many": "{n} g fa",
    "one": "{n} g fa",
    "other": "{n} g fa"
+  },
+  "{n} file(s)": {
+   "many": "{n} file",
+   "one": "{n} file",
+   "other": "{n} file"
   },
   "{n} h": {
    "many": "{n} h",
@@ -3008,6 +3026,11 @@
    "many": "{n} messaggi non ancora inviati non verranno inviati.",
    "one": "{n} messaggio non ancora inviato non verrà inviato.",
    "other": "{n} messaggi non ancora inviati non verranno inviati."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "many": "{n} messaggi di un tipo più recente sono stati tralasciati.",
+   "one": "{n} messaggio di un tipo più recente è stato tralasciato.",
+   "other": "{n} messaggi di un tipo più recente sono stati tralasciati."
   },
   "{n} min": {
    "many": "{n} min",

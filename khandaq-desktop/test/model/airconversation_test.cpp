@@ -1252,7 +1252,8 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             plurals.append(text);
         }
     }
-    QCOMPARE(plurals.size(), 28);
+    // KHANDAQ (PRF-02): and the chats, the files and the messages a restored backup counts.
+    QCOMPARE(plurals.size(), 31);
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language

@@ -28,6 +28,24 @@
 				<string>public.tox</string>
 			</array>
 		</dict>
+		<!-- KHANDAQ (PRF-02): an encrypted backup of a profile opens in Import profile, as a .tox
+		     file does (docs/PROFILE-BACKUP.md 7.5, 10.2). -->
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>kbk</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>Khandaq backup</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>org.khandaq.backup</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>khandaq</string>
@@ -144,6 +162,23 @@
 				</array>
 				<key>public.mime-type</key>
 				<string>tox/x-profile</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Khandaq backup</string>
+			<key>UTTypeIdentifier</key>
+			<string>org.khandaq.backup</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>kbk</string>
+				</array>
 			</dict>
 		</dict>
 	</array>

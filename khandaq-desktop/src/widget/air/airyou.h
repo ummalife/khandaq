@@ -269,10 +269,13 @@ public:
     /** KHANDAQ (task 20): your QR code full screen, with Copy QR code and Save QR code. */
     void showQrFullScreen();
     /**
-     * Export, wherever it is offered (You, Settings > Profile transfer): asks where to save the
-     * profile over the window of anchor, then says there how it went.
+     * Export, wherever it is offered (You, Settings > Profile transfer): KHANDAQ (PRF-02) the
+     * encrypted backup first and the .tox file under it (AirBackup::askExport), over the window of
+     * anchor.
      */
     static void askExport(QWidget* anchor, IProfileInfo& info);
+    /** KHANDAQ (PRF-02): the .tox file alone, under the encrypted backup of Export profile. */
+    static void askExportTox(QWidget* anchor, IProfileInfo& info);
     static void finishExport(QWidget* anchor, IProfileInfo& info, const QString& path);
     /**
      * KHANDAQ (task 20): the room from which the card of the code stands beside who you are: the

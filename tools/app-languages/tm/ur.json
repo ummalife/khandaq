@@ -45,6 +45,7 @@
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "یکجا کریں",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ایپ لاک",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "ایپ لاک",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "بحال کریں",
   "ios:Localizable:air_call_open_settings": "سیٹنگ کھولیں",
   "ios:Localizable:air_security_lock": "ایپ لاک",
   "ios:Localizable:media_album_group_switch": "یکجا کریں",
@@ -964,6 +965,7 @@
   "Invites you to the group {1}": "آپ کو گروپ {1} میں مدعو کر رہے ہیں",
   "Is this your profile?": "کیا یہ آپ کا پروفائل ہے؟",
   "It cannot be sent right now: the line under the field says why": "یہ ابھی نہیں بھیجا جا سکتا: خانے کے نیچے والی لائن وجہ بتاتی ہے",
+  "It comes as a profile of its own; the profiles here stay.": "یہ ایک الگ پروفائل کے طور پر شامل ہوتا ہے؛ یہاں کی پروفائلز برقرار رہتی ہیں۔",
   "It didn't open by itself at start. Log in to it here.": "یہ شروع میں خود نہیں کھلا۔ یہاں اس میں لاگ ان کریں۔",
   "It does not download to this phone. The sender sees that it did not go through.": "یہ اس فون پر ڈاؤن لوڈ نہیں ہوگی۔ بھیجنے والے کو نظر آئے گا کہ یہ نہیں پہنچی۔",
   "It ends if you go on.": "جاری رکھنے پر یہ ختم ہو جائے گی۔",
@@ -1013,6 +1015,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq کھلتے وقت، آپ کے لاک کرنے پر اور نیچے دیے گئے وقت کے بعد PIN یا پاس ورڈ مانگتا ہے۔",
   "Khandaq asks for the PIN when you come back to it.": "جب آپ Khandaq پر واپس آتے ہیں تو یہ PIN مانگتا ہے۔",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "جب آپ Khandaq پر واپس آتے ہیں تو یہ PIN مانگتا ہے۔ PIN بحال نہیں کیا جا سکتا۔",
+  "Khandaq backup (*.kbk)": "Khandaq بیک اپ (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq بند ہو جائے گا؛ دوبارہ کھولنے پر یہ پروفائل کو نئے پاس ورڈ سے انکرپٹ کرے گا اور پھر وہی مانگے گا۔",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq صرف براہ راست کنیکٹ ہوتا ہے، کبھی ریلے کے ذریعے نہیں، اس لیے براہ راست راستے بند کرنے والے نیٹ ورکس پر موجود رابطوں تک رسائی نہیں ہو سکتی۔ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq آپ کی چلائی ہوئی پراکسی کے ذریعے کنیکٹ ہوتا ہے، جیسے v2rayNG، NekoBox یا Hiddify کا مقامی پورٹ، اور پھر صرف ریلے کے ذریعے۔ پراکسی کو پاس ورڈ نہیں مانگنا چاہیے۔ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔",
@@ -1117,6 +1120,7 @@
   "Looks like the colour of the keyboard focus": "کی بورڈ فوکس کے رنگ جیسا لگتا ہے",
   "Low": "کم",
   "Low (16 kbps)": "کم (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} کو {2} پر بنا: {3}، {4} ({5})۔",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} کو {2} پر بنا: {3}، {4} ({5})۔ یہ اس ڈیوائس کی پروفائل کی جگہ لیتا ہے: اس کی چیٹس، فائلیں اور لوگوں کی ترتیبات ختم ہو جاتی ہیں، اور یہ ان کی جگہ آتا ہے۔",
   "Maintenance": "دیکھ بھال",
   "Make": "بنائیں",
@@ -1533,6 +1537,7 @@
   "Profile is encrypted.": "پروفائل انکرپٹڈ ہے۔",
   "Profile name": "پروفائل کا نام",
   "Profile on this device": "اس ڈیوائس پر پروفائل",
+  "Profile or backup (*.tox *.kbk)": "پروفائل یا بیک اپ (*.tox *.kbk)",
   "Profile password": "پروفائل کا پاس ورڈ",
   "Profile photo": "پروفائل تصویر",
   "Profile picture updated": "پروفائل تصویر اپ ڈیٹ ہو گئی",
@@ -1645,6 +1650,7 @@
   "Repeat password": "پاس ورڈ دوبارہ درج کریں",
   "Repeat the PIN": "PIN دوبارہ درج کریں",
   "Repeat the password": "پاس ورڈ دوبارہ درج کریں",
+  "Replace": "بدلیں",
   "Replace this profile with one from a file?": "اس پروفائل کی جگہ فائل والا پروفائل لگائیں؟",
   "Reply": "جواب دیں",
   "Reply to a message": "ایک پیغام کا جواب",
@@ -2134,6 +2140,7 @@
   "This appearance is too large for a code. Export it as a file.": "یہ ظاہری شکل کوڈ کے لیے بہت بڑی ہے۔ اسے فائل کے طور پر محفوظ کریں۔",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "یہ ظاہری شکل Khandaq کے نئے ورژن میں بنائی گئی ہے۔ اسے امپورٹ کرنے کے لیے ایپ اپ ڈیٹ کریں۔",
   "This backup was made by a newer version of Khandaq. Update the app first.": "یہ بیک اپ Khandaq کے نئے ورژن سے بنا ہے۔ پہلے ایپ اپ ڈیٹ کریں۔",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "یہ بیک اپ Android کے لیے Khandaq کے پرانے ورژن سے بنا ہے۔ اسے Android پر بحال کریں، پھر وہاں نیا بیک اپ بنائیں۔",
   "This build does not update itself": "یہ بلڈ خود اپ ڈیٹ نہیں ہوتا",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "یہ کمپیوٹر متن کے بغیر سگنل نہیں بھیجتا: پیغامات اس شخص تک تب پہنچتے ہیں جب وہ Khandaq کھولتے ہیں۔",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "اس کمپیوٹر پر انٹرنیٹ ہے اور ایپ نیٹ ورک تلاش کر رہی ہے۔ نئے پیغامات راستے میں انتظار کرتے ہیں اور خود روانہ ہو جاتے ہیں۔",
@@ -2199,6 +2206,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "اس شخص نے آپ کو پہلے ہی درخواست بھیج دی ہے۔ وہ “درخواستیں” میں انتظار کر رہی ہے۔",
   "This picture could not be opened": "یہ تصویر نہیں کھل سکی",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "اس پروفائل کا کوئی پاس ورڈ نہیں: یہ پاس ورڈ کے بغیر کھلتا ہے، اور اس ڈیوائس پر اس کی فائلیں انکرپٹڈ نہیں ہیں۔",
+  "This profile is already on this device. Replace it with the backup?": "یہ پروفائل اس ڈیوائس پر پہلے سے موجود ہے۔ اسے بیک اپ سے بدلیں؟",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "یہ پروفائل اس کمپیوٹر پر Khandaq میں پہلے سے کھلا ہے۔ اسے وہاں بند کریں، پھر یہاں لاگ ان کریں۔",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "یہ پروفائل پاس ورڈ کے بغیر، اس ڈیوائس کی کلید سے کھلتا تھا جس پر یہ بنایا گیا تھا۔ وہ کلید اس ڈیوائس پر نہیں، اس لیے پروفائل یہاں نہیں کھلے گا۔",
   "This profile opens without a password, on this device only.": "یہ پروفائل پاس ورڈ کے بغیر کھلتا ہے، صرف اسی ڈیوائس پر۔",
@@ -2884,9 +2892,17 @@
    "one": "{n} حرف کم ہے",
    "other": "{n} حروف کم ہیں"
   },
+  "{n} chat(s)": {
+   "one": "{n} چیٹ",
+   "other": "{n} چیٹس"
+  },
   "{n} d ago": {
    "one": "{n} دن پہلے",
    "other": "{n} دن پہلے"
+  },
+  "{n} file(s)": {
+   "one": "{n} فائل",
+   "other": "{n} فائلیں"
   },
   "{n} h": {
    "one": "{n} گھنٹہ",
@@ -2915,6 +2931,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} پیغام جو ابھی نہیں بھیجا گیا، نہیں بھیجا جائے گا۔",
    "other": "{n} پیغامات جو ابھی نہیں بھیجے گئے، نہیں بھیجے جائیں گے۔"
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "نئی قسم کا {n} میسج چھوڑ دیا گیا۔",
+   "other": "نئی قسم کے {n} میسجز چھوڑ دیے گئے۔"
   },
   "{n} min": {
    "one": "{n} منٹ",

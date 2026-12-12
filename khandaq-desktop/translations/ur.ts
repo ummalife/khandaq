@@ -7287,6 +7287,200 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
         <translation>ایموجی</translation>
     </message>
+    <message>
+        <source>An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.</source>
+        <comment>Export profile: the line under its title, before the two ways to export</comment>
+        <translation>انکرپٹڈ بیک اپ آپ کے منتخب کردہ پاس ورڈ کے تحت پوری پروفائل کو اس کی چیٹس اور فائلوں سمیت رکھتا ہے۔ ‎.tox فائل صرف آپ کی ID اور رابطے رکھتی ہے، کسی دوسری Tox ایپ پر جانے کے لیے۔</translation>
+    </message>
+    <message>
+        <source>Make an encrypted backup</source>
+        <comment>Export profile: the main button, opens the sheet of the backup</comment>
+        <translation>انکرپٹڈ بیک اپ بنائیں</translation>
+    </message>
+    <message>
+        <source>Export the .tox file</source>
+        <comment>Export profile: the button under the backup, saves the profile file for another Tox app; keep .tox</comment>
+        <translation>‎.tox فائل ایکسپورٹ کریں</translation>
+    </message>
+    <message>
+        <source>Encrypted backup</source>
+        <comment>the sheet of a backup: its title; also the title of what went wrong with one</comment>
+        <translation>انکرپٹڈ بیک اپ</translation>
+    </message>
+    <message>
+        <source>This password protects the whole profile: messages, media and identity. If you lose it, the backup cannot be opened; there is no recovery.</source>
+        <comment>the sheet of a backup: said before the password is chosen</comment>
+        <translation>یہ پاس ورڈ پورے پروفائل کی حفاظت کرتا ہے: پیغامات، میڈیا اور شناخت۔ اگر یہ کھو جائے تو بیک اپ نہیں کھل سکتا؛ بحالی کا کوئی طریقہ نہیں۔</translation>
+    </message>
+    <message>
+        <source>Backup password</source>
+        <comment>the sheet of a backup, and restoring one: the placeholder of the password field</comment>
+        <translation>بیک اپ کا پاس ورڈ</translation>
+    </message>
+    <message>
+        <source>Repeat password</source>
+        <comment>the sheet of a backup: the placeholder of the field that repeats the password</comment>
+        <translation>پاس ورڈ دوبارہ درج کریں</translation>
+    </message>
+    <message>
+        <source>Include files (%1)</source>
+        <comment>the sheet of a backup: a switch, on by default; %1 how large the files are, as 2.25 GB</comment>
+        <translation>فائلیں شامل کریں (%1)</translation>
+    </message>
+    <message>
+        <source>Photos, videos, voice messages and files of every chat that are on this device.</source>
+        <comment>the sheet of a backup: what Include files takes</comment>
+        <translation>اس ڈیوائس پر موجود ہر چیٹ کی تصاویر، ویڈیوز، وائس میسجز اور فائلیں۔</translation>
+    </message>
+    <message>
+        <source>Include my photos (%1)</source>
+        <comment>the sheet of a backup: a switch, off by default, for the photos of wallpapers; %1 how large they are, as 340 KB</comment>
+        <translation>میری تصاویر شامل کریں (%1)</translation>
+    </message>
+    <message>
+        <source>Choose where to save</source>
+        <comment>the sheet of a backup: the main button, opens the dialog where the file goes</comment>
+        <translation>منتخب کریں کہ کہاں محفوظ کرنا ہے</translation>
+    </message>
+    <message>
+        <source>Creating an encrypted backup</source>
+        <comment>while a backup is being made: the title over its bar</comment>
+        <translation>انکرپٹڈ بیک اپ بن رہا ہے</translation>
+    </message>
+    <message>
+        <source>Backup created.</source>
+        <comment>a toast once the backup is saved</comment>
+        <translation>بیک اپ بن گیا۔</translation>
+    </message>
+    <message>
+        <source>The backup was not made: there is not enough free space where it was to be saved.</source>
+        <comment>why a backup failed</comment>
+        <translation>بیک اپ نہیں بنا: جہاں محفوظ ہونا تھا وہاں کافی خالی جگہ نہیں۔</translation>
+    </message>
+    <message>
+        <source>The backup was not made: the file could not be written there.</source>
+        <comment>why a backup failed</comment>
+        <translation>بیک اپ نہیں بنا: فائل وہاں لکھی نہیں جا سکی۔</translation>
+    </message>
+    <message>
+        <source>Khandaq backup (*.kbk)</source>
+        <comment>the kind of file a backup is saved as, in the file dialog; keep (*.kbk)</comment>
+        <translation>Khandaq بیک اپ (*.kbk)</translation>
+    </message>
+    <message>
+        <source>Profile or backup (*.tox *.kbk)</source>
+        <comment>Import profile: the kind of file the file dialog shows first; keep (*.tox *.kbk)</comment>
+        <translation>پروفائل یا بیک اپ (*.tox *.kbk)</translation>
+    </message>
+    <message>
+        <source>Restore backup</source>
+        <comment>restoring a backup: the title of the page that asks for its password</comment>
+        <translation>بیک اپ بحال کریں</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>restoring a backup: the main button under its password</comment>
+        <translation>کھولیں</translation>
+    </message>
+    <message>
+        <source>Restore this backup?</source>
+        <comment>restoring a backup: the title of the page that says what it holds</comment>
+        <translation>یہ بیک اپ بحال کریں؟</translation>
+    </message>
+    <message>
+        <source>Made %1 on %2: %3, %4 (%5).</source>
+        <comment>restoring a backup: what it holds; %1 the day it was made, %2 Android, iPhone or a computer, %3 how many chats, %4 how many files, %5 their size</comment>
+        <translation>%1 کو %2 پر بنا: %3، %4 (%5)۔</translation>
+    </message>
+    <message>
+        <source>It comes as a profile of its own; the profiles here stay.</source>
+        <comment>restoring a backup: after what it holds, when it is added beside the profiles of this device</comment>
+        <translation>یہ ایک الگ پروفائل کے طور پر شامل ہوتا ہے؛ یہاں کی پروفائلز برقرار رہتی ہیں۔</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n chat(s)</source>
+        <comment>restoring a backup: how many chats it holds, in the line of what it holds</comment>
+        <translation>
+            <numerusform>%n چیٹ</numerusform>
+            <numerusform>%n چیٹس</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s)</source>
+        <comment>restoring a backup: how many files it holds, in the line of what it holds</comment>
+        <translation>
+            <numerusform>%n فائل</numerusform>
+            <numerusform>%n فائلیں</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>a computer</source>
+        <comment>restoring a backup: where it was made, in Made 12 December on a computer</comment>
+        <translation>ایک کمپیوٹر</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>restoring a backup: the main button that restores it</comment>
+        <translation>بحال کریں</translation>
+    </message>
+    <message>
+        <source>This profile is already on this device. Replace it with the backup?</source>
+        <comment>restoring a backup of a profile that is here: the title of the page</comment>
+        <translation>یہ پروفائل اس ڈیوائس پر پہلے سے موجود ہے۔ اسے بیک اپ سے بدلیں؟</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <comment>restoring a backup of a profile that is here: the main button, the backup takes its place</comment>
+        <translation>بدلیں</translation>
+    </message>
+    <message>
+        <source>Restoring the backup</source>
+        <comment>while a backup is restored: the title over its bar</comment>
+        <translation>بیک اپ بحال ہو رہا ہے</translation>
+    </message>
+    <message>
+        <source>Profile restored.</source>
+        <comment>once a backup is restored, before the profile opens</comment>
+        <translation>پروفائل بحال ہو گئی۔</translation>
+    </message>
+    <message>
+        <source>Your appearance was not restored: it was made by a newer version of Khandaq.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>آپ کی ظاہری شکل بحال نہیں ہوئی: یہ Khandaq کے نئے ورژن سے بنی تھی۔</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) of a newer kind were left out.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>
+            <numerusform>نئی قسم کا %n میسج چھوڑ دیا گیا۔</numerusform>
+            <numerusform>نئی قسم کے %n میسجز چھوڑ دیے گئے۔</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
+        <comment>restoring a backup: why one made by an older Android app is not restored</comment>
+        <translation>یہ بیک اپ Android کے لیے Khandaq کے پرانے ورژن سے بنا ہے۔ اسے Android پر بحال کریں، پھر وہاں نیا بیک اپ بنائیں۔</translation>
+    </message>
+    <message>
+        <source>This backup was made by a newer version of Khandaq. Update the app first.</source>
+        <comment>restoring a backup: why it is not restored</comment>
+        <translation>یہ بیک اپ Khandaq کے نئے ورژن سے بنا ہے۔ پہلے ایپ اپ ڈیٹ کریں۔</translation>
+    </message>
+    <message>
+        <source>The backup is damaged and cannot be restored.</source>
+        <comment>restoring a backup: why it is not restored; Details give the code</comment>
+        <translation>بیک اپ خراب ہے اور بحال نہیں کیا جا سکتا۔</translation>
+    </message>
+    <message>
+        <source>Not enough space: the backup needs %1, %2 free.</source>
+        <comment>restoring a backup: why it does not start; %1 the room it needs, %2 the room free, as 2.4 GB</comment>
+        <translation>جگہ ناکافی: بیک اپ کو %1 چاہیے، %2 خالی ہے۔</translation>
+    </message>
+    <message>
+        <source>Some files were not in the backup; they show as not on this device.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>کچھ فائلیں بیک اپ میں شامل نہیں تھیں؛ وہ اس ڈیوائس پر موجود نہ ہونے کے طور پر دکھائی دیں گی۔</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

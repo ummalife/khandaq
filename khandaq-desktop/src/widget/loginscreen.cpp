@@ -28,9 +28,13 @@
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/profile.h"
+#include "src/persistence/profilebackup.h"
+#include "src/persistence/profilelocker.h"
+#include "src/persistence/wallpaperphotos.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airgroupviews.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airownname.h"
@@ -53,6 +57,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QGraphicsOpacityEffect>
 #include <QGuiApplication>
 #include <QImageReader>
@@ -65,11 +70,14 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStandardPaths>
 #include <QStyle>
 #include <QTextCursor>
 #include <QTextEdit>
 #include <QTimer>
 #include <QVariantAnimation>
+#include <QWindow>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <initializer_list>
 
@@ -360,6 +368,7 @@ LoginScreen::LoginScreen(Settings& settings_, Style& style, const QString& initi
     buildIdPage();
     buildSignInPage();
     buildImportPages();
+    buildBackupPages();
 
     connect(stack, &AirPageStack::arrived, this, &LoginScreen::arrived);
     connect(&quitShortcut, &QShortcut::activated, this, [this] {
@@ -457,7 +466,12 @@ void LoginScreen::buildNamePage()
         return nameField->text().trimmed().isEmpty() ? words(Text::StartNameFirst) : QString();
     };
     namePage->holds = [this] { return !Names::validateOwnName(nameField->text()).valid; };
-    namePage->onMain = [this] { go(passwordPage); };
+    namePage->onMain = [this] {
+        // KHANDAQ (PRF-02): step 2 of first launch, not the password of a profile restored.
+        restoring = false;
+        retranslateUi();
+        go(passwordPage);
+    };
 }
 
 void LoginScreen::buildPasswordPage()
@@ -541,7 +555,7 @@ void LoginScreen::buildPasswordPage()
         }
         return QString();
     };
-    passwordPage->onMain = [this] { create(); };
+    passwordPage->onMain = [this] { restoring ? restoreBackup() : create(); };
 }
 
 void LoginScreen::buildIdPage()
@@ -773,7 +787,8 @@ void LoginScreen::goBack()
 bool LoginScreen::canGoBack(const Page* page) const
 {
     // The last step has nothing behind it: the profile is made.
-    return history.size() > 1 && history.last() == page && page != idPage && !page->busy && !growing;
+    return history.size() > 1 && history.last() == page && page != idPage && page != restoringPage
+           && !page->busy && !growing;
 }
 
 void LoginScreen::leave(Page* page)
@@ -816,6 +831,8 @@ void LoginScreen::arrived(QWidget* widget)
         focus = signInField->edit();
     } else if (page == importPasswordPage) {
         focus = importField->edit();
+    } else if (page == backupPasswordPage) {
+        focus = backupField->edit();
     }
     if (focus && focus->isEnabled()) {
         focus->setFocus(Qt::OtherFocusReason);
@@ -835,7 +852,7 @@ void LoginScreen::refreshMain(Page* page)
     page->reason->setText(why);
     page->reason->setVisible(!why.isEmpty());
     page->back->setVisible(canGoBack(page));
-    page->progress->setVisible(page->step > 0);
+    page->progress->setVisible(page->step > 0 && !(page == passwordPage && restoring));
     nameWindow();
 }
 
@@ -1275,6 +1292,7 @@ void LoginScreen::onProfileLoaded()
 {
     // The page stays as it is, its button saying the profile opens, while the window grows.
     movingIn.clear();
+    restoredProfile.clear();
     signInField->clear();
     importField->clear();
     emit readyToOpen(false);
@@ -1285,6 +1303,13 @@ void LoginScreen::onProfileLoadFailed(const Air::OpenFailure& failure)
     Page* const page = busyPage;
     if (page) {
         setBusy(page, false);
+    }
+    if (!restoredProfile.isEmpty()) {
+        const QString name = restoredProfile;
+        restoredProfile.clear();
+        showSignIn(name, true);
+        showOpenFailure(failure, false);
+        return;
     }
     if (!movingIn.isEmpty()) {
         // The copy goes again: the file it came from is where it was, and nothing half done stays.
@@ -1458,8 +1483,11 @@ void LoginScreen::tellLeftovers(const QStringList& files)
 void LoginScreen::chooseFile()
 {
     const QPointer<LoginScreen> self(this);
-    const QString path = QFileDialog::getOpenFileName(this, words(Text::ImportTitle),
-                                                      QDir::homePath(), words(Text::ImportFilter));
+    // KHANDAQ (PRF-02): a profile file or a backup, told apart by their first bytes (2.1).
+    const QString path = QFileDialog::getOpenFileName(
+        this, words(Text::ImportTitle), QDir::homePath(),
+        words(Text::ImportFilterBoth) + QStringLiteral(";;") + words(Text::ImportFilter)
+            + QStringLiteral(";;") + words(Text::BackupFilter));
     // The dialog runs its own loop.
     if (self && !path.isEmpty()) {
         moveIn(path);
@@ -1468,13 +1496,42 @@ void LoginScreen::chooseFile()
 
 bool LoginScreen::moveIn(const QString& path)
 {
-    if (growing || busyPage) {
+    // KHANDAQ (PRF-02): nor while a backup is restored: its pages stay until it ends.
+    if (growing || busyPage || restoreRunning) {
         return false;
     }
     importPath = path;
     importPassword.clear();
     importField->clear();
     importNote->clear();
+    // Another file replaces the pages of the one before: Back leaves moving in at once.
+    while (history.size() > 1
+           && (history.last() == importPasswordPage || history.last() == previewPage
+               || history.last() == problemPage || history.last() == backupPasswordPage
+               || history.last() == restorePage || history.last() == restoringPage
+               || (history.last() == passwordPage && restoring))) {
+        leave(history.takeLast());
+    }
+    endRestore();
+    // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.1, 6.1): a backup by its first bytes, whatever its name;
+    // one this version does not restore is refused before a password is asked.
+    QFile head(path);
+    if (head.open(QIODevice::ReadOnly)
+        && ProfileBackup::kindOfFile(head.read(8)) == ProfileBackup::FileKind::Backup) {
+        head.close();
+        const ProfileBackup::Refusal refusal = ProfileBackup::checkHead(path);
+        if (refusal.refused()) {
+            showBackupRefusal(refusal);
+            go(problemPage);
+            return true;
+        }
+        backupField->clear();
+        backupNote->clear();
+        backupPasswordPage->body->setText(Names::isolate(QFileInfo(path).fileName()));
+        go(backupPasswordPage);
+        return true;
+    }
+    head.close();
     importContents = ProfileFile::readFile(path, QString());
     using Problem = ProfileFile::Contents::Problem;
     Page* next = problemPage;
@@ -1489,12 +1546,6 @@ bool LoginScreen::moveIn(const QString& path)
         showPreview(importContents);
     } else if (next == problemPage) {
         showImportProblem(importContents);
-    }
-    // Another file replaces the pages of the one before: Back leaves moving in at once.
-    while (history.size() > 1
-           && (history.last() == importPasswordPage || history.last() == previewPage
-               || history.last() == problemPage)) {
-        leave(history.takeLast());
     }
     go(next);
     return true;
@@ -1538,6 +1589,8 @@ void LoginScreen::showPreview(const ProfileFile::Contents& contents)
 void LoginScreen::showImportProblem(const ProfileFile::Contents& contents)
 {
     importContents = contents;
+    backupRefusal = ProfileBackup::Refusal();
+    problemPage->title->setText(words(Text::ImportTitle));
     problemPage->body->setText(AirStrings::importProblemText(contents.problem));
 }
 
@@ -1567,6 +1620,290 @@ void LoginScreen::confirmMoveIn()
         emit autoLoginChanged(false);
     }
     QTimer::singleShot(0, this, [this, name, password] { emit loadProfile(name, password, false); });
+}
+
+// ---- Restoring a backup (KHANDAQ PRF-02, docs/PROFILE-BACKUP.md sections 6, 8 and 9) ----
+
+namespace {
+/** What the password of a backup opened: its meta and identity, or why it did not. */
+struct BackupRead
+{
+    ProfileBackup::Refusal refusal;
+    ProfileBackup::Summary summary;
+};
+} // namespace
+
+void LoginScreen::knowImportOrigin(const QString& profileName, const QString& publicKey)
+{
+    importOriginName = profileName;
+    importOriginKey = publicKey;
+}
+
+void LoginScreen::buildBackupPages()
+{
+    backupPasswordPage = makePage(QStringLiteral("restorePassword"));
+    QWidget* const holder = backupPasswordPage->content;
+    auto* const fieldBox = new QVBoxLayout;
+    fieldBox->setSpacing(Space::s8);
+    backupField = new AirSecretField(holder);
+    backupField->setObjectName(QStringLiteral("restorePasswordField"));
+    backupNote = new AirFieldNote(holder);
+    backupNote->setObjectName(QStringLiteral("restorePasswordNote"));
+    fieldBox->addWidget(backupField);
+    fieldBox->addWidget(backupNote);
+    backupPasswordPage->column->addLayout(fieldBox);
+    connect(backupField, &AirSecretField::changed, this, [this] {
+        backupNote->clear();
+        backupField->setInvalid(false);
+        refreshMain(backupPasswordPage);
+    });
+    connect(backupField, &AirSecretField::submitted, this, [this] { submit(backupPasswordPage); });
+    backupPasswordPage->refusal = [this] {
+        return backupField->text().isEmpty() ? words(Text::SignInEnterPassword) : QString();
+    };
+    backupPasswordPage->onMain = [this] { readBackup(); };
+
+    restorePage = makePage(QStringLiteral("restoreSummary"));
+    restorePage->onMain = [this] { askRestorePassword(); };
+
+    restoringPage = makePage(QStringLiteral("restoreRunning"));
+    restoreBar = new AirProgressBar(restoringPage->content);
+    restoreBar->setObjectName(QStringLiteral("restoreBar"));
+    restoringPage->column->addWidget(restoreBar);
+    // The page's one way on is Cancel: the restore stops and nothing of it stays.
+    restoringPage->onMain = [this] {
+        if (restoreCancel) {
+            restoreCancel->store(true);
+        }
+    };
+}
+
+void LoginScreen::readBackup()
+{
+    const QString password = backupField->text();
+    const QString path = importPath;
+    setBusy(backupPasswordPage, true);
+    // Argon2id runs off the window's thread (7.7): the page waits, saying it reads the file.
+    auto* const watcher = new QFutureWatcher<BackupRead>(this);
+    connect(watcher, &QFutureWatcher<BackupRead>::finished, this, [this, watcher, password, path] {
+        watcher->deleteLater();
+        const BackupRead read = watcher->result();
+        setBusy(backupPasswordPage, false);
+        if (path != importPath || stack->currentPage() != backupPasswordPage) {
+            return;
+        }
+        if (read.refusal.code == QLatin1String(ProfileBackup::Code::wrongPassword)) {
+            // Under the field, in the words of the sign-in; what was typed stays to be corrected (3.3).
+            backupNote->showError(words(Text::SignInWrongPassword));
+            backupField->setInvalid(true);
+            backupField->shake();
+            backupField->edit()->setFocus(Qt::OtherFocusReason);
+            backupField->edit()->selectAll();
+            return;
+        }
+        if (read.refusal.refused()) {
+            showBackupRefusal(read.refusal);
+            go(problemPage);
+            return;
+        }
+        backupPassword = password;
+        backupSummary = read.summary;
+        showRestore();
+        go(restorePage);
+    });
+    watcher->setFuture(QtConcurrent::run([path, password] {
+        BackupRead read;
+        read.refusal = ProfileBackup::openBackup(path, password, &read.summary);
+        return read;
+    }));
+}
+
+QString LoginScreen::backupRefusalText() const
+{
+    const QString& code = backupRefusal.code;
+    if (code == QLatin1String(ProfileBackup::Code::space)) {
+        return words(Text::RestoreNoRoom)
+            .arg(AirStrings::byteSizeText(backupNeedBytes, Translator::locale()),
+                 AirStrings::byteSizeText(std::max<qint64>(0, backupFreeBytes), Translator::locale()));
+    }
+    if (code == QLatin1String(ProfileBackup::Code::notWritten)) {
+        return words(Text::StartCreateFailed);
+    }
+    return AirStrings::restoreRefusalText(code);
+}
+
+void LoginScreen::showBackupRefusal(const ProfileBackup::Refusal& refusal)
+{
+    // The code and the step for support, in the log; the words say what it means (section 9).
+    qWarning() << "The backup was not restored:" << refusal.code << refusal.detail;
+    backupRefusal = refusal;
+    problemPage->title->setText(words(Text::RestoreTitle));
+    problemPage->body->setText(backupRefusalText());
+}
+
+namespace {
+ProfileBackup::Place placeOf(Settings& settings, const QWidget* window)
+{
+    ProfileBackup::Place place;
+    place.profilesDir = settings.getPaths().getSettingsDirPath();
+    place.photosRoot = WallpaperPhotos::root();
+    // The files of chats come where files that come go (Settings, Data): the folder chosen, else the downloads.
+    place.filesFolder = settings.getGlobalAutoAcceptDir();
+    if (place.filesFolder.isEmpty()) {
+        place.filesFolder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    }
+    const QWindow* const handle = window ? window->windowHandle() : nullptr;
+    QScreen* const screen = handle ? handle->screen() : QGuiApplication::primaryScreen();
+    const QSize pixels = screen ? screen->size() * screen->devicePixelRatio() : QSize();
+    place.screenLongest = screen ? std::max(pixels.width(), pixels.height())
+                                 : AirTokens::Backgrounds::photoLongestSide;
+    return place;
+}
+} // namespace
+
+void LoginScreen::showRestore()
+{
+    if (backupSummary.id.isEmpty()) {
+        return;
+    }
+    // The same ID here: the backup takes its place, never a second profile of that ID (6.5).
+    const QString existing =
+        ProfileBackup::profileWithKey(placeOf(settings, this), profileNames(), backupSummary.publicKey(),
+                                      importOriginName, importOriginKey);
+    restoreReplace = !existing.isEmpty();
+    const QString wanted = backupSummary.name.isEmpty() ? backupSummary.selfName : backupSummary.name;
+    restoreName =
+        restoreReplace ? existing : Air::profileFileName(wanted, takenNames(), words(Text::StartDefaultFolder));
+    const QLocale locale = Translator::locale();
+    const QString where = backupSummary.client == QLatin1String("android") ? QStringLiteral("Android")
+                          : backupSummary.client == QLatin1String("ios") ? QStringLiteral("iPhone")
+                                                                          : words(Text::RestoreOnComputer);
+    const QString holds =
+        words(Text::RestoreSummary)
+            .arg(locale.toString(QDateTime::fromMSecsSinceEpoch(backupSummary.madeMs).date(), QLocale::LongFormat),
+                 where, AirStrings::text(Text::RestoreChats, static_cast<int>(backupSummary.counts.chats)),
+                 AirStrings::text(Text::RestoreFiles, static_cast<int>(backupSummary.counts.files)),
+                 AirStrings::byteSizeText(backupSummary.counts.fileBytes, locale));
+    restorePage->title->setText(words(restoreReplace ? Text::RestoreSameId : Text::RestoreQuestion));
+    restorePage->body->setText(restoreReplace ? holds : holds + QLatin1Char(' ') + words(Text::RestoreBeside));
+    restorePage->mainText = words(restoreReplace ? Text::RestoreReplace : Text::RestoreVerb);
+    // Replace removes the profile here: the verb in danger, as every client says a replace (W24).
+    restorePage->main->setKind(restoreReplace ? AirButton::Kind::Danger : AirButton::Kind::Ink);
+    refreshMain(restorePage);
+}
+
+void LoginScreen::askRestorePassword()
+{
+    // The step of a new profile's password (6.6): a password, or none; the backup's is never kept.
+    restoring = true;
+    setRow->setChecked(true);
+    retranslateUi();
+    refreshPasswordChoice();
+    go(passwordPage);
+}
+
+void LoginScreen::restoreBackup()
+{
+    const QString password = setRow->isChecked() ? passField->text() : QString();
+    ProfileBackup::Request request;
+    request.path = importPath;
+    request.backupPassword = backupPassword;
+    request.profileName = restoreName;
+    request.profilePassword = password;
+    request.replace = restoreReplace;
+    if (restoreReplace) {
+        request.lockPath = ProfileLocker::lockPathFromName(restoreName, settings.getPaths());
+    }
+    const ProfileBackup::Place place = placeOf(settings, this);
+    restoreCancel = std::make_shared<std::atomic<bool>>(false);
+    const auto cancel = restoreCancel;
+    const auto share = std::make_shared<std::atomic<int>>(0);
+    restoreBar->setProgress(0);
+    restoreRunning = true;
+    go(restoringPage);
+    auto* const tick = new QTimer(this);
+    tick->setInterval(100);
+    connect(tick, &QTimer::timeout, this, [this, share] { restoreBar->setProgress(share->load() / 1000.0); });
+    tick->start();
+    auto* const watcher = new QFutureWatcher<ProfileBackup::Outcome>(this);
+    connect(watcher, &QFutureWatcher<ProfileBackup::Outcome>::finished, this,
+            [this, watcher, tick, password] {
+                watcher->deleteLater();
+                tick->deleteLater();
+                restored(watcher->result(), password);
+            });
+    watcher->setFuture(QtConcurrent::run([place, request, cancel, share] {
+        return ProfileBackup::restore(place, request, [cancel, share](double done) {
+            share->store(static_cast<int>(done * 1000));
+            return !cancel->load();
+        });
+    }));
+}
+
+void LoginScreen::restored(const ProfileBackup::Outcome& outcome, const QString& password)
+{
+    restoreRunning = false;
+    const QString& code = outcome.refusal.code;
+    const auto backTo = [this](Page* page) {
+        while (history.size() > 1 && history.last() != page) {
+            leave(history.takeLast());
+        }
+        refreshMain(page);
+        stack->showPage(page, AirPageStack::Travel::Back);
+    };
+    if (code == QLatin1String(ProfileBackup::Code::cancelled)) {
+        // Nothing of it stayed: what it holds is said again, Restore at hand.
+        backTo(restorePage);
+        return;
+    }
+    if (outcome.refusal.refused()) {
+        backupNeedBytes = outcome.needBytes;
+        backupFreeBytes = outcome.freeBytes;
+        showBackupRefusal(outcome.refusal);
+        backTo(restorePage);
+        endRestore();
+        go(problemPage);
+        return;
+    }
+    const QString name = restoreName;
+    if (restoreReplace) {
+        // The password kept for logging in opened the profile replaced; this one has its own.
+        CredentialStore::remove(name);
+    }
+    QStringList left;
+    if (outcome.lookNewer) {
+        left.append(words(Text::RestoreLookNewer));
+    }
+    if (outcome.filesLeftOut) {
+        left.append(words(Text::RestoreNoFiles));
+    }
+    if (outcome.newerMessages > 0) {
+        left.append(AirStrings::text(Text::RestoreNewerMessages, outcome.newerMessages));
+    }
+    endRestore();
+    // A password goes into the system credential store only when the person asked (RR3-09).
+    if (!password.isEmpty() && settings.getAutoLogin()) {
+        emit autoLoginChanged(false);
+    }
+    restoringPage->busyText = words(Text::SignInOpening);
+    setBusy(restoringPage, true);
+    // Said once it is in place (W26, W27), then the profile opens.
+    AirDialog* const said = AirDialog::notice(this, words(Text::RestoreDone), left.join(QLatin1Char(' ')));
+    said->setObjectName(QStringLiteral("restoreDone"));
+    connect(said, &AirDialog::finished, this, [this, name, password] {
+        restoredProfile = name;
+        emit loadProfile(name, password, false);
+    });
+}
+
+void LoginScreen::endRestore()
+{
+    backupPassword.clear();
+    backupSummary = ProfileBackup::Summary();
+    if (restoring) {
+        restoring = false;
+        retranslateUi();
+    }
 }
 
 // ---- The window ----
@@ -1646,6 +1983,10 @@ void LoginScreen::closeEvent(QCloseEvent* event)
         event->ignore();
         finishFirstLaunch(false);
         return;
+    }
+    // KHANDAQ (PRF-02, 6.3): an end of the app during a restore stops it; the restore takes its staging away.
+    if (restoreRunning && restoreCancel) {
+        restoreCancel->store(true);
     }
     QDialog::closeEvent(event);
 }
@@ -1742,8 +2083,10 @@ void LoginScreen::retranslateUi()
 
     passwordPage->title->setText(words(Text::StartPasswordTitle));
     passwordPage->body->setText(words(Text::StartPasswordBody));
-    passwordPage->mainText = words(Text::StartCreate);
-    passwordPage->busyText = words(Text::StartCreating);
+    // KHANDAQ (PRF-02, 6.6): the same step gives a restored profile its password, or none.
+    passwordPage->mainText = words(restoring ? Text::RestoreVerb : Text::StartCreate);
+    passwordPage->busyText = words(restoring ? Text::RestoreRunning : Text::StartCreating);
+    createAutoLoginRow->setVisible(!restoring);
     setRow->setText(words(Text::StartPasswordSet));
     setRow->setNote(words(Text::StartPasswordSetDetail));
     skipRow->setText(words(Text::StartPasswordSkip));
@@ -1801,9 +2144,19 @@ void LoginScreen::retranslateUi()
                                                        : importContents.name);
     otherFileButton->setText(words(Text::ImportOtherFile));
 
-    problemPage->title->setText(words(Text::ImportTitle));
-    problemPage->body->setText(AirStrings::importProblemText(importContents.problem));
+    problemPage->title->setText(words(backupRefusal.refused() ? Text::RestoreTitle : Text::ImportTitle));
+    problemPage->body->setText(backupRefusal.refused() ? backupRefusalText()
+                                                       : AirStrings::importProblemText(importContents.problem));
     problemPage->mainText = words(Text::ImportOtherFile);
+
+    backupPasswordPage->title->setText(words(Text::RestoreTitle));
+    backupPasswordPage->mainText = words(Text::RestoreOpen);
+    backupPasswordPage->busyText = words(Text::ImportReading);
+    backupField->setPlaceholder(words(Text::BackupPassword));
+    showRestore();
+    restoringPage->title->setText(words(Text::RestoreRunning));
+    restoringPage->mainText = words(Text::Cancel);
+    restoreBar->setAccessibleName(words(Text::RestoreRunning));
 
     for (Page* const page : pages) {
         refreshMain(page);

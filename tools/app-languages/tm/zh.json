@@ -143,6 +143,7 @@
   "desktop:Air|Privately to you: other members don't see this|first line of a private message to us in the feed of a group": "仅发给你：其他成员看不到",
   "desktop:Air|Remove|You: the verb of the question before removing the password": "移除",
   "desktop:Air|Remove|dialog before photos go: the control on a photo or video that takes it out of what goes": "移除",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "恢复",
   "desktop:Air|Resume recording|the same button while the recording of a voice message is paused: it goes on": "继续录制",
   "desktop:Air|Sounds in chat|Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open": "聊天中的声音",
   "desktop:Air|This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.|a member's private messages: under the member's key in the group": "这个密钥只在本群组中属于对方：不能用它添加联系人。请使用“添加到联系人”。",
@@ -315,6 +316,7 @@
   "Always": "始终",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "IP 地址，例如本机上的应用填写 127.0.0.1。不接受域名：解析域名会绕过代理。",
   "An accent or vowel mark must follow a letter.": "重音符号或元音符号必须跟在字母后面。",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "加密备份会转移整个档案，包括聊天和文件，并由你设定的密码保护。.tox 文件只转移你的 ID 和联系人，用于迁到别的 Tox 应用。",
   "An important update is available": "有重要更新可用",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "邀请通过你与联系人的连接发送：当前不在线的联系人会在上线后收到。",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "旁观者不能在这里发言，私信也不行：请在群组之外联系管理员。",
@@ -824,6 +826,7 @@
   "Export profile": "导出档案",
   "Export profile (.tox)": "导出资料（.tox）",
   "Export refused: this request was not confirmed.": "导出被拒绝：此请求未经确认。",
+  "Export the .tox file": "导出 .tox 文件",
   "Export to file": "导出到文件",
   "Exporting": "正在导出",
   "Extra large": "特大",
@@ -1017,7 +1020,9 @@
   "In transit: {n} message(s)": {
    "other": "传送中：{n} 条消息"
   },
+  "Include files ({1})": "包含文件（{1}）",
   "Include my photo ({1})": "包含我的照片（{1}）",
+  "Include my photos ({1})": "包含我的照片（{1}）",
   "Incognito keyboard": "无痕键盘",
   "Incoming call": "来电",
   "Incoming calls": "来电",
@@ -1060,6 +1065,7 @@
   "Invites you to the group {1}": "邀请你加入群组 {1}",
   "Is this your profile?": "这是你的档案吗？",
   "It cannot be sent right now: the line under the field says why": "现在无法发送：输入框下方的说明给出了原因",
+  "It comes as a profile of its own; the profiles here stay.": "它会作为一个单独的档案加入；这里现有的档案保持不变。",
   "It didn't open by itself at start. Log in to it here.": "启动时未能自动打开。请在这里登录。",
   "It does not download to this phone. The sender sees that it did not go through.": "文件不会下载到这部手机，发送方会看到它没有送达。",
   "It has already left and cannot be changed here": "已经发出，无法在此修改",
@@ -1103,6 +1109,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq 会在打开时、你锁定时以及下方设定的时间过后要求输入 PIN 码或密码。",
   "Khandaq asks for the PIN when you come back to it.": "回到 Khandaq 时会要求输入 PIN 码。",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "回到 Khandaq 时会要求输入 PIN 码。PIN 码无法找回。",
+  "Khandaq backup (*.kbk)": "Khandaq 备份 (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq 会关闭；再次打开时，它会用新密码加密档案，然后要求输入新密码。",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq 只直接连接，不经中继服务器，因此联系不上所在网络禁止直连的联系人。下次启动 Khandaq 时生效。",
   "Khandaq connects through the proxy at this address, and then only by relays: UDP does not go through it. The proxy must not ask for a password. The network restarts to apply it.": "Khandaq 通过此地址的代理连接，此时只经中继服务器连接：UDP 不经过代理。代理不能要求输入密码。网络将重启以应用此设置。",
@@ -1199,6 +1206,7 @@
   "Looks like the colour of the keyboard focus": "看起来像键盘焦点的颜色",
   "Low": "低",
   "Low (16 kbps)": "低 (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} 在{2}上创建：{3}，{4}（{5}）。",
   "Maintenance": "管理",
   "Make": "生成",
   "Make an encrypted backup": "创建加密备份",
@@ -1401,6 +1409,7 @@
   "Not enough memory to add a contact.": "内存不足，无法添加联系人。",
   "Not enough memory.": "内存不足。",
   "Not enough space on this device for {1}.": "此设备空间不足，无法容纳 {1}。",
+  "Not enough space: the backup needs {1}, {2} free.": "空间不足：备份需要 {1}，可用 {2}。",
   "Not enough space: {1} needs {2}, {3} free.": "空间不足：{1} 需要 {2}，可用 {3}。",
   "Not everyone was invited": "未能邀请所有人",
   "Not installed: permission was not given": "未安装：未获得许可",
@@ -1558,6 +1567,7 @@
   "Permission required": "需要权限",
   "Photo": "照片",
   "Photo Library": "图片库",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "这台设备上每个聊天的照片、视频、语音消息和文件。",
   "Pick a time later than now": "请选择晚于现在的时间",
   "Pick the .tox file in the file picker: your profile will be imported": "在文件选择器里选中 .tox 文件，账号就会导入",
   "Pictures up to 12 MB download without asking.": "12 MB 以内的图片无需确认即自动下载。",
@@ -1606,10 +1616,12 @@
   "Profile is encrypted.": "档案已加密。",
   "Profile name": "账号名称",
   "Profile on this device": "这台设备上的档案",
+  "Profile or backup (*.tox *.kbk)": "档案或备份 (*.tox *.kbk)",
   "Profile password": "档案密码",
   "Profile photo": "头像",
   "Profile picture updated": "头像已更新",
   "Profile renamed": "档案已重命名",
+  "Profile restored.": "档案已恢复。",
   "Profile saved": "资料已保存",
   "Profile transfer": "迁移档案",
   "Profiles on this device": "这台设备上的档案",
@@ -1716,6 +1728,7 @@
   "Repeat password": "再次输入密码",
   "Repeat the PIN": "再次输入 PIN 码",
   "Repeat the password": "再次输入密码",
+  "Replace": "替换",
   "Replace this profile with one from a file?": "用文件中的档案替换当前档案吗？",
   "Reply": "回复",
   "Reply to a message": "回复消息",
@@ -1757,6 +1770,7 @@
   "Restore default network settings?": "恢复默认网络设置？",
   "Restore failed:": "恢复失败：",
   "Restore from backup (password)": "从备份恢复（密码）",
+  "Restore this backup?": "恢复这个备份？",
   "Restoring the backup": "正在恢复备份",
   "Resume": "继续",
   "Resume recording": "继续录音",
@@ -1918,6 +1932,7 @@
   "Smiley size": "表情大小",
   "Smileys as pictures": "表情显示为图片",
   "Solid colour": "纯色",
+  "Some files were not in the backup; they show as not on this device.": "部分文件不在备份中；它们会显示为不在这台设备上。",
   "Some input data was empty.": "部分输入内容为空。",
   "Sound": "声音",
   "Sound off": "无声音",
@@ -1988,6 +2003,9 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "应用会退出此档案并打开文件中的档案。此档案会留在设备上，之后可以用密码重新登录。",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "应用将重启以应用网络设置。重启完成前请留在 Khandaq 中。",
   "The appearance did not go into the file you chose. Try again.": "外观未能写入你选择的文件。请重试。",
+  "The backup is damaged and cannot be restored.": "备份已损坏，无法恢复。",
+  "The backup was not made: the file could not be written there.": "备份未创建：无法在那里写入文件。",
+  "The backup was not made: there is not enough free space where it was to be saved.": "备份未创建：要保存的位置没有足够的可用空间。",
   "The call starts on its own once they are online.": "对方上线后通话会自动开始。",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "相机未能启动。请关闭正在使用相机的其他应用后重新扫描，或选择一张二维码照片",
   "The caption is too long: shorten it": "说明文字太长：请缩短",
@@ -2182,6 +2200,8 @@
   "This appearance is damaged and cannot be imported.": "此外观已损坏，无法导入。",
   "This appearance is too large for a code. Export it as a file.": "此外观太大，无法生成二维码。请导出为文件。",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "此外观由较新版本的 Khandaq 创建。请更新应用后再导入。",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "这个备份由更新版本的 Khandaq 创建。请先更新应用。",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "这个备份由旧版的 Android 版 Khandaq 创建。请先在 Android 上恢复它，再在那里创建新的备份。",
   "This build does not update itself": "此版本不会自动更新",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "此电脑不会发送不含文字的信号：对方打开 Khandaq 时消息才会送达。",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "这台电脑已联网，应用正在寻找网络。新消息在传送中等待，之后会自动发出。",
@@ -2241,6 +2261,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "此人已向您发送了请求，它在「请求」中等待。",
   "This picture could not be opened": "无法打开此图片",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "这个档案没有密码：无需密码即可打开，它在这台设备上的文件也没有加密。",
+  "This profile is already on this device. Replace it with the backup?": "这个档案已在这台设备上。要用备份替换它吗？",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "这个档案已在这台电脑上的 Khandaq 中打开。请先在那里关闭，再在这里登录。",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "这个档案原本无需密码，用创建它的那台设备上的密钥打开。这台设备上没有那把密钥，所以档案在这里打不开。",
   "This profile opens without a password, on this device only.": "这个档案无需密码即可打开，但只能在这台设备上。",
@@ -2503,6 +2524,7 @@
   "You: {1}": "你：{1}",
   "Your ID": "您的 ID",
   "Your ID is ready": "你的 ID 已准备好",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "你的外观没有恢复：它由更新版本的 Khandaq 创建。",
   "Your camera": "你的摄像头",
   "Your colours": "你的颜色",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "你当前的资料、聊天和本地数据将被替换。只会保留.tox文件中的Tox ID和联系人，聊天记录不会转移。",
@@ -2526,6 +2548,7 @@
   "Your version: {1}": "当前版本：{1}",
   "Zellij": "瓷砖",
   "Zoom Videocall Window": "缩放视频通话窗口",
+  "a computer": "电脑",
   "a key, not an ID": "这是密钥，不是 ID",
   "a while ago": "很久以前",
   "active Network Connections:": "激活网络连接：",
@@ -2819,8 +2842,14 @@
   "{n} character(s) missing": {
    "other": "还差 {n} 个字符"
   },
+  "{n} chat(s)": {
+   "other": "{n} 个聊天"
+  },
   "{n} d ago": {
    "other": "{n} 天前"
+  },
+  "{n} file(s)": {
+   "other": "{n} 个文件"
   },
   "{n} h": {
    "other": "{n} 小时"
@@ -2842,6 +2871,9 @@
   },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "{n} 条尚未发送的消息将不会发送。"
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "other": "略过了 {n} 条新类型的消息。"
   },
   "{n} min": {
    "other": "{n} 分钟"

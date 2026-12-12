@@ -28,6 +28,7 @@
 #include "src/model/profile/iprofileinfo.h"
 #include "src/persistence/locklevel.h"
 #include "src/persistence/spaces.h"
+#include "src/widget/air/airbackup.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airownname.h"
@@ -1702,6 +1703,18 @@ void AirYouPage::applyExport(const QString& path)
 }
 
 void AirYouPage::askExport(QWidget* anchor, IProfileInfo& info)
+{
+    // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8): the encrypted backup first, the .tox file under it.
+    const QPointer<QWidget> origin(anchor);
+    IProfileInfo* const target = &info;
+    AirBackup::askExport(anchor, info, [origin, target] {
+        if (origin) {
+            askExportTox(origin, *target);
+        }
+    });
+}
+
+void AirYouPage::askExportTox(QWidget* anchor, IProfileInfo& info)
 {
     const QPointer<QWidget> origin(anchor);
     const QString path = askSavePath(anchor->window(), AirStrings::text(Text::YouExport),

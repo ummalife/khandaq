@@ -47,6 +47,7 @@
   "desktop:Air|Mute the sound|the viewer of a video: the button that turns its sound off": "ミュート",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "システム設定を開く",
   "desktop:Air|Paste|the Edit menu of macOS: puts the clipboard into the field that has the focus": "ペースト",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "復元",
   "desktop:Air|Sound|the video call stage: the switch of the other person's voice, under its circle": "音声",
   "desktop:Air|Unmute the sound|the viewer of a video: the button that turns its sound back on": "ミュートを解除",
   "ios:Localizable:air_file_accept": "受信",
@@ -968,6 +969,7 @@
   "Invites you to the group {1}": "グループ「{1}」への招待が届いています",
   "Is this your profile?": "これはあなたのプロファイルですか？",
   "It cannot be sent right now: the line under the field says why": "今は送信できません。理由は入力欄の下に表示されています",
+  "It comes as a profile of its own; the profiles here stay.": "別のプロファイルとして追加されます。ここにあるプロファイルはそのまま残ります。",
   "It didn't open by itself at start. Log in to it here.": "起動時に自動で開きませんでした。ここでログインしてください。",
   "It does not download to this phone. The sender sees that it did not go through.": "このファイルはこのスマートフォンにダウンロードされません。送信者には、届かなかったことが表示されます。",
   "It ends if you go on.": "続けると終了します。",
@@ -1017,6 +1019,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaqは、起動時、ロックしたとき、下で設定した時間が過ぎたときに、PINまたはパスワードを求めます。",
   "Khandaq asks for the PIN when you come back to it.": "Khandaqに戻ったときにPINを要求します。",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaqに戻ったときにPINを要求します。PINは復元できません。",
+  "Khandaq backup (*.kbk)": "Khandaqバックアップ (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaqを終了します。次に開いたときに、新しいパスワードでプロファイルを暗号化し、そのパスワードを求めます。",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaqはリレーを経由せず、直接の経路だけで接続するため、直接の経路をブロックするネットワークにいる連絡先には届きません。次回Khandaqを起動したときに適用されます。",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaqは、v2rayNG、NekoBox、Hiddifyのローカルポートなど、あなたが運用するプロキシを経由して接続し、その場合はリレーのみを使います。プロキシは、パスワードを要求しないものである必要があります。次回Khandaqを起動したときに適用されます。",
@@ -1119,6 +1122,7 @@
   "Looks like the colour of the keyboard focus": "キーボードフォーカスの色のように見えます",
   "Low": "低",
   "Low (16 kbps)": "低（16 kbps）",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1}に{2}で作成：{3}、{4}（{5}）。",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1}に{2}で作成：{3}、{4}（{5}）。このデバイスのプロファイルと置き換わります：そのチャット、ファイル、相手ごとの設定はなくなり、代わりにこのプロファイルが入ります。",
   "Maintenance": "メンテナンス",
   "Make": "作成",
@@ -1533,6 +1537,7 @@
   "Profile is encrypted.": "プロファイルは暗号化されています。",
   "Profile name": "プロファイル名",
   "Profile on this device": "この端末のプロファイル",
+  "Profile or backup (*.tox *.kbk)": "プロファイルまたはバックアップ (*.tox *.kbk)",
   "Profile password": "プロファイルのパスワード",
   "Profile photo": "プロファイルの写真",
   "Profile picture updated": "アバターを更新しました",
@@ -1646,6 +1651,7 @@
   "Repeat password": "パスワードを再入力",
   "Repeat the PIN": "PINをもう一度入力",
   "Repeat the password": "パスワードをもう一度入力",
+  "Replace": "置き換える",
   "Replace this profile with one from a file?": "このプロファイルをファイルのプロファイルで置き換えますか？",
   "Reply": "返信",
   "Reply to a message": "メッセージへの返信",
@@ -2134,6 +2140,7 @@
   "This appearance is too large for a code. Export it as a file.": "この外観は大きすぎてコードにできません。ファイルとして保存してください。",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "この外観は新しいバージョンのKhandaqで作成されています。インポートするには、アプリをアップデートしてください。",
   "This backup was made by a newer version of Khandaq. Update the app first.": "このバックアップは新しいバージョンのKhandaqで作成されました。先にアプリをアップデートしてください。",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "このバックアップは古いAndroid版Khandaqで作成されました。Androidで復元してから、そこで新しいバックアップを作成してください。",
   "This build does not update itself": "このビルドは自動でアップデートされません",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "このコンピュータは文面を含まない信号を送らないため、メッセージは相手がKhandaqを開いたときに届きます。",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "このコンピュータはインターネットに接続されており、アプリがネットワークを探しています。新しいメッセージは送信待ちになり、自動で送信されます。",
@@ -2199,6 +2206,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "この人からすでにリクエストが届いています。「リクエスト」に表示されています。",
   "This picture could not be opened": "この画像を開けませんでした",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "このプロファイルにはパスワードがありません。パスワードなしで開き、この端末にあるファイルは暗号化されていません。",
+  "This profile is already on this device. Replace it with the backup?": "このプロファイルはすでにこのデバイスにあります。バックアップで置き換えますか？",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "このプロファイルは、このコンピュータのKhandaqですでに開かれています。そちらで閉じてから、ここでログインしてください。",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "このプロファイルは、作成した端末の鍵を使い、パスワードなしで開いていました。その鍵はこの端末にないため、ここではプロファイルを開けません。",
   "This profile opens without a password, on this device only.": "このプロファイルは、この端末でのみパスワードなしで開きます。",
@@ -2838,8 +2846,14 @@
   "{n} character(s) missing": {
    "other": "あと{n}文字"
   },
+  "{n} chat(s)": {
+   "other": "{n}件のチャット"
+  },
   "{n} d ago": {
    "other": "{n}日前"
+  },
+  "{n} file(s)": {
+   "other": "{n}件のファイル"
   },
   "{n} h": {
    "other": "{n}時間"
@@ -2861,6 +2875,9 @@
   },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "まだ送信されていない{n}件のメッセージは送信されません。"
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "other": "新しい種類のメッセージ{n}件を省きました。"
   },
   "{n} min": {
    "other": "{n}分"

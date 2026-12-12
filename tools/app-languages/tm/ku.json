@@ -49,6 +49,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kilîta sepanê",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kilîta sepanê",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Vegerînin",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Vegerînin",
   "ios:Localizable:air_security_lock": "Kilîta sepanê",
   "ios:Localizable:media_album_group_switch": "Kom bikin",
   "ios:Localizable:open_settings": "«Settings» vekin"
@@ -972,6 +973,7 @@
   "Invites you to the group {1}": "We vedixwîne koma {1}",
   "Is this your profile?": "Ev profîla we ye?",
   "It cannot be sent right now: the line under the field says why": "Niha nayê şandin: rêza di bin qadê de dibêje çima",
+  "It comes as a profile of its own; the profiles here stay.": "Ew wekî profîleke serbixwe tê; profîlên li vir dimînin.",
   "It didn't open by itself at start. Log in to it here.": "Ew di destpêkê de bi serê xwe venebû. Li vir têkevê.",
   "It does not download to this phone. The sender sees that it did not go through.": "Ew li vê telefonê nayê daxistin. Şander dibîne ku ew negihîşt.",
   "It ends if you go on.": "Heke hûn berdewam bikin, ew diqede.",
@@ -1021,6 +1023,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq dema vedibe, dema hûn wê kilît dikin û piştî dema li jêr PIN an şîfreyê dixwaze.",
   "Khandaq asks for the PIN when you come back to it.": "Gava hûn vegerin Khandaq, ew PIN-ê dixwaze.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Gava hûn vegerin Khandaq, ew PIN-ê dixwaze. PIN nayê vegerandin.",
+  "Khandaq backup (*.kbk)": "Paşkopiya Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq tê girtin; gava hûn wê dîsa vekin, ew profîlê bi şîfreya nû şîfre dike û paşê wê dixwaze.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq tenê rasterast girê dide, qet bi rêya navbeynkarekî na, ji ber vê nagihîje têkiliyên li ser torên ku rêyên rasterast asteng dikin. Cara din ku Khandaq dest pê bike derbasdar dibe.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq bi proksiyeke ku hûn dimeşînin girê dide, wek porta herêmî ya v2rayNG, NekoBox an Hiddify, û paşê tenê bi navbeynkaran. Divê proksî şîfreyê nexwaze. Cara din ku Khandaq dest pê bike derbasdar dibe.",
@@ -1125,6 +1128,7 @@
   "Looks like the colour of the keyboard focus": "Dişibe rengê fokusa klavyeyê",
   "Low": "Nizm",
   "Low (16 kbps)": "Nizm (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Di {1} de li ser {2} hatiye çêkirin: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Di {1} de li ser {2} hatiye çêkirin: {3}, {4} ({5}). Li şûna profîla vê cîhazê tê: sohbet, pel û mîhengên wê yên kesan diçin, û ev yek tê şûna wan.",
   "Maintenance": "Lênêrîn",
   "Make": "Çêkin",
@@ -1539,6 +1543,7 @@
   "Profile is encrypted.": "Profîl şîfrekirî ye.",
   "Profile name": "Navê profîlê",
   "Profile on this device": "Profîla li ser vê amûrê",
+  "Profile or backup (*.tox *.kbk)": "Profîl an paşkopî (*.tox *.kbk)",
   "Profile password": "Şîfreya profîlê",
   "Profile photo": "Wêneyê profîlê",
   "Profile picture updated": "Wêneyê profîlê hate nûkirin",
@@ -1652,6 +1657,7 @@
   "Repeat password": "Şîfreyê dubare bikin",
   "Repeat the PIN": "PIN-ê dubare bikin",
   "Repeat the password": "Şîfreyê dubare bikin",
+  "Replace": "Biguherînin",
   "Replace this profile with one from a file?": "Vê profîlê bi yeke ji pelekî biguherînin?",
   "Reply": "Bersiv bidin",
   "Reply to a message": "Bersiva peyamekê",
@@ -2142,6 +2148,7 @@
   "This appearance is too large for a code. Export it as a file.": "Ev xuyang ji bo kodekê pir mezin e. Wê wekî pel tomar bikin.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Ev xuyang bi guhertoyeke nûtir a Khandaq hatiye çêkirin. Ji bo têxistinê sepanê rojane bikin.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Ev paşkopî bi guhertoyeke nûtir a Khandaq hatiye çêkirin. Pêşî sepanê rojane bikin.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Ev paşkopî bi guhertoyeke kevntir a Khandaq ji bo Android hatiye çêkirin. Wê li ser Android vegerînin, paşê li wir paşkopiyeke nû çêkin.",
   "This build does not update itself": "Ev guherto xwe rojane nake",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Ev komputer nîşana bê nivîs naşîne: peyam gava kes Khandaq veke digihîjin wî.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Li ser vê komputerê înternet heye û sepan li torê digere. Peyamên nû di rê de li bendê dimînin û bi serê xwe diçin.",
@@ -2207,6 +2214,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Vî kesî jixwe daxwazek ji we re şandiye. Ew di «Daxwaz» de li bendê ye.",
   "This picture could not be opened": "Ev wêne venebû",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Şîfreya vê profîlê tune: ew bê şîfre vedibe, û pelên wê li ser vê amûrê ne şîfrekirî ne.",
+  "This profile is already on this device. Replace it with the backup?": "Ev profîl jixwe li ser vê cîhazê ye. Wê bi paşkopiyê biguherînin?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Ev profîl jixwe li ser vê komputerê di Khandaq de vekirî ye. Li wir wê bigirin, paşê li vir têkevin.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Ev profîl bê şîfre, bi kilîla amûra ku li ser hatiye çêkirin, vedibû. Ew kilîl li ser vê amûrê tune, ji ber vê profîl li vir venabe.",
   "This profile opens without a password, on this device only.": "Ev profîl bê şîfre vedibe, tenê li ser vê amûrê.",
@@ -2887,9 +2895,17 @@
    "one": "{n} tîp kêm e",
    "other": "{n} tîp kêm in"
   },
+  "{n} chat(s)": {
+   "one": "{n} sohbet",
+   "other": "{n} sohbet"
+  },
   "{n} d ago": {
    "one": "{n} roj berê",
    "other": "{n} roj berê"
+  },
+  "{n} file(s)": {
+   "one": "{n} pel",
+   "other": "{n} pel"
   },
   "{n} h": {
    "one": "{n} saet",
@@ -2918,6 +2934,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} peyama ku hîn nehatiye şandin dê neyê şandin.",
    "other": "{n} peyamên ku hîn nehatine şandin dê neyên şandin."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "{n} peyama cureyekî nûtir hate hiştin.",
+   "other": "{n} peyamên cureyekî nûtir hatin hiştin."
   },
   "{n} min": {
    "one": "{n} deq",

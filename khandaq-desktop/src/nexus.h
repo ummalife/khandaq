@@ -71,7 +71,12 @@ public:
      */
     void setLoginFailure(const QString& profileName, const Air::OpenFailure& failure);
     /** The next start window moves in the profile file at path (Settings, a file opened with the app). */
-    void setPendingImport(const QString& path);
+    /**
+     * KHANDAQ (PRF-02): with the profile it is imported from, by its name and public key, whose
+     * backup takes its place (LoginScreen::knowImportOrigin).
+     */
+    void setPendingImport(const QString& path, const QString& fromProfile = QString(),
+                          const QString& fromKey = QString());
     Profile* getProfile();
     void registerIpcHandlers();
     bool handleToxSave(const QString& path);
@@ -202,6 +207,8 @@ private:
     QString loginFailureProfile;
     Air::OpenFailure loginFailure;
     QString pendingImport;
+    QString pendingImportProfile;
+    QString pendingImportKey;
     /** The start window is up: the main window made meanwhile waits behind it (Widget::holdForStart). */
     bool holdWindow = false;
     /** KHANDAQ (beta ideas 2026-11-20): the start window while it is up. */

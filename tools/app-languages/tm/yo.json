@@ -41,6 +41,7 @@
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Ṣe àkójọpọ̀",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "Tìpa",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Títìpa áàpù",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Dá padà",
   "ios:Localizable:media_album_group_switch": "Ṣe àkójọpọ̀",
   "ios:Localizable:open_settings": "Ètò ẹ̀rọ"
  },
@@ -970,6 +971,7 @@
   "Invites you to the group {1}": "Ó ń ké sí yín sí ẹgbẹ́ {1}",
   "Is this your profile?": "Ṣé profáìlì yín nìyí?",
   "It cannot be sent right now: the line under the field says why": "A kò lè fi í ránṣẹ́ báyìí: ìlà tó wà lábẹ́ ààyè ìkọ̀wé ṣàlàyé ìdí",
+  "It comes as a profile of its own; the profiles here stay.": "Ó máa wọlé bí profáìlì tirẹ̀; àwọn profáìlì tó wà níbí máa wà níbẹ̀.",
   "It didn't open by itself at start. Log in to it here.": "Kò ṣí fúnra rẹ̀ nígbà ìbẹ̀rẹ̀. Ẹ wọlé sínú rẹ̀ níbí.",
   "It does not download to this phone. The sender sees that it did not go through.": "A kò ní gbà á sílẹ̀ sórí fóònù yìí. Olùfiránṣẹ́ yóò rí i pé kò dé.",
   "It ends if you go on.": "Yóò parí tí ẹ bá tẹ̀síwájú.",
@@ -1019,6 +1021,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq ń béèrè PIN tàbí ọ̀rọ̀ aṣínà nígbà tí ó bá ṣí, nígbà tí ẹ bá tì í pa àti lẹ́yìn àkókò tí ó wà nísàlẹ̀.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq yóò béèrè PIN nígbà tí ẹ bá padà sí i.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq yóò béèrè PIN nígbà tí ẹ bá padà sí i. A kò lè gba PIN padà.",
+  "Khandaq backup (*.kbk)": "Ẹ̀dà ìpamọ́ Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq yóò pa dé; nígbà tí ẹ bá tún un ṣí, yóò fi ọ̀rọ̀ aṣínà tuntun pàrokò profáìlì náà, lẹ́yìn náà yóò béèrè rẹ̀.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq ń sopọ̀ tààrà nìkan, kì í ṣe nípasẹ̀ alárinà láé, nítorí náà a kò lè dé ọ̀dọ̀ àwọn olùbásọ̀rọ̀ tí ó wà lórí nẹ́tíwọ́ọ̀kì tí ń dènà ọ̀nà tààrà. Yóò bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq ń sopọ̀ nípasẹ̀ proxy tí ẹ ń lò, bí port àdúgbò ti v2rayNG, NekoBox tàbí Hiddify, lẹ́yìn náà nípasẹ̀ àwọn alárinà nìkan. Proxy náà kò gbọ́dọ̀ béèrè ọ̀rọ̀ aṣínà. Yóò bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.",
@@ -1120,6 +1123,7 @@
   "Looks like the colour of the keyboard focus": "Ó jọ àwọ̀ àfiyèsí kíbọ́ọ̀dù",
   "Low": "Rírẹlẹ̀",
   "Low (16 kbps)": "Rírẹlẹ̀ (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "A ṣe é ní {1} lórí {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "A ṣe é ní {1} lórí {2}: {3}, {4} ({5}). Ó máa rọ́pò profáìlì tó wà lórí ẹ̀rọ yìí: àwọn ìjíròrò rẹ̀, àwọn fáìlì rẹ̀ àti ètò àwọn ènìyàn rẹ̀ máa lọ, èyí sì máa wọlé dípò wọn.",
   "Maintenance": "Ìtọ́jú",
   "Make": "Ṣẹ̀dá",
@@ -1535,6 +1539,7 @@
   "Profile is encrypted.": "A ti pàrokò profáìlì náà.",
   "Profile name": "Orúkọ profáìlì",
   "Profile on this device": "Profáìlì lórí ẹ̀rọ yìí",
+  "Profile or backup (*.tox *.kbk)": "Profáìlì tàbí ẹ̀dà ìpamọ́ (*.tox *.kbk)",
   "Profile password": "Ọ̀rọ̀ aṣínà profáìlì",
   "Profile photo": "Fọ́tò profáìlì",
   "Profile picture updated": "A ti ṣe ìmúdójúìwọ̀n fọ́tò profáìlì",
@@ -1647,6 +1652,7 @@
   "Repeat password": "Tún ọ̀rọ̀ aṣínà tẹ̀",
   "Repeat the PIN": "Ẹ tún PIN tẹ̀",
   "Repeat the password": "Ẹ tún ọ̀rọ̀ aṣínà tẹ̀",
+  "Replace": "Rọ́pò",
   "Replace this profile with one from a file?": "Fi profáìlì láti inú fáìlì rọ́pò profáìlì yìí?",
   "Reply": "Fèsì",
   "Reply to a message": "Ìfèsì sí ìfiránṣẹ́ kan",
@@ -2134,6 +2140,7 @@
   "This appearance is too large for a code. Export it as a file.": "Ìrísí yìí ti tóbi jù fún kóòdù. Ẹ fi pamọ́ bí fáìlì.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Ẹ̀yà Khandaq tí ó tuntun jù ni a fi ṣe ìrísí yìí. Ẹ ṣe ìmúdójúìwọ̀n áàpù náà kí ẹ lè kó o wọlé.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Ẹ̀yà Khandaq tuntun ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ kọ́kọ́ ṣe àtúnṣe áàpù náà.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Ẹ̀yà Khandaq fún Android tí ó ti pẹ́ ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ dá a padà lórí Android, lẹ́yìn náà ẹ ṣe ẹ̀dà ìpamọ́ tuntun níbẹ̀.",
   "This build does not update itself": "Ìkọ́ yìí kì í ṣe ìmúdójúìwọ̀n ara rẹ̀",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Kọ̀ǹpútà yìí kì í fi àmì tí kò ní ọ̀rọ̀ ránṣẹ́: àwọn ìfiránṣẹ́ yóò dé ọ̀dọ̀ ẹni náà ní kété tí wọ́n bá ṣí Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Kọ̀ǹpútà yìí ní íńtánẹ́ẹ̀tì, áàpù náà sì ń wá nẹ́tíwọ́ọ̀kì. Àwọn ìfiránṣẹ́ tuntun ń dúró lójú ọ̀nà, wọn yóò sì lọ fúnra wọn.",
@@ -2199,6 +2206,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Ẹni yìí ti fi ìbéèrè ránṣẹ́ sí yín tẹ́lẹ̀. Ó ń dúró nínú “Ìbéèrè”.",
   "This picture could not be opened": "A kò lè ṣí àwòrán yìí",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Profáìlì yìí kò ní ọ̀rọ̀ aṣínà: ó ń ṣí láìsí ọ̀kan, a kò sì pàrokò àwọn fáìlì rẹ̀ lórí ẹ̀rọ yìí.",
+  "This profile is already on this device. Replace it with the backup?": "Profáìlì yìí ti wà lórí ẹ̀rọ yìí tẹ́lẹ̀. Ṣé kí a fi ẹ̀dà ìpamọ́ náà rọ́pò rẹ̀?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Profáìlì yìí ti ṣí nínú Khandaq lórí kọ̀ǹpútà yìí tẹ́lẹ̀. Ẹ pa á dé níbẹ̀, lẹ́yìn náà ẹ wọlé níbí.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Profáìlì yìí ń ṣí láìsí ọ̀rọ̀ aṣínà, pẹ̀lú kọ́kọ́rọ́ ẹ̀rọ tí a ti ṣẹ̀dá rẹ̀. Kọ́kọ́rọ́ yẹn kò sí lórí ẹ̀rọ yìí, nítorí náà profáìlì náà kò ní ṣí níbí.",
   "This profile opens without a password, on this device only.": "Profáìlì yìí ń ṣí láìsí ọ̀rọ̀ aṣínà, lórí ẹ̀rọ yìí nìkan.",
@@ -2827,8 +2835,14 @@
   "{n} character(s) missing": {
    "other": "àmì {n} ló kù"
   },
+  "{n} chat(s)": {
+   "other": "ìjíròrò {n}"
+  },
   "{n} d ago": {
    "other": "ọjọ́ {n} sẹ́yìn"
+  },
+  "{n} file(s)": {
+   "other": "fáìlì {n}"
   },
   "{n} h": {
    "other": "wákàtí {n}"
@@ -2850,6 +2864,9 @@
   },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "A kò ní fi ìfiránṣẹ́ {n} tí kò tíì lọ ránṣẹ́ mọ́."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "other": "A fi ìfiránṣẹ́ {n} ti irú tuntun sílẹ̀."
   },
   "{n} min": {
    "other": "ìṣẹ́jú {n}"

@@ -20,6 +20,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QString>
 
 /**
@@ -55,6 +56,11 @@ struct Contents
     QString name;
     /** The ID, 76 hexadecimal characters in upper case. */
     QString id;
+    /**
+     * KHANDAQ (PRF-02): the names of the contacts the save holds, by their public key (64 hexadecimal characters in
+     * upper case): what a restored history names them by where no alias of the person does.
+     */
+    QHash<QString, QString> contactNames;
     /** For support, under Details: what failed and its code. */
     QString code;
 };

@@ -7255,6 +7255,197 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
         <translation>Émójì</translation>
     </message>
+    <message>
+        <source>An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.</source>
+        <comment>Export profile: the line under its title, before the two ways to export</comment>
+        <translation>Ẹ̀dà ìpamọ́ tí a pàrokò máa ń gbé gbogbo profáìlì pẹ̀lú àwọn ìjíròrò àti fáìlì rẹ̀, lábẹ́ ọ̀rọ̀ aṣínà tí ẹ yàn. Fáìlì .tox máa ń gbé ID yín àti àwọn olùbásọ̀rọ̀ yín nìkan, fún lílọ sí áàpù Tox mìíràn.</translation>
+    </message>
+    <message>
+        <source>Make an encrypted backup</source>
+        <comment>Export profile: the main button, opens the sheet of the backup</comment>
+        <translation>Ṣe ẹ̀dà ìpamọ́ tí a pàrokò</translation>
+    </message>
+    <message>
+        <source>Export the .tox file</source>
+        <comment>Export profile: the button under the backup, saves the profile file for another Tox app; keep .tox</comment>
+        <translation>Kó fáìlì .tox jáde</translation>
+    </message>
+    <message>
+        <source>Encrypted backup</source>
+        <comment>the sheet of a backup: its title; also the title of what went wrong with one</comment>
+        <translation>Ẹ̀dà ìpamọ́ tí a pàrokò</translation>
+    </message>
+    <message>
+        <source>This password protects the whole profile: messages, media and identity. If you lose it, the backup cannot be opened; there is no recovery.</source>
+        <comment>the sheet of a backup: said before the password is chosen</comment>
+        <translation>Ọ̀rọ̀ aṣínà yìí ń dáàbò bo gbogbo profáìlì: ìfiránṣẹ́, mídíà àti ìdánimọ̀. Tí ó bá sọnù, a kò lè ṣí ẹ̀dà ìpamọ́ náà; kò sí ọ̀nà ìgbàpadà.</translation>
+    </message>
+    <message>
+        <source>Backup password</source>
+        <comment>the sheet of a backup, and restoring one: the placeholder of the password field</comment>
+        <translation>Ọ̀rọ̀ aṣínà ẹ̀dà ìpamọ́</translation>
+    </message>
+    <message>
+        <source>Repeat password</source>
+        <comment>the sheet of a backup: the placeholder of the field that repeats the password</comment>
+        <translation>Tún ọ̀rọ̀ aṣínà tẹ̀</translation>
+    </message>
+    <message>
+        <source>Include files (%1)</source>
+        <comment>the sheet of a backup: a switch, on by default; %1 how large the files are, as 2.25 GB</comment>
+        <translation>Fi àwọn fáìlì kún un (%1)</translation>
+    </message>
+    <message>
+        <source>Photos, videos, voice messages and files of every chat that are on this device.</source>
+        <comment>the sheet of a backup: what Include files takes</comment>
+        <translation>Àwọn fọ́tò, fídíò, ìfiránṣẹ́ ohùn àti fáìlì ti gbogbo ìjíròrò tó wà lórí ẹ̀rọ yìí.</translation>
+    </message>
+    <message>
+        <source>Include my photos (%1)</source>
+        <comment>the sheet of a backup: a switch, off by default, for the photos of wallpapers; %1 how large they are, as 340 KB</comment>
+        <translation>Fi àwọn fọ́tò mi kún un (%1)</translation>
+    </message>
+    <message>
+        <source>Choose where to save</source>
+        <comment>the sheet of a backup: the main button, opens the dialog where the file goes</comment>
+        <translation>Ẹ yan ibi tí ẹ ó fi í pamọ́ sí</translation>
+    </message>
+    <message>
+        <source>Creating an encrypted backup</source>
+        <comment>while a backup is being made: the title over its bar</comment>
+        <translation>À ń ṣẹ̀dá ẹ̀dà ìpamọ́ tí a pàrokò</translation>
+    </message>
+    <message>
+        <source>Backup created.</source>
+        <comment>a toast once the backup is saved</comment>
+        <translation>A ti ṣẹ̀dá ẹ̀dà ìpamọ́.</translation>
+    </message>
+    <message>
+        <source>The backup was not made: there is not enough free space where it was to be saved.</source>
+        <comment>why a backup failed</comment>
+        <translation>A kò ṣe ẹ̀dà ìpamọ́ náà: kò sí àyè tó tó níbi tí a ó ti fi pamọ́.</translation>
+    </message>
+    <message>
+        <source>The backup was not made: the file could not be written there.</source>
+        <comment>why a backup failed</comment>
+        <translation>A kò ṣe ẹ̀dà ìpamọ́ náà: a kò lè kọ fáìlì náà síbẹ̀.</translation>
+    </message>
+    <message>
+        <source>Khandaq backup (*.kbk)</source>
+        <comment>the kind of file a backup is saved as, in the file dialog; keep (*.kbk)</comment>
+        <translation>Ẹ̀dà ìpamọ́ Khandaq (*.kbk)</translation>
+    </message>
+    <message>
+        <source>Profile or backup (*.tox *.kbk)</source>
+        <comment>Import profile: the kind of file the file dialog shows first; keep (*.tox *.kbk)</comment>
+        <translation>Profáìlì tàbí ẹ̀dà ìpamọ́ (*.tox *.kbk)</translation>
+    </message>
+    <message>
+        <source>Restore backup</source>
+        <comment>restoring a backup: the title of the page that asks for its password</comment>
+        <translation>Dá ẹ̀dà ìpamọ́ padà</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>restoring a backup: the main button under its password</comment>
+        <translation>Ṣí i</translation>
+    </message>
+    <message>
+        <source>Restore this backup?</source>
+        <comment>restoring a backup: the title of the page that says what it holds</comment>
+        <translation>Ṣé kí a dá ẹ̀dà ìpamọ́ yìí padà?</translation>
+    </message>
+    <message>
+        <source>Made %1 on %2: %3, %4 (%5).</source>
+        <comment>restoring a backup: what it holds; %1 the day it was made, %2 Android, iPhone or a computer, %3 how many chats, %4 how many files, %5 their size</comment>
+        <translation>A ṣe é ní %1 lórí %2: %3, %4 (%5).</translation>
+    </message>
+    <message>
+        <source>It comes as a profile of its own; the profiles here stay.</source>
+        <comment>restoring a backup: after what it holds, when it is added beside the profiles of this device</comment>
+        <translation>Ó máa wọlé bí profáìlì tirẹ̀; àwọn profáìlì tó wà níbí máa wà níbẹ̀.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n chat(s)</source>
+        <comment>restoring a backup: how many chats it holds, in the line of what it holds</comment>
+        <translation>
+            <numerusform>ìjíròrò %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s)</source>
+        <comment>restoring a backup: how many files it holds, in the line of what it holds</comment>
+        <translation>
+            <numerusform>fáìlì %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>a computer</source>
+        <comment>restoring a backup: where it was made, in Made 12 December on a computer</comment>
+        <translation>kọ̀ǹpútà</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>restoring a backup: the main button that restores it</comment>
+        <translation>Dá padà</translation>
+    </message>
+    <message>
+        <source>This profile is already on this device. Replace it with the backup?</source>
+        <comment>restoring a backup of a profile that is here: the title of the page</comment>
+        <translation>Profáìlì yìí ti wà lórí ẹ̀rọ yìí tẹ́lẹ̀. Ṣé kí a fi ẹ̀dà ìpamọ́ náà rọ́pò rẹ̀?</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <comment>restoring a backup of a profile that is here: the main button, the backup takes its place</comment>
+        <translation>Rọ́pò</translation>
+    </message>
+    <message>
+        <source>Restoring the backup</source>
+        <comment>while a backup is restored: the title over its bar</comment>
+        <translation>À ń dá ẹ̀dà ìpamọ́ padà</translation>
+    </message>
+    <message>
+        <source>Profile restored.</source>
+        <comment>once a backup is restored, before the profile opens</comment>
+        <translation>A ti dá profáìlì padà.</translation>
+    </message>
+    <message>
+        <source>Your appearance was not restored: it was made by a newer version of Khandaq.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>A kò dá ìrísí yín padà: ẹ̀yà Khandaq tuntun ni a fi ṣe é.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) of a newer kind were left out.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>
+            <numerusform>A fi ìfiránṣẹ́ %n ti irú tuntun sílẹ̀.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
+        <comment>restoring a backup: why one made by an older Android app is not restored</comment>
+        <translation>Ẹ̀yà Khandaq fún Android tí ó ti pẹ́ ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ dá a padà lórí Android, lẹ́yìn náà ẹ ṣe ẹ̀dà ìpamọ́ tuntun níbẹ̀.</translation>
+    </message>
+    <message>
+        <source>This backup was made by a newer version of Khandaq. Update the app first.</source>
+        <comment>restoring a backup: why it is not restored</comment>
+        <translation>Ẹ̀yà Khandaq tuntun ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ kọ́kọ́ ṣe àtúnṣe áàpù náà.</translation>
+    </message>
+    <message>
+        <source>The backup is damaged and cannot be restored.</source>
+        <comment>restoring a backup: why it is not restored; Details give the code</comment>
+        <translation>Ẹ̀dà ìpamọ́ náà ti bàjẹ́, a kò sì lè dá a padà.</translation>
+    </message>
+    <message>
+        <source>Not enough space: the backup needs %1, %2 free.</source>
+        <comment>restoring a backup: why it does not start; %1 the room it needs, %2 the room free, as 2.4 GB</comment>
+        <translation>Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò %1, %2 ló ṣófo.</translation>
+    </message>
+    <message>
+        <source>Some files were not in the backup; they show as not on this device.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>Àwọn fáìlì kan kò sí nínú ẹ̀dà ìpamọ́ náà; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

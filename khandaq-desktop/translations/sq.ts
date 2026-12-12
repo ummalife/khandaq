@@ -7287,6 +7287,200 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>the menu of a message: the list of every emoji a reaction may be, as a screen reader names it</comment>
         <translation>Emoji</translation>
     </message>
+    <message>
+        <source>An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.</source>
+        <comment>Export profile: the line under its title, before the two ways to export</comment>
+        <translation>Një kopje rezervë e enkriptuar mban gjithë profilin me bisedat dhe skedarët e tij, nën një fjalëkalim që zgjidhni ju. Skedari .tox mban vetëm ID-në dhe kontaktet tuaja, për të kaluar në një aplikacion tjetër Tox.</translation>
+    </message>
+    <message>
+        <source>Make an encrypted backup</source>
+        <comment>Export profile: the main button, opens the sheet of the backup</comment>
+        <translation>Krijo një kopje rezervë të enkriptuar</translation>
+    </message>
+    <message>
+        <source>Export the .tox file</source>
+        <comment>Export profile: the button under the backup, saves the profile file for another Tox app; keep .tox</comment>
+        <translation>Eksporto skedarin .tox</translation>
+    </message>
+    <message>
+        <source>Encrypted backup</source>
+        <comment>the sheet of a backup: its title; also the title of what went wrong with one</comment>
+        <translation>Kopje rezervë e enkriptuar</translation>
+    </message>
+    <message>
+        <source>This password protects the whole profile: messages, media and identity. If you lose it, the backup cannot be opened; there is no recovery.</source>
+        <comment>the sheet of a backup: said before the password is chosen</comment>
+        <translation>Ky fjalëkalim mbron të gjithë profilin: mesazhet, mediat dhe identitetin. Nëse e humbni, kopja rezervë nuk mund të hapet; nuk ka rikuperim.</translation>
+    </message>
+    <message>
+        <source>Backup password</source>
+        <comment>the sheet of a backup, and restoring one: the placeholder of the password field</comment>
+        <translation>Fjalëkalimi i kopjes rezervë</translation>
+    </message>
+    <message>
+        <source>Repeat password</source>
+        <comment>the sheet of a backup: the placeholder of the field that repeats the password</comment>
+        <translation>Përsërit fjalëkalimin</translation>
+    </message>
+    <message>
+        <source>Include files (%1)</source>
+        <comment>the sheet of a backup: a switch, on by default; %1 how large the files are, as 2.25 GB</comment>
+        <translation>Përfshi skedarët (%1)</translation>
+    </message>
+    <message>
+        <source>Photos, videos, voice messages and files of every chat that are on this device.</source>
+        <comment>the sheet of a backup: what Include files takes</comment>
+        <translation>Fotot, videot, mesazhet zanore dhe skedarët e çdo bisede që janë në këtë pajisje.</translation>
+    </message>
+    <message>
+        <source>Include my photos (%1)</source>
+        <comment>the sheet of a backup: a switch, off by default, for the photos of wallpapers; %1 how large they are, as 340 KB</comment>
+        <translation>Përfshi fotot e mia (%1)</translation>
+    </message>
+    <message>
+        <source>Choose where to save</source>
+        <comment>the sheet of a backup: the main button, opens the dialog where the file goes</comment>
+        <translation>Zgjidhni ku ta ruani</translation>
+    </message>
+    <message>
+        <source>Creating an encrypted backup</source>
+        <comment>while a backup is being made: the title over its bar</comment>
+        <translation>Po krijohet një kopje rezervë e enkriptuar</translation>
+    </message>
+    <message>
+        <source>Backup created.</source>
+        <comment>a toast once the backup is saved</comment>
+        <translation>Kopja rezervë u krijua.</translation>
+    </message>
+    <message>
+        <source>The backup was not made: there is not enough free space where it was to be saved.</source>
+        <comment>why a backup failed</comment>
+        <translation>Kopja rezervë nuk u krijua: aty ku do të ruhej nuk ka hapësirë të lirë të mjaftueshme.</translation>
+    </message>
+    <message>
+        <source>The backup was not made: the file could not be written there.</source>
+        <comment>why a backup failed</comment>
+        <translation>Kopja rezervë nuk u krijua: skedari nuk mund të shkruhej aty.</translation>
+    </message>
+    <message>
+        <source>Khandaq backup (*.kbk)</source>
+        <comment>the kind of file a backup is saved as, in the file dialog; keep (*.kbk)</comment>
+        <translation>Kopje rezervë Khandaq (*.kbk)</translation>
+    </message>
+    <message>
+        <source>Profile or backup (*.tox *.kbk)</source>
+        <comment>Import profile: the kind of file the file dialog shows first; keep (*.tox *.kbk)</comment>
+        <translation>Profil ose kopje rezervë (*.tox *.kbk)</translation>
+    </message>
+    <message>
+        <source>Restore backup</source>
+        <comment>restoring a backup: the title of the page that asks for its password</comment>
+        <translation>Rikthe kopjen rezervë</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>restoring a backup: the main button under its password</comment>
+        <translation>Hap</translation>
+    </message>
+    <message>
+        <source>Restore this backup?</source>
+        <comment>restoring a backup: the title of the page that says what it holds</comment>
+        <translation>Të rikthehet kjo kopje rezervë?</translation>
+    </message>
+    <message>
+        <source>Made %1 on %2: %3, %4 (%5).</source>
+        <comment>restoring a backup: what it holds; %1 the day it was made, %2 Android, iPhone or a computer, %3 how many chats, %4 how many files, %5 their size</comment>
+        <translation>Krijuar më %1 në %2: %3, %4 (%5).</translation>
+    </message>
+    <message>
+        <source>It comes as a profile of its own; the profiles here stay.</source>
+        <comment>restoring a backup: after what it holds, when it is added beside the profiles of this device</comment>
+        <translation>Vjen si profil më vete; profilet që janë këtu mbeten.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n chat(s)</source>
+        <comment>restoring a backup: how many chats it holds, in the line of what it holds</comment>
+        <translation>
+            <numerusform>%n bisedë</numerusform>
+            <numerusform>%n biseda</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s)</source>
+        <comment>restoring a backup: how many files it holds, in the line of what it holds</comment>
+        <translation>
+            <numerusform>%n skedar</numerusform>
+            <numerusform>%n skedarë</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>a computer</source>
+        <comment>restoring a backup: where it was made, in Made 12 December on a computer</comment>
+        <translation>një kompjuter</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>restoring a backup: the main button that restores it</comment>
+        <translation>Rikthe</translation>
+    </message>
+    <message>
+        <source>This profile is already on this device. Replace it with the backup?</source>
+        <comment>restoring a backup of a profile that is here: the title of the page</comment>
+        <translation>Ky profil është tashmë në këtë pajisje. Të zëvendësohet me kopjen rezervë?</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <comment>restoring a backup of a profile that is here: the main button, the backup takes its place</comment>
+        <translation>Zëvendëso</translation>
+    </message>
+    <message>
+        <source>Restoring the backup</source>
+        <comment>while a backup is restored: the title over its bar</comment>
+        <translation>Po rikthehet kopja rezervë</translation>
+    </message>
+    <message>
+        <source>Profile restored.</source>
+        <comment>once a backup is restored, before the profile opens</comment>
+        <translation>Profili u rikthye.</translation>
+    </message>
+    <message>
+        <source>Your appearance was not restored: it was made by a newer version of Khandaq.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>Pamja juaj nuk u rikthye: u krijua nga një version më i ri i Khandaq.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) of a newer kind were left out.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>
+            <numerusform>%n mesazh i një lloji më të ri u la jashtë.</numerusform>
+            <numerusform>%n mesazhe të një lloji më të ri u lanë jashtë.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
+        <comment>restoring a backup: why one made by an older Android app is not restored</comment>
+        <translation>Kjo kopje rezervë u krijua nga një version më i vjetër i Khandaq për Android. Rikthejeni në Android, pastaj krijoni atje një kopje rezervë të re.</translation>
+    </message>
+    <message>
+        <source>This backup was made by a newer version of Khandaq. Update the app first.</source>
+        <comment>restoring a backup: why it is not restored</comment>
+        <translation>Kjo kopje rezervë u krijua nga një version më i ri i Khandaq. Përditësoni fillimisht aplikacionin.</translation>
+    </message>
+    <message>
+        <source>The backup is damaged and cannot be restored.</source>
+        <comment>restoring a backup: why it is not restored; Details give the code</comment>
+        <translation>Kopja rezervë është e dëmtuar dhe nuk mund të rikthehet.</translation>
+    </message>
+    <message>
+        <source>Not enough space: the backup needs %1, %2 free.</source>
+        <comment>restoring a backup: why it does not start; %1 the room it needs, %2 the room free, as 2.4 GB</comment>
+        <translation>Nuk ka hapësirë të mjaftueshme: kopja rezervë kërkon %1, të lira janë %2.</translation>
+    </message>
+    <message>
+        <source>Some files were not in the backup; they show as not on this device.</source>
+        <comment>once a backup is restored: what did not come</comment>
+        <translation>Disa skedarë nuk ishin në kopjen rezervë; ata shfaqen si jo në këtë pajisje.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

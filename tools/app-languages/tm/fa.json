@@ -46,6 +46,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "قفل برنامه",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "قفل برنامه",
   "desktop:Air|None|Settings, Network: value of the Internet row": "قطع",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "بازیابی",
   "ios:Localizable:air_network_internet_no": "قطع",
   "ios:Localizable:air_security_lock": "قفل برنامه",
   "ios:Localizable:media_album_group_switch": "گروه‌بندی"
@@ -966,6 +967,7 @@
   "Invites you to the group {1}": "شما را به گروه {1} دعوت می‌کند",
   "Is this your profile?": "این پروفایل شماست؟",
   "It cannot be sent right now: the line under the field says why": "اکنون نمی‌توان آن را ارسال کرد: خط زیر کادر دلیلش را می‌گوید",
+  "It comes as a profile of its own; the profiles here stay.": "به‌صورت پروفایلی جداگانه اضافه می‌شود؛ پروفایل‌های اینجا می‌مانند.",
   "It didn't open by itself at start. Log in to it here.": "هنگام اجرا خودبه‌خود باز نشد. اینجا وارد آن شوید.",
   "It does not download to this phone. The sender sees that it did not go through.": "روی این گوشی دانلود نمی‌شود. فرستنده می‌بیند که فایل نرسید.",
   "It ends if you go on.": "اگر ادامه دهید، پایان می‌یابد.",
@@ -1015,6 +1017,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq هنگام باز شدن، وقتی آن را قفل می‌کنید و پس از مدت زمان زیر، PIN یا رمز عبور می‌خواهد.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq هنگام بازگشت شما PIN را می‌خواهد.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq هنگام بازگشت شما PIN را می‌خواهد. PIN قابل بازیابی نیست.",
+  "Khandaq backup (*.kbk)": "نسخهٔ پشتیبان Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq بسته می‌شود؛ وقتی دوباره بازش کنید، پروفایل را با رمز عبور جدید رمزگذاری می‌کند و سپس آن را از شما می‌خواهد.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq فقط به‌صورت مستقیم وصل می‌شود و هرگز از رله استفاده نمی‌کند، پس به مخاطبانی که شبکه‌شان مسیر مستقیم را می‌بندد دسترسی نخواهید داشت. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq از طریق یک پروکسی که خودتان اجرا می‌کنید وصل می‌شود، مثلاً پورت محلی v2rayNG، NekoBox یا Hiddify، و آن هم فقط از طریق رله‌ها. پروکسی نباید رمز عبور بخواهد. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.",
@@ -1119,6 +1122,7 @@
   "Looks like the colour of the keyboard focus": "شبیه رنگ فوکوس صفحه‌کلید است",
   "Low": "پایین",
   "Low (16 kbps)": "پایین (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "ساخته‌شده در {1} روی {2}: {3}، {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "ساخته‌شده در {1} روی {2}: {3}، {4} ({5}). جای پروفایل این دستگاه را می‌گیرد: گفت‌وگوها، فایل‌ها و تنظیمات افراد آن حذف می‌شوند و این یکی جایشان را می‌گیرد.",
   "Maintenance": "نگهداری",
   "Make": "ساخت",
@@ -1535,6 +1539,7 @@
   "Profile is encrypted.": "پروفایل رمزگذاری شده است.",
   "Profile name": "نام پروفایل",
   "Profile on this device": "پروفایل روی این دستگاه",
+  "Profile or backup (*.tox *.kbk)": "پروفایل یا نسخهٔ پشتیبان (*.tox *.kbk)",
   "Profile password": "رمز عبور پروفایل",
   "Profile photo": "عکس پروفایل",
   "Profile picture updated": "تصویر پروفایل به‌روزرسانی شد",
@@ -1648,6 +1653,7 @@
   "Repeat password": "تکرار رمز عبور",
   "Repeat the PIN": "PIN را تکرار کنید",
   "Repeat the password": "رمز عبور را تکرار کنید",
+  "Replace": "جایگزین کردن",
   "Replace this profile with one from a file?": "این پروفایل با پروفایلی از یک فایل جایگزین شود؟",
   "Reply": "پاسخ",
   "Reply to a message": "پاسخ به یک پیام",
@@ -2138,6 +2144,7 @@
   "This appearance is too large for a code. Export it as a file.": "این ظاهر برای کد بیش از حد بزرگ است. آن را به‌صورت فایل ذخیره کنید.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "این ظاهر با نسخهٔ جدیدتری از Khandaq ساخته شده است. برای وارد کردن آن، برنامه را به‌روزرسانی کنید.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "این نسخهٔ پشتیبان با نسخهٔ جدیدتری از Khandaq ساخته شده است. اول برنامه را به‌روزرسانی کنید.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "این نسخهٔ پشتیبان با نسخهٔ قدیمی‌تری از Khandaq برای Android ساخته شده است. آن را روی Android بازیابی کنید، سپس همان‌جا نسخهٔ پشتیبان تازه‌ای بسازید.",
   "This build does not update itself": "این بیلد خودش به‌روزرسانی نمی‌شود",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "این کامپیوتر سیگنال بدون متن نمی‌فرستد: پیام‌ها وقتی به آن شخص می‌رسند که Khandaq را باز کند.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "این کامپیوتر اینترنت دارد و برنامه در حال یافتن شبکه است. پیام‌های جدید در راه منتظر می‌مانند و خودشان ارسال می‌شوند.",
@@ -2203,6 +2210,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "این شخص قبلاً برای شما درخواست فرستاده است. درخواست در «درخواست‌ها» منتظر است.",
   "This picture could not be opened": "باز کردن این تصویر ممکن نشد",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "این پروفایل رمز عبور ندارد: بدون رمز عبور باز می‌شود و فایل‌هایش روی این دستگاه رمزگذاری نشده‌اند.",
+  "This profile is already on this device. Replace it with the backup?": "این پروفایل از قبل روی این دستگاه هست. با نسخهٔ پشتیبان جایگزین شود؟",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "این پروفایل از قبل در Khandaq روی این کامپیوتر باز است. آن را آنجا ببندید، سپس اینجا وارد شوید.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "این پروفایل بدون رمز عبور و با کلید همان دستگاهی که روی آن ساخته شده باز می‌شد. آن کلید روی این دستگاه نیست، پس پروفایل اینجا باز نمی‌شود.",
   "This profile opens without a password, on this device only.": "این پروفایل بدون رمز عبور باز می‌شود، فقط روی این دستگاه.",
@@ -2883,9 +2891,17 @@
    "one": "{n} کاراکتر کم است",
    "other": "{n} کاراکتر کم است"
   },
+  "{n} chat(s)": {
+   "one": "{n} گفت‌وگو",
+   "other": "{n} گفت‌وگو"
+  },
   "{n} d ago": {
    "one": "{n} روز پیش",
    "other": "{n} روز پیش"
+  },
+  "{n} file(s)": {
+   "one": "{n} فایل",
+   "other": "{n} فایل"
   },
   "{n} h": {
    "one": "{n} ساعت",
@@ -2914,6 +2930,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} پیامی که هنوز ارسال نشده، ارسال نخواهد شد.",
    "other": "{n} پیامی که هنوز ارسال نشده، ارسال نخواهد شد."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "{n} پیام از نوعی جدیدتر کنار گذاشته شد.",
+   "other": "{n} پیام از نوعی جدیدتر کنار گذاشته شد."
   },
   "{n} min": {
    "one": "{n} دقیقه",

@@ -48,6 +48,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kufuli ya programu",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kufuli ya programu",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Fungua “System Settings”",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Rejesha",
   "desktop:Air|Via a relay|the video call stage in full screen: the link under the timer": "Kupitia kituo",
   "ios:Localizable:air_call_line_relay": "Kupitia kituo",
   "ios:Localizable:air_call_open_settings": "Fungua “Settings”",
@@ -973,6 +974,7 @@
   "Invites you to the group {1}": "Anakualika kwenye kikundi {1}",
   "Is this your profile?": "Je, huu ni wasifu wako?",
   "It cannot be sent right now: the line under the field says why": "Hauwezi kutumwa sasa hivi: mstari ulio chini ya sehemu ya kuandika unaeleza sababu",
+  "It comes as a profile of its own; the profiles here stay.": "Inaongezwa kama wasifu wake wenyewe; wasifu uliopo hapa unabaki.",
   "It didn't open by itself at start. Log in to it here.": "Haukufunguka wenyewe wakati wa kuanza. Ingia hapa.",
   "It does not download to this phone. The sender sees that it did not go through.": "Haitapakuliwa kwenye simu hii. Mtumaji ataona kwamba haikufika.",
   "It ends if you go on.": "Utakatika ukiendelea.",
@@ -1022,6 +1024,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq huomba PIN au nenosiri inapofunguka, unapoifunga na baada ya muda ulio hapa chini.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq huuliza PIN unaporudi kwenye programu.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq huuliza PIN unaporudi kwenye programu. PIN haiwezi kurejeshwa.",
+  "Khandaq backup (*.kbk)": "Nakala rudufu ya Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq itafungwa; utakapoifungua tena, itasimba wasifu kwa nenosiri jipya kisha kukuomba nenosiri hilo.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq huunganisha moja kwa moja tu, kamwe si kupitia kituo cha kupitisha, kwa hiyo waasiliani walio kwenye mitandao inayozuia njia za moja kwa moja hawawezi kufikiwa. Hutumika Khandaq itakapoanza tena.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq huunganisha kupitia proksi unayoendesha, kama mlango wa ndani wa v2rayNG, NekoBox au Hiddify, kisha kupitia vituo vya kupitisha tu. Proksi haipaswi kuomba nenosiri. Hutumika Khandaq itakapoanza tena.",
@@ -1125,6 +1128,7 @@
   "Looks like the colour of the keyboard focus": "Inafanana na rangi ya kiashiria cha kibodi",
   "Low": "Chini",
   "Low (16 kbps)": "Chini (kbps 16)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Iliundwa {1} kwenye {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Iliundwa {1} kwenye {2}: {3}, {4} ({5}). Inachukua nafasi ya wasifu ulio kwenye kifaa hiki: gumzo zake, faili zake na mipangilio ya watu zinaondoka, na huu unakuja mahali pake.",
   "Maintenance": "Matengenezo",
   "Make": "Unda",
@@ -1540,6 +1544,7 @@
   "Profile is encrypted.": "Wasifu umesimbwa kwa njia fiche.",
   "Profile name": "Jina la wasifu",
   "Profile on this device": "Wasifu kwenye kifaa hiki",
+  "Profile or backup (*.tox *.kbk)": "Wasifu au nakala rudufu (*.tox *.kbk)",
   "Profile password": "Nenosiri la wasifu",
   "Profile photo": "Picha ya wasifu",
   "Profile picture updated": "Picha ya wasifu imesasishwa",
@@ -1653,6 +1658,7 @@
   "Repeat password": "Rudia nenosiri",
   "Repeat the PIN": "Rudia PIN",
   "Repeat the password": "Rudia nenosiri",
+  "Replace": "Badilisha",
   "Replace this profile with one from a file?": "Ungependa kubadilisha wasifu huu kwa ule ulio kwenye faili?",
   "Reply": "Jibu",
   "Reply to a message": "Jibu kwa ujumbe",
@@ -2143,6 +2149,7 @@
   "This appearance is too large for a code. Export it as a file.": "Mwonekano huu ni mkubwa mno kwa msimbo. Uhifadhi kama faili.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Mwonekano huu uliundwa na toleo jipya zaidi la Khandaq. Sasisha programu ili kuuleta.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Nakala rudufu hii iliundwa na toleo jipya zaidi la Khandaq. Sasisha programu kwanza.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Nakala rudufu hii iliundwa na toleo la zamani la Khandaq ya Android. Irejeshe kwenye Android, kisha uunde nakala rudufu mpya huko.",
   "This build does not update itself": "Muundo huu haujisasishi wenyewe",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Kompyuta hii haitumi ishara isiyo na maandishi: jumbe humfikia mtu huyo anapofungua Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Kompyuta hii ina intaneti na programu inatafuta mtandao. Jumbe mpya zinasubiri njiani na zitaondoka zenyewe.",
@@ -2208,6 +2215,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Mtu huyu tayari amekutumia ombi. Linasubiri kwenye “Maombi”.",
   "This picture could not be opened": "Picha hii haikuweza kufunguliwa",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Wasifu huu hauna nenosiri: hufunguka bila nenosiri, na faili zake kwenye kifaa hiki hazijasimbwa.",
+  "This profile is already on this device. Replace it with the backup?": "Wasifu huu tayari uko kwenye kifaa hiki. Ungependa kuubadilisha kwa nakala rudufu?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Wasifu huu tayari umefunguliwa kwenye Khandaq kwenye kompyuta hii. Ufunge huko, kisha uingie hapa.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Wasifu huu ulifunguka bila nenosiri, kwa ufunguo wa kifaa ulichoundwa. Ufunguo huo haupo kwenye kifaa hiki, kwa hiyo wasifu hautafunguka hapa.",
   "This profile opens without a password, on this device only.": "Wasifu huu hufunguka bila nenosiri, kwenye kifaa hiki tu.",
@@ -2891,9 +2899,17 @@
    "one": "herufi {n} inakosekana",
    "other": "herufi {n} zinakosekana"
   },
+  "{n} chat(s)": {
+   "one": "gumzo {n}",
+   "other": "gumzo {n}"
+  },
   "{n} d ago": {
    "one": "siku {n} iliyopita",
    "other": "siku {n} zilizopita"
+  },
+  "{n} file(s)": {
+   "one": "faili {n}",
+   "other": "faili {n}"
   },
   "{n} h": {
    "one": "saa {n}",
@@ -2922,6 +2938,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Ujumbe {n} ambao bado haujatumwa hautatumwa.",
    "other": "Jumbe {n} ambazo bado hazijatumwa hazitatumwa."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "Ujumbe {n} wa aina mpya zaidi umeachwa.",
+   "other": "Jumbe {n} za aina mpya zaidi zimeachwa."
   },
   "{n} min": {
    "one": "dak. {n}",

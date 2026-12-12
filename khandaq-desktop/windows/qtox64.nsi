@@ -388,6 +388,14 @@ Section "Install"
   ${WriteRegStr} HKCR "toxsave" "" "Tox save file"
   ${WriteRegStr} HKCR "toxsave\DefaultIcon" "" "$INSTDIR\${MAIN_APP_EXE}"
   ${WriteRegStr} HKCR "toxsave\shell\open\command" "" "${MAIN_APP_COMMAND} $\"%1$\""
+
+  ; KHANDAQ (PRF-02): an encrypted backup of a profile opens in Import profile, as a .tox file does
+  ; (docs/PROFILE-BACKUP.md 10.2).
+  ${WriteRegStr} "HKCR" "Applications\Khandaq.exe\SupportedTypes" ".kbk" ""
+  ${WriteRegStr} HKCR ".kbk" "" "khandaqbackup"
+  ${WriteRegStr} HKCR "khandaqbackup" "" "Khandaq backup"
+  ${WriteRegStr} HKCR "khandaqbackup\DefaultIcon" "" "$INSTDIR\${MAIN_APP_EXE}"
+  ${WriteRegStr} HKCR "khandaqbackup\shell\open\command" "" "${MAIN_APP_COMMAND} $\"%1$\""
 SectionEnd
 
 
@@ -463,4 +471,6 @@ Section Uninstall
   DeleteRegKey HKCR "tox"
   DeleteRegKey HKCR "khandaq"
   DeleteRegKey HKCR "toxsave"
+  DeleteRegKey HKCR ".kbk"
+  DeleteRegKey HKCR "khandaqbackup"
 SectionEnd

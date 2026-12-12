@@ -51,6 +51,7 @@
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Systeeminstellingen openen",
   "desktop:Air|Paste|the Edit menu of macOS: puts the clipboard into the field that has the focus": "Plak",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Terugzetten",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Herstellen",
   "desktop:Air|Undo|the Edit menu of macOS: takes back the last change of the field that has the focus": "Herstel",
   "desktop:Widget|Edit|": "Wijzig",
   "desktop:Widget|File|": "Archief",
@@ -1020,6 +1021,7 @@
   "Invites you to the group {1}": "Nodigt je uit voor de groep {1}",
   "Is this your profile?": "Is dit jouw profiel?",
   "It cannot be sent right now: the line under the field says why": "Het kan nu niet worden verstuurd: de regel onder het veld zegt waarom",
+  "It comes as a profile of its own; the profiles here stay.": "Hij komt erbij als eigen profiel; de profielen hier blijven.",
   "It didn't open by itself at start. Log in to it here.": "Het is bij het starten niet vanzelf geopend. Log hier in.",
   "It does not download to this phone. The sender sees that it did not go through.": "Het wordt niet naar deze telefoon gedownload. De afzender ziet dat het niet is aangekomen.",
   "It ends if you go on.": "Die stopt als je doorgaat.",
@@ -1069,6 +1071,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq vraagt om een pincode of wachtwoord bij het openen, als je de app vergrendelt en na de tijd hieronder.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq vraagt om de pincode als je terugkomt in de app.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq vraagt om de pincode als je terugkomt in de app. Een pincode kan niet worden hersteld.",
+  "Khandaq backup (*.kbk)": "Khandaq-back-up (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq sluit; als je de app weer opent, versleutelt die het profiel met het nieuwe wachtwoord en vraagt er daarna om.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq maakt alleen direct verbinding, nooit via een relay, dus contacten op netwerken die directe routes blokkeren, zijn niet bereikbaar. Geldt vanaf de volgende keer dat Khandaq start.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq maakt verbinding via een proxy die je zelf draait, zoals de lokale poort van v2rayNG, NekoBox of Hiddify, en dan alleen via relays. De proxy mag niet om een wachtwoord vragen. Geldt vanaf de volgende keer dat Khandaq start.",
@@ -1171,6 +1174,7 @@
   "Looks like the colour of the keyboard focus": "Lijkt op de kleur van de toetsenbordfocus",
   "Low": "Laag",
   "Low (16 kbps)": "Laag (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Gemaakt op {1} op {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Gemaakt op {1} op {2}: {3}, {4} ({5}). Hij vervangt het profiel op dit apparaat: de chats, bestanden en instellingen voor personen verdwijnen, en dit profiel komt ervoor in de plaats.",
   "Maintenance": "Onderhoud",
   "Make": "Maken",
@@ -1582,6 +1586,7 @@
   "Profile is encrypted.": "Het profiel is versleuteld.",
   "Profile name": "Profielnaam",
   "Profile on this device": "Profiel op dit apparaat",
+  "Profile or backup (*.tox *.kbk)": "Profiel of back-up (*.tox *.kbk)",
   "Profile password": "Profielwachtwoord",
   "Profile photo": "Profielfoto",
   "Profile picture updated": "Profielfoto bijgewerkt",
@@ -1694,6 +1699,7 @@
   "Repeat password": "Wachtwoord herhalen",
   "Repeat the PIN": "Herhaal de pincode",
   "Repeat the password": "Herhaal het wachtwoord",
+  "Replace": "Vervangen",
   "Replace this profile with one from a file?": "Dit profiel vervangen door een profiel uit een bestand?",
   "Reply": "Beantwoorden",
   "Reply to a message": "Antwoord op een bericht",
@@ -2182,6 +2188,7 @@
   "This appearance is too large for a code. Export it as a file.": "Deze weergave is te groot voor een code. Sla deze op als bestand.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Deze weergave is gemaakt met een nieuwere versie van Khandaq. Werk de app bij om deze te importeren.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Deze back-up is gemaakt met een nieuwere versie van Khandaq. Werk eerst de app bij.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Deze back-up is gemaakt met een oudere versie van Khandaq voor Android. Herstel hem op Android en maak daar daarna een nieuwe back-up.",
   "This build does not update itself": "Deze build werkt zichzelf niet bij",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Deze computer stuurt het signaal zonder tekst niet: berichten komen bij de ander aan zodra die Khandaq opent.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Deze computer heeft internet en de app zoekt het netwerk. Nieuwe berichten wachten onderweg en worden vanzelf verstuurd.",
@@ -2247,6 +2254,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Deze persoon heeft je al een verzoek gestuurd. Het wacht in “Verzoeken”.",
   "This picture could not be opened": "Deze afbeelding kon niet worden geopend",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Dit profiel heeft geen wachtwoord: het opent zonder, en de bestanden op dit apparaat zijn niet versleuteld.",
+  "This profile is already on this device. Replace it with the backup?": "Dit profiel staat al op dit apparaat. Vervangen door de back-up?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Dit profiel is al geopend in Khandaq op deze computer. Sluit het daar en log dan hier in.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Dit profiel opende zonder wachtwoord, met de sleutel van het apparaat waarop het is gemaakt. Die sleutel staat niet op dit apparaat, dus het profiel opent hier niet.",
   "This profile opens without a password, on this device only.": "Dit profiel opent zonder wachtwoord, alleen op dit apparaat.",
@@ -2919,9 +2927,17 @@
    "one": "nog {n} teken nodig",
    "other": "nog {n} tekens nodig"
   },
+  "{n} chat(s)": {
+   "one": "{n} chat",
+   "other": "{n} chats"
+  },
   "{n} d ago": {
    "one": "{n} d geleden",
    "other": "{n} d geleden"
+  },
+  "{n} file(s)": {
+   "one": "{n} bestand",
+   "other": "{n} bestanden"
   },
   "{n} h": {
    "one": "{n} u",
@@ -2950,6 +2966,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} bericht dat nog niet is verstuurd, wordt niet meer verstuurd.",
    "other": "{n} berichten die nog niet zijn verstuurd, worden niet meer verstuurd."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "{n} bericht van een nieuwer soort is weggelaten.",
+   "other": "{n} berichten van een nieuwer soort zijn weggelaten."
   },
   "{n} min": {
    "one": "{n} min",

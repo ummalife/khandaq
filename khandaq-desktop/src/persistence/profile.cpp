@@ -729,13 +729,19 @@ bool Profile::saveToxSave(QByteArray data)
  */
 QString Profile::avatarPath(const ToxPk& owner, bool forceUnencrypted)
 {
+    return avatarsFolder()
+           + avatarFileName(owner, core->getSelfPublicKey(), encrypted && !forceUnencrypted);
+}
+
+QString Profile::avatarFileName(const ToxPk& owner, const ToxPk& self, bool withPassword)
+{
     const QString ownerStr = owner.toString();
-    if (!encrypted || forceUnencrypted) {
-        return avatarsFolder() + ownerStr + ".png";
+    if (!withPassword) {
+        return ownerStr + ".png";
     }
 
     QByteArray idData = ownerStr.toUtf8();
-    QByteArray pubkeyData = core->getSelfPublicKey().getByteArray();
+    QByteArray pubkeyData = self.getByteArray();
     constexpr int hashSize = TOX_PUBLIC_KEY_SIZE;
     static_assert(hashSize >= crypto_generichash_BYTES_MIN && hashSize <= crypto_generichash_BYTES_MAX,
                   "Hash size not supported by libsodium");
@@ -745,7 +751,7 @@ QString Profile::avatarPath(const ToxPk& owner, bool forceUnencrypted)
     QByteArray hash(hashSize, 0);
     crypto_generichash(reinterpret_cast<uint8_t*>(hash.data()), hashSize, reinterpret_cast<uint8_t*>(idData.data()), idData.size(),
                        reinterpret_cast<uint8_t*>(pubkeyData.data()), pubkeyData.size());
-    return avatarsFolder() + QString::fromUtf8(hash.toHex()).toUpper() + ".png";
+    return QString::fromUtf8(hash.toHex()).toUpper() + ".png";
 }
 
 /**

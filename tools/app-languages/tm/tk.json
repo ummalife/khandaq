@@ -45,6 +45,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Programma gulpy",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Programma gulpy",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Dikelt",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Dikelt",
   "ios:Localizable:air_security_lock": "Programma gulpy",
   "ios:Localizable:attachments_audio": "Ses faýllary",
   "ios:Localizable:media_album_group_switch": "Albom",
@@ -980,6 +981,7 @@
   "Invites you to the group {1}": "Sizi “{1}” toparyna çagyrýar",
   "Is this your profile?": "Bu siziň profiliňizmi?",
   "It cannot be sent right now: the line under the field says why": "Häzir iberip bolmaýar: sebäbi meýdançanyň aşagyndaky setirde ýazylan",
+  "It comes as a profile of its own; the profiles here stay.": "Ol aýratyn profil hökmünde goşulýar; şu ýerdäki profiller galýar.",
   "It didn't open by itself at start. Log in to it here.": "Profil Khandaq açylanda özbaşdak açylmady. Şu ýerde oňa giriň.",
   "It does not download to this phone. The sender sees that it did not go through.": "Faýl bu telefona ýüklenip alynmaýar. Iberiji onuň barmandygyny görýär.",
   "It ends if you go on.": "Dowam etseňiz, ol tamamlanar.",
@@ -1029,6 +1031,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq açylanda, siz ony gulplanyňyzda we aşakdaky wagtdan soň PIN kod ýa-da parol soraýar.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq-a gaýdyp geleniňizde, ol PIN kody soraýar.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq-a gaýdyp geleniňizde, ol PIN kody soraýar. PIN kody dikeldip bolmaýar.",
+  "Khandaq backup (*.kbk)": "Khandaq ätiýaçlyk nusgasy (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq ýapylýar; ony täzeden açanyňyzda, ol profili täze parol bilen şifrleýär we soňra paroly soraýar.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq aralykçy arkaly däl-de, diňe göni birikýär, şonuň üçin göni ýollary ýapýan torlardaky kontaktlara ýetip bolmaýar. Khandaq indiki gezek açylanda güýje girýär.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq siziň işledýän proksiňiz arkaly, meselem, v2rayNG, NekoBox ýa-da Hiddify programmasynyň ýerli porty arkaly we diňe aralykçylar arkaly birikýär. Proksi parol soramaly däl. Khandaq indiki gezek açylanda güýje girýär.",
@@ -1133,6 +1136,7 @@
   "Looks like the colour of the keyboard focus": "Klawiatura fokusynyň reňkine meňzeýär",
   "Low": "Pes",
   "Low (16 kbps)": "Pes (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} senesinde {2} enjamynda döredildi: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} senesinde {2} enjamynda döredildi: {3}, {4} ({5}). Ol bu enjamdaky profiliň ornuny tutýar: onuň söhbetdeşlikleri, faýllary we adamlar boýunça sazlamalary aýrylýar, ornuna bu profil gelýär.",
   "Maintenance": "Tehniki hyzmat",
   "Make": "Döret",
@@ -1547,6 +1551,7 @@
   "Profile is encrypted.": "Profil şifrlenen.",
   "Profile name": "Profiliň ady",
   "Profile on this device": "Bu enjamdaky profil",
+  "Profile or backup (*.tox *.kbk)": "Profil ýa-da ätiýaçlyk nusga (*.tox *.kbk)",
   "Profile password": "Profiliň paroly",
   "Profile photo": "Profiliň suraty",
   "Profile picture updated": "Profiliň suraty täzelendi",
@@ -1660,6 +1665,7 @@
   "Repeat password": "Paroly gaýtalaň",
   "Repeat the PIN": "PIN kody gaýtalaň",
   "Repeat the password": "Paroly gaýtalaň",
+  "Replace": "Çalyş",
   "Replace this profile with one from a file?": "Bu profil faýldaky profil bilen çalşylsynmy?",
   "Reply": "Jogap ber",
   "Reply to a message": "Habara jogap",
@@ -2150,6 +2156,7 @@
   "This appearance is too large for a code. Export it as a file.": "Bu daşky görnüş kod üçin örän uly. Ony faýl hökmünde ýatda saklaň.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Bu daşky görnüş Khandaq-yň has täze wersiýasynda döredilen. Ony import etmek üçin programmany täzeläň.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Bu ätiýaçlyk nusga Khandaq-yň has täze wersiýasy bilen döredildi. Ilki programmany täzeläň.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Bu ätiýaçlyk nusga Android üçin Khandaq-yň köne wersiýasy bilen döredildi. Ony Android-de dikeldiň, soňra şol ýerde täze ätiýaçlyk nusga dörediň.",
   "This build does not update itself": "Bu ýygnam özbaşdak täzelenmeýär",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Bu kompýuter tekstsiz signal ibermeýär: habarlar adama ol Khandaq-y açanda ýetýär.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Bu kompýuterde internet bar we programma tory gözleýär. Täze habarlar ýolda garaşýar we özbaşdak gider.",
@@ -2215,6 +2222,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Bu adam size eýýäm haýyş iberdi. Ol “Haýyşlar” bölüminde garaşýar.",
   "This picture could not be opened": "Bu suraty açyp bolmady",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Bu profiliň paroly ýok: ol parolsyz açylýar we onuň bu enjamdaky faýllary şifrlenmedik.",
+  "This profile is already on this device. Replace it with the backup?": "Bu profil bu enjamda eýýäm bar. Ätiýaçlyk nusga bilen çalşylsynmy?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Bu profil bu kompýuterde Khandaq-da eýýäm açyk. Ony şol ýerde ýapyň, soňra şu ýerde giriň.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Bu profil parolsyz, döredilen enjamynyň açary bilen açylýardy. Ol açar bu enjamda ýok, şonuň üçin profil bu ýerde açylmaz.",
   "This profile opens without a password, on this device only.": "Bu profil parolsyz, diňe şu enjamda açylýar.",
@@ -2884,9 +2892,17 @@
    "one": "{n} nyşan ýetmeýär",
    "other": "{n} nyşan ýetmeýär"
   },
+  "{n} chat(s)": {
+   "one": "{n} söhbetdeşlik",
+   "other": "{n} söhbetdeşlik"
+  },
   "{n} d ago": {
    "one": "{n} gün öň",
    "other": "{n} gün öň"
+  },
+  "{n} file(s)": {
+   "one": "{n} faýl",
+   "other": "{n} faýl"
   },
   "{n} h": {
    "one": "{n} sag",
@@ -2915,6 +2931,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Entek iberilmedik {n} habar iberilmez.",
    "other": "Entek iberilmedik {n} habar iberilmez."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "Has täze görnüşdäki {n} hat goýberildi.",
+   "other": "Has täze görnüşdäki {n} hat goýberildi."
   },
   "{n} min": {
    "one": "{n} minut",

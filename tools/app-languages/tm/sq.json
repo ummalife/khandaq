@@ -49,6 +49,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kyçja e aplikacionit",
   "desktop:Air|None|Settings, Network: value of the Internet row": "Mungon",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Hap cilësimet e sistemit",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Rikthe",
   "ios:Localizable:air_call_open_settings": "Hap „Settings“",
   "ios:Localizable:air_network_internet_no": "Mungon",
   "ios:Localizable:air_security_lock": "Kyçja e aplikacionit",
@@ -992,6 +993,7 @@
   "Invites you to the group {1}": "Ju fton në grupin „{1}“",
   "Is this your profile?": "A është ky profili juaj?",
   "It cannot be sent right now: the line under the field says why": "Nuk mund të dërgohet tani: rreshti nën fushë tregon pse",
+  "It comes as a profile of its own; the profiles here stay.": "Vjen si profil më vete; profilet që janë këtu mbeten.",
   "It didn't open by itself at start. Log in to it here.": "Nuk u hap vetë gjatë nisjes. Hyni në të këtu.",
   "It does not download to this phone. The sender sees that it did not go through.": "Nuk shkarkohet në këtë telefon. Dërguesi e sheh që nuk kaloi.",
   "It ends if you go on.": "Do të ndalet nëse vazhdoni.",
@@ -1041,6 +1043,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq kërkon një PIN ose fjalëkalim kur hapet, kur e kyçni dhe pas kohës më poshtë.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq kërkon PIN-in kur ktheheni në të.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq kërkon PIN-in kur ktheheni në të. PIN-i nuk mund të rikuperohet.",
+  "Khandaq backup (*.kbk)": "Kopje rezervë Khandaq (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq mbyllet; kur ta hapni sërish, e enkripton profilin me fjalëkalimin e ri dhe pastaj jua kërkon atë.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq lidhet vetëm drejtpërdrejt, kurrë përmes një releje, ndaj kontaktet në rrjete që i bllokojnë rrugët e drejtpërdrejta nuk mund të arrihen. Vlen herën tjetër që niset Khandaq.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq lidhet përmes një proxy që e drejtoni ju, si porta lokale e v2rayNG, NekoBox ose Hiddify, dhe atëherë vetëm përmes releve. Proxy-i nuk duhet të kërkojë fjalëkalim. Vlen herën tjetër që niset Khandaq.",
@@ -1145,6 +1148,7 @@
   "Looks like the colour of the keyboard focus": "Duket si ngjyra e fokusit të tastierës",
   "Low": "E ulët",
   "Low (16 kbps)": "E ulët (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "Krijuar më {1} në {2}: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Krijuar më {1} në {2}: {3}, {4} ({5}). Zëvendëson profilin në këtë pajisje: bisedat, skedarët dhe cilësimet e personave të tij largohen, dhe ky vjen në vendin e tyre.",
   "Maintenance": "Mirëmbajtja",
   "Make": "Krijo",
@@ -1559,6 +1563,7 @@
   "Profile is encrypted.": "Profili është i enkriptuar.",
   "Profile name": "Emri i profilit",
   "Profile on this device": "Profili në këtë pajisje",
+  "Profile or backup (*.tox *.kbk)": "Profil ose kopje rezervë (*.tox *.kbk)",
   "Profile password": "Fjalëkalimi i profilit",
   "Profile photo": "Fotoja e profilit",
   "Profile picture updated": "Fotoja e profilit u përditësua",
@@ -1671,6 +1676,7 @@
   "Repeat password": "Përsërit fjalëkalimin",
   "Repeat the PIN": "Përsëriteni PIN-in",
   "Repeat the password": "Përsëriteni fjalëkalimin",
+  "Replace": "Zëvendëso",
   "Replace this profile with one from a file?": "Të zëvendësohet ky profil me një nga një skedar?",
   "Reply": "Përgjigju",
   "Reply to a message": "Përgjigje për një mesazh",
@@ -2161,6 +2167,7 @@
   "This appearance is too large for a code. Export it as a file.": "Kjo pamje është shumë e madhe për një kod. Ruajeni si skedar.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Kjo pamje është krijuar me një version më të ri të Khandaq. Përditësoni aplikacionin për ta importuar.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Kjo kopje rezervë u krijua nga një version më i ri i Khandaq. Përditësoni fillimisht aplikacionin.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Kjo kopje rezervë u krijua nga një version më i vjetër i Khandaq për Android. Rikthejeni në Android, pastaj krijoni atje një kopje rezervë të re.",
   "This build does not update itself": "Ky ndërtim nuk përditësohet vetë",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Ky kompjuter nuk e dërgon sinjalin pa tekst: mesazhet i arrijnë personit sapo ai të hapë Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Ky kompjuter ka internet dhe aplikacioni po kërkon rrjetin. Mesazhet e reja presin në tranzit dhe nisen vetë.",
@@ -2226,6 +2233,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Ky person ju ka dërguar tashmë një kërkesë. Ajo pret te „Kërkesat“.",
   "This picture could not be opened": "Kjo foto nuk mund të hapej",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Ky profil nuk ka fjalëkalim: hapet pa të, dhe skedarët e tij në këtë pajisje nuk janë të enkriptuar.",
+  "This profile is already on this device. Replace it with the backup?": "Ky profil është tashmë në këtë pajisje. Të zëvendësohet me kopjen rezervë?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Ky profil është tashmë i hapur në Khandaq në këtë kompjuter. Mbylleni aty, pastaj hyni këtu.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Ky profil hapej pa fjalëkalim, me çelësin e pajisjes ku u krijua. Ai çelës nuk ndodhet në këtë pajisje, ndaj profili nuk do të hapet këtu.",
   "This profile opens without a password, on this device only.": "Ky profil hapet pa fjalëkalim, vetëm në këtë pajisje.",
@@ -2892,9 +2900,17 @@
    "one": "mungon {n} karakter",
    "other": "mungojnë {n} karaktere"
   },
+  "{n} chat(s)": {
+   "one": "{n} bisedë",
+   "other": "{n} biseda"
+  },
   "{n} d ago": {
    "one": "{n} ditë më parë",
    "other": "{n} ditë më parë"
+  },
+  "{n} file(s)": {
+   "one": "{n} skedar",
+   "other": "{n} skedarë"
   },
   "{n} h": {
    "one": "{n} orë",
@@ -2923,6 +2939,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} mesazh që ende nuk është dërguar nuk do të dërgohet.",
    "other": "{n} mesazhe që ende nuk janë dërguar nuk do të dërgohen."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "{n} mesazh i një lloji më të ri u la jashtë.",
+   "other": "{n} mesazhe të një lloji më të ri u lanë jashtë."
   },
   "{n} min": {
    "one": "{n} min",

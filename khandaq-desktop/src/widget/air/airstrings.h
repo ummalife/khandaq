@@ -1562,6 +1562,46 @@ enum class Text
     // emoji it opens, as a screen reader names them.
     ReactionMore,
     ReactionList,
+    // KHANDAQ (PRF-02, 12.12.2026, docs/PROFILE-BACKUP.md section 8): Export profile offers the
+    // encrypted backup first (W1 to W16).
+    BackupExportLine,
+    BackupMake,
+    BackupExportTox,
+    BackupTitle,
+    BackupWarning,
+    BackupPassword,
+    BackupRepeat,
+    BackupIncludeFiles,
+    BackupIncludeFilesNote,
+    BackupIncludePhotos,
+    BackupChoosePlace,
+    BackupCreating,
+    BackupCreated,
+    BackupNoSpace,
+    BackupNotWritten,
+    BackupFilter,
+    // Import profile restores one (W17 to W27, section 9).
+    ImportFilterBoth,
+    RestoreTitle,
+    RestoreOpen,
+    RestoreQuestion,
+    RestoreSummary,
+    RestoreBeside,
+    RestoreChats,
+    RestoreFiles,
+    RestoreOnComputer,
+    RestoreVerb,
+    RestoreSameId,
+    RestoreReplace,
+    RestoreRunning,
+    RestoreDone,
+    RestoreLookNewer,
+    RestoreNoFiles,
+    RestoreNewerMessages,
+    RestoreAndroidV1,
+    RestoreNewer,
+    RestoreDamaged,
+    RestoreNoRoom,
 };
 
 /** The translation context of every Air string. */
@@ -1654,6 +1694,11 @@ QString networkText(Air::NetworkState state);
 QString openFailureText(Air::OpenFailure::Kind kind);
 /** What is wrong with a profile file chosen to be moved in; empty when nothing is. */
 QString importProblemText(ProfileFile::Contents::Problem problem);
+/**
+ * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 9): why a backup is not restored, by its refusal's
+ * code (ProfileBackup::Code): not_backup, android_v1, newer, damaged; anything else is damaged.
+ */
+QString restoreRefusalText(const QString& code);
 /** The Network section of Settings: its title, what the state means, and its rows. */
 QString networkTitle(Air::NetworkState state);
 QString networkMeaning(Air::NetworkState state);

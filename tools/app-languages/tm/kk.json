@@ -51,6 +51,7 @@
   "desktop:Air|Name|New group: the name field": "Атауы",
   "desktop:Air|Remove|dialog before photos go: the control on a photo or video that takes it out of what goes": "Алып тастау",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Қалпына келтіру",
+  "desktop:Air|Restore|restoring a backup: the main button that restores it": "Қалпына келтіру",
   "ios:Localizable:air_call_open_settings": "Реттеулерді ашу",
   "ios:Localizable:air_new_group_name": "Атауы",
   "ios:Localizable:air_security_lock": "Қолданба құлпы",
@@ -982,6 +983,7 @@
   "Invites you to the group {1}": "Сізді {1} тобына шақырады",
   "Is this your profile?": "Бұл сіздің профиліңіз бе?",
   "It cannot be sent right now: the line under the field says why": "Хабарды қазір жіберу мүмкін емес: себебі өрістің астындағы жолда жазылған",
+  "It comes as a profile of its own; the profiles here stay.": "Ол жеке профиль ретінде қосылады; осындағы профильдер қалады.",
   "It didn't open by itself at start. Log in to it here.": "Профиль Khandaq іске қосылғанда өздігінен ашылмады. Оған осында кіріңіз.",
   "It does not download to this phone. The sender sees that it did not go through.": "Файл бұл телефонға жүктеп алынбайды. Жіберуші оның жетпегенін көреді.",
   "It ends if you go on.": "Жалғастырсаңыз, ол тоқтайды.",
@@ -1031,6 +1033,7 @@
   "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.": "Khandaq ашылғанда, сіз оны құлыптағанда және төмендегі уақыт өткенде PIN-код немесе құпиясөз сұрайды.",
   "Khandaq asks for the PIN when you come back to it.": "Khandaq-қа оралғанда ол PIN-код сұрайды.",
   "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.": "Khandaq-қа оралғанда ол PIN-код сұрайды. PIN-кодты қалпына келтіру мүмкін емес.",
+  "Khandaq backup (*.kbk)": "Khandaq сақтық көшірмесі (*.kbk)",
   "Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.": "Khandaq жабылады; оны қайта ашқанда ол профильді жаңа құпиясөзбен шифрлайды, содан кейін оны сұрайды.",
   "Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.": "Khandaq тек тікелей қосылады, ешқашан ретранслятор арқылы емес, сондықтан тікелей жолдарды бұғаттайтын желілердегі контактілермен байланысу мүмкін болмайды. Khandaq келесі рет іске қосылғанда қолданылады.",
   "Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.": "Khandaq сіз іске қосқан прокси арқылы, мысалы, v2rayNG, NekoBox немесе Hiddify жергілікті порты арқылы, содан кейін тек ретрансляторлар арқылы қосылады. Прокси құпиясөз сұрамауы керек. Khandaq келесі рет іске қосылғанда қолданылады.",
@@ -1135,6 +1138,7 @@
   "Looks like the colour of the keyboard focus": "Пернетақта фокусының түсіне ұқсайды",
   "Low": "Төмен",
   "Low (16 kbps)": "Төмен (16 кбит/с)",
+  "Made {1} on {2}: {3}, {4} ({5}).": "{1} күні {2} құрылғысында жасалған: {3}, {4} ({5}).",
   "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} күні {2} құрылғысында жасалған: {3}, {4} ({5}). Ол осы құрылғыдағы профильді алмастырады: оның чаттары, файлдары және адамдарға арналған баптаулары жойылып, орнына осы профиль келеді.",
   "Maintenance": "Қызмет көрсету",
   "Make": "Жасау",
@@ -1550,6 +1554,7 @@
   "Profile is encrypted.": "Профиль шифрланған.",
   "Profile name": "Профиль атауы",
   "Profile on this device": "Осы құрылғыдағы профиль",
+  "Profile or backup (*.tox *.kbk)": "Профиль немесе сақтық көшірме (*.tox *.kbk)",
   "Profile password": "Профиль құпиясөзі",
   "Profile photo": "Профиль фотосы",
   "Profile picture updated": "Профиль суреті жаңартылды",
@@ -1663,6 +1668,7 @@
   "Repeat password": "Құпиясөзді қайталаңыз",
   "Repeat the PIN": "PIN-кодты қайталаңыз",
   "Repeat the password": "Құпиясөзді қайталаңыз",
+  "Replace": "Ауыстыру",
   "Replace this profile with one from a file?": "Бұл профиль файлдағы профильмен ауыстырылсын ба?",
   "Reply": "Жауап беру",
   "Reply to a message": "Хабарға жауап",
@@ -2153,6 +2159,7 @@
   "This appearance is too large for a code. Export it as a file.": "Бұл сыртқы түр кодқа сыймайды. Оны файл ретінде сақтаңыз.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Бұл сыртқы түр Khandaq-тың жаңа нұсқасында жасалған. Оны импорттау үшін қолданбаны жаңартыңыз.",
   "This backup was made by a newer version of Khandaq. Update the app first.": "Бұл сақтық көшірме Khandaq-тың жаңа нұсқасымен жасалған. Алдымен қолданбаны жаңартыңыз.",
+  "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.": "Бұл сақтық көшірмені Android-қа арналған Khandaq-тың ескі нұсқасы жасаған. Оны Android-те қалпына келтіріңіз, содан кейін сонда жаңа сақтық көшірме жасаңыз.",
   "This build does not update itself": "Бұл құрастыру өзін-өзі жаңартпайды",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Бұл компьютер мәтінсіз сигнал жібермейді: хабарлар адамға ол Khandaq-ты ашқанда жетеді.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Бұл компьютерде интернет бар, қолданба желіні іздеп жатыр. Жаңа хабарлар жолда күтеді де, өздігінен жіберіледі.",
@@ -2218,6 +2225,7 @@
   "This person has already sent you a request. It is waiting in Requests.": "Бұл адам сізге сұрау жіберіп қойған. Ол «Сұраулар» бөлімінде күтіп тұр.",
   "This picture could not be opened": "Бұл суретті ашу мүмкін болмады",
   "This profile has no password: it opens without one, and its files on this device are not encrypted.": "Бұл профильде құпиясөз жоқ: ол құпиясөзсіз ашылады, ал оның осы құрылғыдағы файлдары шифрланбаған.",
+  "This profile is already on this device. Replace it with the backup?": "Бұл профиль осы құрылғыда бұрыннан бар. Сақтық көшірмемен ауыстырылсын ба?",
   "This profile is already open in Khandaq on this computer. Close it there, then log in here.": "Бұл профиль осы компьютерде Khandaq-та ашық тұр. Оны сол жерде жауып, осында кіріңіз.",
   "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.": "Бұл профиль құпиясөзсіз, өзі жасалған құрылғының кілтімен ашылған еді. Ол кілт бұл құрылғыда жоқ, сондықтан профиль мұнда ашылмайды.",
   "This profile opens without a password, on this device only.": "Бұл профиль құпиясөзсіз, тек осы құрылғыда ашылады.",
@@ -2893,9 +2901,17 @@
    "one": "{n} таңба жетіспейді",
    "other": "{n} таңба жетіспейді"
   },
+  "{n} chat(s)": {
+   "one": "{n} чат",
+   "other": "{n} чат"
+  },
   "{n} d ago": {
    "one": "{n} күн бұрын",
    "other": "{n} күн бұрын"
+  },
+  "{n} file(s)": {
+   "one": "{n} файл",
+   "other": "{n} файл"
   },
   "{n} h": {
    "one": "{n} сағ",
@@ -2924,6 +2940,10 @@
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Әлі жіберілмеген {n} хабар жіберілмейді.",
    "other": "Әлі жіберілмеген {n} хабар жіберілмейді."
+  },
+  "{n} message(s) of a newer kind were left out.": {
+   "one": "Жаңа түрдегі {n} хабар өткізіп жіберілді.",
+   "other": "Жаңа түрдегі {n} хабар өткізіп жіберілді."
   },
   "{n} min": {
    "one": "{n} мин",

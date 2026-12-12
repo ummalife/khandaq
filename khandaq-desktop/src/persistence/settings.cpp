@@ -1273,6 +1273,11 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     ps.save();
 }
 
+int Settings::writtenPersonalVersion()
+{
+    return PERSONAL_SETTINGS_VERSION;
+}
+
 uint32_t Settings::makeProfileId(const QString& profile)
 {
     QByteArray data = QCryptographicHash::hash(profile.toUtf8(), QCryptographicHash::Md5);

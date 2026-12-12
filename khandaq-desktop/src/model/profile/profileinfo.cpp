@@ -26,7 +26,9 @@
 #include "src/nexus.h"
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/profile.h"
+#include "src/persistence/profilebackupexport.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/spaces.h"
 #include "src/model/toxclientstandards.h"
 
 #include <QApplication>
@@ -335,6 +337,18 @@ IProfileInfo::SaveResult ProfileInfo::exportProfile(const QString& path) const
     return SaveResult::OK;
 }
 
+bool ProfileInfo::backupSnapshot(ProfileBackup::Snapshot* snapshot)
+{
+    // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 7.1): the main space only; a second space is no profile of the
+    // computer's to export.
+    if (!profile || Spaces::isSpaceName(profile->getName())) {
+        return false;
+    }
+    *snapshot = ProfileBackup::gather(*profile, settings, settings.getAirLocalStore(),
+                                      QStringLiteral(GIT_DESCRIBE));
+    return true;
+}
+
 /**
  * @brief Remove profile.
  *
@@ -367,7 +381,8 @@ void ProfileInfo::logout()
  */
 void ProfileInfo::logoutToImport(const QString& path)
 {
-    nexus.setPendingImport(path);
+    nexus.setPendingImport(path, profile ? profile->getName() : QString(),
+                           core ? core->getSelfPublicKey().toString() : QString());
     logout();
 }
 
@@ -439,6 +454,12 @@ IProfileInfo::SetAvatarResult ProfileInfo::readAvatar(const QString& path, QByte
         return SetAvatarResult::CanNotOpen;
     }
     return createAvatarFromFile(file, avatar);
+}
+
+IProfileInfo::SetAvatarResult ProfileInfo::readAvatarData(const QByteArray& data, QByteArray& avatar)
+{
+    const SetAvatarResult made = byteArrayToPng(data, avatar);
+    return made == SetAvatarResult::OK ? scalePngToAvatar(avatar) : made;
 }
 
 /**

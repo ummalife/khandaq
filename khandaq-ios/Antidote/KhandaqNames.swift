@@ -965,6 +965,22 @@ enum KhandaqNames {
         return sanitizeDisplayText(decodeWire(bytes))
     }
 
+    /// KHANDAQ (12.12.2026, §8): a file's name as its entry shows it and VoiceOver says it, the display-safe name, or
+    /// "" when the file has none and the word File stands in its place: an empty name, or one with nothing before its
+    /// last dot but dots and spaces (".pdf", ".", "..."). ".tar.gz" and "a." are names. Vectors: file_name_cases.
+    static func shownFileName(_ raw: String) -> String {
+        return named(sanitizeDisplayText(raw))
+    }
+
+    static func shownFileName(bytes: Data) -> String {
+        return named(sanitizeDisplayText(bytes: bytes))
+    }
+
+    private static func named(_ name: String) -> String {
+        let stem = name.range(of: ".", options: .backwards).map { name[..<$0.lowerBound] } ?? Substring(name)
+        return stem.unicodeScalars.contains { $0 != "." && $0 != " " } ? name : ""
+    }
+
     /// FSI + text + PDI: a name, group name or file name put into a sentence keeps the sentence's order.
     static func isolate(_ text: String) -> String {
         return String(Character(fsi)) + text + String(Character(pdi))

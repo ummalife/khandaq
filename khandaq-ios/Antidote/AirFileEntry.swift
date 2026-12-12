@@ -159,6 +159,13 @@ struct AirFileEntryText: Equatable {
         }
     }
 
+    /// KHANDAQ (12.12.2026, docs/NAMES.md section 8): the name a file's row shows and VoiceOver says, the word File
+    /// for a file without one (an empty name, or only an extension such as ".pdf"), never the size alone.
+    static func shownName(_ name: String) -> String {
+        let shown = KhandaqNames.shownFileName(name)
+        return shown.isEmpty ? String(localized: "media_label_file") : shown
+    }
+
     static func title(for action: AirFileAction, incoming: Bool) -> String {
         switch action {
             case .accept:
@@ -478,7 +485,7 @@ final class AirFileRowView: UIView {
             sizeFontCategory = category
             sizeLabel.font = KQFont.tabular(KQFont.font(.caption))
         }
-        nameLabel.text = name
+        nameLabel.text = AirFileEntryText.shownName(name)
         sizeLabel.text = size
         self.showsHead = showsHead
         [iconPlate, iconView, nameLabel, sizeLabel].forEach { $0.isHidden = !showsHead }

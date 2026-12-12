@@ -48,6 +48,23 @@ class AirFileEntryTests: XCTestCase {
         super.tearDown()
     }
 
+    // MARK: - A file without a name (docs/NAMES.md section 8)
+
+    /// KHANDAQ (12.12.2026, MED-27): a file without a name, an empty one or only an extension, shows File and its size
+    /// and VoiceOver says the same, ours or theirs; the row showed and said its size alone, or its type alone.
+    func testAFileWithoutANameShowsAndSaysFileAndItsSize() {
+        for (name, incoming) in [("", true), ("   ", false), (".pdf", true), ("...", false), ("\u{202E}.pdf", true)] {
+            let row = AirFileRowView()
+            row.configure(name: name, size: "41 KB", text: AirFileEntryText(), incoming: incoming, showsHead: true)
+            XCTAssertEqual(row.spokenText, "File, 41 KB", name)
+        }
+        for name in ["report.pdf", ".tar.gz", "a."] {
+            let row = AirFileRowView()
+            row.configure(name: name, size: "41 KB", text: AirFileEntryText(), incoming: false, showsHead: true)
+            XCTAssertEqual(row.spokenText, "\(name), 41 KB", name)
+        }
+    }
+
     // MARK: - What an entry says and offers
 
     func testAFileForUsWaitsForAccept() {

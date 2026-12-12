@@ -15,6 +15,7 @@ final class NameRulesTests: XCTestCase {
         let fallbackPublicKey: String
         let cases: [NameCase]
         let displayTextCases: [DisplayTextCase]
+        let fileNameCases: [FileNameCase]
         let handleCases: [HandleCase]
         let sharedNameCases: [SharedNameCase]
 
@@ -23,6 +24,7 @@ final class NameRulesTests: XCTestCase {
             case fallbackPublicKey = "fallback_public_key"
             case cases
             case displayTextCases = "display_text_cases"
+            case fileNameCases = "file_name_cases"
             case handleCases = "handle_cases"
             case sharedNameCases = "shared_name_cases"
         }
@@ -96,6 +98,19 @@ final class NameRulesTests: XCTestCase {
 
         enum CodingKeys: String, CodingKey {
             case id, input, display
+            case inputHex = "input_hex"
+        }
+    }
+
+    /// §8: the name a file's entry shows; "" where the word File stands.
+    private struct FileNameCase: Decodable {
+        let id: String
+        let input: String?
+        let inputHex: String?
+        let shows: String
+
+        enum CodingKeys: String, CodingKey {
+            case id, input, shows
             case inputHex = "input_hex"
         }
     }
@@ -213,6 +228,12 @@ final class NameRulesTests: XCTestCase {
                 ?? KhandaqNames.sanitizeDisplayText(item.input ?? "")
             XCTAssertEqual(Self.scalars(got), Self.scalars(item.display), item.id)
         }
+        for item in vectors.fileNameCases {
+            checked += 1
+            let got = item.inputHex.map { KhandaqNames.shownFileName(bytes: Self.data(hex: $0)) }
+                ?? KhandaqNames.shownFileName(item.input ?? "")
+            XCTAssertEqual(Self.scalars(got), Self.scalars(item.shows), item.id)
+        }
         for item in vectors.handleCases {
             checked += 1
             XCTAssertEqual(Self.scalars(KhandaqNames.incomingHandle(item.handle)), Self.scalars(item.result), item.id)
@@ -230,10 +251,10 @@ final class NameRulesTests: XCTestCase {
             }
             XCTAssertEqual(KhandaqNames.sharedNameKey(item.names[0]) == KhandaqNames.sharedNameKey(item.names[1]), item.same, item.id)
         }
-        // 316 vectors less the lone surrogate.
-        XCTAssertEqual(checked, 315)
-        XCTAssertEqual(checked, vectors.cases.count + vectors.displayTextCases.count + vectors.handleCases.count
-                                + vectors.sharedNameCases.count - 1)
+        // 331 vectors less the lone surrogate.
+        XCTAssertEqual(checked, 330)
+        XCTAssertEqual(checked, vectors.cases.count + vectors.displayTextCases.count + vectors.fileNameCases.count
+                                + vectors.handleCases.count + vectors.sharedNameCases.count - 1)
     }
 
     // MARK: - The copies

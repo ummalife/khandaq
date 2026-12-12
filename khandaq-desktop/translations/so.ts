@@ -7252,6 +7252,31 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>Sawirka shaashadda</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>Macluumaad</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>Ma tirtirtaa wada-sheekaysiga?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>Wada-sheekaysiga waa laga tirtiri doonaa qalabkan; xiriirku wuu sii jiri doonaa.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>Ma tirtirtaa %1?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>Kooxda, fariimaheeda iyo faylasheeda waa laga tirtirayaa qalabkan. Haddii aad weli kooxda ku jirto, waad ka baxaysaa.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7409,10 +7434,6 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>Ku casuun kooxda “%1”</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>Muuji faahfaahinta</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

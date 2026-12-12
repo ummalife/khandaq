@@ -7220,6 +7220,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>截图</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>信息</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>删除聊天？</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>对话将从这台设备上删除，联系人会保留。</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>删除 %1？</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>群组及其消息和文件会从本设备删除。如果你仍在群组中，就会退出该群组。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7365,10 +7390,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Auto accept files from this friend</source>
         <comment>context menu entry</comment>
         <translation>自动接收此联系人发送的文件</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>查看详情</translation>
     </message>
     <message>
         <source>Online</source>

@@ -24,6 +24,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QMap>
 #include <QMainWindow>
 #include <QPointer>
 #include <QSystemTrayIcon>
@@ -68,6 +69,8 @@ class MainWindow;
 namespace Air {
 struct CommandOffer;
 struct ForwardItem;
+struct RowFacts;
+enum class RowItem;
 class FileSteps;
 struct OfferPlan;
 class SeenReceipts;
@@ -879,6 +882,9 @@ private:
     bool acceptGroupInvite(const GroupInvite& inviteInfo, const QString& inviteId,
                            const QString& typedPassword = QString());
     void showAirEntryMenu(const QString& entryId, const QPoint& globalPos);
+    /** The menu of Saved Messages' row: the items of facts that given holds, the last apart. */
+    void showRowMenu(const QPoint& globalPos, const Air::RowFacts& facts,
+                     const QMap<Air::RowItem, QAction*>& given);
     /**
      * KHANDAQ (wave 1, 30.11.2026): Pin or Unpin of a row's menu: Saved Messages by its flag, any
      * other chat among the person's pins (Air::pinChat), a toast when pinnedChatsLimit are pinned.

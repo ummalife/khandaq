@@ -21,13 +21,17 @@
 
 #include "genericchatroomwidget.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airmessagemenu.h"
 #include "src/model/friendlist/ifriendlistitem.h"
 
 #include <functional>
 #include <memory>
 
+#include <QMap>
+
 class FriendChatroom;
 class Group;
+class QMenu;
 class QPixmap;
 class MaskablePixmapWidget;
 class CircleWidget;
@@ -43,12 +47,14 @@ public:
 
     void contextMenuEvent(QContextMenuEvent* event) final;
     /**
-     * The friend's menu at globalPos. leadingActions, owned by the caller, stand first: the Air
-     * list puts its favourite toggle there. KHANDAQ (parity CNT-07): afterWallpaper, owned by the
-     * caller too, stand right after Wallpaper: the Air list puts Select there (MESSAGE-MENU.md 5.1).
+     * The menu of the friend's row at globalPos. KHANDAQ (parity CNT-12, X-1): the items and the
+     * order of docs/MESSAGE-MENU.md 5.1 for facts (Air::rowItems). given, owned by the caller,
+     * holds what the Air list keeps (Pin, Mute notifications, the favourite, Select, Delete); an
+     * item neither given nor the row's own is left out. The desktop's own items (5.3) stand
+     * between Rename and the last items, which follow a separator.
      */
-    void showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions = {},
-                         const QList<QAction*>& afterWallpaper = {});
+    void showContextMenu(const QPoint& globalPos, const Air::RowFacts& facts = {},
+                         const QMap<Air::RowItem, QAction*>& given = {});
     /**
      * KHANDAQ (29.11.2026, inbox #70): asked as the menu opens whether the contact is in a group
      * already (GroupChatForm::isInGroup): "Invite to group" shows that group as an item that cannot
@@ -112,6 +118,13 @@ protected:
 private slots:
     void removeChatWindow();
     void changeAutoAccept(bool enable);
+
+private:
+    /**
+     * Invite to group: To new group, then each group, one the contact is in already shown and not
+     * chosen (MESSAGE-MENU.md 5.1).
+     */
+    void addInviteMenu(QMenu& menu);
 
 public:
     std::shared_ptr<FriendChatroom> chatroom;

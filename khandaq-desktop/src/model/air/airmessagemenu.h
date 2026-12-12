@@ -351,6 +351,65 @@ struct AttachMenu
 /** The attach menu of docs/MESSAGE-MENU.md 4.1 for what the client has. */
 AttachMenu attachItems(const AttachFacts& facts);
 
+/**
+ * KHANDAQ (parity CNT-12, X-1): an item of the menu of a chat's row, in the order of
+ * docs/MESSAGE-MENU.md 5.1. The desktop's own items (5.3) stand between Rename and the items
+ * that cannot be taken back, which come last after a separator (rowItemIsLast).
+ */
+enum class RowItem
+{
+    Pin,
+    Unpin,
+    /** Mute notifications, a submenu (docs/SOUNDS.md rule 11). */
+    Mute,
+    Favorite,
+    Unfavorite,
+    Wallpaper,
+    /** The chat opens with its dossier. */
+    Info,
+    /** Starts choosing chats (CNT-07). */
+    Select,
+    InviteToGroup,
+    CopyGroupId,
+    Rename,
+    LeaveGroup,
+    Delete,
+    RemoveContact,
+};
+
+/** The kind of a row of the chat list, as the `row` cases name it. */
+enum class RowKind
+{
+    /** A person with a conversation. */
+    Person,
+    /** A contact with no conversation yet. */
+    Contact,
+    Group,
+    /** Khandaq Community, pinned by the product. */
+    Community,
+    Saved,
+};
+
+/** What the menu of a row knows of its chat (the facts of the `row` cases). */
+struct RowFacts
+{
+    RowKind kind = RowKind::Person;
+    bool pinned = false;
+    bool favorite = false;
+    /** A group or the community we are a member of. */
+    bool joined = true;
+    /** Our role in the group may change its name. */
+    bool renames = false;
+    /** The group shares its key: it is not by invitation only. */
+    bool sharesKey = false;
+};
+
+/** The items of the menu of a row, top to bottom, the desktop's own items of 5.3 left out. */
+QVector<RowItem> rowItems(const RowFacts& facts);
+
+/** Leave the group, Delete and Remove contact: last, after a separator, in the danger colour. */
+bool rowItemIsLast(RowItem item);
+
 /** One message a forward carries. */
 struct ForwardItem
 {

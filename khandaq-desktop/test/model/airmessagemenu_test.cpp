@@ -259,6 +259,7 @@ private slots:
     void aFileOnItsWayStopsAsItsEntryStopsIt();
     void theMenuFollowsTheCasesOfEveryClient();
     void theAttachMenuFollowsTheCasesOfEveryClient();
+    void theRowMenuFollowsTheCasesOfEveryClient();
     void anEditGoesByTheRuleOfEveryClient();
     void onlyOursWithTheirIdsGoForEveryone();
 
@@ -1355,6 +1356,68 @@ void TestAirMessageMenu::theAttachMenuFollowsTheCasesOfEveryClient()
         QVERIFY2(menu.items == expected, name.constData());
         QVERIFY2(menu.groupLimit == expect.value(QStringLiteral("groupLimit")).toBool(),
                  name.constData());
+    }
+}
+
+/**
+ * KHANDAQ (parity CNT-12, X-1): the `row` cases of tools/message-menu (docs/MESSAGE-MENU.md 5.1):
+ * a person, a contact with no conversation, groups shared or by invitation, one left, Khandaq
+ * Community and Saved Messages, the items in their one order.
+ */
+void TestAirMessageMenu::theRowMenuFollowsTheCasesOfEveryClient()
+{
+    const QJsonArray cases = vectorCases(QStringLiteral("row"));
+    QVERIFY2(cases.size() >= 11, "tools/message-menu/message_menu_vectors.json");
+    const QHash<QString, RowItem> byName{
+        {QStringLiteral("pin"), RowItem::Pin},
+        {QStringLiteral("unpin"), RowItem::Unpin},
+        {QStringLiteral("mute"), RowItem::Mute},
+        {QStringLiteral("favorite"), RowItem::Favorite},
+        {QStringLiteral("unfavorite"), RowItem::Unfavorite},
+        {QStringLiteral("wallpaper"), RowItem::Wallpaper},
+        {QStringLiteral("info"), RowItem::Info},
+        {QStringLiteral("select"), RowItem::Select},
+        {QStringLiteral("inviteToGroup"), RowItem::InviteToGroup},
+        {QStringLiteral("copyGroupId"), RowItem::CopyGroupId},
+        {QStringLiteral("rename"), RowItem::Rename},
+        {QStringLiteral("leaveGroup"), RowItem::LeaveGroup},
+        {QStringLiteral("delete"), RowItem::Delete},
+        {QStringLiteral("removeContact"), RowItem::RemoveContact},
+    };
+    const QHash<QString, RowKind> kinds{
+        {QStringLiteral("person"), RowKind::Person},
+        {QStringLiteral("contact"), RowKind::Contact},
+        {QStringLiteral("group"), RowKind::Group},
+        {QStringLiteral("community"), RowKind::Community},
+        {QStringLiteral("saved"), RowKind::Saved},
+    };
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+        const QString kind = given.value(QStringLiteral("kind")).toString();
+        QVERIFY2(kinds.contains(kind), qPrintable(kind));
+        RowFacts facts;
+        facts.kind = kinds.value(kind);
+        facts.pinned = given.value(QStringLiteral("pinned")).toBool();
+        facts.favorite = given.value(QStringLiteral("favorite")).toBool();
+        // A fact left out is false, but a group is joined unless it says otherwise.
+        facts.joined = given.value(QStringLiteral("joined")).toBool(true);
+        facts.renames = given.value(QStringLiteral("renames")).toBool();
+        facts.sharesKey = given.value(QStringLiteral("sharesKey")).toBool();
+        QVector<RowItem> expected;
+        for (const QJsonValue& item : one.value(QStringLiteral("expect")).toArray()) {
+            QVERIFY2(byName.contains(item.toString()), qPrintable(item.toString()));
+            expected.append(byName.value(item.toString()));
+        }
+        const QByteArray name = one.value(QStringLiteral("name")).toString().toUtf8();
+        QVERIFY2(rowItems(facts) == expected, name.constData());
+        // What cannot be taken back stands last, together.
+        const QVector<RowItem> items = rowItems(facts);
+        bool last = false;
+        for (const RowItem item : items) {
+            QVERIFY2(!last || rowItemIsLast(item), name.constData());
+            last = last || rowItemIsLast(item);
+        }
     }
 }
 

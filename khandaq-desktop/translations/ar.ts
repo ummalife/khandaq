@@ -7380,6 +7380,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>لقطة شاشة</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>معلومات</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>حذف المحادثة؟</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>ستُحذف المحادثة من هذا الجهاز، وتبقى جهة الاتصال.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>حذف %1؟</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>تُحذف المجموعة ورسائلها وملفاتها من هذا الجهاز. وإن كنت ما زلت فيها فستغادرها.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7529,10 +7554,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Auto accept files from this friend</source>
         <comment>context menu entry</comment>
         <translation>قبول الملفات من جهة الاتصال هذه تلقائيًا</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>اظهار التفاصيل</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

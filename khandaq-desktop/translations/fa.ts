@@ -7220,6 +7220,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>اسکرین‌شات</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>اطلاعات</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>گفت‌وگو حذف شود؟</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>گفت‌وگو از این دستگاه حذف می‌شود؛ مخاطب می‌ماند.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>%1 حذف شود؟</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>گروه، پیام‌ها و فایل‌هایش از این دستگاه حذف می‌شوند. اگر هنوز در گروه هستید، از آن خارج می‌شوید.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7377,10 +7402,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>دعوت به گروه «%1»</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>نمایش جزئیات</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

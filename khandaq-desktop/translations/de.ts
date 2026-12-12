@@ -7252,6 +7252,31 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>Bildschirmfoto</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>Chat löschen?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>Der Chat wird von diesem Gerät gelöscht; der Kontakt bleibt.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>%1 löschen?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>Die Gruppe, ihre Nachrichten und ihre Dateien werden von diesem Gerät gelöscht. Wenn Sie noch in der Gruppe sind, verlassen Sie sie.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7409,10 +7434,6 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>In Gruppe „%1“ einladen</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>Details anzeigen</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

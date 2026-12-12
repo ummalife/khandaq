@@ -7252,6 +7252,31 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>Capture d’écran</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>Infos</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>Supprimer la conversation ?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>La conversation sera supprimée de cet appareil ; le contact reste.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>Supprimer %1 ?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>Le groupe, ses messages et ses fichiers sont supprimés de cet appareil. Si vous êtes encore dans le groupe, vous le quittez.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7409,10 +7434,6 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>Inviter dans le groupe « %1 »</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>Afficher les détails</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

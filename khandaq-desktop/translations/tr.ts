@@ -7220,6 +7220,31 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
         <translation>Ekran görüntüsü</translation>
     </message>
+    <message>
+        <source>Info</source>
+        <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
+        <translation>Bilgi</translation>
+    </message>
+    <message>
+        <source>Delete the chat?</source>
+        <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
+        <translation>Sohbet silinsin mi?</translation>
+    </message>
+    <message>
+        <source>The conversation will be deleted from this device; the contact stays.</source>
+        <comment>under Delete the chat? of a person&apos;s row</comment>
+        <translation>Sohbet bu cihazdan silinecek; kişi kalır.</translation>
+    </message>
+    <message>
+        <source>Delete %1?</source>
+        <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
+        <translation>%1 silinsin mi?</translation>
+    </message>
+    <message>
+        <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
+        <comment>under the question of Delete of a group&apos;s row</comment>
+        <translation>Grup, mesajları ve dosyaları bu cihazdan silinir. Hâlâ gruptaysanız gruptan ayrılırsınız.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7377,10 +7402,6 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>“%1” grubuna davet et</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>Ayrıntıları göster</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>

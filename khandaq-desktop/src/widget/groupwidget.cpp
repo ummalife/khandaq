@@ -81,12 +81,19 @@ void GroupWidget::updateTitle(const QString& author, const QString& newName)
 
 void GroupWidget::contextMenuEvent(QContextMenuEvent* event)
 {
-    showContextMenu(event->globalPos());
+    // The row in a chat window: its own items; its key is offered, as it was.
+    Air::RowFacts facts;
+    facts.kind = Air::Community::isCommunity(groupId.getByteArray()) ? Air::RowKind::Community
+                                                                      : Air::RowKind::Group;
+    facts.renames = offersRename();
+    facts.sharesKey = true;
+    showContextMenu(event->globalPos(), facts);
 }
 
-void GroupWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions,
-                                  bool offersGroupId, const QList<QAction*>& afterWallpaper)
+void GroupWidget::showContextMenu(const QPoint& globalPos, const Air::RowFacts& facts,
+                                  const QMap<Air::RowItem, QAction*>& given)
 {
+    using AirStrings::Text;
     if (!active) {
         setBackgroundRole(QPalette::Highlight);
     }
@@ -94,62 +101,87 @@ void GroupWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>
     installEventFilter(this); // Disable leave event.
 
     QMenu menu(this);
+    // KHANDAQ (parity CNT-12, docs/MESSAGE-MENU.md 5.3): the windows, a computer's, between Rename
+    // and the items that cannot be taken back.
+    bool ownAdded = false;
+    const auto addOwn = [this, &menu, &ownAdded] {
+        if (ownAdded) {
+            return;
+        }
+        ownAdded = true;
+        if (chatroom->possibleToOpenInNewWindow()) {
+            QAction* const openChatWindow = menu.addAction(tr("Open chat in new window"));
+            connect(openChatWindow, &QAction::triggered, this,
+                    [this] { emit newWindowOpened(this); });
+        }
+        if (chatroom->canBeRemovedFromWindow()) {
+            QAction* const removeChatWindow = menu.addAction(tr("Remove chat from this window"));
+            connect(removeChatWindow, &QAction::triggered, this,
+                    [this] { chatroom->removeGroupFromDialogs(); });
+        }
+        menu.addSeparator();
+    };
 
-    if (!leadingActions.isEmpty()) {
-        menu.addActions(leadingActions);
+    for (const Air::RowItem item : Air::rowItems(facts)) {
+        if (Air::rowItemIsLast(item)) {
+            addOwn();
+        }
+        if (QAction* const action = given.value(item, nullptr)) {
+            menu.addAction(action);
+            continue;
+        }
+        switch (item) {
+        case Air::RowItem::Wallpaper: {
+            // KHANDAQ (task 16, stage 3, part 2): the group opens with its Wallpaper page over it.
+            QAction* const wallpaper = menu.addAction(AirStrings::text(Text::WallpaperMenu));
+            connect(wallpaper, &QAction::triggered, this,
+                    [this] { emit wallpaperRequested(this); });
+            break;
+        }
+        case Air::RowItem::Info: {
+            QAction* const details = menu.addAction(AirStrings::text(Text::RowInfo));
+            connect(details, &QAction::triggered, this, [this] { emit detailsRequested(this); });
+            break;
+        }
+        case Air::RowItem::CopyGroupId: {
+            QAction* const copyGroupId = menu.addAction(tr("Copy Group ID"));
+            connect(copyGroupId, &QAction::triggered, this,
+                    [this] { QApplication::clipboard()->setText(groupId.toString()); });
+            break;
+        }
+        case Air::RowItem::Rename: {
+            QAction* const setTitle = menu.addAction(AirStrings::text(Text::DossierRename));
+            connect(setTitle, &QAction::triggered, this, &GroupWidget::editName);
+            break;
+        }
+        case Air::RowItem::LeaveGroup: {
+            // KHANDAQ (task 19C, G-08): Leave the group, the words of the phones and of the
+            // dossier.
+            QAction* const quitGroup =
+                menu.addAction(AirStrings::text(AirStrings::Text::GroupLeave));
+            connect(quitGroup, &QAction::triggered, this, [this] { emit removeGroup(groupId); });
+            break;
+        }
+        default:
+            // The Air list's own (Pin, Mute notifications, the favourite, Select, Delete).
+            break;
+        }
     }
-    // KHANDAQ (task 16, stage 3, part 2): Wallpaper, after Pin, Mute and Favourite (design/DESIGN.md,
-    // "A wallpaper for one chat, in detail").
-    QAction* const wallpaper = menu.addAction(AirStrings::text(AirStrings::Text::WallpaperMenu));
-    connect(wallpaper, &QAction::triggered, this, [this] { emit wallpaperRequested(this); });
-    menu.addActions(afterWallpaper);
-    menu.addSeparator();
+    addOwn();
 
-    QAction* openChatWindow = nullptr;
-    if (chatroom->possibleToOpenInNewWindow() ) {
-        openChatWindow = menu.addAction(tr("Open chat in new window"));
-    }
-
-    QAction* removeChatWindow = nullptr;
-    if (chatroom->canBeRemovedFromWindow()) {
-        removeChatWindow = menu.addAction(tr("Remove chat from this window"));
-    }
-
-    menu.addSeparator();
-
-    QAction* copyGroupId = offersGroupId ? menu.addAction(tr("Copy Group ID")) : nullptr;
-    // KHANDAQ (inbox #13, 27.11): Rename, as in the dossier: while our role may change the name,
-    // and never for Khandaq Community, whose name never changes (Group::setName).
-    const bool offersRename =
-        (!renameOffered || renameOffered()) && !Air::Community::isCommunity(groupId.getByteArray());
-    QAction* setTitle =
-        offersRename ? menu.addAction(AirStrings::text(AirStrings::Text::DossierRename)) : nullptr;
-    // KHANDAQ (task 19C, G-08): Leave the group, the words of the phones and of the dossier.
-    QAction* quitGroup = menu.addAction(AirStrings::text(AirStrings::Text::GroupLeave));
-
-    QAction* selectedItem = menu.exec(globalPos);
+    menu.exec(globalPos);
 
     removeEventFilter(this);
 
     if (!active) {
         setBackgroundRole(QPalette::Window);
     }
+}
 
-    if (!selectedItem) {
-        return;
-    }
-
-    if (selectedItem == quitGroup) {
-        emit removeGroup(groupId);
-    } else if (selectedItem == openChatWindow) {
-        emit newWindowOpened(this);
-    } else if (selectedItem == removeChatWindow) {
-        chatroom->removeGroupFromDialogs();
-    } else if (selectedItem == setTitle) {
-        editName();
-    } else if (selectedItem == copyGroupId) {
-        QApplication::clipboard()->setText(groupId.toString());
-    }
+bool GroupWidget::offersRename() const
+{
+    return (!renameOffered || renameOffered())
+           && !Air::Community::isCommunity(groupId.getByteArray());
 }
 
 void GroupWidget::setRenameOffered(std::function<bool()> offered)

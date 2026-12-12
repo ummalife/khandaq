@@ -1615,6 +1615,11 @@ const Source sources[] = {
     {Text::FooterSent, QT_TRANSLATE_NOOP3("Air", "sent", "under the menu of a message of yours, after one check: it left this device and no receipt came yet")},
     {Text::AttachFile, QT_TRANSLATE_NOOP3("Air", "File", "the paper clip's menu: opens the system dialog, where one file or several are chosen, an audio file too")},
     {Text::AttachScreenshot, QT_TRANSLATE_NOOP3("Air", "Screenshot", "the paper clip's menu: takes a picture of the screen to send")},
+    {Text::RowInfo, QT_TRANSLATE_NOOP3("Air", "Info", "the menu of a chat's row: opens the chat with its dossier")},
+    {Text::ChatDeleteTitle, QT_TRANSLATE_NOOP3("Air", "Delete the chat?", "the question of Delete in the menu of a person's row and of Saved Messages")},
+    {Text::ChatDeleteMessage, QT_TRANSLATE_NOOP3("Air", "The conversation will be deleted from this device; the contact stays.", "under Delete the chat? of a person's row")},
+    {Text::GroupDeleteTitle, QT_TRANSLATE_NOOP3("Air", "Delete %1?", "the question of Delete in the menu of a group's row; %1 the group's name")},
+    {Text::GroupDeleteMessage, QT_TRANSLATE_NOOP3("Air", "The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.", "under the question of Delete of a group's row")},
 };
 // clang-format on
 

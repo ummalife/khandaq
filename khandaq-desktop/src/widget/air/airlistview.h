@@ -90,6 +90,11 @@ public:
     QStringList chosenEntries() const;
     /** Whether the row of this entry stands in the list and can be chosen. */
     bool canChoose(const QString& entryId) const;
+    /**
+     * KHANDAQ (parity CNT-12): the kind of the row of this entry (a contact with no conversation
+     * has the menu of one); false when it stands in no row.
+     */
+    bool entryKind(const QString& entryId, Air::EntryKind* kind) const;
 
     /** One line as a screen reader takes it (AirAccessible). */
     struct SpokenLine

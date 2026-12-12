@@ -586,7 +586,9 @@ void TestAirEntryLayout::theWidestBubbleFollowsTheColumnAndTheMessageSize()
             qPrintable(QStringLiteral("%1 px in a log of %2").arg(bubble.width()).arg(one.width)));
         // The words took the room: no longer line fits, but for the word that went to the next.
         QVERIFY2(bubble.width() > one.widest * 0.6, qPrintable(QString::number(bubble.width())));
-        QVERIFY(parts.body.height() > 2 * parts.lastLine.height() - 1);
+        // Two lines at least, however the face spaces them (IBM Plex under FreeType puts a line
+        // 20 px below the one before it, 21 px high): the last line starts below the first.
+        QVERIFY(parts.lastLine.top() >= parts.body.top() + parts.lastLine.height() / 2);
         QCOMPARE(parts.body.width(), insideOf(*entry).width());
         QCOMPARE(bubble.left(), AirBubble::columnOf(one.width).start + Space::s16
                                     + (one.tile ? AirBubble::tileRoom() : 0.0));
@@ -1451,7 +1453,13 @@ void TestAirEntryLayout::aLargeEmojiHasTheColoursOfItsPlateAndOfItsSide()
             }
             QCOMPARE(bubble->fill().alpha(), 0);
             QVERIFY(bubble->box().contains(placed(*entry).body));
-            QCOMPARE(bubble->corners().topLeft, qreal(AirTokens::Radius::bubble));
+            // The corners of a bubble, fitted to its box as every bubble's are: a system without
+            // a face for the emoji (the Linux builder image has none) draws it narrower than twice
+            // the radius.
+            QCOMPARE(bubble->corners().topLeft,
+                     AirBubble::fitted(AirBubble::sameCorners(AirTokens::Radius::bubble),
+                                       bubble->box().size())
+                         .topLeft);
             QCOMPARE(entry->bubbleRect(), bubble->box());
         }
     }

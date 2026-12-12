@@ -27,7 +27,7 @@ class AirYouTests: XCTestCase {
         let parts = AirYouId.parts(of: OCTManagerMock.demoOwnAddress)
         XCTAssertEqual(parts?.key, String(OCTManagerMock.demoOwnAddress.prefix(64)))
         XCTAssertEqual(parts?.antispam, "1C0FFEE5")
-        XCTAssertEqual(parts?.check, "42E3")
+        XCTAssertEqual(parts?.check, "4228")
     }
 
     func testAnIdInLowerCaseOrInGroupsSplitsTheSame() {

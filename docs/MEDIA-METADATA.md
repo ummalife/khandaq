@@ -357,7 +357,11 @@ every media item (section 1), and its receivers honour the orientation:
 ### What version 2 changes in each client
 
 Lines are those of origin/master `b2083338f` (12 December 2026). Each port adds the tests of the vector groups `heif`
-(15 cases) and `otherVideos` (3); its tests of version 1 stay as they are, every count included. Every change is used
+(22 cases) and `otherVideos` (3); its tests of version 1 stay as they are, every count included. Seven cases of
+`heif` came after the first port (12 December 2026), each a shape its mutants showed no case held: a description whose
+flags are not 0, associations of two bytes with a transparency to find, the transparency of a thumbnail, an XMP item on
+a byte of an infe (step 1 before step 2), an entity group cut short, no primary item beside an item of ID 0, a primary
+item that is metadata. Every change is used
 by hand on the platform before its mark in docs/PARITY.md (MED-26) becomes `yes`; MED-25, the rule of version 1,
 stays `yes`.
 

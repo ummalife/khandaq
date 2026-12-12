@@ -199,8 +199,20 @@ public class HelperGroup
         PushPreviewPeers.groupsChanged();
     }
 
-    static void new_or_updated_group(long group_num, String who_invited_public_key, String group_identifier, int privacy_state)
+    /**
+     * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): what the row of a group keeps of its privacy: toxcore's
+     * once the group synced here; before that toxcore says its default (public), which is not the group's, so a row
+     * keeps what it had, and a new one keeps none (PRIVACY_UNKNOWN). The privacy callback and the self join write the
+     * group's own once its state came.
+     */
+    static int privacy_to_store(final boolean synced, final int from_tox, final int stored)
     {
+        return synced ? from_tox : stored;
+    }
+
+    static void new_or_updated_group(long group_num, String who_invited_public_key, String group_identifier, int privacy_state_in)
+    {
+        final boolean synced_here = group_synced(group_num);
         // KHANDAQ (inbox #74): our key in the group, among the keys we have had in it (OwnGroupKeys): a group created,
         // joined, joined again, or loaded at a start, all of which come here.
         note_own_group_key(group_num, group_identifier);
@@ -209,6 +221,7 @@ public class HelperGroup
             // HelperGeneric.logI(TAG, "new_or_updated_group:" + "group_num=" + group_identifier);
             final GroupDB conf2 = (GroupDB) orma.selectFromGroupDB().
                     group_identifierEq(group_identifier.toLowerCase()).toList().get(0);
+            final int privacy_state = privacy_to_store(synced_here, privacy_state_in, conf2.privacy_state);
             // group already exists -> update and connect
             orma.updateGroupDB().
                     group_identifierEq(group_identifier.toLowerCase()).
@@ -269,7 +282,7 @@ public class HelperGroup
                 conf_new.who_invited__tox_public_key_string = who_invited_public_key;
                 conf_new.peer_count = -1;
                 conf_new.own_peer_number = -1;
-                conf_new.privacy_state = privacy_state;
+                conf_new.privacy_state = privacy_to_store(synced_here, privacy_state_in, AirGroupModel.PRIVACY_UNKNOWN);
                 conf_new.group_active = true;
                 conf_new.tox_group_number = group_num;
                 conf_new.name = get_group_display_name(group_identifier, group_topic);
@@ -11310,8 +11323,11 @@ public class HelperGroup
         // the sender was already invited to, and a private group has an invitation path already. A
         // dialog here would be a consent prompt for an action the user never initiated, which is the
         // kind of prompt people learn to accept.
+        // KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): before the group synced here toxcore says its
+        // default, public, whatever the group is: a privacy not known is not public.
         final int privacy_state = MainActivity.tox_group_get_privacy_state(group_num);
-        if (privacy_state != ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)
+        if (!group_synced(group_num)
+            || privacy_state != ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)
         {
             HelperGeneric.logI(TAG, "handle_group_invite_request:refused_private:fn=" + friend_number
                     + " id=" + group_identifier_short(chat_id_hex, false));

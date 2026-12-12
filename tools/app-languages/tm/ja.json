@@ -1314,7 +1314,7 @@
   "Noise reduction": "ノイズ低減",
   "None": "なし",
   "Normal": "標準",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "人間のテスターではありません。公開グループにいる、画面を持たないTRIfA/CIクライアントです。Cameron Willisのような名前は、TRIfAのRandomNameGeneratorによるものです。ID：{1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "人間のテスターではありません。公開グループにいる、画面を持たないTRIfA/CIクライアントです。Cameron Willisのような名前は、TRIfAのRandomNameGeneratorによるものです。このグループでの公開鍵：{1}",
   "Not answering": "応答なし",
   "Not enough memory to add a contact.": "メモリが不足しているため、連絡先を追加できません。",
   "Not enough memory.": "メモリが不足しています。",

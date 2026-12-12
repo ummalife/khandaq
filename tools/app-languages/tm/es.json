@@ -1377,7 +1377,7 @@
   "Nodes": "Nodos",
   "Noise reduction": "Reducción de ruido",
   "None": "Ninguno",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "No es un tester humano: es un cliente TRIfA/CI sin interfaz en el grupo público. Los nombres como Cameron Willis vienen del RandomNameGenerator de TRIfA. ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "No es un tester humano: es un cliente TRIfA/CI sin interfaz en el grupo público. Los nombres como Cameron Willis vienen del RandomNameGenerator de TRIfA. Clave en este grupo: {1}",
   "Not answering": "No responde",
   "Not enough memory to add a contact.": "No hay suficiente memoria para añadir un contacto.",
   "Not enough memory.": "Memoria insuficiente.",

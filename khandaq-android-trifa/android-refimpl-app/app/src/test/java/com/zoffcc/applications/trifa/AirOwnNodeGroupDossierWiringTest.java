@@ -47,7 +47,7 @@ public class AirOwnNodeGroupDossierWiringTest
                 "context.getString(writes&&AirConversationModel.nodeOnline(group.ownNode)"
                 + "?R.string.air_group_who_gets_now:R.string.air_group_members);"));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(dossier, "private static State read(final String groupId)"))
-                              .contains("AirGroupModel.privacyToShow(toxPrivacy,group.groupConnected,storedPrivacy);"));
+                              .contains("AirGroupModel.privacyToShow(toxPrivacy,group.groupConnected,storedPrivacy,unsynced);"));
         final String note = ChatPinsTest.bare(ChatPinsTest.body(dossier, "static String noteText("));
         assertTrue(note.startsWith("{finalAirConversationModel.ComposeHintownNode="
                                    + "AirConversationModel.ComposeHint.ownNode(group.ownNode);"

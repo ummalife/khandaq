@@ -460,7 +460,7 @@
     <string name="group_member_action_copy_done">ID کپی شد</string>
     <string name="group_member_action_bot_info">این ربات چیست؟</string>
     <string name="group_member_action_bot_info_title">کلاینت خودکار</string>
-    <string name="group_member_action_bot_info_body">آزمایش‌کنندهٔ انسانی نیست: یک کلاینت TRIfA/CI بدون رابط کاربری در گروه عمومی. نام‌هایی مانند Cameron Willis از RandomNameGenerator در TRIfA می‌آیند. ID: %1$s</string>
+    <string name="group_member_action_bot_info_body">آزمایش‌کنندهٔ انسانی نیست: یک کلاینت TRIfA/CI بدون رابط کاربری در گروه عمومی. نام‌هایی مانند Cameron Willis از RandomNameGenerator در TRIfA می‌آیند. کلید در این گروه: %1$s</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">حذف تصویر پروفایل</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">می‌خواهید تصویر پروفایل خود را حذف کنید؟</string>
     <string name="profile_save_button">ذخیرهٔ پروفایل</string>

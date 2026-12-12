@@ -438,8 +438,10 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         messageSection.setVisibility(member.self ? View.GONE : View.VISIBLE);
         showWritesPrivately(s.writesPrivately);
 
-        final List<AirGroupMemberChoices.Choice> rows = AirGroupMemberChoices.screen(member.self, s.friend, s.listed,
-                                                                                     member.role, s.selfRole);
+        // KHANDAQ (X-3, section 7, rule 5): What is this bot? on the member's own page too.
+        final List<AirGroupMemberChoices.Choice> rows = AirGroupMemberChoices.screen(
+                member.self, s.friend, s.listed, HelperGroup.is_automated_test_name(member.name), member.role,
+                s.selfRole);
         final String next = rows.toString();
         if (!next.equals(actionsShown))
         {
@@ -521,6 +523,10 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             else if (choice == AirGroupMemberChoices.Choice.MUTE)
             {
                 muteSwitch = row.withSwitch(muted, this::onMuteTurned);
+            }
+            else if (choice == AirGroupMemberChoices.Choice.BOT_INFO)
+            {
+                row.setOnClickListener(v -> GroupMemberActions.showBotInfoDialog(this, peer_pubkey));
             }
             else if (action != null)
             {

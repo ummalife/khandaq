@@ -1339,7 +1339,7 @@
   "Noise reduction": "Reduktimi i zhurmës",
   "None": "Asnjë",
   "Normal": "Normale",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "Nuk është testues njeri: një klient TRIfA/CI pa ndërfaqe në grupin publik. Emra si Cameron Willis vijnë nga RandomNameGenerator në TRIfA. ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "Nuk është testues njeri: një klient TRIfA/CI pa ndërfaqe në grupin publik. Emra si Cameron Willis vijnë nga RandomNameGenerator në TRIfA. Çelësi në këtë grup: {1}",
   "Not answering": "Nuk përgjigjet",
   "Not enough memory to add a contact.": "Nuk ka memorie të mjaftueshme për të shtuar një kontakt.",
   "Not enough memory.": "Nuk ka memorie të mjaftueshme.",

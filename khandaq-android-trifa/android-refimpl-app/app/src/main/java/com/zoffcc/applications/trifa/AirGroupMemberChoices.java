@@ -138,6 +138,17 @@ final class AirGroupMemberChoices
     static List<Choice> screen(final boolean self, final boolean friend, final boolean listed, final int target,
                                final int actor)
     {
+        return screen(self, friend, listed, false, target, actor);
+    }
+
+    /**
+     * {@link #screen(boolean, boolean, boolean, int, int)}, and What is this bot? after the mute for a test client who
+     * is not a contact (docs/GROUP-SETTINGS.md section 7, rule 5: the page offers the items of rule 2 but Key and link,
+     * in their order; a test client is out of the dossier's list, so their name in the chat leads here).
+     */
+    static List<Choice> screen(final boolean self, final boolean friend, final boolean listed, final boolean botName,
+                               final int target, final int actor)
+    {
         final List<Choice> choices = new ArrayList<>();
         if (self)
         {
@@ -145,6 +156,10 @@ final class AirGroupMemberChoices
         }
         choices.add(friend ? Choice.OPEN_CHAT : Choice.ADD_FRIEND);
         choices.add(Choice.MUTE);
+        if (botName && !friend)
+        {
+            choices.add(Choice.BOT_INFO);
+        }
         if (!listed)
         {
             return choices;

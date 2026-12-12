@@ -208,11 +208,14 @@ final class AirRowActions
         boolean renames = false;
         int toxPrivacy = AirGroupModel.PRIVACY_UNKNOWN;
         boolean connected = false;
+        boolean unsynced = false;
         try
         {
             final long num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             if (num >= 0)
             {
+                // KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): no key to copy before the group synced.
+                unsynced = !HelperGroup.group_synced(num);
                 final int role = MainActivity.tox_group_self_get_role(num);
                 int lock = -1;
                 if (HelperGroup.is_tox_group_extended_state_jni_supported())
@@ -230,7 +233,8 @@ final class AirRowActions
             Log.i(TAG, "groupFacts:EE:" + e.getMessage());
         }
         final int privacy = AirGroupModel.privacyToShow(toxPrivacy, connected,
-                                                        row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN);
+                                                        row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN,
+                                                        unsynced);
         return new GroupFacts(joined, joined && renames, joined && AirGroupModel.showsKey(privacy));
     }
 

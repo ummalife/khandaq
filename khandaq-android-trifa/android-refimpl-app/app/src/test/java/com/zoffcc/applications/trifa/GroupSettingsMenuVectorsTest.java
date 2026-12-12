@@ -189,6 +189,8 @@ public class GroupSettingsMenuVectorsTest
         keys.put("makeObserver", "air_group_make_observer");
         keys.put("remove", "air_group_kick");
         keys.put("botInfo", "group_member_action_bot_info");
+        keys.put("botTitle", "group_member_action_bot_info_title");
+        keys.put("botBody", "group_member_action_bot_info_body");
         keys.put("notHere", "air_group_member_not_here_format");
         keys.put("joinWithPassword", "air_invite_join_password");
         keys.put("passwordField", "air_gs_password");
@@ -242,10 +244,12 @@ public class GroupSettingsMenuVectorsTest
         assertTrue(actions.contains("if (choices.isEmpty())"));
         final int gone = actions.indexOf("if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(");
         assertTrue(gone > 0 && actions.indexOf("R.string.air_group_member_not_here_format", gone) > gone);
-        assertTrue(source("GroupPeerInfoActivity.java").contains("AirGroupMemberChoices.screen(member.self, s.friend, s.listed,"));
+        assertTrue(source("GroupPeerInfoActivity.java").contains(
+                "AirGroupMemberChoices.screen(\n                member.self, s.friend, s.listed, HelperGroup.is_automated_test_name(member.name),"));
         final String settings = source("GroupInfoActivity.java");
         assertTrue(settings.contains("final AirGroupSettingsModel.SettingsView view = AirGroupSettingsModel.settingsView("));
-        assertTrue(settings.contains("s.peerLimit = limit != null && limit > 0 ? limit : 0;"));
+        // No number before the group synced (section 6, rule 6, GroupUnsyncedViewTest).
+        assertTrue(settings.contains("s.peerLimit = !s.unsynced && limit != null && limit > 0 ? limit : 0;"));
         // The founder's Set or None as this device set it; the password set without its white space around.
         assertTrue(settings.contains("s.founder(), s.connected, s.founder() ? s.passwordSetHere : null, s.peerLimit,"));
         assertTrue(settings.contains("GroupPasswordJoin.noteSetHere(groupId, password != null);"));

@@ -460,7 +460,7 @@
     <string name="group_member_action_copy_done">ID göçürildi</string>
     <string name="group_member_action_bot_info">Bu nähili bot?</string>
     <string name="group_member_action_bot_info_title">Awtomatik programma</string>
-    <string name="group_member_action_bot_info_body">Adam synagçy däl: açyk topardaky interfeýssiz TRIfA/CI programmasy. Cameron Willis ýaly atlar TRIfA-daky RandomNameGenerator-dan gelýär. ID: %1$s</string>
+    <string name="group_member_action_bot_info_body">Adam synagçy däl: açyk topardaky interfeýssiz TRIfA/CI programmasy. Cameron Willis ýaly atlar TRIfA-daky RandomNameGenerator-dan gelýär. Bu topardaky açary: %1$s</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">Profiliň suratyny aýyr</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">Profiliňiziň suratyny aýyrmak isleýärsiňizmi?</string>
     <string name="profile_save_button">Profili ýatda sakla</string>

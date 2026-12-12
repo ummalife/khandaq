@@ -843,7 +843,7 @@ final class GroupMemberActions
     }
 
     /** What an automated test client in a public group is, from below, with its ID to copy. */
-    private static void showBotInfoDialog(final Context context, final String peer_pubkey)
+    static void showBotInfoDialog(final Context context, final String peer_pubkey)
     {
         final AirSheet sheet = AirSheet.create(context, context.getString(R.string.group_member_action_bot_info_title),
                                                context.getString(R.string.group_member_action_bot_info_body,

@@ -565,7 +565,7 @@
     <string name="group_member_action_copy_done">تم نسخ المعرف</string>
     <string name="group_member_action_bot_info">ما هذا البوت؟</string>
     <string name="group_member_action_bot_info_title">عميل آلي</string>
-    <string name="group_member_action_bot_info_body">ليس مختبرا بشريا: عميل TRIfA/CI بلا واجهة في المجموعة العامة. أسماء مثل Cameron Willis تأتي من RandomNameGenerator في TRIfA. المعرف: %1$s</string>
+    <string name="group_member_action_bot_info_body">ليس مختبرا بشريا: عميل TRIfA/CI بلا واجهة في المجموعة العامة. أسماء مثل Cameron Willis تأتي من RandomNameGenerator في TRIfA. مفتاحه في هذه المجموعة: %1$s</string>
     <string name="profile_save_button">حفظ الملف الشخصي</string>
     <string name="profile_saved_toast">تم حفظ الملف الشخصي</string>
     <string name="profile_avatar_saved_toast">تم تحديث صورة الملف الشخصي</string>

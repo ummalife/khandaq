@@ -181,6 +181,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
          * toxcore does not say, and always for Khandaq Community, which has one name only.
          */
         String originalName = "";
+        /**
+         * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): toxcore holds the group without its shared state
+         * yet: its privacy is not known, Who can join says Connecting, and the key is not shown.
+         */
+        boolean unsynced;
 
         State(final AirGroupPanel.Snapshot group, final boolean inTox, final int selfRole, final int privacy,
               final long mutedUntil, final String chatSound, final boolean left, final int systemCount)
@@ -425,9 +430,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             Log.i(TAG, "read:system:EE:" + e.getMessage());
         }
         // KHANDAQ (0.2.56): toxcore's privacy state of a group it has not synced is not the group's; the stored one is.
-        final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.groupConnected, storedPrivacy);
+        // KHANDAQ (GRP-05, section 6, rule 6): nor is the one stored at a join that no member answered yet.
+        final boolean unsynced = groupNum >= 0 && !HelperGroup.group_synced(groupNum);
+        final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.groupConnected, storedPrivacy, unsynced);
         final State state = new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, chatSound, left,
                                       systemCount);
+        state.unsynced = unsynced;
         if (groupNum >= 0 && !KhandaqCommunity.isCommunity(groupId))
         {
             try
@@ -481,10 +489,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                             ? R.string.air_group_privacy_open_note
                             : (s.privacy == ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value
                                ? R.string.air_group_privacy_invite_only_note : 0);
-            privacyNote.setVisibility(who == 0 ? View.GONE : View.VISIBLE);
-            if (who != 0)
+            // KHANDAQ (GRP-05, section 6, rule 6): before the group synced here, Connecting in place of its privacy.
+            final int words = who != 0 ? who : (s.unsynced ? R.string.air_network_title_connecting : 0);
+            privacyNote.setVisibility(words == 0 ? View.GONE : View.VISIBLE);
+            if (words != 0)
             {
-                setText(privacyNote, getString(who));
+                setText(privacyNote, getString(words));
             }
         }
         // KHANDAQ (0.2.56): the key, Copy and the QR code only for an open group. A group open by invitation

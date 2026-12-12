@@ -1313,7 +1313,7 @@
   "Noise reduction": "شور میں کمی",
   "None": "کوئی نہیں",
   "Normal": "عام",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "یہ انسانی ٹیسٹر نہیں: پبلک گروپ میں ایک خودکار TRIfA/CI کلائنٹ ہے۔ Cameron Willis جیسے نام TRIfA کے RandomNameGenerator سے آتے ہیں۔ ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "یہ انسانی ٹیسٹر نہیں: پبلک گروپ میں ایک خودکار TRIfA/CI کلائنٹ ہے۔ Cameron Willis جیسے نام TRIfA کے RandomNameGenerator سے آتے ہیں۔ اس گروپ میں کلید: {1}",
   "Not answering": "جواب نہیں دے رہی",
   "Not enough memory to add a contact.": "رابطہ شامل کرنے کے لیے میموری ناکافی ہے۔",
   "Not enough memory.": "میموری ناکافی ہے۔",

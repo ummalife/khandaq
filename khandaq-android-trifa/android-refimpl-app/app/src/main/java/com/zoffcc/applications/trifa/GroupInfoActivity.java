@@ -161,6 +161,11 @@ public class GroupInfoActivity extends AirScreenActivity
         int peerLimit = 0;
         /** KHANDAQ (X-3, section 1, rule 3): the group is connected: the founder's controls are on only then. */
         boolean connected;
+        /**
+         * KHANDAQ (GRP-05, section 6, rule 6): toxcore holds the group without its shared state yet: its privacy and
+         * its limit are toxcore's defaults, not the group's; Who can join says Connecting, the limit no number.
+         */
+        boolean unsynced;
         /** The peers in the group now, -1 while toxcore does not say. */
         long peers = -1;
         /**
@@ -198,6 +203,7 @@ public class GroupInfoActivity extends AirScreenActivity
                    && topicLock == other.topicLock
                    && privacy == other.privacy && voice == other.voice && peerLimit == other.peerLimit
                    && full() == other.full() && asksPassword == other.asksPassword && connected == other.connected
+                   && unsynced == other.unsynced
                    && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
                    && TextUtils.equals(waitingLine, other.waitingLine);
         }
@@ -502,8 +508,10 @@ public class GroupInfoActivity extends AirScreenActivity
                         && connection == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value;
             final Integer voice = ask("voice", () -> MainActivity.tox_group_get_voice_state(num));
             s.voice = voice != null && AirGroupSettingsModel.voiceChoice(voice) >= 0 ? voice : -1;
+            // KHANDAQ (GRP-05, section 6, rule 6): before the group synced here toxcore holds its defaults.
+            s.unsynced = !Boolean.TRUE.equals(ask("synced", () -> HelperGroup.group_synced(num)));
             final Integer limit = ask("limit", () -> MainActivity.tox_group_get_peer_limit(num));
-            s.peerLimit = limit != null && limit > 0 ? limit : 0;
+            s.peerLimit = !s.unsynced && limit != null && limit > 0 ? limit : 0;
             final Long peers = ask("peers", () -> MainActivity.tox_group_peer_count(num));
             s.peers = peers != null && peers >= 0 ? peers : -1;
         }
@@ -532,7 +540,8 @@ public class GroupInfoActivity extends AirScreenActivity
         s.connected = connected;
         // KHANDAQ (0.2.56): as the dossier says it; toxcore's state of a group it has not synced is not the group's.
         s.privacy = AirGroupModel.privacyToShow(toxPrivacy, connected,
-                                                row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN);
+                                                row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN,
+                                                s.unsynced);
         return s;
     }
 
@@ -756,7 +765,16 @@ public class GroupInfoActivity extends AirScreenActivity
     private void buildJoin(final State s)
     {
         final String heading = getString(R.string.air_gs_join);
-        if (s.founder() && s.extended)
+        if (s.unsynced)
+        {
+            // KHANDAQ (GRP-05, section 6, rule 6): toxcore's default is no answer: Connecting, for the founder too.
+            final String connecting = getString(R.string.air_network_title_connecting);
+            final AirSettingRow row = new AirSettingRow(this, connecting, false);
+            row.setId(R.id.air_gs_join_row);
+            staticRow(row, connecting, null);
+            AirScreenKit.addSection(column, heading, null, AirScreenKit.plateOf(this, row));
+        }
+        else if (s.founder() && s.extended)
         {
             final LinearLayout inviteOnly = AirScreenKit.choiceRow(this, getString(R.string.air_group_privacy_invite_only),
                                                                    getString(R.string.air_group_privacy_invite_only_note));

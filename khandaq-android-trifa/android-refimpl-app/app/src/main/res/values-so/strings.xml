@@ -460,7 +460,7 @@
     <string name="group_member_action_copy_done">ID-ga waa la koobiyeeyay</string>
     <string name="group_member_action_bot_info">Waa maxay bot-kan?</string>
     <string name="group_member_action_bot_info_title">Macmiil otomaatig ah</string>
-    <string name="group_member_action_bot_info_body">Ma aha tijaabiye bini\'aadam ah: waa macmiil TRIfA/CI ah oo aan shaashad lahayn oo ku jira kooxda guud. Magacyada sida Cameron Willis waxay ka yimaadaan RandomNameGenerator ee TRIfA. ID: %1$s</string>
+    <string name="group_member_action_bot_info_body">Ma aha tijaabiye bini\'aadam ah: waa macmiil TRIfA/CI ah oo aan shaashad lahayn oo ku jira kooxda guud. Magacyada sida Cameron Willis waxay ka yimaadaan RandomNameGenerator ee TRIfA. Furaha kooxdan: %1$s</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">Ka saar sawirka profile-ka</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">Ma rabtaa inaad ka saarto sawirka profile-kaaga?</string>
     <string name="profile_save_button">Keydi profile-ka</string>

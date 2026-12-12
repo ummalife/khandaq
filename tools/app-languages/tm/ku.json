@@ -1320,7 +1320,7 @@
   "Noise reduction": "Kêmkirina xişxişê",
   "None": "Tune",
   "Normal": "Asayî",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "Ne testkerekî mirov e: klientekî TRIfA/CI yê bê ekran di koma giştî de ye. Navên wek Cameron Willis ji RandomNameGenerator a TRIfA tên. ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "Ne testkerekî mirov e: klientekî TRIfA/CI yê bê ekran di koma giştî de ye. Navên wek Cameron Willis ji RandomNameGenerator a TRIfA tên. Kilîl di vê komê de: {1}",
   "Not answering": "Bersiv nade",
   "Not enough memory to add a contact.": "Ji bo zêdekirina têkiliyê bîr têr nake.",
   "Not enough memory.": "Bîra têr tune.",

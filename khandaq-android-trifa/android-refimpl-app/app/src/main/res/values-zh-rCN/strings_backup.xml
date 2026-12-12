@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="restore_done">档案已恢复。</string>
+    <string name="restore_lock_level_one">恢复后，“仅凭 PIN 码打开档案”已关闭。请在“设置”“隐私”“锁定”中重新打开。</string>
+</resources>

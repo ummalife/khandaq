@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="restore_done">Профиль восстановлен.</string>
+    <string name="restore_lock_level_one">После восстановления «Открывать профиль только по PIN-коду» выключено. Включите это снова в «Настройки», «Приватность», «Блокировка».</string>
+</resources>

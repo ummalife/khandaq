@@ -142,6 +142,28 @@ final class MessagePins
         return kept;
     }
 
+    /**
+     * Every chat went (a profile restored or imported over this one): every pin goes, since the row ids it names now
+     * belong to other messages. The places of ChatResumeStore, in the same file, are its own to clear.
+     */
+    static void everythingGone(final SharedPreferences prefs)
+    {
+        final SharedPreferences.Editor edit = prefs.edit();
+        boolean changed = false;
+        for (final String key : prefs.getAll().keySet())
+        {
+            if (key.startsWith("f:") || key.startsWith("g:") || key.startsWith("list:"))
+            {
+                edit.remove(key);
+                changed = true;
+            }
+        }
+        if (changed)
+        {
+            edit.apply();
+        }
+    }
+
     static SharedPreferences prefs(final Context context)
     {
         return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);

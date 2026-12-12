@@ -718,6 +718,15 @@ public final class DbSecretKeyStorage
         {
         }
         clearPendingRekey(context);
+        // KHANDAQ (PRF-02): a restore staged for the next start goes with the profile (its database and store went
+        // with the folders above).
+        try
+        {
+            deleteRecursive(context.getDir("restore", Context.MODE_PRIVATE));
+        }
+        catch (Exception ignored)
+        {
+        }
         // 2) clear all stored key material + the onboarding gate from default prefs
         try
         {
@@ -1181,6 +1190,49 @@ public final class DbSecretKeyStorage
         }
         catch (Exception ignored)
         {
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 3.5 and 6.3): what a restore stages for the next start (the database
+    // key of the backup and its Tox save) is sealed under a Keystore key of its own, never written in the clear.
+    // ---------------------------------------------------------------------------------------------
+    private static final String KEYSTORE_RESTORE_ALIAS = "khandaq_restore_staging";
+
+    /** The bytes sealed for this device: the length of the nonce, the nonce, then AES-GCM's output. */
+    static byte[] sealForRestore(final byte[] plain) throws java.io.IOException
+    {
+        try
+        {
+            final Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, getOrCreateKey(KEYSTORE_RESTORE_ALIAS));
+            final byte[] iv = c.getIV();
+            final byte[] sealed = c.doFinal(plain);
+            final byte[] out = new byte[1 + iv.length + sealed.length];
+            out[0] = (byte) iv.length;
+            System.arraycopy(iv, 0, out, 1, iv.length);
+            System.arraycopy(sealed, 0, out, 1 + iv.length, sealed.length);
+            return out;
+        }
+        catch (Exception e)
+        {
+            throw new java.io.IOException("seal: " + e.getClass().getSimpleName());
+        }
+    }
+
+    static byte[] openForRestore(final byte[] sealed) throws java.io.IOException
+    {
+        try
+        {
+            final int ivLen = sealed[0] & 0xff;
+            final Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, getOrCreateKey(KEYSTORE_RESTORE_ALIAS),
+                   new GCMParameterSpec(128, java.util.Arrays.copyOfRange(sealed, 1, 1 + ivLen)));
+            return c.doFinal(java.util.Arrays.copyOfRange(sealed, 1 + ivLen, sealed.length));
+        }
+        catch (Exception e)
+        {
+            throw new java.io.IOException("open: " + e.getClass().getSimpleName());
         }
     }
 

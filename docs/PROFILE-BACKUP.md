@@ -32,8 +32,8 @@ D = `khandaq-desktop/src/`.
 | Import profile | One row for both (A `ToxProfileImportHelper.java:327-417`): a file that begins with the magic asks for its password and restores (A `PasswordBackupHelper.java:276-368`, `HelperGeneric.java:5450-5556`); else a plain `.tox` replaces the profile; an encrypted `.tox` is refused | A `.tox` file (I `SettingsTabCoordinator.swift:249-294`): logs out, previews the file, asks a password or this iPhone's key, writes it (I `LoginCoordinator.swift:490-552`) | A `.tox` file (D `widget/air/airsettingspage.cpp:2885-2938`, `widget/loginscreen.cpp:1469-1570`): logs out, previews, copies only the `.tox` under a name of its own; never replaces a profile |
 | Crypto linked and used | JCA (PBKDF2, AES-GCM, HMAC); libsodium 1.0.18 in `libjni-c-toxcore.so` through `khandaq_argon2id`, `khandaq_xchacha_seal`, `khandaq_xchacha_open` (A `MainActivity.java:4848-4868`, `LockCrypto.java`); HKDF-SHA256 (A `LockVault.java:320`) | libsodium (Argon2id, XChaCha20-Poly1305: O `Private/Manager/Lock/OCTLockCrypto.m:54-101`), CryptoKit (AES-GCM, HKDF, SHA-256: I `LockVault.swift:250`), toxencryptsave; iOS 15 | libsodium 1.0.18 on Windows and macOS (Argon2id, XChaCha20-Poly1305, HMAC-SHA256, SHA-256: D `persistence/lockvault.cpp:127-371`), toxencryptsave; no AES-GCM (`crypto_aead_aes256gcm` is not used and needs AES instructions, which libsodium 1.0.18 takes only on x86), OpenSSL linked on Windows alone, no PBKDF2 |
 
-Restoring version 1 on Android has faults that this contract's rules (section 6) close; they are listed with the
-Android work in section 10.1.
+Restoring version 1 on Android had faults that this contract's rules (section 6) close; they are listed with the
+Android work in section 10.1, closed there on 12.12.2026.
 
 ## 1. Decisions
 
@@ -381,10 +381,12 @@ or anything of the second space.
    a lack of it is said before anything is read. The profile on the device is not touched by any of this. Any
    refusal, Cancel, or an end of the app here leaves the device as it was and removes the staging profile.
 4. **The swap.** When everything is staged, the profile is swapped in as one step: Android replaces its one profile
-   (main space only, as Import profile does now), stops toxcore and waits for it, moves the staged database, store and
-   save in by renaming, sets the restored identity as the one this device expects, and restarts; iOS and the desktop
-   add the restored profile as a profile of its own and open it. A failure in the swap puts the old profile back.
-   Nothing is reported as restored unless the swap finished.
+   (main space only, as Import profile does now): it stops toxcore and starts again, and at that start, before the
+   database opens and before toxcore starts (where the password change's rekey runs), it sets the files of the profile
+   aside, moves the staged database, store and save in by renaming, checks that they open, installs their key, sets
+   the restored identity as the one this device expects, and only then removes the old files; a start cut short in the
+   middle finishes the swap or undoes it. iOS and the desktop add the restored profile as a profile of its own and
+   open it. A failure in the swap puts the old profile back. Nothing is reported as restored unless the swap finished.
 5. **The same identity already here** (iOS, the desktop): the restore says so and asks to replace that profile; two
    profiles of one Tox ID never stand side by side.
 6. **The password of the restored profile.** The backup's password is never stored and never made the profile's
@@ -506,11 +508,20 @@ What changes:
   `:124-237`: version 2 through the exporter, the name `khandaq-backup-YYYY-MM-DD.kbk` (`:32`), the partial document
   removed on failure; `:255-270`: the restore's password in an `AirSheet` with W20 under the field (the old dialog
   goes); `:276-368`: version 1 as now, version 2 through the staging of section 6.
-- `HelperGeneric.java:5450-5556`, the swap, against today's faults: the restored identity is never re-anchored
-  (`PREF_IDENTITY_REANCHOR_ONCE` is set only by the `.tox` import, `:5329`; `MainActivity.java:3626-3656` then blocks the
-  session and the restored save stays plain on disk); the tables are wiped before the copy and every failure is
-  printed and followed by "Profile imported" (`:5480-5546`); no rename into place; the wait for toxcore gives up after
-  10 s and goes on (`:5466-5474`); pins and favourites of the old rows stay (`ChatResumeStore`, `MessagePins`).
+- The swap, against the faults of 0.2.108 (`HelperGeneric.java:5450-5556` of `946e6e2e0`): the restored identity was
+  never re-anchored (`PREF_IDENTITY_REANCHOR_ONCE` was set only by the `.tox` import; `MainActivity.java:3626-3656` then
+  blocked the session and the restored save stayed plain on disk); the tables were wiped before the copy and every
+  failure was printed and followed by "Profile imported"; no rename into place; the wait for toxcore gave up after
+  10 s and went on; the pins of the old rows stayed (`ChatResumeStore`, `MessagePins`). Closed on 12.12.2026
+  (`ProfileRestore.java`): the version 1 file is read to its end and checked into staging beside the live files (its
+  database and store opened with their key, the key and the save sealed by a Keystore key of their own) while the
+  profile goes on; Khandaq then starts again, and the start, before the database and toxcore, renames the staged files
+  in as section 6.4 says, the old ones set aside with their journals until the new ones open and their key is kept
+  (`PasswordBackupHelper.finishPendingRestore`, `StartMainActivityWrapper.openProfile`); a failure, or a start cut
+  short before the key, puts the profile back and says so; the restored identity is re-anchored once
+  (`PREF_IDENTITY_REANCHOR_ONCE`), so its first start writes the save encrypted; the password's salt of the replaced
+  profile goes unless the key is the same; the pins, the reading places and the played marks of old row ids go (the
+  `.tox` import forgets the pins too); level 2 whose `key.bin` held another key goes to level 1 with W28.
 - `ToxProfileImportHelper.java:353-358`: the version byte decides (2.1): 1 as now, 2 to the new restore, above 2
   refused before the password; at the first start too (`ImportMode.FIRST_LAUNCH`, section 6.9).
 - `SettingsTabFragment.java:1578-1611`: W2, W4; strings `strings.xml:40`, `:158-159`, `:667-683`.

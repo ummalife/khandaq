@@ -24,8 +24,6 @@
     <string name="air_file_saving">Fayl saqlanmoqda</string>
     <string name="air_file_save">Telefonga saqlash</string>
     <string name="air_file_share">Ulashish</string>
-    <string name="air_file_decline_title">Fayl rad etilsinmi?</string>
-    <string name="air_file_decline_message">Fayl bu telefonga yuklab olinmaydi. Yuboruvchi u yetib bormaganini koʻradi.</string>
     <string name="air_file_waits_group">Guruh onlayn boʻlganda joʻnaydi</string>
     <string name="air_file_preparing">Fayl tayyorlanmoqda</string>
     <string name="air_file_prepare_failed">Faylni yuborib boʻlmadi. Qayta urinib koʻring</string>

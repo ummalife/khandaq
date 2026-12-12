@@ -424,6 +424,10 @@ Between two people the receiver cannot pull a file: toxcore lets only its sender
 a person that stopped, was declined or was cancelled here asks the sender to offer it again, with the id it went with,
 so the receiver goes on with what it has of it (section 5).
 
+As a file declined or cancelled can be asked for again, neither Decline nor Cancel of a file asks first, on any client:
+iOS (`ChatGenericFileCell.perform`), the desktop (`FileTransferWidget::act`) and Android, whose Decline of a person's
+file asked "Decline the file?" from below until 12.12.2026 (`AirFileEntry.askDecline`, gone; a group's file never did).
+
 **The packet.** A friend custom lossless packet in the shape of 161 and 186 to 191, id 164, which no client uses:
 `A4 4B 51 01 <Tox file id, 32 bytes>`, 36 bytes exactly. Another length, id, mark or version is dropped. Clients that do
 not know 164 drop it without a word (each one hands an id it does not know to nothing). Vectors: `reofferPacket`,

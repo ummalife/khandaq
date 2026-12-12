@@ -24,8 +24,6 @@
     <string name="air_file_saving">Ana ajiye fayil ɗin</string>
     <string name="air_file_save">Ajiye a waya</string>
     <string name="air_file_share">Raba</string>
-    <string name="air_file_decline_title">A ƙi fayil ɗin?</string>
-    <string name="air_file_decline_message">Ba zai sauka a wannan waya ba. Mai aikawa zai ga cewa bai isa ba.</string>
     <string name="air_file_waits_group">Zai tafi idan rukunin ya shigo kan layi</string>
     <string name="air_file_preparing">Ana shirya fayil ɗin</string>
     <string name="air_file_prepare_failed">Ba a aika fayil ɗin ba. Ku sake gwadawa</string>

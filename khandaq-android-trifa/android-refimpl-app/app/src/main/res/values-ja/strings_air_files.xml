@@ -24,8 +24,6 @@
     <string name="air_file_saving">ファイルを保存中</string>
     <string name="air_file_save">スマートフォンに保存</string>
     <string name="air_file_share">共有</string>
-    <string name="air_file_decline_title">ファイルを拒否しますか？</string>
-    <string name="air_file_decline_message">このファイルはこのスマートフォンにダウンロードされません。送信者には、届かなかったことが表示されます。</string>
     <string name="air_file_waits_group">グループがオンラインになると送信されます</string>
     <string name="air_file_preparing">ファイルを準備中</string>
     <string name="air_file_prepare_failed">ファイルを送信できませんでした。もう一度お試しください</string>

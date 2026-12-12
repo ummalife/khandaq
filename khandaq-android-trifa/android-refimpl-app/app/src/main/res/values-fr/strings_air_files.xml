@@ -24,8 +24,6 @@
     <string name="air_file_saving">Enregistrement du fichier</string>
     <string name="air_file_save">Enregistrer sur le téléphone</string>
     <string name="air_file_share">Partager</string>
-    <string name="air_file_decline_title">Refuser le fichier ?</string>
-    <string name="air_file_decline_message">Il ne sera pas téléchargé sur ce téléphone. L’expéditeur verra qu’il n’est pas passé.</string>
     <string name="air_file_waits_group">Partira quand le groupe sera en ligne</string>
     <string name="air_file_preparing">Préparation du fichier</string>
     <string name="air_file_prepare_failed">Le fichier n’a pas été envoyé. Réessayez</string>

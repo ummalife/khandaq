@@ -24,8 +24,6 @@
     <string name="air_file_saving">Čuvanje datoteke</string>
     <string name="air_file_save">Sačuvaj na telefon</string>
     <string name="air_file_share">Podijeli</string>
-    <string name="air_file_decline_title">Odbiti datoteku?</string>
-    <string name="air_file_decline_message">Neće se preuzeti na ovaj telefon. Pošiljalac vidi da nije prošla.</string>
     <string name="air_file_waits_group">Otići će kad grupa bude na mreži</string>
     <string name="air_file_preparing">Priprema datoteke</string>
     <string name="air_file_prepare_failed">Datoteka nije poslana. Pokušajte ponovo</string>

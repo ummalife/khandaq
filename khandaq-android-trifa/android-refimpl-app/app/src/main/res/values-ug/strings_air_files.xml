@@ -24,8 +24,6 @@
     <string name="air_file_saving">ھۆججەت ساقلىنىۋاتىدۇ</string>
     <string name="air_file_save">تېلېفونغا ساقلاش</string>
     <string name="air_file_share">ئورتاقلىشىش</string>
-    <string name="air_file_decline_title">ھۆججەتنى رەت قىلامسىز؟</string>
-    <string name="air_file_decline_message">ئۇ بۇ تېلېفونغا چۈشمەيدۇ. يوللىغۇچى ئۇنىڭ يەتمىگەنلىكىنى كۆرىدۇ.</string>
     <string name="air_file_waits_group">گۇرۇپپا تورغا چىققاندا يولغا چىقىدۇ</string>
     <string name="air_file_preparing">ھۆججەت تەييارلىنىۋاتىدۇ</string>
     <string name="air_file_prepare_failed">ھۆججەت يوللانمىدى. قايتا سىناڭ</string>

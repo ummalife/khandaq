@@ -24,8 +24,6 @@
     <string name="air_file_saving">Зберігаємо файл</string>
     <string name="air_file_save">Зберегти на телефон</string>
     <string name="air_file_share">Поділитися</string>
-    <string name="air_file_decline_title">Відхилити файл?</string>
-    <string name="air_file_decline_message">Він не завантажиться на цей телефон. Відправник побачить, що файл не дійшов.</string>
     <string name="air_file_waits_group">Вирушить, коли група буде в мережі</string>
     <string name="air_file_preparing">Готуємо файл</string>
     <string name="air_file_prepare_failed">Файл не надіслано. Спробуйте ще раз</string>

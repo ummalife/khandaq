@@ -24,8 +24,6 @@
     <string name="air_file_saving">Po ruhet skedari</string>
     <string name="air_file_save">Ruaj në telefon</string>
     <string name="air_file_share">Ndaj</string>
-    <string name="air_file_decline_title">Të refuzohet skedari?</string>
-    <string name="air_file_decline_message">Nuk shkarkohet në këtë telefon. Dërguesi e sheh që nuk kaloi.</string>
     <string name="air_file_waits_group">Do të niset kur grupi të jetë në linjë</string>
     <string name="air_file_preparing">Po përgatitet skedari</string>
     <string name="air_file_prepare_failed">Skedari nuk u dërgua. Provoni sërish</string>

@@ -24,8 +24,6 @@
     <string name="air_file_saving">Dosya kaydediliyor</string>
     <string name="air_file_save">Telefona kaydet</string>
     <string name="air_file_share">Paylaş</string>
-    <string name="air_file_decline_title">Dosya reddedilsin mi?</string>
-    <string name="air_file_decline_message">Dosya bu telefona indirilmez. Gönderen, dosyanın ulaşmadığını görür.</string>
     <string name="air_file_waits_group">Grup çevrimiçi olunca gönderilecek</string>
     <string name="air_file_preparing">Dosya hazırlanıyor</string>
     <string name="air_file_prepare_failed">Dosya gönderilemedi. Yeniden deneyin</string>

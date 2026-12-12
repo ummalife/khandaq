@@ -24,8 +24,6 @@
     <string name="air_file_saving">ফাইল সেভ করা হচ্ছে</string>
     <string name="air_file_save">ফোনে সেভ করুন</string>
     <string name="air_file_share">শেয়ার করুন</string>
-    <string name="air_file_decline_title">ফাইলটি প্রত্যাখ্যান করবেন?</string>
-    <string name="air_file_decline_message">এটি এই ফোনে ডাউনলোড হবে না। প্রেরক দেখবেন যে ফাইলটি পৌঁছায়নি।</string>
     <string name="air_file_waits_group">গ্রুপ অনলাইনে এলে যাবে</string>
     <string name="air_file_preparing">ফাইল প্রস্তুত করা হচ্ছে</string>
     <string name="air_file_prepare_failed">ফাইল পাঠানো যায়নি। আবার চেষ্টা করুন</string>

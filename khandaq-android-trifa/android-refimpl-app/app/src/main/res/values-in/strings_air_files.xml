@@ -24,8 +24,6 @@
     <string name="air_file_saving">Menyimpan file</string>
     <string name="air_file_save">Simpan ke ponsel</string>
     <string name="air_file_share">Bagikan</string>
-    <string name="air_file_decline_title">Tolak file?</string>
-    <string name="air_file_decline_message">File tidak akan diunduh ke ponsel ini. Pengirim akan melihat bahwa file tidak sampai.</string>
     <string name="air_file_waits_group">Akan terkirim saat grup online</string>
     <string name="air_file_preparing">Menyiapkan file</string>
     <string name="air_file_prepare_failed">File gagal dikirim. Coba lagi</string>

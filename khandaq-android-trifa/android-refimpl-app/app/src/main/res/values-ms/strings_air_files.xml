@@ -24,8 +24,6 @@
     <string name="air_file_saving">Menyimpan fail</string>
     <string name="air_file_save">Simpan ke telefon</string>
     <string name="air_file_share">Kongsi</string>
-    <string name="air_file_decline_title">Tolak fail ini?</string>
-    <string name="air_file_decline_message">Fail tidak dimuat turun ke telefon ini. Penghantar akan melihat bahawa fail tidak sampai.</string>
     <string name="air_file_waits_group">Akan dihantar apabila kumpulan dalam talian</string>
     <string name="air_file_preparing">Menyediakan fail</string>
     <string name="air_file_prepare_failed">Fail tidak dihantar. Cuba lagi</string>

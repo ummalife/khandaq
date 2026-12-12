@@ -24,8 +24,6 @@
     <string name="air_file_saving">Bestand wordt opgeslagen</string>
     <string name="air_file_save">Op de telefoon opslaan</string>
     <string name="air_file_share">Delen</string>
-    <string name="air_file_decline_title">Het bestand weigeren?</string>
-    <string name="air_file_decline_message">Het wordt niet naar deze telefoon gedownload. De afzender ziet dat het niet is aangekomen.</string>
     <string name="air_file_waits_group">Wordt verstuurd zodra de groep online is</string>
     <string name="air_file_preparing">Bestand wordt voorbereid</string>
     <string name="air_file_prepare_failed">Het bestand is niet verstuurd. Probeer het opnieuw</string>

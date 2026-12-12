@@ -24,8 +24,6 @@
     <string name="air_file_saving">در حال ذخیرهٔ فایل</string>
     <string name="air_file_save">ذخیره در گوشی</string>
     <string name="air_file_share">اشتراک‌گذاری</string>
-    <string name="air_file_decline_title">فایل رد شود؟</string>
-    <string name="air_file_decline_message">روی این گوشی دانلود نمی‌شود. فرستنده می‌بیند که فایل نرسید.</string>
     <string name="air_file_waits_group">وقتی گروه آنلاین شود ارسال می‌شود</string>
     <string name="air_file_preparing">در حال آماده‌سازی فایل</string>
     <string name="air_file_prepare_failed">فایل ارسال نشد. دوباره تلاش کنید</string>

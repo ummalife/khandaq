@@ -25,8 +25,6 @@
     <string name="air_file_save">حفظ على الهاتف</string>
     <string name="air_file_share">مشاركة</string>
     <!-- Redesign stage 3b: the question before a file of theirs is declined, and a group file that waits for the group -->
-    <string name="air_file_decline_title">رفض الملف؟</string>
-    <string name="air_file_decline_message">لن يُنزَّل الملف على هذا الهاتف، وسيرى المرسل أنه لم يصل.</string>
     <string name="air_file_waits_group">سيُرسل عندما تكون المجموعة متصلة</string>
     <!-- 0.2.56: our file from Send on, while its copy for sending is made, and a copy that failed -->
     <string name="air_file_preparing">جارٍ تجهيز الملف</string>

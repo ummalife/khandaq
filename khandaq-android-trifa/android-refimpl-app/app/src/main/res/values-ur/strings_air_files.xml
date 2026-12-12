@@ -24,8 +24,6 @@
     <string name="air_file_saving">فائل محفوظ ہو رہی ہے</string>
     <string name="air_file_save">فون پر محفوظ کریں</string>
     <string name="air_file_share">شیئر کریں</string>
-    <string name="air_file_decline_title">فائل مسترد کریں؟</string>
-    <string name="air_file_decline_message">یہ اس فون پر ڈاؤن لوڈ نہیں ہوگی۔ بھیجنے والے کو نظر آئے گا کہ یہ نہیں پہنچی۔</string>
     <string name="air_file_waits_group">گروپ کے آن لائن ہونے پر جائے گی</string>
     <string name="air_file_preparing">فائل تیار ہو رہی ہے</string>
     <string name="air_file_prepare_failed">فائل نہیں بھیجی گئی۔ دوبارہ کوشش کریں</string>

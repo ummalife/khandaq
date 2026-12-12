@@ -24,8 +24,6 @@
     <string name="air_file_saving">Файл сақталуда</string>
     <string name="air_file_save">Телефонға сақтау</string>
     <string name="air_file_share">Бөлісу</string>
-    <string name="air_file_decline_title">Файл қабылданбасын ба?</string>
-    <string name="air_file_decline_message">Файл бұл телефонға жүктеп алынбайды. Жіберуші оның жетпегенін көреді.</string>
     <string name="air_file_waits_group">Топ желіге қосылғанда жіберіледі</string>
     <string name="air_file_preparing">Файл дайындалуда</string>
     <string name="air_file_prepare_failed">Файлды жіберу мүмкін болмады. Қайталап көріңіз</string>

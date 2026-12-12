@@ -24,8 +24,6 @@
     <string name="air_file_saving">Файл сакталууда</string>
     <string name="air_file_save">Телефонго сактоо</string>
     <string name="air_file_share">Бөлүшүү</string>
-    <string name="air_file_decline_title">Файлдан баш тартасызбы?</string>
-    <string name="air_file_decline_message">Файл бул телефонго жүктөлбөйт. Жөнөтүүчү анын жетпегенин көрөт.</string>
     <string name="air_file_waits_group">Топ онлайн болгондо жөнөйт</string>
     <string name="air_file_preparing">Файл даярдалууда</string>
     <string name="air_file_prepare_failed">Файлды жөнөтүү мүмкүн болгон жок. Кайра аракет кылыңыз</string>

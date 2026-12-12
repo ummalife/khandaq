@@ -24,8 +24,6 @@
     <string name="air_file_saving">Salvando o arquivo</string>
     <string name="air_file_save">Salvar no celular</string>
     <string name="air_file_share">Compartilhar</string>
-    <string name="air_file_decline_title">Recusar o arquivo?</string>
-    <string name="air_file_decline_message">Ele não é baixado para este celular. O remetente vê que ele não foi entregue.</string>
     <string name="air_file_waits_group">Sai quando o grupo estiver online</string>
     <string name="air_file_preparing">Preparando o arquivo</string>
     <string name="air_file_prepare_failed">O arquivo não foi enviado. Tente novamente</string>

@@ -24,8 +24,6 @@
     <string name="air_file_saving">Faýl ýatda saklanýar</string>
     <string name="air_file_save">Telefonda ýatda sakla</string>
     <string name="air_file_share">Paýlaş</string>
-    <string name="air_file_decline_title">Faýl ret edilsinmi?</string>
-    <string name="air_file_decline_message">Faýl bu telefona ýüklenip alynmaýar. Iberiji onuň barmandygyny görýär.</string>
     <string name="air_file_waits_group">Topar onlaýn bolanda gider</string>
     <string name="air_file_preparing">Faýl taýýarlanýar</string>
     <string name="air_file_prepare_failed">Faýly iberip bolmady. Täzeden synanyşyň</string>

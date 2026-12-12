@@ -25,7 +25,7 @@
     <string name="restore_damaged">Нусхаи эҳтиётӣ вайрон шудааст ва барқарор карда намешавад.</string>
     <string name="restore_no_space">Ҷой кифоя нест: нусхаи эҳтиётӣ %1$s талаб мекунад, %2$s холӣ аст.</string>
     <string name="restore_look_newer">Намуди зоҳирии шумо барқарор нашуд: он бо версияи навтари Khandaq сохта шудааст.</string>
-    <string name="restore_no_files">Дар нусхаи эҳтиётӣ файлҳо набуданд; онҳо ҳамчун дар ин дастгоҳ набуда нишон дода мешаванд.</string>
+    <string name="restore_no_files">Баъзе файлҳо дар нусхаи эҳтиётӣ набуданд; онҳо ҳамчун дар ин дастгоҳ набуда нишон дода мешаванд.</string>
     <plurals name="restore_skipped">
         <item quantity="other">%d паёми навъи навтар партофта шуд.</item>
     </plurals>

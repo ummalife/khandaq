@@ -29,7 +29,7 @@
     <string name="restore_damaged">La copia de seguridad está dañada y no se puede restaurar.</string>
     <string name="restore_no_space">No hay espacio suficiente: la copia de seguridad necesita %1$s y hay %2$s libres.</string>
     <string name="restore_look_newer">Tu apariencia no se restauró: se hizo con una versión más reciente de Khandaq.</string>
-    <string name="restore_no_files">La copia de seguridad no incluía archivos; aparecen como no disponibles en este dispositivo.</string>
+    <string name="restore_no_files">Algunos archivos no estaban en la copia de seguridad; aparecen como no disponibles en este dispositivo.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Se omitió %d mensaje de un tipo más reciente.</item>
         <item quantity="many">Se omitieron %d mensajes de un tipo más reciente.</item>

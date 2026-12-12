@@ -27,7 +27,7 @@
     <string name="restore_damaged">Сақтық көшірме бүлінген, оны қалпына келтіру мүмкін емес.</string>
     <string name="restore_no_space">Орын жеткіліксіз: сақтық көшірмеге %1$s керек, бос орын %2$s.</string>
     <string name="restore_look_newer">Сыртқы түріңіз қалпына келтірілмеді: ол Khandaq-тың жаңа нұсқасымен жасалған.</string>
-    <string name="restore_no_files">Сақтық көшірмеде файлдар болмады; олар осы құрылғыда жоқ болып көрсетіледі.</string>
+    <string name="restore_no_files">Кейбір файлдар сақтық көшірмеде болмады; олар осы құрылғыда жоқ болып көрсетіледі.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Жаңа түрдегі %d хабар өткізіп жіберілді.</item>
         <item quantity="other">Жаңа түрдегі %d хабар өткізіп жіберілді.</item>

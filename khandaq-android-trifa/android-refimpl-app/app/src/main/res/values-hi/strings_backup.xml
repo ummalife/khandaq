@@ -27,7 +27,7 @@
     <string name="restore_damaged">बैकअप ख़राब है और रिस्टोर नहीं किया जा सकता।</string>
     <string name="restore_no_space">काफ़ी जगह नहीं है: बैकअप को %1$s चाहिए, ख़ाली %2$s है।</string>
     <string name="restore_look_newer">आपकी दिखावट रिस्टोर नहीं हुई: वह Khandaq के नए वर्शन से बनी है।</string>
-    <string name="restore_no_files">बैकअप में फ़ाइलें नहीं थीं; वे इस डिवाइस पर मौजूद नहीं दिखेंगी।</string>
+    <string name="restore_no_files">कुछ फ़ाइलें बैकअप में नहीं थीं; वे इस डिवाइस पर मौजूद नहीं दिखेंगी।</string>
     <plurals name="restore_skipped">
         <item quantity="one">नए तरह का %d मैसेज छोड़ दिया गया।</item>
         <item quantity="other">नए तरह के %d मैसेज छोड़ दिए गए।</item>

@@ -31,7 +31,7 @@
     <string name="restore_damaged">Резервна копія пошкоджена, відновити її неможливо.</string>
     <string name="restore_no_space">Недостатньо місця: для резервної копії потрібно %1$s, вільно %2$s.</string>
     <string name="restore_look_newer">Ваше оформлення не відновлено: його створено новішою версією Khandaq.</string>
-    <string name="restore_no_files">Резервна копія не містила файлів; вони показуються як відсутні на цьому пристрої.</string>
+    <string name="restore_no_files">Деяких файлів не було в резервній копії; вони показуються як відсутні на цьому пристрої.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Пропущено %d повідомлення новішого типу.</item>
         <item quantity="few">Пропущено %d повідомлення новішого типу.</item>

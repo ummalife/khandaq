@@ -27,7 +27,7 @@
     <string name="restore_damaged">Nuqulka kaydka waa jaban yahay, lamana soo celin karo.</string>
     <string name="restore_no_space">Meel ku filan ma jirto: nuqulka kaydka wuxuu u baahan yahay %1$s, %2$s ayaa bannaan.</string>
     <string name="restore_look_newer">Muuqaalkaaga lama soo celin: waxaa lagu sameeyay nooc ka cusub oo Khandaq ah.</string>
-    <string name="restore_no_files">Nuqulka kaydka kuma jirin faylasha; waxay u muuqdaan sidii aan ku jirin qalabkan.</string>
+    <string name="restore_no_files">Faylal qaar ah kuma jirin nuqulka kaydka; waxay u muuqdaan sidii aan ku jirin qalabkan.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d fariin oo nooc cusub ah ayaa laga reebay.</item>
         <item quantity="other">%d fariimood oo nooc cusub ah ayaa laga reebay.</item>

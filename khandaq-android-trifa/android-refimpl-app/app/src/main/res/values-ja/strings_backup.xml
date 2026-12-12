@@ -25,7 +25,7 @@
     <string name="restore_damaged">バックアップが破損しているため、復元できません。</string>
     <string name="restore_no_space">空き容量が足りません：バックアップには%1$sが必要ですが、空きは%2$sです。</string>
     <string name="restore_look_newer">外観は復元されませんでした：新しいバージョンのKhandaqで作成されています。</string>
-    <string name="restore_no_files">バックアップにファイルは含まれていませんでした。ファイルはこのデバイスにないものとして表示されます。</string>
+    <string name="restore_no_files">一部のファイルはバックアップに含まれていませんでした。それらはこのデバイスにないものとして表示されます。</string>
     <plurals name="restore_skipped">
         <item quantity="other">新しい種類のメッセージ%d件を省きました。</item>
     </plurals>

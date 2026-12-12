@@ -27,7 +27,7 @@
     <string name="restore_damaged">ব্যাকআপটি ক্ষতিগ্রস্ত, তাই ফিরিয়ে আনা যাবে না।</string>
     <string name="restore_no_space">যথেষ্ট জায়গা নেই: ব্যাকআপের জন্য %1$s দরকার, খালি আছে %2$s।</string>
     <string name="restore_look_newer">আপনার চেহারা ফিরিয়ে আনা হয়নি: এটি Khandaq-এর নতুন সংস্করণে তৈরি।</string>
-    <string name="restore_no_files">ব্যাকআপে ফাইল ছিল না; সেগুলো এই ডিভাইসে নেই বলে দেখাবে।</string>
+    <string name="restore_no_files">কিছু ফাইল ব্যাকআপে ছিল না; সেগুলো এই ডিভাইসে নেই বলে দেখাবে।</string>
     <plurals name="restore_skipped">
         <item quantity="one">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>
         <item quantity="other">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>

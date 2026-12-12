@@ -30,7 +30,7 @@
     <string name="restore_damaged">The backup is damaged and cannot be restored.</string>
     <string name="restore_no_space">Not enough space: the backup needs %1$s, %2$s free.</string>
     <string name="restore_look_newer">Your appearance was not restored: it was made by a newer version of Khandaq.</string>
-    <string name="restore_no_files">The backup did not include files; they show as not on this device.</string>
+    <string name="restore_no_files">Some files were not in the backup; they show as not on this device.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d message of a newer kind was left out.</item>
         <item quantity="other">%d messages of a newer kind were left out.</item>

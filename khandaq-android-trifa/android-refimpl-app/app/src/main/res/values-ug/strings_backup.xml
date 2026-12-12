@@ -27,7 +27,7 @@
     <string name="restore_damaged">زاپاس نۇسخا بۇزۇلغان، ئۇنى ئەسلىگە كەلتۈرگىلى بولمايدۇ.</string>
     <string name="restore_no_space">بوشلۇق يېتىشمەيدۇ: زاپاس نۇسخىغا %1$s كېرەك، %2$s بوش.</string>
     <string name="restore_look_newer">كۆرۈنۈشىڭىز ئەسلىگە كەلتۈرۈلمىدى: ئۇ Khandaq نىڭ يېڭىراق نەشرى بىلەن قۇرۇلغان.</string>
-    <string name="restore_no_files">زاپاس نۇسخىدا ھۆججەتلەر يوق ئىدى؛ ئۇلار بۇ ئۈسكۈنىدە يوقتەك كۆرسىتىلىدۇ.</string>
+    <string name="restore_no_files">بەزى ھۆججەتلەر زاپاس نۇسخىدا يوق ئىدى؛ ئۇلار بۇ ئۈسكۈنىدە يوقتەك كۆرسىتىلىدۇ.</string>
     <plurals name="restore_skipped">
         <item quantity="one">يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.</item>
         <item quantity="other">يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.</item>

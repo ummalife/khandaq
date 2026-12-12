@@ -27,7 +27,7 @@
     <string name="restore_damaged">Yedek bozuk ve geri yüklenemiyor.</string>
     <string name="restore_no_space">Yeterli alan yok: yedek için %1$s gerekiyor, boş alan %2$s.</string>
     <string name="restore_look_newer">Görünümünüz geri yüklenmedi: Khandaq’ın daha yeni bir sürümüyle oluşturulmuş.</string>
-    <string name="restore_no_files">Yedekte dosyalar yoktu; bu cihazda yokmuş gibi gösterilirler.</string>
+    <string name="restore_no_files">Bazı dosyalar yedekte yoktu; bu cihazda yokmuş gibi gösterilirler.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Daha yeni türden %d mesaj atlandı.</item>
         <item quantity="other">Daha yeni türden %d mesaj atlandı.</item>

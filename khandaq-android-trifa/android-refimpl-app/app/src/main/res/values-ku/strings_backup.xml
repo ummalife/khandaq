@@ -27,7 +27,7 @@
     <string name="restore_damaged">Paşkopî xera bûye û nayê vegerandin.</string>
     <string name="restore_no_space">Cih têr nake: paşkopî %1$s dixwaze, %2$s vala ye.</string>
     <string name="restore_look_newer">Xuyanga we nehat vegerandin: bi guhertoyeke nûtir a Khandaq hatiye çêkirin.</string>
-    <string name="restore_no_files">Pel di paşkopiyê de tune bûn; ew wekî ne li ser vê cîhazê têne nîşandan.</string>
+    <string name="restore_no_files">Hin pel di paşkopiyê de tune bûn; ew wekî ne li ser vê cîhazê têne nîşandan.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d peyama cureyekî nûtir hate hiştin.</item>
         <item quantity="other">%d peyamên cureyekî nûtir hatin hiştin.</item>

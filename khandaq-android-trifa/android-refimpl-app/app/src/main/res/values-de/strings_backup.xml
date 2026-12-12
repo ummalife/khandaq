@@ -27,7 +27,7 @@
     <string name="restore_damaged">Die Sicherung ist beschädigt und kann nicht wiederhergestellt werden.</string>
     <string name="restore_no_space">Nicht genug Speicherplatz: Die Sicherung braucht %1$s, frei sind %2$s.</string>
     <string name="restore_look_newer">Ihre Darstellung wurde nicht wiederhergestellt: Sie stammt aus einer neueren Version von Khandaq.</string>
-    <string name="restore_no_files">Die Sicherung enthielt keine Dateien; sie werden als nicht auf diesem Gerät angezeigt.</string>
+    <string name="restore_no_files">Einige Dateien waren nicht in der Sicherung; sie werden als nicht auf diesem Gerät angezeigt.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d Nachricht einer neueren Art wurde ausgelassen.</item>
         <item quantity="other">%d Nachrichten einer neueren Art wurden ausgelassen.</item>

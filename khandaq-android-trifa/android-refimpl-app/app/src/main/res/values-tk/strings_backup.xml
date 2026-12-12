@@ -27,7 +27,7 @@
     <string name="restore_damaged">Ätiýaçlyk nusga zaýalanan, ony dikeldip bolmaýar.</string>
     <string name="restore_no_space">Ýer ýeterlik däl: ätiýaçlyk nusga üçin %1$s gerek, %2$s boş.</string>
     <string name="restore_look_newer">Daşky görnüşiňiz dikeldilmedi: ol Khandaq-yň has täze wersiýasy bilen döredildi.</string>
-    <string name="restore_no_files">Ätiýaçlyk nusgada faýllar ýokdy; olar bu enjamda ýok ýaly görkeziler.</string>
+    <string name="restore_no_files">Käbir faýllar ätiýaçlyk nusgada ýokdy; olar bu enjamda ýok ýaly görkeziler.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Has täze görnüşdäki %d hat goýberildi.</item>
         <item quantity="other">Has täze görnüşdäki %d hat goýberildi.</item>

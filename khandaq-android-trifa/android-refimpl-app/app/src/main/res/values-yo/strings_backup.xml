@@ -25,7 +25,7 @@
     <string name="restore_damaged">Ẹ̀dà ìpamọ́ náà ti bàjẹ́, a kò sì lè dá a padà.</string>
     <string name="restore_no_space">Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò %1$s, %2$s ló ṣófo.</string>
     <string name="restore_look_newer">A kò dá ìrísí yín padà: ẹ̀yà Khandaq tuntun ni a fi ṣe é.</string>
-    <string name="restore_no_files">Ẹ̀dà ìpamọ́ náà kò ní àwọn fáìlì nínú; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.</string>
+    <string name="restore_no_files">Àwọn fáìlì kan kò sí nínú ẹ̀dà ìpamọ́ náà; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.</string>
     <plurals name="restore_skipped">
         <item quantity="other">A fi ìfiránṣẹ́ %d ti irú tuntun sílẹ̀.</item>
     </plurals>

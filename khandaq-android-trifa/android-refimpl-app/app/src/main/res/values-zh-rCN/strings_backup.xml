@@ -22,7 +22,7 @@
     <string name="restore_damaged">备份已损坏，无法恢复。</string>
     <string name="restore_no_space">空间不足：备份需要 %1$s，可用 %2$s。</string>
     <string name="restore_look_newer">你的外观没有恢复：它由更新版本的 Khandaq 创建。</string>
-    <string name="restore_no_files">备份中不包含文件；它们会显示为不在这台设备上。</string>
+    <string name="restore_no_files">部分文件不在备份中；它们会显示为不在这台设备上。</string>
     <plurals name="restore_skipped">
         <item quantity="other">略过了 %d 条新类型的消息。</item>
     </plurals>

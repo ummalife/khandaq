@@ -469,7 +469,7 @@ the string a client has today.
 | W24 | the same ID here (iOS, desktop) | This profile is already on this device. Replace it with the backup? | new; verb Replace (danger) |
 | W25 | while it runs | Restoring the backup | Android `restore_in_progress` |
 | W26 | done | Profile restored. | new (Android "Profile imported" / "Import complete. The app will restart now.") |
-| W27 | done, what did not come | Your appearance was not restored: it was made by a newer version of Khandaq. / The backup did not include files; they show as not on this device. / %1 messages of a newer kind were left out. | new |
+| W27 | done, what did not come | Your appearance was not restored: it was made by a newer version of Khandaq. / Some files were not in the backup; they show as not on this device. / %1 messages of a newer kind were left out. | new |
 | W28 | the lock (Android, level 2) | Open the profile only with the PIN is off after the restore. Turn it on again in Settings, Privacy, Lock. | new; the row's words are `LockLevelTwo` of every client |
 
 **Refusals** (section 9) under Import profile, each with Details (the code) where a client has it.

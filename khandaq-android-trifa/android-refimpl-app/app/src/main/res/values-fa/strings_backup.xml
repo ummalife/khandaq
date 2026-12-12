@@ -27,7 +27,7 @@
     <string name="restore_damaged">نسخهٔ پشتیبان آسیب دیده است و نمی‌توان آن را بازیابی کرد.</string>
     <string name="restore_no_space">فضای کافی نیست: نسخهٔ پشتیبان به %1$s نیاز دارد، %2$s آزاد است.</string>
     <string name="restore_look_newer">ظاهر شما بازیابی نشد: با نسخهٔ جدیدتری از Khandaq ساخته شده است.</string>
-    <string name="restore_no_files">نسخهٔ پشتیبان فایل‌ها را نداشت؛ آن‌ها به‌صورت «روی این دستگاه نیست» نشان داده می‌شوند.</string>
+    <string name="restore_no_files">برخی فایل‌ها در نسخهٔ پشتیبان نبودند؛ آن‌ها به‌صورت «روی این دستگاه نیست» نشان داده می‌شوند.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>
         <item quantity="other">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>

@@ -181,6 +181,16 @@ QString incomingHandle(const QString& handle);
 QString sanitizeDisplayText(const QString& raw);
 QString sanitizeDisplayText(const QByteArray& raw);
 
+/**
+ * NAMES.md §8 (12.12.2026): a file's name as its entry shows it and a screen reader says it, the
+ * display-safe name, or an empty string when the file has none and the word File stands in its
+ * place: an empty name, or one with nothing before its last dot but dots and spaces (".pdf", ".",
+ * "..."). ".tar.gz" and "a." are names. Vectors: file_name_cases; the reference is
+ * shown_file_name.
+ */
+QString shownFileName(const QString& raw);
+QString shownFileName(const QByteArray& raw);
+
 /** NAMES.md §6.2: a value put into a sentence, between FSI and PDI. */
 QString isolate(const QString& text);
 /**

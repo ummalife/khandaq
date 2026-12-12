@@ -2821,6 +2821,11 @@
         <translation>رسالة صوتية</translation>
     </message>
     <message>
+        <source>File</source>
+        <comment>a file without a name (an empty one, or only an extension such as .pdf): the word its entry shows and a screen reader says in place of its name, before its size</comment>
+        <translation>ملف</translation>
+    </message>
+    <message>
         <source>Listen</source>
         <comment>voice note: plays it</comment>
         <translation>استماع</translation>

@@ -693,6 +693,7 @@ enum class Text
     CircleAccess,
     CircleFailed,
     VoiceNote,
+    FileWithoutName,
     VoiceTooShort,
     VoiceNoMicrophone,
     VoiceOffline,

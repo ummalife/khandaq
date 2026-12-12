@@ -1396,6 +1396,31 @@ QString sanitizeDisplayText(const QByteArray& raw)
     return sanitizeDisplayText(decodeWire(raw));
 }
 
+namespace {
+QString named(const QString& name)
+{
+    const qsizetype dot = name.lastIndexOf(QLatin1Char('.'));
+    const qsizetype stemEnd = dot < 0 ? name.size() : dot;
+    for (qsizetype i = 0; i < stemEnd; ++i) {
+        const QChar c = name.at(i);
+        if (c != QLatin1Char('.') && c != QLatin1Char(' ')) {
+            return name;
+        }
+    }
+    return QString();
+}
+} // namespace
+
+QString shownFileName(const QString& raw)
+{
+    return named(sanitizeDisplayText(raw));
+}
+
+QString shownFileName(const QByteArray& raw)
+{
+    return named(sanitizeDisplayText(raw));
+}
+
 QString isolate(const QString& text)
 {
     return QChar(firstStrongIsolate) + text + QChar(popDirectionalIsolate);

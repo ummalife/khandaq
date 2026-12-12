@@ -726,6 +726,7 @@ const Source sources[] = {
     {Text::CircleAccess, QT_TRANSLATE_NOOP3("Air", "Khandaq needs the camera and the microphone to record a video message.", "dialog when the system refuses the camera or the microphone for a video message")},
     {Text::CircleFailed, QT_TRANSLATE_NOOP3("Air", "The video message could not be recorded.", "toast when the camera gave no picture or the video message could not be written")},
     {Text::VoiceNote, QT_TRANSLATE_NOOP3("Air", "Voice message", "the name a voice note shows and a screen reader says")},
+    {Text::FileWithoutName, QT_TRANSLATE_NOOP3("Air", "File", "a file without a name (an empty one, or only an extension such as .pdf): the word its entry shows and a screen reader says in place of its name, before its size")},
     {Text::VoiceTooShort, QT_TRANSLATE_NOOP3("Air", "Too short: a voice message lasts at least a second", "toast when a voice message was shorter than a second")},
     {Text::VoiceNoMicrophone, QT_TRANSLATE_NOOP3("Air", "No microphone: check that one is connected", "toast when no microphone could be opened for a voice message")},
     {Text::VoiceOffline, QT_TRANSLATE_NOOP3("Air", "%1 is offline. A voice message goes only while you are both online.", "why a voice message cannot be recorded or sent now: %1 is the person")},

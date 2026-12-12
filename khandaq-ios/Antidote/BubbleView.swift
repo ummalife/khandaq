@@ -250,6 +250,9 @@ class BubbleView: UIView {
     /// Whether the text view is still to take the text (flushText): it takes it once for all the changes of a row, as it
     /// lays a text out and looks for its links each time it takes one.
     private var textIsStale = false
+    /// KHANDAQ (X-6): the words carry their links already: they were found on the words as typed, before Hide the marks
+    /// took marks out of them (docs/TEXT-FORMATTING.md section 3.6), and moved with the words.
+    private var wordsCarryLinks = false
 
     var text: String? {
         get {
@@ -266,6 +269,7 @@ class BubbleView: UIView {
         }
         set {
             locationCoordinates = nil
+            wordsCarryLinks = false
             words = newValue ?? NSAttributedString()
             setNeedsText()
         }
@@ -274,9 +278,12 @@ class BubbleView: UIView {
     /// Shows `text` in the bubble's ink, with the members it names bolder (a tap on one runs onMentionTap) and what a
     /// search found lit; a large emoji in its own size.
     /// KHANDAQ (task 27): `hiddenNote`, the line "Emoji hidden" of a text with nothing visible left, in the meta ink.
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md): `formatted`, the words of a message or a caption, drawn as Settings >
+    /// Chats > Text formatting says, the quote lines under every choice; never a name, a file's or a system line.
     func showText(_ text: String, mentions: [(range: NSRange, key: String)] = [], searched: String? = nil, largeEmoji: Bool = false,
-                  hiddenNote: Bool = false) {
+                  hiddenNote: Bool = false, formatted: Bool = false) {
         locationCoordinates = nil
+        wordsCarryLinks = false
         let shown: NSMutableAttributedString
         if let query = searched, !query.isEmpty {
             shown = NSMutableAttributedString(attributedString: MessageSearchHighlighter.highlightedText(text, query: query, textColor: fill.ink))
@@ -299,12 +306,30 @@ class BubbleView: UIView {
             }
         }
         shown.addAttributes(attributes, range: NSRange(location: 0, length: shown.length))
+        var format: TextFormat.Shown?
+        if formatted && !largeEmoji && !hiddenNote {
+            let found = TextFormat.shown(text, links: WebAddress.find(in: text), mentions: mentions.map { $0.range },
+                                         mode: ChatWordsLook.textFormatting)
+            if found.any {
+                format = found
+                BubbleView.applyFormat(found, to: shown, regular: KQTypeScale.messageFont(settings, traits: textTraits),
+                                       bold: KQTypeScale.messageFont(settings, weight: 600, traits: textTraits), fill: fill)
+            }
+        }
         if !mentions.isEmpty {
             let bold = KQTypeScale.messageFont(settings, weight: 600, traits: textTraits)
             for mention in mentions where NSMaxRange(mention.range) <= shown.length {
                 shown.addAttributes([.font: bold, BubbleView.mentionKeyAttribute: mention.key], range: mention.range)
             }
             installMentionTap()
+        }
+        if let format = format, format.hidden.contains(true) {
+            // The links of the words as typed, before the marks go: everything set on the words moves with them.
+            for link in ChatMessageLinks.shown(in: text) where NSMaxRange(link.range) <= shown.length {
+                shown.addAttribute(.link, value: link.url, range: link.range)
+            }
+            BubbleView.dropHidden(format, from: shown)
+            wordsCarryLinks = true
         }
         isLargeEmoji = largeEmoji
         words = shown
@@ -468,8 +493,8 @@ class BubbleView: UIView {
         invalidateBubbleLayout()
     }
 
-    func bindReplyQuote(_ meta: MessageReplyHelper.ReplyMeta?, theme: Theme) {
-        replyQuoteView.bind(meta: meta, theme: theme)
+    func bindReplyQuote(_ meta: MessageReplyHelper.ReplyMeta?, theme: Theme, inGroup: Bool = false) {
+        replyQuoteView.bind(meta: meta, theme: theme, inGroup: inGroup)
         replyQuoteView.onTap = onReplyQuoteTap
         invalidateBubbleLayout()
     }
@@ -507,7 +532,7 @@ class BubbleView: UIView {
             return nil
         }
         let touch = convert(point, to: textView)
-        for link in ChatMessageLinks.links(in: text) {
+        for link in carriedOrFoundLinks(in: text) {
             guard let start = textView.position(from: textView.beginningOfDocument, offset: link.range.location),
                   let end = textView.position(from: start, offset: link.range.length),
                   let range = textView.textRange(from: start, to: end) else {
@@ -519,6 +544,114 @@ class BubbleView: UIView {
             }
         }
         return nil
+    }
+
+    /// The links Copy Link finds: those the words carry (Hide the marks took marks out of them), else ChatMessageLinks'.
+    private func carriedOrFoundLinks(in text: String) -> [ChatMessageLink] {
+        guard wordsCarryLinks else {
+            return ChatMessageLinks.links(in: text)
+        }
+        var links: [ChatMessageLink] = []
+        words.enumerateAttribute(.link, in: NSRange(location: 0, length: words.length), options: []) { value, range, _ in
+            guard value != nil else {
+                return
+            }
+            links.append(ChatMessageLink(range: range, address: (words.string as NSString).substring(with: range)))
+        }
+        return links
+    }
+
+    // MARK: Text formatting
+
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): the styles of `format` on `words`, which hold the words as typed
+    /// in the message font: bold at weight 600, italic in the face's italic or slanted where it has none, underline and
+    /// strike in the colour of the words, code in IBM Plex Mono (Plex Sans Arabic after it) on the bubble's plate in its
+    /// ink; a quote line in the bubble's meta colour, set first so that a link, a mention and code keep theirs.
+    static func applyFormat(_ format: TextFormat.Shown, to words: NSMutableAttributedString, regular: UIFont, bold: UIFont,
+                            fill: AirBubbleFill) {
+        let length = min(words.length, format.styles.count)
+        var at = 0
+        while at < length {
+            guard format.quote[at] else {
+                at += 1
+                continue
+            }
+            var end = at
+            while end < length && format.quote[end] {
+                end += 1
+            }
+            words.addAttribute(.foregroundColor, value: fill.meta, range: NSRange(location: at, length: end - at))
+            at = end
+        }
+        at = 0
+        while at < length {
+            let styles = format.styles[at]
+            var end = at + 1
+            while end < length && format.styles[end] == styles {
+                end += 1
+            }
+            if !styles.isEmpty {
+                let range = NSRange(location: at, length: end - at)
+                var attributes: [NSAttributedString.Key: Any] = [:]
+                var font = styles.contains(.bold) ? bold : regular
+                if styles.contains(.code) {
+                    font = monoFont(size: regular.pointSize, medium: styles.contains(.bold)) ?? font
+                    attributes[.backgroundColor] = fill.plate
+                    attributes[.foregroundColor] = fill.ink
+                }
+                if styles.contains(.italic) {
+                    // The face's own italic where it has one (the system's), else slanted.
+                    if let descriptor = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.traitItalic)),
+                       UIFont(descriptor: descriptor, size: font.pointSize).fontName.lowercased().contains("italic") {
+                        font = UIFont(descriptor: descriptor, size: font.pointSize)
+                    } else {
+                        attributes[.obliqueness] = BubbleView.slant
+                    }
+                }
+                if styles.contains(.underline) {
+                    attributes[.underlineStyle] = NSUnderlineStyle.styleSingle.rawValue
+                }
+                if styles.contains(.strike) {
+                    attributes[.strikethroughStyle] = NSUnderlineStyle.styleSingle.rawValue
+                }
+                attributes[.font] = font
+                words.addAttributes(attributes, range: range)
+            }
+            at = end
+        }
+    }
+
+    /// The slant of an italic a face does not carry (Plex comes without one).
+    static let slant: CGFloat = 0.2
+
+    /// Takes the units `format` leaves out out of `words`, the last first; what is set on the others moves with them.
+    static func dropHidden(_ format: TextFormat.Shown, from words: NSMutableAttributedString) {
+        var end = min(words.length, format.hidden.count)
+        while end > 0 {
+            guard format.hidden[end - 1] else {
+                end -= 1
+                continue
+            }
+            var start = end - 1
+            while start > 0 && format.hidden[start - 1] {
+                start -= 1
+            }
+            words.deleteCharacters(in: NSRange(location: start, length: end - start))
+            end = start
+        }
+    }
+
+    /// IBM Plex Mono at `size`, its medium for bold code, with Plex Sans Arabic after it for the script it lacks.
+    static func monoFont(size: CGFloat, medium: Bool) -> UIFont? {
+        guard let mono = KQFont.postScriptName(family: "mono", weight: medium ? 500 : 400) else {
+            return nil
+        }
+        var attributes: [UIFontDescriptor.AttributeName: Any] = [.name: mono]
+        if let arabic = KQFont.postScriptName(family: "arabic", weight: medium ? 500 : 400) {
+            attributes[.cascadeList] = [UIFontDescriptor(fontAttributes: [.name: arabic])]
+        }
+        let font = UIFont(descriptor: UIFontDescriptor(fontAttributes: attributes), size: size)
+        return font.fontName == mono ? font : nil
     }
 
     /// The key of the mention under `recognizer`'s touch, nil when the touch is on anything else.
@@ -612,7 +745,7 @@ class BubbleView: UIView {
         }
         textIsStale = false
         let text = NSMutableAttributedString(attributedString: words)
-        if detectsLinks && locationCoordinates == nil {
+        if detectsLinks && locationCoordinates == nil && !wordsCarryLinks {
             // KHANDAQ (MSG-17): the links of the words, as Copy Link finds them (ChatMessageLinks.shown), where
             // docs/LINKS.md section 16 ends a web address: the system's took the sign of the sentence after it
             // ("https://example.com/page:"). KHANDAQ (decision X-4): these are all its links; the system's data
@@ -678,6 +811,20 @@ class BubbleView: UIView {
     /// `text` in one type and colour with each paragraph at its side, as the bubbles have it.
     static func aligned(_ text: String, font: UIFont, color: UIColor, rightToLeftInterface: Bool) -> NSAttributedString {
         let words = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+        alignParagraphs(of: words, rightToLeftInterface: rightToLeftInterface)
+        return words
+    }
+
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): `aligned`, the words of a message formatted as the bubble
+    /// formats them, for a picture of the bubble (the preview of a chat).
+    static func formattedWords(_ text: String, font: UIFont, bold: UIFont, fill: AirBubbleFill,
+                               rightToLeftInterface: Bool) -> NSAttributedString {
+        let words = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: fill.ink])
+        let format = TextFormat.shown(text, links: WebAddress.find(in: text), mode: ChatWordsLook.textFormatting)
+        if format.any {
+            applyFormat(format, to: words, regular: font, bold: bold, fill: fill)
+            dropHidden(format, from: words)
+        }
         alignParagraphs(of: words, rightToLeftInterface: rightToLeftInterface)
         return words
     }

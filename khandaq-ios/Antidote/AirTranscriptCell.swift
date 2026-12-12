@@ -522,8 +522,9 @@ final class AirEntryTextCell: ChatBaseTextCell {
         }
         else {
             let mentions = entry.hiddenNote ? [] : GroupMentionHelper.mentionRanges(in: parts.text, mentions: entry.mentions)
+            // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): the words of a message are formatted.
             bubbleView.showText(parts.text, mentions: mentions, searched: entry.searchHighlight, largeEmoji: parts.largeEmoji,
-                                hiddenNote: entry.hiddenNote)
+                                hiddenNote: entry.hiddenNote, formatted: true)
             if let open = entry.onMentionTap, !mentions.isEmpty {
                 bubbleView.onMentionTap = { [weak self] key in
                     guard let self = self else {

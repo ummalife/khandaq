@@ -44,11 +44,14 @@ struct ChatPreviewEntry {
     /// the group, which has a fill of its own.
     let runPlace: AirBubbleRunPlace
     let isPrivate: Bool
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): an entry of a group, whose quoted name Colored names in groups
+    /// colours as the conversation does.
+    let inGroup: Bool
 
     init(text: String, side: Side, author: String? = nil, authorColor: UIColor? = nil,
          tile: AirTileView.Style? = nil, showsTile: Bool = false, tilePhoto: UIImage? = nil,
          reply: MessageReplyHelper.ReplyMeta? = nil, media: Media? = nil,
-         runPlace: AirBubbleRunPlace = .alone, isPrivate: Bool = false) {
+         runPlace: AirBubbleRunPlace = .alone, isPrivate: Bool = false, inGroup: Bool = false) {
         self.text = text
         self.side = side
         self.author = author
@@ -60,6 +63,7 @@ struct ChatPreviewEntry {
         self.media = media
         self.runPlace = runPlace
         self.isPrivate = isPrivate
+        self.inGroup = inGroup
     }
 
     var bubbleSide: AirBubbleSide {
@@ -269,7 +273,7 @@ extension ChatPreviewController {
             let place = runs[index].map { AirTranscript.place(of: $0, after: previous, before: next) } ?? .alone
             if message.isOutgoing() {
                 return ChatPreviewEntry(text: text, side: .outgoing, reply: shown.reply, media: shown.media,
-                                        runPlace: place, isPrivate: message.groupPrivateMessage)
+                                        runPlace: place, isPrivate: message.groupPrivateMessage, inGroup: true)
             }
             let author = groupAuthor(of: message, in: chat, groups: groups)
             return ChatPreviewEntry(text: text,
@@ -282,7 +286,8 @@ extension ChatPreviewController {
                                     reply: shown.reply,
                                     media: shown.media,
                                     runPlace: place,
-                                    isPrivate: message.groupPrivateMessage)
+                                    isPrivate: message.groupPrivateMessage,
+                                    inGroup: true)
         }
     }
 
@@ -313,7 +318,8 @@ extension ChatPreviewController {
         let tile: AirTileView.Style = knownName == nil
             ? .unconfirmed
             : .person(initials: AirInitials.from(name), tone: tone)
-        return (name, AirTone.color(at: tone), tile)
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): as the conversation colours it.
+        return (name, AirBubbleFill.other.nameColor(tone: AirTone.color(at: tone), inGroup: true), tile)
     }
 
     /// What the entry of a message says and shows: its words without the reply and mention markup of the wire, the
@@ -495,10 +501,17 @@ private final class BubbleCell: UITableViewCell {
         label.isHidden = isNotice || entry.text.isEmpty
         let font = isLargeEmoji ? BubbleView.emojiFont() : isPlace ? KQFont.tabular(KQFont.font(.caption)) : KQFont.font(.body)
         let note = emoji == nil && EmojiShown.showsHiddenNote(forwarded.body)
-        label.attributedText = BubbleView.aligned(emoji ?? shownBody,
-                                                  font: font,
-                                                  color: isPlace || note ? entry.fill.meta : entry.fill.ink,
-                                                  rightToLeftInterface: airRunsRightToLeft)
+        if emoji == nil && !isPlace && !note && !isNotice {
+            // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a picture of the bubble draws the words as it does.
+            label.attributedText = BubbleView.formattedWords(shownBody, font: font, bold: KQFont.font(.body, weight: 600),
+                                                             fill: entry.fill, rightToLeftInterface: airRunsRightToLeft)
+        }
+        else {
+            label.attributedText = BubbleView.aligned(emoji ?? shownBody,
+                                                      font: font,
+                                                      color: isPlace || note ? entry.fill.meta : entry.fill.ink,
+                                                      rightToLeftInterface: airRunsRightToLeft)
+        }
         authorLabel.text = entry.author
         authorLabel.textColor = entry.authorColor
         authorLabel.isHidden = entry.author == nil
@@ -509,7 +522,7 @@ private final class BubbleCell: UITableViewCell {
         tileView.isHidden = entry.tile == nil || !entry.showsTile
 
         quoteView.show(on: entry.fill)
-        quoteView.bind(meta: isNotice ? nil : entry.reply, theme: theme)
+        quoteView.bind(meta: isNotice ? nil : entry.reply, theme: theme, inGroup: entry.inGroup)
         configureMedia(entry.media)
         setNeedsLayout()
     }

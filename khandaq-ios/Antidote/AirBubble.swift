@@ -75,6 +75,20 @@ enum AirBubbleFill: Equatable {
         return self == .own ? KQColor.bubbleOwnLink : KQColor.bubbleOtherLink
     }
 
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7, the "names" vectors): the ink of a member's name over a run or
+    /// over a quote: `tone` (the tone of their key, or that of "You"), the bubble's ink in a group while Colored names in
+    /// groups is off, the bubble's meta colour for somebody nobody here knows (no tone).
+    func nameColor(tone: UIColor?, inGroup: Bool) -> UIColor {
+        switch TextFormat.nameInk(inGroup: inGroup, coloredNames: ChatWordsLook.coloredNamesInGroups, nobody: tone == nil) {
+            case .meta:
+                return meta
+            case .ink:
+                return ink
+            case .tone:
+                return tone ?? meta
+        }
+    }
+
     /// What is cut into the bubble: the quote, the file and call glyphs, Play.
     var plate: UIColor {
         switch self {

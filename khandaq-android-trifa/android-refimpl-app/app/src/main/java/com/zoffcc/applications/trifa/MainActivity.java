@@ -9693,7 +9693,12 @@ public class MainActivity extends KqActivity
             final int new_privacy_state = tox_group_get_privacy_state(new_group_num);
             HelperGeneric.logI(TAG, "group_invite_cb:fn=" + friend_number + " got invited to group num=" + new_group_num +
                        " new_privacy_state=" + new_privacy_state);
-            update_group_in_db_privacy_state(group_identifier, new_privacy_state);
+            // KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): an invitation just taken has no shared state
+            // yet, and toxcore's privacy is its default (public) then: the row keeps it once the group synced (self join).
+            if (HelperGroup.group_synced(new_group_num))
+            {
+                update_group_in_db_privacy_state(group_identifier, new_privacy_state);
+            }
             update_group_in_friendlist(group_identifier);
             update_group_in_groupmessagelist(group_identifier);
             HelperGroup.reconnect_group_if_disconnected(new_group_num, group_identifier);
@@ -9920,6 +9925,11 @@ public class MainActivity extends KqActivity
         set_group_active(group_identifier);
         // KHANDAQ (GRP-05, GRP-10): in, with the group's state: nothing of a refusal or an invitation is kept now.
         HelperGroup.on_group_let_us_in(group_identifier);
+        // KHANDAQ (GRP-05, section 6, rule 6): the group's state came: its own privacy, which no callback says when it is
+        // toxcore's default (public) too.
+        update_group_in_db_privacy_state(group_identifier, tox_group_get_privacy_state(group_number));
+        AirGroupDossierActivity.privacyChanged(group_identifier);
+        GroupInfoActivity.privacyChanged(group_identifier);
         // KHANDAQ (inbox #137): connected now, a new member's attempt may ask.
         NewMemberHistoryClient.onPeersChanged(group_number);
         // KHANDAQ (testers' ideas, 0.2.67): in the four languages, as the lines of other members joining are.

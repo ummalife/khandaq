@@ -1320,7 +1320,7 @@
   "Noise reduction": "Kupunguza kelele",
   "None": "Hakuna",
   "Normal": "Kawaida",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "Si mjaribu halisi: ni programu ya TRIfA/CI isiyo na kiolesura kwenye kikundi cha umma. Majina kama Cameron Willis hutoka kwa RandomNameGenerator ya TRIfA. ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "Si mjaribu halisi: ni programu ya TRIfA/CI isiyo na kiolesura kwenye kikundi cha umma. Majina kama Cameron Willis hutoka kwa RandomNameGenerator ya TRIfA. Ufunguo kwenye kikundi hiki: {1}",
   "Not answering": "Haijibu",
   "Not enough memory to add a contact.": "Hakuna kumbukumbu ya kutosha kuongeza mwasiliani.",
   "Not enough memory.": "Hakuna kumbukumbu ya kutosha.",

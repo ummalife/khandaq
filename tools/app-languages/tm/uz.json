@@ -1326,7 +1326,7 @@
   "Noise reduction": "Shovqinni kamaytirish",
   "None": "Yoʻq",
   "Normal": "Oddiy",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "Bu odam-tester emas: ochiq guruhdagi interfeyssiz TRIfA/CI mijozi. Cameron Willis kabi ismlar TRIfA’dagi RandomNameGenerator’dan olinadi. ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "Bu odam-tester emas: ochiq guruhdagi interfeyssiz TRIfA/CI mijozi. Cameron Willis kabi ismlar TRIfA’dagi RandomNameGenerator’dan olinadi. Bu guruhdagi kalit: {1}",
   "Not answering": "Javob bermayapti",
   "Not enough memory to add a contact.": "Kontakt qoʻshish uchun xotira yetarli emas.",
   "Not enough memory.": "Xotira yetarli emas.",

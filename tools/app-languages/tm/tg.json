@@ -1301,7 +1301,7 @@
   "Noise reduction": "Кам кардани шовқин",
   "None": "Нест",
   "Normal": "Муқаррарӣ",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "Озмоишгари инсон нест: барномаи бе интерфейси TRIfA/CI дар гурӯҳи оммавӣ. Номҳое ба монанди Cameron Willis аз RandomNameGenerator дар TRIfA меоянд. ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "Озмоишгари инсон нест: барномаи бе интерфейси TRIfA/CI дар гурӯҳи оммавӣ. Номҳое ба монанди Cameron Willis аз RandomNameGenerator дар TRIfA меоянд. Калид дар ин гурӯҳ: {1}",
   "Not answering": "Ҷавоб намедиҳад",
   "Not enough memory to add a contact.": "Барои илова кардани мухотаб хотира кифоя нест.",
   "Not enough memory.": "Хотира кифоя нест.",

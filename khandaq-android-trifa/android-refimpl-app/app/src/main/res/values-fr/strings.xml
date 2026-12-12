@@ -465,7 +465,7 @@
     <string name="group_member_action_copy_done">ID copié</string>
     <string name="group_member_action_bot_info">Qu’est-ce que ce bot ?</string>
     <string name="group_member_action_bot_info_title">Client automatisé</string>
-    <string name="group_member_action_bot_info_body">Pas un testeur humain : un client TRIfA/CI sans interface dans le groupe public. Les noms comme Cameron Willis viennent du RandomNameGenerator de TRIfA. ID : %1$s</string>
+    <string name="group_member_action_bot_info_body">Pas un testeur humain : un client TRIfA/CI sans interface dans le groupe public. Les noms comme Cameron Willis viennent du RandomNameGenerator de TRIfA. Clé dans ce groupe : %1$s</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">Supprimer la photo de profil</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">Voulez-vous supprimer votre photo de profil ?</string>
     <string name="profile_save_button">Enregistrer le profil</string>

@@ -128,6 +128,8 @@ final class AirGroupPanel
          */
         @androidx.annotation.Nullable
         String waitingInviter;
+        /** KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): this device left the group, its history kept. */
+        boolean left;
 
         Snapshot(final String groupId, final String title, final GroupMemberCounts counts,
                  final AirGroupModel.ComposeRight right, final AirModel.NetworkState ownNode,
@@ -399,6 +401,7 @@ final class AirGroupPanel
                                                               : AirGroupModel.ComposeRight.make(selfRole, voice);
         final Snapshot snapshot = new Snapshot(groupId, title, counts, right, ownNode, connected);
         snapshot.waitingInviter = waitingInviter(groupId);
+        snapshot.left = HelperGroup.is_group_we_left(groupId);
         return snapshot;
     }
 
@@ -596,7 +599,22 @@ final class AirGroupPanel
         appendSentence(title, header);
         setDescription(infoTap, title.toString());
 
-        if (writes)
+        if (s.left)
+        {
+            // KHANDAQ (X-3, section 8, rule 2): a group left with its history: nothing comes and nothing goes, the
+            // field gives way to "You left this group.".
+            if (composer.getVisibility() == View.VISIBLE)
+            {
+                ChatReplyPreviewController.clear();
+            }
+            composer.setVisibility(View.GONE);
+            hintRow.setVisibility(View.GONE);
+            readOnly.setVisibility(View.VISIBLE);
+            setText(readOnlyText, activity.getString(R.string.group_send_left_group));
+            ask.setVisibility(View.GONE);
+            readOnlyWhy.setVisibility(View.GONE);
+        }
+        else if (writes)
         {
             readOnly.setVisibility(View.GONE);
             composer.setVisibility(View.VISIBLE);

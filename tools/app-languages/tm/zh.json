@@ -1402,7 +1402,7 @@
   "Noise reduction": "降噪",
   "None": "无",
   "Normal": "标准",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "不是真人测试者，而是公开群里的 TRIfA/CI 无界面客户端。像 Cameron Willis 这样的名字来自 TRIfA 的 RandomNameGenerator。ID：{1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "不是真人测试者，而是公开群里的 TRIfA/CI 无界面客户端。像 Cameron Willis 这样的名字来自 TRIfA 的 RandomNameGenerator。它在此群组中的密钥：{1}",
   "Not answering": "无响应",
   "Not enough memory to add a contact.": "内存不足，无法添加联系人。",
   "Not enough memory.": "内存不足。",

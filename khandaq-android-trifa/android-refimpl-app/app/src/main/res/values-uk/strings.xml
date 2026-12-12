@@ -470,7 +470,7 @@
     <string name="group_member_action_copy_done">ID скопійовано</string>
     <string name="group_member_action_bot_info">Що це за бот?</string>
     <string name="group_member_action_bot_info_title">Автоматичний клієнт</string>
-    <string name="group_member_action_bot_info_body">Це не тестувальник-людина, а клієнт TRIfA/CI без інтерфейсу в публічній групі. Імена на кшталт Cameron Willis створює RandomNameGenerator у TRIfA. ID: %1$s</string>
+    <string name="group_member_action_bot_info_body">Це не тестувальник-людина, а клієнт TRIfA/CI без інтерфейсу в публічній групі. Імена на кшталт Cameron Willis створює RandomNameGenerator у TRIfA. Ключ у цій групі: %1$s</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">Видалити фото профілю</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">Видалити фото профілю?</string>
     <string name="profile_save_button">Зберегти профіль</string>

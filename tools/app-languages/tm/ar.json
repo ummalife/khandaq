@@ -1488,7 +1488,7 @@
   "Noise reduction": "تقليل الضوضاء",
   "None": "بلا",
   "Normal": "عادي",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "ليس مختبرا بشريا: عميل TRIfA/CI بلا واجهة في المجموعة العامة. أسماء مثل Cameron Willis تأتي من RandomNameGenerator في TRIfA. المعرف: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "ليس مختبرا بشريا: عميل TRIfA/CI بلا واجهة في المجموعة العامة. أسماء مثل Cameron Willis تأتي من RandomNameGenerator في TRIfA. مفتاحه في هذه المجموعة: {1}",
   "Not answering": "لا يستجيب",
   "Not enough memory to add a contact.": "لا توجد ذاكرة كافية لإضافة جهة اتصال.",
   "Not enough memory.": "الذاكرة لا تكفي.",

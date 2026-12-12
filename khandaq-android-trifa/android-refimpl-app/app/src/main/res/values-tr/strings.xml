@@ -460,7 +460,7 @@
     <string name="group_member_action_copy_done">ID kopyalandı</string>
     <string name="group_member_action_bot_info">Bu bot nedir?</string>
     <string name="group_member_action_bot_info_title">Otomatik istemci</string>
-    <string name="group_member_action_bot_info_body">Bu bir insan test kullanıcısı değil: herkese açık gruptaki arayüzsüz bir TRIfA/CI istemcisi. Cameron Willis gibi adlar TRIfA’daki RandomNameGenerator’dan gelir. ID: %1$s</string>
+    <string name="group_member_action_bot_info_body">Bu bir insan test kullanıcısı değil: herkese açık gruptaki arayüzsüz bir TRIfA/CI istemcisi. Cameron Willis gibi adlar TRIfA’daki RandomNameGenerator’dan gelir. Bu gruptaki anahtar: %1$s</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">Profil fotoğrafını kaldır</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">Profil fotoğrafınız kaldırılsın mı?</string>
     <string name="profile_save_button">Profili kaydet</string>

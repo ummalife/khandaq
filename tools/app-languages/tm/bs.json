@@ -1343,7 +1343,7 @@
   "Noise reduction": "Smanjenje buke",
   "None": "Nema",
   "Normal": "Normalno",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "Nije ljudski tester: TRIfA/CI klijent bez grafičkog interfejsa u javnoj grupi. Imena poput Cameron Willis dolaze iz RandomNameGenerator u TRIfA. ID: {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "Nije ljudski tester: TRIfA/CI klijent bez grafičkog interfejsa u javnoj grupi. Imena poput Cameron Willis dolaze iz RandomNameGenerator u TRIfA. Ključ u ovoj grupi: {1}",
   "Not answering": "Ne odgovara",
   "Not enough memory to add a contact.": "Nema dovoljno memorije za dodavanje kontakta.",
   "Not enough memory.": "Nema dovoljno memorije.",

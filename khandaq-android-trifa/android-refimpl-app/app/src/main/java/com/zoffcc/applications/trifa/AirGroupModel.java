@@ -697,6 +697,22 @@ final class AirGroupModel
      */
     static int privacyToShow(final int fromTox, final boolean connected, final int stored)
     {
+        return privacyToShow(fromTox, connected, stored, false);
+    }
+
+    /**
+     * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): {@code unsynced}, toxcore holds the group but has
+     * not its shared state yet (a join by its ID, or an invitation taken, that no member answered): toxcore's privacy
+     * is its default then (public), not the group's, and what was stored at that join was the same default. The
+     * privacy is not known: the key is neither shown nor copied nor shared, and Who can join says Connecting, as rule
+     * 38 of docs/DESIGN-history-new-members.md takes a privacy that cannot be read for not public.
+     */
+    static int privacyToShow(final int fromTox, final boolean connected, final int stored, final boolean unsynced)
+    {
+        if (unsynced)
+        {
+            return PRIVACY_UNKNOWN;
+        }
         if (isKnownPrivacy(fromTox) && (connected || !isKnownPrivacy(stored)))
         {
             return fromTox;

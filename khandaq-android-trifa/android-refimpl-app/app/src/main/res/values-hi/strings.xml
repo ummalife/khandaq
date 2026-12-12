@@ -460,7 +460,7 @@
     <string name="group_member_action_copy_done">ID कॉपी हो गया</string>
     <string name="group_member_action_bot_info">यह बॉट क्या है?</string>
     <string name="group_member_action_bot_info_title">ऑटोमैटिक क्लाइंट</string>
-    <string name="group_member_action_bot_info_body">यह कोई इंसानी टेस्टर नहीं है: सार्वजनिक ग्रुप में बिना इंटरफ़ेस वाला TRIfA/CI क्लाइंट है। Cameron Willis जैसे नाम TRIfA के RandomNameGenerator से आते हैं। ID: %1$s</string>
+    <string name="group_member_action_bot_info_body">यह कोई इंसानी टेस्टर नहीं है: सार्वजनिक ग्रुप में बिना इंटरफ़ेस वाला TRIfA/CI क्लाइंट है। Cameron Willis जैसे नाम TRIfA के RandomNameGenerator से आते हैं। इस ग्रुप में कुंजी: %1$s</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">प्रोफ़ाइल फ़ोटो हटाएँ</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">क्या आप अपनी प्रोफ़ाइल फ़ोटो हटाना चाहते हैं?</string>
     <string name="profile_save_button">प्रोफ़ाइल सेव करें</string>

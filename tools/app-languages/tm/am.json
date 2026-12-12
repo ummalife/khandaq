@@ -1315,7 +1315,7 @@
   "Noise reduction": "የጫጫታ ቅነሳ",
   "None": "የለም",
   "Normal": "መደበኛ",
-  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. ID: {1}": "ሰው ሞካሪ አይደለም፦ በይፋዊው ቡድን ውስጥ ያለ ማያ ገጽ የሌለው የTRIfA/CI ደንበኛ ነው። እንደ Cameron Willis ያሉ ስሞች በTRIfA ውስጥ ካለው RandomNameGenerator ይመጣሉ። ID፦ {1}",
+  "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: {1}": "ሰው ሞካሪ አይደለም፦ በይፋዊው ቡድን ውስጥ ያለ ማያ ገጽ የሌለው የTRIfA/CI ደንበኛ ነው። እንደ Cameron Willis ያሉ ስሞች በTRIfA ውስጥ ካለው RandomNameGenerator ይመጣሉ። በዚህ ቡድን ውስጥ ያለ ቁልፍ፦ {1}",
   "Not answering": "ምላሽ አይሰጥም",
   "Not enough memory to add a contact.": "እውቂያ ለማከል በቂ ማህደረ ትውስታ የለም።",
   "Not enough memory.": "በቂ ማህደረ ትውስታ የለም።",

@@ -19,8 +19,9 @@
 
 // KHANDAQ (MED-25, docs/MEDIA-METADATA.md): the cleaning of a photo or a video sent as media (Air::MediaClean)
 // against every case of tools/media-metadata/media_metadata_vectors.json, in memory, on a file in place and through
-// the copy a send takes; then what the vectors do not say: the copy's name, a picture encoded anew, a video that goes
-// as it is, what is refused, and the files of a forward.
+// the copy a send takes; then what the vectors do not say: the copy's name, a picture encoded anew, what is refused,
+// and the files of a forward. Version 2 (MED-26): the groups heif (a HEIF or an AVIF keeps only the picture it shows)
+// and otherVideos (a WebM, Matroska or AVI video is no media).
 
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airmediaclean.h"
@@ -111,6 +112,16 @@ QStringList wordsIn(const QByteArray& bytes)
     }
     return found;
 }
+
+/** The items of a case of the group heif (expectKept, expectDropped, expectHidden), in their order. */
+QList<quint64> itemsOf(const QJsonValue& value)
+{
+    QList<quint64> items;
+    for (const QJsonValue& item : value.toArray()) {
+        items.append(static_cast<quint64>(item.toDouble()));
+    }
+    return items;
+}
 } // namespace
 
 class TestAirMediaClean : public QObject
@@ -128,7 +139,9 @@ private slots:
     void theNameOfACopy();
     void aPictureThatCannotBeWalkedIsEncodedAnewUpright();
     void aBmpAndATiffAreEncodedAnew();
-    void aWebmGoesAsItIs();
+    void everyHeifCase();
+    void aWebmMatroskaOrAviVideoIsNoMedia();
+    void aWebmIsRefusedAsMedia();
     void whatTheSendRefusesIsLeftAlone();
     void whatCannotBePreparedIsRefused();
     void theSourceIsNeverChanged();
@@ -429,25 +442,143 @@ void TestAirMediaClean::aBmpAndATiffAreEncodedAnew()
     }
 }
 
-void TestAirMediaClean::aWebmGoesAsItIs()
+void TestAirMediaClean::everyHeifCase()
 {
+    // Version 2 for a HEIF or an AVIF picture (section 3.5.1): every case cleaned byte for byte or said to be
+    // unreadable, in memory, on a file in place and through the copy of a send; the items kept and dropped as the
+    // cleaner reads them; after cleaning, the items hidden and the references.
+    const QJsonArray cases = vectors().value(QStringLiteral("heif")).toArray();
+    QCOMPARE(cases.size(), 22);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString folder = dir.filePath(QStringLiteral("media/sent"));
+    int readable = 0;
+    int parted = 0;
+    int n = 0;
+    for (const QJsonValue& value : cases) {
+        const QJsonObject kase = value.toObject();
+        const QString what = QStringLiteral("heif: ") + kase.value(QStringLiteral("what")).toString();
+        const QByteArray in = hexOf(kase.value(QStringLiteral("inHex")));
+        QCOMPARE(MC::kindName(MC::kindOf(in)), kase.value(QStringLiteral("kind")).toString());
+        const QString path = write(dir.filePath(QStringLiteral("case%1").arg(++n)), in);
+        const QString source = write(dir.filePath(QStringLiteral("IMG_20261201_09153%1.HEIC").arg(n)), in);
+        QVERIFY(!path.isEmpty() && !source.isEmpty());
+        QByteArray out("untouched");
+        const bool made = MC::strip(in, &out);
+        if (kase.value(QStringLiteral("expectUnreadable")).toBool()) {
+            QVERIFY2(!made, qPrintable(what));
+            QCOMPARE(out, QByteArray("untouched"));
+            QVERIFY2(!MC::cleanFile(path), qPrintable(what));
+            QVERIFY2(readAll(path) == in, qPrintable(what));
+            const MC::Prepared prepared = MC::prepare(source, folder);
+            if (prepared.outcome == MC::Prepared::Outcome::Cleaned) {
+                // A system that still draws a picture of it (ImageIO on macOS draws one of these) encodes it anew,
+                // clean (section 6).
+                const QByteArray out = readAll(prepared.path);
+                QVERIFY2(MC::isClean(out), qPrintable(what));
+                QVERIFY2(MC::kindOf(out) == MC::Kind::Jpeg || MC::kindOf(out) == MC::Kind::Png, qPrintable(what));
+            } else {
+                // Else refused: it is offered as a file.
+                QVERIFY2(prepared.outcome == MC::Prepared::Outcome::Refused, qPrintable(what));
+            }
+            QVERIFY2(readAll(source) == in, qPrintable(what));
+            continue;
+        }
+        ++readable;
+        const QByteArray expect = hexOf(kase.value(QStringLiteral("expectHex")));
+        QVERIFY2(made, qPrintable(what));
+        QVERIFY2(out == expect, qPrintable(what));
+        QVERIFY2(out.size() == in.size(), qPrintable(what));
+        QVERIFY2(MC::isClean(out), qPrintable(what));
+        QVERIFY2(MC::cleanFile(path), qPrintable(what));
+        QVERIFY2(readAll(path) == expect, qPrintable(what));
+        const MC::Prepared prepared = MC::prepare(source, folder);
+        QVERIFY2(prepared.outcome == MC::Prepared::Outcome::Cleaned, qPrintable(what));
+        QVERIFY2(QRegularExpression(QStringLiteral("^photo_[0-9a-f]{8}\\.(heic|avif)$"))
+                     .match(QFileInfo(prepared.path).fileName())
+                     .hasMatch(),
+                 qPrintable(what + QStringLiteral(": ") + prepared.path));
+        QVERIFY2(readAll(prepared.path) == expect, qPrintable(what));
+        QVERIFY2(readAll(source) == in, qPrintable(what));
+        if (!kase.contains(QStringLiteral("expectKept"))) {
+            continue;
+        }
+        ++parted;
+        MC::HeifParts parts;
+        QVERIFY2(MC::heifParts(in, &parts), qPrintable(what));
+        QVERIFY2(parts.kept == itemsOf(kase.value(QStringLiteral("expectKept"))), qPrintable(what));
+        QVERIFY2(parts.dropped == itemsOf(kase.value(QStringLiteral("expectDropped"))), qPrintable(what));
+        MC::HeifParts after;
+        QVERIFY2(MC::heifParts(expect, &after), qPrintable(what));
+        if (kase.contains(QStringLiteral("expectHidden"))) {
+            QVERIFY2(after.hidden == itemsOf(kase.value(QStringLiteral("expectHidden"))), qPrintable(what));
+        }
+        if (kase.contains(QStringLiteral("expectReferences"))) {
+            QStringList references;
+            for (const QJsonValue& reference : kase.value(QStringLiteral("expectReferences")).toArray()) {
+                references.append(reference.toString());
+            }
+            QVERIFY2(after.references == references,
+                     qPrintable(what + QStringLiteral(": ") + after.references.join(QLatin1Char(' '))));
+        }
+    }
+    QCOMPARE(readable, 14);
+    QCOMPARE(parted, 14);
+}
+
+void TestAirMediaClean::aWebmMatroskaOrAviVideoIsNoMedia()
+{
+    // Section 6 of version 2: a WebM, Matroska or AVI video is of kind other, is not cleaned and has no media name; its
+    // copy for a send is refused, so the send offers it as a file, which goes as it is under its own name.
+    const QJsonArray cases = vectors().value(QStringLiteral("otherVideos")).toArray();
+    QCOMPARE(cases.size(), 3);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString folder = dir.filePath(QStringLiteral("sent"));
+    const QStringList names = {QStringLiteral("clip.webm"), QStringLiteral("clip.mkv"), QStringLiteral("clip.avi")};
+    for (int k = 0; k < cases.size(); ++k) {
+        const QJsonObject kase = cases.at(k).toObject();
+        const QString what = kase.value(QStringLiteral("what")).toString();
+        const QByteArray video = hexOf(kase.value(QStringLiteral("hex")));
+        QCOMPARE(MC::kindName(MC::kindOf(video)), kase.value(QStringLiteral("expectKind")).toString());
+        QVERIFY2(kase.value(QStringLiteral("expectStem")).isNull()
+                     && kase.value(QStringLiteral("expectExtension")).isNull(),
+                 qPrintable(what));
+        QString stem;
+        QString extension;
+        QVERIFY2(!MC::mediaStem(video, &stem, &extension), qPrintable(what));
+        QByteArray out("untouched");
+        QVERIFY2(!MC::strip(video, &out), qPrintable(what));
+        QVERIFY2(!MC::isClean(video), qPrintable(what));
+        const QString source = write(dir.filePath(names.at(k)), video);
+        QVERIFY2(!MC::cleanFile(source), qPrintable(what));
+        QVERIFY2(readAll(source) == video, qPrintable(what));
+        QVERIFY2(MC::isMediaName(names.at(k)), qPrintable(what));
+        const MC::Prepared prepared = MC::prepare(source, folder);
+        QVERIFY2(prepared.outcome == MC::Prepared::Outcome::Refused, qPrintable(what));
+        QVERIFY2(prepared.path.isEmpty(), qPrintable(what));
+        QVERIFY2(readAll(source) == video, qPrintable(what));
+    }
+    // Nothing was copied for them.
+    QVERIFY(QDir(folder).entryList(QDir::Files | QDir::Hidden).isEmpty());
+}
+
+void TestAirMediaClean::aWebmIsRefusedAsMedia()
+{
+    // Version 1 sent these as they were, under a media name; version 2 refuses them (section 6).
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QByteArray webm = QByteArray("\x1A\x45\xDF\xA3\x9F\x42\x86\x81\x01\x42\x82\x84webm", 16) + QByteArray(64, 'w');
     const QString source = write(dir.filePath(QStringLiteral("Screen Recording 2026-12-01 at 09.15.30.webm")), webm);
     const MC::Prepared prepared = MC::prepare(source, dir.filePath(QStringLiteral("sent")));
-    QVERIFY(prepared.outcome == MC::Prepared::Outcome::AsItIs);
-    // Named video_ with the extension of its source (section 7).
-    QVERIFY2(QRegularExpression(QStringLiteral("^video_[0-9a-f]{8}\\.webm$"))
-                 .match(QFileInfo(prepared.path).fileName())
-                 .hasMatch(),
-             qPrintable(prepared.path));
-    QCOMPARE(readAll(prepared.path), webm);
+    QVERIFY(prepared.outcome == MC::Prepared::Outcome::Refused);
+    QVERIFY(prepared.path.isEmpty());
+    QCOMPARE(readAll(source), webm);
     const QByteArray avi = QByteArray("RIFF\x20\x00\x00\x00" "AVI LIST", 16) + QByteArray(24, 'a');
     const MC::Prepared second =
         MC::prepare(write(dir.filePath(QStringLiteral("clip.avi")), avi), dir.filePath(QStringLiteral("sent")));
-    QVERIFY(second.outcome == MC::Prepared::Outcome::AsItIs);
-    QVERIFY(second.path.endsWith(QStringLiteral(".avi")));
+    QVERIFY(second.outcome == MC::Prepared::Outcome::Refused);
+    QVERIFY(second.path.isEmpty());
 }
 
 void TestAirMediaClean::whatTheSendRefusesIsLeftAlone()

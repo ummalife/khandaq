@@ -980,7 +980,8 @@ const QVector<QByteArray>& movieContainers()
 
 /**
  * Within the movie (or a fragment): udta, meta and uuid blanked, the times of mvhd, tkhd and mdhd zeroed, a track
- * that is not a picture or a sound blanked with its samples to be zeroed (clean_movie_box).
+ * that is not a picture or a sound blanked with its samples to be zeroed (clean_movie_box). A picture is a track of
+ * the handler vide or pict (the pictures of an image sequence such as an animated AVIF, version 2).
  */
 bool cleanMovieBox(const View& view, const Box& box, Walk* walk)
 {
@@ -1000,7 +1001,7 @@ bool cleanMovieBox(const View& view, const Box& box, Walk* walk)
             if (!handlerOf(view, found, &handler)) {
                 return false;
             }
-            if (handler == "vide" || handler == "soun") {
+            if (handler == "vide" || handler == "soun" || handler == "pict") {
                 if (!cleanMovieBox(view, found, walk)) {
                     return false;
                 }
@@ -1047,9 +1048,46 @@ QByteArray emptyExifItem()
     return QByteArray("\x00\x00\x00\x00MM\x00\x2a\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00", 18);
 }
 
-/** The types of a picture's items (iinf) and their places (iloc) (heif_items). */
-bool heifItems(const View& view, const Box& meta, QMap<quint64, QByteArray>* types,
-               QMap<quint64, ItemPlace>* places)
+/** A reference between items (iref): its box, the item it is from and the items it is to. */
+struct ItemReference
+{
+    Box box;
+    quint64 from = 0;
+    QVector<quint64> to;
+};
+
+/**
+ * What cleanHeif reads in a picture's meta (heif_layout, section 3.5.1): the type and the infe of each item (iinf), its
+ * place (iloc), the primary item (pitm), the references between items (iref), the properties (ipco) and which an item
+ * has (ipma), the entity groups (grpl) and the item data box (idat).
+ */
+struct HeifLayout
+{
+    QMap<quint64, QByteArray> types;
+    /** Where the body (version, flags) of each item's infe starts. */
+    QMap<quint64, qint64> infes;
+    QMap<quint64, ItemPlace> places;
+    bool hasPrimary = false;
+    quint64 primary = 0;
+    QVector<ItemReference> references;
+    bool hasIpco = false;
+    /** The boxes of ipco, in order: property index k is properties[k - 1]; 0 is none. */
+    QVector<Box> properties;
+    QMap<quint64, QVector<int>> associations;
+    /** The entity groups (grpl) and the entities each names. */
+    QVector<QPair<Box, QVector<quint64>>> groups;
+    bool hasIdat = false;
+    Box idat;
+};
+
+/** Whether a field that ends at upTo lies within its box (need). */
+bool within(const Box& box, qint64 upTo)
+{
+    return upTo <= box.end;
+}
+
+/** The HeifLayout of a picture's meta (a full box); false when one of its boxes cannot be walked (heif_layout). */
+bool heifLayout(const View& view, const Box& meta, HeifLayout* layout)
 {
     QVector<Box> children;
     if (!boxesIn(view, meta.start + meta.header + 4, meta.end, &children)) {
@@ -1057,7 +1095,106 @@ bool heifItems(const View& view, const Box& meta, QMap<quint64, QByteArray>* typ
     }
     for (const Box& box : children) {
         const qint64 at = box.start + box.header;
-        if (box.type == "iinf") {
+        if ((box.type == "pitm" || box.type == "iref" || box.type == "iinf") && !within(box, at + 4)) {
+            // A full box: its version and flags.
+            return false;
+        }
+        if (box.type == "pitm" && !layout->hasPrimary) {
+            const int size = view.u8(at) == 0 ? 2 : 4;
+            if (!within(box, at + 4 + size)) {
+                return false;
+            }
+            layout->primary = view.number(at + 4, size);
+            layout->hasPrimary = true;
+        } else if (box.type == "idat" && !layout->hasIdat) {
+            layout->idat = box;
+            layout->hasIdat = true;
+        } else if (box.type == "iref") {
+            const int size = view.u8(at) == 0 ? 2 : 4;
+            QVector<Box> references;
+            if (!boxesIn(view, at + 4, box.end, &references)) {
+                return false;
+            }
+            for (const Box& reference : references) {
+                const qint64 p = reference.start + reference.header;
+                if (!within(reference, p + size + 2)) {
+                    return false;
+                }
+                const qint64 count = view.u16(p + size);
+                if (!within(reference, p + size + 2 + count * size)) {
+                    return false;
+                }
+                ItemReference made;
+                made.box = reference;
+                made.from = view.number(p, size);
+                for (qint64 k = 0; k < count; ++k) {
+                    made.to.append(view.number(p + size + 2 + k * size, size));
+                }
+                layout->references.append(made);
+            }
+        } else if (box.type == "iprp") {
+            QVector<Box> parts;
+            if (!boxesIn(view, at, box.end, &parts)) {
+                return false;
+            }
+            for (const Box& part : parts) {
+                const qint64 body = part.start + part.header;
+                if (part.type == "ipco" && !layout->hasIpco) {
+                    layout->hasIpco = true;
+                    if (!boxesIn(view, body, part.end, &layout->properties)) {
+                        return false;
+                    }
+                } else if (part.type == "ipma") {
+                    if (!within(part, body + 8)) {
+                        return false;
+                    }
+                    const int size = view.u8(body) < 1 ? 2 : 4;
+                    const bool wide = (view.u8(body + 3) & 1) != 0;
+                    const quint64 entries = view.u32(body + 4);
+                    qint64 p = body + 8;
+                    for (quint64 e = 0; e < entries && !view.bad; ++e) {
+                        if (!within(part, p + size + 1)) {
+                            return false;
+                        }
+                        const quint64 item = view.number(p, size);
+                        const qint64 count = view.u8(p + size);
+                        p += size + 1;
+                        if (!within(part, p + count * (wide ? 2 : 1))) {
+                            return false;
+                        }
+                        QVector<int>& indices = layout->associations[item];
+                        for (qint64 k = 0; k < count; ++k) {
+                            indices.append(wide ? static_cast<int>(view.u16(p) & 0x7FFF)
+                                                : static_cast<int>(view.u8(p) & 0x7F));
+                            p += wide ? 2 : 1;
+                        }
+                    }
+                }
+            }
+        } else if (box.type == "grpl") {
+            QVector<Box> groups;
+            if (!boxesIn(view, at, box.end, &groups)) {
+                return false;
+            }
+            for (const Box& group : groups) {
+                if (group.type == "free" || group.type == "skip") {
+                    continue;
+                }
+                const qint64 p = group.start + group.header;
+                if (!within(group, p + 12)) {
+                    return false;
+                }
+                const qint64 count = view.u32(p + 8);
+                if (!within(group, p + 12 + 4 * count)) {
+                    return false;
+                }
+                QVector<quint64> entities;
+                for (qint64 k = 0; k < count; ++k) {
+                    entities.append(view.u32(p + 12 + 4 * k));
+                }
+                layout->groups.append(qMakePair(group, entities));
+            }
+        } else if (box.type == "iinf") {
             const quint32 version = view.u8(at);
             QVector<Box> entries;
             if (view.bad || !boxesIn(view, at + 4 + (version == 0 ? 2 : 4), box.end, &entries)) {
@@ -1065,15 +1202,28 @@ bool heifItems(const View& view, const Box& meta, QMap<quint64, QByteArray>* typ
             }
             for (const Box& infe : entries) {
                 const qint64 p = infe.start + infe.header;
-                const quint32 v = view.u8(p);
-                if (v >= 2) {
-                    const quint64 item = v == 2 ? view.u16(p + 4) : view.u32(p + 4);
-                    types->insert(item, view.fourcc(v == 2 ? p + 8 : p + 10));
-                } else {
-                    types->insert(view.u16(p + 4), QByteArray("mime"));
+                if (!within(infe, p + 6)) {
+                    return false;
                 }
+                const quint32 v = view.u8(p);
+                quint64 item = 0;
+                if (v >= 2) {
+                    item = v == 2 ? view.u16(p + 4) : view.u32(p + 4);
+                    const qint64 typeAt = v == 2 ? p + 8 : p + 10;
+                    if (!within(infe, typeAt + 4)) {
+                        return false;
+                    }
+                    layout->types.insert(item, view.fourcc(typeAt));
+                } else {
+                    item = view.u16(p + 4);
+                    layout->types.insert(item, QByteArray("mime"));
+                }
+                layout->infes.insert(item, p);
             }
         } else if (box.type == "iloc") {
+            if (!within(box, at + 6)) {
+                return false;
+            }
             const quint32 version = view.u8(at);
             const int offsetSize = static_cast<int>(view.u8(at + 4) >> 4);
             const int lengthSize = static_cast<int>(view.u8(at + 4) & 15);
@@ -1111,9 +1261,20 @@ bool heifItems(const View& view, const Box& meta, QMap<quint64, QByteArray>* typ
                     const quint64 length = take(lengthSize);
                     place.extents.append(qMakePair(offset, length));
                 }
-                places->insert(item, place);
+                layout->places.insert(item, place);
             }
             if (past) {
+                return false;
+            }
+        }
+        if (view.bad) {
+            return false;
+        }
+    }
+    for (const QVector<int>& indices : layout->associations) {
+        for (const int index : indices) {
+            if (index > layout->properties.size()) {
+                // An association names a property past ipco.
                 return false;
             }
         }
@@ -1121,51 +1282,186 @@ bool heifItems(const View& view, const Box& meta, QMap<quint64, QByteArray>* typ
     return !view.bad;
 }
 
+/** The type of the auxC property of an item (its URN up to its NUL); false when it has none (heif_type_of_auxiliary). */
+bool auxiliaryTypeOf(const View& view, const HeifLayout& layout, quint64 item, QByteArray* type)
+{
+    for (const int index : layout.associations.value(item)) {
+        if (index == 0) {
+            continue;
+        }
+        const Box& property = layout.properties.at(index - 1);
+        if (property.type == "auxC") {
+            type->clear();
+            for (qint64 k = property.start + property.header + 4; k < property.end; ++k) {
+                const quint32 b = view.u8(k);
+                if (b == 0) {
+                    break;
+                }
+                type->append(static_cast<char>(b));
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The items of a picture that are its metadata: Exif, XMP and any other mime or uri item. */
+bool isMetadataItem(const QByteArray& type)
+{
+    return type == "Exif" || type == "mime" || type == "uri ";
+}
+
+/** The auxiliary pictures that stay, by the type of their auxC: the transparency of the picture. */
+bool isTransparency(const QByteArray& type)
+{
+    return type == "urn:mpeg:mpegB:cicp:systems:auxiliary:alpha" || type == "urn:mpeg:hevc:2015:auxid:1";
+}
+
 /**
- * A picture's metadata items (Exif, XMP and any other mime or uri item) emptied in place: an Exif item takes
- * emptyExifItem and zeros, any other zeros (clean_heif).
+ * The items of the picture shown (heif_kept, section 3.5.1): the primary item, every item an item of the set takes as
+ * an input (dimg: the tiles of a grid, the inputs of an overlay or a tone map), and every auxiliary picture of an item
+ * of the set (auxl) that is its transparency, until the set grows no more. False without a primary item that is a
+ * picture.
+ */
+bool heifKept(const View& view, const HeifLayout& layout, QSet<quint64>* kept)
+{
+    if (!layout.hasPrimary || !layout.types.contains(layout.primary)
+        || isMetadataItem(layout.types.value(layout.primary))) {
+        return false;
+    }
+    kept->insert(layout.primary);
+    for (bool grown = true; grown;) {
+        grown = false;
+        for (const ItemReference& reference : layout.references) {
+            if (reference.box.type == "dimg" && kept->contains(reference.from)) {
+                for (const quint64 to : reference.to) {
+                    if (!kept->contains(to)) {
+                        kept->insert(to);
+                        grown = true;
+                    }
+                }
+            } else if (reference.box.type == "auxl" && !kept->contains(reference.from)) {
+                bool ofKept = false;
+                for (const quint64 to : reference.to) {
+                    ofKept = ofKept || kept->contains(to);
+                }
+                QByteArray type;
+                if (ofKept && auxiliaryTypeOf(view, layout, reference.from, &type) && isTransparency(type)) {
+                    kept->insert(reference.from);
+                    grown = true;
+                }
+            }
+        }
+    }
+    return !view.bad;
+}
+
+/**
+ * The bytes of an item in the file (heif_ranges); false when they are not all in it: in another file, built from
+ * another item (construction method 2), or of an extent of no length (to the end) or past its place.
+ */
+bool heifRanges(const HeifLayout& layout, quint64 item, qint64 fileSize, QVector<Range>* ranges)
+{
+    const ItemPlace place = layout.places.value(item);
+    if (place.reference != 0 || place.method > 1 || (place.method == 1 && !layout.hasIdat)) {
+        return false;
+    }
+    const quint64 low = place.method == 0 ? 0 : static_cast<quint64>(layout.idat.start + layout.idat.header);
+    const quint64 high = place.method == 0 ? static_cast<quint64>(fileSize) : static_cast<quint64>(layout.idat.end);
+    for (const QPair<quint64, quint64>& extent : place.extents) {
+        if (place.base > high || extent.first > high || extent.second == 0) {
+            return false;
+        }
+        const quint64 begin = low + place.base + extent.first;
+        if (begin > high || extent.second > high - begin) {
+            return false;
+        }
+        ranges->append({begin, begin + extent.second});
+    }
+    return true;
+}
+
+/** The three sets of section 3.5.1 (heif_parts): kept, metadata and dropped. */
+bool heifSets(const View& view, const HeifLayout& layout, QSet<quint64>* kept, QSet<quint64>* metadata,
+              QSet<quint64>* dropped)
+{
+    if (!heifKept(view, layout, kept)) {
+        return false;
+    }
+    for (auto it = layout.types.constBegin(); it != layout.types.constEnd(); ++it) {
+        if (isMetadataItem(it.value())) {
+            metadata->insert(it.key());
+        } else if (!kept->contains(it.key())) {
+            dropped->insert(it.key());
+        }
+    }
+    kept->subtract(*metadata);
+    return true;
+}
+
+/** The byte at at as the patches made so far leave it, the last one that covers it counting; first, the byte before. */
+quint32 byteAfter(const QVector<Patch>& patches, qint64 at, quint32 first)
+{
+    quint32 value = first;
+    for (const Patch& patch : patches) {
+        const qint64 count = patch.bytes.isEmpty() ? patch.zeros : patch.bytes.size();
+        if (patch.at <= at && at - patch.at < count) {
+            value = patch.bytes.isEmpty() ? 0 : static_cast<uchar>(patch.bytes.at(static_cast<int>(at - patch.at)));
+        }
+    }
+    return value;
+}
+
+/**
+ * A HEIF or AVIF picture cleaned in place (clean_heif, section 3.5.1), in this order: (1) the bytes of every metadata
+ * item and every dropped item emptied where iloc places them: an Exif item takes emptyExifItem and zeros, any other
+ * zeros; every item with a place must be in this file, and no byte emptied may be a byte of a kept item; (2) every
+ * dropped item hidden (bit 0 of the flags of its infe); (3) every reference from a dropped item (iref) takes the type
+ * free; (4) every entity group (grpl) that names a dropped item becomes free space; (5) the text of every description
+ * property (udes) becomes zeros: every byte after its version and flags. The picture, its tiles, its transparency, its
+ * turn (irot, imir), its colour (colr) and every other property stay.
  */
 bool cleanHeif(const View& view, const Box& meta, qint64 fileSize, Walk* walk)
 {
-    QMap<quint64, QByteArray> types;
-    QMap<quint64, ItemPlace> places;
-    if (!heifItems(view, meta, &types, &places)) {
+    HeifLayout layout;
+    QSet<quint64> kept;
+    QSet<quint64> metadata;
+    QSet<quint64> dropped;
+    if (!heifLayout(view, meta, &layout) || !heifSets(view, layout, &kept, &metadata, &dropped)) {
         return false;
     }
-    Box idat;
-    bool idatPresent = false;
-    if (!childOf(view, meta, meta.start + meta.header + 4, "idat", &idat, &idatPresent)) {
-        return false;
+    QMap<quint64, QVector<Range>> places;
+    for (auto it = layout.places.constBegin(); it != layout.places.constEnd(); ++it) {
+        if (!heifRanges(layout, it.key(), fileSize, &places[it.key()])) {
+            return false;
+        }
     }
-    for (auto it = types.constBegin(); it != types.constEnd(); ++it) {
-        const QByteArray& type = it.value();
-        if (type != "Exif" && type != "mime" && type != "uri ") {
-            continue;
-        }
-        if (!places.contains(it.key())) {
+    QVector<Range> keptRanges;
+    for (const quint64 item : kept) {
+        keptRanges += places.value(item);
+    }
+    QList<quint64> emptied = (metadata + dropped).values();
+    std::sort(emptied.begin(), emptied.end());
+    for (const quint64 item : emptied) {
+        if (!places.contains(item)) {
+            // An item to empty with no place.
             return false;
         }
-        const ItemPlace place = places.value(it.key());
-        if (place.reference != 0 || place.method > 1 || (place.method == 1 && !idatPresent)) {
-            return false;
-        }
-        const quint64 low = place.method == 0 ? 0 : static_cast<quint64>(idat.start + idat.header);
-        const quint64 high = place.method == 0 ? static_cast<quint64>(fileSize) : static_cast<quint64>(idat.end);
-        QVector<Range> ranges;
+        const QVector<Range> ranges = places.value(item);
         quint64 total = 0;
-        for (const QPair<quint64, quint64>& extent : place.extents) {
-            if (place.base > high || extent.first > high || extent.second == 0) {
-                return false;
+        for (const Range& range : ranges) {
+            for (const Range& other : keptRanges) {
+                if (range.first < other.last && other.first < range.last) {
+                    // A byte to empty is a byte of the picture.
+                    return false;
+                }
             }
-            const quint64 begin = low + place.base + extent.first;
-            if (begin > high || extent.second > high - begin) {
-                return false;
-            }
-            ranges.append({begin, begin + extent.second});
-            total += extent.second;
+            total += range.last - range.first;
         }
-        const QByteArray head =
-            type == "Exif" && total >= static_cast<quint64>(emptyExifItem().size()) ? emptyExifItem() : QByteArray();
+        const QByteArray head = layout.types.value(item) == "Exif"
+                                        && total >= static_cast<quint64>(emptyExifItem().size())
+                                    ? emptyExifItem()
+                                    : QByteArray();
         quint64 written = 0;
         for (const Range& range : ranges) {
             quint64 at = range.first;
@@ -1180,6 +1476,32 @@ bool cleanHeif(const View& view, const Box& meta, qint64 fileSize, Walk* walk)
                 walk->patches.append({static_cast<qint64>(at), QByteArray(), static_cast<qint64>(range.last - at)});
                 written += range.last - at;
             }
+        }
+    }
+    QList<quint64> hidden = dropped.values();
+    std::sort(hidden.begin(), hidden.end());
+    for (const quint64 item : hidden) {
+        const qint64 at = layout.infes.value(item) + 3;
+        const quint32 flags = byteAfter(walk->patches, at, view.u8(at));
+        walk->patches.append({at, QByteArray(1, static_cast<char>(flags | 1)), 0});
+    }
+    for (const ItemReference& reference : layout.references) {
+        if (dropped.contains(reference.from)) {
+            walk->patches.append({reference.box.start + 4, QByteArray("free"), 0});
+        }
+    }
+    for (const auto& group : layout.groups) {
+        for (const quint64 entity : group.second) {
+            if (dropped.contains(entity)) {
+                blank(group.first, walk);
+                break;
+            }
+        }
+    }
+    for (const Box& property : layout.properties) {
+        const qint64 body = property.start + property.header + 4;
+        if (property.type == "udes" && property.end > body) {
+            walk->patches.append({body, QByteArray(), property.end - body});
         }
     }
     return !view.bad;
@@ -1197,7 +1519,9 @@ bool bmffPatches(const Reader& reader, QVector<Patch>* patches)
     for (const Box& box : top) {
         const bool movie = box.type == "moov" || box.type == "moof";
         fragmented = fragmented || box.type == "moof";
-        if (box.type == "udta" || box.type == "uuid" || box.type == "prft") {
+        // mpvd: the video of a motion photo in a HEIF or an AVIF (Google's Motion Photo format), which goes as the
+        // video after a JPEG's EOI goes (version 2).
+        if (box.type == "udta" || box.type == "uuid" || box.type == "prft" || box.type == "mpvd") {
             blank(box, &walk);
             continue;
         }
@@ -1441,18 +1765,6 @@ bool stemOf(const Reader& reader, const QByteArray& head, QString* stem, QString
     return false;
 }
 
-/** A WebM or Matroska file (EBML) or an AVI, which go as they are in this version (section 6). */
-QString asItIsExtension(const QByteArray& head)
-{
-    if (holdsAt(head, 0, "\x1A\x45\xDF\xA3", 4)) {
-        return head.left(64).contains("webm") ? QStringLiteral("webm") : QStringLiteral("mkv");
-    }
-    if (holdsAt(head, 0, "RIFF", 4) && holdsAt(head, 8, "AVI ", 4)) {
-        return QStringLiteral("avi");
-    }
-    return QString();
-}
-
 QString randomHex()
 {
     return QStringLiteral("%1").arg(QRandomGenerator::system()->generate(), 8, 16, QLatin1Char('0'));
@@ -1532,11 +1844,10 @@ QString reencoded(const QString& source, const QString& folder)
 }
 
 /**
- * source copied into folder and cleaned in place by patches, then named by the bytes of the copy (section 7), or as a
- * video_ with asItIs, the extension of a video that goes as it is; empty when it failed or the copy is no media.
+ * source copied into folder and cleaned in place by patches, then named by the bytes of the copy (section 7); empty
+ * when it failed or the copy is no media.
  */
-QString copiedAndPatched(const QString& source, const QString& folder, const QVector<Patch>& patches,
-                         const QString& asItIs)
+QString copiedAndPatched(const QString& source, const QString& folder, const QVector<Patch>& patches)
 {
     const QString part = QDir(folder).filePath(QStringLiteral(".part-") + randomHex());
     if (QFileInfo::exists(part)) {
@@ -1550,11 +1861,9 @@ QString copiedAndPatched(const QString& source, const QString& folder, const QVe
     // A copy keeps the permissions of its source, which may not let it be written.
     copy.setPermissions(copy.permissions() | QFileDevice::WriteOwner | QFileDevice::ReadOwner);
     bool made = copy.open(QIODevice::ReadWrite) && applyPatches(patches, &copy);
-    QString stem = QStringLiteral("video");
-    QString extension = asItIs;
-    if (made && asItIs.isEmpty()) {
-        made = copy.seek(0) && stemOf(Reader(copy), copy.peek(headBytes), &stem, &extension);
-    }
+    QString stem;
+    QString extension;
+    made = made && copy.seek(0) && stemOf(Reader(copy), copy.peek(headBytes), &stem, &extension);
     copy.close();
     const QString path = made ? freePath(folder, stem, extension) : QString();
     if (path.isEmpty() || !QFile::rename(part, path)) {
@@ -1716,6 +2025,54 @@ bool isClean(const QByteArray& data)
     return strip(data, &cleaned) && cleaned == data;
 }
 
+bool heifParts(const QByteArray& data, HeifParts* parts)
+{
+    const Reader reader(data);
+    QVector<Box> top;
+    if (!topBoxes(reader, &top)) {
+        return false;
+    }
+    for (const Box& box : top) {
+        if (box.type != "meta") {
+            continue;
+        }
+        const View view(data, 0);
+        HeifLayout layout;
+        QSet<quint64> kept;
+        QSet<quint64> metadata;
+        QSet<quint64> dropped;
+        if (!heifLayout(view, box, &layout) || !heifSets(view, layout, &kept, &metadata, &dropped)) {
+            return false;
+        }
+        const auto sorted = [](const QSet<quint64>& items) {
+            QList<quint64> out = items.values();
+            std::sort(out.begin(), out.end());
+            return out;
+        };
+        parts->kept = sorted(kept);
+        parts->metadata = sorted(metadata);
+        parts->dropped = sorted(dropped);
+        parts->hidden.clear();
+        for (auto it = layout.infes.constBegin(); it != layout.infes.constEnd(); ++it) {
+            if (view.u8(it.value() + 3) & 1) {
+                parts->hidden.append(it.key());
+            }
+        }
+        parts->references.clear();
+        for (const ItemReference& reference : layout.references) {
+            QStringList to;
+            for (const quint64 item : reference.to) {
+                to.append(QString::number(item));
+            }
+            parts->references.append(QString::fromLatin1(reference.box.type) + QLatin1Char(' ')
+                                      + QString::number(reference.from) + QLatin1Char('>')
+                                      + to.join(QLatin1Char(',')));
+        }
+        return !view.bad;
+    }
+    return false;
+}
+
 bool cleanFile(const QString& path)
 {
     QFile file(path);
@@ -1807,7 +2164,7 @@ Prepared prepare(const QString& source, const QString& folder)
         }
         if (walked && bmffPatches(Reader(file), &patches)) {
             file.close();
-            made.path = copiedAndPatched(source, folder, patches, QString());
+            made.path = copiedAndPatched(source, folder, patches);
             return made.path.isEmpty() ? refused : made;
         }
         file.close();
@@ -1826,14 +2183,9 @@ Prepared prepare(const QString& source, const QString& folder)
         }
     }
     file.close();
-    const QString asItIs = kind == Kind::Other ? asItIsExtension(head) : QString();
-    if (!asItIs.isEmpty()) {
-        // Named video_ with the extension of its source (section 7), else of its kind.
-        const QString suffix = QFileInfo(source).suffix().toLower();
-        made.outcome = Prepared::Outcome::AsItIs;
-        made.path = copiedAndPatched(source, folder, QVector<Patch>(), suffix.isEmpty() ? asItIs : suffix);
-        return made.path.isEmpty() ? refused : made;
-    }
+    // A picture of another kind the system decodes is encoded anew. A video of kind other (WebM, Matroska, AVI) is no
+    // media (section 6, version 2): no client cleans one in place or writes it again without a new library; it does
+    // not decode as a picture, so it is refused and the send offers it as a file, which goes byte for byte.
     made.path = reencoded(source, folder);
     return made.path.isEmpty() ? refused : made;
 }

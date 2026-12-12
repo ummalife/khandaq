@@ -33,6 +33,8 @@
  * tools/media-metadata/build_media_metadata_vectors.py (kind_of, tiff_orientation, strip_jpeg, strip_png, strip_gif,
  * strip_webp, strip_bmff, is_clean), tested against every case of media_metadata_vectors.json, and the copy a send
  * takes: cleaned, or encoded anew from its pixels where it cannot be (section 6), under a name of its own (section 7).
+ * Version 2 (MED-26, 12.12.2026): a HEIF or an AVIF keeps only the picture it shows (section 3.5.1, heif_parts), and a
+ * WebM, Matroska or AVI video is no media (section 6).
  * Nothing here logs a path, a name or a byte of a file.
  */
 namespace Air {
@@ -73,6 +75,22 @@ bool strip(const QByteArray& data, QByteArray* out);
 bool isClean(const QByteArray& data);
 
 /**
+ * The items of the picture of a HEIF or an AVIF as the cleaner reads them (section 3.5.1, heif_parts), each list in
+ * ascending order: kept (the picture shown), metadata (Exif, XMP, any mime or uri item) and dropped (every other
+ * item); and, read from the same bytes, the items whose infe says hidden and the references as "type from>to,to".
+ */
+struct HeifParts
+{
+    QList<quint64> kept;
+    QList<quint64> metadata;
+    QList<quint64> dropped;
+    QList<quint64> hidden;
+    QStringList references;
+};
+/** The HeifParts of the first top-level meta of data; false when it has none or it cannot be read. */
+bool heifParts(const QByteArray& data, HeifParts* parts);
+
+/**
  * The file at path cleaned where it is: an MP4, a QuickTime file, a HEIF or an AVIF in place (its length and every
  * offset kept, a few bytes written), any other kind written again. False, with the file as it was, when it cannot be
  * cleaned. For a file of the app's own (a circle).
@@ -107,17 +125,15 @@ struct Prepared
         /** Cleaned, or encoded anew from its pixels and cleaned: path is its copy for sending. */
         Cleaned,
         /**
-         * A video in WebM, Matroska or AVI: it goes as it is in this version (section 6), copied under a media
-         * name: path is that copy.
-         */
-        AsItIs,
-        /**
          * It cannot be read, is empty or is over the cap of a file: nothing is copied, path is the source, and the
          * checks of the send refuse it in the words they have for any file. Or it is sound alone in an ISO file: no
          * media, it goes as it is under its own name (section 7).
          */
         Untouched,
-        /** It cannot be prepared: it is not sent as media; path is empty. */
+        /**
+         * It cannot be prepared: it is not sent as media (the send offers it as a file); path is empty. A video in
+         * WebM, Matroska or AVI is so (section 6, version 2).
+         */
         Refused,
     };
     Outcome outcome = Outcome::Refused;
@@ -128,7 +144,7 @@ struct Prepared
  * The copy of the photo or the video at source that a send takes, in folder (made when missing): cleaned by its kind
  * (section 3); a picture whose structure cannot be walked, or of another kind the system decodes (BMP, TIFF, a HEIC
  * on a system that reads one), encoded anew upright from its pixels as a JPEG, a PNG when it has transparency, and
- * cleaned (sections 4 and 6); a WebM, Matroska or AVI video copied as it is; anything else refused. A file that
+ * cleaned (sections 4 and 6); anything else refused, a WebM, Matroska or AVI video among it (version 2). A file that
  * cannot be read, is empty or is over the cap of a file, or an ISO file of sound alone (no media, section 7), is left
  * as it is (Untouched). The copy is named by its bytes (mediaStem). The source is never changed.
  * Off the main thread: it reads and writes the whole file.

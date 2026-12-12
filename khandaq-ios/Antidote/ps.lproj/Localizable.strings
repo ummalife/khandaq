@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "تاسو دا ګروپ پرېښود.";
 
-
-
 "air_group_delete" = "ړنګول";
 
 "air_group_member_hidden_format" = "%@: پیغامونه په دې وسیله کې پټ شول";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "د ایموجي په پینل، غبرګونونو او پیغامونو کې مخونه، خلک، څاروي او شکلونه پټوي. لاسونه، زړونه او بوټي پاتې کېږي. الکول، بتان، جادو، شیطانان، د LGBT نښې او د نورو دینونو نښې تل پټې وي. اپلیکېشن د سیسټم د ایموجي کیبورډ نشي فلټرولی.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "د متن بڼه";
 
 "air_text_formatting_off" = "بند";

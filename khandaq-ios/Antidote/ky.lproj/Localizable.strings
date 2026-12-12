@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Сиз бул топтон чыктыңыз.";
 
-
-
 "air_group_delete" = "Өчүрүү";
 
 "air_group_member_hidden_format" = "%@: билдирүүлөр бул түзмөктө жашырылды";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Эмодзи панелинде, реакцияларда жана билдирүүлөрдө жүздөрдү, адамдарды, жаныбарларды жана фигураларды жашырат. Колдор, жүрөктөр жана өсүмдүктөр калат. Алкоголь, санамдар, сыйкыр, шайтандар, ЛГБТ символдору жана башка диндердин символдору ар дайым жашырылат. Системанын эмодзи баскычтобун колдонмо чыпкалай албайт.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Текстти форматтоо";
 
 "air_text_formatting_off" = "Өчүк";

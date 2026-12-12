@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "تسیں ایہہ گروپ چھڈ دتا اے۔";
 
-
-
 "air_group_delete" = "مٹاؤ";
 
 "air_group_member_hidden_format" = "%@: ایس ڈیوائس اُتے سنیہے لکے ہوئے";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "ایموجی پینل، ری ایکشناں تے سنیہیاں وچوں چہرے، لوک، جانور تے شکلاں لکاندا اے۔ ہتھ، دل تے بوٹے رہندے نیں۔ شراب، بت، جادو، شیطان، LGBT نشان تے دوجے مذہباں دے نشان ہمیشہ لکے رہندے نیں۔ سسٹم دا ایموجی کی بورڈ کوئی ایپ فلٹر نہیں کر سکدی۔";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "لکھت دی بݨاوٹ";
 
 "air_text_formatting_off" = "بند";

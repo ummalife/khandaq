@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Umeondoka kwenye kikundi hiki.";
 
-
-
 "air_group_delete" = "Futa";
 
 "air_group_member_hidden_format" = "%@: jumbe zimefichwa kwenye kifaa hiki";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Huficha nyuso, watu, wanyama na maumbo kwenye paneli ya emoji, miitikio na jumbe. Mikono, mioyo na mimea hubaki. Pombe, sanamu za kuabudiwa, uchawi, mashetani, alama za LGBT na alama za dini nyingine hufichwa kila wakati. Kibodi ya emoji ya mfumo haiwezi kuchujwa na programu.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Mpangilio wa maandishi";
 
 "air_text_formatting_off" = "Imezimwa";

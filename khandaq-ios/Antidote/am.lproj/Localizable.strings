@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "ከዚህ ቡድን ወጥተዋል።";
 
-
-
 "air_group_delete" = "ሰርዝ";
 
 "air_group_member_hidden_format" = "%@፦ መልእክቶች በዚህ መሣሪያ ላይ ተደብቀዋል";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "በኢሞጂ ፓነል፣ በስሜት ምላሾች እና በመልእክቶች ውስጥ ፊቶችን፣ ሰዎችን፣ እንስሳትን እና ምስሎችን ይደብቃል። እጆች፣ ልቦች እና ዕፅዋት ይቀራሉ። አልኮል፣ ጣዖታት፣ ጥንቆላ፣ ሰይጣናት፣ የLGBT ምልክቶች እና የሌሎች ሃይማኖቶች ምልክቶች ሁልጊዜ ተደብቀዋል። የስርዓቱን የኢሞጂ ቁልፍ ሰሌዳ መተግበሪያ ማጣራት አይችልም።";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "የጽሑፍ ቅርጸት";
 
 "air_text_formatting_off" = "ጠፍቷል";

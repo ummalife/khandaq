@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Siz bu guruhni tark etdingiz.";
 
-
-
 "air_group_delete" = "Oʻchirish";
 
 "air_group_member_hidden_format" = "%@: xabarlar shu qurilmada yashirildi";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Emoji paneli, reaksiyalar va xabarlarda yuzlar, odamlar, hayvonlar va figuralarni yashiradi. Qoʻllar, yuraklar va oʻsimliklar qoladi. Spirtli ichimliklar, butlar, sehrgarlik, shaytonlar, LGBT ramzlari va boshqa dinlarning ramzlari har doim yashiriladi. Tizimning emoji klaviaturasini ilova filtrlay olmaydi.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Matn formatlash";
 
 "air_text_formatting_off" = "Oʻchiq";

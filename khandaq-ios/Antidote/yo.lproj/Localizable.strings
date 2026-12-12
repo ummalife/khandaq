@@ -1883,8 +1883,6 @@
 
 "air_group_left_bar" = "Ẹ ti fi ẹgbẹ́ yìí sílẹ̀.";
 
-
-
 "air_group_delete" = "Pa rẹ́";
 
 "air_group_member_hidden_format" = "%@: a fi àwọn ìfiránṣẹ́ pamọ́ lórí ẹ̀rọ yìí";
@@ -2332,6 +2330,7 @@
 
 "air_settings_hide_living_emoji_detail" = "Ó ń fi ojú, ènìyàn, ẹranko àti àwòrán ẹ̀dá pamọ́ nínú àpótí émójì, àmì ìmọ̀lára àti ìfiránṣẹ́. Ọwọ́, ọkàn àti ewéko yóò wà. Ọtí líle, ère òrìṣà, idán, èṣù, àmì LGBT àti àmì àwọn ẹ̀sìn mìíràn ni a máa ń fi pamọ́ nígbà gbogbo. Áàpù kò lè sẹ́ kíbọ́ọ̀dù émójì ti sístẹ́mù.";
 
+/* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Ìṣètò ọ̀rọ̀";
 
 "air_text_formatting_off" = "Pípa";

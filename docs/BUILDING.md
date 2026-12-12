@@ -18,6 +18,12 @@
 
 Output: portable bundle under `dist/linux/` (gitignored; use for releases).
 
+The desktop's tests, in the same image and build directory (after the build above):
+
+```bash
+./scripts/test-linux-docker.sh
+```
+
 ## Desktop — Windows (cross-compile)
 
 ```bash

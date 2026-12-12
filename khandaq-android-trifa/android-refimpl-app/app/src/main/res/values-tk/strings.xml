@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Toparyň paroly (hökman däl)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Bildirişleri açmak ýa-da öçürmek</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Bu kontakt üçin bildirişleriň sesini öçürmek ýa-da açmak isleýärsiňizmi?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Faýl geçirişini ýatyr</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Bu faýl geçirişini ýatyrmak isleýärsiňizmi?</string>
     <string name="file_transfer_incomplete">Ýükläp almak tamamlanmady</string>
     <string name="file_transfer_incomplete_retry">“Gaýtala” düwmesine basyň ýa-da iberijiden täzeden ibermegini haýyş ediň.</string>
     <string name="file_transfer_download_failed">Ýükläp alyp bolmady</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Iberiji oflaýn. Ol täzeden birikende faýl ýüklenip alnar.</string>
     <string name="file_transfer_connection_issue">Baglanyşyk meselesi. Geçirişi gaýtalap bilersiňiz.</string>
     <string name="file_transfer_downloading">Ýüklenip alynýar</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Faýl geçirişini ýatyr</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Bu faýl geçirişini ýatyrmak isleýärsiňizmi?</string>
     <string name="tab_contacts">Kontaktlar</string>
     <string name="tab_chats">Çatlar</string>
     <string name="chat_filter_groups">Toparlar</string>

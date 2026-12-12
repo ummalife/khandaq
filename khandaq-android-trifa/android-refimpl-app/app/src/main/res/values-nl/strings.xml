@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Optioneel groepswachtwoord</string>
     <string name="FriendListHolder_toggle_notification_silent_title">meldingen aan of uit</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Wil je de meldingen van dit contact dempen of het dempen opheffen?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">bestandsoverdracht annuleren</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Wil je deze bestandsoverdracht annuleren?</string>
     <string name="file_transfer_incomplete">Download onvolledig</string>
     <string name="file_transfer_incomplete_retry">Tik op opnieuw proberen of vraag de afzender het opnieuw te sturen.</string>
     <string name="file_transfer_download_failed">Download mislukt</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">De afzender is offline. Het bestand wordt gedownload zodra die persoon weer verbinding heeft.</string>
     <string name="file_transfer_connection_issue">Verbindingsprobleem. Je kunt de overdracht opnieuw proberen.</string>
     <string name="file_transfer_downloading">Downloaden</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">bestandsoverdracht annuleren</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Wil je deze bestandsoverdracht annuleren?</string>
     <string name="tab_contacts">Contacten</string>
     <string name="tab_chats">Chats</string>
     <string name="chat_filter_groups">Groepen</string>

@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Nenosiri la kikundi (si lazima)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">badilisha arifa</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Ungependa kuwasha au kunyamazisha arifa za mwasiliani huyu?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">ghairi uhamishaji wa faili</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Ungependa kughairi uhamishaji huu wa faili?</string>
     <string name="file_transfer_incomplete">Upakuaji haujakamilika</string>
     <string name="file_transfer_incomplete_retry">Gusa “Jaribu tena” au mwombe mtumaji aitume tena.</string>
     <string name="file_transfer_download_failed">Imeshindwa kupakua</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Mtumaji yuko nje ya mtandao. Faili itapakuliwa atakapounganishwa tena.</string>
     <string name="file_transfer_connection_issue">Tatizo la muunganisho. Unaweza kujaribu uhamishaji tena.</string>
     <string name="file_transfer_downloading">Inapakua</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">ghairi uhamishaji wa faili</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Ungependa kughairi uhamishaji huu wa faili?</string>
     <string name="tab_contacts">Waasiliani</string>
     <string name="tab_chats">Gumzo</string>
     <string name="chat_filter_groups">Vikundi</string>

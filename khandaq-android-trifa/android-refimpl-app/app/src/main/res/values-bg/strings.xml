@@ -142,7 +142,6 @@
     <string name="pref_title_notification_show_content">Пиказване съдържанието на известията</string>
     <string name="pref_title_custom_bootstrap_nodes">Използване на собствени начални възли</string>
     <string name="pref_description_notification_show_content">Показване на изпращача и съдържанието в известията</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Отказ от файла</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Превключване на известия</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Желаете ли да превключите известията за този контакт?</string>
     <string name="join_public_group_joined">Присъединихте се към отворената група</string>
@@ -159,8 +158,6 @@
     <string name="add_private_group_success">Създадохте затворена група</string>
     <string name="add_friend_failed">Грешка при добавяне на контакт</string>
     <string name="add_group_activity_help">Създаване на затворена група (достъпна само с покана) с указаното име.</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Желаете ли да прекъснете пренасянето на файла?</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Желаете ли да прекъснете пренасянето на файла?</string>
     <string name="join_public_group_activity_help">Присъединяване към отворената група с указания идентификатор.</string>
     <string name="add_group_activity_add">Създаване на група</string>
     <string name="join_group_activity_join">Присъединяване към група</string>
@@ -170,7 +167,6 @@
     <string name="group_create_private_password">Незадължителна парола на групата</string>
 
     <string name="add_friend_success">Добавихте контакт</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Отказ от файла</string>
     <string name="layout___group_name">Име на групов разговор</string>
     <string name="layout___group_id">Group ID</string>
     <string name="layout___report_issue">Съобщаване за дефект или проблем</string>

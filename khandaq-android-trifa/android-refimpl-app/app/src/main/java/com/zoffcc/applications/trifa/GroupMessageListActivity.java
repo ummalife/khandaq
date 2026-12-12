@@ -5138,7 +5138,7 @@ public class GroupMessageListActivity extends KqActivity
             });
 
             AlertDialog dialog = builder.create();
-            dialog.show();
+            AirUi.showDialog(view.getContext(), dialog, false);
         }
     }
 

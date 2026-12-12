@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Erayga sirta ah ee kooxda (ikhtiyaari)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">beddel ogeysiiska</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Ma rabtaa inaad beddesho aamusnaanta ogeysiisyada xiriirkan?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">jooji wareejinta faylka</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Ma rabtaa inaad joojiso wareejinta faylkan?</string>
     <string name="file_transfer_incomplete">Soo dejintu ma dhammaystirna</string>
     <string name="file_transfer_incomplete_retry">Mar kale isku day, ama ka codso soo diraha inuu mar kale soo diro.</string>
     <string name="file_transfer_download_failed">Soo dejintu way fashilantay</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Soo diruhu khadka kama jiro. Faylka waa la soo dejin doonaa marka uu dib ugu xirmo.</string>
     <string name="file_transfer_connection_issue">Cillad xiriir. Mar kale waad isku dayi kartaa wareejinta.</string>
     <string name="file_transfer_downloading">Waa la soo dejinayaa</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">jooji wareejinta faylka</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Ma rabtaa inaad joojiso wareejinta faylkan?</string>
     <string name="tab_contacts">Xiriirrada</string>
     <string name="tab_chats">Wada-sheekaysiyada</string>
     <string name="chat_filter_groups">Kooxaha</string>

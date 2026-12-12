@@ -307,8 +307,6 @@
     <string name="group_create_private_password">گروپ دا پاس ورڈ (اختیاری)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">اطلاعاں چالو یا بند کرو</string>
     <string name="FriendListHolder_toggle_notification_silent_message">کی تسیں ایس رابطے دیاں اطلاعاں بند یا چالو کرنا چاہندے او؟</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">فائل دا لیݨ دیݨ رد کرو</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">کی تسیں فائل دا ایہہ لیݨ دیݨ رد کرنا چاہندے او؟</string>
     <string name="file_transfer_incomplete">ڈاؤن لوڈ ادھورا رہ گیا</string>
     <string name="file_transfer_incomplete_retry">“فیر کوشش کرو” دباؤ یا گھلݨ والے نوں دوبارہ گھلݨ لئی کہو۔</string>
     <string name="file_transfer_download_failed">ڈاؤن لوڈ ناکام</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">گھلݨ والا آف لائن اے۔ اوہناں دے فیر جڑن اُتے فائل ڈاؤن لوڈ ہو جاوے گی۔</string>
     <string name="file_transfer_connection_issue">کنکشن دا مسئلہ۔ تسیں لیݨ دیݨ فیر کر سکدے او۔</string>
     <string name="file_transfer_downloading">ڈاؤن لوڈ ہو رہی اے</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">فائل دا لیݨ دیݨ رد کرو</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">کی تسیں فائل دا ایہہ لیݨ دیݨ رد کرنا چاہندے او؟</string>
     <string name="tab_contacts">رابطے</string>
     <string name="tab_chats">چیٹاں</string>
     <string name="chat_filter_groups">گروپ</string>

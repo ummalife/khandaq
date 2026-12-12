@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Ọ̀rọ̀ aṣínà ẹgbẹ́ (àṣàyàn)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Yí ìfitónilétí padà</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Ṣé ẹ fẹ́ tan tàbí pa ìdákẹ́ ìfitónilétí fún ọ̀rẹ́ yìí?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">fagilé gbígbé fáìlì</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Ṣé ẹ fẹ́ fagilé gbígbé fáìlì yìí?</string>
     <string name="file_transfer_incomplete">Ìgbàsílẹ̀ kò pé</string>
     <string name="file_transfer_incomplete_retry">Ẹ tẹ “Tún gbìyànjú” tàbí kí ẹ ní kí olùfiránṣẹ́ tún un fi ránṣẹ́.</string>
     <string name="file_transfer_download_failed">Ìgbàsílẹ̀ kò yọrí</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Olùfiránṣẹ́ kò sí lórí ayélujára. A ó gba fáìlì náà sílẹ̀ nígbà tí wọ́n bá tún sopọ̀.</string>
     <string name="file_transfer_connection_issue">Ìṣòro ìsopọ̀. Ẹ lè tún gbígbé fáìlì náà gbìyànjú.</string>
     <string name="file_transfer_downloading">À ń gbà á sílẹ̀</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">fagilé gbígbé fáìlì</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Ṣé ẹ fẹ́ fagilé gbígbé fáìlì yìí?</string>
     <string name="tab_contacts">Olùbásọ̀rọ̀</string>
     <string name="tab_chats">Ìjíròrò</string>
     <string name="chat_filter_groups">Àwọn ẹgbẹ́</string>

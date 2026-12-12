@@ -22,12 +22,10 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
-import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.util.TypedValue;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
@@ -38,7 +36,6 @@ import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.Filetransfer;
 import com.zoffcc.applications.sorm.Message;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -217,65 +214,14 @@ public class MessageListHolder_file_incoming_state_resume extends RecyclerView.V
         ft_progressbar.setVisibility(View.VISIBLE);
         // ft_progressbar.setIndeterminate(false);
 
-        button_cancel.setOnTouchListener(new View.OnTouchListener()
-        {
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                if (event.getAction() == MotionEvent.ACTION_DOWN)
-                {
-                    AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(v.getContext());
-                    builder.setTitle(
-                            v.getContext().getString(R.string.MessageListHolder_file_incoming_cancel_ft_title));
-                    builder.setMessage(
-                            v.getContext().getString(R.string.MessageListHolder_file_incoming_cancel_ft_message));
-
-                    builder.setNegativeButton(v.getContext().getString(R.string.MainActivity_no_button), null);
-                    builder.setPositiveButton(v.getContext().getString(R.string.MainActivity_yes_button),
-                                              new DialogInterface.OnClickListener()
-                                              {
-                                                  @Override
-                                                  public void onClick(DialogInterface dialog, int which)
-                                                  {
-                                                      cancel_incoming_filetransfer(message);
-                                                  }
-                                              });
-
-                    AlertDialog dialog = builder.create();
-                    dialog.show();
-                }
-                else
-                {
-                }
-                return true;
-            }
-        });
+        // KHANDAQ (X-8, docs/MESSAGE-MENU.md): the cross cancels as the file entry's Cancel does, with no
+        // question, as on iOS and the desktop; TRIfA's yes/no dialog took the touch before the design's click.
+        button_cancel.setOnClickListener(
+                v -> ChatTransferProgressHelper.directCallbacks(context, itemView, message, false).onCancel());
 
         HelperGeneric.fill_friend_avatar_icon(m, context, img_avatar);
         HelperGeneric.set_avatar_img_height_in_chat(img_avatar);
         ChatTransferProgressHelper.applyDirect(context, itemView, message, false);
-    }
-
-    private void cancel_incoming_filetransfer(final Message message)
-    {
-        try
-        {
-            // cancel FT
-            Log.i(TAG, "button_cancel:OnTouch:001");
-            // values.get(position).state = TOX_FILE_CONTROL_CANCEL.value;
-            // KHANDAQ (0.2.57): the cancel of the file entry's own Cancel, which also lets the bytes kept go.
-            HelperFiletransfer.cancel_incoming_filetransfer(message);
-
-            button_ok.setVisibility(View.GONE);
-            button_cancel.setVisibility(View.GONE);
-            ft_progressbar.setVisibility(View.GONE);
-
-            // update message view
-            update_single_message_from_messge_id(message.id, true);
-        }
-        catch (Exception e)
-        {
-        }
     }
 
     @Override

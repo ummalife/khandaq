@@ -22,19 +22,16 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.net.Uri;
 import android.util.Log;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
@@ -257,65 +254,10 @@ public class MessageListHolder_file_outgoing_state_pause_not_yet_accepted extend
 
     private void setup_cancel_button(final Message message)
     {
-        button_cancel.setOnTouchListener(new View.OnTouchListener()
-        {
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                if (event.getAction() == MotionEvent.ACTION_DOWN)
-                {
-                    AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(v.getContext());
-                    builder.setTitle(
-                            v.getContext().getString(R.string.MessageListHolder_file_outgoing_cancel_ft_title));
-                    builder.setMessage(
-                            v.getContext().getString(R.string.MessageListHolder_file_outgoing_cancel_ft_message));
-
-                    builder.setNegativeButton(v.getContext().getString(R.string.MainActivity_no_button), null);
-                    builder.setPositiveButton(v.getContext().getString(R.string.MainActivity_yes_button),
-                                              new DialogInterface.OnClickListener()
-                                              {
-                                                  @Override
-                                                  public void onClick(DialogInterface dialog, int which)
-                                                  {
-                                                      cancel_outgoing_filetransfer(message);
-                                                  }
-                                              });
-
-                    AlertDialog dialog = builder.create();
-                    dialog.show();
-                }
-                return true;
-            }
-        });
-    }
-
-    private void cancel_outgoing_filetransfer(final Message message)
-    {
-        try
-        {
-            // cancel FT
-            Log.i(TAG, "button_cancel:OnTouch:001");
-            int res = tox_file_control(tox_friend_by_public_key__wrapper(message.tox_friendpubkey), get_filetransfer_filenum_from_id(message.filetransfer_id), TOX_FILE_CONTROL_CANCEL.value);
-            Log.i(TAG, "button_cancel:OnTouch:res=" + res);
-            set_filetransfer_state_from_id(message.filetransfer_id, TOX_FILE_CONTROL_CANCEL.value);
-            set_message_state_from_id(message.id, TOX_FILE_CONTROL_CANCEL.value);
-
-            // TODO: cleanup duplicated outgoing files from provider here ************
-            remove_ft_from_cache(message);
-
-            button_ok.setVisibility(View.GONE);
-            button_cancel.setVisibility(View.GONE);
-            ft_progressbar.setVisibility(View.GONE);
-
-            // update message view
-            update_single_message_from_messge_id(message.id, true);
-            Log.i(TAG, "button_cancel:OnTouch:099");
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            Log.i(TAG, "button_cancel:OnTouch:EE:" + e.getMessage());
-        }
+        // KHANDAQ (X-8, docs/MESSAGE-MENU.md): the cross cancels as the file entry's Cancel does, with no
+        // question, as on iOS and the desktop; TRIfA's yes/no dialog took the touch before the design's click.
+        button_cancel.setOnClickListener(
+                v -> ChatTransferProgressHelper.directCallbacks(context, itemView, message, true).onCancel());
     }
 
     @Override

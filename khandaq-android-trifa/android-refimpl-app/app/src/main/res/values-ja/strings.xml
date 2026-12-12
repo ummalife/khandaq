@@ -307,8 +307,6 @@
     <string name="group_create_private_password">グループのパスワード（任意）</string>
     <string name="FriendListHolder_toggle_notification_silent_title">通知を切り替え</string>
     <string name="FriendListHolder_toggle_notification_silent_message">この友だちの通知のミュートを切り替えますか？</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">ファイル転送をキャンセル</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">このファイル転送をキャンセルしますか？</string>
     <string name="file_transfer_incomplete">ダウンロードが完了していません</string>
     <string name="file_transfer_incomplete_retry">「再試行」をタップするか、送信者に再送を依頼してください。</string>
     <string name="file_transfer_download_failed">ダウンロードに失敗しました</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">送信者はオフラインです。相手が再接続すると、ファイルがダウンロードされます。</string>
     <string name="file_transfer_connection_issue">接続に問題があります。ファイル転送を再試行できます。</string>
     <string name="file_transfer_downloading">ダウンロード中</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">ファイル転送をキャンセル</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">このファイル転送をキャンセルしますか？</string>
     <string name="tab_contacts">連絡先</string>
     <string name="tab_chats">チャット</string>
     <string name="chat_filter_groups">グループ</string>

@@ -93,6 +93,10 @@ stays on this device (MSG-07 says which messages take one).
   (DESIGN-media-albums.md 1.4). Until the decision X-5 is in every client, a client that holds files of Khandaq
   Community until their tap offers **Show all** in the place of Download all for those.
 - **Cancel sending** stops every item of ours that still goes or waits to go, as the Cancel of one of them does.
+  That Cancel of one file, its cross on the entry, asks nothing on any client (iOS `ChatGenericFileCell.perform`, the
+  desktop `FileTransferWidget::act`). Since 12.12.2026 Android does not ask either: a touch listener left from TRIfA
+  took the cross before the design's click and asked "cancel Filetransfer?" with yes and no, in the six holders of a
+  file of a person still on its way (`AirDialogsOnlyTest`).
 - **Delete** asks once, as today (Delete for Everyone where every message is ours and has its id, else for me). It is
   offered in transit too: a text that waits goes from the log and from the tray and is not sent, and the delete
   packet goes when it had left once, as the tray's Cancel does (DESIGN.md, "In transit"); a file of ours on its way is

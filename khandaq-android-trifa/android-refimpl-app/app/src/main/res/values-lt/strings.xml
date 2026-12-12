@@ -138,7 +138,6 @@
     <string name="add_public_group_activity_name">Sukurti viešą grupę</string>
     <string name="add_group_activity_name">Sukurti privačią grupę</string>
     <string name="group_message_list_activity_name">Grupė</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Ar norite atšaukti šį failų perdavimą\?</string>
     <string name="layout___group_name">Grupės pavadinimas</string>
     <string name="layout___group_id">Grupės ID</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Perjungti pranešimą</string>
@@ -169,11 +168,8 @@
     <string name="pref_title_custom_bootstrap_nodes">Naudoti pasirinktinius įkrovos mazgus</string>
     <string name="layout___add_friend">Pridėti draugą</string>
     <string name="add_friend_success">Pridėjote naują draugą</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Ar norite atšaukti šį failų perdavimą\?</string>
     <string name="add_friend_failed">pridėti draugo nepavyko</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">atšaukti failų perdavimą</string>
     <string name="title_activity_grouppeerinfo">Grupės bendro informacija</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">atšaukti failų perdavimą</string>
     <string name="MainActivity_setup_push_tip_title">Nustatyti tiesioginį pranešimą</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">Pašalinti profilio nuotrauką</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">Ar norite pašalinti savo profilio nuotrauką\?</string>

@@ -307,8 +307,6 @@
     <string name="group_create_private_password">ئىختىيارىي گۇرۇپپا پارولى</string>
     <string name="FriendListHolder_toggle_notification_silent_title">ئۇقتۇرۇشنى ئېچىش/تاقاش</string>
     <string name="FriendListHolder_toggle_notification_silent_message">بۇ ئالاقىداش ئۈچۈن ئۇقتۇرۇشنىڭ ئاۋازسىز ھالىتىنى ئالماشتۇرامسىز؟</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">ھۆججەت يوللاشنى بىكار قىلىش</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">بۇ ھۆججەت يوللاشنى بىكار قىلامسىز؟</string>
     <string name="file_transfer_incomplete">چۈشۈرۈش تولۇق ئەمەس</string>
     <string name="file_transfer_incomplete_retry">«قايتا سىناش» كۇنۇپكىسىنى چېكىڭ ياكى يوللىغۇچىدىن قايتا يوللاشنى سوراڭ.</string>
     <string name="file_transfer_download_failed">چۈشۈرۈش مەغلۇپ بولدى</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">يوللىغۇچى تورسىز. ئۇ قايتا ئۇلانغاندا ھۆججەت چۈشىدۇ.</string>
     <string name="file_transfer_connection_issue">ئۇلىنىشتا مەسىلە بار. يوللاشنى قايتا سىنىسىڭىز بولىدۇ.</string>
     <string name="file_transfer_downloading">چۈشۈۋاتىدۇ</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">ھۆججەت يوللاشنى بىكار قىلىش</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">بۇ ھۆججەت يوللاشنى بىكار قىلامسىز؟</string>
     <string name="tab_contacts">ئالاقىداشلار</string>
     <string name="tab_chats">سۆھبەتلەر</string>
     <string name="chat_filter_groups">گۇرۇپپىلار</string>

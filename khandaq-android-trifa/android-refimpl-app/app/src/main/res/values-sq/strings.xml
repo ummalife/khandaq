@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Fjalëkalim opsional i grupit</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Ndërro njoftimet</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Doni ta ndërroni heshtjen e njoftimeve për këtë kontakt?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Anulo transferimin e skedarit</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Doni ta anuloni këtë transferim skedari?</string>
     <string name="file_transfer_incomplete">Shkarkim i paplotë</string>
     <string name="file_transfer_incomplete_retry">Provoni sërish ose kërkojini dërguesit ta dërgojë përsëri.</string>
     <string name="file_transfer_download_failed">Shkarkimi dështoi</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Dërguesi është jashtë linje. Skedari do të shkarkohet kur ai të rilidhet.</string>
     <string name="file_transfer_connection_issue">Problem me lidhjen. Mund ta provoni sërish transferimin.</string>
     <string name="file_transfer_downloading">Po shkarkohet</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Anulo transferimin e skedarit</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Doni ta anuloni këtë transferim skedari?</string>
     <string name="tab_contacts">Kontaktet</string>
     <string name="tab_chats">Bisedat</string>
     <string name="chat_filter_groups">Grupet</string>

@@ -307,8 +307,6 @@
     <string name="group_create_private_password">Топ құпиясөзі (міндетті емес)</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Хабарландыруларды ауыстыру</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Бұл контакт үшін хабарландыру дыбысын ауыстырғыңыз келе ме?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Файл тасымалдаудан бас тарту</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Бұл файл тасымалдаудан бас тартқыңыз келе ме?</string>
     <string name="file_transfer_incomplete">Жүктеп алу аяқталмады</string>
     <string name="file_transfer_incomplete_retry">Қайталауды түртіңіз немесе жіберушіден оны тағы жіберуін сұраңыз.</string>
     <string name="file_transfer_download_failed">Жүктеп алу сәтсіз аяқталды</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Жіберуші желіде емес. Ол қайта қосылғанда файл жүктеп алынады.</string>
     <string name="file_transfer_connection_issue">Байланыс ақауы. Тасымалдауды қайталауға болады.</string>
     <string name="file_transfer_downloading">Жүктеп алынуда</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Файл тасымалдаудан бас тарту</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Бұл файл тасымалдаудан бас тартқыңыз келе ме?</string>
     <string name="tab_contacts">Контактілер</string>
     <string name="tab_chats">Чаттар</string>
     <string name="chat_filter_groups">Топтар</string>

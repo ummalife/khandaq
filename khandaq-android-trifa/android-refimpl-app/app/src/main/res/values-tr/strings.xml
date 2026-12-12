@@ -307,8 +307,6 @@
     <string name="group_create_private_password">İsteğe bağlı grup parolası</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Bildirimleri aç veya kapat</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Bu kişi için bildirim sessizliği değiştirilsin mi?</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_title">Dosya aktarımını iptal et</string>
-    <string name="MessageListHolder_file_incoming_cancel_ft_message">Bu dosya aktarımı iptal edilsin mi?</string>
     <string name="file_transfer_incomplete">İndirme tamamlanmadı</string>
     <string name="file_transfer_incomplete_retry">“Yeniden dene” düğmesine dokunun ya da gönderenden dosyayı yeniden göndermesini isteyin.</string>
     <string name="file_transfer_download_failed">İndirme başarısız oldu</string>
@@ -321,8 +319,6 @@
     <string name="file_transfer_sender_offline">Gönderen çevrimdışı. Dosya, gönderen yeniden bağlandığında indirilecek.</string>
     <string name="file_transfer_connection_issue">Bağlantı sorunu. Aktarımı yeniden deneyebilirsiniz.</string>
     <string name="file_transfer_downloading">İndiriliyor</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_title">Dosya aktarımını iptal et</string>
-    <string name="MessageListHolder_file_outgoing_cancel_ft_message">Bu dosya aktarımı iptal edilsin mi?</string>
     <string name="tab_contacts">Kişiler</string>
     <string name="tab_chats">Sohbetler</string>
     <string name="chat_filter_groups">Gruplar</string>

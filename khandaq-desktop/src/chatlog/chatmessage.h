@@ -133,6 +133,12 @@ public:
          */
         Air::QuotedAuthor quoted;
         /**
+         * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): an entry of a group while Colored names
+         * in groups is off: the author over its run and the name of its quote in the bubble's ink,
+         * not in their tones; nobody known stays in the meta ink, the tiles keep their tones.
+         */
+        bool namesInInk = false;
+        /**
          * KHANDAQ (02.12.2026, inbox #113): the line over the words of a forward, as the chat reads
          * its header (Air::showForward), the label of a key filled in; none for any other entry.
          */
@@ -252,6 +258,8 @@ public:
     bool setQuoteCircle(bool circle, const QString& path);
     /** KHANDAQ (29.11.2026, review): the quote over the entry names its message by its time. */
     void setQuoteNamed(bool named);
+    /** KHANDAQ (X-6): the name of its quote in the bubble's ink (AirLook::namesInInk). */
+    void setQuoteNameInInk(bool inInk);
     /**
      * KHANDAQ (B1): what its quote says now (AirLook::quoteWords), empty for the words its head
      * carries. Returns whether the entry may have changed its height.
@@ -338,6 +346,8 @@ private:
     int bodyStart = 0;
     /** KHANDAQ (X-6): the units of the words shown that Hide the marks took out, in order. */
     QVector<int> hiddenUnits;
+    /** KHANDAQ (X-6): the choice of Text formatting the words were drawn in (Settings::StyleType). */
+    int drawnStyle = -1;
     Air::ForwardLine forwardLine;
     /** KHANDAQ (names, 30.11.2026): AirLook::mentions, as the words were drawn with them. */
     QVector<Air::Mention> mentions;

@@ -376,6 +376,8 @@ private slots:
     void aQuoteLineIsInTheMetaInk();
     void aSearchMatchStandsWhereTheWordsAreDrawn();
     void theCaptionOfAnAlbumIsFormattedAndItsLinksOpen();
+    void aNewChoiceOfTextFormattingDrawsTheWordsAgain();
+    void coloredNamesInGroupsOffPutsTheNamesInTheInk();
     void theMetaStandsOnTheLastLineWhenItFits();
     void theMetaTakesALineOfItsOwnWhenTheLastLineIsFull();
     void aRightToLeftParagraphHasItsMetaUnderItInALeftToRightInterface();
@@ -958,6 +960,63 @@ void TestAirEntryLayout::theCaptionOfAnAlbumIsFormattedAndItsLinksOpen()
     }
     QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
     settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+}
+
+/**
+ * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): a new choice reaches an entry already drawn: the log draws its
+ * shown entries again (ChatWidget::refreshNamedParts), and the words of the same message are drawn anew in the new
+ * choice (before X-6 nothing listened to it and only the messages drawn after it changed).
+ */
+void TestAirEntryLayout::aNewChoiceOfTextFormattingDrawsTheWordsAgain()
+{
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+    const QString words = QStringLiteral("say *hi* to `make`");
+    const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), words);
+    layOut(*entry, 600);
+    const qreal kept = wordsOf(*entry)->boundingRect().width();
+    QVERIFY(!entry->updateMessage(words, ChatMessage::NORMAL, Air::EntryMarks{}, *smileys, {}));
+    settings->setStylePreference(Settings::StyleType::WITHOUT_CHARS);
+    QVERIFY(entry->updateMessage(words, ChatMessage::NORMAL, Air::EntryMarks{}, *smileys, {}));
+    layOut(*entry, 600);
+    QVERIFY(wordsOf(*entry)->boundingRect().width() < kept);
+    QCOMPARE(entry->drawnPosition(5), 4);
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+}
+
+/**
+ * KHANDAQ (X-6, section 7): Colored names in groups is on at first; off, the author over a run and the name of a
+ * quote are in the bubble's ink; an author nobody confirmed stays in the meta ink, and the switch is about groups
+ * (the look of a chat with a person never asks for the ink: ChatWidget::renderItem).
+ */
+void TestAirEntryLayout::coloredNamesInGroupsOffPutsTheNamesInTheInk()
+{
+    QVERIFY(settings->getEnableGroupChatsColor());
+    const AirStyle& air = AirStyle::instance();
+    const AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    for (const bool inInk : {false, true}) {
+        ChatMessage::AirLook look = member(QStringLiteral("Bilal"), 4);
+        look.quoted = Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, QStringLiteral("Amina"), 2);
+        look.namesInInk = inInk;
+        const ChatMessage::Ptr entry = message(look, QStringLiteral("> no\nyes"));
+        layOut(*entry, 600);
+        const auto* const author = qobject_cast<const AirLabel*>(entry->getContent(0));
+        auto* const quote = partOf<AirQuote>(*entry);
+        if (author == nullptr || quote == nullptr) {
+            QFAIL("The entry has no author or no quote");
+        }
+        QCOMPARE(author->paintedColor().rgb(), (inInk ? air.color(inks.ink) : air.tone(4)).rgb());
+        QCOMPARE(quote->nameColor().rgb(), (inInk ? air.color(inks.ink) : air.tone(2)).rgb());
+        // A message of the same entry, its name ink changed in place.
+        entry->setQuoteNameInInk(!inInk);
+        QCOMPARE(quote->nameColor().rgb(), (!inInk ? air.color(inks.ink) : air.tone(2)).rgb());
+    }
+    ChatMessage::AirLook nobody = member(QStringLiteral("Bilal"), -1);
+    nobody.namesInInk = true;
+    const ChatMessage::Ptr unconfirmed = message(nobody, QStringLiteral("hi"));
+    layOut(*unconfirmed, 600);
+    const auto* const author = qobject_cast<const AirLabel*>(unconfirmed->getContent(0));
+    QVERIFY(author != nullptr);
+    QCOMPARE(author->paintedColor().rgb(), air.color(inks.meta).rgb());
 }
 
 /**

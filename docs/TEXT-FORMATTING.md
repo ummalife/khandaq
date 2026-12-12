@@ -186,8 +186,14 @@ own); a link, a mention and code inside it keep their own colours.
   transcript with their mentions, the caption of a file and of an album); `BubbleView.formattedWords` draws the preview
   of a long press the same way; `ChatWordsLook` holds the two settings. A bubble on iOS shows the whole words (no Read
   more), so section 2.5 is the limit of 16000 alone.
-- The desktop: `TextFormatter` and `ChatMessage::createBody`, to the contract (section 9), with a ctest over the
-  vectors.
+- The desktop (since 12.12.2026): `Air::TextFormat` (`airtextformat.cpp`), the formatter, read from the vectors in a
+  QtTest (`test_airtextformat`); `TextFormatter::wordsHtml` draws its runs as the HTML of a bubble, each run whole (the
+  quote line outermost, then code, then the link or the mention, then the styles), with the links the bubble draws
+  (`Air::bubbleLinks`, the same as Copy Link) and the mentions never marks; `ChatMessage::createBody` asks it for the
+  words of a message (the start before Read more on its own), `AirAlbumGrid`'s caption for an album's caption, whose
+  links a click opens. Code is `.code` of the bubble's rules (`Text::bubbleRulesOf`: Plex Mono on the plate, in the
+  ink; Arabic in it in Plex Sans Arabic). The two settings are `General/stylePreference` and
+  `GUI/coloredNamesInGroups`; a new choice draws the shown messages again (`ChatWidget::refreshNamedParts`).
 
 ## 7. Colored names in groups
 
@@ -219,7 +225,11 @@ own); a link, a mention and code inside it keep their own colours.
 `desktop` in a case is what the desktop draws today where it differs (section 9), as compact runs (`text` and `flags`:
 b, i, u, s, c for the styles, L a link, M a mention, Q a quote line): not what a client should do.
 
-## 9. The desktop today
+## 9. The desktop before X-6 reached it
+
+Every point below was fixed on 12.12.2026 (section 6, docs/PARITY.md MSG-32): the desktop formats the words
+themselves, never their HTML, by the port of the reference, and passes every case of the vectors. The `desktop`
+records of the vectors keep what it drew before, as a history; no client should draw them.
 
 Checked 10.12.2026 by running the desktop's own `TextFormatter` (QtCore 5.15, `textformatter.cpp` as on master) over
 every case the way `createBody` calls it: escaped, quote lines, `highlightURI`, `applyMarkdown`, then the mentions.

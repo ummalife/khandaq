@@ -453,6 +453,8 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
         connect(entry, &FileTransferWidget::cellMarksChanged, this, &AirAlbumGrid::placeMarks);
         entry->show();
     }
+    // KHANDAQ (X-6): drawn again in a new choice of Text formatting (ChatWidget::refreshNamedParts).
+    words->setLook(inks, static_cast<Air::TextFormat::Mode>(settings.getStylePreference()));
     words->setWords(caption);
     words->setVisible(!caption.isEmpty());
     tellProgress();

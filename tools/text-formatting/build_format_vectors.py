@@ -19,8 +19,8 @@ Runs that are a quote line (section 3.8) say so ("quote": true), under every cho
 "names" cases say in which ink a name of a member is drawn: "tone" (the tone of the key, design/DESIGN.md "Colour"),
 "ink" (the bubble's ink) or "meta" (the bubble's meta colour).
 
-Where the desktop draws something else today, "desktop" holds that, as compact runs (below): it is not what a client
-should do (docs/TEXT-FORMATTING.md section 9), and it differs from the case.
+Where the desktop drew something else before X-6 reached it (until 12.12.2026), "desktop" holds that, as compact runs
+(below): it is not what a client should do (docs/TEXT-FORMATTING.md section 9), and it differs from the case.
 
 What a case comes to is written by hand, as compact runs ("text", "flags": b bold, i italic, u underline, s strike,
 c code, L link, M mention, Q quote line), and must be what the reference says.
@@ -374,7 +374,7 @@ def name_ink(case):
 # ---------------------------------------------------------------------------------------------------------------
 # The cases.
 
-# What the desktop draws today where it differs from a case, by case name (section 9).
+# What the desktop drew before X-6 where it differs from a case, by case name (section 9, a history).
 DESKTOP = {}
 
 

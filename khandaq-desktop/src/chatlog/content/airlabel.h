@@ -431,6 +431,11 @@ public:
      */
     void setNamed(bool named);
     /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): the name in the bubble's ink, not in the tone
+     * of whom it quotes (a group while Colored names in groups is off); nobody known stays in meta.
+     */
+    void setNameInInk(bool inInk);
+    /**
      * It shows and leads to the message it quotes: it has words, of a message its head names and
      * not deleted.
      */
@@ -488,6 +493,7 @@ private:
     QString preview;
     bool deleted = false;
     bool named = false;
+    bool nameInInk = false;
     qreal width = 0;
     /** The name and the quoted words as they are drawn, and the width of the plate around them. */
     AirLines nameLine;

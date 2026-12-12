@@ -966,6 +966,7 @@ private:
      */
     bool groupAlwaysNotify;
     QVariant legacyGroupAlwaysNotify;
+    /** KHANDAQ (X-6): Colored names in groups, GUI/coloredNamesInGroups (getEnableGroupChatsColor). */
     bool nameColors;
 
     bool forceTCP;

@@ -351,6 +351,10 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     // settings
     connect(&settings, &Settings::emojiFontPointSizeChanged, chatWidget, &ChatWidget::forceRelayout);
     connect(&settings, &Settings::messageTextChanged, this, &GenericChatForm::onMessageTextChanged);
+    // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): a new choice of Text formatting draws every
+    // message on the screen again at once (ChatMessage::updateMessage), the captions of albums too.
+    connect(&settings, &Settings::stylePreferenceChanged, this,
+            [this] { chatWidget->refreshNamedParts(); });
 
     quotePreview = new ChatQuotePreview(this);
     msgEdit = new ChatTextEdit();

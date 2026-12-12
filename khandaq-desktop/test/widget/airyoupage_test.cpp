@@ -1595,7 +1595,7 @@ void TestAirYouPage::wordsStandAtTheStartEdge()
     FakeProfileInfo info;
     AirYouPage page(info);
     auto* const file = named<QLabel>(&page, "youFileName");
-    auto* const key = named<QLabel>(&page, "youKey");
+    auto* const keyLabel = named<QLabel>(&page, "youKey");
     const auto edge = [](QLabel* label) {
         return int(label->alignment() & Qt::AlignHorizontal_Mask);
     };
@@ -1604,7 +1604,7 @@ void TestAirYouPage::wordsStandAtTheStartEdge()
     // not at the far edge its script would put it at; the parts of the ID still read from the left.
     page.setLayoutDirection(Qt::RightToLeft);
     QCOMPARE(edge(file), int(Qt::AlignRight | Qt::AlignAbsolute));
-    QCOMPARE(edge(key), int(Qt::AlignLeft | Qt::AlignAbsolute));
+    QCOMPARE(edge(keyLabel), int(Qt::AlignLeft | Qt::AlignAbsolute));
     page.setLayoutDirection(Qt::LeftToRight);
     QCOMPARE(edge(file), int(Qt::AlignLeft | Qt::AlignAbsolute));
 }

@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Шумо гурӯҳи махфӣ сохтед</string>
     <string name="add_friend_failed">илова кардани мухотаб нашуд</string>
     <string name="add_friend_failed_invalid_id">ID-и мухотаб нодуруст аст. Tox ID-ро санҷед ва боз кӯшиш кунед.</string>
-    <string name="add_friend_failed_bad_checksum">Суммаи назоратии ID-и мухотаб нодуруст аст. ID-и пурраро аз нав нусха бардоред.</string>
     <string name="add_friend_failed_use_full_id">Tox ID-и пурраи мухотабро истифода баред, на танҳо калиди ошкороро.</string>
     <string name="add_friend_failed_own_key">Шумо ID-и худро ҳамчун мухотаб илова карда наметавонед.</string>
     <string name="add_friend_failed_not_ready">Паёмрасон ҳанӯз бор мешавад. Пас аз чанд сония боз кӯшиш кунед.</string>

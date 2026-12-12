@@ -324,6 +324,7 @@
         <item quantity="other">%1$d aksara lagi.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Hasil tambah semak tidak sepadan: ID ini ada salah taip atau tidak disalin sepenuhnya. Salin semula.</string>
+    <string name="id_not_valid">ID tidak sah: ada salah taip atau tidak disalin sepenuhnya.</string>
     <string name="air_nc_verdict_own">Ini ID anda sendiri: anda menghantarnya kepada orang lain, bukan menambahnya.</string>
     <string name="air_nc_verdict_contact_format">%1$s sudah ada dalam kenalan anda.</string>
     <string name="air_nc_verdict_they_asked">Orang ini sudah menghantar permintaan kepada anda. Permintaan itu menunggu dalam “Permintaan”.</string>

@@ -47,6 +47,7 @@
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
     <string name="air_settings_restore_network_note">‏Tor، ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ۋە «پەقەت بىۋاسىتە ئۇلىنىش» تەڭشىكىلا يېڭى ئارخىپنىڭ قىممەتلىرىگە قايتىدۇ. ئۇلار Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_nc_id_placeholder">‏ID نى چاپلاڭ: 76 ھەرپ، سان ۋە A دىن F گىچە ھەرپلەر</string>
+    <string name="id_not_valid">‏ID ئىناۋەتسىز: ئۇنىڭدا خاتا يېزىلغان يەر بار ياكى ئۇ تولۇق كۆچۈرۈلمىگەن.</string>
     <string name="air_nc_verdict_ok">‏ID توغرا. ئۇ تورغا چىقىشى بىلەنلا ئىلتىماس يولغا چىقىدۇ.</string>
     <string name="air_nc_scan">‏QR كود سكانېرلاش</string>
     <string name="air_nc_own_title">‏ID ڭىز</string>

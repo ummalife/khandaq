@@ -396,6 +396,7 @@
         <item quantity="other">الرموز المتبقية: %1$d.</item>
     </plurals>
     <string name="air_nc_verdict_bad">لم يتطابق التحقق: في المعرّف خطأ أو لم يُنسخ كاملًا. انسخه مرة أخرى.</string>
+    <string name="id_not_valid">المعرّف غير صالح: فيه خطأ مطبعي أو لم يُنسخ كاملًا.</string>
     <string name="air_nc_verdict_own">هذا معرّفك أنت: تُرسله إلى الآخرين ولا تضيفه.</string>
     <string name="air_nc_verdict_contact_format">%1$s موجود في جهات الاتصال.</string>
     <string name="air_nc_verdict_they_asked">أرسل إليك هذا الشخص طلبًا بالفعل، وهو ينتظر في «الطلبات».</string>

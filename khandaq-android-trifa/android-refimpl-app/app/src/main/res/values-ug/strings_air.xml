@@ -335,6 +335,7 @@
         <item quantity="other">%1$d ھەرپ قالدى.</item>
     </plurals>
     <string name="air_nc_verdict_bad">تەكشۈرۈش ماس كەلمىدى: ID دا خاتا يېزىلغان يەر بار ياكى ئۇ تولۇق كۆچۈرۈلمىگەن. ئۇنى قايتا كۆچۈرۈڭ.</string>
+    <string name="id_not_valid">ID ئىناۋەتسىز: ئۇنىڭدا خاتا يېزىلغان يەر بار ياكى ئۇ تولۇق كۆچۈرۈلمىگەن.</string>
     <string name="air_nc_verdict_own">بۇ ئۆز ID ڭىز: ئۇنى باشقىلارغا يوللايسىز، قوشمايسىز.</string>
     <string name="air_nc_verdict_contact_format">%1$s ئاللىقاچان ئالاقىداشلىرىڭىز ئىچىدە.</string>
     <string name="air_nc_verdict_they_asked">بۇ كىشى سىزگە ئاللىقاچان ئىلتىماس يوللىغان. ئۇ «ئىلتىماسلار» بۆلىكىدە كۈتۈۋاتىدۇ.</string>

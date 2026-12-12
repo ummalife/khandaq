@@ -346,6 +346,7 @@
         <item quantity="other">Quedan %1$d caracteres.</item>
     </plurals>
     <string name="air_nc_verdict_bad">La suma de verificación no coincide: el ID tiene un error o no se ha copiado entero. Vuelve a copiarlo.</string>
+    <string name="id_not_valid">El ID no es válido: tiene un error o no se ha copiado entero.</string>
     <string name="air_nc_verdict_own">Este es tu propio ID: se lo envías a otros, no lo añades.</string>
     <string name="air_nc_verdict_contact_format">%1$s ya está en tus contactos.</string>
     <string name="air_nc_verdict_they_asked">Esta persona ya te ha enviado una solicitud. Está esperando en «Solicitudes».</string>

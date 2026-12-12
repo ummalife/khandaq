@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Sie haben eine private Gruppe erstellt</string>
     <string name="add_friend_failed">Kontakt konnte nicht hinzugefügt werden</string>
     <string name="add_friend_failed_invalid_id">Ungültige Kontakt-ID. Prüfen Sie die Tox-ID und versuchen Sie es erneut.</string>
-    <string name="add_friend_failed_bad_checksum">Ungültige Prüfsumme der Kontakt-ID. Kopieren Sie die vollständige ID noch einmal.</string>
     <string name="add_friend_failed_use_full_id">Verwenden Sie die vollständige Tox-ID Ihres Kontakts, nicht nur den öffentlichen Schlüssel.</string>
     <string name="add_friend_failed_own_key">Ihre eigene ID können Sie nicht als Kontakt hinzufügen.</string>
     <string name="add_friend_failed_not_ready">Der Messenger lädt noch. Versuchen Sie es in einigen Sekunden erneut.</string>

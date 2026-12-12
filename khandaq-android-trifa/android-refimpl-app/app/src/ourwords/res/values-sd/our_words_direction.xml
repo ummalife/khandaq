@@ -41,6 +41,7 @@
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
     <string name="air_nc_id_placeholder">‏ID پيسٽ ڪريو: 76 اکر، انگ ۽ A کان F تائين حرف</string>
+    <string name="id_not_valid">‏ID صحيح ناهي: ان ۾ ٽائيپ جي غلطي آهي يا اها پوري ڪاپي نه ٿي.</string>
     <string name="air_nc_verdict_ok">‏ID ٺيڪ آهي. هو آن لائين ٿيندي ئي درخواست رواني ٿيندي.</string>
     <string name="air_nc_scan">‏QR اسڪين ڪريو</string>
     <string name="air_nc_copied">‏ID ڪاپي ٿي وئي</string>

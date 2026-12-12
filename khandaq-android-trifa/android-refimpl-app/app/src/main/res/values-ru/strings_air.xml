@@ -374,6 +374,7 @@
         <item quantity="other">Осталось %1$d знака.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Проверка не сошлась: в ID опечатка или он скопирован не целиком. Скопируйте его ещё раз.</string>
+    <string name="id_not_valid">ID неверный: в нём опечатка или он скопирован не целиком.</string>
     <string name="air_nc_verdict_own">Это ваш собственный ID: его отправляют собеседнику, а не добавляют.</string>
     <string name="air_nc_verdict_contact_format">%1$s уже в контактах.</string>
     <string name="air_nc_verdict_they_asked">Этот человек уже прислал вам запрос. Он ждёт в «Запросах».</string>

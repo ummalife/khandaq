@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Você criou um grupo privado</string>
     <string name="add_friend_failed">falha ao adicionar o contato</string>
     <string name="add_friend_failed_invalid_id">ID de contato inválido. Confira o ID Tox e tente novamente.</string>
-    <string name="add_friend_failed_bad_checksum">A soma de verificação do ID do contato é inválida. Copie o ID completo de novo.</string>
     <string name="add_friend_failed_use_full_id">Use o ID Tox completo do seu contato, não só a chave pública.</string>
     <string name="add_friend_failed_own_key">Você não pode adicionar o seu próprio ID como contato.</string>
     <string name="add_friend_failed_not_ready">O mensageiro ainda está carregando. Tente novamente em alguns segundos.</string>

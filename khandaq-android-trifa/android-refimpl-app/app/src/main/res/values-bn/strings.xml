@@ -294,7 +294,6 @@
     <string name="add_private_group_success">আপনি একটি প্রাইভেট গ্রুপ তৈরি করেছেন</string>
     <string name="add_friend_failed">কন্টাক্ট যোগ করা যায়নি</string>
     <string name="add_friend_failed_invalid_id">কন্টাক্টের ID সঠিক নয়। Tox ID দেখে আবার চেষ্টা করুন।</string>
-    <string name="add_friend_failed_bad_checksum">কন্টাক্টের ID-র চেকসাম মেলেনি। পুরো ID আবার কপি করুন।</string>
     <string name="add_friend_failed_use_full_id">শুধু পাবলিক কি নয়, কন্টাক্টের পুরো Tox ID ব্যবহার করুন।</string>
     <string name="add_friend_failed_own_key">নিজের ID কন্টাক্ট হিসেবে যোগ করা যায় না।</string>
     <string name="add_friend_failed_not_ready">মেসেঞ্জার এখনো লোড হচ্ছে। কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।</string>

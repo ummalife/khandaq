@@ -335,6 +335,7 @@
         <item quantity="other">Nog %1$d tekens.</item>
     </plurals>
     <string name="air_nc_verdict_bad">De controlesom klopt niet: de ID bevat een typfout of is niet volledig gekopieerd. Kopieer hem opnieuw.</string>
+    <string name="id_not_valid">De ID is niet geldig: er zit een typfout in of hij is niet volledig gekopieerd.</string>
     <string name="air_nc_verdict_own">Dit is je eigen ID: die stuur je naar anderen, die voeg je niet toe.</string>
     <string name="air_nc_verdict_contact_format">%1$s staat al in je contacten.</string>
     <string name="air_nc_verdict_they_asked">Deze persoon heeft je al een verzoek gestuurd. Het wacht in “Verzoeken”.</string>

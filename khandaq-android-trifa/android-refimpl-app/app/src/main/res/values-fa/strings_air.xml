@@ -335,6 +335,7 @@
         <item quantity="other">%1$d کاراکتر باقی مانده است.</item>
     </plurals>
     <string name="air_nc_verdict_bad">چک‌سام مطابقت ندارد: ID غلط تایپی دارد یا کامل کپی نشده است. دوباره آن را کپی کنید.</string>
+    <string name="id_not_valid">ID نامعتبر است: غلط تایپی دارد یا کامل کپی نشده است.</string>
     <string name="air_nc_verdict_own">این ID خود شماست: آن را برای دیگران می‌فرستید، نه این‌که اضافه‌اش کنید.</string>
     <string name="air_nc_verdict_contact_format">%1$s از قبل در مخاطبان شماست.</string>
     <string name="air_nc_verdict_they_asked">این شخص قبلاً برای شما درخواست فرستاده است. درخواست در «درخواست‌ها» منتظر است.</string>

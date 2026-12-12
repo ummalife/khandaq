@@ -335,6 +335,7 @@
         <item quantity="other">%1$d ቁምፊዎች ቀርተዋል።</item>
     </plurals>
     <string name="air_nc_verdict_bad">የማረጋገጫ ድምሩ አይዛመድም፦ IDው የትየባ ስህተት አለበት ወይም ሙሉ በሙሉ አልተቀዳም። እንደገና ይቅዱት።</string>
+    <string name="id_not_valid">IDው ልክ አይደለም፦ የትየባ ስህተት አለበት ወይም ሙሉ በሙሉ አልተቀዳም።</string>
     <string name="air_nc_verdict_own">ይህ የራስዎ ID ነው፦ ለሌሎች ይልኩታል እንጂ አያክሉትም።</string>
     <string name="air_nc_verdict_contact_format">%1$s አስቀድመው በእውቂያዎችዎ ውስጥ ናቸው።</string>
     <string name="air_nc_verdict_they_asked">ይህ ሰው አስቀድሞ ጥያቄ ልኮልዎታል። በ«ጥያቄዎች» ውስጥ እየጠበቀ ነው።</string>

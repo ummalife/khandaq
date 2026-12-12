@@ -31,6 +31,7 @@
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
     <string name="air_settings_restore_network_note">‏Tor، ستاسو خپل پراکسي او «یوازې مستقیم نښلونونه» د نوي پروفایل ارزښتونو ته ستنېږي. دا هغه وخت پلي کېږي چې Khandaq بل ځل پیل شي.</string>
     <string name="air_nc_id_placeholder">‏ID پېسټ کړئ: 76 توري، عددونه او له A څخه تر F پورې توري</string>
+    <string name="id_not_valid">‏ID سم نه دی: د لیکلو تېروتنه لري یا بشپړ نه دی کاپي شوی.</string>
     <string name="air_nc_verdict_ok">‏ID سم دی. غوښتنه به هغه مهال ولاړه شي چې هغوی آنلاین شي.</string>
     <string name="air_nc_scan">‏QR سکن کړئ</string>
     <string name="air_nc_copied">‏ID کاپي شو</string>

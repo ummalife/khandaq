@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Kun ƙirƙiri rukuni na sirri</string>
     <string name="add_friend_failed">ƙara aboki ya gaza</string>
     <string name="add_friend_failed_invalid_id">ID na abokin hulɗa bai dace ba. Ku duba Tox ID ɗin sannan ku sake gwadawa.</string>
-    <string name="add_friend_failed_bad_checksum">Lambar tantancewar ID na abokin hulɗa ba ta dace ba. Ku sake kwafar cikakken ID.</string>
     <string name="add_friend_failed_use_full_id">Ku yi amfani da cikakken Tox ID na abokin hulɗarku, ba maɓallin fili kawai ba.</string>
     <string name="add_friend_failed_own_key">Ba za ku iya ƙara ID ɗinku a matsayin abokin hulɗa ba.</string>
     <string name="add_friend_failed_not_ready">Manhajar saƙonni tana kan lodawa. Ku sake gwadawa bayan ʼyan daƙiƙoƙi.</string>

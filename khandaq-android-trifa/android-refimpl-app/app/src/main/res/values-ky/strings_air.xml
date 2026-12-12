@@ -335,6 +335,7 @@
         <item quantity="other">%1$d белги калды.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Текшерүү суммасы дал келбейт: ID’де ката бар же ал толук көчүрүлгөн эмес. Аны кайра көчүрүңүз.</string>
+    <string name="id_not_valid">ID жараксыз: анда ката бар же ал толук көчүрүлгөн эмес.</string>
     <string name="air_nc_verdict_own">Бул өзүңүздүн ID’ңиз: аны башкаларга жөнөтөсүз, кошпойсуз.</string>
     <string name="air_nc_verdict_contact_format">%1$s контакттарыңызда мурунтан эле бар.</string>
     <string name="air_nc_verdict_they_asked">Бул адам сизге мурунтан эле сурам жөнөткөн. Ал «Сурамдар» бөлүмүндө күтүп турат.</string>

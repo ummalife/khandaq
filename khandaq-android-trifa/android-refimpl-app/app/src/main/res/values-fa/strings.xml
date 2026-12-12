@@ -294,7 +294,6 @@
     <string name="add_private_group_success">یک گروه خصوصی ساختید</string>
     <string name="add_friend_failed">افزودن دوست ناموفق بود</string>
     <string name="add_friend_failed_invalid_id">ID مخاطب نامعتبر است. Tox ID را بررسی کنید و دوباره تلاش کنید.</string>
-    <string name="add_friend_failed_bad_checksum">چک‌سام ID مخاطب نامعتبر است. ID کامل را دوباره کپی کنید.</string>
     <string name="add_friend_failed_use_full_id">Tox ID کامل مخاطب خود را به کار ببرید، نه فقط کلید عمومی را.</string>
     <string name="add_friend_failed_own_key">نمی‌توانید ID خودتان را به‌عنوان مخاطب اضافه کنید.</string>
     <string name="add_friend_failed_not_ready">پیام‌رسان هنوز در حال بارگذاری است. چند ثانیه بعد دوباره تلاش کنید.</string>

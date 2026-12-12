@@ -354,6 +354,7 @@
         <item quantity="other">%1$d characters left.</item>
     </plurals>
     <string name="air_nc_verdict_bad">The check does not match: the ID has a typo or was not copied whole. Copy it again.</string>
+    <string name="id_not_valid">The ID is not valid: it has a typo or was not copied whole.</string>
     <string name="air_nc_verdict_own">This is your own ID: you send it to others, you do not add it.</string>
     <string name="air_nc_verdict_contact_format">%1$s is already in your contacts.</string>
     <string name="air_nc_verdict_they_asked">This person has already sent you a request. It is waiting in Requests.</string>

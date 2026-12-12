@@ -335,6 +335,7 @@
         <item quantity="other">%1$d ta belgi qoldi.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Nazorat summasi mos kelmadi: ID’da xato bor yoki u toʻliq nusxalanmagan. Uni qayta nusxalang.</string>
+    <string name="id_not_valid">ID yaroqsiz: unda xato bor yoki u toʻliq nusxalanmagan.</string>
     <string name="air_nc_verdict_own">Bu oʻz ID’ingiz: uni boshqalarga yuborasiz, qoʻshmaysiz.</string>
     <string name="air_nc_verdict_contact_format">%1$s allaqachon kontaktlaringizda bor.</string>
     <string name="air_nc_verdict_they_asked">Bu odam sizga allaqachon soʻrov yuborgan. U «Soʻrovlar»da kutmoqda.</string>

@@ -324,6 +324,7 @@
         <item quantity="other">あと%1$d文字です。</item>
     </plurals>
     <string name="air_nc_verdict_bad">チェックサムが一致しません。IDに入力ミスがあるか、IDの一部しかコピーされていません。もう一度コピーしてください。</string>
+    <string name="id_not_valid">IDが無効です。入力ミスがあるか、IDの一部しかコピーされていません。</string>
     <string name="air_nc_verdict_own">これはあなた自身のIDです。ほかの人に送るためのもので、追加するものではありません。</string>
     <string name="air_nc_verdict_contact_format">%1$sは連絡先に登録済みです。</string>
     <string name="air_nc_verdict_they_asked">この人からすでにリクエストが届いています。「リクエスト」に表示されています。</string>

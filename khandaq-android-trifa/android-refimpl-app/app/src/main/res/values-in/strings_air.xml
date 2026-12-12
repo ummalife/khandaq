@@ -324,6 +324,7 @@
         <item quantity="other">Sisa %1$d karakter.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Checksum tidak cocok: ID ini salah ketik atau tidak tersalin lengkap. Salin lagi.</string>
+    <string name="id_not_valid">ID tidak valid: ada salah ketik atau tidak tersalin lengkap.</string>
     <string name="air_nc_verdict_own">Ini ID Anda sendiri: kirimkan ke orang lain, bukan untuk ditambahkan.</string>
     <string name="air_nc_verdict_contact_format">%1$s sudah ada di kontak Anda.</string>
     <string name="air_nc_verdict_they_asked">Orang ini sudah mengirimi Anda permintaan. Permintaan itu menunggu di “Permintaan”.</string>

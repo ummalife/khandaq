@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Сіз жабық топ құрдыңыз</string>
     <string name="add_friend_failed">контакт қосу сәтсіз аяқталды</string>
     <string name="add_friend_failed_invalid_id">Контакт ID-і жарамсыз. Tox ID-ді тексеріп, қайталап көріңіз.</string>
-    <string name="add_friend_failed_bad_checksum">Контакт ID-інің бақылау сомасы жарамсыз. Толық ID-ді қайта көшіріңіз.</string>
     <string name="add_friend_failed_use_full_id">Тек ашық кілтті емес, контактіңіздің толық Tox ID-ін пайдаланыңыз.</string>
     <string name="add_friend_failed_own_key">Өз ID-іңізді контакт ретінде қоса алмайсыз.</string>
     <string name="add_friend_failed_not_ready">Мессенджер әлі жүктелуде. Бірнеше секундтан кейін қайталап көріңіз.</string>

@@ -324,6 +324,7 @@
         <item quantity="other">%1$d аломат боқӣ монд.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Суммаи назоратӣ мувофиқат намекунад: дар ID хатои чопӣ ҳаст ё он пурра нусха бардошта нашудааст. Онро аз нав нусха бардоред.</string>
+    <string name="id_not_valid">ID нодуруст аст: дар он хатои чопӣ ҳаст ё он пурра нусха бардошта нашудааст.</string>
     <string name="air_nc_verdict_own">Ин ID-и худи шумост: шумо онро ба дигарон мефиристед, илова намекунед.</string>
     <string name="air_nc_verdict_contact_format">%1$s аллакай дар мухотабони шумост.</string>
     <string name="air_nc_verdict_they_asked">Ин шахс аллакай ба шумо дархост фиристодааст. Он дар «Дархостҳо» интизор аст.</string>

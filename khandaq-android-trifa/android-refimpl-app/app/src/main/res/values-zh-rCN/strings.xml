@@ -418,7 +418,6 @@
     <string name="add_group_failed_peer_name_too_long">你的昵称对群组来说太长了，请在设置中改短一些。</string>
     <string name="add_group_failed_too_many">群组太多了，请先退出一个旧群组。</string>
     <string name="add_friend_failed_invalid_id">联系人ID无效。请检查Tox ID后重试。</string>
-    <string name="add_friend_failed_bad_checksum">联系人ID校验和无效。请重新复制完整的ID。</string>
     <string name="add_friend_failed_use_full_id">请使用联系人提供的完整Tox ID，而不只是公钥。</string>
     <string name="add_friend_failed_own_key">不能把自己的ID加为联系人。</string>
     <string name="add_friend_failed_not_ready">应用仍在加载中，请几秒后重试。</string>

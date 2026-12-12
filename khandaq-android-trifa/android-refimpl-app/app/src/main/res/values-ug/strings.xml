@@ -294,7 +294,6 @@
     <string name="add_private_group_success">سىز يېپىق گۇرۇپپا قۇردىڭىز</string>
     <string name="add_friend_failed">ئالاقىداش قوشقىلى بولمىدى</string>
     <string name="add_friend_failed_invalid_id">ئالاقىداش ID سى ئىناۋەتسىز. Tox ID نى تەكشۈرۈپ، قايتا سىناڭ.</string>
-    <string name="add_friend_failed_bad_checksum">ئالاقىداش ID سىنىڭ تەكشۈرۈش يىغىندىسى ئىناۋەتسىز. تولۇق ID نى قايتا كۆچۈرۈڭ.</string>
     <string name="add_friend_failed_use_full_id">ئالاقىداشىڭىزنىڭ ئاشكارا ئاچقۇچىنىلا ئەمەس، تولۇق Tox ID سىنى ئىشلىتىڭ.</string>
     <string name="add_friend_failed_own_key">ئۆز ID ڭىزنى ئالاقىداش قىلىپ قوشالمايسىز.</string>
     <string name="add_friend_failed_not_ready">ئەپ تېخى يۈكلىنىۋاتىدۇ. بىر نەچچە سېكۇنتتىن كېيىن قايتا سىناڭ.</string>

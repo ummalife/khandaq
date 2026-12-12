@@ -324,6 +324,7 @@
         <item quantity="other">Àmì %1$d ló kù.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Àròpọ̀ àyẹ̀wò kò bá a mu: àṣìṣe títẹ̀ wà nínú ID náà, tàbí a kò ṣe ẹ̀dà rẹ̀ pé. Ẹ tún ṣe ẹ̀dà rẹ̀.</string>
+    <string name="id_not_valid">ID náà kò tọ̀nà: àṣìṣe títẹ̀ wà nínú rẹ̀ tàbí a kò ṣe ẹ̀dà rẹ̀ pé.</string>
     <string name="air_nc_verdict_own">ID tiyín nìyí: ẹ ń fi í ránṣẹ́ sí àwọn mìíràn, ẹ kì í fi í kún un.</string>
     <string name="air_nc_verdict_contact_format">%1$s ti wà nínú àwọn olùbásọ̀rọ̀ yín tẹ́lẹ̀.</string>
     <string name="air_nc_verdict_they_asked">Ẹni yìí ti fi ìbéèrè ránṣẹ́ sí yín tẹ́lẹ̀. Ó ń dúró nínú “Ìbéèrè”.</string>

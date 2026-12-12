@@ -335,6 +335,7 @@
         <item quantity="other">%1$d توري پاتې دي.</item>
     </plurals>
     <string name="air_nc_verdict_bad">کنټرولي کوډ سمون نه خوري: په ID کې د لیکلو تېروتنه ده یا بشپړ نه دی کاپي شوی. بیا یې کاپي کړئ.</string>
+    <string name="id_not_valid">ID سم نه دی: د لیکلو تېروتنه لري یا بشپړ نه دی کاپي شوی.</string>
     <string name="air_nc_verdict_own">دا ستاسو خپل ID دی: تاسو یې نورو ته لېږئ، نه یې زیاتوئ.</string>
     <string name="air_nc_verdict_contact_format">%1$s له مخکې ستاسو په اړیکو کې شته.</string>
     <string name="air_nc_verdict_they_asked">دې کس له مخکې تاسو ته غوښتنه لېږلې. په «غوښتنې» کې انتظار کوي.</string>

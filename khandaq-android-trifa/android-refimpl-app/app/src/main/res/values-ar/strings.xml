@@ -400,7 +400,6 @@
     <string name="add_group_failed_peer_name_too_long">اسم ملفك الشخصي طويل جدا للمجموعات. اختصره في الإعدادات.</string>
     <string name="add_group_failed_too_many">عدد المجموعات كبير جدا. غادر مجموعة قديمة أولا.</string>
     <string name="add_friend_failed_invalid_id">معرف جهة الاتصال غير صالح. تحقق من Tox ID وحاول مرة أخرى.</string>
-    <string name="add_friend_failed_bad_checksum">المجموع التحققي لمعرف جهة الاتصال غير صالح. انسخ المعرف كاملا مرة أخرى.</string>
     <string name="add_friend_failed_use_full_id">استخدم Tox ID الكامل الخاص بجهة اتصالك، وليس المفتاح العام فقط.</string>
     <string name="add_friend_failed_own_key">لا يمكنك إضافة معرفك الخاص كجهة اتصال.</string>
     <string name="add_friend_failed_not_ready">لا يزال التطبيق قيد التحميل. حاول بعد بضع ثوان.</string>

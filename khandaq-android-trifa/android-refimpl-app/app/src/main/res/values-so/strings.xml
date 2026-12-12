@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Waxaad samaysay koox gaar ah</string>
     <string name="add_friend_failed">ku darista xiriirka way fashilantay</string>
     <string name="add_friend_failed_invalid_id">ID-ga xiriirka ma saxna. Hubi ID-ga Tox oo mar kale isku day.</string>
-    <string name="add_friend_failed_bad_checksum">Wadarta hubinta ee ID-ga xiriirka ma saxna. Mar kale koobiyee ID-ga oo dhan.</string>
     <string name="add_friend_failed_use_full_id">Isticmaal ID-ga Tox oo dhan ee xiriirkaaga, ha isticmaalin furaha guud oo keliya.</string>
     <string name="add_friend_failed_own_key">ID-gaaga xiriir ahaan uma dari kartid.</string>
     <string name="add_friend_failed_not_ready">App-ku weli wuu soo rarmayaa. Dhowr ilbiriqsi kadib isku day.</string>

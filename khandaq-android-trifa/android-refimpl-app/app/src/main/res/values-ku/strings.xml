@@ -294,7 +294,6 @@
     <string name="add_private_group_success">We komeke taybet çêkir</string>
     <string name="add_friend_failed">zêdekirina têkiliyê bi ser neket</string>
     <string name="add_friend_failed_invalid_id">ID-ya têkiliyê ne derbasdar e. ID-ya Tox kontrol bikin û dîsa biceribînin.</string>
-    <string name="add_friend_failed_bad_checksum">Berhevoka kontrolê ya ID-ya têkiliyê ne derbasdar e. ID-ya temam dîsa kopî bikin.</string>
     <string name="add_friend_failed_use_full_id">ID-ya Tox a temam a têkiliya xwe bi kar bînin, ne tenê kilîla giştî.</string>
     <string name="add_friend_failed_own_key">Hûn nikarin ID-ya xwe wek têkilî zêde bikin.</string>
     <string name="add_friend_failed_not_ready">Sepan hîn tê barkirin. Piştî çend çirkeyan dîsa biceribînin.</string>

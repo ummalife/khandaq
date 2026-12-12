@@ -335,6 +335,7 @@
         <item quantity="other">%1$d xaraf ayaa haray.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Wadarta hubintu isma waafaqdo: ID-ga waxaa ku jira khalad qoraal, ama si buuxda looma koobiyeyn. Mar kale koobiyee.</string>
+    <string name="id_not_valid">ID-gu ma saxna: waxaa ku jira khalad qoraal, ama si buuxda looma koobiyeyn.</string>
     <string name="air_nc_verdict_own">Kani waa ID-gaaga: waxaad u dirtaa dadka kale, ma ku dartid.</string>
     <string name="air_nc_verdict_contact_format">%1$s horay ayuu ugu jiray xiriirradaada.</string>
     <string name="air_nc_verdict_they_asked">Qofkani horay ayuu codsi kuugu soo diray. Wuxuu ku sugayaa “Codsiyada”.</string>

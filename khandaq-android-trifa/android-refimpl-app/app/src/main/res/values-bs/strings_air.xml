@@ -346,6 +346,7 @@
         <item quantity="other">Preostalo je %1$d znakova.</item>
     </plurals>
     <string name="air_nc_verdict_bad">Kontrolni zbir se ne podudara: ID ima grešku u upisu ili nije kopiran cijeli. Kopirajte ga ponovo.</string>
+    <string name="id_not_valid">ID nije ispravan: ima grešku u upisu ili nije kopiran cijeli.</string>
     <string name="air_nc_verdict_own">Ovo je vaš vlastiti ID: njega šaljete drugima, a ne dodajete ga.</string>
     <string name="air_nc_verdict_contact_format">%1$s je već u vašim kontaktima.</string>
     <string name="air_nc_verdict_they_asked">Ova osoba vam je već poslala zahtjev. Čeka u „Zahtjevima“.</string>

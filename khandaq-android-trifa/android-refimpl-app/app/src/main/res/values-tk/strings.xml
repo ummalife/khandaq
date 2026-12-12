@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Siz ýapyk topar döretdiňiz</string>
     <string name="add_friend_failed">kontakty goşup bolmady</string>
     <string name="add_friend_failed_invalid_id">Kontaktyň ID-si nädogry. Tox ID-ni barlaň we täzeden synanyşyň.</string>
-    <string name="add_friend_failed_bad_checksum">Kontaktyň ID-siniň barlag jemi nädogry. Doly ID-ni täzeden göçüriň.</string>
     <string name="add_friend_failed_use_full_id">Diňe açyk açary däl-de, kontaktyňyzdan alnan doly Tox ID-ni ulanyň.</string>
     <string name="add_friend_failed_own_key">Öz ID-ňizi kontakt hökmünde goşup bilmeýärsiňiz.</string>
     <string name="add_friend_failed_not_ready">Messenjer entek ýüklenýär. Birnäçe sekuntdan soň täzeden synanyşyň.</string>

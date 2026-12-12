@@ -153,6 +153,16 @@ final class AirNewContactModel
     }
 
     /** toxcore's check: the two bytes are the XOR of the even and of the odd bytes of key and antispam. */
+    /**
+     * Whether the key of an ID is one toxcore takes: the last of its 32 bytes is under 0x80 (crypto_core.c,
+     * public_key_valid). A key with that bit set never comes from a key pair, and toxcore refuses a request to it.
+     */
+    static boolean keyUsable(final String hex)
+    {
+        return hex != null && hex.length() >= KEY_LENGTH
+               && Character.digit(hex.charAt(KEY_LENGTH - 2), 16) < 8;
+    }
+
     static boolean checkMatches(final String hex)
     {
         if (hex == null || hex.length() != LENGTH)
@@ -283,6 +293,11 @@ final class AirNewContactModel
             /** Characters still missing. */
             PARTIAL,
             BAD_CHECK,
+            /**
+             * The check holds but the key is none: its last byte is 0x80 or more, a key toxcore refuses
+             * (public_key_valid), answering a request to it as a failed checksum.
+             */
+            BAD_KEY,
             OWN,
             /** Already in contacts (also one whose request is still on its way): "Open chat" instead. */
             CONTACT,
@@ -384,6 +399,10 @@ final class AirNewContactModel
             if (!checkMatches(hex))
             {
                 return new Verdict(Kind.BAD_CHECK, 0, null, null);
+            }
+            if (!keyUsable(hex))
+            {
+                return new Verdict(Kind.BAD_KEY, 0, null, null);
             }
             final String key = hex.substring(0, KEY_LENGTH);
             final String own = clean(ownAddress);
@@ -489,6 +508,8 @@ final class AirNewContactModel
             case GROUP_MEMBER:
                 return CommandNote.LEFT;
             case BAD_CHECK:
+            // The command line's one short note for an ID that cannot go; New contact says which (BAD_KEY).
+            case BAD_KEY:
                 return CommandNote.BAD;
             case OWN:
                 return CommandNote.OWN;

@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Anda telah mencipta kumpulan peribadi</string>
     <string name="add_friend_failed">gagal menambah rakan</string>
     <string name="add_friend_failed_invalid_id">ID kenalan tidak sah. Semak ID Tox dan cuba lagi.</string>
-    <string name="add_friend_failed_bad_checksum">Hasil tambah semak ID kenalan tidak sah. Salin ID penuh sekali lagi.</string>
     <string name="add_friend_failed_use_full_id">Gunakan ID Tox penuh daripada kenalan anda, bukan hanya kunci awam.</string>
     <string name="add_friend_failed_own_key">Anda tidak boleh menambah ID anda sendiri sebagai kenalan.</string>
     <string name="add_friend_failed_not_ready">Aplikasi pemesejan masih dimuatkan. Cuba lagi dalam beberapa saat.</string>

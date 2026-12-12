@@ -294,7 +294,6 @@
     <string name="add_private_group_success">Umeunda kikundi cha faragha</string>
     <string name="add_friend_failed">imeshindwa kuongeza mwasiliani</string>
     <string name="add_friend_failed_invalid_id">ID ya mwasiliani si sahihi. Kagua ID ya Tox kisha ujaribu tena.</string>
-    <string name="add_friend_failed_bad_checksum">Jumla ya ukaguzi ya ID ya mwasiliani si sahihi. Nakili ID kamili tena.</string>
     <string name="add_friend_failed_use_full_id">Tumia ID kamili ya Tox ya mwasiliani wako, si ufunguo wa umma pekee.</string>
     <string name="add_friend_failed_own_key">Huwezi kuongeza ID yako mwenyewe kama mwasiliani.</string>
     <string name="add_friend_failed_not_ready">Programu bado inapakia. Jaribu tena baada ya sekunde chache.</string>

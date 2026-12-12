@@ -3,4 +3,30 @@
 <resources>
     <string name="restore_done">Profil dipulihkan.</string>
     <string name="restore_lock_level_one">“Buka profil hanya dengan PIN” nonaktif setelah pemulihan. Aktifkan lagi di Pengaturan, Privasi, Kunci aplikasi.</string>
+    <string name="backup_include_files">Sertakan file (%1$s)</string>
+    <string name="backup_include_files_line">Foto, video, pesan suara, dan file dari setiap chat yang ada di perangkat ini.</string>
+    <string name="backup_include_photos">Sertakan foto saya (%1$s)</string>
+    <string name="backup_failed_space">Cadangan tidak dibuat: ruang kosong di tempat penyimpanannya tidak cukup.</string>
+    <string name="backup_failed_write">Cadangan tidak dibuat: file tidak dapat ditulis di sana.</string>
+    <string name="restore_open">Buka</string>
+    <string name="restore_question_title">Pulihkan cadangan ini?</string>
+    <string name="restore_question_line">Dibuat %1$s di %2$s: %3$s, %4$s (%5$s). Cadangan ini menggantikan profil di perangkat ini: chat, file, dan pengaturan orangnya hilang, lalu profil ini menggantikannya.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="other">%d chat</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="other">%d file</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">komputer</string>
+    <string name="restore_verb">Pulihkan</string>
+    <string name="restore_newer">Cadangan ini dibuat oleh versi Khandaq yang lebih baru. Perbarui aplikasinya dulu.</string>
+    <string name="restore_damaged">Cadangan rusak dan tidak dapat dipulihkan.</string>
+    <string name="restore_no_space">Ruang tidak cukup: cadangan memerlukan %1$s, tersedia %2$s.</string>
+    <string name="restore_look_newer">Tampilan Anda tidak dipulihkan: tampilan itu dibuat oleh versi Khandaq yang lebih baru.</string>
+    <string name="restore_no_files">Cadangan tidak menyertakan file; file itu ditampilkan sebagai tidak ada di perangkat ini.</string>
+    <plurals name="restore_skipped">
+        <item quantity="other">%d pesan jenis yang lebih baru dilewati.</item>
+    </plurals>
 </resources>

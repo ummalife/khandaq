@@ -3,4 +3,36 @@
 <resources>
     <string name="restore_done">Profil je vraćen.</string>
     <string name="restore_lock_level_one">Nakon vraćanja „Otvaraj profil samo PIN-om“ je isključeno. Ponovo to uključite u „Postavke, Privatnost, Zaključavanje aplikacije“.</string>
+    <string name="backup_include_files">Uključi datoteke (%1$s)</string>
+    <string name="backup_include_files_line">Fotografije, videozapisi, glasovne poruke i datoteke svih chatova koji su na ovom uređaju.</string>
+    <string name="backup_include_photos">Uključi moje fotografije (%1$s)</string>
+    <string name="backup_failed_space">Rezervna kopija nije napravljena: tamo gdje je trebala biti sačuvana nema dovoljno slobodnog prostora.</string>
+    <string name="backup_failed_write">Rezervna kopija nije napravljena: datoteka se tamo nije mogla upisati.</string>
+    <string name="restore_open">Otvori</string>
+    <string name="restore_question_title">Vratiti ovu rezervnu kopiju?</string>
+    <string name="restore_question_line">Napravljena %1$s na uređaju %2$s: %3$s, %4$s (%5$s). Zamjenjuje profil na ovom uređaju: njegovi chatovi, datoteke i postavke za ljude nestaju, a ovaj dolazi na njihovo mjesto.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d chat</item>
+        <item quantity="few">%d chata</item>
+        <item quantity="other">%d chatova</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d datoteka</item>
+        <item quantity="few">%d datoteke</item>
+        <item quantity="other">%d datoteka</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">računar</string>
+    <string name="restore_verb">Vrati</string>
+    <string name="restore_newer">Ova rezervna kopija napravljena je novijom verzijom aplikacije Khandaq. Prvo ažurirajte aplikaciju.</string>
+    <string name="restore_damaged">Rezervna kopija je oštećena i ne može se vratiti.</string>
+    <string name="restore_no_space">Nema dovoljno prostora: rezervnoj kopiji je potrebno %1$s, slobodno je %2$s.</string>
+    <string name="restore_look_newer">Vaš izgled nije vraćen: napravljen je novijom verzijom aplikacije Khandaq.</string>
+    <string name="restore_no_files">Rezervna kopija nije sadržavala datoteke; prikazuju se kao da nisu na ovom uređaju.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Izostavljena je %d poruka novije vrste.</item>
+        <item quantity="few">Izostavljene su %d poruke novije vrste.</item>
+        <item quantity="other">Izostavljeno je %d poruka novije vrste.</item>
+    </plurals>
 </resources>

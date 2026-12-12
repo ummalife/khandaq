@@ -1672,8 +1672,9 @@ Done in the Android client on 12.11.2026.
 - **Words.** The legacy strings with banned glyphs are rewritten in all four languages (90 strings): a
   spaced dash became a colon, an ellipsis went, a middle dot became a comma, A to F reads A-F. The note
   under Move a profile in Settings says what each way carries: the encrypted backup the whole profile
-  with its chats and files, the plain .tox file (the one Import takes) only the Tox ID and the contacts;
-  it said only the second since before the backup was offered there.
+  with its chats and files, the plain .tox file only the Tox ID and the contacts; it said only the second
+  since before the backup was offered there. Import profile takes either file (PRF-02); the note's words
+  now are those of `docs/PARITY-settings.md`.
 - **The emoji panel** of the old conference screen stands on the design's grounds
   (`AirUi.emojiPanelColors`), as in the conversations. The media send preview stays the black media
   screen it is on iOS (`MediaSendPreviewController`): neither client redrew it, and its panel stays dark

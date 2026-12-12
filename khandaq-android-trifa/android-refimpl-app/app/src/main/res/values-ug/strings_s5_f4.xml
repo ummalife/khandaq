@@ -6,7 +6,7 @@
     <string name="air_battery_open">باتارېيە تەڭشەكلىرىنى ئېچىش</string>
     <string name="air_transfer_import_question">بۇ ئارخىپنى ھۆججەتتىكى ئارخىپ بىلەن ئالماشتۇرامسىز؟</string>
     <string name="air_transfer_backup_verb">شىفىرلانغان زاپاس نۇسخا قۇرۇش</string>
-    <string name="air_transfer_plain_verb">شىفىرلانمىغان tox ھۆججىتىنى چىقىرىش</string>
+    <string name="air_transfer_plain_verb">‎.tox ھۆججىتىنى چىقىرىش</string>
     <string name="air_backup_choose_place">قەيەرگە ساقلاشنى تاللاش</string>
     <string name="air_import_wait">Khandaq توختايدۇ، ھۆججەتتىكى ئارخىپنى بۇنىڭ ئورنىغا قويىدۇ ۋە ئۇنىڭ بىلەن قايتا ئېچىلىدۇ.</string>
 </resources>

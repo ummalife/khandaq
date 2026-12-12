@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Eksport</string>
     <string name="settings_export_tox_profile_done_persists">Faýl ýatda saklandy:\n%1$s\n\nProgrammany aýyrsaňyz hem bu faýl galar.</string>
     <string name="settings_export_choose_title">Profili eksport et</string>
-    <string name="settings_export_choose_message">Şifrlenen ätiýaçlyk nusga siziň saýlan parolyňyz bilen goralýar we onda çatlaryňyz hem-de faýllaryňyz hem bar. Şifrlenmedik .tox faýlyny diňe bu profili başga Tox programmasyna geçirýän bolsaňyz saýlaň: ol faýl siziň şahsyýetiňiz we onda parol ýok.</string>
+    <string name="settings_export_choose_message">Şifrlenen ätiýaçlyk nusga tutuş profili söhbetdeşlikleri we faýllary bilen siziň saýlan parolyňyzyň astynda saklaýar. .tox faýlynda diňe ID-ňiz we kontaktlaryňyz bolýar, başga bir Tox programmasyna geçmek üçin.</string>
     <string name="plaintext_export_warning_title">Bu faýl siziň şahsyýetiňiz</string>
     <string name="plaintext_export_warning_message">Şifrlenmedik .tox faýly siziň gizlin açaryňyzdyr. Onuň nusgasyny alan islendik adam Tox-da siz bolýar: ol siziň adyňyzdan girip, size iberilenleri okap we siziň adyňyzdan ýazyp biler. Onda parol ýok we soňra ony ýatyryp bolmaýar.\n\nOny diňe bu profili başga Tox programmasyna geçirmek üçin eksport ediň we ony bulut bukjalaryndan, umumy ammarlardan we çat goşundylaryndan uzak saklaň. Ätiýaçlyk nusga üçin onuň ýerine şifrlenen ätiýaçlyk nusgany ulanyň.</string>
     <string name="plaintext_export_reauth_title">Sizdigiňizi tassyklaň</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Ätiýaçlyk nusganyň paroly</string>
     <string name="backup_password_confirm">Paroly gaýtalaň</string>
     <string name="backup_password_warning">Bu parol tutuş profili goraýar: habarlary, media faýllary we şahsyýeti. Ony ýitirseňiz, ätiýaçlyk nusgany açyp bolmaz; dikeltmegiň ýoly ýok.</string>
-    <string name="backup_password_too_short">Parol azyndan 8 nyşandan ybarat bolmaly</string>
-    <string name="backup_password_mismatch">Parollar gabat gelmeýär</string>
     <string name="backup_in_progress">Şifrlenen ätiýaçlyk nusga döredilýär</string>
     <string name="backup_done">Ätiýaçlyk nusga döredildi.</string>
     <string name="backup_failed">Ätiýaçlyk nusgany döredip bolmady:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Bu häzirki profiliňizi (habarlary, media faýllary we şahsyýeti) ätiýaçlyk nusga bilen çalyşýar. Dowam etmelimi?</string>
     <string name="restore_in_progress">Ätiýaçlyk nusga dikeldilýär</string>
     <string name="restore_failed">Dikeldip bolmady:</string>
-    <string name="restore_too_new">Bu ätiýaçlyk nusga programmanyň has täze wersiýasynda döredilipdir. Ilki programmany täzeläň.</string>
     <string name="files_exported_to">Faýllar şu ýere eksport edildi:\n%1$s</string>
     <string name="CallingActivity_0">Wideo gijikmesi:</string>
     <string name="CallingActivity_23">Wideo gijikmesi:</string>

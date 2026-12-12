@@ -188,14 +188,18 @@ public class CallEntryTest
         }
     }
 
-    /** A backup and a restore carry the database byte for byte, and no row of it is copied without the column. */
+    /**
+     * A backup of version 1 carried the database byte for byte; version 2 (PRF-02) carries a call as a line whose
+     * "from" is who called, and a restore writes it back with that column. No row is copied without it.
+     */
     @Test
     public void who_called_comes_along_with_the_history() throws IOException
     {
         assertTrue(BackupHelper.selfTest());
-        assertTrue(code("trifa/PasswordBackupHelper.java").contains(bare("final File dbFile = new File(activity.getDir("
-                                                                         + "\"dbs\", Context.MODE_PRIVATE),"
-                                                                         + " MainActivity.MAIN_DB_NAME);")));
+        assertTrue(code("trifa/AndroidBackupSource.java").contains(
+                bare("line.put(\"from\", HelperCall.weCalled(m) ? \"me\" : key);")));
+        assertTrue(code("trifa/AndroidBackupImport.java").contains(
+                bare("final Message m = HelperCall.callEntry(chatId, words, !ours, t);")));
         final String row = code("sorm/Message.java");
         assertTrue(row.contains(bare("out.filetransfer_kind = in.filetransfer_kind;")));
         assertTrue(row.contains(bare("out.filetransfer_kind = rs.getInt(\"filetransfer_kind\");")));

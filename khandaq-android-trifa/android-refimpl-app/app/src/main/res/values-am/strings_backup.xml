@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">መገለጫው ተመልሷል።</string>
     <string name="restore_lock_level_one">ከመመለሱ በኋላ «መገለጫውን በPIN ብቻ ክፈት» ጠፍቷል። በ«ቅንብሮች»፣ «ግላዊነት»፣ «የመተግበሪያ መቆለፊያ» ውስጥ እንደገና ያብሩት።</string>
+    <string name="backup_include_files">ፋይሎችን አካትት (%1$s)</string>
+    <string name="backup_include_files_line">በዚህ መሣሪያ ላይ ያሉ የእያንዳንዱ ውይይት ፎቶዎች፣ ቪዲዮዎች፣ የድምፅ መልእክቶች እና ፋይሎች።</string>
+    <string name="backup_include_photos">የእኔን ፎቶዎች አካትት (%1$s)</string>
+    <string name="backup_failed_space">ምትኬው አልተሠራም፦ ሊቀመጥ በነበረበት ቦታ በቂ ነፃ ቦታ የለም።</string>
+    <string name="backup_failed_write">ምትኬው አልተሠራም፦ ፋይሉ እዚያ ሊጻፍ አልቻለም።</string>
+    <string name="restore_open">ክፈት</string>
+    <string name="restore_question_title">ይህ ምትኬ ይመለስ?</string>
+    <string name="restore_question_line">%1$s በ%2$s ላይ የተሠራ፦ %3$s፣ %4$s (%5$s)። በዚህ መሣሪያ ላይ ያለውን መገለጫ ይተካል፦ ውይይቶቹ፣ ፋይሎቹ እና የሰዎች ቅንብሮቹ ይጠፋሉ፣ ይህኛውም በቦታቸው ይገባል።</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d ውይይት</item>
+        <item quantity="other">%d ውይይቶች</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d ፋይል</item>
+        <item quantity="other">%d ፋይሎች</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">ኮምፒውተር</string>
+    <string name="restore_verb">መልስ</string>
+    <string name="restore_newer">ይህ ምትኬ የተሠራው በአዲስ የKhandaq ስሪት ነው። መጀመሪያ መተግበሪያውን ያዘምኑ።</string>
+    <string name="restore_damaged">ምትኬው ተበላሽቷል፤ ሊመለስ አይችልም።</string>
+    <string name="restore_no_space">በቂ ቦታ የለም፦ ምትኬው %1$s ያስፈልገዋል፣ %2$s ነፃ ነው።</string>
+    <string name="restore_look_newer">መልክዎ አልተመለሰም፦ የተሠራው በአዲስ የKhandaq ስሪት ነው።</string>
+    <string name="restore_no_files">ምትኬው ፋይሎችን አላካተተም፤ በዚህ መሣሪያ ላይ እንደሌሉ ይታያሉ።</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">የአዲስ ዓይነት %d መልእክት ቀርቷል።</item>
+        <item quantity="other">የአዲስ ዓይነት %d መልእክቶች ቀርተዋል።</item>
+    </plurals>
 </resources>

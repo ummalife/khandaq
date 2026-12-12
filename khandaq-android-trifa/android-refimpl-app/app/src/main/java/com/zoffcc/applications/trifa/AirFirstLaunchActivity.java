@@ -647,6 +647,22 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         setPickerEnabled(false);
         final Context app = getApplicationContext();
         new Thread(() -> {
+            // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 6.9): an encrypted backup goes the way of Import profile, the same
+            // password sheet and staging; the start finishes the restore, and the restored profile is the first one.
+            if (ToxProfileImportHelper.isEncryptedBackup(app, uri))
+            {
+                main.post(() -> {
+                    reading = false;
+                    if (destroyed)
+                    {
+                        return;
+                    }
+                    setPickerEnabled(true);
+                    endPickerNote();
+                    PasswordBackupHelper.restoreFrom(this, uri, null);
+                });
+                return;
+            }
             final File staging = new File(app.getCacheDir(), IMPORT_STAGING);
             @StringRes int refusal = 0;
             ToxSaveSummary summary = null;

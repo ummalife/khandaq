@@ -25,6 +25,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Map;
 
 /**
  * KHANDAQ (#28): Android UI layer over {@link BackupHelper} — password prompt, file gathering and
@@ -34,9 +35,7 @@ import java.io.OutputStream;
 final class PasswordBackupHelper
 {
     private static final String TAG = "trifa.PwBackup";
-    static final String SUGGESTED_FILENAME = "khandaq-backup.kbk";
     static final String MIME_TYPE = "application/octet-stream";
-    private static final int MIN_PASSPHRASE_LEN = 8;
 
     private PasswordBackupHelper()
     {
@@ -48,10 +47,52 @@ final class PasswordBackupHelper
     }
 
     /**
-     * The "set a password (twice) + warning" sheet from below (E21). On the verb with a valid, matching
-     * passphrase it calls {@code consumer}; the caller then launches the SAF create-document picker.
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 7.5): the name offered for a backup, the day it is made and nothing of
+     * the person: khandaq-backup-YYYY-MM-DD.kbk. Set again each time the sheet goes on, so that a caller that reads it
+     * after the sheet (SettingsTabFragment, ExportActivity) offers today's.
+     */
+    static String SUGGESTED_FILENAME = suggestedName(java.time.LocalDate.now());
+
+    static String suggestedName(final java.time.LocalDate day)
+    {
+        return String.format(java.util.Locale.ROOT, "khandaq-backup-%04d-%02d-%02d.kbk", day.getYear(),
+                             day.getMonthValue(), day.getDayOfMonth());
+    }
+
+    /** What the person chose on the last sheet (W10, W12): files on, photos off, as the sheet opens. */
+    private static volatile BackupExport.Choices lastChoices = new BackupExport.Choices(true, false);
+
+    /**
+     * The "set a password (twice) + warning" sheet from below (E21; docs/PROFILE-BACKUP.md 7.2, 8): the password
+     * twice, the rule of every new password under its field (B8, W8) and its refusals in the same words (W9), Include
+     * files (the size of the files of every chat that are here) on, Include my photos (the size of the photos of the
+     * wallpapers) off and only while such a photo is here; the verb says what comes next. On a valid, matching password
+     * it calls {@code consumer}; the caller then launches the create-document picker.
      */
     static void promptForBackupPassphrase(final Activity activity, final PassphraseConsumer consumer)
+    {
+        // The sizes come from the profile's files: off the main thread, then the sheet.
+        new Thread(() ->
+        {
+            long files = 0;
+            long photos = 0;
+            try
+            {
+                files = AndroidBackupSource.filesBytes(activity);
+                photos = AndroidBackupSource.photosBytes(activity);
+            }
+            catch (Exception e)
+            {
+                Log.w(TAG, "backup sizes: " + e.getClass().getSimpleName());
+            }
+            final long fileBytes = files;
+            final long photoBytes = photos;
+            activity.runOnUiThread(() -> showBackupSheet(activity, consumer, fileBytes, photoBytes));
+        }, "kbk-backup-sizes").start();
+    }
+
+    private static void showBackupSheet(final Activity activity, final PassphraseConsumer consumer,
+                                        final long fileBytes, final long photoBytes)
     {
         final AirSheet sheet = AirSheet.create(activity, activity.getString(R.string.backup_password_title),
                                                activity.getString(R.string.backup_password_warning));
@@ -63,8 +104,32 @@ final class PasswordBackupHelper
                 sheet.context, activity.getString(R.string.backup_password_enter), true);
         final AirStepKit.LineField pass2 = new AirStepKit.LineField(
                 sheet.context, activity.getString(R.string.backup_password_confirm), true);
+        for (final AirStepKit.LineField field : new AirStepKit.LineField[]{pass1, pass2})
+        {
+            field.edit.setAutofillHints(View.AUTOFILL_HINT_PASSWORD);
+            field.edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
         sheet.add(pass1, R.dimen.kq_space_16);
         sheet.add(pass2, R.dimen.kq_space_12);
+        // W8: the rule stands under the fields until a refusal takes its place.
+        final android.widget.TextView rule = AirStepKit.fieldNote(sheet.context,
+                                                                  activity.getString(R.string.air_first_password_rule));
+        sheet.add(rule, R.dimen.kq_space_6);
+
+        final boolean[] include = {true, false};
+        final AirSettingRow filesRow = new AirSettingRow(sheet.context, activity.getString(
+                R.string.backup_include_files, AirByteSize.text(activity, fileBytes)), false);
+        filesRow.withSwitch(true, (button, checked) -> include[0] = checked);
+        sheet.add(filesRow, R.dimen.kq_space_16);
+        sheet.add(AirStepKit.fieldNote(sheet.context, activity.getString(R.string.backup_include_files_line)),
+                  R.dimen.kq_space_4);
+        if (photoBytes > 0)
+        {
+            final AirSettingRow photosRow = new AirSettingRow(sheet.context, activity.getString(
+                    R.string.backup_include_photos, AirByteSize.text(activity, photoBytes)), false);
+            photosRow.withSwitch(false, (button, checked) -> include[1] = checked);
+            sheet.add(photosRow, R.dimen.kq_space_12);
+        }
 
         // E21: a refusal stands under the field it is about, and goes once that field changes.
         final TextWatcher endRefusals = new TextWatcher()
@@ -82,8 +147,8 @@ final class PasswordBackupHelper
             @Override
             public void afterTextChanged(final Editable s)
             {
-                AirUi.endUnder(pass1);
                 AirUi.endUnder(pass2);
+                AirStepKit.showHint(rule, activity.getString(R.string.air_first_password_rule));
             }
         };
         pass1.edit.addTextChangedListener(endRefusals);
@@ -94,17 +159,22 @@ final class PasswordBackupHelper
         {
             final String p1 = pass1.text();
             final String p2 = pass2.text();
-            if (p1.length() < MIN_PASSPHRASE_LEN)
+            final String problem = LockVault.passwordProblem(p1);
+            if (problem != null)
             {
-                AirUi.sayUnder(pass1, activity.getString(R.string.backup_password_too_short), false);
+                AirUi.sayOnLine(rule, activity.getString("weak".equals(problem) ? R.string.air_first_password_weak
+                                                                                : R.string.air_first_password_short),
+                                true);
                 return;
             }
             if (!p1.equals(p2))
             {
-                AirUi.sayUnder(pass2, activity.getString(R.string.backup_password_mismatch), false);
+                AirUi.sayUnder(pass2, activity.getString(R.string.air_first_password_mismatch), true);
                 return;
             }
             final char[] passphrase = p1.toCharArray();
+            lastChoices = new BackupExport.Choices(include[0], include[1]);
+            SUGGESTED_FILENAME = suggestedName(java.time.LocalDate.now());
             sheet.dismissThen(() -> consumer.onPassphrase(passphrase));
         });
         sheet.cancel(null);
@@ -113,9 +183,9 @@ final class PasswordBackupHelper
     }
 
     /**
-     * Background write of the backup container to {@code uri}. Reads the live identity, the resolved
-     * DB key and the on-disk SQLCipher DB + IOCipher VFS (consistent at commit boundaries — the DB is
-     * in DELETE journal mode), and streams them through {@link BackupHelper}.
+     * Background write of a version 2 backup to {@code uri} (docs/PROFILE-BACKUP.md 7): the content laid out by
+     * BackupExport from the profile as it is now (AndroidBackupSource) and sealed chunk by chunk as it is written,
+     * with what the person chose on the sheet. A backup that did not finish is removed and never reported as made.
      */
     static void performBackup(final Activity activity, final android.net.Uri uri, final char[] passphrase)
     {
@@ -135,6 +205,7 @@ final class PasswordBackupHelper
             scrub(passphrase);
             return;
         }
+        final BackupExport.Choices choices = lastChoices;
 
         // E21: a sheet that waits on the work, with a still bar that moves only as the work does.
         final AirSheet progress = AirSheet.create(activity, activity.getString(R.string.backup_password_title),
@@ -149,44 +220,21 @@ final class PasswordBackupHelper
 
         new Thread(() ->
         {
-            File tmpTox = null;
-            String error = null;
             boolean failed = false;
-            try
+            boolean noSpace = false;
+            final String password = new String(passphrase);
+            scrub(passphrase);
+            try (OutputStream out = activity.getContentResolver().openOutputStream(uri, "wt"))
             {
-                final String dbKey = MainActivity.PREF__DB_secrect_key;
-                if (dbKey == null || dbKey.isEmpty())
+                if (out == null)
                 {
-                    throw new BackupHelper.BackupException("database key unavailable");
+                    throw new BackupHelper.BackupException("cannot open destination");
                 }
-
-                // live Tox identity
-                tmpTox = new File(activity.getCacheDir(), "backup_savedata.tox");
-                MainActivity.export_savedata_file_unsecure("_", tmpTox.getAbsolutePath());
-                final byte[] toxBytes = readAll(tmpTox);
-
-                final File dbFile = new File(activity.getDir("dbs", Context.MODE_PRIVATE), MainActivity.MAIN_DB_NAME);
-                final File vfsFile = new File(activity.getDir("vfs", Context.MODE_PRIVATE), MainActivity.MAIN_VFS_NAME);
-                if (!dbFile.isFile() || !vfsFile.isFile())
-                {
-                    throw new BackupHelper.BackupException("profile files missing");
-                }
-
-                int versionCode = 0;
-                try
-                {
-                    versionCode = activity.getPackageManager()
-                            .getPackageInfo(activity.getPackageName(), 0).versionCode;
-                }
-                catch (Exception ignored)
-                {
-                }
-
                 final int[] shown = {-1};
-                final BackupHelper.ProgressListener listener = (done, total) ->
+                final BackupExport.Progress listener = (done, total) ->
                 {
-                    final int pct = total > 0 ? (int) (done * 100L / total) : 0;
-                    // Once per percent, not once per 8 KiB block.
+                    final int pct = total > 0 ? (int) Math.min(100, done * 100L / total) : 0;
+                    // Once per percent, not once per file.
                     if (bar != null && pct != shown[0])
                     {
                         shown[0] = pct;
@@ -194,33 +242,31 @@ final class PasswordBackupHelper
                     }
                     return true;
                 };
-
-                try (OutputStream out = activity.getContentResolver().openOutputStream(uri))
+                final BackupV2.Writer writer = BackupV2.Writer.create(out, LockVault.NATIVE, password);
+                try
                 {
-                    if (out == null)
-                    {
-                        throw new BackupHelper.BackupException("cannot open destination");
-                    }
-                    BackupHelper.writeBackup(out, passphrase, System.currentTimeMillis(), versionCode,
-                            dbKey, toxBytes, dbFile, vfsFile, listener);
+                    BackupExport.write(new AndroidBackupSource(activity), choices, writer, listener);
                 }
+                catch (Exception e)
+                {
+                    writer.abandon();
+                    throw e;
+                }
+                writer.close();
             }
             catch (Exception e)
             {
                 // Failure is the catch itself, not a message: an EOFException has none, and a backup
                 // that did not finish must never be reported as made.
                 failed = true;
-                error = describe(e);
-                Log.w(TAG, "performBackup failed: " + error);
-            }
-            finally
-            {
-                if (tmpTox != null) { try { tmpTox.delete(); } catch (Exception ignored) {} }
-                scrub(passphrase);
+                noSpace = String.valueOf(e.getMessage()).contains("ENOSPC")
+                          || String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT).contains("no space");
+                Log.w(TAG, "performBackup failed: " + e.getClass().getSimpleName());
+                removePartial(activity, uri);
             }
 
             final boolean ok = !failed;
-            final String finalError = error;
+            final boolean space = noSpace;
             activity.runOnUiThread(() ->
             {
                 if (progress != null)
@@ -234,11 +280,27 @@ final class PasswordBackupHelper
                 }
                 else
                 {
-                    AirSheet.sayUnderOrTell(anchor, activity, title,
-                                            activity.getString(R.string.backup_failed) + "\n" + finalError, true);
+                    AirSheet.sayUnderOrTell(anchor, activity, title, activity.getString(
+                            space ? R.string.backup_failed_space : R.string.backup_failed_write), true);
                 }
             });
         }, "kbk-backup").start();
+    }
+
+    /** A backup that did not finish goes where the platform lets the app remove what it wrote (7.6). */
+    private static void removePartial(final Context context, final android.net.Uri uri)
+    {
+        try
+        {
+            if (!android.provider.DocumentsContract.deleteDocument(context.getContentResolver(), uri))
+            {
+                Log.w(TAG, "the unfinished backup was not removed");
+            }
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "the unfinished backup was not removed: " + e.getClass().getSimpleName());
+        }
     }
 
     /** The reason of a failure for its line: the exception's message, or its kind when it has none. */
@@ -345,8 +407,9 @@ final class PasswordBackupHelper
                 // cut right after its database throws an EOFException with no message, and a null message
                 // used to read as success. ProfileRestore removed whatever it staged.
                 failed = true;
-                error = (e instanceof ProfileRestore.Refusal && ProfileRestore.Refusal.NEWER.equals(
-                        ((ProfileRestore.Refusal) e).code)) ? activity.getString(R.string.restore_too_new) : describe(e);
+                error = e instanceof NoSpace ? ((NoSpace) e).words(activity)
+                        : (e instanceof ProfileRestore.Refusal && ProfileRestore.Refusal.NEWER.equals(
+                        ((ProfileRestore.Refusal) e).code)) ? activity.getString(R.string.restore_newer) : describe(e);
                 Log.w(TAG, "performRestore staging failed: " + e.getClass().getSimpleName());
             }
             finally
@@ -375,6 +438,292 @@ final class PasswordBackupHelper
                 restartIntoRestore(activity);
             });
         }, "kbk-restore-stage").start();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 6 and 8): Import profile with a backup of either version
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * A backup picked under Import profile: the version byte decides before any password (2.1), a version from the
+     * future is refused as newer; then the password, in a sheet whose field keeps what was typed and says a wrong
+     * password under it (W18 to W20); version 1 is then staged as before, version 2 first says what it holds and what
+     * it replaces (W21 to W23).
+     */
+    static void restoreFrom(final Activity activity, final android.net.Uri uri, @Nullable final View anchor)
+    {
+        if (uri == null || Spaces.secondLive())
+        {
+            return;
+        }
+        new Thread(() ->
+        {
+            int scheme = -1;
+            try (InputStream in = activity.getContentResolver().openInputStream(uri))
+            {
+                if (in != null)
+                {
+                    final byte[] head = new byte[BackupHelper.MAGIC.length + 1];
+                    scheme = BackupV2.schemeOf(java.util.Arrays.copyOf(head, BackupV2.readUpTo(in, head)));
+                }
+            }
+            catch (Exception e)
+            {
+                Log.w(TAG, "restoreFrom: head not read: " + e.getClass().getSimpleName());
+            }
+            final int found = scheme;
+            activity.runOnUiThread(() ->
+            {
+                if (found == BackupV2.SCHEME_V1 || found == BackupV2.SCHEME_V2)
+                {
+                    askRestorePassword(activity, uri, found, anchor);
+                }
+                else
+                {
+                    sayRefusal(activity, anchor, found > BackupV2.SCHEME_V2 ? BackupV2.Refused.NEWER
+                                                                           : BackupV2.Refused.DAMAGED, null);
+                }
+            });
+        }, "kbk-restore-head").start();
+    }
+
+    private static void askRestorePassword(final Activity activity, final android.net.Uri uri, final int scheme,
+                                           @Nullable final View anchor)
+    {
+        final AirSheet sheet = AirSheet.create(activity, activity.getString(R.string.restore_password_title), null);
+        if (sheet == null)
+        {
+            return;
+        }
+        final AirStepKit.LineField field = new AirStepKit.LineField(
+                sheet.context, activity.getString(R.string.restore_password_enter), true);
+        sheet.add(field, R.dimen.kq_space_16);
+        field.edit.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable s)
+            {
+                AirUi.endUnder(field);
+            }
+        });
+        sheet.verb(activity.getString(R.string.restore_open), false, verb ->
+        {
+            final String typed = field.text();
+            verb.setEnabled(false);
+            new Thread(() ->
+            {
+                String code = null;
+                String step = null;
+                Map<String, Object> meta = null;
+                try (InputStream in = activity.getContentResolver().openInputStream(uri))
+                {
+                    if (in == null)
+                    {
+                        throw new BackupHelper.BackupException("cannot open backup file");
+                    }
+                    if (scheme == BackupV2.SCHEME_V1)
+                    {
+                        final BackupHelper.Manifest m = BackupHelper.readHeader(in, typed.toCharArray());
+                        java.util.Arrays.fill(m.toxSavedata, (byte) 0);
+                    }
+                    else
+                    {
+                        try (BackupV2.Reader reader = new BackupV2.Reader(in, LockVault.NATIVE, typed))
+                        {
+                            meta = BackupContent.readMeta(reader);
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    code = e instanceof BackupV2.Refused ? ((BackupV2.Refused) e).code : ProfileRestore.codeOf(e);
+                    step = e instanceof BackupV2.Refused ? ((BackupV2.Refused) e).detail : null;
+                    Log.w(TAG, "restore password: " + code);
+                }
+                final String refused = code;
+                final String detail = step;
+                final Map<String, Object> holds = meta;
+                activity.runOnUiThread(() ->
+                {
+                    verb.setEnabled(true);
+                    if (BackupV2.Refused.WRONG_PASSWORD.equals(refused))
+                    {
+                        // W20: the field keeps what was typed, nothing else happens.
+                        AirUi.sayUnder(field, activity.getString(R.string.air_signin_wrong_password), true);
+                        return;
+                    }
+                    if (refused != null)
+                    {
+                        sheet.dismissThen(() -> sayRefusal(activity, anchor, refused, detail));
+                        return;
+                    }
+                    if (scheme == BackupV2.SCHEME_V1)
+                    {
+                        sheet.dismissThen(() -> performRestore(activity, uri, typed.toCharArray()));
+                        return;
+                    }
+                    sheet.dismissThen(() -> confirmRestore(activity, uri, typed, holds, anchor));
+                });
+            }, "kbk-restore-open").start();
+        });
+        sheet.cancel(null);
+        sheet.withKeyboard().show();
+        AirStepKit.showKeyboard(field.edit);
+    }
+
+    /** W21 to W23: what the backup holds and what it replaces; Restore in the danger colour. */
+    private static void confirmRestore(final Activity activity, final android.net.Uri uri, final String password,
+                                       final Map<String, Object> meta, @Nullable final View anchor)
+    {
+        AirQuestion.ask(activity, activity.getString(R.string.restore_question_title), holdsWords(activity, meta),
+                        activity.getString(R.string.restore_verb), true,
+                        () -> performRestoreV2(activity, uri, password, anchor));
+    }
+
+    /** W22: the day it was made, on which kind of device, its chats and files and their size. */
+    static String holdsWords(final Context context, final Map<String, Object> meta)
+    {
+        final Map<?, ?> counts = (Map<?, ?>) meta.get("counts");
+        final int chats = (int) Math.min(Integer.MAX_VALUE, BackupContent.whole(counts.get("chats")));
+        final int files = (int) Math.min(Integer.MAX_VALUE, BackupContent.whole(counts.get("files")));
+        final long made = BackupContent.whole(meta.get("made"));
+        final String day = java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, AirUi.locale(context))
+                                               .format(new java.util.Date(made));
+        final Object client = meta.get("client");
+        final String where = context.getString("ios".equals(client) ? R.string.restore_made_on_iphone
+                                                                     : "desktop".equals(client)
+                                                                       ? R.string.restore_made_on_computer
+                                                                       : R.string.restore_made_on_android);
+        return context.getString(R.string.restore_question_line, day, where,
+                                 context.getResources().getQuantityString(R.plurals.restore_chats_count, chats, chats),
+                                 context.getResources().getQuantityString(R.plurals.restore_files_count, files, files),
+                                 AirByteSize.text(context, BackupContent.whole(counts.get("fileBytes"))));
+    }
+
+    /** A refusal of section 9 in its words, under the row that started the import (or from below). */
+    static void sayRefusal(final Activity activity, @Nullable final View anchor, final String code,
+                           @Nullable final String detail)
+    {
+        final String words;
+        if (BackupV2.Refused.NEWER.equals(code))
+        {
+            words = activity.getString(R.string.restore_newer);
+        }
+        else if (BackupV2.Refused.NOT_BACKUP.equals(code))
+        {
+            words = activity.getString(R.string.settings_import_tox_profile_invalid_file);
+        }
+        else
+        {
+            words = activity.getString(R.string.restore_damaged);
+        }
+        final String title = activity.getString(R.string.restore_password_title);
+        if (anchor != null && AirUi.sayUnder(anchor, words, true, detail == null ? code : code + ": " + detail))
+        {
+            return;
+        }
+        AirSheet.tell(activity, title, words);
+    }
+
+    /**
+     * Version 2 read, checked and staged as a whole (ProfileRestore.stageV2) behind a bar that moves with the bytes
+     * read, while the profile here goes on; then the start builds the profile from it and swaps it in.
+     */
+    static void performRestoreV2(final Activity activity, final android.net.Uri uri, final String password,
+                                 @Nullable final View anchor)
+    {
+        if (uri == null || Spaces.secondLive())
+        {
+            return;
+        }
+        final AirSheet progress = AirSheet.create(activity, activity.getString(R.string.restore_password_title),
+                                                  activity.getString(R.string.restore_in_progress));
+        final AirSheet.Progress bar = progress == null ? null
+                                                       : progress.add(new AirSheet.Progress(progress.context),
+                                                                      R.dimen.kq_space_24);
+        if (progress != null)
+        {
+            progress.holdOpen().show();
+        }
+        new Thread(() ->
+        {
+            String code = null;
+            String step = null;
+            final ProfileRestore.Places places = restorePlaces(activity);
+            try (InputStream raw = activity.getContentResolver().openInputStream(uri))
+            {
+                if (raw == null)
+                {
+                    throw new BackupHelper.BackupException("cannot open backup file");
+                }
+                final long size = requireSpaceFor(activity, uri, places);
+                final int[] shown = {-1};
+                final InputStream counted = new java.io.FilterInputStream(raw)
+                {
+                    private long read = 0;
+
+                    @Override
+                    public int read(final byte[] b, final int off, final int len) throws java.io.IOException
+                    {
+                        final int n = super.read(b, off, len);
+                        if (n > 0 && size > 0 && bar != null)
+                        {
+                            read += n;
+                            final int pct = (int) Math.min(100, read * 100L / size);
+                            if (pct != shown[0])
+                            {
+                                shown[0] = pct;
+                                activity.runOnUiThread(() -> bar.set(pct));
+                            }
+                        }
+                        return n;
+                    }
+                };
+                ProfileRestore.stageV2(counted, LockVault.NATIVE, password, places, STAGING_SEAL, null);
+            }
+            catch (Exception e)
+            {
+                code = e instanceof BackupV2.Refused ? ((BackupV2.Refused) e).code : e instanceof NoSpace ? "space" : "io";
+                step = e instanceof BackupV2.Refused ? ((BackupV2.Refused) e).detail
+                        : e instanceof NoSpace ? ((NoSpace) e).words(activity) : describe(e);
+                Log.w(TAG, "performRestoreV2 staging failed: " + code);
+            }
+            final String refused = code;
+            final String detail = step;
+            activity.runOnUiThread(() ->
+            {
+                if (refused == null)
+                {
+                    restartIntoRestore(activity);
+                    return;
+                }
+                if (progress != null)
+                {
+                    progress.dismiss();
+                }
+                if ("space".equals(refused) || "io".equals(refused))
+                {
+                    AirSheet.sayUnderOrTell(anchor, activity, activity.getString(R.string.restore_password_title),
+                                            "space".equals(refused) ? detail
+                                                                    : activity.getString(R.string.restore_failed)
+                                                                      + "\n" + detail, true);
+                }
+                else
+                {
+                    sayRefusal(activity, anchor, refused, detail);
+                }
+            });
+        }, "kbk-restore-stage-v2").start();
     }
 
     /** The files of the main space's profile, the lock's key.bin and the folder of a restore (ProfileRestore). */
@@ -423,7 +772,7 @@ final class PasswordBackupHelper
     };
 
     /** The staged copies take about the size of the backup; the swap itself only renames. */
-    private static void requireSpaceFor(final Context context, final android.net.Uri uri,
+    private static long requireSpaceFor(final Context context, final android.net.Uri uri,
                                         final ProfileRestore.Places places) throws BackupHelper.BackupException
     {
         long size = -1;
@@ -442,8 +791,28 @@ final class PasswordBackupHelper
         final long margin = 16L * 1024 * 1024;
         if (size > 0 && free < size + margin)
         {
-            throw new BackupHelper.BackupException("not enough free space: the backup needs "
-                                                   + ((size + margin) >> 20) + " MB, " + (free >> 20) + " MB free");
+            throw new NoSpace(size + margin, free);
+        }
+        return size;
+    }
+
+    /** Not enough free space for a restore (section 9): said before anything is read, with both sizes. */
+    static final class NoSpace extends BackupHelper.BackupException
+    {
+        final long needed;
+        final long free;
+
+        NoSpace(final long needed, final long free)
+        {
+            super("not enough free space");
+            this.needed = needed;
+            this.free = free;
+        }
+
+        String words(final Context context)
+        {
+            return context.getString(R.string.restore_no_space, AirByteSize.text(context, needed),
+                                     AirByteSize.text(context, free));
         }
     }
 
@@ -547,11 +916,11 @@ final class PasswordBackupHelper
             }
 
             @Override
-            public boolean profileReplaced(final boolean sameKey, final boolean lockLevelOne)
+            public boolean profileReplaced(final boolean sameKey, final boolean lockLevelOne, final byte[] after)
             {
-                return markProfileReplaced(app, sameKey, lockLevelOne);
+                return markProfileReplaced(app, sameKey, lockLevelOne, after);
             }
-        });
+        }, new AndroidBackupImport(app), LockVault.NATIVE);
         Log.i(TAG, "restore: " + result.outcome + (result.step != null ? " at " + result.step : ""));
         return result;
     }
@@ -563,7 +932,8 @@ final class PasswordBackupHelper
      * stays only when the key did not change (its salt would derive a key that opens nothing), and what this device
      * kept by the row ids of the replaced profile goes.
      */
-    static boolean markProfileReplaced(final Context context, final boolean sameKey, final boolean lockLevelOne)
+    static boolean markProfileReplaced(final Context context, final boolean sameKey, final boolean lockLevelOne,
+                                       @Nullable final byte[] after)
     {
         final android.content.SharedPreferences prefs =
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
@@ -589,8 +959,81 @@ final class PasswordBackupHelper
         MessagePins.everythingGone(pins);
         ChatResumeStore.everythingGone(pins);
         CircleRows.everythingGone(context);
+        if (after != null)
+        {
+            applyAfter(context, after);
+        }
         return true;
     }
+
+    /**
+     * What a version 2 build left for the end of the swap, written where Android keeps it outside the database: the
+     * pins of messages by their new row ids, the pinned chats and the favourites (replacing the old profile's), the
+     * choice about new members' history, and the notes the end of the restore says (W27).
+     */
+    private static void applyAfter(final Context context, final byte[] after)
+    {
+        try
+        {
+            final org.json.JSONObject payload = new org.json.JSONObject(
+                    new String(after, java.nio.charset.StandardCharsets.UTF_8));
+            final android.content.SharedPreferences pinsPrefs = MessagePins.prefs(context);
+            final org.json.JSONObject pins = payload.optJSONObject("pins");
+            if (pins != null)
+            {
+                for (final java.util.Iterator<String> it = pins.keys(); it.hasNext(); )
+                {
+                    final String chat = it.next();
+                    final org.json.JSONArray ids = pins.getJSONArray(chat);
+                    for (int i = 0; i < ids.length(); i++)
+                    {
+                        MessagePins.pin(pinsPrefs, chat, ids.getLong(i));
+                    }
+                }
+            }
+            final android.content.SharedPreferences chats =
+                    context.getSharedPreferences(ChatPins.PREFS_NAME, Context.MODE_PRIVATE);
+            final org.json.JSONArray chatPins = payload.optJSONArray("chatPins");
+            final StringBuilder pinned = new StringBuilder();
+            for (int i = 0; chatPins != null && i < chatPins.length() && i < ChatPins.LIMIT; i++)
+            {
+                pinned.append(pinned.length() > 0 ? "\n" : "").append(chatPins.getString(i));
+            }
+            final java.util.Set<String> favourites = new java.util.HashSet<>();
+            final org.json.JSONArray favs = payload.optJSONArray("favourites");
+            for (int i = 0; favs != null && i < favs.length(); i++)
+            {
+                favourites.add(favs.getString(i));
+            }
+            chats.edit().putString(ChatPins.PINNED, pinned.toString())
+                 .putBoolean(ChatPins.SAVED_UNPINNED, !payload.optBoolean("savedPinned", true))
+                 .putStringSet("favorite_keys", favourites).apply();
+            final org.json.JSONObject history = payload.optJSONObject("newMemberHistory");
+            if (history != null)
+            {
+                final android.content.SharedPreferences.Editor edit = NewMemberHistoryStore.prefs(context).edit();
+                for (final java.util.Iterator<String> it = history.keys(); it.hasNext(); )
+                {
+                    final String gid = it.next();
+                    edit.putInt("own:" + gid, history.getInt(gid));
+                }
+                edit.apply();
+            }
+            final org.json.JSONObject notes = payload.optJSONObject("notes");
+            if (notes != null)
+            {
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+                        .putString(RESTORE_NOTES, notes.toString()).apply();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "restore: the payload was not written: " + e.getClass().getSimpleName());
+        }
+    }
+
+    /** What the end of the restore says beside "Profile restored." (W27): read once by the start screen. */
+    static final String RESTORE_NOTES = "kq_restore_notes";
 
     private static byte[] readAll(final File f) throws java.io.IOException
     {

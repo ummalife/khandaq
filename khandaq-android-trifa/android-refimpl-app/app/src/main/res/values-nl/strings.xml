@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Exporteren</string>
     <string name="settings_export_tox_profile_done_persists">Bestand opgeslagen:\n%1$s\n\nDit bestand blijft staan, ook als je de app verwijdert.</string>
     <string name="settings_export_choose_title">Profiel exporteren</string>
-    <string name="settings_export_choose_message">Een versleutelde back-up wordt beschermd met een wachtwoord dat je zelf kiest, en bevat ook je chats en bestanden. Kies het onversleutelde .tox-bestand alleen als je dit profiel naar een andere Tox-app overzet: dat bestand is je identiteit en heeft geen wachtwoord.</string>
+    <string name="settings_export_choose_message">Een versleutelde back-up bevat het hele profiel met de chats en bestanden, onder een wachtwoord dat je zelf kiest. Het .tox-bestand bevat alleen je ID en contacten, om over te stappen naar een andere Tox-app.</string>
     <string name="plaintext_export_warning_title">Dit bestand is je identiteit</string>
     <string name="plaintext_export_warning_message">Een onversleuteld .tox-bestand is je privésleutel. Wie een kopie krijgt, kan zich in Tox voor jou uitgeven: inloggen met je identiteit, lezen wat naar je wordt gestuurd en namens jou schrijven. Het heeft geen wachtwoord en kan achteraf niet worden ingetrokken.\n\nExporteer het alleen om dit profiel naar een andere Tox-app over te zetten, en houd het weg uit cloudmappen, gedeelde opslag en chatbijlagen. Gebruik voor een back-up de versleutelde back-up.</string>
     <string name="plaintext_export_reauth_title">Bevestig dat jij het bent</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Wachtwoord van de back-up</string>
     <string name="backup_password_confirm">Wachtwoord herhalen</string>
     <string name="backup_password_warning">Dit wachtwoord beschermt het hele profiel: berichten, media en identiteit. Ben je het kwijt, dan kan de back-up niet worden geopend; herstellen is niet mogelijk.</string>
-    <string name="backup_password_too_short">Het wachtwoord moet minstens 8 tekens lang zijn</string>
-    <string name="backup_password_mismatch">Wachtwoorden komen niet overeen</string>
     <string name="backup_in_progress">Er wordt een versleutelde back-up gemaakt</string>
     <string name="backup_done">Back-up gemaakt.</string>
     <string name="backup_failed">Back-up mislukt:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Dit vervangt je huidige profiel (berichten, media en identiteit) door de back-up. Doorgaan?</string>
     <string name="restore_in_progress">De back-up wordt hersteld</string>
     <string name="restore_failed">Herstellen mislukt:</string>
-    <string name="restore_too_new">Deze back-up is gemaakt met een nieuwere versie van de app. Werk de app eerst bij.</string>
     <string name="files_exported_to">Bestanden geëxporteerd naar:\n%1$s</string>
     <string name="CallingActivity_0">Videovertraging:</string>
     <string name="CallingActivity_23">Videovertraging:</string>

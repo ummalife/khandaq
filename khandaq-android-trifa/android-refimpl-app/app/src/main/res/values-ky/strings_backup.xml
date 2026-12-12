@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Профиль калыбына келтирилди.</string>
     <string name="restore_lock_level_one">Калыбына келтиргенден кийин «Профилди PIN-код менен гана ачуу» өчүк. Аны «Жөндөөлөр», «Купуялык», «Колдонмо кулпусу» бөлүмүнөн кайра күйгүзүңүз.</string>
+    <string name="backup_include_files">Файлдарды кошуу (%1$s)</string>
+    <string name="backup_include_files_line">Бул түзмөктөгү ар бир чаттын сүрөттөрү, видеолору, үн билдирүүлөрү жана файлдары.</string>
+    <string name="backup_include_photos">Сүрөттөрүмдү кошуу (%1$s)</string>
+    <string name="backup_failed_space">Камдык көчүрмө жасалган жок: сакталчу жерде бош орун жетишсиз.</string>
+    <string name="backup_failed_write">Камдык көчүрмө жасалган жок: файлды ал жерге жазууга мүмкүн болбоду.</string>
+    <string name="restore_open">Ачуу</string>
+    <string name="restore_question_title">Бул камдык көчүрмө калыбына келтирилсинби?</string>
+    <string name="restore_question_line">%1$s күнү %2$s түзмөгүндө жасалган: %3$s, %4$s (%5$s). Ал бул түзмөктөгү профилдин ордун алат: анын чаттары, файлдары жана адамдарга тиешелүү жөндөөлөрү жок болуп, ордуна бул профиль келет.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d чат</item>
+        <item quantity="other">%d чат</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d файл</item>
+        <item quantity="other">%d файл</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">компьютер</string>
+    <string name="restore_verb">Калыбына келтирүү</string>
+    <string name="restore_newer">Бул камдык көчүрмө Khandaq’тын жаңыраак версиясы менен жасалган. Адегенде колдонмону жаңыртыңыз.</string>
+    <string name="restore_damaged">Камдык көчүрмө бузулган, аны калыбына келтирүүгө болбойт.</string>
+    <string name="restore_no_space">Орун жетишсиз: камдык көчүрмөгө %1$s керек, бош орун %2$s.</string>
+    <string name="restore_look_newer">Көрүнүшүңүз калыбына келтирилген жок: ал Khandaq’тын жаңыраак версиясы менен жасалган.</string>
+    <string name="restore_no_files">Камдык көчүрмөдө файлдар болгон эмес; алар бул түзмөктө жок болуп көрсөтүлөт.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Жаңыраак түрдөгү %d билдирүү калтырылды.</item>
+        <item quantity="other">Жаңыраак түрдөгү %d билдирүү калтырылды.</item>
+    </plurals>
 </resources>

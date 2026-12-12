@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Izvezi</string>
     <string name="settings_export_tox_profile_done_persists">Datoteka je sačuvana:\n%1$s\n\nOva datoteka će ostati i ako deinstalirate aplikaciju.</string>
     <string name="settings_export_choose_title">Izvezi profil</string>
-    <string name="settings_export_choose_message">Šifrovana rezervna kopija zaštićena je lozinkom koju izaberete i sadrži i vaše razgovore i datoteke. Izaberite nešifrovanu datoteku .tox samo ako ovaj profil prenosite u drugu Tox aplikaciju: ta datoteka je vaš identitet i nema lozinku.</string>
+    <string name="settings_export_choose_message">Šifrovana rezervna kopija nosi cijeli profil s njegovim chatovima i datotekama, pod lozinkom koju vi odaberete. Datoteka .tox nosi samo vaš ID i kontakte, za prelazak u drugu Tox aplikaciju.</string>
     <string name="plaintext_export_warning_title">Ova datoteka je vaš identitet</string>
     <string name="plaintext_export_warning_message">Nešifrovana datoteka .tox je vaš privatni ključ. Svako ko dobije kopiju postaje vi u mreži Tox: može se prijaviti kao vi, čitati ono što vam se šalje i pisati u vaše ime. Nema lozinku i kasnije se ne može opozvati.\n\nIzvezite je samo da biste ovaj profil prenijeli u drugu Tox aplikaciju i ne držite je u folderima u oblaku, dijeljenoj pohrani ni prilozima razgovora. Za rezervnu kopiju koristite šifrovanu rezervnu kopiju.</string>
     <string name="plaintext_export_reauth_title">Potvrdite da ste to vi</string>
@@ -527,8 +527,6 @@
     <string name="backup_password_enter">Lozinka rezervne kopije</string>
     <string name="backup_password_confirm">Ponovite lozinku</string>
     <string name="backup_password_warning">Ova lozinka štiti cijeli profil: poruke, medije i identitet. Ako je izgubite, rezervna kopija se ne može otvoriti; vraćanje ne postoji.</string>
-    <string name="backup_password_too_short">Lozinka mora imati najmanje 8 znakova</string>
-    <string name="backup_password_mismatch">Lozinke se ne podudaraju</string>
     <string name="backup_in_progress">Pravljenje šifrovane rezervne kopije</string>
     <string name="backup_done">Rezervna kopija je napravljena.</string>
     <string name="backup_failed">Pravljenje rezervne kopije nije uspjelo:</string>
@@ -538,7 +536,6 @@
     <string name="restore_confirm">Ovo zamjenjuje vaš trenutni profil (poruke, medije i identitet) rezervnom kopijom. Nastaviti?</string>
     <string name="restore_in_progress">Vraćanje rezervne kopije</string>
     <string name="restore_failed">Vraćanje nije uspjelo:</string>
-    <string name="restore_too_new">Ovu rezervnu kopiju napravila je novija verzija aplikacije. Prvo ažurirajte aplikaciju.</string>
     <string name="files_exported_to">Datoteke su izvezene u:\n%1$s</string>
     <string name="CallingActivity_0">Kašnjenje videa:</string>
     <string name="CallingActivity_23">Kašnjenje videa:</string>

@@ -3,4 +3,36 @@
 <resources>
     <string name="restore_done">Perfil restaurado.</string>
     <string name="restore_lock_level_one">«Abrir el perfil solo con el PIN» está desactivado tras la restauración. Vuelve a activarlo en Ajustes, Privacidad, Bloqueo de la app.</string>
+    <string name="backup_include_files">Incluir archivos (%1$s)</string>
+    <string name="backup_include_files_line">Fotos, videos, mensajes de voz y archivos de todos los chats que están en este dispositivo.</string>
+    <string name="backup_include_photos">Incluir mis fotos (%1$s)</string>
+    <string name="backup_failed_space">No se hizo la copia de seguridad: no hay espacio libre suficiente donde se iba a guardar.</string>
+    <string name="backup_failed_write">No se hizo la copia de seguridad: no se pudo escribir el archivo allí.</string>
+    <string name="restore_open">Abrir</string>
+    <string name="restore_question_title">¿Restaurar esta copia de seguridad?</string>
+    <string name="restore_question_line">Hecha el %1$s en %2$s: %3$s, %4$s (%5$s). Reemplaza el perfil de este dispositivo: sus chats, archivos y ajustes de personas desaparecen, y este ocupa su lugar.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d chat</item>
+        <item quantity="many">%d chats</item>
+        <item quantity="other">%d chats</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d archivo</item>
+        <item quantity="many">%d archivos</item>
+        <item quantity="other">%d archivos</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">un iPhone</string>
+    <string name="restore_made_on_computer">un ordenador</string>
+    <string name="restore_verb">Restaurar</string>
+    <string name="restore_newer">Esta copia de seguridad se hizo con una versión más reciente de Khandaq. Actualiza la app primero.</string>
+    <string name="restore_damaged">La copia de seguridad está dañada y no se puede restaurar.</string>
+    <string name="restore_no_space">No hay espacio suficiente: la copia de seguridad necesita %1$s y hay %2$s libres.</string>
+    <string name="restore_look_newer">Tu apariencia no se restauró: se hizo con una versión más reciente de Khandaq.</string>
+    <string name="restore_no_files">La copia de seguridad no incluía archivos; aparecen como no disponibles en este dispositivo.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Se omitió %d mensaje de un tipo más reciente.</item>
+        <item quantity="many">Se omitieron %d mensajes de un tipo más reciente.</item>
+        <item quantity="other">Se omitieron %d mensajes de un tipo más reciente.</item>
+    </plurals>
 </resources>

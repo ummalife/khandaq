@@ -41,6 +41,7 @@
   "android:album_group": "Гурӯҳбандӣ",
   "android:link_reset_action": "Иваз кардан",
   "android:notification_incoming_call_accept": "Ҷавоб додан",
+  "android:restore_verb": "Барқарор кардан",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Гурӯҳбандӣ",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Қулфи барнома",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Қулфи барнома",
@@ -55,6 +56,7 @@
   "Escape",
   "Khandaq",
   "Khandaq Messenger",
+  "iPhone",
   "on/off",
   "{1}x"
  ],
@@ -179,11 +181,12 @@
   "Always": "Ҳамеша",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Суроғаи IP, масалан 127.0.0.1 барои барнома дар ҳамин телефон. Ном қабул намешавад: ҷустуҷӯи он аз прокси берун мегузарад.",
   "An accent or vowel mark must follow a letter.": "Аломати зада ё садонок бояд пас аз ҳарф ояд.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Нусхаи эҳтиётии рамзгузоришуда бо пароле, ки шумо интихоб мекунед, ҳифз шудааст ва чатҳо ва файлҳои шуморо низ дар бар мегирад. Файли рамзгузоринашудаи .tox-ро танҳо он вақт интихоб кунед, ки ин профилро ба барномаи дигари Tox интиқол медиҳед: он файл шахсияти шумост ва парол надорад.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Нусхаи эҳтиётии рамзгузоришуда тамоми профилро бо чатҳо ва файлҳояш зери пароле, ки худатон интихоб мекунед, нигоҳ медорад. Файли .tox танҳо ID ва тамосҳои шуморо дорад, барои гузаштан ба барномаи дигари Tox.",
   "An important update is available": "Навсозии муҳим дастрас аст",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Даъватнома тавассути алоқаи шумо бо мухотаб меравад: мухотабе, ки ҳоло дар шабака нест, онро вақте мегирад, ки ба шабака ояд.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Тамошобин дар ин ҷо, ҳатто ба таври шахсӣ, навишта наметавонад: аз модератор берун аз гурӯҳ пурсед.",
   "An observer reads the group but cannot write.": "Тамошобин гурӯҳро мехонад, вале навишта наметавонад.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 ва навтар намегузоранд, ки барнома пас аз бозоғозии телефон худ ба худ кушода шавад, бинобар ин дар ин телефон ин танзим ҳеҷ чизро тағйир намедиҳад. Пас аз бозоғозӣ барои дар шабака будан Khandaq-ро як бор кушоед.",
   "Android does not show notifications from Khandaq.": "Android огоҳиномаҳои Khandaq-ро нишон намедиҳад.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android метавонад барои сарфаи батарея Khandaq-ро боздорад ва он гоҳ паёмҳои нав дертар меоянд.",
@@ -701,7 +704,7 @@
   "Export profile": "Содир кардани профил",
   "Export profile (.tox)": "Содир кардани профил (.tox)",
   "Export refused: this request was not confirmed.": "Содир рад шуд: ин дархост тасдиқ нашудааст.",
-  "Export the plain .tox file": "Содир кардани файли рамзгузоринашудаи .tox",
+  "Export the .tox file": "Содир кардани файли .tox",
   "Export to file": "Содир кардан ба файл",
   "Exporting": "Содир мешавад",
   "Extra large": "Хеле калон",
@@ -906,7 +909,9 @@
   "In transit: {n} message(s)": {
    "other": "Дар роҳ: {n} паём"
   },
+  "Include files ({1})": "Илова кардани файлҳо ({1})",
   "Include my photo ({1})": "Илова кардани акси ман ({1})",
+  "Include my photos ({1})": "Илова кардани аксҳои ман ({1})",
   "Incognito keyboard": "Клавиатураи инкогнито",
   "Incoming call": "Занги даромадӣ",
   "Incoming calls": "Зангҳои даромадӣ",
@@ -1102,6 +1107,7 @@
   "Looks like the colour of the keyboard focus": "Ба ранги фокуси клавиатура монанд аст",
   "Low": "Паст",
   "Low (16 kbps)": "Паст (16 кбит/с)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} дар {2} сохта шудааст: {3}, {4} ({5}). Он ҷойи профили ин дастгоҳро мегирад: чатҳо, файлҳо ва танзимоти одамони он мераванд ва ин профил ба ҷойи онҳо меояд.",
   "Maintenance": "Хизматрасонии техникӣ",
   "Make": "Сохтан",
   "Make an encrypted backup": "Сохтани нусхаи эҳтиётии рамзгузоришуда",
@@ -1306,6 +1312,7 @@
   "Not enough memory to add a contact.": "Барои илова кардани мухотаб хотира кифоя нест.",
   "Not enough memory.": "Хотира кифоя нест.",
   "Not enough space on this device for {1}.": "Дар ин дастгоҳ барои {1} ҷой кифоя нест.",
+  "Not enough space: the backup needs {1}, {2} free.": "Ҷой кифоя нест: нусхаи эҳтиётӣ {1} талаб мекунад, {2} холӣ аст.",
   "Not enough space: {1} needs {2}, {3} free.": "Ҷой кифоя нест: {1} {2} талаб мекунад, {3} холӣ аст.",
   "Not everyone was invited": "На ҳама даъват шуданд",
   "Not installed: permission was not given": "Насб нашуд: иҷозат дода нашуд",
@@ -1441,7 +1448,6 @@
   "Password is empty": "Парол холӣ аст",
   "Password is too long.": "Парол аз ҳад дароз аст.",
   "Password is wrong or file is corrupted.": "Парол нодуруст аст ё файл вайрон шудааст.",
-  "Password must be at least 8 characters": "Парол бояд на камтар аз 8 аломат бошад",
   "Password must be at least 8 characters.": "Парол бояд на камтар аз 8 аломат бошад.",
   "Password must include letters and numbers.": "Парол бояд ҳарфҳо ва рақамҳоро дар бар гирад.",
   "Password removed": "Парол хориҷ шуд",
@@ -1471,6 +1477,7 @@
   "Permission required": "Иҷозат лозим аст",
   "Photo": "Акс",
   "Photo Library": "Китобхонаи аксҳо",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Аксҳо, видеоҳо, паёмҳои овозӣ ва файлҳои ҳар чате, ки дар ин дастгоҳ ҳастанд.",
   "Pick a time later than now": "Вақти баъд аз ҳозираро интихоб кунед",
   "Pick the .tox file in the file picker: your profile will be imported": "Дар интихобкунандаи файл файли .tox-ро интихоб кунед: профили шумо ворид карда мешавад",
   "Pictures up to 12 MB download without asking.": "Тасвирҳо то 12 МБ бе пурсиш боргирӣ мешаванд.",
@@ -1673,6 +1680,7 @@
   "Restore default network settings?": "Танзимоти пешфарзи шабака барқарор карда шавад?",
   "Restore failed:": "Барқарор нашуд:",
   "Restore from backup (password)": "Барқарор кардан аз нусхаи эҳтиётӣ (парол)",
+  "Restore this backup?": "Ин нусхаи эҳтиётӣ барқарор карда шавад?",
   "Restoring the backup": "Нусхаи эҳтиётӣ барқарор мешавад",
   "Resume": "Идома додан",
   "Resume recording": "Идомаи сабт",
@@ -1913,6 +1921,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Барнома аз ин профил мебарояд ва профилро аз файл мекушояд. Ин профил дар дастгоҳ мемонад; шумо метавонед бо пароли он дубора ворид шавед.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Барои татбиқи танзимоти шабака барнома аз нав оғоз мешавад. То анҷоми аз нав оғозшавӣ дар Khandaq бимонед.",
   "The appearance did not go into the file you chose. Try again.": "Намуди зоҳирӣ ба файли интихобкардаи шумо навишта нашуд. Боз кӯшиш кунед.",
+  "The backup did not include files; they show as not on this device.": "Дар нусхаи эҳтиётӣ файлҳо набуданд; онҳо ҳамчун дар ин дастгоҳ набуда нишон дода мешаванд.",
+  "The backup is damaged and cannot be restored.": "Нусхаи эҳтиётӣ вайрон шудааст ва барқарор карда намешавад.",
+  "The backup was not made: the file could not be written there.": "Нусхаи эҳтиётӣ сохта нашуд: файл дар он ҷо навишта нашуд.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Нусхаи эҳтиётӣ сохта нашуд: дар ҷое, ки бояд нигоҳ дошта мешуд, ҷои холии кофӣ нест.",
   "The call starts on its own once they are online.": "Занг ҳамин ки ӯ ба шабака ояд, худ ба худ оғоз мешавад.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Камера оғоз нашуд. Барномаҳои дигареро, ки онро истифода мебаранд, пӯшед ва боз скан кунед ё акси кодро интихоб кунед",
   "The caption is too long: shorten it": "Тавзеҳ аз ҳад дароз аст: онро кӯтоҳ кунед",
@@ -2115,7 +2127,7 @@
   "This appearance is damaged and cannot be imported.": "Ин намуди зоҳирӣ вайрон шудааст ва ворид карда намешавад.",
   "This appearance is too large for a code. Export it as a file.": "Ин намуди зоҳирӣ барои код хеле калон аст. Онро ҳамчун файл захира кунед.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Ин намуди зоҳирӣ дар версияи навтари Khandaq сохта шудааст. Барои ворид кардани он барномаро навсозӣ кунед.",
-  "This backup was made by a newer app version. Update the app first.": "Ин нусхаи эҳтиётӣ бо версияи навтари барнома сохта шудааст. Аввал барномаро навсозӣ кунед.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Ин нусхаи эҳтиётӣ бо версияи навтари Khandaq сохта шудааст. Аввал барномаро навсозӣ кунед.",
   "This build does not update itself": "Ин сохта худ ба худ навсозӣ намешавад",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Ин компютер сигнали бе матнро намефиристад: паёмҳо вақте ба шахс мерасанд, ки ӯ Khandaq-ро кушояд.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Ин компютер интернет дорад ва барнома шабакаро ҷустуҷӯ мекунад. Паёмҳои нав дар роҳ интизор мешаванд ва худ ба худ мераванд.",
@@ -2455,6 +2467,7 @@
   "You: {1}": "Шумо: {1}",
   "Your ID": "ID-и шумо",
   "Your ID is ready": "ID-и шумо тайёр аст",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Намуди зоҳирии шумо барқарор нашуд: он бо версияи навтари Khandaq сохта шудааст.",
   "Your camera": "Камераи шумо",
   "Your colours": "Рангҳои шумо",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Профил, чатҳо ва маълумоти маҳаллии ҷории шумо иваз карда мешаванд. Танҳо Tox ID ва мухотабон аз файли .tox мемонанд. Таърихи чатҳо интиқол дода намешавад.",
@@ -2478,6 +2491,7 @@
   "Your version: {1}": "Версияи шумо: {1}",
   "Zellij": "Зеллиҷ",
   "Zoom Videocall Window": "Калон кардани равзанаи занги видеоӣ",
+  "a computer": "компютер",
   "a key, not an ID": "калид, на ID",
   "a while ago": "кайҳо",
   "active Network Connections:": "пайвастҳои фаъоли шабака:",
@@ -2519,6 +2533,7 @@
   "from the end": "аз охир",
   "gets the invitation once online": "даъватномаро вақте мегирад, ки ба шабака ояд",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS огоҳиномаҳои Khandaq-ро фаъол ва хомӯш мекунад: пахш кардан саҳифаи онҳоро дар танзимоти он мекушояд.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "агар гурӯҳ барои ҳар касе, ки калиди онро дорад, кушода бошад",
   "import tox savedata *unsecure*": "ворид кардани savedata-и tox *бехатар нест*",
   "in transit": "дар роҳ",
@@ -2678,6 +2693,9 @@
   "{1} characters missing": {
    "other": "{1} аломат намерасад"
   },
+  "{1} chats": {
+   "other": "{1} чат"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "other": "Аз {1} мухотаби дар шабака буда хоҳиш карда мешавад, ки шуморо ворид кунанд. Танҳо гурӯҳҳои кушода."
   },
@@ -2686,6 +2704,9 @@
   "{1} d ago": "{1} рӯз пеш",
   "{1} did not send it again. It may no longer be on their device.": "{1} онро дубора нафиристод. Шояд он дигар дар дастгоҳи ӯ набошад.",
   "{1} digits": "{1} рақам",
+  "{1} files": {
+   "other": "{1} файл"
+  },
   "{1} h": {
    "other": "{1} соат"
   },
@@ -2737,6 +2758,9 @@
   },
   "{1} messages": {
    "other": "{1} паём"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "other": "{1} паёми навъи навтар партофта шуд."
   },
   "{1} min": {
    "other": "{1} дақ."

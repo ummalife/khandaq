@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Kó jáde</string>
     <string name="settings_export_tox_profile_done_persists">A ti fi fáìlì pamọ́:\n%1$s\n\nFáìlì yìí yóò wà bí ẹ tilẹ̀ yọ áàpù náà kúrò.</string>
     <string name="settings_export_choose_title">Kó profáìlì jáde</string>
-    <string name="settings_export_choose_message">Ọ̀rọ̀ aṣínà tí ẹ yàn ló ń dáàbò bo ẹ̀dà ìpamọ́ tí a pàrokò, ó sì tún ń gbé àwọn ìjíròrò àti fáìlì yín. Ẹ yan fáìlì .tox tí a kò pàrokò kìkì tí ẹ bá ń gbé profáìlì yìí lọ sí áàpù Tox mìíràn: fáìlì yẹn ni ìdánimọ̀ yín, kò sì ní ọ̀rọ̀ aṣínà.</string>
+    <string name="settings_export_choose_message">Ẹ̀dà ìpamọ́ tí a pàrokò máa ń gbé gbogbo profáìlì pẹ̀lú àwọn ìjíròrò àti fáìlì rẹ̀, lábẹ́ ọ̀rọ̀ aṣínà tí ẹ yàn. Fáìlì .tox máa ń gbé ID yín àti àwọn olùbásọ̀rọ̀ yín nìkan, fún lílọ sí áàpù Tox mìíràn.</string>
     <string name="plaintext_export_warning_title">Fáìlì yìí ni ìdánimọ̀ yín</string>
     <string name="plaintext_export_warning_message">Fáìlì .tox tí a kò pàrokò ni kọ́kọ́rọ́ àṣírí yín. Ẹnikẹ́ni tí ó bá gba ẹ̀dà rẹ̀ yóò di ẹ̀yin nínú Tox: ó lè wọlé bí ẹ̀yin, ka ohun tí a fi ránṣẹ́ sí yín, kí ó sì kọ̀wé bí ẹ̀yin. Kò ní ọ̀rọ̀ aṣínà, a kò sì lè fagilé e lẹ́yìn náà.\n\nẸ kó o jáde kìkì láti gbé profáìlì yìí lọ sí áàpù Tox mìíràn, kí ẹ sì pa á mọ́ kúrò nínú fódà ìkùukùu, ibi ìpamọ́ tí a ń pín àti àsomọ́ ìjíròrò. Fún ẹ̀dà ìpamọ́, ẹ lo ẹ̀dà ìpamọ́ tí a pàrokò dípò rẹ̀.</string>
     <string name="plaintext_export_reauth_title">Ẹ jẹ́rìí pé ẹ̀yin ni</string>
@@ -517,8 +517,6 @@
     <string name="backup_password_enter">Ọ̀rọ̀ aṣínà ẹ̀dà ìpamọ́</string>
     <string name="backup_password_confirm">Tún ọ̀rọ̀ aṣínà tẹ̀</string>
     <string name="backup_password_warning">Ọ̀rọ̀ aṣínà yìí ń dáàbò bo gbogbo profáìlì: ìfiránṣẹ́, mídíà àti ìdánimọ̀. Tí ó bá sọnù, a kò lè ṣí ẹ̀dà ìpamọ́ náà; kò sí ọ̀nà ìgbàpadà.</string>
-    <string name="backup_password_too_short">Ọ̀rọ̀ aṣínà gbọ́dọ̀ ní àmì 8 ó kéré tán</string>
-    <string name="backup_password_mismatch">Àwọn ọ̀rọ̀ aṣínà kò bá ara wọn mu</string>
     <string name="backup_in_progress">À ń ṣẹ̀dá ẹ̀dà ìpamọ́ tí a pàrokò</string>
     <string name="backup_done">A ti ṣẹ̀dá ẹ̀dà ìpamọ́.</string>
     <string name="backup_failed">Ẹ̀dà ìpamọ́ kò yọrí:</string>
@@ -528,7 +526,6 @@
     <string name="restore_confirm">Èyí yóò fi ẹ̀dà ìpamọ́ rọ́pò profáìlì yín lọ́wọ́lọ́wọ́ (ìfiránṣẹ́, mídíà àti ìdánimọ̀). Ṣé kí a tẹ̀síwájú?</string>
     <string name="restore_in_progress">À ń dá ẹ̀dà ìpamọ́ padà</string>
     <string name="restore_failed">Ìdápadà kò yọrí:</string>
-    <string name="restore_too_new">Ẹ̀yà áàpù tuntun jù ló ṣe ẹ̀dà ìpamọ́ yìí. Ẹ kọ́kọ́ ṣe ìmúdójúìwọ̀n áàpù náà.</string>
     <string name="files_exported_to">A ti kó àwọn fáìlì jáde sí:\n%1$s</string>
     <string name="CallingActivity_0">Ìdádúró fídíò:</string>
     <string name="CallingActivity_23">Ìdádúró fídíò:</string>

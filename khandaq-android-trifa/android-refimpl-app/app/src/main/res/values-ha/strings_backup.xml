@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">An maido da bayanan martaba.</string>
     <string name="restore_lock_level_one">Bayan maidowa, “Buɗe bayanan martaba da PIN kawai” a kashe yake. Sake kunna shi a “Saituna, Sirri, Kullen manhaja”.</string>
+    <string name="backup_include_files">Haɗa fayiloli (%1$s)</string>
+    <string name="backup_include_files_line">Hotuna, bidiyo, saƙonnin murya da fayilolin kowace hira da ke kan wannan na\'ura.</string>
+    <string name="backup_include_photos">Haɗa hotunana (%1$s)</string>
+    <string name="backup_failed_space">Ba a yi kwafin ajiya ba: babu isasshen wuri a inda za a ajiye shi.</string>
+    <string name="backup_failed_write">Ba a yi kwafin ajiya ba: ba a iya rubuta fayil ɗin a can ba.</string>
+    <string name="restore_open">Buɗe</string>
+    <string name="restore_question_title">A maido da wannan kwafin ajiya?</string>
+    <string name="restore_question_line">An yi shi a %1$s a kan %2$s: %3$s, %4$s (%5$s). Yana maye gurbin bayanan martaba na wannan na\'ura: hirarsa, fayilolinsa da saitunan mutane za su tafi, wannan kuma zai shigo a madadinsu.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">hira %d</item>
+        <item quantity="other">hirarraki %d</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">fayil %d</item>
+        <item quantity="other">fayiloli %d</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kwamfuta</string>
+    <string name="restore_verb">Maido</string>
+    <string name="restore_newer">An yi wannan kwafin ajiya da sabuwar sigar Khandaq. Da farko ku sabunta manhajar.</string>
+    <string name="restore_damaged">Kwafin ajiyar ya lalace, ba za a iya maido da shi ba.</string>
+    <string name="restore_no_space">Babu isasshen wuri: kwafin ajiyar yana buƙatar %1$s, akwai %2$s.</string>
+    <string name="restore_look_newer">Ba a maido da kamanninku ba: an yi shi da sabuwar sigar Khandaq.</string>
+    <string name="restore_no_files">Kwafin ajiyar bai ƙunshi fayiloli ba; za su nuna kamar ba sa kan wannan na\'ura.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">An bar saƙo %d na sabon nau\'i.</item>
+        <item quantity="other">An bar saƙonni %d na sabon nau\'i.</item>
+    </plurals>
 </resources>

@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profil tiklandi.</string>
     <string name="restore_lock_level_one">Tiklangandan keyin «Profilni faqat PIN-kod bilan ochish» oʻchirilgan. Uni «Sozlamalar», «Maxfiylik», «Ilova qulfi» boʻlimida qayta yoqing.</string>
+    <string name="backup_include_files">Fayllarni qoʻshish (%1$s)</string>
+    <string name="backup_include_files_line">Bu qurilmadagi har bir chatning suratlari, videolari, ovozli xabarlari va fayllari.</string>
+    <string name="backup_include_photos">Suratlarimni qoʻshish (%1$s)</string>
+    <string name="backup_failed_space">Zaxira nusxa yaratilmadi: saqlanadigan joyda yetarli boʻsh joy yoʻq.</string>
+    <string name="backup_failed_write">Zaxira nusxa yaratilmadi: faylni u yerga yozib boʻlmadi.</string>
+    <string name="restore_open">Ochish</string>
+    <string name="restore_question_title">Bu zaxira nusxa tiklansinmi?</string>
+    <string name="restore_question_line">%1$s kuni %2$s qurilmasida yaratilgan: %3$s, %4$s (%5$s). U bu qurilmadagi profil oʻrnini oladi: uning chatlari, fayllari va odamlarga oid sozlamalari ketadi, oʻrniga bu profil keladi.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d ta chat</item>
+        <item quantity="other">%d ta chat</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d ta fayl</item>
+        <item quantity="other">%d ta fayl</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kompyuter</string>
+    <string name="restore_verb">Tiklash</string>
+    <string name="restore_newer">Bu zaxira nusxa Khandaq’ning yangiroq versiyasida yaratilgan. Avval ilovani yangilang.</string>
+    <string name="restore_damaged">Zaxira nusxa shikastlangan va uni tiklab boʻlmaydi.</string>
+    <string name="restore_no_space">Joy yetarli emas: zaxira nusxaga %1$s kerak, %2$s boʻsh.</string>
+    <string name="restore_look_newer">Koʻrinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.</string>
+    <string name="restore_no_files">Zaxira nusxada fayllar boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>
+        <item quantity="other">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>
+    </plurals>
 </resources>

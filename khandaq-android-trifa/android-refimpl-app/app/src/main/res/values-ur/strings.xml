@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">ایکسپورٹ کریں</string>
     <string name="settings_export_tox_profile_done_persists">فائل محفوظ ہو گئی:\n%1$s\n\nایپ ان انسٹال کرنے پر بھی یہ فائل باقی رہے گی۔</string>
     <string name="settings_export_choose_title">پروفائل ایکسپورٹ کریں</string>
-    <string name="settings_export_choose_message">انکرپٹڈ بیک اپ آپ کے منتخب کردہ پاس ورڈ سے محفوظ ہوتا ہے، اور اس میں آپ کی چیٹس اور فائلیں بھی ہوتی ہیں۔ غیر انکرپٹڈ tox فائل صرف تب منتخب کریں جب آپ یہ پروفائل کسی دوسری Tox ایپ میں منتقل کر رہے ہوں: وہ فائل آپ کی شناخت ہے اور اس پر کوئی پاس ورڈ نہیں ہوتا۔</string>
+    <string name="settings_export_choose_message">انکرپٹڈ بیک اپ آپ کے منتخب کردہ پاس ورڈ کے تحت پوری پروفائل کو اس کی چیٹس اور فائلوں سمیت رکھتا ہے۔ ‎.tox فائل صرف آپ کی ID اور رابطے رکھتی ہے، کسی دوسری Tox ایپ پر جانے کے لیے۔</string>
     <string name="plaintext_export_warning_title">یہ فائل آپ کی شناخت ہے</string>
     <string name="plaintext_export_warning_message">غیر انکرپٹڈ tox فائل آپ کی نجی کلید ہے۔ جس کسی کو اس کی کاپی مل جائے وہ Tox میں آپ بن جاتا ہے: وہ آپ کے طور پر سائن ان کر سکتا ہے، آپ کو بھیجا گیا سب کچھ پڑھ سکتا ہے اور آپ کے نام سے لکھ سکتا ہے۔ اس پر کوئی پاس ورڈ نہیں، اور بعد میں اسے منسوخ نہیں کیا جا سکتا۔\n\nاسے صرف اس پروفائل کو کسی دوسری Tox ایپ میں منتقل کرنے کے لیے ایکسپورٹ کریں، اور اسے کلاؤڈ فولڈرز، مشترکہ اسٹوریج اور چیٹ کے منسلکات سے دور رکھیں۔ بیک اپ کے لیے اس کے بجائے انکرپٹڈ بیک اپ استعمال کریں۔</string>
     <string name="plaintext_export_reauth_title">تصدیق کریں کہ یہ آپ ہیں</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">بیک اپ کا پاس ورڈ</string>
     <string name="backup_password_confirm">پاس ورڈ دوبارہ درج کریں</string>
     <string name="backup_password_warning">یہ پاس ورڈ پورے پروفائل کی حفاظت کرتا ہے: پیغامات، میڈیا اور شناخت۔ اگر یہ کھو جائے تو بیک اپ نہیں کھل سکتا؛ بحالی کا کوئی طریقہ نہیں۔</string>
-    <string name="backup_password_too_short">پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے</string>
-    <string name="backup_password_mismatch">پاس ورڈ آپس میں نہیں ملتے</string>
     <string name="backup_in_progress">انکرپٹڈ بیک اپ بن رہا ہے</string>
     <string name="backup_done">بیک اپ بن گیا۔</string>
     <string name="backup_failed">بیک اپ ناکام ہو گیا:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">اس سے آپ کا موجودہ پروفائل (پیغامات، میڈیا اور شناخت) بیک اپ سے بدل جائے گا۔ جاری رکھیں؟</string>
     <string name="restore_in_progress">بیک اپ بحال ہو رہا ہے</string>
     <string name="restore_failed">بحالی ناکام ہو گئی:</string>
-    <string name="restore_too_new">یہ بیک اپ ایپ کے نئے ورژن سے بنایا گیا تھا۔ پہلے ایپ اپ ڈیٹ کریں۔</string>
     <string name="files_exported_to">فائلیں یہاں ایکسپورٹ ہو گئیں:\n%1$s</string>
     <string name="CallingActivity_0">ویڈیو کی تاخیر:</string>
     <string name="CallingActivity_23">ویڈیو کی تاخیر:</string>

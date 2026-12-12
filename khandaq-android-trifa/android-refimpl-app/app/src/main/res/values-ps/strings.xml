@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">صادرول</string>
     <string name="settings_export_tox_profile_done_persists">فایل خوندي شو:\n%1$s\n\nکه اپلیکېشن لرې هم کړئ، دا فایل به پاتې شي.</string>
     <string name="settings_export_choose_title">پروفایل صادر کړئ</string>
-    <string name="settings_export_choose_message">کوډ شوی بېک اپ د هغه پاسورډ په واسطه خوندي دی چې تاسو یې ټاکئ، او ستاسو چټونه او فایلونه هم لري. ناکوډ شوی tox فایل یوازې هغه وخت وټاکئ چې دا پروفایل بل Tox اپلیکېشن ته لېږدوئ: هغه فایل ستاسو هویت دی او پاسورډ نه لري.</string>
+    <string name="settings_export_choose_message">کوډ شوی بېک اپ ټول پروفایل د هغه له چټونو او فایلونو سره، د هغه پاسورډ لاندې چې تاسو یې ټاکئ، ساتي. ‎.tox فایل یوازې ستاسو ID او اړیکې ساتي، بل Tox اپلیکېشن ته د تګ لپاره.</string>
     <string name="plaintext_export_warning_title">دا فایل ستاسو هویت دی</string>
     <string name="plaintext_export_warning_message">ناکوډ شوی tox فایل ستاسو پټه کیلي ده. هر څوک چې یې کاپي ترلاسه کړي، په Tox کې تاسو کېږي: هغوی ستاسو په نوم ننوتلی شي، هغه څه لوستلی شي چې تاسو ته لېږل کېږي او ستاسو په نوم لیکلی شي. پاسورډ نه لري، او وروسته نشي لغوه کېدای.\n\nیوازې د دې لپاره یې صادر کړئ چې دا پروفایل بل Tox اپلیکېشن ته ولېږدوئ، او له ورېځي فولډرونو، ګډې زېرمې او د چټ له ضمیمو یې لرې وساتئ. د بېک اپ لپاره، پر ځای یې کوډ شوی بېک اپ وکاروئ.</string>
     <string name="plaintext_export_reauth_title">تایید کړئ چې تاسو یاست</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">د بېک اپ پاسورډ</string>
     <string name="backup_password_confirm">پاسورډ بیا ولیکئ</string>
     <string name="backup_password_warning">دا پاسورډ ټول پروفایل خوندي ساتي: پیغامونه، میډیا او هویت. که یې ورک کړئ، بېک اپ نشي پرانیستل کېدای؛ د بېرته ترلاسه کولو لاره نشته.</string>
-    <string name="backup_password_too_short">پاسورډ باید لږ تر لږه 8 توري ولري</string>
-    <string name="backup_password_mismatch">پاسورډونه سره سمون نه خوري</string>
     <string name="backup_in_progress">کوډ شوی بېک اپ جوړېږي</string>
     <string name="backup_done">بېک اپ جوړ شو.</string>
     <string name="backup_failed">بېک اپ ناکام شو:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">دا ستاسو اوسنی پروفایل (پیغامونه، میډیا او هویت) په بېک اپ بدلوي. دوام ورکوئ؟</string>
     <string name="restore_in_progress">بېک اپ بېرته راوړل کېږي</string>
     <string name="restore_failed">بېرته راوړل ناکام شول:</string>
-    <string name="restore_too_new">دا بېک اپ د اپلیکېشن د نوې نسخې په واسطه جوړ شوی. لومړی اپلیکېشن تازه کړئ.</string>
     <string name="files_exported_to">فایلونه دې ځای ته صادر شول:\n%1$s</string>
     <string name="CallingActivity_0">د ویډیو ځنډ:</string>
     <string name="CallingActivity_23">د ویډیو ځنډ:</string>

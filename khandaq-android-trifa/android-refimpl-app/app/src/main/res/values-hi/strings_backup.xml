@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">प्रोफ़ाइल रिस्टोर हो गई।</string>
     <string name="restore_lock_level_one">रिस्टोर के बाद “प्रोफ़ाइल सिर्फ़ PIN से खोलें” बंद है। इसे “सेटिंग्स”, “निजता”, “ऐप लॉक” में फिर से चालू करें।</string>
+    <string name="backup_include_files">फ़ाइलें शामिल करें (%1$s)</string>
+    <string name="backup_include_files_line">इस डिवाइस पर मौजूद हर चैट की फ़ोटो, वीडियो, वॉइस मैसेज और फ़ाइलें।</string>
+    <string name="backup_include_photos">मेरी फ़ोटो शामिल करें (%1$s)</string>
+    <string name="backup_failed_space">बैकअप नहीं बना: जहाँ सेव होना था, वहाँ काफ़ी ख़ाली जगह नहीं है।</string>
+    <string name="backup_failed_write">बैकअप नहीं बना: फ़ाइल वहाँ लिखी नहीं जा सकी।</string>
+    <string name="restore_open">खोलें</string>
+    <string name="restore_question_title">यह बैकअप रिस्टोर करें?</string>
+    <string name="restore_question_line">%1$s को %2$s पर बना: %3$s, %4$s (%5$s)। यह इस डिवाइस की प्रोफ़ाइल की जगह लेगा: उसकी चैट, फ़ाइलें और लोगों की सेटिंग्स चली जाएँगी, और यह उनकी जगह आएगा।</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d चैट</item>
+        <item quantity="other">%d चैट</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d फ़ाइल</item>
+        <item quantity="other">%d फ़ाइलें</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">एक कंप्यूटर</string>
+    <string name="restore_verb">रिस्टोर करें</string>
+    <string name="restore_newer">यह बैकअप Khandaq के नए वर्शन से बना है। पहले ऐप अपडेट करें।</string>
+    <string name="restore_damaged">बैकअप ख़राब है और रिस्टोर नहीं किया जा सकता।</string>
+    <string name="restore_no_space">काफ़ी जगह नहीं है: बैकअप को %1$s चाहिए, ख़ाली %2$s है।</string>
+    <string name="restore_look_newer">आपकी दिखावट रिस्टोर नहीं हुई: वह Khandaq के नए वर्शन से बनी है।</string>
+    <string name="restore_no_files">बैकअप में फ़ाइलें नहीं थीं; वे इस डिवाइस पर मौजूद नहीं दिखेंगी।</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">नए तरह का %d मैसेज छोड़ दिया गया।</item>
+        <item quantity="other">नए तरह के %d मैसेज छोड़ दिए गए।</item>
+    </plurals>
 </resources>

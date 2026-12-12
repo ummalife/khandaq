@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">ایکسپورٹ</string>
     <string name="settings_export_tox_profile_done_persists">فائل سانبھی گئی:\n%1$s\n\nایپ ان انسٹال کرن مگروں وی ایہہ فائل رہوے گی۔</string>
     <string name="settings_export_choose_title">پروفائل ایکسپورٹ کرو</string>
-    <string name="settings_export_choose_message">انکرپٹ بیک اپ تہاڈے چݨے ہوئے پاس ورڈ نال محفوظ ہوندا اے، تے ایہدے وچ تہاڈیاں چیٹاں تے فائلاں وی ہوندیاں نیں۔ بغیر انکرپشن والی tox فائل صرف اودوں چݨو جدوں تسیں ایہہ پروفائل کسے ہور Tox ایپ وچ لے جا رہے او: اوہ فائل تہاڈی پچھاݨ اے تے اوہدے اُتے کوئی پاس ورڈ نہیں۔</string>
+    <string name="settings_export_choose_message">انکرپٹڈ بیک اپ تہاڈے چنے ہوئے پاس ورڈ ہیٹھ پوری پروفائل نوں اوہدیاں چیٹاں تے فائلاں سمیت رکھدا اے۔ ‎.tox فائل صرف تہاڈی ID تے رابطے رکھدی اے، کسے ہور Tox ایپ ول جان لئی۔</string>
     <string name="plaintext_export_warning_title">ایہہ فائل تہاڈی پچھاݨ اے</string>
     <string name="plaintext_export_warning_message">بغیر انکرپشن والی tox فائل تہاڈی نجی کنجی اے۔ جیہنوں وی ایہدی کاپی مل جاوے، اوہ Tox وچ تسیں بݨ جاندا اے: تہاڈے ناں تے لاگ اِن کر سکدا اے، تہانوں گھلیا گیا پڑھ سکدا اے تے تہاڈے ناں تے لکھ سکدا اے۔ ایہدے اُتے کوئی پاس ورڈ نہیں، تے بعد وچ ایہنوں واپس نہیں لیا جا سکدا۔\n\nایہنوں صرف ایہہ پروفائل کسے ہور Tox ایپ وچ لے جاݨ لئی ایکسپورٹ کرو، تے کلاؤڈ فولڈراں، سانجھی سٹوریج تے چیٹ اٹیچمنٹاں توں دور رکھو۔ بیک اپ لئی انکرپٹ بیک اپ ورتو۔</string>
     <string name="plaintext_export_reauth_title">پکا کرو کہ ایہہ تسیں او</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">بیک اپ دا پاس ورڈ</string>
     <string name="backup_password_confirm">پاس ورڈ فیر لکھو</string>
     <string name="backup_password_warning">ایہہ پاس ورڈ پورے پروفائل دی حفاظت کردا اے: سنیہے، میڈیا تے پچھاݨ۔ جے ایہہ گواچ گیا، تاں بیک اپ نہیں کھل سکدا؛ بحالی دا کوئی طریقہ نہیں۔</string>
-    <string name="backup_password_too_short">پاس ورڈ گھٹ توں گھٹ 8 حرفاں دا ہووے</string>
-    <string name="backup_password_mismatch">پاس ورڈ آپس وچ نہیں ملدے</string>
     <string name="backup_in_progress">انکرپٹ بیک اپ بݨ رہیا اے</string>
     <string name="backup_done">بیک اپ بݨ گیا۔</string>
     <string name="backup_failed">بیک اپ ناکام:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">ایہہ تہاڈے ہݨ والے پروفائل (سنیہے، میڈیا تے پچھاݨ) نوں بیک اپ نال بدل دیندا اے۔ اگے ودھو؟</string>
     <string name="restore_in_progress">بیک اپ بحال ہو رہیا اے</string>
     <string name="restore_failed">بحالی ناکام:</string>
-    <string name="restore_too_new">ایہہ بیک اپ ایپ دے نویں ورژن نے بݨایا سی۔ پہلاں ایپ اپ ڈیٹ کرو۔</string>
     <string name="files_exported_to">فائلاں ایتھے ایکسپورٹ ہوئیاں:\n%1$s</string>
     <string name="CallingActivity_0">ویڈیو دی دیر:</string>
     <string name="CallingActivity_23">ویڈیو دی دیر:</string>

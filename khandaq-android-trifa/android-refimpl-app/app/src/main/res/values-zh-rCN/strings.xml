@@ -593,12 +593,10 @@
     <string name="backup_password_button">加密备份（密码）</string>
     <string name="backup_password_title">加密备份</string>
     <string name="settings_export_choose_title">导出档案</string>
-    <string name="settings_export_choose_message">加密备份由你设定的密码保护，也包含你的聊天和文件。只有把这个档案迁到别的 Tox 应用时，才选普通 .tox 文件：这个文件就是你的身份，上面没有密码。</string>
+    <string name="settings_export_choose_message">加密备份会以你设定的密码保护，带走整个档案及其聊天和文件。.tox 文件只带你的 ID 和联系人，用于迁到别的 Tox 应用。</string>
     <string name="backup_password_enter">备份密码</string>
     <string name="backup_password_confirm">再次输入密码</string>
     <string name="backup_password_warning">此密码保护整个档案：消息、媒体和身份。一旦丢失，备份将无法打开，也无法找回。</string>
-    <string name="backup_password_too_short">密码至少需要 8 位</string>
-    <string name="backup_password_mismatch">两次输入的密码不一致</string>
     <string name="backup_in_progress">正在创建加密备份</string>
     <string name="backup_done">备份已创建。</string>
     <string name="backup_failed">备份失败：</string>
@@ -608,7 +606,6 @@
     <string name="restore_confirm">这会用备份替换你当前的资料（消息、媒体和身份）。要继续吗？</string>
     <string name="restore_in_progress">正在恢复备份</string>
     <string name="restore_failed">恢复失败：</string>
-    <string name="restore_too_new">该备份由更新版本的应用创建，请先更新应用。</string>
     <string name="chat_filter_spinner_description">筛选此聊天中的消息</string>
     <string name="chat_filter_all_messages">全部消息</string>
     <string name="chat_filter_files_only">仅文件</string>

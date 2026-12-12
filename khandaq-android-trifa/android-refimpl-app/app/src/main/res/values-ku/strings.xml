@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Derxin</string>
     <string name="settings_export_tox_profile_done_persists">Pel hate tomarkirin:\n%1$s\n\nEv pel dê bimîne, heke hûn sepanê rakin jî.</string>
     <string name="settings_export_choose_title">Profîlê derxin</string>
-    <string name="settings_export_choose_message">Paşkopiyeke şîfrekirî bi şîfreyeke ku hûn hildibijêrin tê parastin, û sohbet û pelên we jî dihewîne. Pelê .tox ê neşîfrekirî tenê wê demê hilbijêrin ku hûn vê profîlê derbasî sepaneke din a Tox dikin: ew pel nasnameya we ye û şîfre li ser tune.</string>
+    <string name="settings_export_choose_message">Paşkopiyeke şîfrekirî tevahiya profîlê bi sohbet û pelên wê re, di bin şîfreyeke ku hûn hilbijêrin de, digire. Pelê .tox tenê ID û têkiliyên we digire, ji bo derbasbûna sepaneke din a Tox.</string>
     <string name="plaintext_export_warning_title">Ev pel nasnameya we ye</string>
     <string name="plaintext_export_warning_message">Pelekî .tox ê neşîfrekirî kilîla we ya taybet e. Her kesê ku kopiyekê bistîne di Tox de dibe hûn: ew dikare wek we têkeve, tiştên ku ji we re tên şandin bixwîne û wek we binivîse. Şîfre li ser tune, û paşê nayê betalkirin.\n\nWê tenê ji bo derbaskirina vê profîlê bo sepaneke din a Tox derxin, û wê dûrî peldankên ewr, hilanîna hevpar û pêvekên sohbetê bihêlin. Ji bo paşkopiyê, li şûna wê paşkopiya şîfrekirî bi kar bînin.</string>
     <string name="plaintext_export_reauth_title">Piştrast bikin ku hûn in</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Şîfreya paşkopiyê</string>
     <string name="backup_password_confirm">Şîfreyê dubare bikin</string>
     <string name="backup_password_warning">Ev şîfre tevahiya profîlê diparêze: peyam, medya û nasname. Heke hûn wê winda bikin, paşkopî nayê vekirin; vegerandin tune.</string>
-    <string name="backup_password_too_short">Divê şîfre herî kêm 8 tîp be</string>
-    <string name="backup_password_mismatch">Şîfre li hev nayên</string>
     <string name="backup_in_progress">Paşkopiyeke şîfrekirî tê çêkirin</string>
     <string name="backup_done">Paşkopî hate çêkirin.</string>
     <string name="backup_failed">Paşkopî bi ser neket:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Ev profîla we ya niha (peyam, medya û nasname) bi paşkopiyê diguherîne. Berdewam bikin?</string>
     <string name="restore_in_progress">Paşkopî tê vegerandin</string>
     <string name="restore_failed">Vegerandin bi ser neket:</string>
-    <string name="restore_too_new">Ev paşkopî bi guhertoyeke nûtir a sepanê hatiye çêkirin. Pêşî sepanê rojane bikin.</string>
     <string name="files_exported_to">Pel hatin derxistin bo:\n%1$s</string>
     <string name="CallingActivity_0">Derengiya vîdyoyê:</string>
     <string name="CallingActivity_23">Derengiya vîdyoyê:</string>

@@ -2,4 +2,40 @@
 <resources>
     <string name="restore_done">Профиль восстановлен.</string>
     <string name="restore_lock_level_one">После восстановления «Открывать профиль только по PIN-коду» выключено. Включите это снова в «Настройки», «Приватность», «Блокировка».</string>
+    <string name="backup_include_files">Включить файлы (%1$s)</string>
+    <string name="backup_include_files_line">Фото, видео, голосовые сообщения и файлы всех чатов, которые есть на этом устройстве.</string>
+    <string name="backup_include_photos">Включить мои фото (%1$s)</string>
+    <string name="backup_failed_space">Копия не создана: там, куда её сохраняли, не хватает свободного места.</string>
+    <string name="backup_failed_write">Копия не создана: файл не удалось туда записать.</string>
+    <string name="restore_question_title">Восстановить эту копию?</string>
+    <string name="restore_question_line">Создана %1$s на %2$s: %3$s, %4$s (%5$s). Она заменит профиль на этом устройстве: его чаты, файлы и настройки людей уйдут, а на их место встанет этот профиль.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d чат</item>
+        <item quantity="few">%d чата</item>
+        <item quantity="many">%d чатов</item>
+        <item quantity="other">%d чата</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d файл</item>
+        <item quantity="few">%d файла</item>
+        <item quantity="many">%d файлов</item>
+        <item quantity="other">%d файла</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">компьютере</string>
+    <string name="restore_newer">Эта копия создана более новой версией Khandaq. Сначала обновите приложение.</string>
+    <string name="restore_damaged">Копия повреждена, восстановить её нельзя.</string>
+    <string name="restore_no_space">Не хватает места: копии нужно %1$s, свободно %2$s.</string>
+    <string name="restore_look_newer">Оформление не восстановлено: оно создано более новой версией Khandaq.</string>
+    <string name="restore_no_files">В копии не было файлов; они показаны как отсутствующие на этом устройстве.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Пропущено %d сообщение нового вида.</item>
+        <item quantity="few">Пропущено %d сообщения нового вида.</item>
+        <item quantity="many">Пропущено %d сообщений нового вида.</item>
+        <item quantity="other">Пропущено %d сообщения нового вида.</item>
+    </plurals>
+    <string name="restore_verb">Восстановить</string>
+    <string name="restore_open">Открыть</string>
+
 </resources>

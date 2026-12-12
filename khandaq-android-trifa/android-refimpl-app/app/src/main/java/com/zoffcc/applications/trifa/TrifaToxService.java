@@ -607,6 +607,19 @@ public class TrifaToxService extends Service
             {
                 // HelperGeneric.logI(TAG, "loading_friend:found friend in DB " + f.tox_public_key_string + " f=" + f);
                 exists_in_db = true;
+                // KHANDAQ (PRF-02): a row restored from a version 2 backup has no name yet; the save has it.
+                if (HelperFriend.is_placeholder_friend_name(f.name, f.tox_public_key_string))
+                {
+                    String live_name = null;
+                    try
+                    {
+                        live_name = MainActivity.tox_friend_get_name(friends[fc]);
+                    }
+                    catch (Exception ignored)
+                    {
+                    }
+                    f.name = HelperFriend.stored_friend_name_at_start(f.name, f.tox_public_key_string, live_name);
+                }
             }
 
             try

@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profil bərpa edildi.</string>
     <string name="restore_lock_level_one">Bərpadan sonra «Profili yalnız PIN ilə aç» söndürülüb. Onu «Ayarlar», «Məxfilik», «Tətbiq kilidi» bölməsində yenidən yandırın.</string>
+    <string name="backup_include_files">Faylları əlavə et (%1$s)</string>
+    <string name="backup_include_files_line">Bu cihazda olan hər çatın fotoları, videoları, səsli mesajları və faylları.</string>
+    <string name="backup_include_photos">Fotolarımı əlavə et (%1$s)</string>
+    <string name="backup_failed_space">Ehtiyat surəti yaradılmadı: saxlanacağı yerdə kifayət qədər boş yer yoxdur.</string>
+    <string name="backup_failed_write">Ehtiyat surəti yaradılmadı: fayl ora yazıla bilmədi.</string>
+    <string name="restore_open">Aç</string>
+    <string name="restore_question_title">Bu ehtiyat surəti bərpa edilsin?</string>
+    <string name="restore_question_line">%1$s tarixində %2$s cihazında yaradılıb: %3$s, %4$s (%5$s). Bu cihazdakı profili əvəz edir: onun çatları, faylları və insanlarla bağlı ayarları gedir, yerinə bu profil gəlir.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d çat</item>
+        <item quantity="other">%d çat</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d fayl</item>
+        <item quantity="other">%d fayl</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kompüter</string>
+    <string name="restore_verb">Bərpa et</string>
+    <string name="restore_newer">Bu ehtiyat surəti Khandaq-ın daha yeni versiyası ilə yaradılıb. Əvvəlcə tətbiqi yeniləyin.</string>
+    <string name="restore_damaged">Ehtiyat surəti zədələnib və bərpa edilə bilməz.</string>
+    <string name="restore_no_space">Yer kifayət etmir: ehtiyat surəti üçün %1$s lazımdır, boş yer: %2$s.</string>
+    <string name="restore_look_newer">Görünüşünüz bərpa edilmədi: o, Khandaq-ın daha yeni versiyası ilə yaradılıb.</string>
+    <string name="restore_no_files">Ehtiyat surətinə fayllar daxil deyildi; onlar bu cihazda olmayan fayllar kimi görünür.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Daha yeni növdən %d mesaj buraxıldı.</item>
+        <item quantity="other">Daha yeni növdən %d mesaj buraxıldı.</item>
+    </plurals>
 </resources>

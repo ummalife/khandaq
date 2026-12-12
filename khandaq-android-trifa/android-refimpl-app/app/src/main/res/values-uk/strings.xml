@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Експортувати</string>
     <string name="settings_export_tox_profile_done_persists">Файл збережено:\n%1$s\n\nЦей файл залишиться, навіть якщо ви видалите застосунок.</string>
     <string name="settings_export_choose_title">Експортувати профіль</string>
-    <string name="settings_export_choose_message">Зашифровану резервну копію захищає пароль, який ви вибираєте, і вона також містить ваші чати й файли. Вибирайте незашифрований файл .tox, лише якщо переносите цей профіль в інший застосунок Tox: цей файл і є вашою цифровою особою, і пароля на ньому немає.</string>
+    <string name="settings_export_choose_message">Зашифрована резервна копія містить увесь профіль із його чатами та файлами під паролем, який ви обираєте. Файл .tox містить лише ваш ID і контакти, для переходу до іншого застосунку Tox.</string>
     <string name="plaintext_export_warning_title">Цей файл і є вашою цифровою особою</string>
     <string name="plaintext_export_warning_message">Незашифрований файл .tox містить ваш приватний ключ. Будь-хто, хто отримає копію, стане вами в Tox: зможе входити від вашого імені, читати те, що вам надсилають, і писати від вашого імені. Пароля на ньому немає, і відкликати його потім неможливо.\n\nЕкспортуйте його лише для перенесення цього профілю в інший застосунок Tox і не зберігайте в хмарних папках, спільних сховищах і вкладеннях чатів. Для резервного копіювання використовуйте зашифровану резервну копію.</string>
     <string name="plaintext_export_reauth_title">Підтвердьте, що це ви</string>
@@ -532,8 +532,6 @@
     <string name="backup_password_enter">Пароль резервної копії</string>
     <string name="backup_password_confirm">Повторіть пароль</string>
     <string name="backup_password_warning">Цей пароль захищає весь профіль: повідомлення, медіафайли й цифрову особу. Якщо ви його втратите, резервну копію неможливо буде відкрити; відновлення немає.</string>
-    <string name="backup_password_too_short">Пароль має містити щонайменше 8 символів</string>
-    <string name="backup_password_mismatch">Паролі не збігаються</string>
     <string name="backup_in_progress">Створюємо зашифровану резервну копію</string>
     <string name="backup_done">Резервну копію створено.</string>
     <string name="backup_failed">Помилка резервного копіювання:</string>
@@ -543,7 +541,6 @@
     <string name="restore_confirm">Резервна копія замінить ваш поточний профіль (повідомлення, медіафайли й цифрову особу). Продовжити?</string>
     <string name="restore_in_progress">Відновлюємо резервну копію</string>
     <string name="restore_failed">Помилка відновлення:</string>
-    <string name="restore_too_new">Цю резервну копію створено новішою версією застосунку. Спершу оновіть застосунок.</string>
     <string name="files_exported_to">Файли експортовано до:\n%1$s</string>
     <string name="CallingActivity_0">Затримка відео:</string>
     <string name="CallingActivity_23">Затримка відео:</string>

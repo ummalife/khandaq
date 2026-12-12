@@ -8,7 +8,7 @@
     <!-- Move a profile (redesign, stage 5): the transfer dialogs of Settings as sheets from below -->
     <string name="air_transfer_import_question">用文件中的档案替换当前档案吗？</string>
     <string name="air_transfer_backup_verb">创建加密备份</string>
-    <string name="air_transfer_plain_verb">导出普通 .tox 文件</string>
+    <string name="air_transfer_plain_verb">导出 .tox 文件</string>
     <string name="air_backup_choose_place">选择保存位置</string>
     <string name="air_import_wait">Khandaq 会停止运行，用文件中的档案替换当前档案，然后以新档案重新打开。</string>
 </resources>

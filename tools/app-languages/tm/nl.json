@@ -43,6 +43,7 @@
   "android:link_card_title": "Uitnodiging",
   "android:notification_incoming_call_accept": "Opnemen",
   "android:photo_markup_done": "Klaar",
+  "android:restore_verb": "Herstellen",
   "desktop:Air|Copy|the Edit menu of macOS: copies what is selected": "Kopieer",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Groeperen",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "App-vergrendeling",
@@ -134,6 +135,7 @@
   "{1} GB",
   "{1} KB",
   "{1} MB",
+  "{1} chats",
   "{1} min",
   "{1} online",
   "{1} px",
@@ -255,11 +257,12 @@
   "Always": "Altijd",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Een IP-adres, zoals 127.0.0.1 voor een app op deze telefoon. Een naam wordt niet geaccepteerd: het opzoeken ervan zou buiten de proxy om gaan.",
   "An accent or vowel mark must follow a letter.": "Een accent of klinkerteken moet na een letter staan.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Een versleutelde back-up wordt beschermd met een wachtwoord dat je zelf kiest, en bevat ook je chats en bestanden. Kies het onversleutelde .tox-bestand alleen als je dit profiel naar een andere Tox-app overzet: dat bestand is je identiteit en heeft geen wachtwoord.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Een versleutelde back-up bevat het hele profiel met de chats en bestanden, onder een wachtwoord dat je zelf kiest. Het .tox-bestand bevat alleen je ID en contacten, om over te stappen naar een andere Tox-app.",
   "An important update is available": "Er is een belangrijke update beschikbaar",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Een uitnodiging gaat via je verbinding met het contact: een contact dat nu offline is, krijgt hem zodra het online is.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Een waarnemer kan hier niet schrijven, ook niet privé: vraag het een moderator buiten de groep.",
   "An observer reads the group but cannot write.": "Een waarnemer leest de groep maar kan niet schrijven.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 en hoger laten een app niet vanzelf openen nadat de telefoon opnieuw is gestart, dus op deze telefoon verandert de schakelaar niets. Open Khandaq na een herstart één keer om online te zijn.",
   "Android does not show notifications from Khandaq.": "Android toont geen meldingen van Khandaq.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android kan Khandaq pauzeren om batterij te sparen, en nieuwe berichten komen dan later binnen.",
@@ -769,7 +772,7 @@
   "Export profile": "Profiel exporteren",
   "Export profile (.tox)": "Profiel exporteren (.tox)",
   "Export refused: this request was not confirmed.": "Exporteren geweigerd: dit verzoek is niet bevestigd.",
-  "Export the plain .tox file": "Het onversleutelde .tox-bestand exporteren",
+  "Export the .tox file": "Het .tox-bestand exporteren",
   "Export to file": "Exporteren naar bestand",
   "Exporting": "Exporteren",
   "Extra large": "Extra groot",
@@ -973,7 +976,9 @@
    "one": "Onderweg: {n} bericht",
    "other": "Onderweg: {n} berichten"
   },
+  "Include files ({1})": "Bestanden meenemen ({1})",
   "Include my photo ({1})": "Mijn foto toevoegen ({1})",
+  "Include my photos ({1})": "Mijn foto’s meenemen ({1})",
   "Incognito keyboard": "Incognitotoetsenbord",
   "Incoming call": "Inkomende oproep",
   "Incoming calls": "Inkomende oproepen",
@@ -1168,6 +1173,7 @@
   "Looks like the colour of the keyboard focus": "Lijkt op de kleur van de toetsenbordfocus",
   "Low": "Laag",
   "Low (16 kbps)": "Laag (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Gemaakt op {1} op {2}: {3}, {4} ({5}). Hij vervangt het profiel op dit apparaat: de chats, bestanden en instellingen voor personen verdwijnen, en dit profiel komt ervoor in de plaats.",
   "Maintenance": "Onderhoud",
   "Make": "Maken",
   "Make an encrypted backup": "Een versleutelde back-up maken",
@@ -1370,6 +1376,7 @@
   "Not enough memory to add a contact.": "Onvoldoende geheugen om een contact toe te voegen.",
   "Not enough memory.": "Onvoldoende geheugen.",
   "Not enough space on this device for {1}.": "Niet genoeg ruimte op dit apparaat voor {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Niet genoeg ruimte: de back-up heeft {1} nodig, {2} vrij.",
   "Not enough space: {1} needs {2}, {3} free.": "Niet genoeg ruimte: {1} heeft {2} nodig, {3} vrij.",
   "Not everyone was invited": "Niet iedereen is uitgenodigd",
   "Not installed: permission was not given": "Niet geïnstalleerd: er is geen toestemming gegeven",
@@ -1501,7 +1508,6 @@
   "Password is empty": "Het wachtwoord is leeg",
   "Password is too long.": "Het wachtwoord is te lang.",
   "Password is wrong or file is corrupted.": "Het wachtwoord is onjuist of het bestand is beschadigd.",
-  "Password must be at least 8 characters": "Het wachtwoord moet minstens 8 tekens lang zijn",
   "Password must be at least 8 characters.": "Het wachtwoord moet minstens 8 tekens lang zijn.",
   "Password must include letters and numbers.": "Het wachtwoord moet letters en cijfers bevatten.",
   "Password removed": "Wachtwoord verwijderd",
@@ -1531,6 +1537,7 @@
   "Permission required": "Toestemming nodig",
   "Photo": "Foto",
   "Photo Library": "Fotobibliotheek",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Foto’s, video’s, spraakberichten en bestanden van elke chat die op dit apparaat staan.",
   "Pick a time later than now": "Kies een tijd later dan nu",
   "Pick the .tox file in the file picker: your profile will be imported": "Kies het .tox-bestand in de bestandskiezer: je profiel wordt geïmporteerd",
   "Pictures up to 12 MB download without asking.": "Afbeeldingen tot 12 MB worden zonder vragen gedownload.",
@@ -1732,6 +1739,7 @@
   "Restore default network settings?": "Netwerkinstellingen terugzetten?",
   "Restore failed:": "Herstellen mislukt:",
   "Restore from backup (password)": "Herstellen uit back-up (wachtwoord)",
+  "Restore this backup?": "Deze back-up herstellen?",
   "Restoring the backup": "De back-up wordt hersteld",
   "Resume": "Hervatten",
   "Resume recording": "Opname hervatten",
@@ -1970,6 +1978,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "De app logt uit bij dit profiel en opent dat uit het bestand. Dit profiel blijft op het apparaat; je kunt opnieuw inloggen met het wachtwoord.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "De app start opnieuw op om de netwerkinstellingen toe te passen. Blijf in Khandaq tot de herstart klaar is.",
   "The appearance did not go into the file you chose. Try again.": "De weergave is niet in het gekozen bestand terechtgekomen. Probeer het opnieuw.",
+  "The backup did not include files; they show as not on this device.": "De back-up bevatte geen bestanden; ze worden getoond als niet op dit apparaat.",
+  "The backup is damaged and cannot be restored.": "De back-up is beschadigd en kan niet worden hersteld.",
+  "The backup was not made: the file could not be written there.": "De back-up is niet gemaakt: het bestand kon daar niet worden geschreven.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "De back-up is niet gemaakt: waar hij zou worden opgeslagen is niet genoeg ruimte vrij.",
   "The call starts on its own once they are online.": "Het gesprek begint vanzelf zodra de ander online is.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "De camera is niet gestart. Sluit andere apps die hem gebruiken en scan opnieuw, of kies een foto van de code",
   "The caption is too long: shorten it": "Het bijschrift is te lang: maak het korter",
@@ -2172,7 +2184,7 @@
   "This appearance is damaged and cannot be imported.": "Deze weergave is beschadigd en kan niet worden geïmporteerd.",
   "This appearance is too large for a code. Export it as a file.": "Deze weergave is te groot voor een code. Sla deze op als bestand.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Deze weergave is gemaakt met een nieuwere versie van Khandaq. Werk de app bij om deze te importeren.",
-  "This backup was made by a newer app version. Update the app first.": "Deze back-up is gemaakt met een nieuwere versie van de app. Werk de app eerst bij.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Deze back-up is gemaakt met een nieuwere versie van Khandaq. Werk eerst de app bij.",
   "This build does not update itself": "Deze build werkt zichzelf niet bij",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Deze computer stuurt het signaal zonder tekst niet: berichten komen bij de ander aan zodra die Khandaq opent.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Deze computer heeft internet en de app zoekt het netwerk. Nieuwe berichten wachten onderweg en worden vanzelf verstuurd.",
@@ -2508,6 +2520,7 @@
   "You: {1}": "Jij: {1}",
   "Your ID": "Je ID",
   "Your ID is ready": "Je ID is klaar",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Je weergave is niet hersteld: die is gemaakt met een nieuwere versie van Khandaq.",
   "Your camera": "Je camera",
   "Your colours": "Je kleuren",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Je huidige profiel, chats en lokale gegevens worden vervangen. Alleen de Tox-ID en contacten uit het .tox-bestand blijven over. De chatgeschiedenis wordt niet overgezet.",
@@ -2531,6 +2544,7 @@
   "Your version: {1}": "Je versie: {1}",
   "Zellij": "Zellige",
   "Zoom Videocall Window": "Videogespreksvenster zoomen",
+  "a computer": "een computer",
   "a key, not an ID": "een sleutel, geen ID",
   "a while ago": "een tijdje geleden",
   "active Network Connections:": "actieve netwerkverbindingen:",
@@ -2571,6 +2585,7 @@
   "from the end": "vanaf het einde",
   "gets the invitation once online": "krijgt de uitnodiging zodra die online is",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS zet de berichtgeving van Khandaq aan en uit: tik om de pagina ervan in Instellingen te openen.",
+  "iPhone": "een iPhone",
   "if the group is open to anyone with its key": "als de groep open is voor iedereen met de sleutel",
   "import tox savedata *unsecure*": "Tox-savedata importeren *onveilig*",
   "in transit": "onderweg",
@@ -2737,6 +2752,10 @@
    "one": "nog {1} teken nodig",
    "other": "nog {1} tekens nodig"
   },
+  "{1} chats": {
+   "one": "{1} chat",
+   "other": "{1} chats"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "{1} contact dat online is, wordt gevraagd je binnen te laten. Alleen open groepen.",
    "other": "{1} contacten die online zijn, worden gevraagd je binnen te laten. Alleen open groepen."
@@ -2749,6 +2768,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} heeft het niet opnieuw verstuurd. Misschien staat het niet meer op diens apparaat.",
   "{1} digits": "{1} cijfers",
+  "{1} files": {
+   "one": "{1} bestand",
+   "other": "{1} bestanden"
+  },
   "{1} h": {
    "one": "{1} u",
    "other": "{1} u"
@@ -2809,6 +2832,10 @@
   "{1} messages": {
    "one": "{1} bericht",
    "other": "{1} berichten"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "{1} bericht van een nieuwer soort is weggelaten.",
+   "other": "{1} berichten van een nieuwer soort zijn weggelaten."
   },
   "{1} min": {
    "one": "{1} min",

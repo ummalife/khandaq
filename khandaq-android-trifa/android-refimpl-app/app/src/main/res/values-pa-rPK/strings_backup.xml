@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">پروفائل بحال ہو گیا۔</string>
     <string name="restore_lock_level_one">بحالی توں بعد “پروفائل صرف PIN نال کھولو” بند اے۔ ایہنوں “سیٹنگاں، پرائیویسی، ایپ لاک” وچ فیر چالو کرو۔</string>
+    <string name="backup_include_files">فائلاں شامل کرو (%1$s)</string>
+    <string name="backup_include_files_line">ایس ڈیوائس اُتے ہر چیٹ دیاں تصویراں، ویڈیوز، وائس میسج تے فائلاں۔</string>
+    <string name="backup_include_photos">میریاں تصویراں شامل کرو (%1$s)</string>
+    <string name="backup_failed_space">بیک اپ نہیں بݨیا: جتھے سیو ہونا سی، اوتھے خالی تھاں کافی نہیں۔</string>
+    <string name="backup_failed_write">بیک اپ نہیں بݨیا: فائل اوتھے لکھی نہیں جا سکی۔</string>
+    <string name="restore_open">کھولو</string>
+    <string name="restore_question_title">ایہہ بیک اپ بحال کرو؟</string>
+    <string name="restore_question_line">%1$s نوں %2$s اُتے بݨیا: %3$s، %4$s (%5$s)۔ ایہہ ایس ڈیوائس دی پروفائل دی تھاں لیندا اے: اوہدیاں چیٹاں، فائلاں تے لوکاں دیاں سیٹنگاں جاندیاں نیں، تے ایہہ اوہناں دی تھاں آؤندا اے۔</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d چیٹ</item>
+        <item quantity="other">%d چیٹاں</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d فائل</item>
+        <item quantity="other">%d فائلاں</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">کمپیوٹر</string>
+    <string name="restore_verb">بحال کرو</string>
+    <string name="restore_newer">ایہہ بیک اپ Khandaq دے نویں ورژن نال بݨیا اے۔ پہلاں ایپ اپ ڈیٹ کرو۔</string>
+    <string name="restore_damaged">بیک اپ خراب اے تے بحال نہیں ہو سکدا۔</string>
+    <string name="restore_no_space">تھاں کافی نہیں: بیک اپ نوں %1$s لوڑیندی اے، %2$s خالی اے۔</string>
+    <string name="restore_look_newer">تہاڈا روپ بحال نہیں ہویا: ایہہ Khandaq دے نویں ورژن نال بݨیا سی۔</string>
+    <string name="restore_no_files">بیک اپ وچ فائلاں نہیں سن؛ اوہ ایس ڈیوائس اُتے نہ ہون وانگوں دسدیاں نیں۔</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">نویں قسم دا %d میسج چھڈ دتا گیا۔</item>
+        <item quantity="other">نویں قسم دے %d میسج چھڈ دتے گئے۔</item>
+    </plurals>
 </resources>

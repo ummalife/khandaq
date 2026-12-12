@@ -39,6 +39,7 @@
   "android:air_lock_title": "ايپ جو تالو",
   "android:album_group": "گڏ ڪريو",
   "android:notification_call_title": "ڪال",
+  "android:restore_verb": "بحال ڪريو",
   "android:title_activity_calling": "ڪال",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "گڏ ڪريو",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ايپ جو تالو",
@@ -59,6 +60,7 @@
   "Push URL:",
   "Space",
   "Tor (Orbot)",
+  "iPhone",
   "on/off"
  ],
  "source": "tm",
@@ -180,11 +182,12 @@
   "Always": "هميشه",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "IP ايڊريس، جھڙوڪ هن فون تي ڪنهن ايپ لاءِ 127.0.0.1. نالو قبول ناهي: ان جي ڳولا پراڪسي کان ٻاهر ٿيندي.",
   "An accent or vowel mark must follow a letter.": "اعراب جو نشان ڪنهن حرف کان پوءِ اچڻ گھرجي.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "انڪرپٽ ٿيل بيڪ اپ اوهان جي چونڊيل پاسورڊ سان محفوظ آهي، ۽ ان ۾ اوهان جون چيٽون ۽ فائلون به هونديون آهن. انڪرپشن کانسواءِ tox فائل صرف تڏهن چونڊيو جڏهن اوهان هي پروفائل ڪنهن ٻي Tox ايپ ۾ منتقل ڪري رهيا هجو: اها فائل اوهان جي سڃاڻپ آهي ۽ ان تي ڪو پاسورڊ ناهي.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "انڪرپٽ ٿيل بيڪ اپ توهان جي چونڊيل پاسورڊ هيٺ پوري پروفائل کي ان جي چيٽن ۽ فائلن سميت رکي ٿو. ‎.tox فائل صرف توهان جي ID ۽ رابطا رکي ٿي، ڪنهن ٻي Tox ايپ ڏانهن وڃڻ لاءِ.",
   "An important update is available": "اهم اپڊيٽ موجود آهي",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "دعوت اوهان جي رابطي سان ڪنيڪشن ذريعي وڃي ٿي: جيڪو رابطو هن وقت آف لائين آهي، ان کي آن لائين ٿيڻ تي ملندي.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "ڏسندڙ هتي لکي نٿو سگھي، نجي طور به نه: گروپ کان ٻاهر ڪنهن نگران کان پڇو.",
   "An observer reads the group but cannot write.": "ڏسندڙ گروپ پڙهي ٿو پر لکي نٿو سگھي.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 ۽ ان کان پوءِ وارا ورزن ڪنهن ايپ کي فون ٻيهر شروع ٿيڻ کان پوءِ پاڻ کلڻ نٿا ڏين، تنهنڪري هن فون تي هي سوئچ ڪجھ به نٿو بدلائي. ٻيهر شروع ٿيڻ کان پوءِ، آن لائين ٿيڻ لاءِ Khandaq هڪ ڀيرو کوليو.",
   "Android does not show notifications from Khandaq.": "Android، Khandaq جا نوٽيفڪيشن نٿو ڏيکاري.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "بيٽري بچائڻ لاءِ Android Khandaq کي روڪي سگھي ٿو، ۽ پوءِ نوان پيغام دير سان اچن ٿا.",
@@ -703,7 +706,7 @@
   "Export profile": "پروفائل ايڪسپورٽ ڪريو",
   "Export profile (.tox)": "پروفائل ايڪسپورٽ ڪريو (tox)",
   "Export refused: this request was not confirmed.": "ايڪسپورٽ رد ٿي ويو: هن درخواست جي تصديق نه ٿي.",
-  "Export the plain .tox file": "انڪرپشن کانسواءِ tox فائل ايڪسپورٽ ڪريو",
+  "Export the .tox file": "‎.tox فائل ايڪسپورٽ ڪريو",
   "Export to file": "فائل ۾ ايڪسپورٽ ڪريو",
   "Exporting": "ايڪسپورٽ ٿي رهيو آهي",
   "Extra large": "تمام وڏي",
@@ -911,7 +914,9 @@
    "one": "رستي ۾: {n} پيغام",
    "other": "رستي ۾: {n} پيغام"
   },
+  "Include files ({1})": "فائلون شامل ڪريو ({1})",
   "Include my photo ({1})": "منهنجي تصوير شامل ڪريو ({1})",
+  "Include my photos ({1})": "منهنجون تصويرون شامل ڪريو ({1})",
   "Incognito keyboard": "گمنام ڪي بورڊ",
   "Incoming call": "ايندڙ ڪال",
   "Incoming calls": "ايندڙ ڪالون",
@@ -1110,6 +1115,7 @@
   "Looks like the colour of the keyboard focus": "ڪي بورڊ فوڪس جي رنگ جھڙو لڳي ٿو",
   "Low": "گھٽ",
   "Low (16 kbps)": "گھٽ (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} تي {2} تي ٺهيل: {3}، {4} ({5}). هي هن ڊوائيس جي پروفائل جي جاءِ وٺي ٿو: ان جون چيٽون، فائلون ۽ ماڻهن جون سيٽنگون هليون وينديون، ۽ هي انهن جي جاءِ تي ايندو.",
   "Maintenance": "سار سنڀال",
   "Make": "ٺاهيو",
   "Make an encrypted backup": "انڪرپٽ ٿيل بيڪ اپ ٺاهيو",
@@ -1314,6 +1320,7 @@
   "Not enough memory to add a contact.": "رابطو شامل ڪرڻ لاءِ ميموري ڪافي ناهي.",
   "Not enough memory.": "ميموري ڪافي ناهي.",
   "Not enough space on this device for {1}.": "{1} لاءِ هن ڊيوائس تي ڪافي جاءِ ناهي.",
+  "Not enough space: the backup needs {1}, {2} free.": "ڪافي جاءِ ناهي: بيڪ اپ کي {1} گھرجي، {2} خالي آهي.",
   "Not enough space: {1} needs {2}, {3} free.": "ڪافي جاءِ ناهي: {1} کي {2} گھرجي، {3} خالي آهي.",
   "Not everyone was invited": "سڀني کي دعوت نه پهتي",
   "Not installed: permission was not given": "انسٽال نه ٿيو: اجازت نه ملي",
@@ -1449,7 +1456,6 @@
   "Password is empty": "پاسورڊ خالي آهي",
   "Password is too long.": "پاسورڊ تمام ڊگھو آهي.",
   "Password is wrong or file is corrupted.": "پاسورڊ غلط آهي يا فائل خراب آهي.",
-  "Password must be at least 8 characters": "پاسورڊ گھٽ ۾ گھٽ 8 اکرن جو هجڻ گھرجي",
   "Password must be at least 8 characters.": "پاسورڊ گھٽ ۾ گھٽ 8 اکرن جو هجڻ گھرجي.",
   "Password must include letters and numbers.": "پاسورڊ ۾ حرف ۽ انگ ٻئي هجڻ گھرجن.",
   "Password removed": "پاسورڊ هٽي ويو",
@@ -1479,6 +1485,7 @@
   "Permission required": "اجازت گھرجي",
   "Photo": "تصوير",
   "Photo Library": "فوٽو لائبريري",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "هن ڊوائيس تي موجود هر چيٽ جون تصويرون، وڊيوز، وائس پيغام ۽ فائلون.",
   "Pick a time later than now": "هاڻوڪي وقت کان پوءِ جو وقت چونڊيو",
   "Pick the .tox file in the file picker: your profile will be imported": "فائل چونڊيندڙ ۾ tox فائل چونڊيو: اوهان جو پروفائل امپورٽ ٿي ويندو",
   "Pictures up to 12 MB download without asking.": "12 MB تائين تصويرون پڇڻ کانسواءِ ڊائونلوڊ ٿين ٿيون.",
@@ -1681,6 +1688,7 @@
   "Restore default network settings?": "شروعاتي نيٽ ورڪ سيٽنگون بحال ڪريو؟",
   "Restore failed:": "بحالي ناڪام ٿي:",
   "Restore from backup (password)": "بيڪ اپ مان بحال ڪريو (پاسورڊ)",
+  "Restore this backup?": "هي بيڪ اپ بحال ڪجي؟",
   "Restoring the backup": "بيڪ اپ بحال ٿي رهيو آهي",
   "Resume": "جاري رکو",
   "Resume recording": "رڪارڊنگ جاري رکو",
@@ -1921,6 +1929,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "ايپ هن پروفائل مان لاگ آئوٽ ٿي فائل وارو پروفائل کولي ٿي. هي پروفائل ڊيوائس تي رهي ٿو؛ اوهان ان جي پاسورڊ سان ٻيهر لاگ ان ٿي سگھو ٿا.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "نيٽ ورڪ سيٽنگون لاڳو ڪرڻ لاءِ ايپ ٻيهر شروع ٿيندي. ٻيهر شروع ٿيڻ مڪمل ٿيڻ تائين Khandaq ۾ رهو.",
   "The appearance did not go into the file you chose. Try again.": "ڏيک اوهان جي چونڊيل فائل ۾ نه ويو. ٻيهر ڪوشش ڪريو.",
+  "The backup did not include files; they show as not on this device.": "بيڪ اپ ۾ فائلون نه هيون؛ اهي هن ڊوائيس تي نه هجڻ وانگر ڏيکاريون وينديون.",
+  "The backup is damaged and cannot be restored.": "بيڪ اپ خراب آهي ۽ بحال نٿو ڪري سگهجي.",
+  "The backup was not made: the file could not be written there.": "بيڪ اپ نه ٺهيو: فائل اتي لکي نه سگهجي.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "بيڪ اپ نه ٺهيو: جتي محفوظ ٿيڻو هو، اتي ڪافي خالي جاءِ ناهي.",
   "The call starts on its own once they are online.": "هو آن لائين ٿيندي ئي ڪال پاڻهي شروع ٿيندي.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "ڪئميرا شروع نه ٿيو. ان کي استعمال ڪندڙ ٻيون ايپون بند ڪري ٻيهر اسڪين ڪريو، يا ڪوڊ جي تصوير چونڊيو",
   "The caption is too long: shorten it": "ڪيپشن تمام ڊگھو آهي: ان کي ننڍو ڪريو",
@@ -2123,7 +2135,7 @@
   "This appearance is damaged and cannot be imported.": "هي ڏيک خراب آهي ۽ ان کي امپورٽ نٿو ڪري سگھجي.",
   "This appearance is too large for a code. Export it as a file.": "هي ڏيک ڪوڊ لاءِ تمام وڏو آهي. ان کي فائل طور محفوظ ڪريو.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "هي ڏيک Khandaq جي نئين ورزن ۾ ٺاهيو ويو آهي. ان کي امپورٽ ڪرڻ لاءِ ايپ اپڊيٽ ڪريو.",
-  "This backup was made by a newer app version. Update the app first.": "هي بيڪ اپ ايپ جي نئين ورزن ٺاهيو هو. پهريان ايپ اپڊيٽ ڪريو.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "هي بيڪ اپ Khandaq جي نئين ورزن سان ٺهيو آهي. پهريان ايپ اپڊيٽ ڪريو.",
   "This build does not update itself": "هي بلڊ پاڻ اپڊيٽ نٿو ٿئي",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "هي ڪمپيوٽر لکت کانسواءِ سگنل نٿو موڪلي: پيغام ان ماڻهوءَ تائين تڏهن پهچن ٿا جڏهن هو Khandaq کولين ٿا.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "هن ڪمپيوٽر تي انٽرنيٽ آهي ۽ ايپ نيٽ ورڪ ڳولي رهي آهي. نوان پيغام رستي ۾ انتظار ڪن ٿا ۽ پاڻهي روانا ٿيندا.",
@@ -2462,6 +2474,7 @@
   "You: {1}": "اوهان: {1}",
   "Your ID": "اوهان جي ID",
   "Your ID is ready": "اوهان جي ID تيار آهي",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "توهان جو ڏيک بحال نه ٿيو: اهو Khandaq جي نئين ورزن سان ٺهيو هو.",
   "Your camera": "اوهان جو ڪئميرا",
   "Your colours": "اوهان جا رنگ",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "اوهان جو هاڻوڪو پروفائل، چيٽون ۽ مقامي ڊيٽا بدلجي ويندا. tox فائل مان صرف Tox ID ۽ رابطا رهندا. چيٽ جو رڪارڊ منتقل نٿو ٿئي.",
@@ -2485,6 +2498,7 @@
   "Your version: {1}": "اوهان جو ورزن: {1}",
   "Zellij": "زليج",
   "Zoom Videocall Window": "وڊيو ڪال جي ونڊو وڏي ڪريو",
+  "a computer": "ڪمپيوٽر",
   "a key, not an ID": "ڪنجي، ID نه",
   "a while ago": "گھڻو اڳ",
   "active Network Connections:": "فعال نيٽ ورڪ ڪنيڪشن:",
@@ -2526,6 +2540,7 @@
   "from the end": "آخر کان",
   "gets the invitation once online": "آن لائين ٿيڻ تي دعوت ملندي",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS Khandaq جا نوٽيفڪيشن چالو ۽ بند ڪري ٿو: دٻائڻ سان ان جي سيٽنگن ۾ انهن جو صفحو کلي ٿو.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "جيڪڏهن گروپ ان جي ڪنجي رکندڙ هر ڪنهن لاءِ کليل آهي",
   "import tox savedata *unsecure*": "tox ڊيٽا امپورٽ ڪريو *غير محفوظ*",
   "in transit": "رستي ۾",
@@ -2699,6 +2714,10 @@
    "one": "{1} اکر گھٽ",
    "other": "{1} اکر گھٽ"
   },
+  "{1} chats": {
+   "one": "{1} چيٽ",
+   "other": "{1} چيٽون"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "{1} آن لائين رابطي کي اوهان کي اندر آڻڻ لاءِ چيو ويندو. صرف کليل گروپ.",
    "other": "{1} آن لائين رابطن کي اوهان کي اندر آڻڻ لاءِ چيو ويندو. صرف کليل گروپ."
@@ -2711,6 +2730,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} ان کي ٻيهر نه موڪليو. ٿي سگھي ٿو اهو هاڻي سندن ڊيوائس تي نه هجي.",
   "{1} digits": "{1} انگ",
+  "{1} files": {
+   "one": "{1} فائل",
+   "other": "{1} فائلون"
+  },
   "{1} h": {
    "one": "{1} ڪلاڪ",
    "other": "{1} ڪلاڪ"
@@ -2771,6 +2794,10 @@
   "{1} messages": {
    "one": "{1} پيغام",
    "other": "{1} پيغام"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "نئين قسم جو {1} پيغام ڇڏيو ويو.",
+   "other": "نئين قسم جا {1} پيغام ڇڏيا ويا."
   },
   "{1} min": {
    "one": "{1} منٽ",

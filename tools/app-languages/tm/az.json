@@ -37,6 +37,7 @@
   "android:album_remove_item": "Çıxar",
   "android:link_card_title": "Dəvət linki",
   "android:notification_call_title": "Zəng",
+  "android:restore_verb": "Bərpa et",
   "android:title_activity_calling": "Zəng",
   "desktop:Air|Enter password|button after a wrong group password: opens joining by key on its password field": "Parolu daxil et",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Qruplaşdırma",
@@ -83,6 +84,7 @@
   "Tor (Orbot)",
   "Video",
   "antispam",
+  "iPhone",
   "moderator",
   "on/off",
   "{1}",
@@ -214,11 +216,12 @@
   "Always": "Həmişə",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "IP ünvanı, məsələn, bu telefondakı tətbiq üçün 127.0.0.1. Ad qəbul edilmir: onu axtarmaq proksidən yan keçərdi.",
   "An accent or vowel mark must follow a letter.": "Vurğu və ya sait işarəsi hərfdən sonra gəlməlidir.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Şifrələnmiş ehtiyat surəti seçdiyiniz parolla qorunur və çatlarınızı və fayllarınızı da daşıyır. Şifrəsiz .tox faylını yalnız bu profili başqa Tox tətbiqinə köçürürsünüzsə seçin: həmin fayl sizin kimliyinizdir və parolla qorunmur.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Şifrələnmiş ehtiyat surəti bütün profili çatları və faylları ilə birlikdə seçdiyiniz parolun altında saxlayır. .tox faylı isə yalnız ID-nizi və kontaktlarınızı saxlayır, başqa Tox tətbiqinə keçmək üçün.",
   "An important update is available": "Vacib yeniləmə mövcuddur",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Dəvət kontaktla bağlantınız vasitəsilə gedir: hazırda oflayn olan kontakt onu onlayn olan kimi alacaq.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Müşahidəçi burada, hətta şəxsi mesajla da yaza bilməz: qrupdan kənarda moderatora müraciət edin.",
   "An observer reads the group but cannot write.": "Müşahidəçi qrupu oxuyur, amma yaza bilmir.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 və daha yeni versiyalar telefon yenidən başladıqdan sonra tətbiqin özünü açmasına icazə vermir, ona görə bu telefonda bu ayar heç nəyi dəyişmir. Telefon yenidən başladıqdan sonra onlayn olmaq üçün Khandaq-ı bir dəfə açın.",
   "Android does not show notifications from Khandaq.": "Android Khandaq bildirişlərini göstərmir.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android batareyaya qənaət üçün Khandaq-ı dayandıra bilər, bu zaman yeni mesajlar gec gəlir.",
@@ -734,7 +737,7 @@
   "Export profile": "Profili ixrac et",
   "Export profile (.tox)": "Profili ixrac et (.tox)",
   "Export refused: this request was not confirmed.": "İxrac rədd edildi: bu sorğu təsdiqlənmədi.",
-  "Export the plain .tox file": "Şifrəsiz .tox faylını ixrac et",
+  "Export the .tox file": ".tox faylını ixrac et",
   "Export to file": "Fayla ixrac et",
   "Exporting": "İxrac edilir",
   "Extra large": "Çox böyük",
@@ -939,7 +942,9 @@
    "one": "Yolda: {n} mesaj",
    "other": "Yolda: {n} mesaj"
   },
+  "Include files ({1})": "Faylları əlavə et ({1})",
   "Include my photo ({1})": "Fotomu əlavə et ({1})",
+  "Include my photos ({1})": "Fotolarımı əlavə et ({1})",
   "Incognito keyboard": "İnkoqnito klaviatura",
   "Incoming call": "Gələn zəng",
   "Incoming calls": "Gələn zənglər",
@@ -1138,6 +1143,7 @@
   "Looks like the colour of the keyboard focus": "Klaviatura fokusunun rənginə bənzəyir",
   "Low": "Aşağı",
   "Low (16 kbps)": "Aşağı (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} tarixində {2} cihazında yaradılıb: {3}, {4} ({5}). Bu cihazdakı profili əvəz edir: onun çatları, faylları və insanlarla bağlı ayarları gedir, yerinə bu profil gəlir.",
   "Maintenance": "Texniki xidmət",
   "Make": "Yarat",
   "Make an encrypted backup": "Şifrələnmiş ehtiyat surəti yarat",
@@ -1339,6 +1345,7 @@
   "Not enough memory to add a contact.": "Kontakt əlavə etmək üçün yaddaş kifayət etmir.",
   "Not enough memory.": "Yaddaş kifayət etmir.",
   "Not enough space on this device for {1}.": "Bu cihazda {1} üçün kifayət qədər yer yoxdur.",
+  "Not enough space: the backup needs {1}, {2} free.": "Yer kifayət etmir: ehtiyat surəti üçün {1} lazımdır, boş yer: {2}.",
   "Not enough space: {1} needs {2}, {3} free.": "Yer kifayət etmir: {1} üçün {2} lazımdır, boş yer: {3}.",
   "Not everyone was invited": "Hamını dəvət etmək alınmadı",
   "Not installed: permission was not given": "Quraşdırmaq alınmadı: icazə verilmədi",
@@ -1472,7 +1479,6 @@
   "Password is empty": "Parol boşdur",
   "Password is too long.": "Parol çox uzundur.",
   "Password is wrong or file is corrupted.": "Parol yanlışdır və ya fayl zədələnib.",
-  "Password must be at least 8 characters": "Parol ən azı 8 simvol olmalıdır",
   "Password must be at least 8 characters.": "Parol ən azı 8 simvol olmalıdır.",
   "Password must include letters and numbers.": "Parolda hərflər və rəqəmlər olmalıdır.",
   "Password removed": "Parol silindi",
@@ -1502,6 +1508,7 @@
   "Permission required": "İcazə lazımdır",
   "Photo": "Foto",
   "Photo Library": "Foto kitabxanası",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Bu cihazda olan hər çatın fotoları, videoları, səsli mesajları və faylları.",
   "Pick a time later than now": "İndikindən sonrakı vaxtı seçin",
   "Pick the .tox file in the file picker: your profile will be imported": "Fayl seçicisində .tox faylını seçin: profiliniz idxal ediləcək",
   "Pictures up to 12 MB download without asking.": "12 MB-a qədər şəkillər soruşulmadan yüklənir.",
@@ -1702,6 +1709,7 @@
   "Restore default network settings?": "Standart şəbəkə ayarları bərpa edilsin?",
   "Restore failed:": "Bərpa alınmadı:",
   "Restore from backup (password)": "Ehtiyat surətindən bərpa et (parol)",
+  "Restore this backup?": "Bu ehtiyat surəti bərpa edilsin?",
   "Restoring the backup": "Ehtiyat surəti bərpa olunur",
   "Resume": "Davam et",
   "Resume recording": "Yazını davam etdir",
@@ -1940,6 +1948,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Tətbiq bu profildən çıxır və fayldakı profili açır. Bu profil cihazda qalır; onun parolu ilə yenidən daxil ola bilərsiniz.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Şəbəkə ayarlarını tətbiq etmək üçün tətbiq yenidən başladılacaq. Yenidən başlatma bitənə qədər Khandaq-da qalın.",
   "The appearance did not go into the file you chose. Try again.": "Görünüşü seçdiyiniz fayla yazmaq alınmadı. Yenidən cəhd edin.",
+  "The backup did not include files; they show as not on this device.": "Ehtiyat surətinə fayllar daxil deyildi; onlar bu cihazda olmayan fayllar kimi görünür.",
+  "The backup is damaged and cannot be restored.": "Ehtiyat surəti zədələnib və bərpa edilə bilməz.",
+  "The backup was not made: the file could not be written there.": "Ehtiyat surəti yaradılmadı: fayl ora yazıla bilmədi.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Ehtiyat surəti yaradılmadı: saxlanacağı yerdə kifayət qədər boş yer yoxdur.",
   "The call starts on its own once they are online.": "O, onlayn olan kimi zəng özü başlayacaq.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamera işə düşmədi. Ondan istifadə edən digər tətbiqləri bağlayın və yenidən skan edin və ya kodun fotosunu seçin",
   "The caption is too long: shorten it": "Başlıq çox uzundur: onu qısaldın",
@@ -2142,7 +2154,7 @@
   "This appearance is damaged and cannot be imported.": "Bu görünüş zədələnib və onu idxal etmək olmur.",
   "This appearance is too large for a code. Export it as a file.": "Bu görünüş kod üçün çox böyükdür. Onu fayl kimi yadda saxlayın.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Bu görünüş Khandaq-ın daha yeni versiyasında yaradılıb. Onu idxal etmək üçün tətbiqi yeniləyin.",
-  "This backup was made by a newer app version. Update the app first.": "Bu ehtiyat surəti tətbiqin daha yeni versiyası ilə yaradılıb. Əvvəlcə tətbiqi yeniləyin.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Bu ehtiyat surəti Khandaq-ın daha yeni versiyası ilə yaradılıb. Əvvəlcə tətbiqi yeniləyin.",
   "This build does not update itself": "Bu yığım özünü yeniləmir",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Bu kompüter mətnsiz siqnal göndərmir: mesajlar həmin şəxsə o, Khandaq-ı açanda çatır.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Bu kompüterdə internet var və tətbiq şəbəkəni axtarır. Yeni mesajlar yolda gözləyir və özləri göndəriləcək.",
@@ -2480,6 +2492,7 @@
   "You: {1}": "Siz: {1}",
   "Your ID": "ID-niz",
   "Your ID is ready": "ID-niz hazırdır",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Görünüşünüz bərpa edilmədi: o, Khandaq-ın daha yeni versiyası ilə yaradılıb.",
   "Your camera": "Kameranız",
   "Your colours": "Rəngləriniz",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Cari profiliniz, çatlarınız və bu cihazdakı məlumatlar əvəz ediləcək. Yalnız .tox faylındakı Tox ID və kontaktlar qalacaq. Yazışma tarixçəsi köçürülmür.",
@@ -2503,6 +2516,7 @@
   "Your version: {1}": "Sizin versiya: {1}",
   "Zellij": "Zellic",
   "Zoom Videocall Window": "Video zəng pəncərəsini böyüt",
+  "a computer": "kompüter",
   "a key, not an ID": "ID deyil, açardır",
   "a while ago": "çoxdan",
   "active Network Connections:": "aktiv şəbəkə bağlantıları:",
@@ -2543,6 +2557,7 @@
   "from the end": "sondan",
   "gets the invitation once online": "onlayn olanda dəvəti alacaq",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "Khandaq bildirişlərini iOS yandırıb-söndürür: toxunuş onların səhifəsini iOS ayarlarında açır.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "qrup açarı olan hər kəs üçün açıqdırsa",
   "import tox savedata *unsecure*": "tox savedata idxal et *qorunmur*",
   "in transit": "yolda",
@@ -2707,6 +2722,10 @@
    "one": "{1} simvol çatmır",
    "other": "{1} simvol çatmır"
   },
+  "{1} chats": {
+   "one": "{1} çat",
+   "other": "{1} çat"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "Onlayn olan {1} kontaktdan sizi içəri buraxması xahiş ediləcək. Yalnız açıq qruplar üçün.",
    "other": "Onlayn olan {1} kontaktdan sizi içəri buraxması xahiş ediləcək. Yalnız açıq qruplar üçün."
@@ -2719,6 +2738,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} onu yenidən göndərmədi. Ola bilsin, fayl artıq onun cihazında yoxdur.",
   "{1} digits": "{1} rəqəm",
+  "{1} files": {
+   "one": "{1} fayl",
+   "other": "{1} fayl"
+  },
   "{1} h": {
    "one": "{1} saat",
    "other": "{1} saat"
@@ -2779,6 +2802,10 @@
   "{1} messages": {
    "one": "{1} mesaj",
    "other": "{1} mesaj"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "Daha yeni növdən {1} mesaj buraxıldı.",
+   "other": "Daha yeni növdən {1} mesaj buraxıldı."
   },
   "{1} min": {
    "one": "{1} dəq",

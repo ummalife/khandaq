@@ -39,6 +39,7 @@
   "android:album_group": "まとめる",
   "android:notification_incoming_call_accept": "応答",
   "android:notification_incoming_call_video": "ビデオ",
+  "android:restore_verb": "復元",
   "desktop:Air|Accept|file entry: receive the file": "受信",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "まとめる",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "アプリのロック",
@@ -77,6 +78,7 @@
   "Plex",
   "SD",
   "Tor (Orbot)",
+  "iPhone",
   "on/off",
   "{1}",
   "{1} / {2}",
@@ -196,11 +198,12 @@
   "Always": "常に",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "このスマートフォンのアプリなら127.0.0.1のような、IPアドレスです。名前は使えません。名前を解決すると、プロキシを経由しない通信になるためです。",
   "An accent or vowel mark must follow a letter.": "アクセント記号や母音記号は、文字のあとに置く必要があります。",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "暗号化されたバックアップは、あなたが選んだパスワードで保護され、チャットとファイルも含まれます。暗号化されていない.toxファイルは、このプロファイルを別のToxアプリに移す場合にのみ選んでください。そのファイルはあなたの秘密鍵そのもので、パスワードはかかっていません。",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "暗号化バックアップは、自分で決めたパスワードのもとで、チャットとファイルを含むプロファイル全体を保存します。.toxファイルに入るのはIDと連絡先だけで、別のToxアプリへ移るためのものです。",
   "An important update is available": "重要なアップデートがあります",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "招待は連絡先との接続を通じて送られます。現在オフラインの連絡先には、オンラインになったときに届きます。",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "閲覧者はここでは、プライベートメッセージも含めて書き込めません。グループの外でモデレーターに依頼してください。",
   "An observer reads the group but cannot write.": "閲覧者はグループを読めますが、書き込めません。",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10以降では、スマートフォンの再起動後にアプリが自動で起動することは許可されていないため、このスマートフォンではこのスイッチは何も変更しません。再起動後は、オンラインになるためにKhandaqを一度開いてください。",
   "Android does not show notifications from Khandaq.": "AndroidはKhandaqの通知を表示していません。",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Androidがバッテリーを節約するためにKhandaqを一時停止することがあり、その場合は新しいメッセージが遅れて届きます。",
@@ -717,7 +720,7 @@
   "Export profile": "プロファイルをエクスポート",
   "Export profile (.tox)": "プロファイルをエクスポート（.tox）",
   "Export refused: this request was not confirmed.": "エクスポートは拒否されました：このリクエストは確認されていません。",
-  "Export the plain .tox file": "暗号化されていない.toxファイルをエクスポート",
+  "Export the .tox file": ".toxファイルをエクスポート",
   "Export to file": "ファイルにエクスポート",
   "Exporting": "エクスポート中",
   "Extra large": "特大",
@@ -920,7 +923,9 @@
   "In transit: {n} message(s)": {
    "other": "送信待ち：メッセージ{n}件"
   },
+  "Include files ({1})": "ファイルを含める（{1}）",
   "Include my photo ({1})": "自分の写真を含める（{1}）",
+  "Include my photos ({1})": "自分の写真を含める（{1}）",
   "Incognito keyboard": "シークレットキーボード",
   "Incoming call": "着信",
   "Incoming calls": "着信",
@@ -1116,6 +1121,7 @@
   "Looks like the colour of the keyboard focus": "キーボードフォーカスの色のように見えます",
   "Low": "低",
   "Low (16 kbps)": "低（16 kbps）",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1}に{2}で作成：{3}、{4}（{5}）。このデバイスのプロファイルと置き換わります：そのチャット、ファイル、相手ごとの設定はなくなり、代わりにこのプロファイルが入ります。",
   "Maintenance": "メンテナンス",
   "Make": "作成",
   "Make an encrypted backup": "暗号化されたバックアップを作成",
@@ -1319,6 +1325,7 @@
   "Not enough memory to add a contact.": "メモリが不足しているため、連絡先を追加できません。",
   "Not enough memory.": "メモリが不足しています。",
   "Not enough space on this device for {1}.": "この端末に{1}を保存する空き容量がありません。",
+  "Not enough space: the backup needs {1}, {2} free.": "空き容量が足りません：バックアップには{1}が必要ですが、空きは{2}です。",
   "Not enough space: {1} needs {2}, {3} free.": "空き容量が足りません：{1}には{2}が必要ですが、空きは{3}です。",
   "Not everyone was invited": "全員を招待できませんでした",
   "Not installed: permission was not given": "インストールできませんでした：許可されませんでした",
@@ -1452,7 +1459,6 @@
   "Password is empty": "パスワードが空です",
   "Password is too long.": "パスワードが長すぎます。",
   "Password is wrong or file is corrupted.": "パスワードが違うか、ファイルが破損しています。",
-  "Password must be at least 8 characters": "パスワードは8文字以上にしてください",
   "Password must be at least 8 characters.": "パスワードは8文字以上にしてください。",
   "Password must include letters and numbers.": "パスワードには文字と数字を含めてください。",
   "Password removed": "パスワードを削除しました",
@@ -1482,6 +1488,7 @@
   "Permission required": "許可が必要です",
   "Photo": "写真",
   "Photo Library": "写真ライブラリ",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "このデバイスにある、すべてのチャットの写真、動画、ボイスメッセージ、ファイル。",
   "Pick a time later than now": "現在より後の時刻を選んでください",
   "Pick the .tox file in the file picker: your profile will be imported": "ファイル選択画面で.toxファイルを選ぶと、プロファイルがインポートされます",
   "Pictures up to 12 MB download without asking.": "12 MBまでの画像は確認なしでダウンロードされます。",
@@ -1683,6 +1690,7 @@
   "Restore default network settings?": "ネットワーク設定をデフォルトに戻しますか？",
   "Restore failed:": "復元に失敗しました：",
   "Restore from backup (password)": "バックアップから復元（パスワード）",
+  "Restore this backup?": "このバックアップを復元しますか？",
   "Restoring the backup": "バックアップを復元中",
   "Resume": "再開",
   "Resume recording": "録音を再開",
@@ -1922,6 +1930,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "アプリはこのプロファイルからログアウトし、ファイルのプロファイルを開きます。このプロファイルは端末に残り、パスワードで再びログインできます。",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "ネットワーク設定を適用するため、アプリが再起動します。再起動が完了するまで、Khandaqを開いたままにしてください。",
   "The appearance did not go into the file you chose. Try again.": "選択したファイルに外観を書き出せませんでした。もう一度お試しください。",
+  "The backup did not include files; they show as not on this device.": "バックアップにファイルは含まれていませんでした。ファイルはこのデバイスにないものとして表示されます。",
+  "The backup is damaged and cannot be restored.": "バックアップが破損しているため、復元できません。",
+  "The backup was not made: the file could not be written there.": "バックアップは作成されませんでした：保存先にファイルを書き込めませんでした。",
+  "The backup was not made: there is not enough free space where it was to be saved.": "バックアップは作成されませんでした：保存先に十分な空き容量がありません。",
   "The call starts on its own once they are online.": "相手がオンラインになると、自動で通話が始まります。",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "カメラを起動できませんでした。カメラを使っているほかのアプリを閉じてもう一度スキャンするか、コードの写真を選んでください",
   "The caption is too long: shorten it": "キャプションが長すぎます。短くしてください",
@@ -2124,7 +2136,7 @@
   "This appearance is damaged and cannot be imported.": "この外観は破損しているため、インポートできません。",
   "This appearance is too large for a code. Export it as a file.": "この外観は大きすぎてコードにできません。ファイルとして保存してください。",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "この外観は新しいバージョンのKhandaqで作成されています。インポートするには、アプリをアップデートしてください。",
-  "This backup was made by a newer app version. Update the app first.": "このバックアップは、より新しいバージョンのアプリで作成されました。先にアプリをアップデートしてください。",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "このバックアップは新しいバージョンのKhandaqで作成されました。先にアプリをアップデートしてください。",
   "This build does not update itself": "このビルドは自動でアップデートされません",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "このコンピュータは文面を含まない信号を送らないため、メッセージは相手がKhandaqを開いたときに届きます。",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "このコンピュータはインターネットに接続されており、アプリがネットワークを探しています。新しいメッセージは送信待ちになり、自動で送信されます。",
@@ -2463,6 +2475,7 @@
   "You: {1}": "あなた：{1}",
   "Your ID": "あなたのID",
   "Your ID is ready": "IDの準備ができました",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "外観は復元されませんでした：新しいバージョンのKhandaqで作成されています。",
   "Your camera": "あなたのカメラ",
   "Your colours": "マイカラー",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "現在のプロファイル、チャット、ローカルデータは置き換えられます。残るのは.toxファイルのTox IDと連絡先だけです。チャット履歴は移行されません。",
@@ -2486,6 +2499,7 @@
   "Your version: {1}": "現在のバージョン：{1}",
   "Zellij": "ゼリージュ",
   "Zoom Videocall Window": "ビデオ通話ウィンドウのズーム",
+  "a computer": "パソコン",
   "a key, not an ID": "IDではなく公開鍵です",
   "a while ago": "しばらく前",
   "active Network Connections:": "有効なネットワーク接続：",
@@ -2527,6 +2541,7 @@
   "from the end": "末尾から",
   "gets the invitation once online": "オンラインになると招待が届きます",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "Khandaqの通知のオンとオフはiOSで切り替えます。タップすると「設定」の通知のページが開きます。",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "グループの公開鍵を持つ人なら誰でも参加できる場合",
   "import tox savedata *unsecure*": "Toxのセーブデータをインポート（安全ではありません）",
   "in transit": "送信待ち",
@@ -2685,6 +2700,9 @@
   "{1} characters missing": {
    "other": "あと{1}文字"
   },
+  "{1} chats": {
+   "other": "{1}件のチャット"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "other": "オンラインの連絡先{1}人に、参加の受け入れを依頼します。公開グループのみ。"
   },
@@ -2693,6 +2711,9 @@
   "{1} d ago": "{1}日前",
   "{1} did not send it again. It may no longer be on their device.": "{1}から再送されませんでした。相手の端末にもう残っていない可能性があります。",
   "{1} digits": "{1}桁",
+  "{1} files": {
+   "other": "{1}件のファイル"
+  },
   "{1} h": {
    "other": "{1}時間"
   },
@@ -2744,6 +2765,9 @@
   },
   "{1} messages": {
    "other": "{1}件のメッセージ"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "other": "新しい種類のメッセージ{1}件を省きました。"
   },
   "{1} min": {
    "other": "{1}分"

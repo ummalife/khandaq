@@ -6,7 +6,7 @@
     <string name="air_battery_open">Батарея жөндөөлөрүн ачуу</string>
     <string name="air_transfer_import_question">Бул профиль файлдагы профиль менен алмаштырылсынбы?</string>
     <string name="air_transfer_backup_verb">Шифрленген камдык көчүрмө жасоо</string>
-    <string name="air_transfer_plain_verb">Шифрленбеген .tox файлын экспорттоо</string>
+    <string name="air_transfer_plain_verb">.tox файлын экспорттоо</string>
     <string name="air_backup_choose_place">Кайда сактоону тандоо</string>
     <string name="air_import_wait">Khandaq токтойт, бул профилдин ордуна файлдагы профилди коюп, аны менен кайра ачылат.</string>
 </resources>

@@ -6,7 +6,7 @@
     <string name="air_battery_open">Pil ayarlarını aç</string>
     <string name="air_transfer_import_question">Bu profil bir dosyadaki profille değiştirilsin mi?</string>
     <string name="air_transfer_backup_verb">Şifreli yedek oluştur</string>
-    <string name="air_transfer_plain_verb">Şifresiz .tox dosyasını dışa aktar</string>
+    <string name="air_transfer_plain_verb">.tox dosyasını dışa aktar</string>
     <string name="air_backup_choose_place">Kaydedilecek yeri seçin</string>
     <string name="air_import_wait">Khandaq durur, bu profilin yerine dosyadaki profili koyar ve onunla yeniden açılır.</string>
 </resources>

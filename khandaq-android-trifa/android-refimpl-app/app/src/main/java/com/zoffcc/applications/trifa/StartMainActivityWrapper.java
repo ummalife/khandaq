@@ -255,6 +255,41 @@ public class StartMainActivityWrapper extends KqActivity
         findViewById(R.id.rekey_note).setVisibility(View.GONE);
     }
 
+    /** W27 and W28: what did not come back with the profile, each on a line of its own; read once. */
+    private String restoreNotes(final boolean levelOne)
+    {
+        final StringBuilder out = new StringBuilder();
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        final String kept = prefs.getString(PasswordBackupHelper.RESTORE_NOTES, null);
+        prefs.edit().remove(PasswordBackupHelper.RESTORE_NOTES).apply();
+        try
+        {
+            final org.json.JSONObject notes = kept == null ? new org.json.JSONObject() : new org.json.JSONObject(kept);
+            if (notes.optBoolean("lookNewer"))
+            {
+                out.append(getString(R.string.restore_look_newer)).append('\n');
+            }
+            if (notes.optBoolean("noFiles"))
+            {
+                out.append(getString(R.string.restore_no_files)).append('\n');
+            }
+            final int skipped = notes.optInt("skipped");
+            if (skipped > 0)
+            {
+                out.append(getResources().getQuantityString(R.plurals.restore_skipped, skipped, skipped)).append('\n');
+            }
+        }
+        catch (org.json.JSONException ignored)
+        {
+            // notes that do not read say nothing
+        }
+        if (levelOne)
+        {
+            out.append(getString(R.string.restore_lock_level_one));
+        }
+        return out.toString().trim();
+    }
+
     private void continueStartup()
     {
         // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 6.4, 6.7, 6.8): the restore is said to be done only once the swap
@@ -278,9 +313,10 @@ public class StartMainActivityWrapper extends KqActivity
             else
             {
                 title.setText(R.string.restore_done);
-                if (restored.outcome == ProfileRestore.Outcome.RESTORED_LEVEL_ONE)
+                final String said = restoreNotes(restored.outcome == ProfileRestore.Outcome.RESTORED_LEVEL_ONE);
+                if (!said.isEmpty())
                 {
-                    note.setText(R.string.restore_lock_level_one);
+                    note.setText(said);
                     note.setVisibility(View.VISIBLE);
                 }
             }

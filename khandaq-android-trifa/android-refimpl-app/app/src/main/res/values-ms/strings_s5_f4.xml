@@ -6,7 +6,7 @@
     <string name="air_battery_open">Buka tetapan bateri</string>
     <string name="air_transfer_import_question">Gantikan profil ini dengan profil daripada fail?</string>
     <string name="air_transfer_backup_verb">Buat sandaran yang disulitkan</string>
-    <string name="air_transfer_plain_verb">Eksport fail .tox tanpa penyulitan</string>
+    <string name="air_transfer_plain_verb">Eksport fail .tox</string>
     <string name="air_backup_choose_place">Pilih tempat untuk menyimpan</string>
     <string name="air_import_wait">Khandaq berhenti, meletakkan profil daripada fail sebagai ganti profil ini dan dibuka semula dengannya.</string>
 </resources>

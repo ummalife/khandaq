@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Exportieren</string>
     <string name="settings_export_tox_profile_done_persists">Datei gespeichert:\n%1$s\n\nDiese Datei bleibt auch erhalten, wenn Sie die App deinstallieren.</string>
     <string name="settings_export_choose_title">Profil exportieren</string>
-    <string name="settings_export_choose_message">Eine verschlüsselte Sicherung ist durch ein Passwort Ihrer Wahl geschützt und enthält auch Ihre Chats und Dateien. Wählen Sie die unverschlüsselte .tox-Datei nur, wenn Sie dieses Profil in eine andere Tox-App übertragen: Diese Datei ist Ihre Identität und hat kein Passwort.</string>
+    <string name="settings_export_choose_message">Eine verschlüsselte Sicherung enthält das ganze Profil mit seinen Chats und Dateien, geschützt durch ein Passwort Ihrer Wahl. Die .tox-Datei enthält nur Ihre ID und Ihre Kontakte, für den Wechsel zu einer anderen Tox-App.</string>
     <string name="plaintext_export_warning_title">Diese Datei ist Ihre Identität</string>
     <string name="plaintext_export_warning_message">Eine unverschlüsselte .tox-Datei ist Ihr privater Schlüssel. Wer eine Kopie bekommt, wird in Tox zu Ihnen: Er kann sich als Sie anmelden, lesen, was an Sie gesendet wird, und in Ihrem Namen schreiben. Sie hat kein Passwort und lässt sich danach nicht widerrufen.\n\nExportieren Sie sie nur, um dieses Profil in eine andere Tox-App zu übertragen, und halten Sie sie von Cloud-Ordnern, gemeinsamem Speicher und Chat-Anhängen fern. Für eine Sicherung verwenden Sie stattdessen die verschlüsselte Sicherung.</string>
     <string name="plaintext_export_reauth_title">Bestätigen Sie, dass Sie es sind</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Passwort der Sicherung</string>
     <string name="backup_password_confirm">Passwort wiederholen</string>
     <string name="backup_password_warning">Dieses Passwort schützt das ganze Profil: Nachrichten, Medien und Identität. Wenn Sie es verlieren, lässt sich die Sicherung nicht öffnen; eine Wiederherstellung gibt es nicht.</string>
-    <string name="backup_password_too_short">Das Passwort muss mindestens 8 Zeichen lang sein</string>
-    <string name="backup_password_mismatch">Die Passwörter stimmen nicht überein</string>
     <string name="backup_in_progress">Verschlüsselte Sicherung wird erstellt</string>
     <string name="backup_done">Sicherung erstellt.</string>
     <string name="backup_failed">Sicherung fehlgeschlagen:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Dadurch wird Ihr aktuelles Profil (Nachrichten, Medien und Identität) durch die Sicherung ersetzt. Fortfahren?</string>
     <string name="restore_in_progress">Sicherung wird wiederhergestellt</string>
     <string name="restore_failed">Wiederherstellung fehlgeschlagen:</string>
-    <string name="restore_too_new">Diese Sicherung wurde mit einer neueren App-Version erstellt. Aktualisieren Sie zuerst die App.</string>
     <string name="files_exported_to">Dateien exportiert nach:\n%1$s</string>
     <string name="CallingActivity_0">Videoverzögerung:</string>
     <string name="CallingActivity_23">Videoverzögerung:</string>

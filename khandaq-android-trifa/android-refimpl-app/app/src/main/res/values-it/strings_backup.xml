@@ -3,4 +3,36 @@
 <resources>
     <string name="restore_done">Profilo ripristinato.</string>
     <string name="restore_lock_level_one">Dopo il ripristino “Apri il profilo solo con il PIN” è disattivato. Riattivalo da “Impostazioni, Privacy, Blocco app”.</string>
+    <string name="backup_include_files">Includi i file (%1$s)</string>
+    <string name="backup_include_files_line">Foto, video, messaggi vocali e file di ogni chat presenti su questo dispositivo.</string>
+    <string name="backup_include_photos">Includi le mie foto (%1$s)</string>
+    <string name="backup_failed_space">Il backup non è stato creato: dove doveva essere salvato non c’è abbastanza spazio libero.</string>
+    <string name="backup_failed_write">Il backup non è stato creato: lì non è stato possibile scrivere il file.</string>
+    <string name="restore_open">Apri</string>
+    <string name="restore_question_title">Ripristinare questo backup?</string>
+    <string name="restore_question_line">Creato il %1$s su %2$s: %3$s, %4$s (%5$s). Sostituisce il profilo di questo dispositivo: le sue chat, i suoi file e le impostazioni delle persone vanno via, e questo prende il loro posto.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d chat</item>
+        <item quantity="many">%d chat</item>
+        <item quantity="other">%d chat</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d file</item>
+        <item quantity="many">%d file</item>
+        <item quantity="other">%d file</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">un computer</string>
+    <string name="restore_verb">Ripristina</string>
+    <string name="restore_newer">Questo backup è stato creato con una versione più recente di Khandaq. Aggiorna prima l’app.</string>
+    <string name="restore_damaged">Il backup è danneggiato e non può essere ripristinato.</string>
+    <string name="restore_no_space">Spazio insufficiente: il backup richiede %1$s, liberi %2$s.</string>
+    <string name="restore_look_newer">L’aspetto non è stato ripristinato: è stato creato con una versione più recente di Khandaq.</string>
+    <string name="restore_no_files">Il backup non includeva i file; appaiono come non presenti su questo dispositivo.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d messaggio di un tipo più recente è stato tralasciato.</item>
+        <item quantity="many">%d messaggi di un tipo più recente sono stati tralasciati.</item>
+        <item quantity="other">%d messaggi di un tipo più recente sono stati tralasciati.</item>
+    </plurals>
 </resources>

@@ -41,6 +41,7 @@
   "android:link_card_title": "লিংক",
   "android:notification_call_title": "কল",
   "android:notification_incoming_call_accept": "কল ধরুন",
+  "android:restore_verb": "ফিরিয়ে আনুন",
   "android:title_activity_calling": "কল",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "একত্র করুন",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "অ্যাপ লক",
@@ -71,6 +72,7 @@
   "Push URL:",
   "SD",
   "Tor (Orbot)",
+  "iPhone",
   "on/off",
   "{1} GB",
   "{1} KB",
@@ -189,11 +191,12 @@
   "Always": "সবসময়",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "একটি IP ঠিকানা, যেমন এই ফোনের কোনো অ্যাপের জন্য 127.0.0.1। নাম গ্রহণ করা হয় না: নাম খুঁজতে গেলে প্রক্সি এড়িয়ে যেতে হবে।",
   "An accent or vowel mark must follow a letter.": "উচ্চারণচিহ্ন বা কারচিহ্ন কোনো বর্ণের পরেই বসতে হবে।",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "এনক্রিপ্ট করা ব্যাকআপ আপনার বেছে নেওয়া পাসওয়ার্ড দিয়ে সুরক্ষিত, আর এতে আপনার চ্যাট ও ফাইলও থাকে। এনক্রিপ্ট না করা .tox ফাইল শুধু তখনই বেছে নিন, যখন এই প্রোফাইল অন্য কোনো Tox অ্যাপে নিচ্ছেন: সেই ফাইলটিই আপনার পরিচয়, আর তাতে কোনো পাসওয়ার্ড নেই।",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "এনক্রিপ্ট করা ব্যাকআপ আপনার বেছে নেওয়া পাসওয়ার্ডের অধীনে চ্যাট ও ফাইলসহ পুরো প্রোফাইল বহন করে। .tox ফাইল শুধু আপনার ID ও কন্টাক্ট বহন করে, অন্য Tox অ্যাপে যাওয়ার জন্য।",
   "An important update is available": "একটি গুরুত্বপূর্ণ আপডেট এসেছে",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "আমন্ত্রণ যায় কন্টাক্টের সঙ্গে আপনার সংযোগের মাধ্যমে: যে কন্টাক্ট এখন অফলাইনে, তিনি অনলাইনে এলে এটি পাবেন।",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "পর্যবেক্ষক এখানে লিখতে পারেন না, ব্যক্তিগতভাবেও না: গ্রুপের বাইরে কোনো মডারেটরকে বলুন।",
   "An observer reads the group but cannot write.": "পর্যবেক্ষক গ্রুপ পড়তে পারেন, কিন্তু লিখতে পারেন না।",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 ও তার পরের সংস্করণে ফোন রিস্টার্টের পর কোনো অ্যাপ নিজে থেকে খুলতে পারে না, তাই এই ফোনে সুইচটি কিছুই বদলায় না। রিস্টার্টের পর অনলাইনে থাকতে একবার Khandaq খুলুন।",
   "Android does not show notifications from Khandaq.": "Android, Khandaq-এর নোটিফিকেশন দেখায় না।",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "ব্যাটারি বাঁচাতে Android হয়তো Khandaq থামিয়ে রাখবে, তখন নতুন মেসেজ পরে আসবে।",
@@ -712,7 +715,7 @@
   "Export profile": "প্রোফাইল এক্সপোর্ট করুন",
   "Export profile (.tox)": "প্রোফাইল এক্সপোর্ট করুন (.tox)",
   "Export refused: this request was not confirmed.": "এক্সপোর্ট প্রত্যাখ্যাত: এই অনুরোধ নিশ্চিত করা হয়নি।",
-  "Export the plain .tox file": "এনক্রিপ্ট না করা .tox ফাইল এক্সপোর্ট করুন",
+  "Export the .tox file": ".tox ফাইল এক্সপোর্ট করুন",
   "Export to file": "ফাইলে এক্সপোর্ট করুন",
   "Exporting": "এক্সপোর্ট হচ্ছে",
   "Extra large": "খুব বড়",
@@ -917,7 +920,9 @@
    "one": "পথে: {n}টি মেসেজ",
    "other": "পথে: {n}টি মেসেজ"
   },
+  "Include files ({1})": "ফাইল যুক্ত করুন ({1})",
   "Include my photo ({1})": "আমার ছবি যুক্ত করুন ({1})",
+  "Include my photos ({1})": "আমার ছবিগুলো যুক্ত করুন ({1})",
   "Incognito keyboard": "ইনকগনিটো কিবোর্ড",
   "Incoming call": "ইনকামিং কল",
   "Incoming calls": "ইনকামিং কল",
@@ -1116,6 +1121,7 @@
   "Looks like the colour of the keyboard focus": "কিবোর্ড ফোকাসের রঙের মতো দেখায়",
   "Low": "নিম্ন",
   "Low (16 kbps)": "নিম্ন (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} তারিখে {2}-এ তৈরি: {3}, {4} ({5})। এটি এই ডিভাইসের প্রোফাইলের জায়গা নেবে: তার চ্যাট, ফাইল ও মানুষদের সেটিংস চলে যাবে, আর এটি তাদের জায়গায় আসবে।",
   "Maintenance": "রক্ষণাবেক্ষণ",
   "Make": "তৈরি করুন",
   "Make an encrypted backup": "এনক্রিপ্ট করা ব্যাকআপ তৈরি করুন",
@@ -1319,6 +1325,7 @@
   "Not enough memory to add a contact.": "কন্টাক্ট যোগ করার মতো যথেষ্ট মেমরি নেই।",
   "Not enough memory.": "যথেষ্ট মেমরি নেই।",
   "Not enough space on this device for {1}.": "এই ডিভাইসে {1}-এর জন্য যথেষ্ট জায়গা নেই।",
+  "Not enough space: the backup needs {1}, {2} free.": "যথেষ্ট জায়গা নেই: ব্যাকআপের জন্য {1} দরকার, খালি আছে {2}।",
   "Not enough space: {1} needs {2}, {3} free.": "যথেষ্ট জায়গা নেই: {1}-এর জন্য {2} দরকার, খালি আছে {3}।",
   "Not everyone was invited": "সবাইকে আমন্ত্রণ জানানো যায়নি",
   "Not installed: permission was not given": "ইনস্টল হয়নি: অনুমতি দেওয়া হয়নি",
@@ -1453,7 +1460,6 @@
   "Password is empty": "পাসওয়ার্ড খালি",
   "Password is too long.": "পাসওয়ার্ড অনেক লম্বা।",
   "Password is wrong or file is corrupted.": "পাসওয়ার্ড ভুল অথবা ফাইলটি নষ্ট।",
-  "Password must be at least 8 characters": "পাসওয়ার্ডে অন্তত 8টি অক্ষর থাকতে হবে",
   "Password must be at least 8 characters.": "পাসওয়ার্ডে অন্তত 8টি অক্ষর থাকতে হবে।",
   "Password must include letters and numbers.": "পাসওয়ার্ডে বর্ণ ও সংখ্যা দুটোই থাকতে হবে।",
   "Password removed": "পাসওয়ার্ড সরানো হয়েছে",
@@ -1483,6 +1489,7 @@
   "Permission required": "অনুমতি দরকার",
   "Photo": "ছবি",
   "Photo Library": "ফটো লাইব্রেরি",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "এই ডিভাইসে থাকা প্রতিটি চ্যাটের ছবি, ভিডিও, ভয়েস মেসেজ ও ফাইল।",
   "Pick a time later than now": "এখনকার পরের একটি সময় বেছে নিন",
   "Pick the .tox file in the file picker: your profile will be imported": "ফাইল বাছাইয়ের তালিকায় .tox ফাইলটি বেছে নিন: আপনার প্রোফাইল ইমপোর্ট হবে",
   "Pictures up to 12 MB download without asking.": "12 MB পর্যন্ত ছবি জিজ্ঞেস না করেই ডাউনলোড হয়।",
@@ -1684,6 +1691,7 @@
   "Restore default network settings?": "ডিফল্ট নেটওয়ার্ক সেটিংস ফিরিয়ে আনবেন?",
   "Restore failed:": "ফিরিয়ে আনা ব্যর্থ হয়েছে:",
   "Restore from backup (password)": "ব্যাকআপ থেকে ফিরিয়ে আনুন (পাসওয়ার্ড)",
+  "Restore this backup?": "এই ব্যাকআপ ফিরিয়ে আনবেন?",
   "Restoring the backup": "ব্যাকআপ ফিরিয়ে আনা হচ্ছে",
   "Resume": "চালিয়ে যান",
   "Resume recording": "রেকর্ডিং চালিয়ে যান",
@@ -1924,6 +1932,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "অ্যাপ এই প্রোফাইল থেকে লগ আউট করে ফাইলের প্রোফাইলটি খুলবে। এই প্রোফাইলটি ডিভাইসেই থাকবে; এর পাসওয়ার্ড দিয়ে আবার লগ ইন করতে পারবেন।",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "নেটওয়ার্ক সেটিংস চালু করতে অ্যাপ রিস্টার্ট হবে। রিস্টার্ট শেষ না হওয়া পর্যন্ত Khandaq-এ থাকুন।",
   "The appearance did not go into the file you chose. Try again.": "আপনার বেছে নেওয়া ফাইলে চেহারাটি লেখা হয়নি। আবার চেষ্টা করুন।",
+  "The backup did not include files; they show as not on this device.": "ব্যাকআপে ফাইল ছিল না; সেগুলো এই ডিভাইসে নেই বলে দেখাবে।",
+  "The backup is damaged and cannot be restored.": "ব্যাকআপটি ক্ষতিগ্রস্ত, তাই ফিরিয়ে আনা যাবে না।",
+  "The backup was not made: the file could not be written there.": "ব্যাকআপ তৈরি হয়নি: ফাইলটি সেখানে লেখা যায়নি।",
+  "The backup was not made: there is not enough free space where it was to be saved.": "ব্যাকআপ তৈরি হয়নি: যেখানে সেভ হওয়ার কথা, সেখানে যথেষ্ট খালি জায়গা নেই।",
   "The call starts on its own once they are online.": "তিনি অনলাইনে এলেই কল নিজে থেকে শুরু হবে।",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "ক্যামেরা চালু হয়নি। ক্যামেরা ব্যবহার করছে এমন অন্য অ্যাপ বন্ধ করে আবার স্ক্যান করুন, অথবা কোডের একটি ছবি বেছে নিন",
   "The caption is too long: shorten it": "ক্যাপশন অনেক লম্বা: ছোট করুন",
@@ -2126,7 +2138,7 @@
   "This appearance is damaged and cannot be imported.": "এই চেহারাটি ক্ষতিগ্রস্ত, তাই ইমপোর্ট করা যাবে না।",
   "This appearance is too large for a code. Export it as a file.": "এই চেহারাটি কোডের জন্য খুব বড়। এটি ফাইল হিসেবে সেভ করুন।",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "এই চেহারাটি Khandaq-এর নতুন সংস্করণে তৈরি। এটি ইমপোর্ট করতে অ্যাপটি আপডেট করুন।",
-  "This backup was made by a newer app version. Update the app first.": "এই ব্যাকআপ অ্যাপের নতুনতর সংস্করণে তৈরি। আগে অ্যাপ আপডেট করুন।",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "এই ব্যাকআপ Khandaq-এর নতুন সংস্করণে তৈরি। আগে অ্যাপটি আপডেট করুন।",
   "This build does not update itself": "এই বিল্ড নিজে থেকে আপডেট হয় না",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "এই কম্পিউটার লেখা ছাড়া সংকেত পাঠায় না: অপরজন Khandaq খুললে তবেই মেসেজ তাঁর কাছে পৌঁছায়।",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "এই কম্পিউটারে ইন্টারনেট আছে, আর অ্যাপ নেটওয়ার্ক খুঁজছে। নতুন মেসেজ পথে অপেক্ষা করে এবং নিজে থেকেই চলে যাবে।",
@@ -2465,6 +2477,7 @@
   "You: {1}": "আপনি: {1}",
   "Your ID": "আপনার ID",
   "Your ID is ready": "আপনার ID তৈরি",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "আপনার চেহারা ফিরিয়ে আনা হয়নি: এটি Khandaq-এর নতুন সংস্করণে তৈরি।",
   "Your camera": "আপনার ক্যামেরা",
   "Your colours": "আপনার রং",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "আপনার বর্তমান প্রোফাইল, চ্যাট ও এই ডিভাইসের ডেটা প্রতিস্থাপিত হবে। শুধু .tox ফাইলের Tox ID ও কন্টাক্ট থাকবে। চ্যাটের ইতিহাস স্থানান্তর হয় না।",
@@ -2488,6 +2501,7 @@
   "Your version: {1}": "আপনার সংস্করণ: {1}",
   "Zellij": "জেলিজ",
   "Zoom Videocall Window": "ভিডিও কলের উইন্ডো জুম",
+  "a computer": "একটি কম্পিউটার",
   "a key, not an ID": "এটি একটি পাবলিক কি, ID নয়",
   "a while ago": "অনেক আগে",
   "active Network Connections:": "সক্রিয় নেটওয়ার্ক সংযোগ:",
@@ -2529,6 +2543,7 @@
   "from the end": "শেষ থেকে",
   "gets the invitation once online": "অনলাইনে এলে আমন্ত্রণ পাবেন",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "Khandaq-এর নোটিফিকেশন চালু ও বন্ধ করে iOS: ট্যাপ করলে iOS-এর সেটিংসে সেগুলোর পেজ খুলবে।",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "যদি গ্রুপটি গ্রুপ-কি থাকলে যে কারও জন্য উন্মুক্ত হয়",
   "import tox savedata *unsecure*": "tox savedata ইমপোর্ট করুন *অনিরাপদ*",
   "in transit": "পথে",
@@ -2699,6 +2714,10 @@
    "one": "{1}টি অক্ষর কম",
    "other": "{1}টি অক্ষর কম"
   },
+  "{1} chats": {
+   "one": "{1}টি চ্যাট",
+   "other": "{1}টি চ্যাট"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "অনলাইনে থাকা {1} জন কন্টাক্টকে আপনাকে ঢুকতে দিতে বলা হবে। শুধু উন্মুক্ত গ্রুপের জন্য।",
    "other": "অনলাইনে থাকা {1} জন কন্টাক্টকে আপনাকে ঢুকতে দিতে বলা হবে। শুধু উন্মুক্ত গ্রুপের জন্য।"
@@ -2711,6 +2730,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} এটি আবার পাঠাননি। হয়তো এটি আর তাঁর ডিভাইসে নেই।",
   "{1} digits": "{1} অঙ্ক",
+  "{1} files": {
+   "one": "{1}টি ফাইল",
+   "other": "{1}টি ফাইল"
+  },
   "{1} h": {
    "one": "{1} ঘণ্টা",
    "other": "{1} ঘণ্টা"
@@ -2771,6 +2794,10 @@
   "{1} messages": {
    "one": "{1}টি মেসেজ",
    "other": "{1}টি মেসেজ"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "নতুন ধরনের {1}টি মেসেজ বাদ পড়েছে।",
+   "other": "নতুন ধরনের {1}টি মেসেজ বাদ পড়েছে।"
   },
   "{1} min": {
    "one": "{1} মিনিট",

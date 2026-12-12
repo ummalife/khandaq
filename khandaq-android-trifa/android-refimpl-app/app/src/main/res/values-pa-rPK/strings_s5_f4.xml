@@ -6,7 +6,7 @@
     <string name="air_battery_open">بیٹری دیاں سیٹنگاں کھولو</string>
     <string name="air_transfer_import_question">ایہہ پروفائل فائل والے پروفائل نال بدلو؟</string>
     <string name="air_transfer_backup_verb">انکرپٹ بیک اپ بݨاؤ</string>
-    <string name="air_transfer_plain_verb">بغیر انکرپشن والی tox فائل ایکسپورٹ کرو</string>
+    <string name="air_transfer_plain_verb">‎.tox فائل ایکسپورٹ کرو</string>
     <string name="air_backup_choose_place">چݨو کتھے سانبھݨا اے</string>
     <string name="air_import_wait">Khandaq رکدا اے، فائل والا پروفائل ایس دی تھاں رکھدا اے تے اوہدے نال فیر کھلدا اے۔</string>
 </resources>

@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profili u rikthye.</string>
     <string name="restore_lock_level_one">Pas rikthimit „Hape profilin vetëm me PIN“ është çaktivizuar. Aktivizojeni sërish te „Cilësimet“, „Privatësia“, „Kyçja e aplikacionit“.</string>
+    <string name="backup_include_files">Përfshi skedarët (%1$s)</string>
+    <string name="backup_include_files_line">Fotot, videot, mesazhet zanore dhe skedarët e çdo bisede që janë në këtë pajisje.</string>
+    <string name="backup_include_photos">Përfshi fotot e mia (%1$s)</string>
+    <string name="backup_failed_space">Kopja rezervë nuk u krijua: aty ku do të ruhej nuk ka hapësirë të lirë të mjaftueshme.</string>
+    <string name="backup_failed_write">Kopja rezervë nuk u krijua: skedari nuk mund të shkruhej aty.</string>
+    <string name="restore_open">Hap</string>
+    <string name="restore_question_title">Të rikthehet kjo kopje rezervë?</string>
+    <string name="restore_question_line">Krijuar më %1$s në %2$s: %3$s, %4$s (%5$s). Zëvendëson profilin në këtë pajisje: bisedat, skedarët dhe cilësimet e personave të tij largohen, dhe ky vjen në vendin e tyre.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d bisedë</item>
+        <item quantity="other">%d biseda</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d skedar</item>
+        <item quantity="other">%d skedarë</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">një kompjuter</string>
+    <string name="restore_verb">Rikthe</string>
+    <string name="restore_newer">Kjo kopje rezervë u krijua nga një version më i ri i Khandaq. Përditësoni fillimisht aplikacionin.</string>
+    <string name="restore_damaged">Kopja rezervë është e dëmtuar dhe nuk mund të rikthehet.</string>
+    <string name="restore_no_space">Nuk ka hapësirë të mjaftueshme: kopja rezervë kërkon %1$s, të lira janë %2$s.</string>
+    <string name="restore_look_newer">Pamja juaj nuk u rikthye: u krijua nga një version më i ri i Khandaq.</string>
+    <string name="restore_no_files">Kopja rezervë nuk i përfshinte skedarët; ata shfaqen si jo në këtë pajisje.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d mesazh i një lloji më të ri u la jashtë.</item>
+        <item quantity="other">%d mesazhe të një lloji më të ri u lanë jashtë.</item>
+    </plurals>
 </resources>

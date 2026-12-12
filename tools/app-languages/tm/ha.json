@@ -38,6 +38,7 @@
   "android:air_lock_title": "Kullen manhaja",
   "android:album_group": "Haɗa wuri ɗaya",
   "android:link_card_title": "Mahaɗi",
+  "android:restore_verb": "Maido",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Haɗa wuri ɗaya",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kullen manhaja",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kullen manhaja",
@@ -77,6 +78,7 @@
   "SD",
   "Space",
   "Tor (Orbot)",
+  "iPhone",
   "on/off",
   "{1}",
   "{1} / {2}",
@@ -204,11 +206,12 @@
   "Always": "Koyaushe",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Adireshin IP, kamar 127.0.0.1 don manhaja a wannan waya. Ba a karɓar suna: nemo shi zai wuce ta wajen proxy.",
   "An accent or vowel mark must follow a letter.": "Alamar lafazi ko wasali dole ta biyo bayan harafi.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Kwafin ajiya a ɓoye yana da kariyar kalmar sirrin da kuka zaɓa, kuma yana ɗauke da hirarrakinku da fayilolinku. Ku zaɓi fayil ɗin .tox mara ɓoyewa ne kawai idan kuna matsar da waɗannan bayanan martaba zuwa wata manhajar Tox dabam: wannan fayil shaidarku ne kuma ba shi da kalmar sirri.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Kwafin ajiya mai ɓoyewa yana ɗauke da bayanan martaba gaba ɗaya tare da hirarsa da fayilolinsa, ƙarƙashin kalmar sirri da kuka zaɓa. Fayil ɗin .tox yana ɗauke da ID ɗinku da abokan hulɗarku kawai, don komawa wata manhajar Tox.",
   "An important update is available": "Akwai sabuntawa mai muhimmanci",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Gayyata tana tafiya ta haɗinku da abokin hulɗa: abokin hulɗar da ba ya kan layi yanzu zai samu ita da zarar ya shigo kan layi.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Mai kallo ba zai iya rubutu a nan ba, ko da a sirri: ku tambayi mai kula a wajen rukunin.",
   "An observer reads the group but cannot write.": "Mai kallo yana karanta rukunin amma ba zai iya rubutu ba.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 zuwa sama ba sa barin manhaja ta buɗe kanta bayan an sake kunna waya, don haka a wannan waya maɓallin ba ya canza komai. Bayan sake kunnawa, ku buɗe Khandaq sau ɗaya don kasancewa a kan layi.",
   "Android does not show notifications from Khandaq.": "Android ba ya nuna sanarwa daga Khandaq.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android zai iya dakatar da Khandaq don tanadin batir, kuma sababbin saƙonni za su shigo daga baya.",
@@ -726,7 +729,7 @@
   "Export profile": "Fitar da bayanan martaba",
   "Export profile (.tox)": "Fitar da bayanan martaba (.tox)",
   "Export refused: this request was not confirmed.": "An ƙi fitarwa: ba a tabbatar da wannan buƙata ba.",
-  "Export the plain .tox file": "Fitar da fayil ɗin .tox mara ɓoyewa",
+  "Export the .tox file": "Fitar da fayil ɗin .tox",
   "Export to file": "Fitar zuwa fayil",
   "Exporting": "Ana fitarwa",
   "Extra large": "Babba sosai",
@@ -931,7 +934,9 @@
    "one": "Kan hanya: saƙo {n}",
    "other": "Kan hanya: saƙonni {n}"
   },
+  "Include files ({1})": "Haɗa fayiloli ({1})",
   "Include my photo ({1})": "Haɗa hotona ({1})",
+  "Include my photos ({1})": "Haɗa hotunana ({1})",
   "Incognito keyboard": "Madannai a ɓoye (incognito)",
   "Incoming call": "Kira mai shigowa",
   "Incoming calls": "Kira masu shigowa",
@@ -1130,6 +1135,7 @@
   "Looks like the colour of the keyboard focus": "Yana kama da launin zaɓin madannai (focus)",
   "Low": "Ƙarami",
   "Low (16 kbps)": "Ƙarami (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "An yi shi a {1} a kan {2}: {3}, {4} ({5}). Yana maye gurbin bayanan martaba na wannan na'ura: hirarsa, fayilolinsa da saitunan mutane za su tafi, wannan kuma zai shigo a madadinsu.",
   "Maintenance": "Kulawa",
   "Make": "Ƙirƙira",
   "Make an encrypted backup": "Yi kwafin ajiya a ɓoye",
@@ -1333,6 +1339,7 @@
   "Not enough memory to add a contact.": "Babu isasshiyar ƙwaƙwalwa don ƙara abokin hulɗa.",
   "Not enough memory.": "Babu isasshiyar ƙwaƙwalwa.",
   "Not enough space on this device for {1}.": "Babu isasshen wuri a wannan naʼura don {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Babu isasshen wuri: kwafin ajiyar yana buƙatar {1}, akwai {2}.",
   "Not enough space: {1} needs {2}, {3} free.": "Babu isasshen wuri: {1} yana buƙatar {2}, akwai {3}.",
   "Not everyone was invited": "Ba a gayyaci dukkansu ba",
   "Not installed: permission was not given": "Ba a girka ba: ba a ba da izini ba",
@@ -1466,7 +1473,6 @@
   "Password is empty": "Kalmar sirri fanko ce",
   "Password is too long.": "Kalmar sirri ta yi tsayi da yawa.",
   "Password is wrong or file is corrupted.": "Kalmar sirri ba daidai ba ce ko fayil ɗin ya lalace.",
-  "Password must be at least 8 characters": "Dole kalmar sirri ta kasance aƙalla alamomi 8",
   "Password must be at least 8 characters.": "Dole kalmar sirri ta kasance aƙalla alamomi 8.",
   "Password must include letters and numbers.": "Dole kalmar sirri ta ƙunshi haruffa da lambobi.",
   "Password removed": "An cire kalmar sirri",
@@ -1496,6 +1502,7 @@
   "Permission required": "Ana buƙatar izini",
   "Photo": "Hoto",
   "Photo Library": "Ɗakin hotuna",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Hotuna, bidiyo, saƙonnin murya da fayilolin kowace hira da ke kan wannan na'ura.",
   "Pick a time later than now": "Ku zaɓi lokaci bayan yanzu",
   "Pick the .tox file in the file picker: your profile will be imported": "Ku zaɓi fayil ɗin .tox a cikin mai zaɓar fayil: za a shigar da bayanan martabarku",
   "Pictures up to 12 MB download without asking.": "Hotuna har zuwa 12 MB suna sauka ba tare da tambaya ba.",
@@ -1696,6 +1703,7 @@
   "Restore default network settings?": "A maido da saitunan hanyar sadarwa na asali?",
   "Restore failed:": "Maidowa ta gaza:",
   "Restore from backup (password)": "Maido daga kwafin ajiya (kalmar sirri)",
+  "Restore this backup?": "A maido da wannan kwafin ajiya?",
   "Restoring the backup": "Ana maido da kwafin ajiya",
   "Resume": "Ci gaba",
   "Resume recording": "Ci gaba da naɗi",
@@ -1935,6 +1943,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Manhajar za ta fita daga waɗannan bayanan martaba, ta buɗe waɗanda ke cikin fayil ɗin. Waɗannan bayanan martaba za su zauna a naʼurar; kuna iya sake shiga da kalmar sirrinsu.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Manhajar za ta sake farawa don aiwatar da saitunan hanyar sadarwa. Ku zauna a Khandaq har sai sake farawar ta kammala.",
   "The appearance did not go into the file you chose. Try again.": "Kamannin bai shiga fayil ɗin da kuka zaɓa ba. Ku sake gwadawa.",
+  "The backup did not include files; they show as not on this device.": "Kwafin ajiyar bai ƙunshi fayiloli ba; za su nuna kamar ba sa kan wannan na'ura.",
+  "The backup is damaged and cannot be restored.": "Kwafin ajiyar ya lalace, ba za a iya maido da shi ba.",
+  "The backup was not made: the file could not be written there.": "Ba a yi kwafin ajiya ba: ba a iya rubuta fayil ɗin a can ba.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Ba a yi kwafin ajiya ba: babu isasshen wuri a inda za a ajiye shi.",
   "The call starts on its own once they are online.": "Kiran zai fara da kansa da zarar ya shigo kan layi.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kyamara ba ta fara ba. Ku rufe sauran manhajojin da ke amfani da ita sannan ku sake karantawa, ko ku zaɓi hoton QR code ɗin",
   "The caption is too long: shorten it": "Rubutun bayani ya yi tsayi da yawa: ku rage shi",
@@ -2137,7 +2149,7 @@
   "This appearance is damaged and cannot be imported.": "Wannan kamanni ya lalace, ba za a iya shigar da shi ba.",
   "This appearance is too large for a code. Export it as a file.": "Wannan kamanni ya yi girma da yawa ga QR code. Ku ajiye shi a matsayin fayil.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "An yi wannan kamanni da sabuwar sigar Khandaq. Ku sabunta manhajar don shigar da shi.",
-  "This backup was made by a newer app version. Update the app first.": "Sabuwar sigar manhaja ce ta yi wannan kwafin ajiya. Ku fara sabunta manhajar.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "An yi wannan kwafin ajiya da sabuwar sigar Khandaq. Da farko ku sabunta manhajar.",
   "This build does not update itself": "Wannan gini ba ya sabunta kansa",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Wannan kwamfuta ba ta aika siginar da babu rubutu: saƙonni suna isa ga mutumin da zarar ya buɗe Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Wannan kwamfuta tana da intanet kuma manhajar tana neman hanyar sadarwa. Sababbin saƙonni suna jira a kan hanya kuma za su tafi da kansu.",
@@ -2476,6 +2488,7 @@
   "You: {1}": "Ku: {1}",
   "Your ID": "ID ɗinku",
   "Your ID is ready": "ID ɗinku ya shirya",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Ba a maido da kamanninku ba: an yi shi da sabuwar sigar Khandaq.",
   "Your camera": "Kyamararku",
   "Your colours": "Launukanku",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Za a maye gurbin bayanan martabarku na yanzu, hirarraki da bayanan cikin naʼura. Tox ID da abokan hulɗa daga fayil ɗin .tox ne kawai za su rage. Ba a canja wurin tarihin hira.",
@@ -2499,6 +2512,7 @@
   "Your version: {1}": "Sigarku: {1}",
   "Zellij": "Zalij",
   "Zoom Videocall Window": "Zuƙo tagar kiran bidiyo",
+  "a computer": "kwamfuta",
   "a key, not an ID": "maɓalli ne, ba ID ba",
   "a while ago": "tun da daɗewa",
   "active Network Connections:": "haɗin hanyar sadarwa masu aiki:",
@@ -2540,6 +2554,7 @@
   "from the end": "daga ƙarshe",
   "gets the invitation once online": "zai samu gayyatar da zarar ya shigo kan layi",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS ne ke kunna da kashe sanarwar Khandaq: taɓawa tana buɗe shafinsu a cikin saitunansa.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "idan rukunin a buɗe yake ga duk mai maɓallinsa",
   "import tox savedata *unsecure*": "shigar da bayanan ajiyar tox *ba kariya*",
   "in transit": "kan hanya",
@@ -2705,6 +2720,10 @@
    "one": "saura harafi {1}",
    "other": "saura haruffa {1}"
   },
+  "{1} chats": {
+   "one": "hira {1}",
+   "other": "hirarraki {1}"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "Za a roƙi abokin hulɗa {1} da ke kan layi ya bari ku shiga. Rukunoni a buɗe kawai.",
    "other": "Za a roƙi abokan hulɗa {1} da ke kan layi su bari ku shiga. Rukunoni a buɗe kawai."
@@ -2717,6 +2736,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} bai sake aikowa ba. Wataƙila ba ya kan naʼurarsa yanzu.",
   "{1} digits": "lambobi {1}",
+  "{1} files": {
+   "one": "fayil {1}",
+   "other": "fayiloli {1}"
+  },
   "{1} h": {
    "one": "awa {1}",
    "other": "awa {1}"
@@ -2777,6 +2800,10 @@
   "{1} messages": {
    "one": "saƙo {1}",
    "other": "saƙonni {1}"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "An bar saƙo {1} na sabon nau'i.",
+   "other": "An bar saƙonni {1} na sabon nau'i."
   },
   "{1} min": {
    "one": "minti {1}",

@@ -42,6 +42,7 @@
   "android:album_group": "Guruhlash",
   "android:link_card_title": "Havola",
   "android:notification_call_title": "Qoʻngʻiroq",
+  "android:restore_verb": "Tiklash",
   "android:title_activity_calling": "Qoʻngʻiroq",
   "desktop:Air|Couldn't change the name|title of the error when the group refused its new name": "Nomni oʻzgartirib boʻlmadi",
   "desktop:Air|Enter password|button after a wrong group password: opens joining by key on its password field": "Parolni kiritish",
@@ -89,6 +90,7 @@
   "Video",
   "Zellij",
   "antispam",
+  "iPhone",
   "moderator",
   "on/off",
   "🎬 Video"
@@ -205,11 +207,12 @@
   "Always": "Har doim",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "IP manzil, masalan, shu telefondagi ilova uchun 127.0.0.1. Nom qabul qilinmaydi: uni aniqlash proksini chetlab oʻtadi.",
   "An accent or vowel mark must follow a letter.": "Urgʻu yoki unli belgisi harfdan keyin turishi kerak.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Shifrlangan zaxira nusxa siz tanlagan parol bilan himoyalanadi va unda chatlaringiz va fayllaringiz ham boʻladi. Shifrlanmagan .tox faylini faqat bu profilni boshqa Tox ilovasiga koʻchirayotgan boʻlsangiz tanlang: bu fayl sizning shaxsingiz va unda parol yoʻq.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan birga siz tanlagan parol ostida saqlaydi. .tox faylida faqat ID va kontaktlaringiz boʻladi, boshqa Tox ilovasiga oʻtish uchun.",
   "An important update is available": "Muhim yangilanish mavjud",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Taklif kontakt bilan aloqangiz orqali joʻnaydi: hozir oflayn boʻlgan kontakt uni onlayn boʻlganda oladi.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Kuzatuvchi bu yerda, hatto shaxsan ham yoza olmaydi: moderatorga guruhdan tashqarida murojaat qiling.",
   "An observer reads the group but cannot write.": "Kuzatuvchi guruhni oʻqiydi, lekin yoza olmaydi.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 va undan keyingi versiyalar telefon qayta yoqilgandan keyin ilovaning oʻzi ochilishiga ruxsat bermaydi, shuning uchun bu telefonda bu parametr hech narsani oʻzgartirmaydi. Qayta yoqilgandan keyin onlayn boʻlish uchun Khandaq’ni bir marta oching.",
   "Android does not show notifications from Khandaq.": "Android Khandaq bildirishnomalarini koʻrsatmayapti.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android batareyani tejash uchun Khandaq’ni toʻxtatib qoʻyishi mumkin, shunda yangi xabarlar kechroq keladi.",
@@ -725,7 +728,7 @@
   "Export profile": "Profilni eksport qilish",
   "Export profile (.tox)": "Profilni eksport qilish (.tox)",
   "Export refused: this request was not confirmed.": "Eksport rad etildi: bu soʻrov tasdiqlanmadi.",
-  "Export the plain .tox file": "Shifrlanmagan .tox faylini eksport qilish",
+  "Export the .tox file": ".tox faylini eksport qilish",
   "Export to file": "Faylga eksport qilish",
   "Exporting": "Eksport qilinmoqda",
   "Extra large": "Juda katta",
@@ -931,7 +934,9 @@
    "one": "Yoʻlda: {n} ta xabar",
    "other": "Yoʻlda: {n} ta xabar"
   },
+  "Include files ({1})": "Fayllarni qoʻshish ({1})",
   "Include my photo ({1})": "Rasmimni qoʻshish ({1})",
+  "Include my photos ({1})": "Suratlarimni qoʻshish ({1})",
   "Incognito keyboard": "Inkognito klaviatura",
   "Incoming call": "Kiruvchi qoʻngʻiroq",
   "Incoming calls": "Kiruvchi qoʻngʻiroqlar",
@@ -1129,6 +1134,7 @@
   "Looks like the colour of the keyboard focus": "Klaviatura fokusi rangiga oʻxshaydi",
   "Low": "Past",
   "Low (16 kbps)": "Past (16 kbit/s)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "{1} kuni {2} qurilmasida yaratilgan: {3}, {4} ({5}). U bu qurilmadagi profil oʻrnini oladi: uning chatlari, fayllari va odamlarga oid sozlamalari ketadi, oʻrniga bu profil keladi.",
   "Maintenance": "Texnik xizmat",
   "Make": "Yaratish",
   "Make an encrypted backup": "Shifrlangan zaxira nusxa yaratish",
@@ -1331,6 +1337,7 @@
   "Not enough memory to add a contact.": "Kontakt qoʻshish uchun xotira yetarli emas.",
   "Not enough memory.": "Xotira yetarli emas.",
   "Not enough space on this device for {1}.": "Bu qurilmada {1} uchun joy yetarli emas.",
+  "Not enough space: the backup needs {1}, {2} free.": "Joy yetarli emas: zaxira nusxaga {1} kerak, {2} boʻsh.",
   "Not enough space: {1} needs {2}, {3} free.": "Joy yetarli emas: {1} uchun {2} kerak, {3} boʻsh.",
   "Not everyone was invited": "Hamma taklif qilinmadi",
   "Not installed: permission was not given": "Oʻrnatib boʻlmadi: ruxsat berilmadi",
@@ -1464,7 +1471,6 @@
   "Password is empty": "Parol boʻsh",
   "Password is too long.": "Parol juda uzun.",
   "Password is wrong or file is corrupted.": "Parol notoʻgʻri yoki fayl buzilgan.",
-  "Password must be at least 8 characters": "Parol kamida 8 ta belgidan iborat boʻlishi kerak",
   "Password must be at least 8 characters.": "Parol kamida 8 ta belgidan iborat boʻlishi kerak.",
   "Password must include letters and numbers.": "Parolda harflar ham, raqamlar ham boʻlishi kerak.",
   "Password removed": "Parol olib tashlandi",
@@ -1494,6 +1500,7 @@
   "Permission required": "Ruxsat kerak",
   "Photo": "Rasm",
   "Photo Library": "Fotogalereya",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Bu qurilmadagi har bir chatning suratlari, videolari, ovozli xabarlari va fayllari.",
   "Pick a time later than now": "Hozirgidan keyingi vaqtni tanlang",
   "Pick the .tox file in the file picker: your profile will be imported": "Fayl tanlash oynasida .tox faylini tanlang: profilingiz import qilinadi",
   "Pictures up to 12 MB download without asking.": "12 MB gacha boʻlgan rasmlar soʻralmasdan yuklab olinadi.",
@@ -1695,6 +1702,7 @@
   "Restore default network settings?": "Standart tarmoq sozlamalari tiklansinmi?",
   "Restore failed:": "Tiklab boʻlmadi:",
   "Restore from backup (password)": "Zaxira nusxadan tiklash (parol)",
+  "Restore this backup?": "Bu zaxira nusxa tiklansinmi?",
   "Restoring the backup": "Zaxira nusxa tiklanmoqda",
   "Resume": "Davom ettirish",
   "Resume recording": "Yozishni davom ettirish",
@@ -1935,6 +1943,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Ilova bu profildan chiqadi va fayldagi profilni ochadi. Bu profil qurilmada qoladi; unga parol bilan qayta kirishingiz mumkin.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Tarmoq sozlamalarini qoʻllash uchun ilova qayta ishga tushadi. Qayta ishga tushish tugaguncha Khandaq’dan chiqmang.",
   "The appearance did not go into the file you chose. Try again.": "Koʻrinishni siz tanlagan faylga yozib boʻlmadi. Qayta urinib koʻring.",
+  "The backup did not include files; they show as not on this device.": "Zaxira nusxada fayllar boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.",
+  "The backup is damaged and cannot be restored.": "Zaxira nusxa shikastlangan va uni tiklab boʻlmaydi.",
+  "The backup was not made: the file could not be written there.": "Zaxira nusxa yaratilmadi: faylni u yerga yozib boʻlmadi.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Zaxira nusxa yaratilmadi: saqlanadigan joyda yetarli boʻsh joy yoʻq.",
   "The call starts on its own once they are online.": "U onlayn boʻlishi bilan qoʻngʻiroq oʻzi boshlanadi.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kamera ishga tushmadi. Undan foydalanayotgan boshqa ilovalarni yoping va qayta skanerlang yoki kodning rasmini tanlang",
   "The caption is too long: shorten it": "Izoh juda uzun: uni qisqartiring",
@@ -2137,7 +2149,7 @@
   "This appearance is damaged and cannot be imported.": "Bu koʻrinish buzilgan, uni import qilib boʻlmaydi.",
   "This appearance is too large for a code. Export it as a file.": "Bu koʻrinish kod uchun juda katta. Uni fayl sifatida saqlang.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Bu koʻrinish Khandaq’ning yangiroq versiyasida yaratilgan. Uni import qilish uchun ilovani yangilang.",
-  "This backup was made by a newer app version. Update the app first.": "Bu zaxira nusxa ilovaning yangiroq versiyasida yaratilgan. Avval ilovani yangilang.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Bu zaxira nusxa Khandaq’ning yangiroq versiyasida yaratilgan. Avval ilovani yangilang.",
   "This build does not update itself": "Bu yigʻma oʻzini oʻzi yangilamaydi",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Bu kompyuter matnsiz signal yubormaydi: xabarlar suhbatdoshingizga u Khandaq’ni ochganda yetib boradi.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Bu kompyuterda internet bor va ilova tarmoqni qidirmoqda. Yangi xabarlar yoʻlda kutib turadi va oʻzi joʻnaydi.",
@@ -2475,6 +2487,7 @@
   "You: {1}": "Siz: {1}",
   "Your ID": "ID’ingiz",
   "Your ID is ready": "ID’ingiz tayyor",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Koʻrinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.",
   "Your camera": "Sizning kamerangiz",
   "Your colours": "Ranglaringiz",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Joriy profilingiz, chatlaringiz va qurilmadagi ma’lumotlar almashtiriladi. Faqat .tox faylidagi Tox ID va kontaktlar qoladi. Yozishmalar tarixi koʻchirilmaydi.",
@@ -2497,6 +2510,7 @@
   "Your traffic goes through the Tor network, so contacts do not see your internet address. It needs the Orbot app, is slower, and applies the next time Khandaq starts.": "Trafigingiz Tor tarmogʻi orqali oʻtadi, shuning uchun kontaktlar internet manzilingizni koʻrmaydi. Buning uchun Orbot ilovasi kerak, u sekinroq ishlaydi va Khandaq keyingi safar ishga tushganda qoʻllanadi.",
   "Your version: {1}": "Sizning versiyangiz: {1}",
   "Zoom Videocall Window": "Video qoʻngʻiroq oynasini kattalashtirish",
+  "a computer": "kompyuter",
   "a key, not an ID": "bu ID emas, kalit",
   "a while ago": "ancha oldin",
   "active Network Connections:": "Faol tarmoq ulanishlari:",
@@ -2537,6 +2551,7 @@
   "from the end": "oxiridan",
   "gets the invitation once online": "onlayn boʻlganda taklifni oladi",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "Khandaq bildirishnomalarini iOS yoqadi va oʻchiradi: bosilganda ularning sahifasi iOS sozlamalarida ochiladi.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "agar guruh kaliti bor har kim uchun ochiq boʻlsa",
   "import tox savedata *unsecure*": "Tox ma’lumotlarini import qilish *xavfli*",
   "in transit": "yoʻlda",
@@ -2709,6 +2724,10 @@
    "one": "{1} ta belgi yetishmaydi",
    "other": "{1} ta belgi yetishmaydi"
   },
+  "{1} chats": {
+   "one": "{1} ta chat",
+   "other": "{1} ta chat"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "{1} ta onlayn kontaktdan sizni kiritish soʻraladi. Faqat ochiq guruhlar uchun.",
    "other": "{1} ta onlayn kontaktdan sizni kiritish soʻraladi. Faqat ochiq guruhlar uchun."
@@ -2721,6 +2740,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yoʻq.",
   "{1} digits": "{1} ta raqam",
+  "{1} files": {
+   "one": "{1} ta fayl",
+   "other": "{1} ta fayl"
+  },
   "{1} h": {
    "one": "{1} soat",
    "other": "{1} soat"
@@ -2781,6 +2804,10 @@
   "{1} messages": {
    "one": "{1} ta xabar",
    "other": "{1} ta xabar"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "Yangiroq turdagi {1} ta xabar tushirib qoldirildi.",
+   "other": "Yangiroq turdagi {1} ta xabar tushirib qoldirildi."
   },
   "{1} min": {
    "one": "{1} daq.",

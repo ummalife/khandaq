@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">ئارخىپ ئەسلىگە كەلتۈرۈلدى.</string>
     <string name="restore_lock_level_one">ئەسلىگە كەلتۈرگەندىن كېيىن «ئارخىپنى پەقەت PIN كود بىلەنلا ئېچىش» تاقالغان. ئۇنى «تەڭشەكلەر، شەخسىيەت، ئەپ قۇلۇپى» بۆلىكىدە قايتا ئېچىڭ.</string>
+    <string name="backup_include_files">ھۆججەتلەرنى قوشۇش (%1$s)</string>
+    <string name="backup_include_files_line">بۇ ئۈسكۈنىدىكى ھەر بىر سۆھبەتنىڭ سۈرەتلىرى، سىنلىرى، ئاۋازلىق ئۇچۇرلىرى ۋە ھۆججەتلىرى.</string>
+    <string name="backup_include_photos">سۈرەتلىرىمنى قوشۇش (%1$s)</string>
+    <string name="backup_failed_space">زاپاس نۇسخا قۇرۇلمىدى: ساقلىنىدىغان جايدا يېتەرلىك بوش ئورۇن يوق.</string>
+    <string name="backup_failed_write">زاپاس نۇسخا قۇرۇلمىدى: ھۆججەتنى ئۇ يەرگە يازغىلى بولمىدى.</string>
+    <string name="restore_open">ئېچىش</string>
+    <string name="restore_question_title">بۇ زاپاس نۇسخا ئەسلىگە كەلتۈرۈلسۇنمۇ؟</string>
+    <string name="restore_question_line">%1$s دا %2$s دا قۇرۇلغان: %3$s، %4$s (%5$s). ئۇ بۇ ئۈسكۈنىدىكى ئارخىپنىڭ ئورنىنى ئالىدۇ: ئۇنىڭ سۆھبەتلىرى، ھۆججەتلىرى ۋە كىشىلەرگە ئائىت تەڭشەكلىرى كېتىدۇ، ئورنىغا بۇ ئارخىپ كېلىدۇ.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d سۆھبەت</item>
+        <item quantity="other">%d سۆھبەت</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d ھۆججەت</item>
+        <item quantity="other">%d ھۆججەت</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">كومپيۇتېر</string>
+    <string name="restore_verb">ئەسلىگە كەلتۈرۈش</string>
+    <string name="restore_newer">بۇ زاپاس نۇسخا Khandaq نىڭ يېڭىراق نەشرى بىلەن قۇرۇلغان. ئالدى بىلەن ئەپنى يېڭىلاڭ.</string>
+    <string name="restore_damaged">زاپاس نۇسخا بۇزۇلغان، ئۇنى ئەسلىگە كەلتۈرگىلى بولمايدۇ.</string>
+    <string name="restore_no_space">بوشلۇق يېتىشمەيدۇ: زاپاس نۇسخىغا %1$s كېرەك، %2$s بوش.</string>
+    <string name="restore_look_newer">كۆرۈنۈشىڭىز ئەسلىگە كەلتۈرۈلمىدى: ئۇ Khandaq نىڭ يېڭىراق نەشرى بىلەن قۇرۇلغان.</string>
+    <string name="restore_no_files">زاپاس نۇسخىدا ھۆججەتلەر يوق ئىدى؛ ئۇلار بۇ ئۈسكۈنىدە يوقتەك كۆرسىتىلىدۇ.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.</item>
+        <item quantity="other">يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.</item>
+    </plurals>
 </resources>

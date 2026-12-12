@@ -600,12 +600,10 @@
     <string name="backup_password_button">نسخة احتياطية مشفرة (بكلمة مرور)</string>
     <string name="backup_password_title">نسخة احتياطية مشفرة</string>
     <string name="settings_export_choose_title">تصدير الملف الشخصي</string>
-    <string name="settings_export_choose_message">النسخة الاحتياطية المشفرة محمية بكلمة مرور تختارها، وتحمل أيضًا محادثاتك وملفاتك. اختر ملف ‎.tox العادي فقط إذا كنت تنقل هذا الملف الشخصي إلى تطبيق Tox آخر: هذا الملف هو هويتك، وليس عليه كلمة مرور.</string>
+    <string name="settings_export_choose_message">تنقل النسخة الاحتياطية المشفرة الملف الشخصي كله مع محادثاته وملفاته، بكلمة مرور تختارها. أما ملف ‎.tox فينقل معرّفك وجهات اتصالك فقط، للانتقال إلى تطبيق Tox آخر.</string>
     <string name="backup_password_enter">كلمة مرور النسخة الاحتياطية</string>
     <string name="backup_password_confirm">تأكيد كلمة المرور</string>
     <string name="backup_password_warning">تحمي كلمة المرور هذه ملفك الشخصي بالكامل: الرسائل والوسائط والهوية. إذا فقدتها فلن يمكن فتح النسخة الاحتياطية، ولا توجد طريقة لاستعادتها.</string>
-    <string name="backup_password_too_short">يجب ألا تقل كلمة المرور عن 8 أحرف</string>
-    <string name="backup_password_mismatch">كلمتا المرور غير متطابقتين</string>
     <string name="backup_in_progress">جاري إنشاء نسخة احتياطية مشفرة</string>
     <string name="backup_done">تم إنشاء النسخة الاحتياطية.</string>
     <string name="backup_failed">فشل إنشاء النسخة الاحتياطية:</string>
@@ -615,7 +613,6 @@
     <string name="restore_confirm">سيحل محتوى النسخة الاحتياطية محل ملفك الشخصي الحالي: الرسائل والوسائط والهوية. هل تريد المتابعة؟</string>
     <string name="restore_in_progress">جاري استعادة النسخة الاحتياطية</string>
     <string name="restore_failed">فشلت الاستعادة:</string>
-    <string name="restore_too_new">تم إنشاء هذه النسخة الاحتياطية بإصدار أحدث من التطبيق. يرجى تحديث التطبيق أولا.</string>
     <string name="chat_filter_spinner_description">تصفية الرسائل في هذه المحادثة</string>
     <string name="chat_filter_all_messages">كل الرسائل</string>
     <string name="chat_filter_files_only">الملفات فقط</string>

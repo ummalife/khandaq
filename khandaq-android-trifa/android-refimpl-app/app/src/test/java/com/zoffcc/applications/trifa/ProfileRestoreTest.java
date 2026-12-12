@@ -491,6 +491,174 @@ public class ProfileRestoreTest
         assertProfileHereUntouched();
     }
 
+    // ---- version 2: read and checked whole, built at the start, then the same swap ----
+
+    @Test
+    public void a_version_2_backup_is_staged_built_at_the_start_and_swapped_in() throws IOException
+    {
+        final JsonObject backup = backupVector("the identity alone");
+        final byte[] file = hex(backup.get("file").getAsString());
+        ProfileRestore.stageV2(new ByteArrayInputStream(file), new LockVaultTestPrimitives(),
+                               backup.get("password").getAsString(), places, seal, null);
+        assertProfileHereUntouched();
+        assertTrue(ProfileRestore.pending(places));
+        // The file is kept as it came (sealed by its password), the key of its chunks sealed for this device.
+        assertArrayEquals(file, Files.readAllBytes(new File(places.folder, ProfileRestore.BACKUP).toPath()));
+        final FakeBuilder builder = new FakeBuilder();
+        final ProfileRestore.Result result = ProfileRestore.finish(places, seal, probe, device, builder,
+                                                                   new LockVaultTestPrimitives());
+        assertEquals(ProfileRestore.Outcome.RESTORED, result.outcome);
+        assertEquals(backup.getAsJsonObject("reads").get("identitySha256").getAsString(),
+                     sha256(Files.readAllBytes(places.save.toPath())));
+        assertArrayEquals(builder.DB, Files.readAllBytes(places.database.toPath()));
+        assertEquals(FakeBuilder.KEY, device.installed);
+        assertEquals("what the build left reaches the end of the swap", "pins", device.after);
+        assertNothingLeft();
+    }
+
+    @Test
+    public void a_version_2_refusal_stages_nothing() throws IOException
+    {
+        final String[][] cases = {{"the wrong password", "wrong_password"},
+                                  {"a byte of the sealed text changed", "damaged"},
+                                  {"meta whose counts are not those of the content", "damaged"}};
+        for (final String[] c : cases)
+        {
+            final JsonObject refusal = refusalVector(c[0]);
+            try
+            {
+                ProfileRestore.stageV2(new ByteArrayInputStream(hex(refusal.get("file").getAsString())),
+                                       new LockVaultTestPrimitives(), refusal.get("password").getAsString(), places,
+                                       seal, null);
+                fail(c[0]);
+            }
+            catch (BackupV2.Refused e)
+            {
+                assertEquals(c[0], c[1], e.code);
+            }
+            assertFalse(ProfileRestore.pending(places));
+            assertNothingStaged();
+            assertProfileHereUntouched();
+        }
+    }
+
+    @Test
+    public void a_build_that_fails_leaves_the_profile_here() throws IOException
+    {
+        final JsonObject backup = backupVector("the identity alone");
+        ProfileRestore.stageV2(new ByteArrayInputStream(hex(backup.get("file").getAsString())),
+                               new LockVaultTestPrimitives(), backup.get("password").getAsString(), places, seal, null);
+        final FakeBuilder builder = new FakeBuilder();
+        builder.fail = true;
+        final ProfileRestore.Result result = ProfileRestore.finish(places, seal, probe, device, builder,
+                                                                   new LockVaultTestPrimitives());
+        assertEquals(ProfileRestore.Outcome.FAILED, result.outcome);
+        assertEquals("build", result.step);
+        assertProfileHereUntouched();
+        assertNothingLeft();
+    }
+
+    /** The build of Android at the start (AndroidBackupImport): reads the content to its end, writes two files. */
+    private final class FakeBuilder implements ProfileRestore.Builder
+    {
+        static final String KEY = "the-key-of-the-built-profile";
+        final byte[] DB = "the built database".getBytes(StandardCharsets.UTF_8);
+        boolean fail = false;
+
+        @Override
+        public ProfileRestore.Built build(final java.io.InputStream content, final File database, final File store)
+                throws IOException
+        {
+            final byte[][] save = new byte[1][];
+            BackupContent.read(content, new BackupContent.Sink()
+            {
+                public void meta(final Map<String, Object> meta)
+                {
+                }
+
+                public void identity(final byte[] identity)
+                {
+                    save[0] = identity.clone();
+                }
+
+                public void profile(final java.util.List<String> blocked)
+                {
+                }
+
+                public void avatar(final byte[] picture, final String kind)
+                {
+                }
+
+                public void appearance(final KqExchange.Read read, final byte[] bytes)
+                {
+                }
+
+                public void chatLooks(final Map<String, Object> entries)
+                {
+                }
+
+                public void chatPicture(final String key, final byte[] jpeg)
+                {
+                }
+
+                public void chat(final Map<String, Object> header)
+                {
+                }
+
+                public void message(final Map<String, Object> message)
+                {
+                }
+
+                public void chatEnd(final int skipped)
+                {
+                }
+
+                public java.io.OutputStream file(final String sha256)
+                {
+                    return null;
+                }
+
+                public void fileEnd(final String sha256, final long size)
+                {
+                }
+            });
+            if (fail)
+            {
+                write(database, "half a database".getBytes(StandardCharsets.UTF_8));
+                throw new IOException("a build that failed");
+            }
+            write(database, DB);
+            write(store, "the built store".getBytes(StandardCharsets.UTF_8));
+            probe.opens(DB, KEY);
+            probe.opens("the built store".getBytes(StandardCharsets.UTF_8), KEY);
+            return new ProfileRestore.Built(KEY, save[0], "pins".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private JsonObject backupVector(final String name) throws IOException
+    {
+        for (final JsonElement e : vectors().getAsJsonArray("backups"))
+        {
+            if (name.equals(e.getAsJsonObject().get("case").getAsString()))
+            {
+                return e.getAsJsonObject();
+            }
+        }
+        throw new AssertionError(name);
+    }
+
+    private JsonObject refusalVector(final String name) throws IOException
+    {
+        for (final JsonElement e : vectors().getAsJsonArray("refusals"))
+        {
+            if (name.equals(e.getAsJsonObject().get("case").getAsString()))
+            {
+                return e.getAsJsonObject();
+            }
+        }
+        throw new AssertionError(name);
+    }
+
     // ---- helpers ----
 
     private void stage(final byte[] file, final String pass, final int running) throws IOException
@@ -756,6 +924,7 @@ public class ProfileRestoreTest
         boolean dieOnInstall = false;
         boolean dieAfterInstall = false;
         boolean dieOnReplaced = false;
+        String after;
         final List<String> replaced = new ArrayList<>();
 
         @Override
@@ -785,12 +954,13 @@ public class ProfileRestoreTest
         }
 
         @Override
-        public boolean profileReplaced(final boolean sameKey, final boolean lockLevelOne)
+        public boolean profileReplaced(final boolean sameKey, final boolean lockLevelOne, final byte[] after)
         {
             if (dieOnReplaced)
             {
                 throw new Death();
             }
+            this.after = after == null ? null : new String(after, StandardCharsets.UTF_8);
             replaced.add("sameKey=" + sameKey + " levelOne=" + lockLevelOne);
             return true;
         }

@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">پروفائل بحال ہو گئی۔</string>
     <string name="restore_lock_level_one">بحالی کے بعد “پروفائل صرف PIN سے کھولیں” بند ہے۔ اسے “ترتیبات، پرائیویسی، ایپ لاک” میں دوبارہ آن کریں۔</string>
+    <string name="backup_include_files">فائلیں شامل کریں (%1$s)</string>
+    <string name="backup_include_files_line">اس ڈیوائس پر موجود ہر چیٹ کی تصاویر، ویڈیوز، وائس میسجز اور فائلیں۔</string>
+    <string name="backup_include_photos">میری تصاویر شامل کریں (%1$s)</string>
+    <string name="backup_failed_space">بیک اپ نہیں بنا: جہاں محفوظ ہونا تھا وہاں کافی خالی جگہ نہیں۔</string>
+    <string name="backup_failed_write">بیک اپ نہیں بنا: فائل وہاں لکھی نہیں جا سکی۔</string>
+    <string name="restore_open">کھولیں</string>
+    <string name="restore_question_title">یہ بیک اپ بحال کریں؟</string>
+    <string name="restore_question_line">%1$s کو %2$s پر بنا: %3$s، %4$s (%5$s)۔ یہ اس ڈیوائس کی پروفائل کی جگہ لیتا ہے: اس کی چیٹس، فائلیں اور لوگوں کی ترتیبات ختم ہو جاتی ہیں، اور یہ ان کی جگہ آتا ہے۔</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d چیٹ</item>
+        <item quantity="other">%d چیٹس</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d فائل</item>
+        <item quantity="other">%d فائلیں</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">ایک کمپیوٹر</string>
+    <string name="restore_verb">بحال کریں</string>
+    <string name="restore_newer">یہ بیک اپ Khandaq کے نئے ورژن سے بنا ہے۔ پہلے ایپ اپ ڈیٹ کریں۔</string>
+    <string name="restore_damaged">بیک اپ خراب ہے اور بحال نہیں کیا جا سکتا۔</string>
+    <string name="restore_no_space">جگہ ناکافی: بیک اپ کو %1$s چاہیے، %2$s خالی ہے۔</string>
+    <string name="restore_look_newer">آپ کی ظاہری شکل بحال نہیں ہوئی: یہ Khandaq کے نئے ورژن سے بنی تھی۔</string>
+    <string name="restore_no_files">بیک اپ میں فائلیں شامل نہیں تھیں؛ وہ اس ڈیوائس پر موجود نہ ہونے کے طور پر دکھائی دیں گی۔</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">نئی قسم کا %d میسج چھوڑ دیا گیا۔</item>
+        <item quantity="other">نئی قسم کے %d میسجز چھوڑ دیے گئے۔</item>
+    </plurals>
 </resources>

@@ -4,6 +4,9 @@
   "ru": {
    "desktop": [
     "ScreenshotGrabber|Escape|[Escape] key on the keyboard"
+   ],
+   "android": [
+    "restore_made_on_iphone"
    ]
   },
   "tk": {
@@ -14,6 +17,16 @@
   "so": {
    "desktop": [
     "Air|Downloads|Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language"
+   ]
+  },
+  "ar": {
+   "android": [
+    "restore_made_on_iphone"
+   ]
+  },
+  "zh": {
+   "android": [
+    "restore_made_on_iphone"
    ]
   }
  },

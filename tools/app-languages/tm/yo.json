@@ -37,6 +37,7 @@
  "generated": true,
  "keys": {
   "android:album_group": "Ṣe àkójọpọ̀",
+  "android:restore_verb": "Dá padà",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Ṣe àkójọpọ̀",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "Tìpa",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Títìpa áàpù",
@@ -76,6 +77,7 @@
   "Space",
   "Tor (Orbot)",
   "Zellij",
+  "iPhone",
   "on/off",
   "{1}",
   "{1} / {2}",
@@ -202,11 +204,12 @@
   "Always": "Nígbà gbogbo",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Àdírẹ́sì IP, bí 127.0.0.1 fún áàpù kan lórí fóònù yìí. A kò gba orúkọ: wíwá a yóò kọjá láìgba proxy.",
   "An accent or vowel mark must follow a letter.": "Àmì ohùn tàbí àmì fáwẹ́lì gbọ́dọ̀ tẹ̀lé lẹ́tà kan.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Ọ̀rọ̀ aṣínà tí ẹ yàn ló ń dáàbò bo ẹ̀dà ìpamọ́ tí a pàrokò, ó sì tún ń gbé àwọn ìjíròrò àti fáìlì yín. Ẹ yan fáìlì .tox tí a kò pàrokò kìkì tí ẹ bá ń gbé profáìlì yìí lọ sí áàpù Tox mìíràn: fáìlì yẹn ni ìdánimọ̀ yín, kò sì ní ọ̀rọ̀ aṣínà.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Ẹ̀dà ìpamọ́ tí a pàrokò máa ń gbé gbogbo profáìlì pẹ̀lú àwọn ìjíròrò àti fáìlì rẹ̀, lábẹ́ ọ̀rọ̀ aṣínà tí ẹ yàn. Fáìlì .tox máa ń gbé ID yín àti àwọn olùbásọ̀rọ̀ yín nìkan, fún lílọ sí áàpù Tox mìíràn.",
   "An important update is available": "Ìmúdójúìwọ̀n pàtàkì wà",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Ìkésíni ń lọ nípasẹ̀ ìsopọ̀ yín pẹ̀lú olùbásọ̀rọ̀ náà: olùbásọ̀rọ̀ tí kò sí lórí ayélujára báyìí yóò gbà á ní kété tí ó bá dé orí ayélujára.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Olùwòran kò lè kọ̀wé níbí, kódà ní àdáni: ẹ béèrè lọ́wọ́ olùṣàkóso kan lóde ẹgbẹ́ náà.",
   "An observer reads the group but cannot write.": "Olùwòran ń ka ẹgbẹ́ náà ṣùgbọ́n kò lè kọ̀wé.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Android 10 àti tuntun jù kò jẹ́ kí áàpù ṣí ara rẹ̀ lẹ́yìn tí fóònù bá tún bẹ̀rẹ̀, nítorí náà lórí fóònù yìí, bọ́tìnì yìí kò yí nǹkan kan padà. Lẹ́yìn àtúnbẹ̀rẹ̀, ẹ ṣí Khandaq lẹ́ẹ̀kan kí ẹ lè wà lórí ayélujára.",
   "Android does not show notifications from Khandaq.": "Android kò fi ìfitónilétí láti Khandaq hàn.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android lè dá Khandaq dúró láti fi bátírì pamọ́, àwọn ìfiránṣẹ́ tuntun yóò sì dé lẹ́yìn náà.",
@@ -720,7 +723,7 @@
   "Export profile": "Kó profáìlì jáde",
   "Export profile (.tox)": "Kó profáìlì jáde (.tox)",
   "Export refused: this request was not confirmed.": "A kọ̀ láti kó o jáde: a kò jẹ́rìí sí ìbéèrè yìí.",
-  "Export the plain .tox file": "Kó fáìlì .tox tí a kò pàrokò jáde",
+  "Export the .tox file": "Kó fáìlì .tox jáde",
   "Export to file": "Kó o jáde sí fáìlì",
   "Exporting": "À ń kó o jáde",
   "Extra large": "Ńlá gan-an",
@@ -922,7 +925,9 @@
   "In transit: {n} message(s)": {
    "other": "Lójú ọ̀nà: ìfiránṣẹ́ {n}"
   },
+  "Include files ({1})": "Fi àwọn fáìlì kún un ({1})",
   "Include my photo ({1})": "Ṣàfikún fọ́tò mi ({1})",
+  "Include my photos ({1})": "Fi àwọn fọ́tò mi kún un ({1})",
   "Incognito keyboard": "Kíbọ́ọ̀dù àṣírí",
   "Incoming call": "Ìpè tí ń wọlé",
   "Incoming calls": "Àwọn ìpè tí ń wọlé",
@@ -1117,6 +1122,7 @@
   "Looks like the colour of the keyboard focus": "Ó jọ àwọ̀ àfiyèsí kíbọ́ọ̀dù",
   "Low": "Rírẹlẹ̀",
   "Low (16 kbps)": "Rírẹlẹ̀ (16 kbps)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "A ṣe é ní {1} lórí {2}: {3}, {4} ({5}). Ó máa rọ́pò profáìlì tó wà lórí ẹ̀rọ yìí: àwọn ìjíròrò rẹ̀, àwọn fáìlì rẹ̀ àti ètò àwọn ènìyàn rẹ̀ máa lọ, èyí sì máa wọlé dípò wọn.",
   "Maintenance": "Ìtọ́jú",
   "Make": "Ṣẹ̀dá",
   "Make an encrypted backup": "Ṣe ẹ̀dà ìpamọ́ tí a pàrokò",
@@ -1320,6 +1326,7 @@
   "Not enough memory to add a contact.": "Ààyè ìrántí kò tó láti ṣàfikún olùbásọ̀rọ̀.",
   "Not enough memory.": "Ààyè ìrántí kò tó.",
   "Not enough space on this device for {1}.": "Ààyè kò tó lórí ẹ̀rọ yìí fún {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò {1}, {2} ló ṣófo.",
   "Not enough space: {1} needs {2}, {3} free.": "Ààyè kò tó: {1} nílò {2}, {3} ló ṣófo.",
   "Not everyone was invited": "A kò ké sí gbogbo ènìyàn",
   "Not installed: permission was not given": "A kò fi í sórí ẹ̀rọ: a kò fúnni ní ìgbàláàyè",
@@ -1454,7 +1461,6 @@
   "Password is empty": "Ọ̀rọ̀ aṣínà ṣófo",
   "Password is too long.": "Ọ̀rọ̀ aṣínà ti gùn jù.",
   "Password is wrong or file is corrupted.": "Ọ̀rọ̀ aṣínà kò tọ̀nà tàbí fáìlì náà ti bàjẹ́.",
-  "Password must be at least 8 characters": "Ọ̀rọ̀ aṣínà gbọ́dọ̀ ní àmì 8 ó kéré tán",
   "Password must be at least 8 characters.": "Ọ̀rọ̀ aṣínà gbọ́dọ̀ ní àmì 8 ó kéré tán.",
   "Password must include letters and numbers.": "Ọ̀rọ̀ aṣínà gbọ́dọ̀ ní lẹ́tà àti nọ́ńbà.",
   "Password removed": "A ti yọ ọ̀rọ̀ aṣínà kúrò",
@@ -1484,6 +1490,7 @@
   "Permission required": "Ó nílò ìgbàláàyè",
   "Photo": "Fọ́tò",
   "Photo Library": "Ibi àkójọ fọ́tò",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Àwọn fọ́tò, fídíò, ìfiránṣẹ́ ohùn àti fáìlì ti gbogbo ìjíròrò tó wà lórí ẹ̀rọ yìí.",
   "Pick a time later than now": "Ẹ yan àkókò tí ó pẹ́ ju ìsinsìnyí lọ",
   "Pick the .tox file in the file picker: your profile will be imported": "Ẹ yan fáìlì .tox nínú olùyan fáìlì: a ó kó profáìlì yín wọlé",
   "Pictures up to 12 MB download without asking.": "A ń gba àwọn àwòrán tí kò ju 12 MB lọ sílẹ̀ láìbéèrè.",
@@ -1684,6 +1691,7 @@
   "Restore default network settings?": "Dá ètò nẹ́tíwọ́ọ̀kì àtilẹ̀wá padà?",
   "Restore failed:": "Ìdápadà kò yọrí:",
   "Restore from backup (password)": "Dá padà láti ẹ̀dà ìpamọ́ (ọ̀rọ̀ aṣínà)",
+  "Restore this backup?": "Ṣé kí a dá ẹ̀dà ìpamọ́ yìí padà?",
   "Restoring the backup": "À ń dá ẹ̀dà ìpamọ́ padà",
   "Resume": "Tẹ̀síwájú",
   "Resume recording": "Tẹ̀síwájú ìgbohùnsílẹ̀",
@@ -1922,6 +1930,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Áàpù náà yóò jáde kúrò nínú profáìlì yìí, yóò sì ṣí èyí tí ó wà nínú fáìlì. Profáìlì yìí yóò wà lórí ẹ̀rọ náà; ẹ lè tún wọlé pẹ̀lú ọ̀rọ̀ aṣínà rẹ̀.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Áàpù náà yóò tún bẹ̀rẹ̀ láti lo ètò nẹ́tíwọ́ọ̀kì. Ẹ dúró nínú Khandaq títí àtúnbẹ̀rẹ̀ yóò fi parí.",
   "The appearance did not go into the file you chose. Try again.": "Ìrísí náà kò wọ inú fáìlì tí ẹ yàn. Ẹ tún gbìyànjú.",
+  "The backup did not include files; they show as not on this device.": "Ẹ̀dà ìpamọ́ náà kò ní àwọn fáìlì nínú; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.",
+  "The backup is damaged and cannot be restored.": "Ẹ̀dà ìpamọ́ náà ti bàjẹ́, a kò sì lè dá a padà.",
+  "The backup was not made: the file could not be written there.": "A kò ṣe ẹ̀dà ìpamọ́ náà: a kò lè kọ fáìlì náà síbẹ̀.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "A kò ṣe ẹ̀dà ìpamọ́ náà: kò sí àyè tó tó níbi tí a ó ti fi pamọ́.",
   "The call starts on its own once they are online.": "Ìpè náà yóò bẹ̀rẹ̀ fúnra rẹ̀ ní kété tí wọ́n bá wà lórí ayélujára.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Kámẹ́rà kò bẹ̀rẹ̀. Ẹ pa àwọn áàpù mìíràn tí ń lò ó dé, kí ẹ sì tún kà á, tàbí kí ẹ yan fọ́tò kóòdù náà",
   "The caption is too long: shorten it": "Àkọlé náà ti gùn jù: ẹ dín in kù",
@@ -2124,7 +2136,7 @@
   "This appearance is damaged and cannot be imported.": "Ìrísí yìí ti bàjẹ́, a kò sì lè kó o wọlé.",
   "This appearance is too large for a code. Export it as a file.": "Ìrísí yìí ti tóbi jù fún kóòdù. Ẹ fi pamọ́ bí fáìlì.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Ẹ̀yà Khandaq tí ó tuntun jù ni a fi ṣe ìrísí yìí. Ẹ ṣe ìmúdójúìwọ̀n áàpù náà kí ẹ lè kó o wọlé.",
-  "This backup was made by a newer app version. Update the app first.": "Ẹ̀yà áàpù tuntun jù ló ṣe ẹ̀dà ìpamọ́ yìí. Ẹ kọ́kọ́ ṣe ìmúdójúìwọ̀n áàpù náà.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Ẹ̀yà Khandaq tuntun ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ kọ́kọ́ ṣe àtúnṣe áàpù náà.",
   "This build does not update itself": "Ìkọ́ yìí kì í ṣe ìmúdójúìwọ̀n ara rẹ̀",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Kọ̀ǹpútà yìí kì í fi àmì tí kò ní ọ̀rọ̀ ránṣẹ́: àwọn ìfiránṣẹ́ yóò dé ọ̀dọ̀ ẹni náà ní kété tí wọ́n bá ṣí Khandaq.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Kọ̀ǹpútà yìí ní íńtánẹ́ẹ̀tì, áàpù náà sì ń wá nẹ́tíwọ́ọ̀kì. Àwọn ìfiránṣẹ́ tuntun ń dúró lójú ọ̀nà, wọn yóò sì lọ fúnra wọn.",
@@ -2463,6 +2475,7 @@
   "You: {1}": "Ẹ̀yin: {1}",
   "Your ID": "ID yín",
   "Your ID is ready": "ID yín ti ṣetán",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "A kò dá ìrísí yín padà: ẹ̀yà Khandaq tuntun ni a fi ṣe é.",
   "Your camera": "Kámẹ́rà yín",
   "Your colours": "Àwọn àwọ̀ yín",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "A ó fi òmíràn rọ́pò profáìlì yín lọ́wọ́lọ́wọ́, àwọn ìjíròrò àti dátà orí ẹ̀rọ. Tox ID àti àwọn olùbásọ̀rọ̀ láti inú fáìlì .tox nìkan ni yóò kù. A kò ní gbé ìtàn ìjíròrò lọ.",
@@ -2485,6 +2498,7 @@
   "Your traffic goes through the Tor network, so contacts do not see your internet address. It needs the Orbot app, is slower, and applies the next time Khandaq starts.": "Dátà yín ń lọ nípasẹ̀ nẹ́tíwọ́ọ̀kì Tor, nítorí náà àwọn olùbásọ̀rọ̀ kò rí àdírẹ́sì íńtánẹ́ẹ̀tì yín. Ó nílò áàpù Orbot, ó lọ́ra jù, yóò sì bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.",
   "Your version: {1}": "Ẹ̀yà yín: {1}",
   "Zoom Videocall Window": "Fífẹ̀ fèrèsé ìpè fídíò",
+  "a computer": "kọ̀ǹpútà",
   "a key, not an ID": "kọ́kọ́rọ́ ni, kì í ṣe ID",
   "a while ago": "tipẹ́",
   "active Network Connections:": "àwọn ìsopọ̀ nẹ́tíwọ́ọ̀kì tí ń ṣiṣẹ́:",
@@ -2526,6 +2540,7 @@
   "from the end": "láti òpin",
   "gets the invitation once online": "yóò gba ìkésíni ní kété tí ó bá wà lórí ayélujára",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS ló ń tan ìfitónilétí Khandaq tí ó sì ń pa á: títẹ̀ yóò ṣí ojú ìwé wọn nínú ètò rẹ̀.",
+  "iPhone": "iPhone",
   "if the group is open to anyone with its key": "tí ẹgbẹ́ náà bá ṣí sílẹ̀ fún ẹnikẹ́ni tí ó ní kọ́kọ́rọ́ rẹ̀",
   "import tox savedata *unsecure*": "kó tox savedata wọlé *kò láàbò*",
   "in transit": "lójú ọ̀nà",
@@ -2676,6 +2691,9 @@
   "{1} characters missing": {
    "other": "àmì {1} ló kù"
   },
+  "{1} chats": {
+   "other": "ìjíròrò {1}"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "other": "A ó ní kí olùbásọ̀rọ̀ {1} tí ó wà lórí ayélujára jẹ́ kí ẹ wọlé. Ẹgbẹ́ tí ó ṣí sílẹ̀ nìkan."
   },
@@ -2686,6 +2704,9 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} kò tún un fi ránṣẹ́. Ó lè jẹ́ pé kò sí lórí ẹ̀rọ wọn mọ́.",
   "{1} digits": "Ẹyọ nọ́ńbà {1}",
+  "{1} files": {
+   "other": "fáìlì {1}"
+  },
   "{1} h": {
    "other": "wákàtí {1}"
   },
@@ -2739,6 +2760,9 @@
   },
   "{1} messages": {
    "other": "ìfiránṣẹ́ {1}"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "other": "A fi ìfiránṣẹ́ {1} ti irú tuntun sílẹ̀."
   },
   "{1} min": {
    "other": "ìṣẹ́jú {1}"

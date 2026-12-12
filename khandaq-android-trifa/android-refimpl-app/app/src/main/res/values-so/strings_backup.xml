@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profile-ka waa la soo celiyay.</string>
     <string name="restore_lock_level_one">Soo celinta kadib “Ku fur profile-ka PIN-ka oo keliya” waa dansan yahay. Mar kale ka shid “Dejinta, Asturnaanta, Qufulka app-ka”.</string>
+    <string name="backup_include_files">Ku dar faylasha (%1$s)</string>
+    <string name="backup_include_files_line">Sawirrada, fiidiyowyada, fariimaha codka iyo faylasha sheeko kasta ee ku jira qalabkan.</string>
+    <string name="backup_include_photos">Ku dar sawirradayda (%1$s)</string>
+    <string name="backup_failed_space">Nuqulka kaydka lama samayn: meesha lagu kaydin lahaa meel bannaan oo ku filan ma leh.</string>
+    <string name="backup_failed_write">Nuqulka kaydka lama samayn: faylka halkaas laguma qori karin.</string>
+    <string name="restore_open">Fur</string>
+    <string name="restore_question_title">Ma la soo celiyaa nuqulkan kaydka?</string>
+    <string name="restore_question_line">Waxaa la sameeyay %1$s oo ku jira %2$s: %3$s, %4$s (%5$s). Wuxuu beddelayaa profile-ka qalabkan: sheekooyinkiisa, faylashiisa iyo dejinta dadka way baxayaan, kanna wuxuu galayaa meeshooda.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d sheeko</item>
+        <item quantity="other">%d sheeko</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d fayl</item>
+        <item quantity="other">%d fayl</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">kombiyuutar</string>
+    <string name="restore_verb">Soo celi</string>
+    <string name="restore_newer">Nuqulkan kaydka waxaa lagu sameeyay nooc ka cusub oo Khandaq ah. Marka hore cusboonaysii app-ka.</string>
+    <string name="restore_damaged">Nuqulka kaydka waa jaban yahay, lamana soo celin karo.</string>
+    <string name="restore_no_space">Meel ku filan ma jirto: nuqulka kaydka wuxuu u baahan yahay %1$s, %2$s ayaa bannaan.</string>
+    <string name="restore_look_newer">Muuqaalkaaga lama soo celin: waxaa lagu sameeyay nooc ka cusub oo Khandaq ah.</string>
+    <string name="restore_no_files">Nuqulka kaydka kuma jirin faylasha; waxay u muuqdaan sidii aan ku jirin qalabkan.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d fariin oo nooc cusub ah ayaa laga reebay.</item>
+        <item quantity="other">%d fariimood oo nooc cusub ah ayaa laga reebay.</item>
+    </plurals>
 </resources>

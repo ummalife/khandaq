@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Профиль қалпына келтірілді.</string>
     <string name="restore_lock_level_one">Қалпына келтіргеннен кейін «Профильді тек PIN-кодпен ашу» өшірулі. Оны «Баптаулар», «Құпиялылық», «Қолданба құлпы» бөлімінде қайта қосыңыз.</string>
+    <string name="backup_include_files">Файлдарды қосу (%1$s)</string>
+    <string name="backup_include_files_line">Осы құрылғыдағы әр чаттың фотолары, бейнелері, дауыстық хабарлары мен файлдары.</string>
+    <string name="backup_include_photos">Өз фотоларымды қосу (%1$s)</string>
+    <string name="backup_failed_space">Сақтық көшірме жасалмады: сақталатын жерде бос орын жеткіліксіз.</string>
+    <string name="backup_failed_write">Сақтық көшірме жасалмады: файлды ол жерге жазу мүмкін болмады.</string>
+    <string name="restore_open">Ашу</string>
+    <string name="restore_question_title">Осы сақтық көшірме қалпына келтірілсін бе?</string>
+    <string name="restore_question_line">%1$s күні %2$s құрылғысында жасалған: %3$s, %4$s (%5$s). Ол осы құрылғыдағы профильді алмастырады: оның чаттары, файлдары және адамдарға арналған баптаулары жойылып, орнына осы профиль келеді.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d чат</item>
+        <item quantity="other">%d чат</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d файл</item>
+        <item quantity="other">%d файл</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">компьютер</string>
+    <string name="restore_verb">Қалпына келтіру</string>
+    <string name="restore_newer">Бұл сақтық көшірме Khandaq-тың жаңа нұсқасымен жасалған. Алдымен қолданбаны жаңартыңыз.</string>
+    <string name="restore_damaged">Сақтық көшірме бүлінген, оны қалпына келтіру мүмкін емес.</string>
+    <string name="restore_no_space">Орын жеткіліксіз: сақтық көшірмеге %1$s керек, бос орын %2$s.</string>
+    <string name="restore_look_newer">Сыртқы түріңіз қалпына келтірілмеді: ол Khandaq-тың жаңа нұсқасымен жасалған.</string>
+    <string name="restore_no_files">Сақтық көшірмеде файлдар болмады; олар осы құрылғыда жоқ болып көрсетіледі.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">Жаңа түрдегі %d хабар өткізіп жіберілді.</item>
+        <item quantity="other">Жаңа түрдегі %d хабар өткізіп жіберілді.</item>
+    </plurals>
 </resources>

@@ -8,7 +8,7 @@
     <!-- Move a profile (redesign, stage 5): the transfer dialogs of Settings as sheets from below -->
     <string name="air_transfer_import_question">Заменить этот профиль профилем из файла?</string>
     <string name="air_transfer_backup_verb">Сделать зашифрованный бэкап</string>
-    <string name="air_transfer_plain_verb">Экспортировать обычный файл .tox</string>
+    <string name="air_transfer_plain_verb">Экспортировать файл .tox</string>
     <string name="air_backup_choose_place">Выбрать, куда сохранить</string>
     <string name="air_import_wait">Khandaq остановится, поставит профиль из файла на место этого и откроется снова уже с ним.</string>
 </resources>

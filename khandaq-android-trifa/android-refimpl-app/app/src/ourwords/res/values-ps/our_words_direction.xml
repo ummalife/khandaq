@@ -76,10 +76,13 @@
     <string name="abc_menu_shift_shortcut_label">‏Shift+</string>
     <string name="abc_menu_sym_shortcut_label">‏Sym+</string>
     <string name="air_appearance_scan_code">‏QR کوډ سکن کړئ</string>
+    <string name="restore_made_on_android">‏Android</string>
+    <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="circle_needs_access">‏Khandaq د ویډیويي پیغام د ثبتولو لپاره کمرې او مایکروفون ته اړتیا لري.</string>
     <string name="link_card_hide_id">‏ID پټول</string>
     <string name="link_error_enter_id">‏ID پخپله ولیکئ</string>
     <string name="link_error_update_app">‏Khandaq تازه کړئ</string>
     <string name="air_battery_question">‏Khandaq ته اجازه ورکوئ چې په شالید کې کار وکړي؟</string>
+    <string name="air_transfer_plain_verb">‏‎.tox فایل صادر کړئ</string>
     <string name="air_import_wait">‏Khandaq درېږي، د دې پروفایل پر ځای د فایل پروفایل ږدي او له هغه سره بیا پرانیستل کېږي.</string>
 </resources>

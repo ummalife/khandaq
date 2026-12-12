@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Экспорттау</string>
     <string name="settings_export_tox_profile_done_persists">Файл сақталды:\n%1$s\n\nҚолданбаны жойсаңыз да, бұл файл қалады.</string>
     <string name="settings_export_choose_title">Профильді экспорттау</string>
-    <string name="settings_export_choose_message">Шифрланған сақтық көшірме сіз таңдаған құпиясөзбен қорғалады және онда чаттарыңыз бен файлдарыңыз да болады. Шифрланбаған .tox файлын тек бұл профильді басқа Tox қолданбасына тасымалдағанда ғана таңдаңыз: бұл файл сіздің жеке басыңыз және онда құпиясөз жоқ.</string>
+    <string name="settings_export_choose_message">Шифрланған сақтық көшірме бүкіл профильді чаттарымен және файлдарымен бірге өзіңіз таңдаған құпиясөзбен сақтайды. .tox файлында тек ID-іңіз бен контактілеріңіз болады, басқа Tox қолданбасына көшу үшін.</string>
     <string name="plaintext_export_warning_title">Бұл файл сіздің жеке басыңыз</string>
     <string name="plaintext_export_warning_message">Шифрланбаған .tox файлы сіздің жеке кілтіңіз. Оның көшірмесін алған кез келген адам Tox желісінде сіздің орныңызға өте алады: сіздің атыңыздан кіріп, сізге жіберілгенді оқып, сіздің атыңыздан жаза алады. Онда құпиясөз жоқ және кейін оны кері қайтарып алу мүмкін емес.\n\nОны тек бұл профильді басқа Tox қолданбасына тасымалдау үшін экспорттаңыз және оны бұлттық қалталарда, ортақ жадта және чат тіркемелерінде сақтамаңыз. Сақтық көшірме үшін оның орнына шифрланған сақтық көшірмені пайдаланыңыз.</string>
     <string name="plaintext_export_reauth_title">Бұл сіз екеніңізді растаңыз</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Сақтық көшірме құпиясөзі</string>
     <string name="backup_password_confirm">Құпиясөзді қайталаңыз</string>
     <string name="backup_password_warning">Бұл құпиясөз бүкіл профильді қорғайды: хабарларды, медианы және жеке басыңызды. Оны жоғалтсаңыз, сақтық көшірмені ашу мүмкін болмайды; қалпына келтіру жоқ.</string>
-    <string name="backup_password_too_short">Құпиясөз кемінде 8 таңбадан тұруы керек</string>
-    <string name="backup_password_mismatch">Құпиясөздер сәйкес келмейді</string>
     <string name="backup_in_progress">Шифрланған сақтық көшірме жасалуда</string>
     <string name="backup_done">Сақтық көшірме жасалды.</string>
     <string name="backup_failed">Сақтық көшірме сәтсіз аяқталды:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Бұл ағымдағы профиліңізді (хабарларды, медианы және жеке басыңызды) сақтық көшірмемен ауыстырады. Жалғастырасыз ба?</string>
     <string name="restore_in_progress">Сақтық көшірме қалпына келтірілуде</string>
     <string name="restore_failed">Қалпына келтіру сәтсіз аяқталды:</string>
-    <string name="restore_too_new">Бұл сақтық көшірмені қолданбаның жаңарақ нұсқасы жасаған. Алдымен қолданбаны жаңартыңыз.</string>
     <string name="files_exported_to">Файлдар мына жерге экспортталды:\n%1$s</string>
     <string name="CallingActivity_0">Бейне кідірісі:</string>
     <string name="CallingActivity_23">Бейне кідірісі:</string>

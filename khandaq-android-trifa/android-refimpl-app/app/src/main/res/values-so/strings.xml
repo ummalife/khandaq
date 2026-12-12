@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Dhoofi</string>
     <string name="settings_export_tox_profile_done_persists">Faylka waa la keydiyay:\n%1$s\n\nFaylkani wuu sii jiri doonaa xitaa haddii aad ka saarto app-ka.</string>
     <string name="settings_export_choose_title">Dhoofi profile-ka</string>
-    <string name="settings_export_choose_message">Nuqul kayd ah oo sireysan waxaa ilaaliya eray sir ah oo aad dooratay, wuxuuna sidoo kale qaadaa wada-sheekaysiyadaada iyo faylashaada. Dooro faylka .tox ee aan sireysnayn oo keliya haddii aad profile-kan u wareejinayso app Tox oo kale: faylkaasi waa aqoonsigaaga, eray sir ahna ma leh.</string>
+    <string name="settings_export_choose_message">Nuqul kayd oo sir ah wuxuu xambaarsan yahay profile-ka oo dhan iyo sheekooyinkiisa iyo faylashiisa, oo ku hoos jira erey sir ah oo aad dooratay. Faylka .tox wuxuu xambaarsan yahay oo keliya ID-gaaga iyo xiriiradaada, si aad ugu guurto app kale oo Tox ah.</string>
     <string name="plaintext_export_warning_title">Faylkani waa aqoonsigaaga</string>
     <string name="plaintext_export_warning_message">Fayl .tox oo aan sireysnayn waa furahaaga sirta ah. Qof kasta oo hela nuqul wuxuu Tox-da ku noqonayaa adiga: wuu geli karaa isagoo adiga ah, akhrin karaa waxa laguu soo diro, kuna qori karaa magacaaga. Eray sir ah ma leh, kadibna lama baabi\'in karo.\n\nDhoofi oo keliya si aad profile-kan ugu wareejiso app Tox oo kale, kana ilaali galalka cloud-ka, kaydka la wadaago iyo lifaaqyada wada-sheekaysiga. Haddii aad rabto nuqul kayd ah, isticmaal nuqulka kayd ah ee sireysan.</string>
     <string name="plaintext_export_reauth_title">Xaqiiji inaad adigu tahay</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Erayga sirta ah ee nuqulka kaydka</string>
     <string name="backup_password_confirm">Ku celi erayga sirta ah</string>
     <string name="backup_password_warning">Erayga sirta ahi wuxuu ilaaliyaa profile-ka oo dhan: fariimaha, warbaahinta iyo aqoonsiga. Haddii uu kaa lumo, nuqulka kaydka lama furi karo; dib u soo celin ma jirto.</string>
-    <string name="backup_password_too_short">Erayga sirta ahi waa inuu ahaadaa ugu yaraan 8 xaraf</string>
-    <string name="backup_password_mismatch">Erayada sirta ahi isma waafaqaan</string>
     <string name="backup_in_progress">Nuqul kayd ah oo sireysan ayaa la samaynayaa</string>
     <string name="backup_done">Nuqulka kaydka waa la sameeyay.</string>
     <string name="backup_failed">Nuqulka kaydka wuu fashilmay:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Tani waxay profile-kaaga hadda (fariimaha, warbaahinta iyo aqoonsiga) ku beddelaysaa nuqulka kaydka. Ma sii wadaa?</string>
     <string name="restore_in_progress">Nuqulka kaydka ayaa la soo celinayaa</string>
     <string name="restore_failed">Soo celintu way fashilantay:</string>
-    <string name="restore_too_new">Nuqulkan kaydka waxaa sameeyay nooc ka cusub oo app-ka ah. Marka hore cusboonaysii app-ka.</string>
     <string name="files_exported_to">Faylasha waxaa loo dhoofiyay:\n%1$s</string>
     <string name="CallingActivity_0">Daahitaanka muuqaalka:</string>
     <string name="CallingActivity_23">Daahitaanka muuqaalka:</string>

@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Содир кардан</string>
     <string name="settings_export_tox_profile_done_persists">Файл захира шуд:\n%1$s\n\nИн файл ҳатто агар шумо барномаро хориҷ кунед, боқӣ мемонад.</string>
     <string name="settings_export_choose_title">Содир кардани профил</string>
-    <string name="settings_export_choose_message">Нусхаи эҳтиётии рамзгузоришуда бо пароле, ки шумо интихоб мекунед, ҳифз шудааст ва чатҳо ва файлҳои шуморо низ дар бар мегирад. Файли рамзгузоринашудаи .tox-ро танҳо он вақт интихоб кунед, ки ин профилро ба барномаи дигари Tox интиқол медиҳед: он файл шахсияти шумост ва парол надорад.</string>
+    <string name="settings_export_choose_message">Нусхаи эҳтиётии рамзгузоришуда тамоми профилро бо чатҳо ва файлҳояш зери пароле, ки худатон интихоб мекунед, нигоҳ медорад. Файли .tox танҳо ID ва тамосҳои шуморо дорад, барои гузаштан ба барномаи дигари Tox.</string>
     <string name="plaintext_export_warning_title">Ин файл шахсияти шумост</string>
     <string name="plaintext_export_warning_message">Файли рамзгузоринашудаи .tox калиди махфии шумост. Ҳар касе, ки нусхаи онро гирад, дар Tox шумо мешавад: ӯ метавонад ба ҷои шумо ворид шавад, он чиро, ки ба шумо фиристода мешавад, хонад ва ба номи шумо нависад. Он парол надорад ва баъдан онро бекор кардан ғайриимкон аст.\n\nОнро танҳо барои интиқоли ин профил ба барномаи дигари Tox содир кунед ва онро дар ҷузвдонҳои абрӣ, анборҳои муштарак ва замимаҳои чат нигоҳ надоред. Барои нусхаи эҳтиётӣ ба ҷои он нусхаи эҳтиётии рамзгузоришударо истифода баред.</string>
     <string name="plaintext_export_reauth_title">Тасдиқ кунед, ки ин шумоед</string>
@@ -517,8 +517,6 @@
     <string name="backup_password_enter">Пароли нусхаи эҳтиётӣ</string>
     <string name="backup_password_confirm">Такрори парол</string>
     <string name="backup_password_warning">Ин парол тамоми профилро ҳифз мекунад: паёмҳо, медиа ва шахсият. Агар онро гум кунед, нусхаи эҳтиётиро кушодан ғайриимкон аст; барқароркунӣ нест.</string>
-    <string name="backup_password_too_short">Парол бояд на камтар аз 8 аломат бошад</string>
-    <string name="backup_password_mismatch">Паролҳо мувофиқат намекунанд</string>
     <string name="backup_in_progress">Нусхаи эҳтиётии рамзгузоришуда сохта мешавад</string>
     <string name="backup_done">Нусхаи эҳтиётӣ сохта шуд.</string>
     <string name="backup_failed">Нусхаи эҳтиётӣ сохта нашуд:</string>
@@ -528,7 +526,6 @@
     <string name="restore_confirm">Ин профили ҷории шуморо (паёмҳо, медиа ва шахсият) бо нусхаи эҳтиётӣ иваз мекунад. Идома медиҳед?</string>
     <string name="restore_in_progress">Нусхаи эҳтиётӣ барқарор мешавад</string>
     <string name="restore_failed">Барқарор нашуд:</string>
-    <string name="restore_too_new">Ин нусхаи эҳтиётӣ бо версияи навтари барнома сохта шудааст. Аввал барномаро навсозӣ кунед.</string>
     <string name="files_exported_to">Файлҳо ба ин ҷо содир шуданд:\n%1$s</string>
     <string name="CallingActivity_0">Таъхири видео:</string>
     <string name="CallingActivity_23">Таъхири видео:</string>

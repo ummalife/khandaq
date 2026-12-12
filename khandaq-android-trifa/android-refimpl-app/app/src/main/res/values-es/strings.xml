@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Exportar</string>
     <string name="settings_export_tox_profile_done_persists">Archivo guardado:\n%1$s\n\nEste archivo se conservará aunque desinstales la app.</string>
     <string name="settings_export_choose_title">Exportar perfil</string>
-    <string name="settings_export_choose_message">Una copia de seguridad cifrada está protegida con una contraseña que tú eliges y también lleva tus chats y archivos. Elige el archivo .tox sin cifrar solo si vas a transferir este perfil a otra app de Tox: ese archivo es tu identidad y no tiene contraseña.</string>
+    <string name="settings_export_choose_message">Una copia de seguridad cifrada lleva todo el perfil con sus chats y archivos, bajo una contraseña que tú eliges. El archivo .tox lleva solo tu ID y tus contactos, para pasar a otra app de Tox.</string>
     <string name="plaintext_export_warning_title">Este archivo es tu identidad</string>
     <string name="plaintext_export_warning_message">Un archivo .tox sin cifrar es tu clave privada. Quien consiga una copia se convierte en ti en Tox: puede iniciar sesión como tú, leer lo que te envían y escribir en tu nombre. No tiene contraseña y no se puede revocar después.\n\nExpórtalo solo para transferir este perfil a otra app de Tox, y mantenlo fuera de carpetas en la nube, almacenamiento compartido y adjuntos de chats. Para una copia de seguridad, usa la copia de seguridad cifrada.</string>
     <string name="plaintext_export_reauth_title">Confirma que eres tú</string>
@@ -527,8 +527,6 @@
     <string name="backup_password_enter">Contraseña de la copia de seguridad</string>
     <string name="backup_password_confirm">Repetir contraseña</string>
     <string name="backup_password_warning">Esta contraseña protege todo el perfil: mensajes, multimedia e identidad. Si la pierdes, la copia de seguridad no se podrá abrir; no hay forma de recuperarla.</string>
-    <string name="backup_password_too_short">La contraseña debe tener al menos 8 caracteres</string>
-    <string name="backup_password_mismatch">Las contraseñas no coinciden</string>
     <string name="backup_in_progress">Creando una copia de seguridad cifrada</string>
     <string name="backup_done">Copia de seguridad creada.</string>
     <string name="backup_failed">Error en la copia de seguridad:</string>
@@ -538,7 +536,6 @@
     <string name="restore_confirm">Esto sustituye tu perfil actual (mensajes, multimedia e identidad) por la copia de seguridad. ¿Continuar?</string>
     <string name="restore_in_progress">Restaurando la copia de seguridad</string>
     <string name="restore_failed">Error en la restauración:</string>
-    <string name="restore_too_new">Esta copia de seguridad se hizo con una versión más reciente de la app. Primero actualiza la app.</string>
     <string name="files_exported_to">Archivos exportados a:\n%1$s</string>
     <string name="CallingActivity_0">Retraso del video:</string>
     <string name="CallingActivity_23">Retraso del video:</string>

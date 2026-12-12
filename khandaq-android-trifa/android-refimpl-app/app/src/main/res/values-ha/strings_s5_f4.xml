@@ -6,7 +6,7 @@
     <string name="air_battery_open">Buɗe saitunan batir</string>
     <string name="air_transfer_import_question">A maye gurbin waɗannan bayanan martaba da waɗanda ke cikin fayil?</string>
     <string name="air_transfer_backup_verb">Yi kwafin ajiya a ɓoye</string>
-    <string name="air_transfer_plain_verb">Fitar da fayil ɗin .tox mara ɓoyewa</string>
+    <string name="air_transfer_plain_verb">Fitar da fayil ɗin .tox</string>
     <string name="air_backup_choose_place">Zaɓi inda za a ajiye</string>
     <string name="air_import_wait">Khandaq zai tsaya, ya saka bayanan martaba daga fayil ɗin a madadin waɗannan, sannan ya sake buɗewa da su.</string>
 </resources>

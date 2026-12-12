@@ -156,7 +156,7 @@
          wording ("only Tox ID and contacts") described what is in it, not what it is, so the user
          could not weigh the decision. These strings front PlaintextExportGate. -->
     <string name="settings_export_choose_title">Export profile</string>
-    <string name="settings_export_choose_message">An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.</string>
+    <string name="settings_export_choose_message">An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.</string>
     <string name="plaintext_export_warning_title">This file is your identity</string>
     <string name="plaintext_export_warning_message">A plain .tox file is your private key. Anyone who gets a copy becomes you in Tox: they can sign in as you, read what is sent to you and write as you. It has no password, and it cannot be revoked afterwards.\n\nExport it only to move this profile to another Tox app, and keep it out of cloud folders, shared storage and chat attachments. For a backup, use the encrypted backup instead.</string>
     <string name="plaintext_export_reauth_title">Confirm it is you</string>
@@ -675,8 +675,6 @@
     <string name="backup_password_enter">Backup password</string>
     <string name="backup_password_confirm">Repeat password</string>
     <string name="backup_password_warning">This password protects the whole profile: messages, media and identity. If you lose it, the backup cannot be opened; there is no recovery.</string>
-    <string name="backup_password_too_short">Password must be at least 8 characters</string>
-    <string name="backup_password_mismatch">Passwords do not match</string>
     <string name="backup_in_progress">Creating an encrypted backup</string>
     <string name="backup_done">Backup created.</string>
     <string name="backup_failed">Backup failed:</string>
@@ -686,7 +684,6 @@
     <string name="restore_confirm">This replaces your current profile (messages, media and identity) with the backup. Continue?</string>
     <string name="restore_in_progress">Restoring the backup</string>
     <string name="restore_failed">Restore failed:</string>
-    <string name="restore_too_new">This backup was made by a newer app version. Update the app first.</string>
     <string name="files_exported_to">Files exported to:\n%1$s</string>
 
 

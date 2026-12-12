@@ -6,7 +6,7 @@
     <string name="air_battery_open">Fungua mipangilio ya betri</string>
     <string name="air_transfer_import_question">Ungependa kubadilisha wasifu huu kwa ule ulio kwenye faili?</string>
     <string name="air_transfer_backup_verb">Unda nakala rudufu iliyosimbwa</string>
-    <string name="air_transfer_plain_verb">Hamisha faili ya .tox isiyosimbwa</string>
+    <string name="air_transfer_plain_verb">Hamisha faili ya .tox</string>
     <string name="air_backup_choose_place">Chagua mahali pa kuhifadhi</string>
     <string name="air_import_wait">Khandaq itasimama, itaweka wasifu ulio kwenye faili mahali pa huu na kufunguka tena nao.</string>
 </resources>

@@ -42,6 +42,7 @@
   "android:air_wallpaper_none": "Ohne",
   "android:album_group": "Gruppieren",
   "android:link_card_title": "Einladung",
+  "android:restore_verb": "Wiederherstellen",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Gruppieren",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "App-Sperre",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "App-Sperre",
@@ -263,11 +264,12 @@
   "Always": "Immer",
   "An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.": "Eine IP-Adresse, etwa 127.0.0.1 für eine App auf diesem Smartphone. Ein Name wird nicht angenommen: Seine Auflösung würde am Proxy vorbeigehen.",
   "An accent or vowel mark must follow a letter.": "Ein Akzent- oder Vokalzeichen muss auf einen Buchstaben folgen.",
-  "An encrypted backup is protected by a password you choose, and it also carries your chats and files. Choose the plain .tox file only if you are moving this profile to a different Tox app: that file is your identity and has no password on it.": "Eine verschlüsselte Sicherung ist durch ein Passwort Ihrer Wahl geschützt und enthält auch Ihre Chats und Dateien. Wählen Sie die unverschlüsselte .tox-Datei nur, wenn Sie dieses Profil in eine andere Tox-App übertragen: Diese Datei ist Ihre Identität und hat kein Passwort.",
+  "An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.": "Eine verschlüsselte Sicherung enthält das ganze Profil mit seinen Chats und Dateien, geschützt durch ein Passwort Ihrer Wahl. Die .tox-Datei enthält nur Ihre ID und Ihre Kontakte, für den Wechsel zu einer anderen Tox-App.",
   "An important update is available": "Ein wichtiges Update ist verfügbar",
   "An invitation goes over your connection with the contact: a contact offline now gets it once they are online.": "Eine Einladung geht über Ihre Verbindung mit dem Kontakt: Ein Kontakt, der gerade offline ist, erhält sie, sobald er online ist.",
   "An observer cannot write here, not even privately: ask a moderator outside the group.": "Ein Beobachter kann hier nicht schreiben, auch nicht privat: Fragen Sie einen Moderator außerhalb der Gruppe.",
   "An observer reads the group but cannot write.": "Ein Beobachter liest die Gruppe, kann aber nicht schreiben.",
+  "Android": "Android",
   "Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.": "Ab Android 10 darf sich eine App nach dem Neustart des Smartphones nicht selbst öffnen, daher bewirkt der Schalter auf diesem Smartphone nichts. Öffnen Sie Khandaq nach einem Neustart einmal, um online zu sein.",
   "Android does not show notifications from Khandaq.": "Android zeigt keine Benachrichtigungen von Khandaq an.",
   "Android may pause Khandaq to save battery, and new messages then come in later.": "Android kann Khandaq pausieren, um Akku zu sparen, und neue Nachrichten kommen dann später an.",
@@ -780,7 +782,7 @@
   "Export profile": "Profil exportieren",
   "Export profile (.tox)": "Profil exportieren (.tox)",
   "Export refused: this request was not confirmed.": "Export abgelehnt: Diese Anfrage wurde nicht bestätigt.",
-  "Export the plain .tox file": "Unverschlüsselte .tox-Datei exportieren",
+  "Export the .tox file": ".tox-Datei exportieren",
   "Export to file": "In Datei exportieren",
   "Exporting": "Wird exportiert",
   "Extra large": "Sehr groß",
@@ -986,7 +988,9 @@
    "one": "Unterwegs: {n} Nachricht",
    "other": "Unterwegs: {n} Nachrichten"
   },
+  "Include files ({1})": "Dateien einschließen ({1})",
   "Include my photo ({1})": "Mein Foto einschließen ({1})",
+  "Include my photos ({1})": "Meine Fotos einschließen ({1})",
   "Incognito keyboard": "Inkognito-Tastatur",
   "Incoming call": "Eingehender Anruf",
   "Incoming calls": "Eingehende Anrufe",
@@ -1182,6 +1186,7 @@
   "Looks like the colour of the keyboard focus": "Sieht aus wie die Farbe des Tastaturfokus",
   "Low": "Niedrig",
   "Low (16 kbps)": "Niedrig (16 kbit/s)",
+  "Made {1} on {2}: {3}, {4} ({5}). It replaces the profile on this device: its chats, files and settings of people go, and this one comes in their place.": "Erstellt am {1} auf {2}: {3}, {4} ({5}). Sie ersetzt das Profil auf diesem Gerät: Seine Chats, Dateien und Einstellungen zu Personen verschwinden, und dieses tritt an ihre Stelle.",
   "Maintenance": "Wartung",
   "Make": "Erstellen",
   "Make an encrypted backup": "Verschlüsselte Sicherung erstellen",
@@ -1382,6 +1387,7 @@
   "Not enough memory to add a contact.": "Nicht genug Speicher, um einen Kontakt hinzuzufügen.",
   "Not enough memory.": "Nicht genügend Arbeitsspeicher.",
   "Not enough space on this device for {1}.": "Nicht genug Speicherplatz auf diesem Gerät für {1}.",
+  "Not enough space: the backup needs {1}, {2} free.": "Nicht genug Speicherplatz: Die Sicherung braucht {1}, frei sind {2}.",
   "Not enough space: {1} needs {2}, {3} free.": "Nicht genug Speicherplatz: {1} braucht {2}, frei sind {3}.",
   "Not everyone was invited": "Nicht alle wurden eingeladen",
   "Not installed: permission was not given": "Nicht installiert: Die Berechtigung wurde nicht erteilt",
@@ -1513,7 +1519,6 @@
   "Password is empty": "Das Passwort ist leer",
   "Password is too long.": "Das Passwort ist zu lang.",
   "Password is wrong or file is corrupted.": "Das Passwort ist falsch oder die Datei ist beschädigt.",
-  "Password must be at least 8 characters": "Das Passwort muss mindestens 8 Zeichen lang sein",
   "Password must be at least 8 characters.": "Das Passwort muss mindestens 8 Zeichen lang sein.",
   "Password must include letters and numbers.": "Das Passwort muss Buchstaben und Ziffern enthalten.",
   "Password removed": "Passwort entfernt",
@@ -1543,6 +1548,7 @@
   "Permission required": "Berechtigung erforderlich",
   "Photo": "Foto",
   "Photo Library": "Fotomediathek",
+  "Photos, videos, voice messages and files of every chat that are on this device.": "Fotos, Videos, Sprachnachrichten und Dateien aller Chats, die auf diesem Gerät sind.",
   "Pick a time later than now": "Wählen Sie einen späteren Zeitpunkt",
   "Pick the .tox file in the file picker: your profile will be imported": "Wählen Sie die .tox-Datei in der Dateiauswahl: Ihr Profil wird importiert",
   "Pictures up to 12 MB download without asking.": "Bilder bis 12 MB werden ohne Nachfrage heruntergeladen.",
@@ -1744,6 +1750,7 @@
   "Restore default network settings?": "Netzwerkeinstellungen zurücksetzen?",
   "Restore failed:": "Wiederherstellung fehlgeschlagen:",
   "Restore from backup (password)": "Aus Sicherung wiederherstellen (Passwort)",
+  "Restore this backup?": "Diese Sicherung wiederherstellen?",
   "Restoring the backup": "Sicherung wird wiederhergestellt",
   "Resume": "Fortsetzen",
   "Resume recording": "Aufnahme fortsetzen",
@@ -1979,6 +1986,10 @@
   "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.": "Die App meldet sich von diesem Profil ab und öffnet das aus der Datei. Dieses Profil bleibt auf dem Gerät; Sie können sich mit seinem Passwort wieder anmelden.",
   "The app will restart to apply network settings. Stay in Khandaq until restart completes.": "Die App startet neu, um die Netzwerkeinstellungen anzuwenden. Bleiben Sie in Khandaq, bis der Neustart abgeschlossen ist.",
   "The appearance did not go into the file you chose. Try again.": "Die Darstellung wurde nicht in die gewählte Datei geschrieben. Versuchen Sie es erneut.",
+  "The backup did not include files; they show as not on this device.": "Die Sicherung enthielt keine Dateien; sie werden als nicht auf diesem Gerät angezeigt.",
+  "The backup is damaged and cannot be restored.": "Die Sicherung ist beschädigt und kann nicht wiederhergestellt werden.",
+  "The backup was not made: the file could not be written there.": "Die Sicherung wurde nicht erstellt: Die Datei konnte dort nicht geschrieben werden.",
+  "The backup was not made: there is not enough free space where it was to be saved.": "Die Sicherung wurde nicht erstellt: Am Speicherort ist nicht genug Platz frei.",
   "The call starts on its own once they are online.": "Der Anruf beginnt von selbst, sobald die Person online ist.",
   "The camera did not start. Close other apps that use it and scan again, or choose a photo of the code": "Die Kamera ist nicht gestartet. Schließen Sie andere Apps, die sie verwenden, und scannen Sie erneut, oder wählen Sie ein Foto des Codes",
   "The caption is too long: shorten it": "Die Beschriftung ist zu lang: Kürzen Sie sie",
@@ -2181,7 +2192,7 @@
   "This appearance is damaged and cannot be imported.": "Diese Darstellung ist beschädigt und kann nicht importiert werden.",
   "This appearance is too large for a code. Export it as a file.": "Diese Darstellung ist zu groß für einen Code. Speichern Sie sie als Datei.",
   "This appearance was made by a newer Khandaq. Update the app to import it.": "Diese Darstellung wurde mit einer neueren Version von Khandaq erstellt. Aktualisieren Sie die App, um sie zu importieren.",
-  "This backup was made by a newer app version. Update the app first.": "Diese Sicherung wurde mit einer neueren App-Version erstellt. Aktualisieren Sie zuerst die App.",
+  "This backup was made by a newer version of Khandaq. Update the app first.": "Diese Sicherung wurde mit einer neueren Version von Khandaq erstellt. Aktualisieren Sie zuerst die App.",
   "This build does not update itself": "Dieser Build aktualisiert sich nicht selbst",
   "This computer does not send the signal with no text: messages reach the person once they open Khandaq.": "Dieser Computer sendet kein Signal ohne Text: Nachrichten erreichen die Person, sobald sie Khandaq öffnet.",
   "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.": "Dieser Computer hat Internet, und die App sucht das Netzwerk. Neue Nachrichten warten in „Unterwegs“ und werden von selbst gesendet.",
@@ -2518,6 +2529,7 @@
   "You: {1}": "Sie: {1}",
   "Your ID": "Ihre ID",
   "Your ID is ready": "Ihre ID ist bereit",
+  "Your appearance was not restored: it was made by a newer version of Khandaq.": "Ihre Darstellung wurde nicht wiederhergestellt: Sie stammt aus einer neueren Version von Khandaq.",
   "Your camera": "Ihre Kamera",
   "Your colours": "Ihre Farben",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Ihr aktuelles Profil, Ihre Chats und Ihre lokalen Daten werden ersetzt. Nur die Tox-ID und die Kontakte aus der .tox-Datei bleiben. Der Chatverlauf wird nicht übertragen.",
@@ -2541,6 +2553,7 @@
   "Your version: {1}": "Ihre Version: {1}",
   "Zellij": "Zellige",
   "Zoom Videocall Window": "Videoanruffenster zoomen",
+  "a computer": "einem Computer",
   "a key, not an ID": "ein Schlüssel, keine ID",
   "a while ago": "vor einiger Zeit",
   "active Network Connections:": "Aktive Netzwerkverbindungen:",
@@ -2582,6 +2595,7 @@
   "from the end": "vom Ende",
   "gets the invitation once online": "erhält die Einladung, sobald online",
   "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.": "iOS schaltet die Mitteilungen von Khandaq ein und aus: Tippen öffnet ihre Seite in den Einstellungen.",
+  "iPhone": "dem iPhone",
   "if the group is open to anyone with its key": "falls die Gruppe für alle mit ihrem Schlüssel offen ist",
   "import tox savedata *unsecure*": "Tox-Profildaten importieren *unsicher*",
   "in transit": "unterwegs",
@@ -2754,6 +2768,10 @@
    "one": "es fehlt {1} Zeichen",
    "other": "es fehlen {1} Zeichen"
   },
+  "{1} chats": {
+   "one": "{1} Chat",
+   "other": "{1} Chats"
+  },
   "{1} contacts online will be asked to let you in. Open groups only.": {
    "one": "{1} Kontakt, der online ist, wird gebeten, Sie hereinzulassen. Nur offene Gruppen.",
    "other": "{1} Kontakte, die online sind, werden gebeten, Sie hereinzulassen. Nur offene Gruppen."
@@ -2766,6 +2784,10 @@
   },
   "{1} did not send it again. It may no longer be on their device.": "{1} hat die Datei nicht erneut gesendet. Vielleicht ist sie nicht mehr auf dem Gerät.",
   "{1} digits": "{1} Ziffern",
+  "{1} files": {
+   "one": "{1} Datei",
+   "other": "{1} Dateien"
+  },
   "{1} h": {
    "one": "{1} Std.",
    "other": "{1} Std."
@@ -2826,6 +2848,10 @@
   "{1} messages": {
    "one": "{1} Nachricht",
    "other": "{1} Nachrichten"
+  },
+  "{1} messages of a newer kind were left out.": {
+   "one": "{1} Nachricht einer neueren Art wurde ausgelassen.",
+   "other": "{1} Nachrichten einer neueren Art wurden ausgelassen."
   },
   "{1} min": {
    "one": "{1} Min.",

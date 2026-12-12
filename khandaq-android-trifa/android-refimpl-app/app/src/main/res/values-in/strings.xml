@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Ekspor</string>
     <string name="settings_export_tox_profile_done_persists">File disimpan:\n%1$s\n\nFile ini akan tetap ada meskipun Anda menghapus aplikasi.</string>
     <string name="settings_export_choose_title">Ekspor profil</string>
-    <string name="settings_export_choose_message">Cadangan terenkripsi dilindungi kata sandi pilihan Anda, dan juga memuat chat serta file Anda. Pilih file .tox tanpa enkripsi hanya jika Anda memindahkan profil ini ke aplikasi Tox lain: file itu adalah identitas Anda dan tidak memiliki kata sandi.</string>
+    <string name="settings_export_choose_message">Cadangan terenkripsi membawa seluruh profil beserta chat dan filenya, dengan kata sandi yang Anda pilih. File .tox hanya membawa ID dan kontak Anda, untuk pindah ke aplikasi Tox lain.</string>
     <string name="plaintext_export_warning_title">File ini adalah identitas Anda</string>
     <string name="plaintext_export_warning_message">File .tox tanpa enkripsi adalah kunci pribadi Anda. Siapa pun yang mendapat salinannya bisa menjadi Anda di Tox: ia bisa masuk sebagai Anda, membaca pesan yang dikirim kepada Anda, dan menulis atas nama Anda. File ini tidak memiliki kata sandi, dan tidak dapat dicabut setelahnya.\n\nEkspor file ini hanya untuk memindahkan profil ke aplikasi Tox lain, dan jauhkan dari folder cloud, penyimpanan bersama, dan lampiran chat. Untuk cadangan, gunakan cadangan terenkripsi.</string>
     <string name="plaintext_export_reauth_title">Konfirmasi bahwa ini Anda</string>
@@ -517,8 +517,6 @@
     <string name="backup_password_enter">Kata sandi cadangan</string>
     <string name="backup_password_confirm">Ulangi kata sandi</string>
     <string name="backup_password_warning">Kata sandi ini melindungi seluruh profil: pesan, media, dan identitas. Jika hilang, cadangan tidak dapat dibuka; tidak ada pemulihan.</string>
-    <string name="backup_password_too_short">Kata sandi minimal 8 karakter</string>
-    <string name="backup_password_mismatch">Kata sandi tidak cocok</string>
     <string name="backup_in_progress">Membuat cadangan terenkripsi</string>
     <string name="backup_done">Cadangan dibuat.</string>
     <string name="backup_failed">Pencadangan gagal:</string>
@@ -528,7 +526,6 @@
     <string name="restore_confirm">Ini akan mengganti profil Anda saat ini (pesan, media, dan identitas) dengan cadangan. Lanjutkan?</string>
     <string name="restore_in_progress">Memulihkan cadangan</string>
     <string name="restore_failed">Pemulihan gagal:</string>
-    <string name="restore_too_new">Cadangan ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi dulu.</string>
     <string name="files_exported_to">File diekspor ke:\n%1$s</string>
     <string name="CallingActivity_0">Jeda video:</string>
     <string name="CallingActivity_23">Jeda video:</string>

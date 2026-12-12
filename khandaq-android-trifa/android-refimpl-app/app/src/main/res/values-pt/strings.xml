@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Exportar</string>
     <string name="settings_export_tox_profile_done_persists">Arquivo salvo:\n%1$s\n\nEste arquivo continuará existindo mesmo se você desinstalar o app.</string>
     <string name="settings_export_choose_title">Exportar perfil</string>
-    <string name="settings_export_choose_message">Um backup criptografado é protegido por uma senha que você escolhe e também leva suas conversas e arquivos. Escolha o arquivo .tox sem criptografia só se você for mover este perfil para outro app Tox: esse arquivo é a sua identidade e não tem senha.</string>
+    <string name="settings_export_choose_message">Um backup criptografado leva o perfil inteiro com suas conversas e arquivos, sob uma senha que você escolhe. O arquivo .tox leva só seu ID e seus contatos, para mudar para outro app do Tox.</string>
     <string name="plaintext_export_warning_title">Este arquivo é a sua identidade</string>
     <string name="plaintext_export_warning_message">Um arquivo .tox sem criptografia é a sua chave privada. Quem conseguir uma cópia passa a ser você no Tox: pode entrar como você, ler o que é enviado a você e escrever como você. Ele não tem senha e não pode ser revogado depois.\n\nExporte-o só para mover este perfil para outro app Tox e mantenha-o fora de pastas na nuvem, de armazenamento compartilhado e de anexos de conversas. Para um backup, use o backup criptografado.</string>
     <string name="plaintext_export_reauth_title">Confirme que é você</string>
@@ -527,8 +527,6 @@
     <string name="backup_password_enter">Senha do backup</string>
     <string name="backup_password_confirm">Repita a senha</string>
     <string name="backup_password_warning">Esta senha protege o perfil inteiro: mensagens, mídia e identidade. Se você a perder, o backup não poderá ser aberto; não há recuperação.</string>
-    <string name="backup_password_too_short">A senha deve ter pelo menos 8 caracteres</string>
-    <string name="backup_password_mismatch">As senhas não coincidem</string>
     <string name="backup_in_progress">Criando um backup criptografado</string>
     <string name="backup_done">Backup criado.</string>
     <string name="backup_failed">Falha no backup:</string>
@@ -538,7 +536,6 @@
     <string name="restore_confirm">Isto substitui o seu perfil atual (mensagens, mídia e identidade) pelo backup. Continuar?</string>
     <string name="restore_in_progress">Restaurando o backup</string>
     <string name="restore_failed">Falha na restauração:</string>
-    <string name="restore_too_new">Este backup foi feito por uma versão mais nova do app. Atualize o app primeiro.</string>
     <string name="files_exported_to">Arquivos exportados para:\n%1$s</string>
     <string name="CallingActivity_0">Atraso do vídeo:</string>
     <string name="CallingActivity_23">Atraso do vídeo:</string>

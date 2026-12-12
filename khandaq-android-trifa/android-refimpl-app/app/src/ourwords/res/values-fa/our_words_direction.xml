@@ -63,6 +63,8 @@
     </string-array>
     <string name="air_first_id_title">‏ID شما آماده است</string>
     <string name="air_first_id_body">‏ID خود را برای کسانی که می‌خواهید با آن‌ها گفت‌وگو کنید بفرستید، یا کد QR را به آن‌ها نشان دهید.</string>
+    <string name="restore_made_on_android">‏Android</string>
+    <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="circle_needs_access">‏Khandaq برای ضبط پیام ویدیویی به دوربین و میکروفون نیاز دارد.</string>
     <string name="name_error_markup">‏HTML و کد در نام مجاز نیست. فقط از حروف و رقم‌ها استفاده کنید.</string>
     <string name="air_import_wait">‏Khandaq متوقف می‌شود، پروفایل داخل فایل را جای این پروفایل می‌گذارد و دوباره با آن باز می‌شود.</string>

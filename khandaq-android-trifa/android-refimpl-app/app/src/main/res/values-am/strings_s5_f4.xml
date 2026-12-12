@@ -6,7 +6,7 @@
     <string name="air_battery_open">የባትሪ ቅንብሮችን ክፈት</string>
     <string name="air_transfer_import_question">ይህ መገለጫ ከፋይል በመጣ መገለጫ ይተካ?</string>
     <string name="air_transfer_backup_verb">የተመሰጠረ ምትኬ ፍጠር</string>
-    <string name="air_transfer_plain_verb">ያልተመሰጠረውን .tox ፋይል ወደ ውጭ ላክ</string>
+    <string name="air_transfer_plain_verb">.tox ፋይሉን ወደ ውጭ ላክ</string>
     <string name="air_backup_choose_place">የት እንደሚቀመጥ ምረጥ</string>
     <string name="air_import_wait">Khandaq ይቆማል፣ ከፋይሉ ያለውን መገለጫ በዚህኛው ቦታ ያስቀምጣል እና በእሱ እንደገና ይከፈታል።</string>
 </resources>

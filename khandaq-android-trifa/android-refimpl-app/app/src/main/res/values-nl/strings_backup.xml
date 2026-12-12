@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profiel hersteld.</string>
     <string name="restore_lock_level_one">‘Profiel alleen met de pincode openen’ staat uit na het herstellen. Zet het weer aan via Instellingen, Privacy, App-vergrendeling.</string>
+    <string name="backup_include_files">Bestanden meenemen (%1$s)</string>
+    <string name="backup_include_files_line">Foto’s, video’s, spraakberichten en bestanden van elke chat die op dit apparaat staan.</string>
+    <string name="backup_include_photos">Mijn foto’s meenemen (%1$s)</string>
+    <string name="backup_failed_space">De back-up is niet gemaakt: waar hij zou worden opgeslagen is niet genoeg ruimte vrij.</string>
+    <string name="backup_failed_write">De back-up is niet gemaakt: het bestand kon daar niet worden geschreven.</string>
+    <string name="restore_open">Openen</string>
+    <string name="restore_question_title">Deze back-up herstellen?</string>
+    <string name="restore_question_line">Gemaakt op %1$s op %2$s: %3$s, %4$s (%5$s). Hij vervangt het profiel op dit apparaat: de chats, bestanden en instellingen voor personen verdwijnen, en dit profiel komt ervoor in de plaats.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d chat</item>
+        <item quantity="other">%d chats</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d bestand</item>
+        <item quantity="other">%d bestanden</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">een iPhone</string>
+    <string name="restore_made_on_computer">een computer</string>
+    <string name="restore_verb">Herstellen</string>
+    <string name="restore_newer">Deze back-up is gemaakt met een nieuwere versie van Khandaq. Werk eerst de app bij.</string>
+    <string name="restore_damaged">De back-up is beschadigd en kan niet worden hersteld.</string>
+    <string name="restore_no_space">Niet genoeg ruimte: de back-up heeft %1$s nodig, %2$s vrij.</string>
+    <string name="restore_look_newer">Je weergave is niet hersteld: die is gemaakt met een nieuwere versie van Khandaq.</string>
+    <string name="restore_no_files">De back-up bevatte geen bestanden; ze worden getoond als niet op dit apparaat.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d bericht van een nieuwer soort is weggelaten.</item>
+        <item quantity="other">%d berichten van een nieuwer soort zijn weggelaten.</item>
+    </plurals>
 </resources>

@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Eksport</string>
     <string name="settings_export_tox_profile_done_persists">Fail disimpan:\n%1$s\n\nFail ini akan kekal walaupun anda menyahpasang aplikasi.</string>
     <string name="settings_export_choose_title">Eksport profil</string>
-    <string name="settings_export_choose_message">Sandaran yang disulitkan dilindungi oleh kata laluan yang anda pilih, dan ia juga mengandungi sembang dan fail anda. Pilih fail .tox tanpa penyulitan hanya jika anda memindahkan profil ini ke aplikasi Tox lain: fail itu ialah identiti anda dan tidak dilindungi kata laluan.</string>
+    <string name="settings_export_choose_message">Sandaran tersulit membawa seluruh profil bersama sembang dan failnya, di bawah kata laluan yang anda pilih. Fail .tox hanya membawa ID dan kenalan anda, untuk berpindah ke aplikasi Tox lain.</string>
     <string name="plaintext_export_warning_title">Fail ini ialah identiti anda</string>
     <string name="plaintext_export_warning_message">Fail .tox tanpa penyulitan ialah kunci peribadi anda. Sesiapa yang mendapat salinannya menjadi anda dalam Tox: mereka boleh log masuk sebagai anda, membaca apa yang dihantar kepada anda dan menulis sebagai anda. Fail ini tiada kata laluan, dan tidak boleh dibatalkan selepas itu.\n\nEksport fail ini hanya untuk memindahkan profil ini ke aplikasi Tox lain, dan jauhkannya daripada folder awan, storan kongsi dan lampiran sembang. Untuk sandaran, gunakan sandaran yang disulitkan.</string>
     <string name="plaintext_export_reauth_title">Sahkan bahawa ini anda</string>
@@ -517,8 +517,6 @@
     <string name="backup_password_enter">Kata laluan sandaran</string>
     <string name="backup_password_confirm">Ulang kata laluan</string>
     <string name="backup_password_warning">Kata laluan ini melindungi seluruh profil: mesej, media dan identiti. Jika anda kehilangannya, sandaran tidak dapat dibuka; tiada cara untuk memulihkannya.</string>
-    <string name="backup_password_too_short">Kata laluan mestilah sekurang-kurangnya 8 aksara</string>
-    <string name="backup_password_mismatch">Kata laluan tidak sepadan</string>
     <string name="backup_in_progress">Mencipta sandaran yang disulitkan</string>
     <string name="backup_done">Sandaran dicipta.</string>
     <string name="backup_failed">Sandaran gagal:</string>
@@ -528,7 +526,6 @@
     <string name="restore_confirm">Ini menggantikan profil semasa anda (mesej, media dan identiti) dengan sandaran. Teruskan?</string>
     <string name="restore_in_progress">Memulihkan sandaran</string>
     <string name="restore_failed">Pemulihan gagal:</string>
-    <string name="restore_too_new">Sandaran ini dibuat oleh versi aplikasi yang lebih baharu. Kemas kini aplikasi dahulu.</string>
     <string name="files_exported_to">Fail dieksport ke:\n%1$s</string>
     <string name="CallingActivity_0">Lengahan video:</string>
     <string name="CallingActivity_23">Lengahan video:</string>

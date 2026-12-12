@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">Profil wiederhergestellt.</string>
     <string name="restore_lock_level_one">„Profil nur mit der PIN öffnen“ ist nach der Wiederherstellung aus. Schalten Sie es unter „Einstellungen › Datenschutz › App-Sperre“ wieder ein.</string>
+    <string name="backup_include_files">Dateien einschließen (%1$s)</string>
+    <string name="backup_include_files_line">Fotos, Videos, Sprachnachrichten und Dateien aller Chats, die auf diesem Gerät sind.</string>
+    <string name="backup_include_photos">Meine Fotos einschließen (%1$s)</string>
+    <string name="backup_failed_space">Die Sicherung wurde nicht erstellt: Am Speicherort ist nicht genug Platz frei.</string>
+    <string name="backup_failed_write">Die Sicherung wurde nicht erstellt: Die Datei konnte dort nicht geschrieben werden.</string>
+    <string name="restore_open">Öffnen</string>
+    <string name="restore_question_title">Diese Sicherung wiederherstellen?</string>
+    <string name="restore_question_line">Erstellt am %1$s auf %2$s: %3$s, %4$s (%5$s). Sie ersetzt das Profil auf diesem Gerät: Seine Chats, Dateien und Einstellungen zu Personen verschwinden, und dieses tritt an ihre Stelle.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d Chat</item>
+        <item quantity="other">%d Chats</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d Datei</item>
+        <item quantity="other">%d Dateien</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">dem iPhone</string>
+    <string name="restore_made_on_computer">einem Computer</string>
+    <string name="restore_verb">Wiederherstellen</string>
+    <string name="restore_newer">Diese Sicherung wurde mit einer neueren Version von Khandaq erstellt. Aktualisieren Sie zuerst die App.</string>
+    <string name="restore_damaged">Die Sicherung ist beschädigt und kann nicht wiederhergestellt werden.</string>
+    <string name="restore_no_space">Nicht genug Speicherplatz: Die Sicherung braucht %1$s, frei sind %2$s.</string>
+    <string name="restore_look_newer">Ihre Darstellung wurde nicht wiederhergestellt: Sie stammt aus einer neueren Version von Khandaq.</string>
+    <string name="restore_no_files">Die Sicherung enthielt keine Dateien; sie werden als nicht auf diesem Gerät angezeigt.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d Nachricht einer neueren Art wurde ausgelassen.</item>
+        <item quantity="other">%d Nachrichten einer neueren Art wurden ausgelassen.</item>
+    </plurals>
 </resources>

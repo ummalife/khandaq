@@ -3,4 +3,30 @@
 <resources>
     <string name="restore_done">Profil dipulihkan.</string>
     <string name="restore_lock_level_one">“Buka profil hanya dengan PIN” dimatikan selepas pemulihan. Hidupkan semula dalam Tetapan, Privasi, Kunci aplikasi.</string>
+    <string name="backup_include_files">Sertakan fail (%1$s)</string>
+    <string name="backup_include_files_line">Foto, video, mesej suara dan fail setiap sembang yang ada pada peranti ini.</string>
+    <string name="backup_include_photos">Sertakan foto saya (%1$s)</string>
+    <string name="backup_failed_space">Sandaran tidak dibuat: ruang kosong di tempat ia akan disimpan tidak mencukupi.</string>
+    <string name="backup_failed_write">Sandaran tidak dibuat: fail tidak dapat ditulis di sana.</string>
+    <string name="restore_open">Buka</string>
+    <string name="restore_question_title">Pulihkan sandaran ini?</string>
+    <string name="restore_question_line">Dibuat pada %1$s di %2$s: %3$s, %4$s (%5$s). Ia menggantikan profil pada peranti ini: sembang, fail dan tetapan orangnya hilang, dan profil ini mengambil tempatnya.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="other">%d sembang</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="other">%d fail</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">komputer</string>
+    <string name="restore_verb">Pulihkan</string>
+    <string name="restore_newer">Sandaran ini dibuat oleh versi Khandaq yang lebih baharu. Kemas kini aplikasi dahulu.</string>
+    <string name="restore_damaged">Sandaran ini rosak dan tidak boleh dipulihkan.</string>
+    <string name="restore_no_space">Ruang tidak mencukupi: sandaran memerlukan %1$s, %2$s kosong.</string>
+    <string name="restore_look_newer">Penampilan anda tidak dipulihkan: ia dibuat oleh versi Khandaq yang lebih baharu.</string>
+    <string name="restore_no_files">Sandaran tidak menyertakan fail; ia ditunjukkan sebagai tiada pada peranti ini.</string>
+    <plurals name="restore_skipped">
+        <item quantity="other">%d mesej jenis yang lebih baharu ditinggalkan.</item>
+    </plurals>
 </resources>

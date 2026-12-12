@@ -2,4 +2,46 @@
 <resources>
     <string name="restore_done">تمت استعادة الملف الشخصي.</string>
     <string name="restore_lock_level_one">بعد الاستعادة صار خيار «فتح الملف الشخصي برمز PIN فقط» متوقفًا. شغّله مجددًا من الإعدادات، الخصوصية، القفل.</string>
+    <string name="backup_include_files">تضمين الملفات (%1$s)</string>
+    <string name="backup_include_files_line">صور ومقاطع فيديو ورسائل صوتية وملفات كل محادثة موجودة على هذا الجهاز.</string>
+    <string name="backup_include_photos">تضمين صوري (%1$s)</string>
+    <string name="backup_failed_space">لم تُنشأ النسخة الاحتياطية: لا توجد مساحة كافية في المكان الذي كانت ستُحفظ فيه.</string>
+    <string name="backup_failed_write">لم تُنشأ النسخة الاحتياطية: تعذّرت كتابة الملف هناك.</string>
+    <string name="restore_question_title">استعادة هذه النسخة الاحتياطية؟</string>
+    <string name="restore_question_line">أُنشئت في %1$s على %2$s: %3$s، %4$s (%5$s). تحلّ محلّ الملف الشخصي على هذا الجهاز: تذهب محادثاته وملفاته وإعدادات الأشخاص فيه، ويأتي هذا مكانها.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="zero">%d محادثة</item>
+        <item quantity="one">محادثة واحدة</item>
+        <item quantity="two">محادثتان</item>
+        <item quantity="few">%d محادثات</item>
+        <item quantity="many">%d محادثة</item>
+        <item quantity="other">%d محادثة</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="zero">%d ملف</item>
+        <item quantity="one">ملف واحد</item>
+        <item quantity="two">ملفان</item>
+        <item quantity="few">%d ملفات</item>
+        <item quantity="many">%d ملفًا</item>
+        <item quantity="other">%d ملف</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">حاسوب</string>
+    <string name="restore_newer">أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من Khandaq. حدّث التطبيق أولًا.</string>
+    <string name="restore_damaged">النسخة الاحتياطية تالفة ولا يمكن استعادتها.</string>
+    <string name="restore_no_space">لا توجد مساحة كافية: تحتاج النسخة الاحتياطية إلى %1$s، والمتاح %2$s.</string>
+    <string name="restore_look_newer">لم يُستعد مظهرك: أُنشئ بإصدار أحدث من Khandaq.</string>
+    <string name="restore_no_files">لم تتضمن النسخة الاحتياطية الملفات؛ تظهر على أنها غير موجودة على هذا الجهاز.</string>
+    <plurals name="restore_skipped">
+        <item quantity="zero">لم تُترك أي رسالة من نوع أحدث.</item>
+        <item quantity="one">تُركت رسالة واحدة من نوع أحدث.</item>
+        <item quantity="two">تُركت رسالتان من نوع أحدث.</item>
+        <item quantity="few">تُركت %d رسائل من نوع أحدث.</item>
+        <item quantity="many">تُركت %d رسالة من نوع أحدث.</item>
+        <item quantity="other">تُركت %d رسالة من نوع أحدث.</item>
+    </plurals>
+    <string name="restore_verb">استعادة</string>
+    <string name="restore_open">فتح</string>
+
 </resources>

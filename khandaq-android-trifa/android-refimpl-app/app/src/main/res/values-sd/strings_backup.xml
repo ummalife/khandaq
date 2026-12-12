@@ -3,4 +3,33 @@
 <resources>
     <string name="restore_done">پروفائل بحال ٿي ويو.</string>
     <string name="restore_lock_level_one">بحالي کان پوءِ “پروفائل صرف PIN سان کوليو” بند آهي. ان کي “سيٽنگون، پرائيويسي، ايپ جو تالو” ۾ ٻيهر چالو ڪريو.</string>
+    <string name="backup_include_files">فائلون شامل ڪريو (%1$s)</string>
+    <string name="backup_include_files_line">هن ڊوائيس تي موجود هر چيٽ جون تصويرون، وڊيوز، وائس پيغام ۽ فائلون.</string>
+    <string name="backup_include_photos">منهنجون تصويرون شامل ڪريو (%1$s)</string>
+    <string name="backup_failed_space">بيڪ اپ نه ٺهيو: جتي محفوظ ٿيڻو هو، اتي ڪافي خالي جاءِ ناهي.</string>
+    <string name="backup_failed_write">بيڪ اپ نه ٺهيو: فائل اتي لکي نه سگهجي.</string>
+    <string name="restore_open">کوليو</string>
+    <string name="restore_question_title">هي بيڪ اپ بحال ڪجي؟</string>
+    <string name="restore_question_line">%1$s تي %2$s تي ٺهيل: %3$s، %4$s (%5$s). هي هن ڊوائيس جي پروفائل جي جاءِ وٺي ٿو: ان جون چيٽون، فائلون ۽ ماڻهن جون سيٽنگون هليون وينديون، ۽ هي انهن جي جاءِ تي ايندو.</string>
+    <plurals name="restore_chats_count">
+        <item quantity="one">%d چيٽ</item>
+        <item quantity="other">%d چيٽون</item>
+    </plurals>
+    <plurals name="restore_files_count">
+        <item quantity="one">%d فائل</item>
+        <item quantity="other">%d فائلون</item>
+    </plurals>
+    <string name="restore_made_on_android">Android</string>
+    <string name="restore_made_on_iphone">iPhone</string>
+    <string name="restore_made_on_computer">ڪمپيوٽر</string>
+    <string name="restore_verb">بحال ڪريو</string>
+    <string name="restore_newer">هي بيڪ اپ Khandaq جي نئين ورزن سان ٺهيو آهي. پهريان ايپ اپڊيٽ ڪريو.</string>
+    <string name="restore_damaged">بيڪ اپ خراب آهي ۽ بحال نٿو ڪري سگهجي.</string>
+    <string name="restore_no_space">ڪافي جاءِ ناهي: بيڪ اپ کي %1$s گھرجي، %2$s خالي آهي.</string>
+    <string name="restore_look_newer">توهان جو ڏيک بحال نه ٿيو: اهو Khandaq جي نئين ورزن سان ٺهيو هو.</string>
+    <string name="restore_no_files">بيڪ اپ ۾ فائلون نه هيون؛ اهي هن ڊوائيس تي نه هجڻ وانگر ڏيکاريون وينديون.</string>
+    <plurals name="restore_skipped">
+        <item quantity="one">نئين قسم جو %d پيغام ڇڏيو ويو.</item>
+        <item quantity="other">نئين قسم جا %d پيغام ڇڏيا ويا.</item>
+    </plurals>
 </resources>

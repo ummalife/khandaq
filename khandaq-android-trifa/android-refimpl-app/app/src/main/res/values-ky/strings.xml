@@ -138,7 +138,7 @@
     <string name="settings_export_tox_profile_confirm_yes">Экспорттоо</string>
     <string name="settings_export_tox_profile_done_persists">Файл сакталды:\n%1$s\n\nКолдонмону өчүрүп салсаңыз да, бул файл калат.</string>
     <string name="settings_export_choose_title">Профилди экспорттоо</string>
-    <string name="settings_export_choose_message">Шифрленген камдык көчүрмө сиз тандаган сырсөз менен корголот жана анда маектериңиз менен файлдарыңыз да болот. Шифрленбеген .tox файлын бул профилди башка Tox колдонмосуна көчүрсөңүз гана тандаңыз: ал файл сиздин инсандыгыңыз жана анда сырсөз жок.</string>
+    <string name="settings_export_choose_message">Шифрленген камдык көчүрмө бүт профилди чаттары жана файлдары менен бирге өзүңүз тандаган сырсөз менен сактайт. .tox файлында ID’иңиз жана байланыштарыңыз гана болот, башка Tox колдонмосуна өтүү үчүн.</string>
     <string name="plaintext_export_warning_title">Бул файл сиздин инсандыгыңыз</string>
     <string name="plaintext_export_warning_message">Шифрленбеген .tox файлы сиздин жеке ачкычыңыз. Анын көчүрмөсүн алган ар бир адам Tox’то сиз болуп калат: сиздин атыңыздан кире алат, сизге жөнөтүлгөндү окуй алат жана сиздин атыңыздан жаза алат. Анда сырсөз жок жана аны кийин жокко чыгаруу мүмкүн эмес.\n\nАны бул профилди башка Tox колдонмосуна көчүрүү үчүн гана экспорттоңуз жана булут папкаларында, жалпы сактагычтарда жана маектердин тиркемелеринде сактабаңыз. Камдык көчүрмө үчүн анын ордуна шифрленген камдык көчүрмөнү колдонуңуз.</string>
     <string name="plaintext_export_reauth_title">Бул сиз экениңизди ырастаңыз</string>
@@ -522,8 +522,6 @@
     <string name="backup_password_enter">Камдык көчүрмөнүн сырсөзү</string>
     <string name="backup_password_confirm">Сырсөздү кайталаңыз</string>
     <string name="backup_password_warning">Бул сырсөз бүт профилди коргойт: билдирүүлөрдү, медианы жана инсандыкты. Аны жоготсоңуз, камдык көчүрмөнү ачуу мүмкүн болбойт; калыбына келтирүү жок.</string>
-    <string name="backup_password_too_short">Сырсөз кеминде 8 белгиден турушу керек</string>
-    <string name="backup_password_mismatch">Сырсөздөр дал келбейт</string>
     <string name="backup_in_progress">Шифрленген камдык көчүрмө түзүлүүдө</string>
     <string name="backup_done">Камдык көчүрмө түзүлдү.</string>
     <string name="backup_failed">Камдык көчүрмөнү түзүү мүмкүн болгон жок:</string>
@@ -533,7 +531,6 @@
     <string name="restore_confirm">Бул учурдагы профилиңизди (билдирүүлөрдү, медианы жана инсандыкты) камдык көчүрмө менен алмаштырат. Улантасызбы?</string>
     <string name="restore_in_progress">Камдык көчүрмө калыбына келтирилүүдө</string>
     <string name="restore_failed">Калыбына келтирүү ишке ашкан жок:</string>
-    <string name="restore_too_new">Бул камдык көчүрмө колдонмонун жаңыраак версиясында түзүлгөн. Адегенде колдонмону жаңыртыңыз.</string>
     <string name="files_exported_to">Файлдар бул жерге экспорттолду:\n%1$s</string>
     <string name="CallingActivity_0">Видеонун кечигүүсү:</string>
     <string name="CallingActivity_23">Видеонун кечигүүсү:</string>

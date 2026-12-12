@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR कोड दिखाएँ</string>
     <string name="settings_export_profile">प्रोफ़ाइल एक्सपोर्ट करें</string>
     <string name="settings_import_profile">प्रोफ़ाइल इंपोर्ट करें</string>
-    <string name="settings_import_subtitle">एन्क्रिप्टेड बैकअप में पूरी प्रोफ़ाइल उसकी चैट और फ़ाइलों के साथ होती है। बिना एन्क्रिप्शन वाली .tox फ़ाइल में, जिसे “इंपोर्ट” लेता है, सिर्फ़ Tox ID और संपर्क होते हैं, चैट हिस्ट्री नहीं।</string>
+    <string name="settings_import_subtitle">प्रोफ़ाइल फ़ाइल में आपका ID और संपर्क होते हैं। चैट हिस्ट्री इसी डिवाइस पर रहती है। एन्क्रिप्टेड बैकअप में पूरी प्रोफ़ाइल उसकी चैट और फ़ाइलों के साथ होती है।</string>
     <string name="myid_not_ready">आपका ID लोड हो रहा है</string>
     <string name="settings_hide_living_emoji">जीवों वाले इमोजी छिपाएँ</string>
     <string name="settings_hide_living_emoji_hint">इमोजी पैनल, रिएक्शन और मैसेज में चेहरे, लोग, जानवर और आकृतियाँ छिपाता है। हाथ, दिल और पौधे दिखते रहते हैं। शराब, मूर्तियाँ, जादू-टोना, शैतान, LGBT प्रतीक और दूसरे धर्मों के प्रतीक हमेशा छिपे रहते हैं।</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">अटैचमेंट डाउनलोड</string>
     <string name="settings_dl_never">कभी नहीं</string>
     <string name="settings_dl_wifi">सिर्फ़ Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi और मोबाइल डेटा</string>
+    <string name="settings_dl_always">हमेशा</string>
     <string name="connection_quality_strong">कनेक्शन: अच्छा</string>
     <string name="connection_reconnect_toast">फिर से कनेक्ट हो रहा है</string>
     <string name="chat_date_today">आज</string>

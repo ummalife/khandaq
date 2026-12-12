@@ -100,7 +100,7 @@ All three clients show these sections in this order today (SET-06). The rows bel
 | 1 | Mode | Match system, Light, Dark; Match system by default | the same |
 | 2 | **Theme**: the theme cards; Black background in the dark theme; Your colours (On while they are the theme); Chat wallpaper (its name) | | the same |
 | 3 | **Message size**: the preview; XS, S, M, L, XL; Exact size, 80 to 200 % in 5 % steps; Heavier text | Heavier text: the line of its system ("Differences that stay") | the same (the desktop since K5, 12.12.2026) |
-| 4 | **Interface size**: XS, S, M, L, XL; Exact size, 5 % steps: 85 to 150 % on the phones, 85 to 200 % on the desktop | the desktop: "Takes effect after Khandaq restarts." while the size chosen is not the one in force | Android names the second row "Exact interface size"; the desktop since K5 from M: M, L, XL and 100 to 200 % (it had a menu of 100, 110, 125, 150, 175 and 200 % under the theme; below 100 % Qt 5 draws a window broken, see below) |
+| 4 | **Interface size**: XS, S, M, L, XL; Exact size, 5 % steps: 85 to 150 % on the phones, 85 to 200 % on the desktop | the desktop: "Takes effect after Khandaq restarts." while the size chosen is not the one in force | Android since A4 (it named the second row "Exact interface size"); the desktop since K5 from M: M, L, XL and 100 to 200 % (it had a menu of 100, 110, 125, 150, 175 and 200 % under the theme; below 100 % Qt 5 draws a window broken, see below) |
 | 5 | **Font per script**: Latin and Cyrillic: Plex, System; Arabic: Plex, Naskh, System | Plex by default | the same |
 | 6 | **Line spacing**: Compact, Normal, Relaxed; Default | Normal by default; Default puts the message size, Heavier text, the line spacing and the faces back | the same (the desktop since K5) |
 | 7 | Chat list | Regular, Compact | the same (the desktop since K5) |
@@ -148,7 +148,7 @@ window's scale; a step of its own, with its own vectors and a look on every desk
 | 5 | Sound | iOS: the system's On or Off, a tap opens its page | iOS: the second row, before Notification content |
 | 6 | Sound while Busy | "While your status is Busy (My profile, Status) messages come without a sound, unless this is on." | the same (the desktop since K5) |
 | 7 | **Groups**: Only when someone mentions you | "Other group messages are counted without a sound or a notification." | the desktop; the phones with GRP-08 |
-| 8 | Background notification (Android, NOT-08) | its line | the same |
+| 8 | Background notification (Android, NOT-08) | its line | Android since A4 (it stood under Sound while Busy, before Groups) |
 
 **The order (decision X-7, approved by main).** PARITY.md NOT-05 and this document said Notify about new messages,
 then the text of a notification, then Sound; design/DESIGN.md "Settings on the phone" said Notify about new messages
@@ -174,7 +174,7 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 | 3 | Keep chat history (desktop, PRV-03) | its line | the same |
 | 4 | Incognito keyboard (Android, PRV-04) | its line | the same |
 | 5 | Block screenshots (Android, Windows, macOS, SEC-02) | what its system keeps out | the same |
-| 6 | Lock: opens the Lock screen (DESIGN-spaces.md 13.2), no value at its end | | Android: before Incognito keyboard; the desktop since K5 (its rows stood first in Privacy itself) |
+| 6 | Lock: opens the Lock screen (DESIGN-spaces.md 13.2), no value at its end | | the same (Android since A4, it stood before Incognito keyboard; the desktop since K5, its rows stood first in Privacy itself) |
 | 7 | Blocked: opens the list of blocked keys | None, or how many; "Requests from blocked keys are not shown. The list is kept on this device only." | the same (the desktop since K5; the list stood in Privacy itself) |
 | 8 | Hidden in groups (desktop; the phones with GRP-09): opens the list of hidden members | None, or how many; "Their messages are not shown in any group. The list is kept on this device only." | the same (the desktop since K5) |
 
@@ -182,7 +182,7 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 
 | # | Row | Choices, line under it | Today |
 |---|---|---|---|
-| 1 | Group system messages | "Who joined, left or changed their name"; off by default | Android: "In group conversations, a line says when someone joins, leaves or changes their name." |
+| 1 | Group system messages | "Who joined, left or changed their name"; off by default | the same (Android since A4; it said "In group conversations, a line says when someone joins, leaves or changes their name.") |
 | 2 | Hide emoji of living beings | its line; iOS adds that the system's emoji keyboard cannot be filtered | the same |
 | 3 | Text formatting (the phones with X-6) | Off, Keep the marks, Hide the marks; Keep the marks by default | the desktop |
 | 4 | Colored names in groups (the phones with X-6) | | the desktop |
@@ -193,7 +193,7 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 
 | # | Row | Choices, line under it | Today |
 |---|---|---|---|
-| 1 | Download attachments | the phones: Never, Wi-Fi only, Always, Always by default; the desktop: Never, Small files, Always, Small files by default ([LARGE-FILES.md](LARGE-FILES.md) section 2); "Files that do not download by themselves wait for Accept in the chat." | Android: "Attachment download", "Wi-Fi & mobile data" for Always, no line; iOS: "Using Wi-Fi"; the desktop since K5 (it had Always, Small files, Never) |
+| 1 | Download attachments | the phones: Never, Wi-Fi only, Always, Always by default; the desktop: Never, Small files, Always, Small files by default ([LARGE-FILES.md](LARGE-FILES.md) section 2); "Files that do not download by themselves wait for Accept in the chat." | Android since A4 (it said "Attachment download", "Wi-Fi & mobile data" for Always, with no line; the stored choice, 0 to 2, means what it meant); iOS: "Using Wi-Fi"; the desktop since K5 (it had Always, Small files, Never) |
 | 2 | Size limit (desktop) | 1 to 4000 MB, 200 at first | the same |
 | 3 | Save files to (desktop); the line on group files | | the same |
 | 4 | Accept pictures automatically, Accept videos automatically, Accept all files automatically (Android) | | kept until the owner decides (asked 10.12.2026); the proposal is to remove them, as Download attachments is the one rule and they only narrow it for a person's file (LARGE-FILES.md section 2) |
@@ -208,10 +208,10 @@ rows follow the shared ones of their group.
 |---|---|---|---|
 | 1 | **Call sound**: Audio quality | High, Medium, Low, High by default; "Higher quality sounds clearer and uses more data. Applies from the next call." | the same (the desktop since K5; it said "High (64 kbps)" and the like, under "Audio Settings", with qTox's words in a tooltip) |
 | 2 | Echo cancellation (iOS: Echo and noise reduction, one switch, CALL-05) | its line, ending "Applies from the next call." where the switch is read as a call starts | the same (the desktop since K5; its line was a tooltip) |
-| 3 | Noise reduction | the same | Android: "Reduce background noise", its line without the sentence; the desktop since K5 (a tooltip) |
-| 4 | Automatic microphone level | the same | Android and iOS: the line without the sentence; the desktop since K5 (a tooltip) |
-| 5 | The desktop's microphone, speaker, levels and tests (CALL-06); Android's Screen off at your ear (CALL-07) | | Android: Screen off at your ear first |
-| 6 | **Call video**: Camera resolution | Standard, HD on the phones, the camera's modes on the desktop; Standard by default | the same (the desktop since K5; "Resolution" under "Video Settings") |
+| 3 | Noise reduction | the same | the same (Android since A4, it said "Reduce background noise", its line without the sentence; the desktop since K5, a tooltip) |
+| 4 | Automatic microphone level | the same | iOS: the line without the sentence (Android since A4; the desktop since K5, a tooltip) |
+| 5 | The desktop's microphone, speaker, levels and tests (CALL-06); Android's Screen off at your ear (CALL-07) | | the same (Android since A4; Screen off at your ear stood first) |
+| 6 | **Call video**: Camera resolution | Standard, HD on the phones, the camera's modes on the desktop; Standard by default | the same (the desktop since K5, "Resolution" under "Video Settings"; Android since A4, it stood after three of its own camera rows) |
 | 7 | The desktop's camera; Android's camera and encoder rows | | the same |
 
 iOS draws its four rows without these two headings: its two lists of choices stand under their own names.
@@ -229,7 +229,7 @@ shown under its row, as on the phones; the desktop showed them only as tooltips.
 |---|---|---|---|
 | 1 | Export profile | | the same (the desktop since K5; "Export") |
 | 2 | Import profile | | the same (the desktop since K5; "Import") |
-| | the note | "The profile file holds your ID and contacts. Chat history stays on this device."; Android, which also writes the encrypted backup (PRF-02), adds "An encrypted backup carries the whole profile with its chats and files." | Android: "An encrypted backup carries the whole profile with its chats and files. A plain .tox file, the one Import takes, carries only the Tox ID and contacts, without chat history.", whose second sentence is no longer so: Import profile takes the backup too |
+| | the note | "The profile file holds your ID and contacts. Chat history stays on this device."; Android, which also writes the encrypted backup (PRF-02), adds "An encrypted backup carries the whole profile with its chats and files." | the same (Android since A4; it said "An encrypted backup carries the whole profile with its chats and files. A plain .tox file, the one Import takes, carries only the Tox ID and contacts, without chat history.", whose second sentence is no longer so: Import profile takes the backup too) |
 | 3 | Keep the profile next to the app (desktop, PRF-04) | its line | the same |
 
 ### Network
@@ -240,7 +240,7 @@ shown under its row, as on the phones; the desktop showed them only as tooltips.
 | 2 | Use UDP (Android with NET-03) | | the same |
 | 3 | Use IPv6; Find contacts on the local network (desktop; the phones with NET-04) | | the same |
 | 4 | Direct connections only; Connect through Tor (Android) | their lines | the same |
-| 5 | Connect through your own proxy; Proxy type; Proxy address; Proxy port, the type, the address and the port shown while it is on | Proxy type: SOCKS5, HTTP, SOCKS5 by default; its line, which names no type | Android and iOS: SOCKS5 only, named in their lines; Android shows the address and the port always; iOS opens a page of its own with them and Save; the desktop since K5 ("Proxy" with None, SOCKS5 and HTTP) |
+| 5 | Connect through your own proxy; Proxy type; Proxy address; Proxy port, the type, the address and the port shown while it is on | Proxy type: SOCKS5, HTTP, SOCKS5 by default; its line, which names no type | iOS: SOCKS5 only, named in its line, on a page of its own with the address, the port and Save; Android since A4 (SOCKS5 only and named in its lines, the address and the port shown always): Proxy type with SOCKS5 alone until its native library takes HTTP; the desktop since K5 ("Proxy" with None, SOCKS5 and HTTP) |
 | 6 | Log for support; Copy diagnostics | "Technical details of the connection, if support asks for them."; the desktop, whose log is the whole app's: "Technical details of the app and its connection, if support asks for them.", with Save the log and Copy the log | iOS: "Network connections", after Use UDP; the desktop since K5 ("Technical log") |
 | 7 | Restore default network settings, in the danger style | | the same |
 
@@ -326,7 +326,7 @@ Where the clients had different words for the same thing; "kept" means two clien
   the note of a new lock (DESIGN-spaces.md 13.2). Calls: "Applies from the next call." at the end of the line of
   Automatic microphone level. Network: Proxy type, SOCKS5 or HTTP (`OCTToxProxyTypeHTTP`), the line of the proxy
   without "SOCKS5".
-- **Android (A4):** Appearance: Exact size. Privacy: Lock after Block screenshots. Chats: the line of Group system
+- **Android (A4, done 12.12.2026):** Appearance: Exact size. Privacy: Lock after Block screenshots. Chats: the line of Group system
   messages. Data and storage: Download attachments, Always, and its line; the three older switches kept until the
   owner decides (asked 10.12.2026). Calls: Noise reduction; Screen off at your ear after Automatic microphone level.
   Profile transfer: its note. Network: the address and the port of the proxy only while it is on. The Lock screen and
@@ -338,7 +338,12 @@ Where the clients had different words for the same thing; "kept" means two clien
   recovery key and the profile password now pass a forgotten PIN (DESIGN-spaces.md 11); that step says the note of its
   own step instead. Calls: "Applies from the next call." at the end of the lines of Noise reduction and Automatic
   microphone level. Network: Proxy type, SOCKS5 alone until the native library takes HTTP, and the lines of the proxy
-  without "SOCKS5".
+  without "SOCKS5". Done in A4: Notifications ends with Background notification after Groups, and Call video starts
+  with Camera resolution (rules 2 and 5, which the "Today" columns had missed); with the address and the port hidden
+  while the proxy is off, turning it on without an address opens the field of the address and turns it on once a
+  usable one is saved (before, it said to enter one first); the line under Erase everything is the contract's and its
+  question keeps its own words; Setting a PIN with the vault shows the note of 6 digits only. Every stored setting
+  keeps its key and its values (`SettingsContractWordsTest`).
 
 New texts, through the TM (`check_settings_words.py --tm` lists them): Android's note of Profile transfer, two
 sentences the TM holds, joined; on the desktop "After ten wrong tries in a row, everything Khandaq keeps on this
@@ -366,7 +371,7 @@ PARITY.md".
 
 | Id | Feature | Android | iOS | macOS | Windows | Linux | Next step or reason |
 |---|---|---|---|---|---|---|---|
-| SET-06 | Settings in one order, under the same names (the proposal above) | part | yes | yes | yes | yes | This document. Done in task 19C on iOS (#700) and the desktop (#715); Android keeps part for one row: Download attachments and its choices go with task 14 (MED-17). Android: the twelve sections, a screen each, since task 19C (G-27, G-28), under the names of iOS and the desktop (G-31), and Language a row of the list after Appearance; iOS: the eleven sections, a screen each, since task 19C (G-13, G-29), Language a row of the list after Appearance and in no section; desktop: the twelve sections since task 19C (G-13, G-20 in part), Startup and window called Startup, Language a row of the list of sections after Appearance and in no section. |
+| SET-06 | Settings in one order, under the same names (the proposal above) | yes | yes | yes | yes | yes | This document. Done in task 19C on iOS (#700) and the desktop (#715); Android kept part for one row, Download attachments and its choices, until A4 of the parity wave (12.12.2026) gave it the contract's words and line. Android: the twelve sections, a screen each, since task 19C (G-27, G-28), under the names of iOS and the desktop (G-31), and Language a row of the list after Appearance; iOS: the eleven sections, a screen each, since task 19C (G-13, G-29), Language a row of the list after Appearance and in no section; desktop: the twelve sections since task 19C (G-13, G-20 in part), Startup and window called Startup, Language a row of the list of sections after Appearance and in no section. |
 | SET-07 | Language: the four languages of the app, the system's language at the first start, and a way back to it | yes | yes | yes | yes | yes | Match system first in the list, and a new install is in it, on every client since task 19C. The desktop offered 50 languages and started in English until then; a stored language it no longer offers reads as Match system, and it builds only the four translations (54 before, 2.6 MB of them in the app, now 0.46 MB). |
 | SET-08 | Group system messages: one name, in Chats, off by default | yes | yes | yes | yes | yes | All have the switch, off by default, under this name, in Chats since task 19C. |
 | SET-09 | Status changes of contacts as lines in a chat | n/a | n/a | n/a | n/a | n/a | Removed from the desktop in task 19C (the owner's decision): a status shows in the head of the chat and in the list on every client, and no client writes a line in the chat for it. |

@@ -262,7 +262,7 @@ public class SoundWiringTest
                                      + "chatSounds));"));
         // Sounds in chat moved there: the notifications keep the rest (Notify and Sound since task 19C, NOT-05).
         assertTrue(settings.contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, background);"));
+                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);"));
         assertEquals(1, count(settings, "chatSounds)"));
         // The value follows a choice made on its screen.
         assertTrue(body(settings, "public void onResume()").contains(

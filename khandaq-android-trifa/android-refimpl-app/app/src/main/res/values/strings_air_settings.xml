@@ -30,7 +30,9 @@
     <string name="air_pref_page_size_title">Messages per page</string>
     <string name="air_pref_page_size_summary">A conversation shows this many messages at a time, and earlier ones are a tap away. 0 shows them all at once, which can be slow in a long conversation.</string>
     <string name="air_pref_group_notes_title">Group system messages</string>
-    <string name="air_pref_group_notes_summary">In group conversations, a line says when someone joins, leaves or changes their name.</string>
+    <string name="air_pref_group_notes_summary">Who joined, left or changed their name</string>
+    <!-- Parity X-2 (PARITY-settings.md, Data and storage, row 1): the line under Download attachments -->
+    <string name="air_settings_attachments_note">Files that do not download by themselves wait for Accept in the chat.</string>
     <string name="air_pref_accept_pictures_title">Accept pictures automatically</string>
     <string name="air_pref_accept_pictures_summary">Pictures up to 12 MB download without asking.</string>
     <string name="air_pref_accept_videos_title">Accept videos automatically</string>
@@ -46,13 +48,13 @@
     <string name="air_pref_echo_title">Echo cancellation</string>
     <string name="air_pref_echo_summary">Takes the sound of your speaker out of your microphone, so the other side does not hear itself. Applies from the next call.</string>
     <string name="air_pref_auto_level_title">Automatic microphone level</string>
-    <string name="air_pref_auto_level_summary">Raises a quiet voice automatically in calls. If calls sound distorted, turn this off.</string>
+    <string name="air_pref_auto_level_summary">Raises a quiet voice automatically in calls. If calls sound distorted, turn this off. Applies from the next call.</string>
     <string name="air_pref_mic_boost_title">Microphone boost</string>
     <string name="air_pref_mic_boost_summary">Makes your voice louder in calls when your microphone is quiet. 1 means no boost.</string>
     <string name="air_pref_boost_lowers_title">Boost lowers the volume</string>
     <string name="air_pref_boost_lowers_summary">For a microphone that is too loud: the boost above then makes your voice quieter instead of louder.</string>
-    <string name="air_pref_noise_title">Reduce background noise</string>
-    <string name="air_pref_noise_summary">Filters background noise, such as traffic or a fan, out of your voice in calls. Uses a little more battery.</string>
+    <string name="air_pref_noise_title">Noise reduction</string>
+    <string name="air_pref_noise_summary">Filters background noise, such as traffic or a fan, out of your voice in calls. Uses a little more battery. Applies from the next call.</string>
     <string name="air_pref_call_quality_title">Audio quality</string>
     <string name="air_pref_call_quality_summary">Higher quality sounds clearer and uses more data. Applies from the next call.</string>
     <string name="air_pref_swap_colours_title">Swap camera colours</string>
@@ -75,11 +77,13 @@
     <string name="air_pref_tor_summary">Your traffic goes through the Tor network, so contacts do not see your internet address. It needs the Orbot app, is slower, and applies the next time Khandaq starts.</string>
     <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
     <string name="air_pref_own_proxy_title">Connect through your own proxy</string>
-    <string name="air_pref_own_proxy_summary">Khandaq connects through a SOCKS5 proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.</string>
+    <!-- Parity X-2 (PARITY-settings.md, Network, row 5): its choices SOCKS5 and HTTP are the same in every language -->
+    <string name="air_pref_own_proxy_type_title">Proxy type</string>
+    <string name="air_pref_own_proxy_summary">Khandaq connects through a proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.</string>
     <string name="air_pref_own_proxy_host_title">Proxy address</string>
     <string name="air_pref_own_proxy_host_summary">An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.</string>
     <string name="air_pref_own_proxy_port_title">Proxy port</string>
-    <string name="air_pref_own_proxy_port_summary">The SOCKS5 port the proxy app shows, from 1 to 65535.</string>
+    <string name="air_pref_own_proxy_port_summary">The port the proxy app shows, from 1 to 65535.</string>
     <string name="air_pref_own_proxy_needs_address">Enter the address of the proxy first: an IP address, such as 127.0.0.1.</string>
     <string name="air_pref_own_proxy_bad_host">That is not an IP address. Enter one such as 127.0.0.1 or ::1: a name is not accepted, because looking it up would go past the proxy.</string>
     <string name="air_pref_own_proxy_bad_port">Enter a port from 1 to 65535.</string>

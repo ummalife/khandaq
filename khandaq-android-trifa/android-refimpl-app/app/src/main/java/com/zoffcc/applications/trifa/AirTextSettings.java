@@ -140,7 +140,9 @@ final class AirTextSettings
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
         final TextView title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
-        title.setText(name);
+        // KHANDAQ (parity X-2; docs/PARITY-settings.md, Appearance): the row says Exact size under both headings, the
+        // heading says which size it is; TalkBack hears the slider by its whole name (name).
+        title.setText(R.string.air_settings_message_size_exact);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         line.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         values[at] = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);

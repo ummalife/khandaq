@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Tampilkan kode QR</string>
     <string name="settings_export_profile">Ekspor profil</string>
     <string name="settings_import_profile">Impor profil</string>
-    <string name="settings_import_subtitle">Cadangan terenkripsi memuat seluruh profil beserta chat dan file-nya. File .tox tanpa enkripsi, yang diterima oleh “Impor”, hanya memuat ID Tox dan kontak, tanpa riwayat chat.</string>
+    <string name="settings_import_subtitle">File profil berisi ID dan kontak Anda. Riwayat chat tetap di perangkat ini. Cadangan terenkripsi memuat seluruh profil beserta chat dan file-nya.</string>
     <string name="myid_not_ready">Memuat ID Anda</string>
     <string name="settings_hide_living_emoji">Sembunyikan emoji makhluk hidup</string>
     <string name="settings_hide_living_emoji_hint">Menyembunyikan wajah, orang, hewan, dan figur di panel emoji, reaksi, dan pesan. Tangan, hati, dan tumbuhan tetap ditampilkan. Alkohol, berhala, sihir, setan, simbol LGBT, dan simbol agama lain selalu disembunyikan.</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">Teman dapat mengirim pesan kepada Anda dengan memindai kode QR Anda.</string>
     <string name="settings_faq">Tanya jawab</string>
     <string name="settings_about_app">Tentang</string>
-    <string name="settings_attachment_download">Unduhan lampiran</string>
+    <string name="settings_attachment_download">Unduh lampiran</string>
     <string name="settings_dl_never">Tidak pernah</string>
     <string name="settings_dl_wifi">Hanya Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi &amp; data seluler</string>
+    <string name="settings_dl_always">Selalu</string>
     <string name="connection_quality_strong">Koneksi: bagus</string>
     <string name="connection_reconnect_toast">Menghubungkan ulang</string>
     <string name="chat_date_today">Hari ini</string>

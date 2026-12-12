@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Mostrar QR code</string>
     <string name="settings_export_profile">Exportar perfil</string>
     <string name="settings_import_profile">Importar perfil</string>
-    <string name="settings_import_subtitle">Um backup criptografado leva o perfil inteiro, com as conversas e os arquivos. Um arquivo .tox sem criptografia, o que “Importar” aceita, leva só o ID Tox e os contatos, sem o histórico de conversas.</string>
+    <string name="settings_import_subtitle">O arquivo do perfil contém seu ID e seus contatos. O histórico de conversas fica neste dispositivo. Um backup criptografado leva o perfil inteiro, com as conversas e os arquivos.</string>
     <string name="myid_not_ready">Carregando seu ID</string>
     <string name="settings_hide_living_emoji">Ocultar emojis de seres vivos</string>
     <string name="settings_hide_living_emoji_hint">Oculta rostos, pessoas, animais e figuras nos painéis de emojis, nas reações e nas mensagens. Mãos, corações e plantas continuam. Álcool, ídolos, feitiçaria, demônios, símbolos LGBT e símbolos de outras religiões ficam sempre ocultos.</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">Seus contatos podem escrever para você escaneando seu QR code.</string>
     <string name="settings_faq">Perguntas frequentes</string>
     <string name="settings_about_app">Sobre</string>
-    <string name="settings_attachment_download">Download de anexos</string>
+    <string name="settings_attachment_download">Baixar anexos</string>
     <string name="settings_dl_never">Nunca</string>
     <string name="settings_dl_wifi">Só Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi e dados móveis</string>
+    <string name="settings_dl_always">Sempre</string>
     <string name="connection_quality_strong">Conexão: boa</string>
     <string name="connection_reconnect_toast">Reconectando</string>
     <string name="chat_date_today">Hoje</string>

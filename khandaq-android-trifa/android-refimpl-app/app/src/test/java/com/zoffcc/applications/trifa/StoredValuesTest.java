@@ -66,9 +66,10 @@ public class StoredValuesTest
     public void every_value_array_is_english_only_and_untranslatable()
     {
         final TreeSet<String> names = valueArrays();
-        // The 7 of the checker (tools/app-languages/check_app_languages.py android_value_arrays); 4 more went with
-        // the strings no code reads.
-        assertEquals(7, names.size());
+        // The 8 of the checker (tools/app-languages/check_app_languages.py android_value_arrays); 4 more went with
+        // the strings no code reads. The eighth, air_pref_own_proxy_type_values, is Proxy type's (parity X-2): it
+        // stores "socks5".
+        assertEquals(8, names.size());
         final Map<String, Element> english = arrays("values");
         for (final String name : names)
         {
@@ -108,7 +109,8 @@ public class StoredValuesTest
             }
             lists++;
         }
-        assertEquals(7, lists);
+        // Proxy type (parity X-2) is the eighth list: SOCKS5 in every language, stored as "socks5".
+        assertEquals(8, lists);
         // The first entry of Audio quality is High, in each language, and stores 2 (64 kbit/s in MainActivity).
         final String[] high = {"High", "Высокое", "عالية", "高"};
         for (int i = 0; i < LANGUAGES.length; i++)

@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Onyesha msimbo wa QR</string>
     <string name="settings_export_profile">Hamisha wasifu</string>
     <string name="settings_import_profile">Leta wasifu</string>
-    <string name="settings_import_subtitle">Nakala rudufu iliyosimbwa hubeba wasifu wote pamoja na gumzo na faili zake. Faili ya .tox isiyosimbwa, ile ambayo “Leta” hupokea, hubeba ID ya Tox na waasiliani tu, bila historia ya gumzo.</string>
+    <string name="settings_import_subtitle">Faili ya wasifu ina ID yako na waasiliani. Historia ya gumzo inabaki kwenye kifaa hiki. Nakala rudufu iliyosimbwa hubeba wasifu wote pamoja na gumzo na faili zake.</string>
     <string name="myid_not_ready">Inapakia ID yako</string>
     <string name="settings_hide_living_emoji">Ficha emoji za viumbe hai</string>
     <string name="settings_hide_living_emoji_hint">Huficha nyuso, watu, wanyama na maumbo kwenye paneli za emoji, miitikio na jumbe. Mikono, mioyo na mimea hubaki. Pombe, sanamu za kuabudiwa, uchawi, mashetani, alama za LGBT na alama za dini nyingine hufichwa kila wakati.</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">Waasiliani wanaweza kukutumia ujumbe kwa kuchanganua msimbo wako wa QR.</string>
     <string name="settings_faq">Maswali na majibu</string>
     <string name="settings_about_app">Kuhusu</string>
-    <string name="settings_attachment_download">Upakuaji wa viambatisho</string>
+    <string name="settings_attachment_download">Pakua viambatisho</string>
     <string name="settings_dl_never">Kamwe</string>
     <string name="settings_dl_wifi">Wi-Fi pekee</string>
-    <string name="settings_dl_always">Wi-Fi na data ya simu</string>
+    <string name="settings_dl_always">Kila wakati</string>
     <string name="connection_quality_strong">Muunganisho: mzuri</string>
     <string name="connection_reconnect_toast">Inaunganisha tena</string>
     <string name="chat_date_today">Leo</string>

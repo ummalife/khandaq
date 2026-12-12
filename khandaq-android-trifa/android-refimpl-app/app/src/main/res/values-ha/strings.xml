@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Nuna QR code</string>
     <string name="settings_export_profile">Fitar da bayanan martaba</string>
     <string name="settings_import_profile">Shigar da bayanan martaba</string>
-    <string name="settings_import_subtitle">Kwafin ajiya a ɓoye yana ɗauke da dukkan bayanan martaba tare da hirarraki da fayiloli. Fayil ɗin .tox mara ɓoyewa, wanda “Shigarwa” ke karɓa, yana ɗauke da Tox ID da abokan hulɗa kawai, ba tare da tarihin hira ba.</string>
+    <string name="settings_import_subtitle">Fayil ɗin bayanan martaba yana ɗauke da ID ɗinku da abokan hulɗa. Tarihin hira yana zama a wannan naʼura. Kwafin ajiya a ɓoye yana ɗauke da dukkan bayanan martaba tare da hirarraki da fayiloli.</string>
     <string name="myid_not_ready">Ana loda ID ɗinku</string>
     <string name="settings_hide_living_emoji">Ɓoye emoji na halittu masu rai</string>
     <string name="settings_hide_living_emoji_hint">Yana ɓoye fuskoki, mutane, dabbobi da siffofi a cikin allunan emoji, martani da saƙonni. Hannaye, zukata da tsirrai suna nan. Ana ɓoye barasa, gumaka, sihiri, shaidanu, alamomin LGBT da alamomin wasu addinai a kowane lokaci.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Saukar da fayiloli</string>
     <string name="settings_dl_never">Ba taɓa ba</string>
     <string name="settings_dl_wifi">Wi-Fi kawai</string>
-    <string name="settings_dl_always">Wi-Fi da data ta waya</string>
+    <string name="settings_dl_always">Koyaushe</string>
     <string name="connection_quality_strong">Haɗi: mai kyau</string>
     <string name="connection_reconnect_toast">Ana sake haɗawa</string>
     <string name="chat_date_today">Yau</string>

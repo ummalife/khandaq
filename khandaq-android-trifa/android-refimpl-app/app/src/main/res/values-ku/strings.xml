@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Koda QR nîşan bidin</string>
     <string name="settings_export_profile">Profîlê derxin</string>
     <string name="settings_import_profile">Profîlê têxin</string>
-    <string name="settings_import_subtitle">Paşkopiyeke şîfrekirî tevahiya profîlê bi sohbet û pelên wê re dihewîne. Pelekî .tox ê neşîfrekirî, yê ku «Têxistin» digire, tenê ID-ya Tox û têkiliyan dihewîne, bê dîroka sohbetê.</string>
+    <string name="settings_import_subtitle">Pelê profîlê ID û têkiliyên we dihewîne. Dîroka sohbetê li ser vê amûrê dimîne. Paşkopiyeke şîfrekirî tevahiya profîlê bi sohbet û pelên wê re dihewîne.</string>
     <string name="myid_not_ready">ID-ya we tê barkirin</string>
     <string name="settings_hide_living_emoji">Emojiyên zindiyan veşêrin</string>
     <string name="settings_hide_living_emoji_hint">Rû, mirov, heywan û fîguran di panelên emojiyan, bertek û peyaman de vedişêre. Dest, dil û nebat dimînin. Alkol, pût, sêhr, şeytan, sembolên LGBT û sembolên olên din her tim veşartî ne.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Daxistina pêvekan</string>
     <string name="settings_dl_never">Tu carî</string>
     <string name="settings_dl_wifi">Tenê Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi û daneyên mobîl</string>
+    <string name="settings_dl_always">Her tim</string>
     <string name="connection_quality_strong">Pêwendî: baş</string>
     <string name="connection_reconnect_toast">Dîsa tê girêdan</string>
     <string name="chat_date_today">Îro</string>

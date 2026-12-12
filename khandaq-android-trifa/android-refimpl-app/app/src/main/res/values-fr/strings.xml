@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Afficher le QR code</string>
     <string name="settings_export_profile">Exporter le profil</string>
     <string name="settings_import_profile">Importer un profil</string>
-    <string name="settings_import_subtitle">Une sauvegarde chiffrée contient tout le profil avec ses conversations et ses fichiers. Un fichier .tox non chiffré, celui que prend « Importer », ne contient que l’ID Tox et les contacts, sans l’historique des conversations.</string>
+    <string name="settings_import_subtitle">Le fichier du profil contient votre ID et vos contacts. L’historique des conversations reste sur cet appareil. Une sauvegarde chiffrée contient tout le profil avec ses conversations et ses fichiers.</string>
     <string name="myid_not_ready">Chargement de votre ID</string>
     <string name="settings_hide_living_emoji">Masquer les émojis d’êtres vivants</string>
     <string name="settings_hide_living_emoji_hint">Masque les visages, les personnes, les animaux et les personnages dans les panneaux d’émojis, les réactions et les messages. Les mains, les cœurs et les plantes restent. L’alcool, les idoles, la sorcellerie, les diables, les symboles LGBT et les symboles d’autres religions sont toujours masqués.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Téléchargement des pièces jointes</string>
     <string name="settings_dl_never">Jamais</string>
     <string name="settings_dl_wifi">Wi-Fi uniquement</string>
-    <string name="settings_dl_always">Wi-Fi et données mobiles</string>
+    <string name="settings_dl_always">Toujours</string>
     <string name="connection_quality_strong">Connexion : bonne</string>
     <string name="connection_reconnect_toast">Reconnexion en cours</string>
     <string name="chat_date_today">Aujourd’hui</string>

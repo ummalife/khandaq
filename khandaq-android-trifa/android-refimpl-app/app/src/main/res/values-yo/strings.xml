@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Fi kóòdù QR hàn</string>
     <string name="settings_export_profile">Kó profáìlì jáde</string>
     <string name="settings_import_profile">Kó profáìlì wọlé</string>
-    <string name="settings_import_subtitle">Ẹ̀dà ìpamọ́ tí a pàrokò ń gbé gbogbo profáìlì pẹ̀lú àwọn ìjíròrò àti fáìlì rẹ̀. Fáìlì .tox tí a kò pàrokò, èyí tí “Kó wọlé” ń gbà, ń gbé Tox ID àti àwọn olùbásọ̀rọ̀ nìkan, láìsí ìtàn ìjíròrò.</string>
+    <string name="settings_import_subtitle">Fáìlì profáìlì ní ID yín àti àwọn olùbásọ̀rọ̀ yín nínú. Ìtàn ìjíròrò ń wà lórí ẹ̀rọ yìí. Ẹ̀dà ìpamọ́ tí a pàrokò ń gbé gbogbo profáìlì pẹ̀lú àwọn ìjíròrò àti fáìlì rẹ̀.</string>
     <string name="myid_not_ready">À ń gbé ID yín wọlé</string>
     <string name="settings_hide_living_emoji">Fi émójì ẹ̀dá alààyè pamọ́</string>
     <string name="settings_hide_living_emoji_hint">Ó ń fi ojú, ènìyàn, ẹranko àti àwòrán ẹ̀dá pamọ́ nínú àpótí émójì, àmì ìmọ̀lára àti ìfiránṣẹ́. Ọwọ́, ọkàn àti ewéko yóò wà. Ọtí líle, ère òrìṣà, idán, èṣù, àmì LGBT àti àmì àwọn ẹ̀sìn mìíràn ni a máa ń fi pamọ́ nígbà gbogbo.</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">Àwọn ọ̀rẹ́ lè kọ̀wé sí yín nípa kíka kóòdù QR yín.</string>
     <string name="settings_faq">Ìbéèrè tí a sábà ń béèrè</string>
     <string name="settings_about_app">Nípa</string>
-    <string name="settings_attachment_download">Ìgbàsílẹ̀ àsomọ́</string>
+    <string name="settings_attachment_download">Gba àsomọ́ sílẹ̀</string>
     <string name="settings_dl_never">Rárá</string>
     <string name="settings_dl_wifi">Wi-Fi nìkan</string>
-    <string name="settings_dl_always">Wi-Fi àti dátà fóònù</string>
+    <string name="settings_dl_always">Nígbà gbogbo</string>
     <string name="connection_quality_strong">Ìsopọ̀: ó dára</string>
     <string name="connection_reconnect_toast">À ń tún sopọ̀</string>
     <string name="chat_date_today">Òní</string>

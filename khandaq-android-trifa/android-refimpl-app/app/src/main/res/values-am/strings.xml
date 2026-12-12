@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR ኮድ አሳይ</string>
     <string name="settings_export_profile">መገለጫ ወደ ውጭ ላክ</string>
     <string name="settings_import_profile">መገለጫ አስመጣ</string>
-    <string name="settings_import_subtitle">የተመሰጠረ ምትኬ ሙሉውን መገለጫ ከውይይቶቹ እና ከፋይሎቹ ጋር ይይዛል። «አስመጣ» የሚወስደው ያልተመሰጠረ .tox ፋይል የሚይዘው Tox ID እና እውቂያዎችን ብቻ ነው፣ ያለ የውይይት ታሪክ።</string>
+    <string name="settings_import_subtitle">የመገለጫ ፋይሉ የእርስዎን ID እና እውቂያዎች ይይዛል። የውይይት ታሪክ በዚህ መሣሪያ ላይ ይቀራል። የተመሰጠረ ምትኬ ሙሉውን መገለጫ ከውይይቶቹ እና ከፋይሎቹ ጋር ይይዛል።</string>
     <string name="myid_not_ready">የእርስዎን ID በመጫን ላይ</string>
     <string name="settings_hide_living_emoji">የሕያዋን ፍጥረታትን ኢሞጂዎች ደብቅ</string>
     <string name="settings_hide_living_emoji_hint">በኢሞጂ ፓነሎች፣ በስሜት ምላሾች እና በመልእክቶች ውስጥ ፊቶችን፣ ሰዎችን፣ እንስሳትን እና ምስሎችን ይደብቃል። እጆች፣ ልቦች እና ዕፅዋት ይቀራሉ። አልኮል፣ ጣዖታት፣ ጥንቆላ፣ ሰይጣናት፣ የLGBT ምልክቶች እና የሌሎች ሃይማኖቶች ምልክቶች ሁልጊዜ ተደብቀዋል።</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">አባሪዎችን ማውረድ</string>
     <string name="settings_dl_never">በጭራሽ</string>
     <string name="settings_dl_wifi">Wi-Fi ብቻ</string>
-    <string name="settings_dl_always">Wi-Fi እና የሞባይል ውሂብ</string>
+    <string name="settings_dl_always">ሁልጊዜ</string>
     <string name="connection_quality_strong">ግንኙነት፦ ጥሩ</string>
     <string name="connection_reconnect_toast">እንደገና በመገናኘት ላይ</string>
     <string name="chat_date_today">ዛሬ</string>

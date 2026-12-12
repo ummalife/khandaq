@@ -34,7 +34,8 @@
     <string name="air_pref_page_size_title">الرسائل في الصفحة</string>
     <string name="air_pref_page_size_summary">تعرض المحادثة هذا العدد من الرسائل في كل مرة، والأقدم منها بلمسة. القيمة 0 تعرضها كلها دفعة واحدة، وقد يبطئ ذلك المحادثات الطويلة.</string>
     <string name="air_pref_group_notes_title">رسائل النظام في المجموعات</string>
-    <string name="air_pref_group_notes_summary">في محادثات المجموعات يظهر سطر عندما ينضم أحد أو يغادر أو يغيّر اسمه.</string>
+    <string name="air_pref_group_notes_summary">من انضم أو غادر أو غيّر اسمه</string>
+    <string name="air_settings_attachments_note">الملفات التي لا تُنزَّل تلقائيًا تنتظر «قبول» في المحادثة.</string>
     <string name="air_pref_accept_pictures_title">قبول الصور تلقائيًا</string>
     <string name="air_pref_accept_pictures_summary">تُنزَّل الصور حتى 12 م.ب دون سؤال.</string>
     <string name="air_pref_accept_videos_title">قبول الفيديو تلقائيًا</string>
@@ -50,13 +51,13 @@
     <string name="air_pref_echo_title">إلغاء الصدى</string>
     <string name="air_pref_echo_summary">يزيل صوت السماعة من الميكروفون حتى لا يسمع الطرف الآخر صوته. يسري من المكالمة التالية.</string>
     <string name="air_pref_auto_level_title">مستوى الميكروفون التلقائي</string>
-    <string name="air_pref_auto_level_summary">يرفع الصوت الخافت تلقائيًا في المكالمات. إذا بدا الصوت مشوّهًا، أوقف هذا الخيار.</string>
+    <string name="air_pref_auto_level_summary">يرفع الصوت الخافت تلقائيًا في المكالمات. إذا بدا الصوت مشوّهًا، أوقف هذا الخيار. يسري من المكالمة التالية.</string>
     <string name="air_pref_mic_boost_title">تقوية الميكروفون</string>
     <string name="air_pref_mic_boost_summary">تجعل صوتك أعلى في المكالمات إذا كان الميكروفون خافتًا. القيمة 1 تعني بلا تقوية.</string>
     <string name="air_pref_boost_lowers_title">التقوية تخفض الصوت</string>
     <string name="air_pref_boost_lowers_summary">لميكروفون عالٍ جدًا: تجعل التقوية أعلاه صوتك أخفض بدل أن ترفعه.</string>
-    <string name="air_pref_noise_title">تقليل ضوضاء الخلفية</string>
-    <string name="air_pref_noise_summary">يزيل من صوتك في المكالمات ضوضاء الخلفية مثل حركة المرور أو المروحة. يستهلك البطارية أكثر قليلًا.</string>
+    <string name="air_pref_noise_title">تقليل الضوضاء</string>
+    <string name="air_pref_noise_summary">يزيل من صوتك في المكالمات ضوضاء الخلفية مثل حركة المرور أو المروحة. يستهلك البطارية أكثر قليلًا. يسري من المكالمة التالية.</string>
     <string name="air_pref_call_quality_title">جودة الصوت</string>
     <string name="air_pref_call_quality_summary">الجودة الأعلى أوضح صوتًا وتستهلك بيانات أكثر. تسري من المكالمة التالية.</string>
     <string name="air_pref_swap_colours_title">تبديل ألوان الكاميرا</string>
@@ -79,11 +80,12 @@
     <string name="air_pref_tor_summary">تمر بياناتك عبر شبكة Tor، فلا ترى جهات الاتصال عنوانك على الإنترنت. يحتاج إلى تطبيق Orbot، وهو أبطأ، ويسري عند تشغيل Khandaq في المرة القادمة.</string>
     <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
     <string name="air_pref_own_proxy_title">الاتصال عبر وكيلك الخاص</string>
-    <string name="air_pref_own_proxy_summary">يتصل Khandaq عبر وكيل SOCKS5 تشغّله بنفسك، مثل المنفذ المحلي لتطبيق v2rayNG أو NekoBox أو Hiddify، وعندها عبر الخوادم الوسيطة فقط. يجب ألا يطلب الوكيل كلمة مرور. يسري عند تشغيل Khandaq في المرة القادمة.</string>
+    <string name="air_pref_own_proxy_type_title">نوع الوكيل</string>
+    <string name="air_pref_own_proxy_summary">يتصل Khandaq عبر وكيل تشغّله بنفسك، مثل المنفذ المحلي لتطبيق v2rayNG أو NekoBox أو Hiddify، وعندها عبر الخوادم الوسيطة فقط. يجب ألا يطلب الوكيل كلمة مرور. يسري عند تشغيل Khandaq في المرة القادمة.</string>
     <string name="air_pref_own_proxy_host_title">عنوان الوكيل</string>
     <string name="air_pref_own_proxy_host_summary">عنوان IP، مثل 127.0.0.1 لتطبيق على هذا الهاتف. لا يُقبل الاسم: فالبحث عنه يتجاوز الوكيل.</string>
     <string name="air_pref_own_proxy_port_title">منفذ الوكيل</string>
-    <string name="air_pref_own_proxy_port_summary">منفذ SOCKS5 الذي يعرضه تطبيق الوكيل، من 1 إلى 65535.</string>
+    <string name="air_pref_own_proxy_port_summary">المنفذ الذي يعرضه تطبيق الوكيل، من 1 إلى 65535.</string>
     <string name="air_pref_own_proxy_needs_address">أدخل عنوان الوكيل أولًا: عنوان IP مثل 127.0.0.1.</string>
     <string name="air_pref_own_proxy_bad_host">هذا ليس عنوان IP. أدخل عنوانًا مثل 127.0.0.1 أو ::1، فالاسم لا يُقبل لأن البحث عنه يتجاوز الوكيل.</string>
     <string name="air_pref_own_proxy_bad_port">أدخل منفذًا من 1 إلى 65535.</string>

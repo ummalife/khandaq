@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR کوڈ وکھاؤ</string>
     <string name="settings_export_profile">پروفائل ایکسپورٹ کرو</string>
     <string name="settings_import_profile">پروفائل امپورٹ کرو</string>
-    <string name="settings_import_subtitle">انکرپٹ بیک اپ پورا پروفائل، اوہدیاں چیٹاں تے فائلاں سمیت، لے جاندا اے۔ بغیر انکرپشن والی tox فائل، جیہڑی “امپورٹ” لیندا اے، صرف Tox ID تے رابطے لے جاندی اے، چیٹ ہسٹری بغیر۔</string>
+    <string name="settings_import_subtitle">پروفائل فائل وچ تہاڈی ID تے رابطے ہوندے نیں۔ چیٹ ہسٹری ایس ڈیوائس اُتے رہندی اے۔ انکرپٹ بیک اپ پورا پروفائل، اوہدیاں چیٹاں تے فائلاں سمیت، لے جاندا اے۔</string>
     <string name="myid_not_ready">تہاڈی ID لوڈ ہو رہی اے</string>
     <string name="settings_hide_living_emoji">جانداراں والے ایموجی لکاؤ</string>
     <string name="settings_hide_living_emoji_hint">ایموجی پینلاں، ری ایکشناں تے سنیہیاں وچوں چہرے، لوک، جانور تے شکلاں لکاندا اے۔ ہتھ، دل تے بوٹے رہندے نیں۔ شراب، بت، جادو، شیطان، LGBT نشان تے دوجے مذہباں دے نشان ہمیشہ لکے رہندے نیں۔</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">اٹیچمنٹاں دا ڈاؤن لوڈ</string>
     <string name="settings_dl_never">کدے نہیں</string>
     <string name="settings_dl_wifi">صرف Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi تے موبائل ڈیٹا</string>
+    <string name="settings_dl_always">ہمیشہ</string>
     <string name="connection_quality_strong">کنکشن: چنگا</string>
     <string name="connection_reconnect_toast">فیر جڑ رہیا اے</string>
     <string name="chat_date_today">اج</string>

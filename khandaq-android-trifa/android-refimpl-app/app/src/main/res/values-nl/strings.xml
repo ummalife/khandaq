@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR-code tonen</string>
     <string name="settings_export_profile">Profiel exporteren</string>
     <string name="settings_import_profile">Profiel importeren</string>
-    <string name="settings_import_subtitle">Een versleutelde back-up bevat het hele profiel met de chats en bestanden. Een onversleuteld .tox-bestand, dat “Importeren” gebruikt, bevat alleen de Tox-ID en contacten, zonder chatgeschiedenis.</string>
+    <string name="settings_import_subtitle">Het profielbestand bevat je ID en contacten. De chatgeschiedenis blijft op dit apparaat. Een versleutelde back-up bevat het hele profiel met de chats en bestanden.</string>
     <string name="myid_not_ready">Je ID wordt geladen</string>
     <string name="settings_hide_living_emoji">Emoji van levende wezens verbergen</string>
     <string name="settings_hide_living_emoji_hint">Verbergt gezichten, mensen, dieren en figuren in emojipanelen, reacties en berichten. Handen, harten en planten blijven. Alcohol, afgoden, tovenarij, duivels, lhbti-symbolen en symbolen van andere religies worden altijd verborgen.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Bijlagen downloaden</string>
     <string name="settings_dl_never">Nooit</string>
     <string name="settings_dl_wifi">Alleen wifi</string>
-    <string name="settings_dl_always">Wifi en mobiele data</string>
+    <string name="settings_dl_always">Altijd</string>
     <string name="connection_quality_strong">Verbinding: goed</string>
     <string name="connection_reconnect_toast">Wordt opnieuw verbonden</string>
     <string name="chat_date_today">Vandaag</string>

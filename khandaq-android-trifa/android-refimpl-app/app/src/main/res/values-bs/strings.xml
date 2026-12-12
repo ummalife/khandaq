@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Prikaži QR kod</string>
     <string name="settings_export_profile">Izvezi profil</string>
     <string name="settings_import_profile">Uvezi profil</string>
-    <string name="settings_import_subtitle">Šifrovana rezervna kopija sadrži cijeli profil s razgovorima i datotekama. Nešifrovana datoteka .tox, ona koju koristi „Uvoz“, sadrži samo Tox ID i kontakte, bez historije razgovora.</string>
+    <string name="settings_import_subtitle">Datoteka profila sadrži vaš ID i kontakte. Historija razgovora ostaje na ovom uređaju. Šifrovana rezervna kopija sadrži cijeli profil s razgovorima i datotekama.</string>
     <string name="myid_not_ready">Učitavanje vašeg ID-a</string>
     <string name="settings_hide_living_emoji">Sakrij emoji živih bića</string>
     <string name="settings_hide_living_emoji_hint">Skriva lica, ljude, životinje i figure na pločama emojija, u reakcijama i porukama. Ruke, srca i biljke ostaju. Alkohol, idoli, čarobnjaštvo, đavoli, LGBT simboli i simboli drugih religija uvijek su skriveni.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Preuzimanje priloga</string>
     <string name="settings_dl_never">Nikad</string>
     <string name="settings_dl_wifi">Samo Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi i mobilni podaci</string>
+    <string name="settings_dl_always">Uvijek</string>
     <string name="connection_quality_strong">Veza: dobra</string>
     <string name="connection_reconnect_toast">Ponovno povezivanje</string>
     <string name="chat_date_today">Danas</string>

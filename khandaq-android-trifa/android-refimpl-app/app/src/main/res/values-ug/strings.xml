@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR كودنى كۆرسىتىش</string>
     <string name="settings_export_profile">ئارخىپنى چىقىرىش</string>
     <string name="settings_import_profile">ئارخىپنى ئەكىرىش</string>
-    <string name="settings_import_subtitle">شىفىرلانغان زاپاس نۇسخا پۈتۈن ئارخىپنى سۆھبەتلىرى ۋە ھۆججەتلىرى بىلەن قوشۇپ ئېلىپ ماڭىدۇ. «ئەكىرىش» قوبۇل قىلىدىغان شىفىرلانمىغان tox ھۆججىتى بولسا پەقەت Tox ID ۋە ئالاقىداشلارنىلا ئېلىپ ماڭىدۇ، سۆھبەت خاتىرىسى ئۇنىڭدا يوق.</string>
+    <string name="settings_import_subtitle">ئارخىپ ھۆججىتىدە ID ڭىز ۋە ئالاقىداشلىرىڭىز بار. سۆھبەت خاتىرىسى بۇ ئۈسكۈنىدە قالىدۇ. شىفىرلانغان زاپاس نۇسخا پۈتۈن ئارخىپنى سۆھبەتلىرى ۋە ھۆججەتلىرى بىلەن قوشۇپ ئېلىپ ماڭىدۇ.</string>
     <string name="myid_not_ready">ID ڭىز يۈكلىنىۋاتىدۇ</string>
     <string name="settings_hide_living_emoji">جانلىقلارنىڭ ئېموجىلىرىنى يوشۇرۇش</string>
     <string name="settings_hide_living_emoji_hint">ئېموجى تاختىلىرى، ئىنكاسلار ۋە ئۇچۇرلاردىكى چىرايلار، ئادەملەر، ھايۋانلار ۋە شەكىللەرنى يوشۇرىدۇ. قوللار، يۈرەكلەر ۋە ئۆسۈملۈكلەر قالىدۇ. ھاراق، بۇتلار، سېھىرگەرلىك، شەيتانلار، LGBT بەلگىلىرى ۋە باشقا دىنلارنىڭ بەلگىلىرى ھەمىشە يوشۇرۇلىدۇ.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">قوشۇمچە ھۆججەتلەرنى چۈشۈرۈش</string>
     <string name="settings_dl_never">ھەرگىز</string>
     <string name="settings_dl_wifi">پەقەت Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi ۋە كۆچمە تور</string>
+    <string name="settings_dl_always">ھەمىشە</string>
     <string name="connection_quality_strong">ئۇلىنىش: ياخشى</string>
     <string name="connection_reconnect_toast">قايتا ئۇلىنىۋاتىدۇ</string>
     <string name="chat_date_today">بۈگۈن</string>

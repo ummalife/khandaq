@@ -4,7 +4,6 @@
 <resources>
     <string name="kq_pattern_brand">‏Khandaq</string>
     <string name="profile_show_qr">‏QR کوډ ښودل</string>
-    <string name="settings_dl_always">‏Wi-Fi او موبایل ډیټا</string>
     <string name="notification_channel_toxservice_desc">‏Khandaq نښلول شوی ساتي. خبرتیاوې نشته.</string>
     <string name="pref_title_udp_enabled">‏UDP فعال کړئ</string>
     <string name="pref_title_U_keep_nospam">‏NoSpam ساتل</string>
@@ -44,10 +43,7 @@
     <string name="air_profile_load_failed_kept">‏Khandaq په دې وسیله کې د پروفایل فایل پرانیستی نشو. فایل همداسې ساتل کېږي، او Khandaq اوس بندېږي</string>
     <string name="air_profile_load_failed_parked">‏Khandaq د پروفایل فایل پرانیستی نشو او یوې خوا ته یې کېښود. Khandaq اوس بندېږي او بل ځل له نوي پروفایل سره پیلېږي</string>
     <string name="air_voice_speed_format">‏%1$sx</string>
-    <string name="air_security_pin_section">‏PIN</string>
-    <string name="air_security_pin">‏PIN غوښتل</string>
     <string name="air_password_restart_consequence">‏Khandaq بندېږي؛ کله چې یې بیا پرانیزئ، پروفایل په نوي پاسورډ کوډ کوي او بیا یې غواړي.</string>
-    <string name="air_pin_enter_title">‏PIN ولیکئ</string>
     <string name="air_pin_repeat_title">‏PIN بیا ولیکئ</string>
     <string name="air_pin_wrong">‏PIN ناسم دی.</string>
     <string name="air_pin_mismatch">‏PIN سره سمون نه خوري. بیا یې وټاکئ.</string>
@@ -63,7 +59,7 @@
     <string name="air_pref_boot_message">‏Android 10 او وروسته نسخې اپلیکېشن ته اجازه نه ورکوي چې د تلیفون له بیا پیلېدو وروسته پخپله پرانیستل شي، نو په دې تلیفون کې دا سویچ هېڅ نه بدلوي. له بیا پیلېدو وروسته، د آنلاین کېدو لپاره یو ځل Khandaq پرانیزئ.</string>
     <string name="air_cmd_paste_id">‏ID پېسټ کړئ</string>
     <string name="air_pref_direct_only_summary">‏Khandaq یوازې مستقیم نښلي، هېڅکله د رېلې له لارې نه، نو هغو اړیکو ته نشي رسېدلی چې په داسې شبکو کې دي چې مستقیمې لارې بندوي. کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>
-    <string name="air_pref_own_proxy_summary">‏Khandaq د هغه SOCKS5 پراکسي له لارې نښلي چې تاسو یې چلوئ، لکه د v2rayNG، NekoBox یا Hiddify محلي پورټ، او بیا یوازې د رېلې له لارې. پراکسي باید پاسورډ ونه غواړي. کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>
+    <string name="air_pref_own_proxy_summary">‏Khandaq د هغه پراکسي له لارې نښلي چې تاسو یې چلوئ، لکه د v2rayNG، NekoBox یا Hiddify محلي پورټ، او بیا یوازې د رېلې له لارې. پراکسي باید پاسورډ ونه غواړي. کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>
     <string name="air_pref_own_proxy_host_summary">‏IP پته، لکه 127.0.0.1 په دې تلیفون کې د یوه اپلیکېشن لپاره. نوم نه منل کېږي: د هغه لټون به له پراکسي پرته ترسره شي.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor فعال دی. Khandaq په یو وخت کې د یوه پراکسي له لارې نښلي: لومړی Tor بند کړئ.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor یا ستاسو خپل پراکسي فعال دی. د پراکسي له لارې Khandaq یوازې د رېلې له لارې نښلي، هېڅکله مستقیم نه: لومړی پراکسي بند کړئ.</string>

@@ -19,6 +19,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
@@ -335,6 +336,33 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         return KqType.face(context, KqType.SEMIBOLD);
     }
 
+    /**
+     * KHANDAQ (parity APP-05, design/DESIGN.md "Appearance", the font cascade): a view of the list that shows people's
+     * words (a chat's name and preview, a message found, the names and the message of a request) takes the faces of
+     * the cascade by script at {@code weight}, as names and message text of a conversation do (KqType): Arabic in an
+     * English or Russian interface in Plex Sans Arabic, Cyrillic in an Arabic one in Plex Sans. A type style holds one
+     * font file, which gave such letters to the system's face. Our own labels keep their styles. A face the app cannot
+     * read leaves the style's.
+     */
+    static void peopleFace(@Nullable final TextView view, final int weight)
+    {
+        if (view == null)
+        {
+            return;
+        }
+        final Typeface face = KqType.face(view.getContext(), weight);
+        if (face != null)
+        {
+            view.setTypeface(face);
+        }
+    }
+
+    /** People's words as a view of peopleFace draws them: with the spans of the other faces on Android 8 and 9. */
+    static CharSequence peopleWords(final Context context, @Nullable final CharSequence text, final int weight)
+    {
+        return text == null ? "" : KqType.scripted(context, text, weight);
+    }
+
     // ---- holders ----
 
     final class HeaderHolder extends RecyclerView.ViewHolder
@@ -450,8 +478,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             tag.setText(R.string.air_request_tag);
             accept.setText(R.string.friend_request_accept);
             TextViewCompat.setTextAppearance(message, R.style.TextAppearance_KQ_Body);
+            peopleFace(message, KqType.REGULAR);
             message.setTextColor(AirUi.color(context, R.color.kq_ink));
-            message.setText(next.message);
+            message.setText(peopleWords(context, next.message, KqType.REGULAR));
             message.setVisibility(next.message.isEmpty() ? View.GONE : View.VISIBLE);
 
             final String grouped = AirModel.groupedKey(next.publicKey);
@@ -484,8 +513,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             tag.setText(R.string.air_request_tag);
             accept.setText(R.string.friend_request_accept);
             TextViewCompat.setTextAppearance(message, R.style.TextAppearance_KQ_Air_BodyStrong);
+            peopleFace(message, KqType.SEMIBOLD);
             message.setTextColor(AirUi.color(context, R.color.kq_ink));
-            message.setText(next.inviterName);
+            message.setText(peopleWords(context, next.inviterName, KqType.SEMIBOLD));
             message.setVisibility(next.inviterName.isEmpty() ? View.GONE : View.VISIBLE);
             final String line = next.groupName.isEmpty()
                                 ? context.getString(R.string.air_group_contact_from_unnamed)
@@ -512,8 +542,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             tag.setText(R.string.air_invite_tag);
             accept.setText(R.string.air_invite_join);
             TextViewCompat.setTextAppearance(message, R.style.TextAppearance_KQ_Air_BodyStrong);
+            peopleFace(message, KqType.SEMIBOLD);
             message.setTextColor(AirUi.color(context, R.color.kq_ink));
-            message.setText(next.groupName);
+            message.setText(peopleWords(context, next.groupName, KqType.SEMIBOLD));
             message.setVisibility(next.groupName.isEmpty() ? View.GONE : View.VISIBLE);
 
             String line = context.getString(R.string.air_invite_from_format, NameRules.isolate(next.inviterName));
@@ -579,6 +610,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             unread = view.findViewById(R.id.air_row_unread);
             pin = view.findViewById(R.id.air_row_pin);
             check = view.findViewById(R.id.air_row_check);
+            peopleFace(name, KqType.SEMIBOLD);
+            peopleFace(preview, KqType.REGULAR);
             // One delegate for the holder's life: RecyclerView keeps the row's own delegate under its own, and reads
             // the state of this moment through it.
             ViewCompat.setAccessibilityDelegate(view, new AccessibilityDelegateCompat()
@@ -618,7 +651,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 showDensity(itemView, shown);
             }
             bindTile(tile, next);
-            name.setText(next.title);
+            name.setText(peopleWords(context, next.title, KqType.SEMIBOLD));
 
             final String reachWords = AirUi.reachText(context, next.reach);
             if (reachWords.isEmpty())
@@ -679,7 +712,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             setMarginStart(delivery, hasTime ? space8 : 0);
             setMarginStart(preview, hasDelivery ? space4 : hasTime ? space8 : 0);
 
-            preview.setText(next.preview);
+            preview.setText(peopleWords(context, next.preview, KqType.REGULAR));
             preview.setVisibility(next.preview.isEmpty() ? View.GONE : View.VISIBLE);
             preview.setTextColor(AirUi.color(context, next.previewStyle == AirModel.PreviewStyle.HINT
                                                       ? R.color.kq_ink_3 : R.color.kq_ink_2));
@@ -773,6 +806,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             time = view.findViewById(R.id.air_message_time);
             snippet = view.findViewById(R.id.air_message_snippet);
             time.setFontFeatureSettings("tnum");
+            peopleFace(title, KqType.SEMIBOLD);
+            peopleFace(snippet, KqType.REGULAR);
             view.setOnClickListener(v -> {
                 if (hit != null)
                 {
@@ -795,7 +830,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 tile.bind(AirTileView.Kind.PERSON, next.title, AirModel.Tone.index(next.chatId));
                 clearPhoto(tile);
             }
-            title.setText(next.title);
+            title.setText(peopleWords(context, next.title, KqType.SEMIBOLD));
             time.setText(next.timeText);
             time.setVisibility(next.timeText.isEmpty() ? View.GONE : View.VISIBLE);
 

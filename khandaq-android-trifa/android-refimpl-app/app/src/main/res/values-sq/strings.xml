@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Shfaq kodin QR</string>
     <string name="settings_export_profile">Eksporto profilin</string>
     <string name="settings_import_profile">Importo profilin</string>
-    <string name="settings_import_subtitle">Një kopje rezervë e enkriptuar mbart të gjithë profilin me bisedat dhe skedarët e tij. Një skedar .tox i paenkriptuar, ai që merr „Importo“, mbart vetëm ID-në Tox dhe kontaktet, pa historikun e bisedave.</string>
+    <string name="settings_import_subtitle">Skedari i profilit përmban ID-në dhe kontaktet tuaja. Historiku i bisedave mbetet në këtë pajisje. Një kopje rezervë e enkriptuar mbart të gjithë profilin me bisedat dhe skedarët e tij.</string>
     <string name="myid_not_ready">Po ngarkohet ID-ja juaj</string>
     <string name="settings_hide_living_emoji">Fshih emoji-t e qenieve të gjalla</string>
     <string name="settings_hide_living_emoji_hint">Fsheh fytyrat, njerëzit, kafshët dhe figurat në panelet e emoji-ve, në reagime dhe në mesazhe. Duart, zemrat dhe bimët mbeten. Alkooli, idhujt, magjia, djajtë, simbolet LGBT dhe simbolet e feve të tjera fshihen gjithmonë.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Shkarkimi i bashkëngjitjeve</string>
     <string name="settings_dl_never">Asnjëherë</string>
     <string name="settings_dl_wifi">Vetëm Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi dhe të dhëna celulare</string>
+    <string name="settings_dl_always">Gjithmonë</string>
     <string name="connection_quality_strong">Lidhja: e mirë</string>
     <string name="connection_reconnect_toast">Po rilidhet</string>
     <string name="chat_date_today">Sot</string>

@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR کوڈ دکھائیں</string>
     <string name="settings_export_profile">پروفائل ایکسپورٹ کریں</string>
     <string name="settings_import_profile">پروفائل امپورٹ کریں</string>
-    <string name="settings_import_subtitle">انکرپٹڈ بیک اپ میں پورا پروفائل اس کی چیٹس اور فائلوں سمیت ہوتا ہے۔ غیر انکرپٹڈ tox فائل، جسے “امپورٹ کریں” قبول کرتا ہے، اس میں صرف Tox ID اور رابطے ہوتے ہیں، چیٹ کی ہسٹری کے بغیر۔</string>
+    <string name="settings_import_subtitle">پروفائل فائل میں آپ کی ID اور رابطے ہوتے ہیں۔ چیٹ کی ہسٹری اسی ڈیوائس پر رہتی ہے۔ انکرپٹڈ بیک اپ میں پورا پروفائل اس کی چیٹس اور فائلوں سمیت ہوتا ہے۔</string>
     <string name="myid_not_ready">آپ کی ID لوڈ ہو رہی ہے</string>
     <string name="settings_hide_living_emoji">جانداروں والے ایموجی چھپائیں</string>
     <string name="settings_hide_living_emoji_hint">ایموجی پینلز، ردعمل اور پیغامات میں چہرے، لوگ، جانور اور شکلیں چھپاتا ہے۔ ہاتھ، دل اور پودے رہتے ہیں۔ شراب، بت، جادو، شیطان، LGBT علامات اور دوسرے مذاہب کی علامات ہمیشہ چھپی رہتی ہیں۔</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">لوگ آپ کا QR کوڈ اسکین کر کے آپ کو پیغام بھیج سکتے ہیں۔</string>
     <string name="settings_faq">عام سوالات</string>
     <string name="settings_about_app">ایپ کے بارے میں</string>
-    <string name="settings_attachment_download">منسلکات کی ڈاؤن لوڈنگ</string>
+    <string name="settings_attachment_download">منسلکات ڈاؤن لوڈ کریں</string>
     <string name="settings_dl_never">کبھی نہیں</string>
     <string name="settings_dl_wifi">صرف Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi اور موبائل ڈیٹا</string>
+    <string name="settings_dl_always">ہمیشہ</string>
     <string name="connection_quality_strong">کنکشن: اچھا</string>
     <string name="connection_reconnect_toast">دوبارہ کنیکٹ ہو رہا ہے</string>
     <string name="chat_date_today">آج</string>

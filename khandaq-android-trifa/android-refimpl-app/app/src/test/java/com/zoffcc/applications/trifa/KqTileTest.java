@@ -26,7 +26,8 @@ import static org.junit.Assert.assertTrue;
  * every client shares ("tone_index" and "tile" in tools/appearance/theme_vectors.json, read from the repository), and
  * the placeholder pictures of the older screens (the profile, search, the members' drawer, the pick of one contact,
  * the older lists) drawn as that tile: the initials in the tone of the key on sunken inside a line, yours on-ink on
- * ink. Only the shape stays theirs, a circle as their photos are.
+ * ink. KHANDAQ (parity APP-08, 12.12.2026): in its shape too, a square with rounded corners, the photos of those
+ * screens cropped to it; they drew a circle until then.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -178,6 +179,56 @@ public class KqTileTest
         assertTrue(bare(ChatPinsTest.body(helper, DRAWER_ICON)).contains(bare(drawerOwn)));
         assertTrue(bare(ChatPinsTest.body(helper, "static void fill_own_avatar_icon("))
                            .contains(bare("16, false, true);")));
+    }
+
+    @Test
+    public void theOlderScreensDrawTheShapeOfTheTileForPhotoAndPlaceholder()
+    {
+        final String helper = code("ChatBubbleUiHelper.java");
+        final String placeholder = ChatPinsTest.body(helper, "private static Drawable placeholder_drawable(");
+        assertTrue(placeholder.contains("buildRoundRect(peer_initials(peerName, peerPubkey), colors.ground, "
+                                        + "Math.round(radius))"));
+        assertTrue(placeholder.contains("line.setShape(GradientDrawable.RECTANGLE);"));
+        assertTrue(placeholder.contains("line.setCornerRadius(radius);"));
+        assertFalse(placeholder.contains("GradientDrawable.OVAL"));
+        assertFalse(placeholder.contains(".buildRound("));
+        // Every picture of those screens is a tile before its placeholder or photo goes in, and no photo is cropped
+        // to a circle.
+        for (final String fill : new String[]{"static void fill_profile_peer_icon(", DRAWER_ICON})
+        {
+            final String body = bare(ChatPinsTest.body(helper, fill));
+            assertTrue(fill, body.indexOf("as_tile(icon,size);") >= 0
+                             && body.indexOf("as_tile(icon,size);") < body.indexOf("placeholder_drawable("));
+        }
+        final String peer = bare(ChatPinsTest.body(helper, "final boolean resizeLayout, final boolean own)"));
+        assertTrue(peer.indexOf("as_tile(avatar,sizePx);") >= 0
+                   && peer.indexOf("as_tile(avatar,sizePx);") < peer.indexOf("set_peer_placeholder("));
+        assertFalse(helper.contains("circleCrop()"));
+    }
+
+    @Test
+    public void aTileOfTheOlderScreensIsClippedToTheCornersOfItsSize()
+    {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int row = Math.round(36 * density);
+        final int head = Math.round(120 * density);
+        final float control = context.getResources().getDimension(org.khandaq.messenger.R.dimen.kq_radius_control);
+        final float sheet = context.getResources().getDimension(org.khandaq.messenger.R.dimen.kq_radius_sheet);
+        assertTrue(sheet > control);
+        assertEquals("a row's tile", control, ChatBubbleUiHelper.tile_radius(context, row), 0.01f);
+        assertEquals("the head of a profile", sheet, ChatBubbleUiHelper.tile_radius(context, head), 0.01f);
+        final de.hdodenhof.circleimageview.CircleImageView picture =
+                new de.hdodenhof.circleimageview.CircleImageView(context);
+        ChatBubbleUiHelper.as_tile(picture, row);
+        assertTrue("drawn as an ImageView, not cut to a circle", picture.isDisableCircularTransformation());
+        assertTrue(picture.getClipToOutline());
+        picture.layout(0, 0, row, row);
+        final android.graphics.Outline outline = new android.graphics.Outline();
+        picture.getOutlineProvider().getOutline(picture, outline);
+        assertEquals(control, outline.getRadius(), 0.01f);
+        final android.graphics.Rect bounds = new android.graphics.Rect();
+        assertTrue(outline.getRect(bounds));
+        assertEquals(new android.graphics.Rect(0, 0, row, row), bounds);
     }
 
     private static String code(final String name)

@@ -250,6 +250,15 @@ final class LockSession
     }
 
     /**
+     * The tries left before the erase that the wrong tries so far leave, or -1 (LockTries.Tries.remaining): what the
+     * lock screen says with a wait it shows again (DESIGN-spaces.md 7.3).
+     */
+    int remaining()
+    {
+        return state.load().tries.remaining();
+    }
+
+    /**
      * One try with what was typed: refused by a wait before it is read; else the vault (or the old PIN) asked, and the
      * answer counted on the running clock. A right old PIN makes the vault, format 4 and level 1, and removes the old
      * record (14). The work up to the answer is the same for every input of the format.

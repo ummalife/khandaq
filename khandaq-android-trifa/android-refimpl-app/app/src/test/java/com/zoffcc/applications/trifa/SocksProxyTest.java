@@ -293,8 +293,8 @@ public class SocksProxyTest
         final String prefs = resource("xml/pref_general.xml");
         final int tor = prefs.indexOf("android:key=\"orbot_enabled\"");
         int previous = tor;
-        for (final String key : new String[]{SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_HOST,
-                                             SocksProxy.PREF_OWN_PORT})
+        for (final String key : new String[]{SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_TYPE,
+                                             SocksProxy.PREF_OWN_HOST, SocksProxy.PREF_OWN_PORT})
         {
             final int at = prefs.indexOf("android:key=\"" + key + "\"");
             assertTrue(key + " after the one before it", at > previous);
@@ -305,8 +305,8 @@ public class SocksProxyTest
         assertTrue(port, port.contains("android:inputType=\"number\""));
 
         final String settings = bare(AntispamOnRequestTest.code(source("SettingsActivity.java")));
-        assertTrue(settings.contains("\"orbot_enabled\",SocksProxy.PREF_OWN_ENABLED,SocksProxy.PREF_OWN_HOST,"
-                                     + "SocksProxy.PREF_OWN_PORT,\"network_diagnostics\"}"));
+        assertTrue(settings.contains("\"orbot_enabled\",SocksProxy.PREF_OWN_ENABLED,SocksProxy.PREF_OWN_TYPE,"
+                                     + "SocksProxy.PREF_OWN_HOST,SocksProxy.PREF_OWN_PORT,\"network_diagnostics\"}"));
         assertTrue(settings.contains("SocksProxy.refusalToTurnOn(prefTor.isChecked(),prefDirectOnly.isChecked(),"
                                      + "prefOwnProxyHost.getText(),prefOwnProxyPort.getText());"));
         assertTrue(settings.contains("if(SocksProxy.host(text)!=null||(text.trim().isEmpty()"

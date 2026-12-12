@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR کوډ ښودل</string>
     <string name="settings_export_profile">پروفایل صادر کړئ</string>
     <string name="settings_import_profile">پروفایل وارد کړئ</string>
-    <string name="settings_import_subtitle">کوډ شوی بېک اپ ټول پروفایل له چټونو او فایلونو سره لري. ناکوډ شوی tox فایل، هغه چې «واردول» یې اخلي، یوازې Tox ID او اړیکې لري، د چټونو له تاریخچې پرته.</string>
+    <string name="settings_import_subtitle">د پروفایل فایل ستاسو ID او اړیکې لري. د چټونو تاریخچه په دې وسیله کې پاتې کېږي. کوډ شوی بېک اپ ټول پروفایل له چټونو او فایلونو سره لري.</string>
     <string name="myid_not_ready">ستاسو ID لوډ کېږي</string>
     <string name="settings_hide_living_emoji">د ژوندیو موجوداتو ایموجي پټول</string>
     <string name="settings_hide_living_emoji_hint">د ایموجي په پینلونو، غبرګونونو او پیغامونو کې مخونه، خلک، څاروي او شکلونه پټوي. لاسونه، زړونه او بوټي پاتې کېږي. الکول، بتان، جادو، شیطانان، د LGBT نښې او د نورو دینونو نښې تل پټې وي.</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">خلک کولی شي ستاسو د QR کوډ په سکن کولو تاسو ته پیغام ولېږي.</string>
     <string name="settings_faq">پوښتنې او ځوابونه</string>
     <string name="settings_about_app">په اړه</string>
-    <string name="settings_attachment_download">د ضمیمو ډاونلوډ</string>
+    <string name="settings_attachment_download">ضمیمې ډاونلوډ کول</string>
     <string name="settings_dl_never">هېڅکله</string>
     <string name="settings_dl_wifi">یوازې Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi او موبایل ډیټا</string>
+    <string name="settings_dl_always">تل</string>
     <string name="connection_quality_strong">نښلون: ښه</string>
     <string name="connection_reconnect_toast">بیا نښلېږي</string>
     <string name="chat_date_today">نن</string>

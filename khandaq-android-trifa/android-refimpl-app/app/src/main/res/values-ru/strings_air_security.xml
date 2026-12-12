@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Password and PIN, the PIN screens and Change password (redesign stage 4, E20); iOS keys where the meaning is the same, Android wording where Android works differently -->
-    <string name="air_security_pin_section">PIN-код</string>
-    <string name="air_security_pin">Спрашивать PIN-код</string>
     <string name="air_security_pin_note">Khandaq спросит PIN-код, когда вы вернётесь в приложение. Восстановить PIN-код нельзя.</string>
     <string name="air_security_lock_note">Время идёт с момента, когда вы ушли из Khandaq.</string>
     <string name="air_security_password_note">Им зашифрован профиль на этом телефоне. Восстановить пароль нельзя: серверов нет.</string>
@@ -103,13 +101,14 @@
     <string name="air_lock_erase_after_ten_detail">После десяти неверных попыток подряд стирается всё, что Khandaq хранит на этом устройстве.</string>
     <string name="air_lock_erase_everything">Стереть всё</string>
     <string name="air_lock_erase_message">Будут стёрты блокировка и всё, что Khandaq хранит на этом устройстве. Это нельзя отменить.</string>
+    <string name="air_lock_erase_everything_detail">Стираются все профили на этом устройстве с чатами, контактами, файлами и настройками, а также блокировка.</string>
     <string name="air_lock_erase_hold">Чтобы стереть, удерживайте «Стереть всё» %1$s секунды.</string>
     <string name="air_lock_erase_failed">Khandaq не смог начать стирание. Попробуйте ещё раз.</string>
     <string name="air_lock_format_title">Сменить на: %1$s</string>
     <string name="air_lock_format_message">Вы получите новый ключ восстановления, а любой прежний перестанет что-либо открывать.</string>
     <string name="air_lock_change">Сменить</string>
     <string name="air_space_create_row">Создать второе пространство</string>
-    <string name="air_space_create_detail">Свой PIN-код, ID, чаты и настройки</string>
+    <string name="air_space_create_detail">Свои чаты, контакты и ID Khandaq, которые открывает свой PIN-код на том же экране блокировки.</string>
     <string name="air_space_create_question">Создать второе пространство?</string>
     <string name="air_space_create_warning">Будет стёрто любое другое пространство на этом устройстве вместе с его чатами, контактами, файлами и настройками. Текущее пространство не затрагивается.</string>
     <string name="air_space_pin_note">Этот PIN-код, введённый на экране блокировки, открывает второе пространство со своим ID Khandaq.</string>
@@ -117,7 +116,7 @@
     <string name="air_space_biometric_row">Открывать это пространство биометрией</string>
     <string name="air_space_biometric_warning">Любой, кто может разблокировать этот телефон вашим лицом или отпечатком пальца, откроет это пространство и увидит, что оно существует.</string>
     <string name="air_space_delete_row">Удалить это пространство</string>
-    <string name="air_space_delete_detail">Его чаты, контакты, файлы и настройки на этом телефоне</string>
+    <string name="air_space_delete_detail">Его чаты, контакты, файлы и настройки будут стёрты, а Khandaq вернётся в другое пространство и заблокируется.</string>
     <string name="air_space_delete_question">Удалить это пространство?</string>
     <string name="air_space_delete_warning">Чаты, контакты, файлы и настройки этого пространства будут стёрты с этого телефона. Затем Khandaq заблокируется, и основное пространство откроется своим PIN-кодом.</string>
     <string name="air_space_switch_question">Идёт звонок или передача файла</string>

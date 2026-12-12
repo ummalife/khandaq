@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Muuji koodhka QR</string>
     <string name="settings_export_profile">Dhoofi profile-ka</string>
     <string name="settings_import_profile">Soo geli profile</string>
-    <string name="settings_import_subtitle">Nuqul kayd ah oo sireysan wuxuu qaadaa profile-ka oo dhan iyo wada-sheekaysiyadiisa iyo faylashiisa. Fayl .tox aan sireysnayn, kan “Soo geli” qaato, wuxuu qaadaa oo keliya ID-ga Tox iyo xiriirrada, taariikhda wada-sheekaysiga la\'aan.</string>
+    <string name="settings_import_subtitle">Faylka profile-ku wuxuu hayaa ID-gaaga iyo xiriirradaada. Taariikhda wada-sheekaysigu qalabkan ayay ku hartaa. Nuqul kayd ah oo sireysan wuxuu qaadaa profile-ka oo dhan iyo wada-sheekaysiyadiisa iyo faylashiisa.</string>
     <string name="myid_not_ready">ID-gaaga ayaa la soo rarayaa</string>
     <string name="settings_hide_living_emoji">Qari emoji-yada noolaha</string>
     <string name="settings_hide_living_emoji_hint">Wuxuu qariyaa wejiyada, dadka, xayawaanka iyo sawirrada ku jira guddiyada emoji-yada, falcelinnada iyo fariimaha. Gacmaha, qalbiyada iyo dhirta way sii jiraan. Khamriga, sanamyada, sixirka, shayaadiinta, calaamadaha LGBT iyo calaamadaha diimaha kale had iyo jeer waa la qariyaa.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Soo dejinta lifaaqyada</string>
     <string name="settings_dl_never">Marnaba</string>
     <string name="settings_dl_wifi">Wi-Fi keliya</string>
-    <string name="settings_dl_always">Wi-Fi iyo xogta mobaylka</string>
+    <string name="settings_dl_always">Mar walba</string>
     <string name="connection_quality_strong">Xiriirka: wanaagsan</string>
     <string name="connection_reconnect_toast">Dib ayaa loogu xirmayaa</string>
     <string name="chat_date_today">Maanta</string>

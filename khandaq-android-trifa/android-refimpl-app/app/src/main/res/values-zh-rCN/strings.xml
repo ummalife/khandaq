@@ -296,7 +296,7 @@
     <string name="profile_show_qr">显示二维码</string>
     <string name="settings_export_profile">导出档案</string>
     <string name="settings_import_profile">导入档案</string>
-    <string name="settings_import_subtitle">加密备份会转移整个档案，包括聊天和文件。普通的 .tox 文件（导入接受的就是这种文件）只转移 Tox ID 和联系人，不含聊天记录。</string>
+    <string name="settings_import_subtitle">档案文件包含你的 ID 和联系人。聊天记录留在这台设备上。加密备份会转移整个档案，包括聊天和文件。</string>
     <string name="myid_not_ready">正在加载你的 ID</string>
     <string name="settings_advanced">高级设置</string>
     <string name="profile_logout">退出登录</string>
@@ -319,10 +319,10 @@
     <string name="profile_qr_modal_desc">好友扫描你的二维码就能给你发消息。</string>
     <string name="settings_faq">常见问题</string>
     <string name="settings_about_app">关于</string>
-    <string name="settings_attachment_download">附件下载</string>
+    <string name="settings_attachment_download">下载附件</string>
     <string name="settings_dl_never">从不</string>
     <string name="settings_dl_wifi">仅 Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi &amp; 移动数据</string>
+    <string name="settings_dl_always">始终</string>
     <string name="connection_quality_strong">连接：良好</string>
     <string name="connection_reconnect_toast">正在重新连接</string>
     <string name="chat_date_today">今天</string>

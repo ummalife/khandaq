@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Mostrar código QR</string>
     <string name="settings_export_profile">Exportar perfil</string>
     <string name="settings_import_profile">Importar perfil</string>
-    <string name="settings_import_subtitle">Una copia de seguridad cifrada lleva todo el perfil con sus chats y archivos. Un archivo .tox sin cifrar, el que usa «Importar», solo lleva el ID de Tox y los contactos, sin el historial de chats.</string>
+    <string name="settings_import_subtitle">El archivo del perfil contiene tu ID y tus contactos. El historial de chats se queda en este dispositivo. Una copia de seguridad cifrada lleva todo el perfil con sus chats y archivos.</string>
     <string name="myid_not_ready">Cargando tu ID</string>
     <string name="settings_hide_living_emoji">Ocultar emojis de seres vivos</string>
     <string name="settings_hide_living_emoji_hint">Oculta caras, personas, animales y figuras en los paneles de emojis, las reacciones y los mensajes. Las manos, los corazones y las plantas se mantienen. El alcohol, los ídolos, la brujería, los demonios, los símbolos LGBT y los símbolos de otras religiones siempre se ocultan.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Descarga de adjuntos</string>
     <string name="settings_dl_never">Nunca</string>
     <string name="settings_dl_wifi">Solo Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi y datos móviles</string>
+    <string name="settings_dl_always">Siempre</string>
     <string name="connection_quality_strong">Conexión: buena</string>
     <string name="connection_reconnect_toast">Reconectando</string>
     <string name="chat_date_today">Hoy</string>

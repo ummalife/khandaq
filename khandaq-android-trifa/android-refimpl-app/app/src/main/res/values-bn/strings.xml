@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR কোড দেখান</string>
     <string name="settings_export_profile">প্রোফাইল এক্সপোর্ট করুন</string>
     <string name="settings_import_profile">প্রোফাইল ইমপোর্ট করুন</string>
-    <string name="settings_import_subtitle">এনক্রিপ্ট করা ব্যাকআপে চ্যাট ও ফাইলসহ পুরো প্রোফাইল থাকে। এনক্রিপ্ট না করা .tox ফাইলে, যেটি “ইমপোর্ট” নেয়, শুধু Tox ID ও কন্টাক্ট থাকে, চ্যাটের ইতিহাস থাকে না।</string>
+    <string name="settings_import_subtitle">প্রোফাইল ফাইলে আপনার ID ও কন্টাক্ট থাকে। চ্যাটের ইতিহাস এই ডিভাইসেই থাকে। এনক্রিপ্ট করা ব্যাকআপে চ্যাট ও ফাইলসহ পুরো প্রোফাইল থাকে।</string>
     <string name="myid_not_ready">আপনার ID লোড হচ্ছে</string>
     <string name="settings_hide_living_emoji">জীবন্ত প্রাণীর ইমোজি লুকান</string>
     <string name="settings_hide_living_emoji_hint">ইমোজি প্যানেল, প্রতিক্রিয়া ও মেসেজে মুখ, মানুষ, প্রাণী ও অবয়ব লুকিয়ে রাখে। হাত, হৃদয় ও গাছপালা থেকে যায়। মদ, প্রতিমা, জাদুবিদ্যা, শয়তান, LGBT প্রতীক ও অন্যান্য ধর্মের প্রতীক সবসময় লুকানো থাকে।</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">অ্যাটাচমেন্ট ডাউনলোড</string>
     <string name="settings_dl_never">কখনো না</string>
     <string name="settings_dl_wifi">শুধু Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi ও মোবাইল ডেটা</string>
+    <string name="settings_dl_always">সবসময়</string>
     <string name="connection_quality_strong">সংযোগ: ভালো</string>
     <string name="connection_reconnect_toast">আবার সংযোগ করা হচ্ছে</string>
     <string name="chat_date_today">আজ</string>

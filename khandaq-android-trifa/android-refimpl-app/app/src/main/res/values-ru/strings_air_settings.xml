@@ -32,7 +32,8 @@
     <string name="air_pref_page_size_title">Сообщений на странице</string>
     <string name="air_pref_page_size_summary">Чат показывает столько сообщений за раз, более ранние открываются касанием. 0 показывает все сразу, в длинном чате это может быть медленно.</string>
     <string name="air_pref_group_notes_title">Системные сообщения групп</string>
-    <string name="air_pref_group_notes_summary">В групповом чате появляется строка, когда кто-то входит, выходит или меняет имя.</string>
+    <string name="air_pref_group_notes_summary">Кто вошёл, вышел и сменил имя</string>
+    <string name="air_settings_attachments_note">Файлы, которые не загрузились сами, ждут «Принять» в чате.</string>
     <string name="air_pref_accept_pictures_title">Автоприём изображений</string>
     <string name="air_pref_accept_pictures_summary">Изображения до 12 МБ загружаются без вопроса.</string>
     <string name="air_pref_accept_videos_title">Автоприём видео</string>
@@ -48,13 +49,13 @@
     <string name="air_pref_echo_title">Подавление эха</string>
     <string name="air_pref_echo_summary">Убирает звук вашего динамика из микрофона, чтобы собеседник не слышал сам себя. Действует со следующего звонка.</string>
     <string name="air_pref_auto_level_title">Автоуровень микрофона</string>
-    <string name="air_pref_auto_level_summary">В звонках тихий голос автоматически становится громче. Если звук искажается, выключите это.</string>
+    <string name="air_pref_auto_level_summary">В звонках тихий голос автоматически становится громче. Если звук искажается, выключите это. Действует со следующего звонка.</string>
     <string name="air_pref_mic_boost_title">Усиление микрофона</string>
     <string name="air_pref_mic_boost_summary">Делает ваш голос громче в звонках, если микрофон тихий. 1 означает без усиления.</string>
     <string name="air_pref_boost_lowers_title">Усиление делает тише</string>
     <string name="air_pref_boost_lowers_summary">Для слишком громкого микрофона: усиление выше тогда делает голос тише, а не громче.</string>
     <string name="air_pref_noise_title">Подавление шума</string>
-    <string name="air_pref_noise_summary">Убирает из вашего голоса в звонках фоновый шум, например улицы или вентилятора. Немного больше расходует батарею.</string>
+    <string name="air_pref_noise_summary">Убирает из вашего голоса в звонках фоновый шум, например улицы или вентилятора. Немного больше расходует батарею. Действует со следующего звонка.</string>
     <string name="air_pref_call_quality_title">Качество звука</string>
     <string name="air_pref_call_quality_summary">Чем выше качество, тем чище звук и больше трафик. Действует со следующего звонка.</string>
     <string name="air_pref_swap_colours_title">Поменять цвета камеры</string>
@@ -77,11 +78,12 @@
     <string name="air_pref_tor_summary">Трафик идёт через сеть Tor, и контакты не видят ваш адрес в интернете. Нужно приложение Orbot, соединение медленнее, действует со следующего запуска Khandaq.</string>
     <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
     <string name="air_pref_own_proxy_title">Подключение через свой прокси</string>
-    <string name="air_pref_own_proxy_summary">Khandaq подключается через ваш SOCKS5-прокси, например локальный порт v2rayNG, NekoBox или Hiddify, и тогда только через ретрансляторы. Прокси не должен спрашивать пароль. Действует со следующего запуска Khandaq.</string>
+    <string name="air_pref_own_proxy_type_title">Тип прокси</string>
+    <string name="air_pref_own_proxy_summary">Khandaq подключается через ваш прокси, например локальный порт v2rayNG, NekoBox или Hiddify, и тогда только через ретрансляторы. Прокси не должен спрашивать пароль. Действует со следующего запуска Khandaq.</string>
     <string name="air_pref_own_proxy_host_title">Адрес прокси</string>
     <string name="air_pref_own_proxy_host_summary">IP-адрес, например 127.0.0.1 для приложения на этом телефоне. Имя не подходит: его поиск прошёл бы мимо прокси.</string>
     <string name="air_pref_own_proxy_port_title">Порт прокси</string>
-    <string name="air_pref_own_proxy_port_summary">SOCKS5-порт, который показывает приложение прокси, от 1 до 65535.</string>
+    <string name="air_pref_own_proxy_port_summary">Порт, который показывает приложение прокси, от 1 до 65535.</string>
     <string name="air_pref_own_proxy_needs_address">Сначала укажите адрес прокси: IP-адрес, например 127.0.0.1.</string>
     <string name="air_pref_own_proxy_bad_host">Это не IP-адрес. Укажите адрес вида 127.0.0.1 или ::1: имя не подходит, потому что его поиск прошёл бы мимо прокси.</string>
     <string name="air_pref_own_proxy_bad_port">Укажите порт от 1 до 65535.</string>

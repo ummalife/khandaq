@@ -4,6 +4,7 @@ import org.khandaq.messenger.R;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
@@ -14,6 +15,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -914,6 +916,7 @@ final class ChatBubbleUiHelper
         }
 
         icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        as_tile(icon, size);
         GlideApp.with(context).clear(icon);
 
         final int fontPx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 48f,
@@ -947,7 +950,7 @@ final class ChatBubbleUiHelper
                 return;
             }
 
-            final RequestOptions glideOptions = new RequestOptions().fitCenter().circleCrop();
+            final RequestOptions glideOptions = new RequestOptions().centerCrop();
             GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
                     new com.bumptech.glide.signature.StringSignatureZ(
                             "_profile_avatar_" + friend.avatar_pathname + "/" + friend.avatar_filename + "_" +
@@ -1186,6 +1189,7 @@ final class ChatBubbleUiHelper
             avatar.setBorderWidth(0);
         }
 
+        as_tile(avatar, sizePx);
         GlideApp.with(context).clear(avatar);
         set_peer_placeholder(avatar, context, peerPubkey, peerName, sizePx, fontSp, own);
 
@@ -1285,6 +1289,7 @@ final class ChatBubbleUiHelper
         }
         icon.setPadding(0, 0, 0, 0);
         icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        as_tile(icon, size);
         GlideApp.with(context).clear(icon);
 
         final int fontPx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16,
@@ -1313,7 +1318,7 @@ final class ChatBubbleUiHelper
                     return;
                 }
 
-                final RequestOptions glideOptions = new RequestOptions().fitCenter().circleCrop();
+                final RequestOptions glideOptions = new RequestOptions().centerCrop();
                 GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).skipMemoryCache(
                         false).apply(glideOptions).into(icon);
             }
@@ -1329,7 +1334,7 @@ final class ChatBubbleUiHelper
         {
             try
             {
-                final RequestOptions glideOptions = new RequestOptions().fitCenter().circleCrop();
+                final RequestOptions glideOptions = new RequestOptions().centerCrop();
                 GlideApp.with(context).load(new info.guardianproject.iocipher.File(linked.path + "/" + linked.filename))
                         .diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
                                 new com.bumptech.glide.signature.StringSignatureZ(
@@ -1364,7 +1369,7 @@ final class ChatBubbleUiHelper
                 return;
             }
 
-            final RequestOptions glideOptions = new RequestOptions().fitCenter().circleCrop();
+            final RequestOptions glideOptions = new RequestOptions().centerCrop();
             GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
                     new com.bumptech.glide.signature.StringSignatureZ(
                             "_drawer_avatar_" + friend.avatar_pathname + "/" + friend.avatar_filename + "_" +
@@ -1486,22 +1491,65 @@ final class ChatBubbleUiHelper
     }
 
     /**
-     * The placeholder picture itself: the initials on a disc of the tile's colours with its hairline over it. These
-     * screens keep their circle, as the photos beside it are circles; the square tile comes with their move to Air.
+     * KHANDAQ (parity APP-08, design/DESIGN.md "Colour"): a picture of the older screens is a tile, as on every other
+     * screen and client: a square with rounded corners, its photo cropped to it and its placeholder drawn in it
+     * (placeholder_drawable). A CircleImageView keeps its class, which the older layouts and holders name, and draws
+     * as an ImageView clipped to the tile; its border goes, as a tile has its own line.
+     */
+    static void as_tile(final ImageView view, final int sizePx)
+    {
+        if (view instanceof CircleImageView)
+        {
+            final CircleImageView circle = (CircleImageView) view;
+            circle.setBorderWidth(0);
+            circle.setDisableCircularTransformation(true);
+        }
+        final float radius = tile_radius(view.getContext(), sizePx);
+        view.setOutlineProvider(new ViewOutlineProvider()
+        {
+            @Override
+            public void getOutline(final View tile, final Outline outline)
+            {
+                outline.setRoundRect(0, 0, tile.getWidth(), tile.getHeight(), radius);
+            }
+        });
+        view.setClipToOutline(true);
+        view.invalidateOutline();
+    }
+
+    /**
+     * The corners of a tile: a row's (AirTileView, radius control), or a sheet's for a picture as large as the head of
+     * a profile, as your photo on My profile has them (AirYouScreen).
+     */
+    static float tile_radius(final Context context, final int sizePx)
+    {
+        final float density = context.getResources().getDisplayMetrics().density;
+        return context.getResources().getDimension(sizePx >= LARGE_TILE_DP * density ? R.dimen.kq_radius_sheet
+                                                                                     : R.dimen.kq_radius_control);
+    }
+
+    /** From this size on (dp) a tile takes the sheet's corners: the profile's 120, never a row's 36 to 54. */
+    static final int LARGE_TILE_DP = 80;
+
+    /**
+     * The placeholder picture itself: the initials on a tile of its colours with its hairline over it, the corners of
+     * tile_radius (parity APP-08; these screens drew a disc until 12.12.2026).
      */
     private static Drawable placeholder_drawable(final Context context, @Nullable final String peerPubkey,
                                                  @Nullable final String peerName, final int sizePx, final int fontPx,
                                                  final boolean own)
     {
         final PlaceholderColors colors = placeholder_colors(context, peerPubkey, peerName, own);
+        final float radius = tile_radius(context, sizePx);
         final TextDrawable initials = TextDrawable.builder().beginConfig().width(sizePx).height(sizePx)
                 .textColor(colors.ink).bold().fontSize(fontPx).endConfig()
-                .buildRound(peer_initials(peerName, peerPubkey), colors.ground);
+                .buildRoundRect(peer_initials(peerName, peerPubkey), colors.ground, Math.round(radius));
         final Drawable placeholder;
         if (colors.outlined)
         {
             final GradientDrawable line = new GradientDrawable();
-            line.setShape(GradientDrawable.OVAL);
+            line.setShape(GradientDrawable.RECTANGLE);
+            line.setCornerRadius(radius);
             line.setColor(Color.TRANSPARENT);
             line.setStroke(Math.max(1, Math.round(context.getResources().getDimension(R.dimen.kq_stroke_hairline))),
                            colors.outline);

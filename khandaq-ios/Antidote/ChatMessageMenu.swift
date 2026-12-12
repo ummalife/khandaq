@@ -304,7 +304,8 @@ enum ChatMessageCopy: Equatable {
                .trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty {
             return .text(words)
         }
-        if let fileUTI = fileUTI, UTTypeConformsTo(fileUTI as CFString, kUTTypeImage),
+        // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF is a photo to copy only where the device decodes it.
+        if ChatFileMediaLoader.isDrawnImage(uti: fileUTI, fileName: file.fileName),
            let path = file.filePath(), FileManager.default.fileExists(atPath: path) {
             return .photo(path: path)
         }

@@ -489,6 +489,30 @@ final class LargeFileRulesTests: XCTestCase {
 
     /// An AVIF photo came as a file on every client: no list of photo names held avif. It is a photo where the device
     /// decodes it, iOS 16 and later, from its offer on; iOS 15 shows it as a file with its name.
+    /// KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF that came is a picture in its bubble, its preview and
+    /// Copy Photo only where the device decodes it, by the rule, whatever the system's table of types says on iOS 15;
+    /// the bubble asked the table alone.
+    func testAnAVIFThatCameIsAPictureOnlyWhereTheDeviceDecodesIt() {
+        XCTAssertTrue(ChatFileMediaLoader.isDrawnImage(uti: "public.avif", fileName: "photo_7f3a91c0.avif",
+                                                       decodesAVIF: true))
+        XCTAssertFalse(ChatFileMediaLoader.isDrawnImage(uti: "public.avif", fileName: "photo_7f3a91c0.avif",
+                                                        decodesAVIF: false))
+        // By its name too, whatever type it kept.
+        XCTAssertFalse(ChatFileMediaLoader.isDrawnImage(uti: "public.image", fileName: "Holiday.AVIF",
+                                                        decodesAVIF: false))
+        // Every other image stays one where AVIF is not decoded; what is no image never is.
+        XCTAssertTrue(ChatFileMediaLoader.isDrawnImage(uti: "public.heic", fileName: "IMG_0001.HEIC",
+                                                       decodesAVIF: false))
+        XCTAssertTrue(ChatFileMediaLoader.isDrawnImage(uti: "org.webmproject.webp", fileName: "sticker.webp",
+                                                       decodesAVIF: false))
+        XCTAssertTrue(ChatFileMediaLoader.isDrawnImage(uti: "public.jpeg", fileName: "a.jpg", decodesAVIF: false))
+        XCTAssertFalse(ChatFileMediaLoader.isDrawnImage(uti: "com.adobe.pdf", fileName: "a.pdf", decodesAVIF: true))
+        XCTAssertFalse(ChatFileMediaLoader.isDrawnImage(uti: nil, fileName: "a.jpg", decodesAVIF: true))
+        // This device, by its own rule.
+        XCTAssertEqual(ChatFileMediaLoader.isDrawnImage(uti: "public.avif", fileName: "x.avif"),
+                       LargeFileRules.decodesAVIF)
+    }
+
     func testAnAVIFIsAPhotoWhereTheDeviceDecodesIt() throws {
         XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "photo_7f3a91c0.avif", decodesAVIF: true), .photo)
         XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: " Holiday.AVIF ", decodesAVIF: true), .photo)

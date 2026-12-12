@@ -24,8 +24,6 @@
     <string name="air_file_saving">فائل سانبھی جا رہی اے</string>
     <string name="air_file_save">فون اُتے سانبھو</string>
     <string name="air_file_share">سانجھا کرو</string>
-    <string name="air_file_decline_title">فائل لیݨ توں انکار کرو؟</string>
-    <string name="air_file_decline_message">ایہہ ایس فون اُتے ڈاؤن لوڈ نہیں ہوندی۔ گھلݨ والا ویکھدا اے کہ ایہہ نہیں اپڑی۔</string>
     <string name="air_file_waits_group">گروپ دے آن لائن ہوݨ اُتے جاوے گی</string>
     <string name="air_file_preparing">فائل تیار ہو رہی اے</string>
     <string name="air_file_prepare_failed">فائل نہیں گئی۔ فیر کوشش کرو</string>

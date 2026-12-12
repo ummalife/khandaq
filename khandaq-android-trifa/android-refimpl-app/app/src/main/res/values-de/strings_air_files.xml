@@ -24,8 +24,6 @@
     <string name="air_file_saving">Datei wird gespeichert</string>
     <string name="air_file_save">Auf dem Smartphone speichern</string>
     <string name="air_file_share">Teilen</string>
-    <string name="air_file_decline_title">Datei ablehnen?</string>
-    <string name="air_file_decline_message">Sie wird nicht auf dieses Smartphone heruntergeladen. Der Absender sieht, dass sie nicht angekommen ist.</string>
     <string name="air_file_waits_group">Wird gesendet, sobald die Gruppe online ist</string>
     <string name="air_file_preparing">Datei wird vorbereitet</string>
     <string name="air_file_prepare_failed">Die Datei wurde nicht gesendet. Versuchen Sie es erneut</string>

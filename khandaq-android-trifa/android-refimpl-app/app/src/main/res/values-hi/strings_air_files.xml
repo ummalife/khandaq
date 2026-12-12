@@ -24,8 +24,6 @@
     <string name="air_file_saving">फ़ाइल सेव हो रही है</string>
     <string name="air_file_save">फ़ोन पर सेव करें</string>
     <string name="air_file_share">शेयर करें</string>
-    <string name="air_file_decline_title">फ़ाइल अस्वीकार करें?</string>
-    <string name="air_file_decline_message">यह इस फ़ोन पर डाउनलोड नहीं होगी। भेजने वाले को दिखेगा कि यह नहीं पहुँची।</string>
     <string name="air_file_waits_group">ग्रुप के ऑनलाइन होने पर जाएगी</string>
     <string name="air_file_preparing">फ़ाइल तैयार हो रही है</string>
     <string name="air_file_prepare_failed">फ़ाइल नहीं भेजी जा सकी। फिर से कोशिश करें</string>

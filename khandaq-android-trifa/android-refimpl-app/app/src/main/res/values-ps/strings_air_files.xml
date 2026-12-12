@@ -24,8 +24,6 @@
     <string name="air_file_saving">فایل خوندي کېږي</string>
     <string name="air_file_save">په تلیفون کې خوندي کول</string>
     <string name="air_file_share">شریکول</string>
-    <string name="air_file_decline_title">فایل رد شي؟</string>
-    <string name="air_file_decline_message">دا تلیفون ته نه ډاونلوډ کېږي. لېږونکی ویني چې ونه رسېد.</string>
     <string name="air_file_waits_group">کله چې ګروپ آنلاین شي، ولاړ به شي</string>
     <string name="air_file_preparing">فایل چمتو کېږي</string>
     <string name="air_file_prepare_failed">فایل ونه لېږل شو. بیا هڅه وکړئ</string>

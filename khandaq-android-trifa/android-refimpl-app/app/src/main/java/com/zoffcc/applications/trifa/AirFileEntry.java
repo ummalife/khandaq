@@ -146,15 +146,6 @@ final class AirFileEntry
         }
     }
 
-    /** Declining a file of theirs asks from below first, with the verb on the button. */
-    static void askDecline(final View anchor, final Runnable decline)
-    {
-        final Context context = anchor.getContext();
-        AirQuestion.ask(context, context.getString(R.string.air_file_decline_title),
-                        context.getString(R.string.air_file_decline_message),
-                        context.getString(R.string.air_file_decline), true, decline);
-    }
-
     /** A copy outside the app is not encrypted: it is said before the copy is made. */
     static void askExport(final View anchor, final Runnable export)
     {
@@ -304,7 +295,9 @@ final class AirFileEntry
                         }
                         else
                         {
-                            askDecline(view, calls::onCancel);
+                            // A file declined can be asked for again (docs/LARGE-FILES.md 10): Decline asks
+                            // nothing, as on iOS, on the desktop and for a file of a group.
+                            calls.onCancel();
                         }
                     };
                 }

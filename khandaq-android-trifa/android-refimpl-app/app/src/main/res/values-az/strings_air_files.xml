@@ -24,8 +24,6 @@
     <string name="air_file_saving">Fayl yadda saxlanılır</string>
     <string name="air_file_save">Telefonda saxla</string>
     <string name="air_file_share">Paylaş</string>
-    <string name="air_file_decline_title">Fayl rədd edilsin?</string>
-    <string name="air_file_decline_message">Fayl bu telefona yüklənməyəcək. Göndərən onun çatmadığını görəcək.</string>
     <string name="air_file_waits_group">Qrup onlayn olanda göndəriləcək</string>
     <string name="air_file_preparing">Fayl hazırlanır</string>
     <string name="air_file_prepare_failed">Faylı göndərmək alınmadı. Yenidən cəhd edin</string>

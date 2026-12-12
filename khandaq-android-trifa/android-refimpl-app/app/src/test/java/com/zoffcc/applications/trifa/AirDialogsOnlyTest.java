@@ -23,7 +23,8 @@ import static org.junit.Assert.assertTrue;
  * colour and the focus on Cancel before what cannot be taken back. A dialog shown straight with show() keeps the
  * theme's capitals and its teal. The few still shown that way are on screens no one can open, or kept for a reason;
  * each is named below with why.
- * The cross of a file on its way cancels as the file entry's Cancel does, with no question, as on iOS and the desktop.
+ * The cross of a file on its way cancels as the file entry's Cancel does, and Decline declines, with no question, as on
+ * iOS and the desktop: a file declined or cancelled can be asked for again (docs/LARGE-FILES.md 10).
  */
 public class AirDialogsOnlyTest
 {
@@ -162,6 +163,7 @@ public class AirDialogsOnlyTest
         final Map<String, Boolean> crosses = new LinkedHashMap<>();
         crosses.put("MessageListHolder_file_incoming_state_resume", false);
         crosses.put("MessageListHolder_file_incoming_state_pause_has_accepted", false);
+        crosses.put("MessageListHolder_file_incoming_state_pause_not_yet_accepted", false);
         crosses.put("MessageListHolder_file_outgoing_state_pause_has_accepted", true);
         crosses.put("MessageListHolder_file_outgoing_state_pause_not_yet_accepted", true);
         crosses.put("MessageListHolder_file_outgoing_state_pause_not_yet_started", true);
@@ -175,26 +177,36 @@ public class AirDialogsOnlyTest
             assertFalse(holder.getKey() + ": TRIfA's touch took the cross before the design's click",
                         code.contains("button_cancel.setOnTouchListener("));
         }
-        // No holder of the log asks anything of its own on the cross (Decline of a file not yet taken is the
-        // entry's own question, AirFileEntry.askDecline).
+        // No holder of the log takes the touch of the cross before the click.
         final File[] holders = folder().listFiles((dir, name) -> name.matches("(Group)?MessageListHolder_.*\\.java"));
         assertTrue(holders != null && holders.length > 10);
         for (final File file : holders)
         {
-            final String source = read(file);
-            int at = source.indexOf("button_cancel.setOnTouchListener(");
-            while (at >= 0)
-            {
-                final String touch = source.substring(at, source.indexOf("\n        });", at));
-                assertFalse(file.getName(), touch.contains("DialogBuilder"));
-                at = source.indexOf("button_cancel.setOnTouchListener(", at + 1);
-            }
+            assertFalse(file.getName(), read(file).contains("button_cancel.setOnTouchListener("));
         }
         // The design's Cancel itself goes straight to the transfer.
         final String cancel = bare(method("ChatTransferProgressHelper.java", "static Callbacks directCallbacks("));
         assertTrue(cancel.contains("HelperFiletransfer.cancel_outgoing_filetransfer(message);"));
         assertTrue(cancel.contains("HelperFiletransfer.cancel_incoming_filetransfer(message);"));
         assertFalse(cancel.contains("Dialog"));
+    }
+
+    @Test
+    public void declining_a_file_of_a_person_asks_nothing_as_on_ios_and_the_desktop() throws IOException
+    {
+        final String entry = read(new File(folder(), "AirFileEntry.java"));
+        assertFalse("the question of a Decline", entry.contains("askDecline"));
+        assertFalse(entry.contains("air_file_decline_title"));
+        final String direct = bare(entry.substring(entry.indexOf("e.decline = view -> {"),
+                                                   entry.indexOf("e.decline = view -> {") + 600));
+        assertTrue(direct, direct.startsWith("e.decline=view->{if(actions!=null){actions.decline(view);}else{"
+                                             + "calls.onCancel();}};"));
+        // A group's file declined so already (AirFileEntry, the group's entry).
+        assertTrue(bare(entry).contains("e.decline=view->calls.onCancel();"));
+        final String waiting = bare(method("MessageListHolder_file_incoming_state_pause_not_yet_accepted.java",
+                                           "public void decline(final View anchor)"));
+        assertTrue(waiting, waiting.contains(
+                "ChatTransferProgressHelper.directCallbacks(context,itemView,message,false).onCancel();"));
     }
 
     /** The text from a dialog's builder to where it is likely shown: the next 90 lines. */

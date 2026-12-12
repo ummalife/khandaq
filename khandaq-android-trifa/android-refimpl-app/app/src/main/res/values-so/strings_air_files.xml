@@ -24,8 +24,6 @@
     <string name="air_file_saving">Faylka ayaa la keydinayaa</string>
     <string name="air_file_save">Ku keydi taleefanka</string>
     <string name="air_file_share">La wadaag</string>
-    <string name="air_file_decline_title">Ma diidaysaa faylka?</string>
-    <string name="air_file_decline_message">Laguma soo dejinayo taleefankan. Soo diruhu wuxuu arkayaa inuusan gaarin.</string>
     <string name="air_file_waits_group">Wuxuu bixi doonaa marka kooxdu khadka soo gasho</string>
     <string name="air_file_preparing">Faylka ayaa la diyaarinayaa</string>
     <string name="air_file_prepare_failed">Faylka lama dirin. Isku day mar kale</string>

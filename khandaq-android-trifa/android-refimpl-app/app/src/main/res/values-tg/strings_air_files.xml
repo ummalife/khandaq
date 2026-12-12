@@ -24,8 +24,6 @@
     <string name="air_file_saving">Файл захира мешавад</string>
     <string name="air_file_save">Захира дар телефон</string>
     <string name="air_file_share">Мубодила кардан</string>
-    <string name="air_file_decline_title">Файл рад карда шавад?</string>
-    <string name="air_file_decline_message">Он ба ин телефон боргирӣ намешавад. Фиристанда мебинад, ки он нарасид.</string>
     <string name="air_file_waits_group">Вақте ки гурӯҳ дар шабака бошад, меравад</string>
     <string name="air_file_preparing">Файл омода мешавад</string>
     <string name="air_file_prepare_failed">Файл фиристода нашуд. Боз кӯшиш кунед</string>

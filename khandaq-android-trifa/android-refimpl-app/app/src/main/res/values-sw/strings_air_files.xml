@@ -24,8 +24,6 @@
     <string name="air_file_saving">Inahifadhi faili</string>
     <string name="air_file_save">Hifadhi kwenye simu</string>
     <string name="air_file_share">Shiriki</string>
-    <string name="air_file_decline_title">Ungependa kukataa faili?</string>
-    <string name="air_file_decline_message">Haitapakuliwa kwenye simu hii. Mtumaji ataona kwamba haikufika.</string>
     <string name="air_file_waits_group">Itaondoka kikundi kikiwa mtandaoni</string>
     <string name="air_file_preparing">Inaandaa faili</string>
     <string name="air_file_prepare_failed">Faili haikutumwa. Jaribu tena</string>

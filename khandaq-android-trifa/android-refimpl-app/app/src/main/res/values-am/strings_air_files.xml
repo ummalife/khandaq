@@ -24,8 +24,6 @@
     <string name="air_file_saving">ፋይሉን በማስቀመጥ ላይ</string>
     <string name="air_file_save">በስልኩ ላይ አስቀምጥ</string>
     <string name="air_file_share">አጋራ</string>
-    <string name="air_file_decline_title">ፋይሉ ውድቅ ይደረግ?</string>
-    <string name="air_file_decline_message">ወደዚህ ስልክ አይወርድም። ላኪው እንዳልደረሰ ያያል።</string>
     <string name="air_file_waits_group">ቡድኑ መስመር ላይ ሲሆን ይላካል</string>
     <string name="air_file_preparing">ፋይሉን በማዘጋጀት ላይ</string>
     <string name="air_file_prepare_failed">ፋይሉ አልተላከም። እንደገና ይሞክሩ</string>

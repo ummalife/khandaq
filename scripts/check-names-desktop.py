@@ -111,17 +111,29 @@ TOOLTIP_SAFE = re.compile(
 
 # A setToolTip() whose words are not plainly the app's, each reviewed. (file, argument) -> why.
 TOOLTIPS_REVIEWED = {
+    ("src/widget/air/aircirclerecording.cpp", "name"): "AirStrings (CircleSwitchCamera)",
     ("src/widget/air/aircomposer.cpp", "unavailable"): "AirStrings",
     ("src/widget/air/aircomposer.cpp",
      "attachNote.isEmpty() ? attachName : attachName + QLatin1Char('\\n') + attachNote"):
         "AirStrings: the name of the button and the limit of a file",
     ("src/widget/air/aircomposer.cpp", "emojiName"): "AirStrings",
-    ("src/widget/air/aircomposer.cpp", "voiceName"): "AirStrings",
+    ("src/widget/air/aircomposer.cpp",
+     "circleOffered ? voiceName + QLatin1Char('\\n') + AirStrings::text(Text::RecordButtonHint) : voiceName"):
+        "AirStrings: the name of the button and what a click and a hold do",
+    ("src/widget/air/aircomposer.cpp", "stopName"): "AirStrings",
     ("src/widget/air/aircomposer.cpp", "cancelName"): "AirStrings",
     ("src/widget/air/aircomposer.cpp", "pauseName"): "AirStrings",
     ("src/widget/air/airmediaparts.cpp", "action"): "AirStrings",
+    ("src/widget/air/airphotoeditor.cpp", "name"): "AirStrings: the words of a colour (colourWords)",
     ("src/widget/air/airsettingspage.cpp", "fact.value"): "a version or a commit of this build",
     ("src/widget/air/airstartparts.cpp", "words"): "AirStrings",
+    ("src/widget/air/airvideocontrols.cpp", "more->text()"): "AirStrings (VideoMore), set just before",
+    ("src/widget/air/airvideocontrols.cpp", "volume->accessibleName()"):
+        "AirStrings (VideoVolume), set just before",
+    ("src/widget/air/airvideocontrols.cpp", "play->text()"):
+        "AirStrings (VideoPlay or VideoPause), set just before",
+    ("src/widget/air/airvideocontrols.cpp", "sound->text()"):
+        "AirStrings (VideoMute or VideoUnmute), set just before",
     ("src/widget/air/airwidgets.cpp", "accessibleHint"): "AirStrings (AirBand: CommandKeyHint)",
     ("src/widget/air/airyou.cpp", "QDir::toNativeSeparators(profileInfo.getProfileFolder())"):
         "the folder of this profile on this computer",

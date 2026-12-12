@@ -547,6 +547,12 @@ final class ChatDeletedReplyTargets {
         return reply
     }
 
+    /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 6): whether a message of the chat dated from `fromMs` to
+    /// `toMs` was deleted here: the caption of a picture saved empty, whose quote then names the picture.
+    func deleted(fromMs: Int64, toMs: Int64) -> Bool {
+        return deletedMarks().contains { $0.dateMs >= fromMs && $0.dateMs <= toMs }
+    }
+
     /// The chat's messages dated within the window of `dateMs`, as replies name them.
     static func messages(near dateMs: Int64,
                          in messages: Results<OCTMessageAbstract>) -> [MessageReplyHelper.ReplyTargetMark] {

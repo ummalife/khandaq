@@ -10185,7 +10185,12 @@
      "theTestersNoteInSavedMessagesQuotesItsEdit",
      "aHeadOfBeforeTheIdLostItsWordsFindsItsMessage"
     ],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheEdits",
+     "testAQuoteSaysTheWordsNowOnceItsMessageIsEditedOnTheScreen",
+     "testTheTestersNoteInSavedMessagesQuotesItsEdit",
+     "testThePreviewOfAChatQuotesTheWordsNow"
+    ]
    }
   }
  ],

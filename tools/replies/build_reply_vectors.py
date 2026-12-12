@@ -1071,7 +1071,9 @@ def glues():
                "its quote again.",
                android=["every_case_of_the_edits", "a_quote_says_the_words_now_once_its_message_is_edited_on_the_screen"],
                desktop=["everyCaseOfTheEdits", "aQuoteSaysTheWordsNowOnceItsMessageIsEdited",
-                        "theTestersNoteInSavedMessagesQuotesItsEdit", "aHeadOfBeforeTheIdLostItsWordsFindsItsMessage"])
+                        "theTestersNoteInSavedMessagesQuotesItsEdit", "aHeadOfBeforeTheIdLostItsWordsFindsItsMessage"],
+               ios=["testEveryCaseOfTheEdits", "testAQuoteSaysTheWordsNowOnceItsMessageIsEditedOnTheScreen",
+                    "testTheTestersNoteInSavedMessagesQuotesItsEdit", "testThePreviewOfAChatQuotesTheWordsNow"])
 
 
 def wrong_cases(all_cases):

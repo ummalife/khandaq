@@ -155,6 +155,170 @@ final class ReplyCaptionTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): every case of the edits ("edits" of
+    /// tools/replies/reply_vectors.json): the quote over a reply under each head, in its conversation on the screen, says
+    /// the words now of the message it quotes, the words it carries, the label of a picture whose caption was saved
+    /// empty, or that the message was deleted here.
+    func testEveryCaseOfTheEdits() throws {
+        let cases = try Self.edits()
+        XCTAssertGreaterThan(cases.count, 20)
+        var differ: [String] = []
+        var asked = 0
+        for one in cases {
+            let world = try open(one)
+            for (index, head) in one.taps.enumerated() {
+                asked += 1
+                let said = try world.quoted(world.tapReplies[index])
+                let want = Self.shown(head)
+                if said != want {
+                    differ.append("\(one.says) \(head): the quote says \(said.debugDescription), not \(want.debugDescription)")
+                }
+                // KHANDAQ (B1, section 6.2, 10): "You" over a message of ours for certain, an edited one too.
+                let you = try world.quoteNames(world.tapReplies[index]) == String(localized: "chat_reply_self_name")
+                if you != (head["you"] as? Bool ?? false) {
+                    differ.append("\(one.says) \(head): You \(you)")
+                }
+            }
+            close()
+        }
+        XCTAssertGreaterThan(asked, 40)
+        XCTAssertTrue(differ.isEmpty, "\(differ.count) of \(asked) differ:\n" + differ.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 8): an edit that comes while the reply is on the screen
+    /// draws its quote again with the words now, a text's and a caption's, in a group and with a person; a caption saved
+    /// empty then leaves the label of its photo, and the message deleted says so.
+    func testAQuoteSaysTheWordsNowOnceItsMessageIsEditedOnTheScreen() throws {
+        for group in [true, false] {
+            let one = Case(says: group ? "a group" : "two people", group: group, log: [
+                ["row": 1, "kind": "text", "author": "A", "confirmed": true, "ms": 0, "words": "The lesson is at nine"],
+                ["row": 2, "kind": "photo", "author": "A", "confirmed": true, "ms": 60_000],
+                ["row": 3, "kind": "text", "author": "A", "confirmed": true, "ms": 60_300, "words": "The sea this morning"],
+            ], shownBy: [:], quotes: [], taps: [
+                ["id": 0, "ms": 0, "author": "A", "words": "The lesson is at nine"],
+                ["id": 0, "ms": 60_000, "author": "A", "words": "The sea this morning"],
+            ])
+            let world = try open(one)
+            let text = try XCTUnwrap(world.rows[1])
+            let caption = try XCTUnwrap(world.rows[3])
+            XCTAssertEqual(try world.quoted(world.tapReplies[0]), "The lesson is at nine", one.says)
+            XCTAssertEqual(try world.quoted(world.tapReplies[1]), "The sea this morning", one.says)
+
+            world.chats.editMessage(text, newText: "The lesson is at ten")
+            world.chats.editMessage(caption, newText: "The sea this evening")
+            settle(for: 0.5)
+            XCTAssertEqual(try world.quoted(world.tapReplies[0]), "The lesson is at ten", one.says)
+            XCTAssertEqual(try world.quoted(world.tapReplies[1]), "The sea this evening", one.says)
+
+            // The caption saved empty goes as the delete of its text, and the message quoted is deleted.
+            world.chats.deleteHere([caption, text])
+            settle(for: 0.5)
+            XCTAssertEqual(try world.quoted(world.tapReplies[1]), String(localized: "media_label_photo"), one.says)
+            XCTAssertEqual(try world.quoted(world.tapReplies[0]), String(localized: "chat_reply_deleted"), one.says)
+            close()
+        }
+    }
+
+    /// KHANDAQ (B1): the tester's report of 11.12.2026 in Saved Messages, through the controls of the screen, in the
+    /// tester's own words: a note sent, a reply to it from its Reply, then the note edited from its Edit: the quote of the
+    /// reply says the words now, and its head stays as it was sent.
+    func testTheTestersNoteInSavedMessagesQuotesItsEdit() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reply-caption-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isSavedMessages = true
+        realmManager.add(chat)
+        let realm: RLMRealm = realmManager.realm
+        let chats = CaseChats(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        user.publicKey = Self.keys["me"] ?? ""
+        let delegate = CasePersonDelegate()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 1200)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        settle(for: 0.4)
+
+        let notes = objects.messages(predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+            .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
+        // The field of the screen, as a person types into it and presses Send.
+        let field = try XCTUnwrap(Self.find(ChatInputView.self, in: screen.view), "the screen has no field")
+        func send(_ words: String) {
+            field.text = words
+            field.delegate?.chatInputViewSendButtonPressed(field)
+            settle(for: 0.4)
+        }
+        send("Тест1")
+        let note = try XCTUnwrap(notes.object(at: 0))
+        let world = World(test: self, screen: screen, rows: [1: note], shownReplies: [:], tapReplies: [], chats: chats,
+                          chat: chat, objects: objects, groups: CaseGroups())
+        screen.chatMovableDateCellReplyPressed(try XCTUnwrap(world.cell(of: note) as? ChatMovableDateCell))
+        send("Тест2")
+        XCTAssertEqual(notes.count, 2)
+        let reply = try XCTUnwrap(notes.object(at: 1))
+        let sent = try XCTUnwrap(reply.messageText?.text)
+        XCTAssertEqual(MessageReplyHelper.parse(sent).reply?.previewText, "Тест1")
+        XCTAssertEqual(try world.quoted(reply), "Тест1")
+
+        screen.chatMovableDateCellEditPressed(try XCTUnwrap(world.cell(of: note) as? ChatMovableDateCell))
+        send("Тест111")
+        XCTAssertEqual(note.messageText?.text, "Тест111")
+        XCTAssertTrue(note.edited)
+        XCTAssertEqual(try world.quoted(reply), "Тест111")
+        XCTAssertEqual(reply.messageText?.text, sent)
+        close()
+    }
+
+    /// KHANDAQ (B1): the preview of a long press in the list of chats says of a quote what the conversation says: the
+    /// words now of the message it quotes, with a person and in a group.
+    func testThePreviewOfAChatQuotesTheWordsNow() throws {
+        for group in [true, false] {
+            let one = Case(says: group ? "a group" : "two people", group: group, log: [
+                ["row": 1, "kind": "text", "author": "A", "confirmed": true, "ms": 0, "words": "The lesson is at ten",
+                 "edited": true],
+            ], shownBy: [:], quotes: [], taps: [
+                ["id": 0, "ms": 0, "author": "A", "words": "The lesson is at nine"],
+            ])
+            let world = try open(one)
+            XCTAssertEqual(try world.quoted(world.tapReplies[0]), "The lesson is at ten", one.says)
+            let preview = ChatListContent.previewController(for: world.chat,
+                                                            theme: ThemeAppearance.resolvedTheme(),
+                                                            submanagerChats: world.chats,
+                                                            submanagerGroups: world.groups,
+                                                            submanagerObjects: world.objects)
+            let window = try XCTUnwrap(self.window)
+            window.rootViewController = preview
+            window.layoutIfNeeded()
+            settle(for: 0.4)
+            // Both replies of the case quote the row, the one by its id and the one by its time and author: each
+            // quote on the screen says its words now.
+            let quotes = Self.all(ChatReplyQuoteView.self, in: preview.view, shown: true)
+            XCTAssertEqual(quotes.count, 2, one.says)
+            XCTAssertEqual(Set(quotes.compactMap { world.words(in: $0).last }), ["The lesson is at ten"], one.says)
+            close()
+        }
+    }
+
     // MARK: - A case on the screen
 
     fileprivate struct Case {
@@ -174,14 +338,25 @@ final class ReplyCaptionTests: XCTestCase {
         let rows: [Int: OCTMessageAbstract]
         let shownReplies: [Int: OCTMessageAbstract]
         let tapReplies: [OCTMessageAbstract]
+        /// KHANDAQ (B1): the chats of the profile: an edit, and the marks of the messages deleted here.
+        let chats: CaseChats
+        /// KHANDAQ (B1): the chat, its objects and its groups, for the preview of a long press in the list.
+        let chat: OCTChat
+        let objects: OCTSubmanagerObjectsMock
+        let groups: OCTSubmanagerGroupsMock
 
         init(test: ReplyCaptionTests, screen: CaseScreen, rows: [Int: OCTMessageAbstract],
-             shownReplies: [Int: OCTMessageAbstract], tapReplies: [OCTMessageAbstract]) {
+             shownReplies: [Int: OCTMessageAbstract], tapReplies: [OCTMessageAbstract], chats: CaseChats,
+             chat: OCTChat, objects: OCTSubmanagerObjectsMock, groups: OCTSubmanagerGroupsMock) {
             self.test = test
             self.screen = screen
             self.rows = rows
             self.shownReplies = shownReplies
             self.tapReplies = tapReplies
+            self.chats = chats
+            self.chat = chat
+            self.objects = objects
+            self.groups = groups
         }
 
         var table: UITableView? {
@@ -248,6 +423,27 @@ final class ReplyCaptionTests: XCTestCase {
             return screen.caseReplies.pendingMeta?.previewText
         }
 
+        /// KHANDAQ (B1): whom the line over the quote over `reply` names; nil when it shows no quote.
+        func quoteNames(_ reply: OCTMessageAbstract?) throws -> String? {
+            let reply = try XCTUnwrap(reply, "no reply")
+            let cell = try XCTUnwrap(cell(of: reply), "the reply has no row on the screen")
+            guard let quote = ReplyCaptionTests.find(ChatReplyQuoteView.self, in: cell, shown: true) else {
+                return nil
+            }
+            return words(in: quote).first
+        }
+
+        /// KHANDAQ (B1): the words the quote over `reply` shows; nil when it shows none.
+        func quoted(_ reply: OCTMessageAbstract?) throws -> String? {
+            let reply = try XCTUnwrap(reply, "no reply")
+            let cell = try XCTUnwrap(cell(of: reply), "the reply has no row on the screen")
+            guard let quote = ReplyCaptionTests.find(ChatReplyQuoteView.self, in: cell, shown: true) else {
+                return nil
+            }
+            // The name, then the words.
+            return words(in: quote).last
+        }
+
         func words(in view: UIView) -> [String] {
             return [(view as? UILabel)?.text, (view as? UITextView)?.text].compactMap { $0 }
                 + view.subviews.flatMap { words(in: $0) }
@@ -301,13 +497,20 @@ final class ReplyCaptionTests: XCTestCase {
 
         let groups = CaseGroups()
         let realm: RLMRealm = realmManager.realm
+        // KHANDAQ (B1): a row marked deleted is not in the log, and its mark is kept for the replies to it.
+        let chats = CaseChats(realm: realm)
         var rows: [Int: OCTMessageAbstract] = [:]
         var shownReplies: [Int: OCTMessageAbstract] = [:]
         var tapReplies: [OCTMessageAbstract] = []
         realm.beginWriteTransaction()
         for row in one.log {
             let message = try store(row, of: one, in: chat, friend: friend, plans: plans)
-            realm.add(message)
+            if row["deleted"] as? Bool == true {
+                chats.marks.append(CaseChats.mark(of: message))
+            }
+            else {
+                realm.add(message)
+            }
             rows[Self.int(row["row"])] = message
             if row["confirmed"] as? Bool == false {
                 groups.unconfirmed.insert(message.uniqueIdentifier)
@@ -315,14 +518,15 @@ final class ReplyCaptionTests: XCTestCase {
         }
         // Replies of ours an hour on: none is near the time of a head, and no words of them are quoted.
         var next = 0
-        func reply(_ meta: MessageReplyHelper.ReplyMeta) throws -> OCTMessageAbstract {
+        func reply(_ meta: MessageReplyHelper.ReplyMeta, atMs: Int64? = nil) throws -> OCTMessageAbstract {
             next += 1
             let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
             text.text = MessageReplyHelper.encode(meta, bodyText: "Reply \(next)")
             text.isDelivered = true
             let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
             message.chatUniqueIdentifier = chat.uniqueIdentifier
-            message.dateInterval = Self.start + 3600 + TimeInterval(next)
+            // KHANDAQ (B1): or at the time a case gives it, a moment after the message it quotes.
+            message.dateInterval = atMs.map { Self.start + TimeInterval($0) / 1000 } ?? Self.start + 3600 + TimeInterval(next)
             message.sortTimestamp = message.dateInterval
             message.messageText = text
             realm.add(message)
@@ -340,17 +544,17 @@ final class ReplyCaptionTests: XCTestCase {
             let author = tap["author"] as? String
             tapReplies.append(try reply(head(id: localId, ms: Self.int64(tap["ms"]),
                                              tail: author.map { Self.tail(of: $0, group: one.group) } ?? "",
-                                             words: tap["words"] as? String ?? "")))
+                                             words: tap["words"] as? String ?? ""),
+                                        atMs: (tap["at"] as? NSNumber)?.int64Value))
         }
         try realm.commitWriteTransaction()
 
         let screen: CaseScreen
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
         if one.group {
             groups.realm = realm
             groups.selfPublicKey = Self.groupSelf
-            let objects = OCTSubmanagerObjectsMock(realm: realm)
             let friends = OCTSubmanagerFriendsMock()
-            let chats = OCTSubmanagerChatsMock(realm: realm)
             let user = OCTSubmanagerUserMock()
             let delegate = CaseGroupDelegate()
             kept += [groups, objects, friends, chats, user, delegate]
@@ -364,8 +568,6 @@ final class ReplyCaptionTests: XCTestCase {
                                          delegate: delegate)
         }
         else {
-            let chats = OCTSubmanagerChatsMock(realm: realm)
-            let objects = OCTSubmanagerObjectsMock(realm: realm)
             let files = OCTSubmanagerFilesMock()
             let user = OCTSubmanagerUserMock()
             user.publicKey = Self.keys["me"] ?? ""
@@ -389,7 +591,8 @@ final class ReplyCaptionTests: XCTestCase {
         window.layoutIfNeeded()
         self.window = window
         settle(for: 0.4)
-        return World(test: self, screen: screen, rows: rows, shownReplies: shownReplies, tapReplies: tapReplies)
+        return World(test: self, screen: screen, rows: rows, shownReplies: shownReplies, tapReplies: tapReplies,
+                     chats: chats, chat: chat, objects: objects, groups: groups)
     }
 
     /// A row of a case as objcTox keeps it: a member of a group by the key the entry kept and a number of their own, one
@@ -418,6 +621,8 @@ final class ReplyCaptionTests: XCTestCase {
         else if !ours {
             message.senderUniqueIdentifier = friend?.uniqueIdentifier
         }
+        // KHANDAQ (B1): edited since it came, as objcTox marks an edit.
+        message.edited = row["edited"] as? Bool ?? false
         let kind = row["kind"] as? String ?? "text"
         if kind == "text" {
             let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
@@ -505,6 +710,36 @@ final class ReplyCaptionTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (B1): the cases of the edits, each head of a quote as a tap of a reply of ours.
+    private static func edits() throws -> [Case] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/replies/reply_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
+        let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let edits = try XCTUnwrap(vectors["edits"] as? [String: Any], "the vectors have no edits")
+        let cases = try XCTUnwrap(edits["cases"] as? [[String: Any]], "the edits have no cases")
+        return try cases.map { one in
+            Case(says: one["says"] as? String ?? "",
+                 group: one["group"] as? Bool ?? false,
+                 log: try XCTUnwrap(one["log"] as? [[String: Any]]),
+                 shownBy: [:],
+                 quotes: [],
+                 taps: one["quotes"] as? [[String: Any]] ?? [])
+        }
+    }
+
+    /// KHANDAQ (B1): what the quote of a head of the edits shows: "Deleted message", or the words it says, as the quote
+    /// draws them. A label is in English in the vectors, as the test's language is.
+    private static func shown(_ head: [String: Any]) -> String {
+        if head["from"] as? String == "deleted" {
+            return String(localized: "chat_reply_deleted")
+        }
+        return MessageReplyHelper.quoteForDisplay(head["shows"] as? String ?? "", maxLen: 160)
+    }
+
     private static func row(_ id: Int, of one: Case) -> [String: Any]? {
         return one.log.first { int($0["row"]) == id }
     }
@@ -549,6 +784,14 @@ final class ReplyCaptionTests: XCTestCase {
 
     private static func int64(_ value: Any?) -> Int64 {
         return (value as? NSNumber)?.int64Value ?? 0
+    }
+
+    /// KHANDAQ (B1): every view of `type` under `view`; with `shown`, none under a hidden view.
+    fileprivate static func all<T: UIView>(_ type: T.Type, in view: UIView, shown: Bool = false) -> [T] {
+        if shown && view.isHidden {
+            return []
+        }
+        return ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0, shown: shown) }
     }
 
     fileprivate static func find<T: UIView>(_ type: T.Type, in view: UIView?, shown: Bool = false) -> T? {
@@ -600,6 +843,39 @@ private final class CaseGroups: OCTSubmanagerGroupsMock {
             return true
         }
         return !unconfirmed.contains(message.uniqueIdentifier)
+    }
+}
+
+/// KHANDAQ (B1): the chats of a case's profile, with the marks objcTox keeps of the messages deleted here (inbox #10).
+final class CaseChats: OCTSubmanagerChatsMock {
+    /// "<date in ms> <uniqueIdentifier>", as OCTSubmanagerChats.deletedReplyTargets gives them.
+    var marks: [String] = []
+    private weak var caseRealm: RLMRealm?
+
+    override init(realm: RLMRealm?) {
+        caseRealm = realm
+        super.init(realm: realm)
+    }
+
+    static func mark(of message: OCTMessageAbstract) -> String {
+        return "\(MessageReplyHelper.replyDateMs(message.dateInterval) ?? 0) \(message.uniqueIdentifier ?? "")"
+    }
+
+    override func deletedReplyTargets(in chat: OCTChat!) -> [String]! {
+        return marks
+    }
+
+    /// The messages go from the log, here, each with its mark, as objcTox removes them.
+    func deleteHere(_ messages: [OCTMessageAbstract]) {
+        guard let realm = caseRealm else {
+            return
+        }
+        marks += messages.map { CaseChats.mark(of: $0) }
+        realm.beginWriteTransaction()
+        for message in messages where !message.isInvalidated {
+            realm.delete(message)
+        }
+        try? realm.commitWriteTransaction()
     }
 }
 

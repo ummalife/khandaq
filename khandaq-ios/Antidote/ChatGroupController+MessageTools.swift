@@ -189,7 +189,10 @@ extension ChatGroupController {
                                isGroup: true,
                                withholds: { message in
                                    groups.map { AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: $0) } ?? false
-                               })
+                               },
+                               // KHANDAQ (B1): a picture says its caption, and a caption saved empty is told.
+                               captionOf: replyController.captionOf,
+                               deletedWithin: { [deletedReplyTargets] in deletedReplyTargets.deleted(fromMs: $0, toMs: $1) })
     }
 
     func attachReplyQuoteHandler(to model: ChatReplyQuoting, of reply: OCTMessageAbstract, messages: Results<OCTMessageAbstract>) {

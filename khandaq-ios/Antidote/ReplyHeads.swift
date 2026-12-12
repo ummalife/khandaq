@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import Foundation
+import UniformTypeIdentifiers
 
 /// KHANDAQ (02.12.2026, inbox #115): whom the head of a reply names, as it goes out and as the line over the quote shows
 /// it (docs/NAMES.md §9, design/DESIGN.md "Replies, forwards, reactions"), as the desktop's Air::quotedAuthor and
@@ -184,6 +185,19 @@ enum ReplyHeads {
         let ofAlbum: Bool
         /// Whom a quote of it names when its head names nobody.
         let author: Quoted
+        /// KHANDAQ (B1): a photo or a video, as a quote names it without a caption; nil for any other message.
+        var picture: Picture? = nil
+    }
+
+    /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 6): a photo or a video near the time of a head.
+    struct Picture {
+        /// What a quote names it by when it shows no caption, in the words of this device: "Photo", "Video", or the
+        /// label of its album, "Album: 2 photos".
+        let name: String
+        /// Whether the items of its album say that the album has a caption; nil for a picture of no album.
+        let albumHasCaption: Bool?
+        /// Its time here, in ms.
+        let ms: Int64
     }
 
     /// The chat a reply stands in, as the rule asks it.
@@ -196,6 +210,9 @@ enum ReplyHeads {
         let nearby: (Int64) -> [Near]
         /// The label of a key in this chat ("Member #A1B2C3", "Contact #A1B2C3").
         let label: (String) -> String
+        /// KHANDAQ (B1): whether a message of this chat dated from the first time to the second (ms) was deleted here
+        /// (ChatDeletedReplyTargets): the caption of a picture saved empty, or deleted.
+        var deletedWithin: (Int64, Int64) -> Bool = { _, _ in false }
     }
 
     /// Whom the line over the quote names, by `head`, the head of a reply in `chat`; `ourReply` when we wrote the reply.
@@ -236,7 +253,8 @@ enum ReplyHeads {
 
     /// Whether a head with our key is of a message of ours for certain: it is named by more than its time, by its id in a
     /// reply of ours (an id in another is of the device of its author), by its words or, being a file, by its name or a
-    /// label of a file, in any of the languages.
+    /// label of a file, in any of the languages. KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 10): or it
+    /// was edited since, its words or a picture's caption: only its author edits it.
     private static func quotesOurs(_ head: MessageReplyHelper.ReplyMeta, _ nearby: [Near], ourReply: Bool) -> Bool {
         guard let row = target(head, nearby), row.ours else {
             return false
@@ -244,12 +262,48 @@ enum ReplyHeads {
         return (ourReply && head.localMessageId > 0 && head.localMessageId == row.row.rowId)
             || ReplyTargetMatcher.sameWords(head.previewText, row.row.words)
             || isNamed(row, by: head.previewText)
+            || row.row.wordsEdited
     }
 
     private static func isNamed(_ row: Near, by quoted: String) -> Bool {
         return row.isFile
             && (ReplyTargetMatcher.sameWords(quoted, row.fileName) || isFileLabel(quoted)
                 || (row.ofAlbum && isAlbumLabel(quoted)))
+    }
+
+    // MARK: - The words of a quote
+
+    /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote over a reply says, by its head.
+    enum Words: Equatable {
+        /// The words the head carries.
+        case carried
+        /// The words the message it quotes says now, edited since the reply.
+        case now(String)
+        /// The label of the picture whose caption the head quotes: the caption was saved empty, or deleted here.
+        case pictureName(String)
+    }
+
+    /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote of `head` says in `chat`: the words now of
+    /// the message it quotes (target) when they were edited and are not those it carries; the label of a picture whose
+    /// caption it quotes and that shows none now, when the album's items say it had one or a message was deleted here
+    /// in the while of its caption; else the words it carries. A file it names by a label or by its name keeps them. A
+    /// quote of a message deleted here says so before this is asked (MessageReplyHelper.isTargetDeleted).
+    static func words(of head: MessageReplyHelper.ReplyMeta, in chat: Chat) -> Words {
+        guard !head.legacyQuote, head.sortTimestampMs > 0,
+              let row = target(head, chat.nearby(head.sortTimestampMs)), !isNamed(row, by: head.previewText) else {
+            return .carried
+        }
+        guard let words = row.row.words else {
+            guard let picture = row.picture,
+                  picture.albumHasCaption ?? chat.deletedWithin(picture.ms, picture.ms + MediaAlbum.captionWindowMs) else {
+                return .carried
+            }
+            return .pictureName(picture.name)
+        }
+        guard row.row.wordsEdited, !ReplyTargetMatcher.sameWords(head.previewText, words) else {
+            return .carried
+        }
+        return .now(words)
     }
 
     /// The message that a head without an author quotes: it says the words, and nobody else said them to all then.
@@ -268,15 +322,20 @@ enum ReplyHeads {
 
     /// A message of a chat as the rule reads it. `withholds`: nobody confirmed its author
     /// (AirGroupTranscript.withholdsAuthor); `names`: who the chat's authors are.
+    /// KHANDAQ (B1): `captionOf` gives the caption the log shows under a picture, whose words the picture says
+    /// (ReplyTargetMatcher.pictureRow); nil reads a picture as a file without words.
     static func near(_ message: OCTMessageAbstract,
                      authors: ReplyTargetMatcher.Authors,
                      isGroup: Bool,
                      names: ReplyAuthorNames,
-                     withholds: (OCTMessageAbstract) -> Bool) -> Near {
-        let row = ReplyTargetMatcher.row(message, authors: authors)
+                     withholds: (OCTMessageAbstract) -> Bool,
+                     captionOf: ((OCTMessageAbstract) -> OCTMessageAbstract?)? = nil) -> Near {
+        let row = captionOf.map { ReplyTargetMatcher.pictureRow(message, authors: authors, captionOf: $0) }
+            ?? ReplyTargetMatcher.row(message, authors: authors)
         let ours = message.isOutgoing()
         let file = message.messageFile
-        let ofAlbum = file.map { MediaAlbum.readTag(isGroup ? $0.groupMsgIdHashHex : $0.fileIdHex, at: .file) != nil } ?? false
+        let tag = file.flatMap { MediaAlbum.readTag(isGroup ? $0.groupMsgIdHashHex : $0.fileIdHex, at: .file) }
+        let ofAlbum = tag != nil
         let author: Quoted
         if ours {
             author = .you
@@ -296,18 +355,47 @@ enum ReplyHeads {
                     isFile: file != nil,
                     fileName: file?.fileName,
                     ofAlbum: ofAlbum,
-                    author: author)
+                    author: author,
+                    picture: file.flatMap { picture(of: message, file: $0, tag: tag) })
+    }
+
+    /// KHANDAQ (B1): a photo or a video as a quote names it without a caption, in the words of this device; nil for
+    /// another file.
+    private static func picture(of message: OCTMessageAbstract, file: OCTMessageFile, tag: MediaAlbum.Tag?) -> Picture? {
+        let ms = MessageReplyHelper.replyDateMs(message.dateInterval) ?? 0
+        if let tag = tag {
+            return Picture(name: MediaAlbum.title(count: tag.count, videos: tag.videos), albumHasCaption: tag.hasCaption,
+                           ms: ms)
+        }
+        guard !VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: file.filePath()),
+              VideoMessage.circleMs(of: message) == nil else {
+            return nil
+        }
+        // The kind of a file as a reply to it quotes it (MessageReplyHelper.replyPreviewLabel).
+        let type = ChatFileMediaLoader.inferredUTI(for: file).flatMap { UTType($0) }
+        if type?.conforms(to: .image) == true {
+            return Picture(name: String(localized: "media_label_photo"), albumHasCaption: nil, ms: ms)
+        }
+        if type?.conforms(to: .movie) == true || type?.conforms(to: .video) == true {
+            return Picture(name: String(localized: "media_label_video"), albumHasCaption: nil, ms: ms)
+        }
+        return nil
     }
 
     /// The chat of `reply` on screen: `near` gives its messages dated within ReplyTargetMatcher.sameTimeMs of a time,
     /// oldest first (ReplyTargetMatcher.messagesNear); `ownTail` is the tail of our key there.
+    /// KHANDAQ (B1): `captionOf`, the caption the log shows under a picture (ChatReplyController.captionOf), and
+    /// `deletedWithin`, whether a message dated between two times was deleted here, tell the words of a quote now
+    /// (words(of:in:)).
     static func chat(near: @escaping (Int64) -> [OCTMessageAbstract],
                      reply: OCTMessageAbstract?,
                      authors: ReplyTargetMatcher.Authors,
                      names: ReplyAuthorNames,
                      ownTail: String,
                      isGroup: Bool,
-                     withholds: @escaping (OCTMessageAbstract) -> Bool) -> Chat {
+                     withholds: @escaping (OCTMessageAbstract) -> Bool,
+                     captionOf: ((OCTMessageAbstract) -> OCTMessageAbstract?)? = nil,
+                     deletedWithin: @escaping (Int64, Int64) -> Bool = { _, _ in false }) -> Chat {
         let replyId = reply.flatMap { $0.isInvalidated ? nil : $0.uniqueIdentifier }
         return Chat(isOurs: { tail in
                         !ownTail.isEmpty && tail.caseInsensitiveCompare(ownTail) == .orderedSame
@@ -316,8 +404,10 @@ enum ReplyHeads {
                     nearby: { timeMs in
                         near(timeMs)
                             .filter { !$0.isInvalidated && $0.uniqueIdentifier != replyId }
-                            .map { ReplyHeads.near($0, authors: authors, isGroup: isGroup, names: names, withholds: withholds) }
+                            .map { ReplyHeads.near($0, authors: authors, isGroup: isGroup, names: names, withholds: withholds,
+                                                   captionOf: captionOf) }
                     },
-                    label: { names.label(ofKey: $0) })
+                    label: { names.label(ofKey: $0) },
+                    deletedWithin: deletedWithin)
     }
 }

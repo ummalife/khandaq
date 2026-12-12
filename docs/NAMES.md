@@ -518,7 +518,9 @@ control/bidi removal MUST run on every OS.
   and, when the tail is of nobody known here, the header's name, cleaned. "You" it shows only over a
   message of ours for certain, which the tail of our key is not enough for: ours and confirmed in the
   log, within five seconds of the header's time, and named by more than that time, by its row here in a
-  reply of ours, by its words, or, for a file, by its name or a label that a client writes for a file;
+  reply of ours, by its words, or, for a file, by its name or a label that a client writes for a file,
+  or edited since (its words, a picture's those of its caption: only its author edits it, so the words
+  that no longer name it changed by the edit; docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 10);
   else the header's name, cleaned, and "Unknown" without one. A header without either shows the author
   of the message it quotes when the log holds that message, its author is confirmed and nobody else said
   the same words to all then; else "Author not confirmed". A private message is not quoted to the group,

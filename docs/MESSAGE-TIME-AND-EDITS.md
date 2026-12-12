@@ -205,6 +205,13 @@ the deleted form ("Deleted message", inbox #10) followed the log.
 9. **Nothing else changes.** The head of the reply stays as it came, byte for byte (an edit of the reply keeps its
    markup); a reply begun now quotes the words of the message as it stands; a tap on the quote leads where it led; the
    bar over the field shows what the reply being written carries.
+10. **"You" over an edited message of ours** (the coordinator, 12.12.2026). The line over the quote says "You" over
+    a message of ours for certain (docs/NAMES.md 9): a head with the tail of our key whose message, found as in 2, is
+    ours and named by more than its time. Its words no longer name a message of ours that was edited, so such a
+    message, found as in 2 and marked edited (for a picture its caption), is ours for certain as well: only its author
+    edits it. The tail of our key alone, or a name, still proves nothing. A client whose id of a reply written here
+    reads the words of the message (the desktop's) takes them out of it, so that an edit leaves the id as it was; a
+    head written with an id of the old kind finds its message by its words and its time, as a head of another device.
 
 ### 6.3 What changes in each client
 
@@ -212,7 +219,7 @@ the deleted form ("Deleted message", inbox #10) followed the log.
 |---|---|
 | Android | the message the head names among `ReplyHeads.Near` (as `ReplyHeads.target` finds it for the author) gives its words now when they were edited; the quote and TalkBack show them (`bind_reply_quote`, `AirTranscript.spokenQuote`); the rows already bound again on an edit (`notify_replies_near`) show them |
 | iOS | the same by `ReplyHeads.Chat.nearby`, whose rows say the words of a picture's caption (`ReplyTargetMatcher.pictureRow`); `ChatReplyQuoteView` and `spokenQuote` show them; the chat with a person draws the reply again as it does (`repliesQuotingNear`), the group with its log |
-| Desktop | the same by `nearbyOf` and the rows of `entriesSaying`; `AirQuote` shows them; `forgetQuotesNear` draws again every quote whose words it found, not only those whose author it read from the history |
+| Desktop | the same by `nearbyOf` and the rows of `entriesSaying`; `AirQuote` shows them; `forgetQuotesNear` draws again every quote whose words it found, not only those whose author it read from the history; the id of a reply written here (`ChatWidget::replyLocalId`) no longer reads the words of a text (6.2, 10) |
 
 On every client the marks of messages deleted here that a quote already reads for "Deleted message" (iOS
 `ChatDeletedReplyTargets`, Android `ReplyTargetTombstones`, the desktop `IChatLog::deletedTargets`) tell a caption saved
@@ -222,11 +229,12 @@ this device. docs/PARITY.md MSG-33 follows each client's commit.
 ### 6.4 Cases
 
 `tools/replies/reply_vectors.json`, "edits", made by `tools/replies/build_reply_vectors.py` with the other cases of
-replies (27 cases, 52 heads): a `log` whose edited messages carry `edited` and their words now and whose messages
+replies (28 cases, 54 heads): a `log` whose edited messages carry `edited` and their words now and whose messages
 deleted here carry `deleted`, and `quotes`, heads as they came (`id`, `ms`, `author`, `words`), `at` the time of the
-reply (null: an hour on), and what the quote `shows`: the words `from` the `message` or the `head`, the `label` of a
-picture (in English; a client shows its own words), or nothing, `deleted`. A client's test puts each case on the rows it
-keeps, a reply under each head, and reads the quote it draws.
+reply (null: an hour on), what the quote `shows`: the words `from` the `message` or the `head`, the `label` of a
+picture (in English; a client shows its own words), or nothing, `deleted`; and whether the line over it says "You"
+(`you`, 6.2, 10). A client's test puts each case on the rows it keeps, a reply under each head, and reads the quote it
+draws.
 
 ### 6.5 Choices made here that the coordinator's words do not settle
 

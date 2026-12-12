@@ -44,9 +44,10 @@ language "wordsIn"; each of them a label of the lists above.
 "edits" are the words a quote shows once the message it quotes was edited (docs/MESSAGE-TIME-AND-EDITS.md section 6,
 B1 of 12.12.2026): a "log" as above, an edited message marked "edited" and with its "words" now, a message deleted here
 (by its author, or a caption saved empty) marked "deleted", and "quotes", heads as they came: the "id", "ms", "author"
-and "words" of a tap, "at", the time of the reply (null for an hour on, far from every head), and what the quote
-"shows": the words "from" the "message" it quotes or from the "head", the "label" of a picture (in English), or
-nothing when it is "deleted" ("Deleted message").
+and "words" of a tap, "at", the time of the reply (null for an hour on, far from every head), what the quote "shows":
+the words "from" the "message" it quotes or from the "head", the "label" of a picture (in English), or nothing when it
+is "deleted" ("Deleted message"); and whether the line over it says "You" ("you": a message of ours for certain, an
+edited one of ours too).
 
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
@@ -339,12 +340,14 @@ def is_our_reply(one, head):
 
 def quotes_ours(one, head):
     """Whether a head with our key is of a message of ours for certain: it is named by more than its time, by its id in
-    a reply of ours, by its words or, being a file, by its name or a label of a file, in any of the languages."""
+    a reply of ours, by its words or, being a file, by its name or a label of a file, in any of the languages; or it was
+    edited since, its words or a picture's caption (docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 10)."""
     row = target(one, head)
     if not row or row["author"] != "me":
         return False
     by_id = head["id"] == row["row"] and is_our_reply(one, head)
-    return by_id or says_it(one, head, row) or (row["kind"] != "text" and is_named(head, row))
+    edited = bool((words_of(one, row) or {}).get("edited"))
+    return by_id or says_it(one, head, row) or (row["kind"] != "text" and is_named(head, row)) or edited
 
 
 def is_named(head, file):
@@ -413,6 +416,13 @@ def words_now(one, head):
     if not text.get("edited") or says(head["words"], text["words"]):
         return "head", head["words"]
     return "message", text["words"]
+
+
+def you_over(one, head):
+    """Whether the line over the quote of a head of the edits says "You" (docs/NAMES.md 9): its tail is of our key and its
+    message is ours for certain, among the messages still here."""
+    here = dict(one, log=[row for row in one["log"] if not row.get("deleted")])
+    return head["author"] == "me" and quotes_ours(here, head)
 
 
 def sent_draft(draft):
@@ -879,11 +889,11 @@ def deleted(row):
     return dict(row, deleted=True)
 
 
-def quoted(ms, author, words, shows, came, row_id=0, at=None):
-    """A head as it came, the time of its reply, and what its quote shows, the words of the "message" or of the
-    "head"."""
+def quoted(ms, author, words, shows, came, row_id=0, at=None, you=False):
+    """A head as it came, the time of its reply, what its quote shows, the words of the "message" or of the "head", and
+    whether the line over it says "You"."""
     return {"id": row_id, "ms": ms, "author": author, "words": words, "reply": None, "at": at, "shows": shows,
-            "from": came}
+            "from": came, "you": you}
 
 
 def edit_case(says_, log, quotes, group=True):
@@ -896,14 +906,14 @@ def edit_cases():
         yield edit_case(where + ", a text of ours edited after a reply to it: the quote says the words now, whether the "
                         "reply was written here (by its id), came from another device or stands a moment after it.",
                         [edited(text(1, "me", 0, TEN_NOW))],
-                        [quoted(0, "me", NINE, TEN_NOW, "message", row_id=1),
-                         quoted(0, "me", NINE, TEN_NOW, "message"),
-                         quoted(0, "me", NINE, TEN_NOW, "message", row_id=1, at=2 * SECOND)], group=group)
+                        [quoted(0, "me", NINE, TEN_NOW, "message", row_id=1, you=True),
+                         quoted(0, "me", NINE, TEN_NOW, "message", you=True),
+                         quoted(0, "me", NINE, TEN_NOW, "message", row_id=1, at=2 * SECOND, you=True)], group=group)
         yield edit_case(where + ", their text edited after a reply to it, ours or theirs.",
                         [text(1, "me", -MINUTE, LOOK), edited(text(2, "A", 0, TEN_NOW))],
                         [quoted(0, "A", NINE, TEN_NOW, "message", row_id=2),
                          quoted(0, "A", NINE, TEN_NOW, "message"),
-                         quoted(-MINUTE, "me", LOOK, LOOK, "head")], group=group)
+                         quoted(-MINUTE, "me", LOOK, LOOK, "head", you=True)], group=group)
         yield edit_case(where + ", two devices date the edited text a few seconds apart: within the while of one "
                         "message it is the one quoted; further apart its words no longer name it, and the quote keeps "
                         "what it carries.",
@@ -948,7 +958,12 @@ def edit_cases():
     yield edit_case("Saved Messages (the tester's report of 11.12.2026): a note edited after a reply to it says the "
                     "words now.",
                     [edited(text(1, "me", 0, "Тест111"))],
-                    [quoted(0, "me", "Тест1", "Тест111", "message", row_id=1, at=3 * SECOND)], group=False)
+                    [quoted(0, "me", "Тест1", "Тест111", "message", row_id=1, at=3 * SECOND, you=True)], group=False)
+    yield edit_case("A text of ours never edited, dated near the head of a reply that came from elsewhere, and the quoted "
+                    "one not here: the tail of our key and the time alone do not make the line over the quote say You; "
+                    "its words do.",
+                    [text(2, "me", 2 * SECOND, LOOK)],
+                    [quoted(0, "me", NINE, NINE, "head"), quoted(0, "me", LOOK, LOOK, "head", you=True)])
     yield edit_case("A text never edited keeps the words of the quote, even when it is the only message of that author "
                     "then: the quoted one may not be here.",
                     [text(2, "A", 2 * SECOND, LOOK)],
@@ -1098,6 +1113,9 @@ def wrong_edits(all_edits):
             if (came, words) != (head["from"], head["shows"]):
                 yield "%s\n  the head %s: the reference says %s from the %s" % (one["says"], json.dumps(head), words,
                                                                               came)
+            if you_over(one, head) != head["you"]:
+                yield "%s\n  the head %s: the reference says You %s" % (one["says"], json.dumps(head),
+                                                                       you_over(one, head))
 
 
 def labels_of_android():

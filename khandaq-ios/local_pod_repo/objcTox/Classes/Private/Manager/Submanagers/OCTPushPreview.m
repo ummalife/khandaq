@@ -1012,7 +1012,8 @@ static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(
     if ([@[@"mp4", @"mov", @"m4v", @"webm", @"mkv", @"3gp", @"avi"] containsObject:extension]) {
         return kOCTPushPreviewKindVideo;
     }
-    if ([@[@"jpg", @"jpeg", @"png", @"gif", @"heic", @"heif", @"webp"] containsObject:extension]) {
+    // KHANDAQ (12.12.2026, docs/PUSH_PREVIEWS.md): avif too.
+    if ([@[@"jpg", @"jpeg", @"png", @"gif", @"heic", @"heif", @"webp", @"avif"] containsObject:extension]) {
         return kOCTPushPreviewKindPhoto;
     }
     return kOCTPushPreviewKindFile;

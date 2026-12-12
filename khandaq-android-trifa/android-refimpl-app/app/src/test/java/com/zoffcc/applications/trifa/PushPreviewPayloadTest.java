@@ -360,7 +360,7 @@ public class PushPreviewPayloadTest
             assertEquals(video, PushPreviewPayload.KIND_VIDEO, PushPreviewPayload.fileKind(video, null));
         }
         assertEquals(PushPreviewPayload.KIND_VIDEO, PushPreviewPayload.fileKind("clip.bin", "video/x-matroska"));
-        for (final String photo : new String[]{"a.jpg", "a.JPEG", "a.png", "a.gif", "a.heic", "a.heif", "a.webp"})
+        for (final String photo : new String[]{"a.jpg", "a.JPEG", "a.png", "a.gif", "a.heic", "a.heif", "a.webp", "photo_1.AVIF"})
         {
             assertEquals(photo, PushPreviewPayload.KIND_PHOTO, PushPreviewPayload.fileKind(photo, "image/x"));
         }

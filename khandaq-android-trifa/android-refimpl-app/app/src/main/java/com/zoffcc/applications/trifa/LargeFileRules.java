@@ -399,13 +399,94 @@ final class LargeFileRules
         PHOTO, VIDEO, FILE
     }
 
+    /**
+     * KHANDAQ (12.12.2026, section 11.1): an AVIF is a photo only where it can be decoded: Android 12 and later
+     * (BitmapFactory reads it there through the phone's AV1 decoder) and only if this phone draws one (decodesAvif);
+     * any other shows it as a file with its name, before and after its bytes, never as a box that stays empty.
+     */
+    static final String AVIF = "avif";
+
     private static final java.util.Set<String> PHOTO_NAMES = new java.util.HashSet<>(
-            java.util.Arrays.asList("jpg", "jpeg", "png", "gif", "webp", "heic", "heif"));
+            java.util.Arrays.asList("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", AVIF));
     private static final java.util.Set<String> VIDEO_NAMES = new java.util.HashSet<>(
             java.util.Arrays.asList("mp4", "mov", "m4v", "3gp", "3gpp", "webm", "mkv", "avi"));
 
+    /**
+     * An AVIF of 16 by 12 pixels, 10 bits, 4:2:0 (libheif 1.23, heif-enc -A): what this phone is asked to draw once.
+     * A phone that draws 10 bits draws the 8 bits of most AVIFs too; one that draws only 8 shows AVIFs as files, a
+     * file with its name rather than a box that might stay empty.
+     */
+    private static final byte[] AVIF_PROBE = {
+            0, 0, 0, 28, 102, 116, 121, 112, 97, 118, 105, 102, 0, 0, 0, 0, 109, 105, 102, 49, 97, 118, 105, 102, 109,
+            105, 97, 102, 0, 0, 0, -24, 109, 101, 116, 97, 0, 0, 0, 0, 0, 0, 0, 33, 104, 100, 108, 114, 0, 0, 0, 0, 0,
+            0, 0, 0, 112, 105, 99, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 105, 108, 111, 99, 0, 0, 0,
+            0, 68, 64, 0, 1, 0, 1, 0, 0, 0, 0, 1, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 35, 105, 105, 110, 102,
+            0, 0, 0, 0, 0, 1, 0, 0, 0, 21, 105, 110, 102, 101, 2, 0, 0, 0, 0, 1, 0, 0, 97, 118, 48, 49, 0, 0, 0, 0, 14,
+            112, 105, 116, 109, 0, 0, 0, 0, 0, 1, 0, 0, 0, 104, 105, 112, 114, 112, 0, 0, 0, 73, 105, 112, 99, 111, 0,
+            0, 0, 12, 97, 118, 49, 67, -127, 0, 76, 0, 0, 0, 0, 19, 99, 111, 108, 114, 110, 99, 108, 120, 0, 1, 0, 13,
+            0, 6, -128, 0, 0, 0, 20, 105, 115, 112, 101, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 12, 0, 0, 0, 14, 112, 105,
+            120, 105, 0, 0, 0, 0, 1, 10, 0, 0, 0, 23, 105, 112, 109, 97, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 4, -127, 2, 3,
+            4, 0, 0, 0, 56, 109, 100, 97, 116, 18, 0, 10, 9, 24, 12, -2, -38, -96, 33, -96, -48, -128, 50, 33, 25, 71,
+            -121, -122, 33, -119, -90, -102, 102, -128, 65, -128, -66, -48, 67, -126, -57, -45, 30, -97, -97, -85,
+            -104, 13, -111, -4, -23, -6, -83, -38, 37, -120, -36};
+
+    /**
+     * Whether this phone drew AVIF_PROBE; null until the first AVIF asks. Package-private so tests can set what a
+     * phone answers. An Android 12 or later whose AV1 decoder gives no picture (the emulator's, 12.12.2026) says no.
+     */
+    static volatile Boolean avifDrawn;
+
+    static boolean decodesAvif()
+    {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S)
+        {
+            return false;
+        }
+        Boolean drawn = avifDrawn;
+        if (drawn == null)
+        {
+            drawn = drawsPicture(AVIF_PROBE);
+            avifDrawn = drawn;
+        }
+        return drawn;
+    }
+
+    /** Whether BitmapFactory, which Glide decodes with, gives a picture of these bytes here. */
+    static boolean drawsPicture(final byte[] bytes)
+    {
+        try
+        {
+            final android.graphics.Bitmap picture = android.graphics.BitmapFactory.decodeByteArray(bytes, 0,
+                                                                                                    bytes.length);
+            if (picture == null)
+            {
+                return false;
+            }
+            final boolean drawn = picture.getWidth() > 0 && picture.getHeight() > 0;
+            picture.recycle();
+            return drawn;
+        }
+        catch (Throwable t)
+        {
+            return false;
+        }
+    }
+
     /** By the letters after the last dot of the name, in any case; a name without a dot, or a dot alone, is a file. */
     static TheirFileKind kindBeforeBytes(@Nullable final String name)
+    {
+        // The phone is asked only for an AVIF: any other name never waits for its decoder.
+        final TheirFileKind kind = kindBeforeBytes(name, true);
+        return (kind == TheirFileKind.PHOTO && avifName(name) && !decodesAvif()) ? TheirFileKind.FILE : kind;
+    }
+
+    private static boolean avifName(@Nullable final String name)
+    {
+        return name != null && name.trim().toLowerCase(java.util.Locale.ROOT).endsWith("." + AVIF);
+    }
+
+    /** As {@link #kindBeforeBytes(String)} on a phone that decodes AVIF ({@code avifDecodes}) or not. */
+    static TheirFileKind kindBeforeBytes(@Nullable final String name, final boolean avifDecodes)
     {
         final String trimmed = (name == null) ? "" : name.trim();
         final int dot = trimmed.lastIndexOf('.');
@@ -416,7 +497,7 @@ final class LargeFileRules
         final String ext = trimmed.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
         if (PHOTO_NAMES.contains(ext))
         {
-            return TheirFileKind.PHOTO;
+            return (AVIF.equals(ext) && !avifDecodes) ? TheirFileKind.FILE : TheirFileKind.PHOTO;
         }
         return VIDEO_NAMES.contains(ext) ? TheirFileKind.VIDEO : TheirFileKind.FILE;
     }

@@ -158,6 +158,10 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
 
     static func isImageFile(_ name: String) -> Bool {
         let ext = (name as NSString).pathExtension.lowercased()
+        // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF where the device decodes it (LargeFileRules).
+        if ext == LargeFileRules.avif {
+            return LargeFileRules.decodesAVIF
+        }
         return ["jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif"].contains(ext)
     }
 

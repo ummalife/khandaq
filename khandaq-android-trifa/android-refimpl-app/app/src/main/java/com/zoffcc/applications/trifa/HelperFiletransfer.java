@@ -3060,6 +3060,12 @@ public class HelperFiletransfer
         {
             return "application/octet-stream";
         }
+        // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF is a picture where the phone decodes it, a file before
+        // Android 12; the system's own table may not name it at all.
+        if (file_name.trim().toLowerCase(java.util.Locale.ROOT).endsWith("." + LargeFileRules.AVIF))
+        {
+            return LargeFileRules.decodesAvif() ? "image/avif" : "application/octet-stream";
+        }
 
         try
         {

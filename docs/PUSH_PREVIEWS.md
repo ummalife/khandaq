@@ -80,7 +80,8 @@ Android `BreakIterator`/code points — never inside a surrogate pair), then add
 
 **Kinds from a file** (sender side): `voice` — the file name ends with `.file.m4a` (the voice note
 naming every client uses); `video` — the extension is one of `mp4 mov m4v webm mkv 3gp avi` or the
-platform reports a video type; `photo` — one of `jpg jpeg png gif heic heif webp`; otherwise `file`.
+platform reports a video type; `photo` — one of `jpg jpeg png gif heic heif webp avif` (avif since 12.12.2026,
+LARGE-FILES.md 11.1); otherwise `file`.
 
 **Event key `h`**, identical on both ends so the recipient can match a push to the message that
 arrives later over Tox:

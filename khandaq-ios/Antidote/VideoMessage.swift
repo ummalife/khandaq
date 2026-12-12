@@ -48,7 +48,8 @@ enum VideoMessage {
     /// The kinds of a file by its name, as docs/PUSH_PREVIEWS.md and every client's file kind name them.
     static let voiceSuffix = ".file.m4a"
     static let videoExtensions = ["mp4", "mov", "m4v", "webm", "mkv", "3gp", "avi"]
-    static let photoExtensions = ["jpg", "jpeg", "png", "gif", "heic", "heif", "webp"]
+    /// KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): avif too, a photo by its name (its drawing is LargeFileRules').
+    static let photoExtensions = ["jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "avif"]
 
     /// What a tag says.
     struct Tag: Equatable {

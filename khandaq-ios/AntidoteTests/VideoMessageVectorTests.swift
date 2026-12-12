@@ -96,7 +96,7 @@ final class VideoMessageVectorTests: XCTestCase {
             XCTAssertEqual(VideoMessage.circleDurationMs(name: name, size: size, idHex: hex), shown.kind == .circle ? wantedMs : nil,
                            what)
         }
-        XCTAssertEqual(cases.count, 16)
+        XCTAssertEqual(cases.count, 17)
     }
 
     func testNames() throws {

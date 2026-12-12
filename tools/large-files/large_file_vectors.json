@@ -1639,6 +1639,16 @@
     "kind": "file",
     "box": null
    }
+  },
+  {
+   "name": "photo_7f3a91c0.AVIF",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
   }
  ],
  "stoppedNote": [

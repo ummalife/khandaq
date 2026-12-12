@@ -30,6 +30,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QImageReader>
 #include <QtTest/QtTest>
 
 #ifndef KHANDAQ_LARGE_FILE_VECTORS
@@ -103,6 +104,7 @@ class TestAirLargeFiles : public QObject
     Q_OBJECT
 private slots:
     void aFileOfTheirsBeforeItsBytesAndWhyItStopped();
+    void anAvifIsAPhotoOnlyWhereThisComputerDecodesIt();
     void constantsAreThoseOfTheVectors();
     void capsAreSaidInDecimalUnits();
     void verdicts();
@@ -131,6 +133,29 @@ private slots:
 };
 
 /**
+ * KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF photo (photo_*.avif, MEDIA-METADATA.md)
+ * came as a file on every client. It is a photo where this computer decodes it (an image format
+ * plugin for AVIF; Qt 5 has none of its own), a file with its name otherwise, never a box that
+ * stays empty.
+ */
+void TestAirLargeFiles::anAvifIsAPhotoOnlyWhereThisComputerDecodesIt()
+{
+    using Air::LargeFiles::TheirKind;
+    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("photo_7f3a91c0.avif"), true), TheirKind::Photo);
+    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral(" Holiday.AVIF "), true), TheirKind::Photo);
+    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("photo_7f3a91c0.avif"), false), TheirKind::File);
+    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("x.webp"), false), TheirKind::Photo);
+    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("notes.avif.txt"), true), TheirKind::File);
+    // This computer, as Qt says it here.
+    QCOMPARE(Air::LargeFiles::decodesAvif(),
+             QImageReader::supportedImageFormats().contains(QByteArrayLiteral("avif")));
+    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("photo_7f3a91c0.avif")),
+             Air::LargeFiles::decodesAvif() ? TheirKind::Photo : TheirKind::File);
+    // A name by its kind, as the push previews say it (docs/PUSH_PREVIEWS.md).
+    QCOMPARE(Air::fileKindOf(QStringLiteral("photo_7f3a91c0.avif")), Air::FileKind::Photo);
+}
+
+/**
  * KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, by its
  * name, and the box it stands in; why one stopped, by the first that holds.
  */
@@ -142,7 +167,8 @@ void TestAirLargeFiles::aFileOfTheirsBeforeItsBytesAndWhyItStopped()
         const QJsonObject one = value.toObject();
         const QString name = one.value(QStringLiteral("name")).toString();
         const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
-        const Air::LargeFiles::TheirKind kind = Air::LargeFiles::kindBeforeBytes(name);
+        // The vectors are those of a client that decodes AVIF (anAvifIsAPhotoOnlyWhereThisComputerDecodesIt).
+        const Air::LargeFiles::TheirKind kind = Air::LargeFiles::kindBeforeBytes(name, true);
         const QString words = kind == Air::LargeFiles::TheirKind::Photo   ? QStringLiteral("photo")
                               : kind == Air::LargeFiles::TheirKind::Video ? QStringLiteral("video")
                                                                           : QStringLiteral("file");

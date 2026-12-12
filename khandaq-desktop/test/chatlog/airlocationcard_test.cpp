@@ -346,6 +346,36 @@ int pixelsNear(const QImage& image, const QRect& area, const QColor& color, int 
     return count;
 }
 
+/**
+ * The pixels of image within area where ink drawn over plate covers a third of the pixel or more:
+ * colours between the two, near the line from plate to ink. The strokes of words, however a
+ * renderer draws them: FreeType (Linux) leaves the strokes of a small face lighter than macOS
+ * does, few pixels fully covered, so a count of pixels of the full ink depends on the system.
+ */
+int inkedPixels(const QImage& image, const QRect& area, const QColor& plate, const QColor& ink)
+{
+    const double along[3] = {double(ink.red() - plate.red()), double(ink.green() - plate.green()),
+                             double(ink.blue() - plate.blue())};
+    const double squared = along[0] * along[0] + along[1] * along[1] + along[2] * along[2];
+    int count = 0;
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+            const QColor c = image.pixelColor(x, y);
+            const double from[3] = {double(c.red() - plate.red()),
+                                    double(c.green() - plate.green()),
+                                    double(c.blue() - plate.blue())};
+            const double share =
+                (from[0] * along[0] + from[1] * along[1] + from[2] * along[2]) / squared;
+            double off = 0;
+            for (int i = 0; i < 3; ++i) {
+                off += (from[i] - share * along[i]) * (from[i] - share * along[i]);
+            }
+            count += share >= 1.0 / 3 && share <= 1.1 && off <= 20.0 * 20.0 ? 1 : 0;
+        }
+    }
+    return count;
+}
+
 /** The scale of the pictures: a screen of twice the pixels, as a Retina display. */
 constexpr qreal shotScale = 2;
 
@@ -808,7 +838,7 @@ void TestAirLocationCard::theCardShowsTheGlyphThenTheMap()
     // over the green of this map, the words black at 190 over it.
     const QColor plate(190, 231, 213);
     QVERIFY2(pixelsNear(shown, QRect(170, 108, 80, 10), plate, 9) > 200, "no attribution plate");
-    QVERIFY2(pixelsNear(shown, QRect(170, 108, 80, 10), QColor(48, 59, 54), 60) > 10,
+    QVERIFY2(inkedPixels(shown, QRect(170, 108, 80, 10), plate, QColor(48, 59, 54)) > 40,
              "no attribution on the plate");
     QCOMPARE(pixelsNear(shown, QRect(0, 100, 150, 20), plate, 9), 0);
 }

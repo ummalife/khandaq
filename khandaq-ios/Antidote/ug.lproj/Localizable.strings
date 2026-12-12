@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "سۈرەت ئامبىرى";
 
-"attach_audio" = "ئۈن";
-
 "attach_file" = "ھۆججەت";
 
 "attach_location" = "ئورۇن";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "گۇرۇپپا پارولى ئىناۋەتسىز.";
 
-"group_file_attach" = "ھۆججەت";
-
-"group_share_location" = "ئورۇن ئورتاقلىشىش";
-
 "group_live_audio_toggle" = "جانلىق ئاۋاز";
 
 "group_live_video_toggle" = "جانلىق سىن";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "ئەزا گۇرۇپپىدا تېپىلمىدى.";
 
-"group_leave_action" = "گۇرۇپپىدىن چېكىنىش";
-
 "group_leave_failed" = "گۇرۇپپىدىن چېكىنگىلى بولمىدى.";
-
-"group_clear_history_action" = "سۆھبەت خاتىرىسىنى تازىلاش";
-
-"group_delete_chat_title" = "گۇرۇپپا سۆھبىتىنى ئۆچۈرۈش";
-
-"group_delete_chat_message" = "يەرلىك ئۇچۇرلارنى تازىلامسىز ياكى گۇرۇپپىدىن پۈتۈنلەي چېكىنەمسىز؟";
 
 "group_danger_footer_with_system_format" = "خاتىرىنى تازىلاش ئۇچۇرلارنى پەقەت بۇ ئۈسكۈنىدىلا ئۆچۈرىدۇ. %ld سىستېما ئۇچۇرىنى ئايرىم ئۆچۈرگىلى بولىدۇ.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "گۇرۇپپا ئېچىلمىسا، %@ ناملىق كىشىدىن سىزنى قايتا تەكلىپ قىلىشنى سوراڭ.";
 
 "air_group_ask_member" = "گۇرۇپپا ئېچىلمىسا، ئەزالارنىڭ بىرىدىن سىزنى قايتا تەكلىپ قىلىشنى سوراڭ.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "گۇرۇپپىغا تەكلىپ قىلىش";
+
+"air_menu_invite_new_group" = "يېڭى گۇرۇپپىغا";
+
+"air_menu_invite_to_group_format" = "«%@» گۇرۇپپىسىغا تەكلىپ قىلىش";
+
+"air_menu_invite_already_member_format" = "%@ (ئاللىقاچان گۇرۇپپىدا)";
+
+"air_menu_copy_group_id" = "گۇرۇپپا ID سىنى كۆچۈرۈش";
+
+"air_group_delete_title_format" = "%@ نى ئۆچۈرەمسىز؟";
+
+"air_group_delete_message" = "گۇرۇپپا، ئۇنىڭ ئۇچۇرلىرى ۋە ھۆججەتلىرى بۇ ئۈسكۈنىدىن ئۆچۈرۈلىدۇ. ئەگەر تېخى گۇرۇپپىدا بولسىڭىز، ئۇنىڭدىن چېكىنىسىز.";

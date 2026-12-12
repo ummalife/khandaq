@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galeria";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Skedar";
 
 "attach_location" = "Vendndodhja";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Fjalëkalim i pavlefshëm i grupit.";
 
-"group_file_attach" = "Skedar";
-
-"group_share_location" = "Ndaj vendndodhjen";
-
 "group_live_audio_toggle" = "Audio drejtpërdrejt";
 
 "group_live_video_toggle" = "Video drejtpërdrejt";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Anëtari nuk u gjet në grup.";
 
-"group_leave_action" = "Dil nga grupi";
-
 "group_leave_failed" = "Dalja nga grupi dështoi.";
-
-"group_clear_history_action" = "Pastro historikun e bisedës";
-
-"group_delete_chat_title" = "Fshi bisedën në grup";
-
-"group_delete_chat_message" = "Të pastrohen mesazhet lokale apo të dilni plotësisht nga grupi?";
 
 "group_danger_footer_with_system_format" = "Pastrimi i historikut i heq mesazhet vetëm në këtë pajisje. %ld mesazhe sistemi mund të fshihen veçmas.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Nëse grupi nuk hapet, kërkojini %@ t’ju ftojë sërish.";
 
 "air_group_ask_member" = "Nëse grupi nuk hapet, kërkojini një anëtari t’ju ftojë sërish.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Fto në grup";
+
+"air_menu_invite_new_group" = "Në grup të ri";
+
+"air_menu_invite_to_group_format" = "Fto në grupin „%@“";
+
+"air_menu_invite_already_member_format" = "%@ (tashmë në grup)";
+
+"air_menu_copy_group_id" = "Kopjo ID-në e grupit";
+
+"air_group_delete_title_format" = "Të fshihet %@?";
+
+"air_group_delete_message" = "Grupi, mesazhet dhe skedarët e tij fshihen nga kjo pajisje. Nëse jeni ende në grup, dilni prej tij.";

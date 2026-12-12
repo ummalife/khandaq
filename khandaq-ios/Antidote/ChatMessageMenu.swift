@@ -33,6 +33,8 @@ enum ChatMessageMenuItem: Equatable {
     case showAll
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): every item of ours that failed goes again.
     case sendAgain
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1, item 12): every item of ours that still goes or waits to go stops.
+    case cancelSending
 
     var title: String {
         switch self {
@@ -70,6 +72,8 @@ enum ChatMessageMenuItem: Equatable {
                 return String(localized: "media_album_show_all")
             case .sendAgain:
                 return String(localized: "air_file_retry_outgoing")
+            case .cancelSending:
+                return String(localized: "air_tray_cancel")
         }
     }
 
@@ -110,6 +114,8 @@ enum ChatMessageMenuItem: Equatable {
                 return "eye"
             case .sendAgain:
                 return "arrow.clockwise"
+            case .cancelSending:
+                return "xmark.circle"
         }
     }
 
@@ -130,7 +136,15 @@ struct ChatMessageMenuFacts: Equatable {
     var link: String?
     /// The device translates in place (ChatMessageTranslation.isAvailable).
     var canTranslate = false
+    /// False where nothing may pass it on (a file of Khandaq Community that waits for its tap); Forward also needs what
+    /// docs/MESSAGE-MENU.md section 2.1 asks (ChatMessageMenu.forwards).
     var canForward = true
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 1): the message is a photo, a video, a voice note or a file, not a text;
+    /// an album says it in `album`.
+    var isFile = false
+    /// Whether all the bytes of that file are on this device ("here"): one of ours unless deleted from the disk, one of
+    /// theirs once it came whole. A text is always here.
+    var isHere = true
     /// Someone else's message in a group.
     var canReport = false
     /// KHANDAQ (media albums): the message is an album; nil for any other.
@@ -149,6 +163,10 @@ struct ChatMessageMenuAlbum: Equatable {
     var canShowAll = false
     /// KHANDAQ (task 14): one of its items is of ours and failed (OCTMessageAbstract.isFailedOutgoingFile).
     var canSendAgain = false
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 1): every item of it is here, so it can go on whole.
+    var isHere = false
+    /// KHANDAQ (X-1, section 2.1, item 12): one of its items is of ours and still goes, or waits to go.
+    var canCancelSending = false
 }
 
 enum ChatMessageMenu {
@@ -162,11 +180,14 @@ enum ChatMessageMenu {
         }
         items.append(facts.isPinned ? .unpin : .pin)
         if let album = facts.album {
-            // An album copies its caption, never one of its photos.
+            // An album copies its caption, never one of its photos; the caption translates as a text does.
             if album.caption != nil {
                 items.append(.copyCaption)
                 if facts.link != nil {
                     items.append(.copyLink)
+                }
+                if facts.canTranslate {
+                    items.append(.translate)
                 }
             }
         }
@@ -186,21 +207,26 @@ enum ChatMessageMenu {
                     break
             }
         }
-        if facts.canForward {
+        if forwards(facts) {
             items.append(.forward)
         }
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 8, choice 8): Download all (Show all in its place for the files of
+        // Khandaq Community held until their tap), Save all, Send again, then Cancel sending.
         if let album = facts.album {
-            if album.canSave {
-                items.append(.saveAll)
+            if album.canDownload {
+                items.append(.downloadAll)
             }
             if album.canShowAll {
                 items.append(.showAll)
             }
-            if album.canDownload {
-                items.append(.downloadAll)
+            if album.canSave {
+                items.append(.saveAll)
             }
             if album.canSendAgain {
                 items.append(.sendAgain)
+            }
+            if album.canCancelSending {
+                items.append(.cancelSending)
             }
         }
         items.append(.delete)
@@ -209,6 +235,37 @@ enum ChatMessageMenu {
         }
         items.append(.select)
         return items
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1, item 8): Forward for a text with words, and for a photo, a video, a
+    /// voice note, a file or an album that is here. For one not here it is not offered (the picker refused it).
+    static func forwards(_ facts: ChatMessageMenuFacts) -> Bool {
+        guard facts.canForward else {
+            return false
+        }
+        if let album = facts.album {
+            return album.isHere
+        }
+        if facts.isFile {
+            return facts.isHere
+        }
+        if case .text = facts.copied {
+            return true
+        }
+        return false
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 1): whether all the bytes of `message` are on this device: a text
+    /// always; a file of ours unless it was deleted from the disk; one of theirs once it came whole.
+    static func isHere(_ message: OCTMessageAbstract) -> Bool {
+        guard !message.isInvalidated, let file = message.messageFile else {
+            return true
+        }
+        let onDisk = file.filePath().map { FileManager.default.fileExists(atPath: $0) } ?? false
+        if message.isOutgoing() {
+            return onDisk
+        }
+        return file.fileType == .ready && onDisk
     }
 
     /// The rows of the card for `items`, each calling `perform` with its item.
@@ -597,63 +654,153 @@ enum WebAddress {
 }
 
 /// KHANDAQ (wave 1, 30.11.2026): the line under the menu of your own message in a chat with a person, under a rule: when
-/// the person read it (two checks, "today at 15:32"), else when it reached them (one check, "delivered at 15:32"), else
-/// that it is on its way. A message read before the time of a read receipt was kept says "read" without one.
+/// the person read it (two checks, "today at 15:32"), else when it reached them (two checks, "delivered at 15:32"), else
+/// that it left (one check, "sent") or is on its way (a clock, "sending"). A message read before the time of a read
+/// receipt was kept says "read" without one. KHANDAQ (X-1, docs/MESSAGE-MENU.md section 3): the line starts with the
+/// mark the message wears in the log, the amber clock of one that waits for the person too; its words are those of the
+/// vectors (`Words`), the day by the device's clock and the app's language.
 struct ChatMessageMenuFooter: Equatable {
     /// The mark at the start of the line: the icon of the conversation's mark of the same name.
     let status: AirEntryStatus
     let text: String
 
-    /// The footer for a message with the conversation's mark `status`; nil for a mark that says nothing to add (no
-    /// mark at all, or a send that failed and offers Retry).
+    /// The words of the line, by their key in tools/message-menu/message_menu_vectors.json (section 3.5).
+    enum Words: String {
+        case sending
+        case sent
+        case deliveredToday
+        case deliveredYesterday
+        case deliveredOn
+        case delivered
+        case readToday
+        case readYesterday
+        case readOn
+        case read
+    }
+
+    /// Which day the time of the line was (section 3.4).
+    enum Day: String {
+        case today
+        case yesterday
+        case thisYear
+        case otherYear
+    }
+
+    /// What the line says, before it is put in words: the mark, the words, the day and the moment they write.
+    struct Line: Equatable {
+        let status: AirEntryStatus
+        let words: Words
+        let day: Day?
+        let at: Date?
+    }
+
+    /// KHANDAQ (X-1, section 3.1): only under the menu of a message of ours in a chat with a person; a message that
+    /// failed has none either (its mark: `line`).
+    static func isShown(ours: Bool, inGroup: Bool, inSavedMessages: Bool) -> Bool {
+        return ours && !inGroup && !inSavedMessages
+    }
+
+    /// The line for a message with the conversation's mark `status`; nil for a mark that says nothing to add (no mark
+    /// at all, or a send that failed and offers Retry).
+    static func line(status: AirEntryStatus,
+                     seenAt: Date?,
+                     deliveredAt: Date?,
+                     now: Date = Date(),
+                     calendar: Calendar = Calendar.current) -> Line? {
+        switch status {
+            case .seen:
+                guard let seenAt = seenAt else {
+                    return Line(status: .seen, words: .read, day: nil, at: nil)
+                }
+                let day = self.day(of: seenAt, now: now, calendar: calendar)
+                let words: Words = day == .today ? .readToday : day == .yesterday ? .readYesterday : .readOn
+                return Line(status: .seen, words: words, day: day, at: seenAt)
+            case .delivered:
+                guard let deliveredAt = deliveredAt else {
+                    return Line(status: .delivered, words: .delivered, day: nil, at: nil)
+                }
+                let day = self.day(of: deliveredAt, now: now, calendar: calendar)
+                let words: Words = day == .today ? .deliveredToday : day == .yesterday ? .deliveredYesterday : .deliveredOn
+                return Line(status: .delivered, words: words, day: day, at: deliveredAt)
+            case .sent:
+                return Line(status: .sent, words: .sent, day: nil, at: nil)
+            case .transit, .sending:
+                // The amber clock of a message that waits for the person, the faint one of one leaving now.
+                return Line(status: status, words: .sending, day: nil, at: nil)
+            case .none, .failed:
+                return nil
+        }
+    }
+
+    /// The footer for a message with the conversation's mark `status`; nil for a mark that says nothing to add.
     static func make(status: AirEntryStatus,
                      seenAt: Date?,
                      deliveredAt: Date?,
                      now: Date = Date(),
                      calendar: Calendar = Calendar.current,
                      locale: Locale = AppLanguage.locale) -> ChatMessageMenuFooter? {
-        switch status {
-            case .seen:
-                guard let seenAt = seenAt else {
-                    return ChatMessageMenuFooter(status: .seen, text: String(localized: "chat_menu_read"))
-                }
-                return ChatMessageMenuFooter(status: .seen, text: moment(seenAt, now: now, calendar: calendar, locale: locale))
-            case .delivered:
-                guard let deliveredAt = deliveredAt else {
-                    return ChatMessageMenuFooter(status: .delivered, text: String(localized: "chat_menu_delivered"))
-                }
-                let time = clock(deliveredAt, calendar: calendar, locale: locale)
-                if calendar.isDate(deliveredAt, inSameDayAs: now) {
-                    return ChatMessageMenuFooter(status: .delivered, text: String(localized: "chat_menu_delivered_at", time))
-                }
-                return ChatMessageMenuFooter(status: .delivered,
-                                             text: String(localized: "chat_menu_delivered_on",
-                                                          moment(deliveredAt, now: now, calendar: calendar, locale: locale)))
+        guard let line = line(status: status, seenAt: seenAt, deliveredAt: deliveredAt, now: now, calendar: calendar) else {
+            return nil
+        }
+        return ChatMessageMenuFooter(status: line.status, text: text(of: line, calendar: calendar, locale: locale))
+    }
+
+    /// The words of `line` in the app's language: "delivered at 15:32", "yesterday at 15:32", "12 Nov at 15:32",
+    /// "12 Nov 2025 at 15:32".
+    static func text(of line: Line, calendar: Calendar, locale: Locale) -> String {
+        let time = line.at.map { clock($0, calendar: calendar, locale: locale) } ?? ""
+        let date = line.at.map { dayAndMonth($0, withYear: line.day == .otherYear, calendar: calendar, locale: locale) } ?? ""
+        switch line.words {
+            case .sending:
+                return String(localized: "chat_menu_sending")
             case .sent:
-                return ChatMessageMenuFooter(status: .sent, text: String(localized: "chat_menu_sent"))
-            case .transit, .sending:
-                return ChatMessageMenuFooter(status: .sending, text: String(localized: "chat_menu_sending"))
-            case .none, .failed:
-                return nil
+                return String(localized: "chat_menu_sent")
+            case .delivered:
+                return String(localized: "chat_menu_delivered")
+            case .read:
+                return String(localized: "chat_menu_read")
+            case .deliveredToday:
+                return String(localized: "chat_menu_delivered_at", time)
+            case .deliveredYesterday:
+                return String(localized: "chat_menu_delivered_on", String(localized: "chat_menu_yesterday_at", time))
+            case .deliveredOn:
+                return String(localized: "chat_menu_delivered_on", String(localized: "chat_menu_day_at", date, time))
+            case .readToday:
+                return String(localized: "chat_menu_today_at", time)
+            case .readYesterday:
+                return String(localized: "chat_menu_yesterday_at", time)
+            case .readOn:
+                return String(localized: "chat_menu_day_at", date, time)
         }
     }
 
     /// "today at 15:32", "yesterday at 15:32", "12 Nov at 15:32", "12 Nov 2025 at 15:32".
     static func moment(_ date: Date, now: Date, calendar: Calendar, locale: Locale) -> String {
-        let time = clock(date, calendar: calendar, locale: locale)
+        let day = self.day(of: date, now: now, calendar: calendar)
+        let words: Words = day == .today ? .readToday : day == .yesterday ? .readYesterday : .readOn
+        return text(of: Line(status: .seen, words: words, day: day, at: date), calendar: calendar, locale: locale)
+    }
+
+    /// Which day `date` was, seen from `now`, by the clock and the time zone of `calendar` (section 3.4): the same
+    /// calendar day, the day before (across 1 January too), another day of the same year, or of another year.
+    static func day(of date: Date, now: Date, calendar: Calendar) -> Day {
         if calendar.isDate(date, inSameDayAs: now) {
-            return String(localized: "chat_menu_today_at", time)
+            return .today
         }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
-            return String(localized: "chat_menu_yesterday_at", time)
+            return .yesterday
         }
+        return calendar.component(.year, from: date) == calendar.component(.year, from: now) ? .thisYear : .otherYear
+    }
+
+    /// The day and the short month as the language writes them (the skeleton dMMM, with the year dMMMy).
+    private static func dayAndMonth(_ date: Date, withYear: Bool, calendar: Calendar, locale: Locale) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
-        formatter.setLocalizedDateFormatFromTemplate(sameYear ? "dMMM" : "dMMMy")
-        return String(localized: "chat_menu_day_at", formatter.string(from: date), time)
+        formatter.setLocalizedDateFormatFromTemplate(withYear ? "dMMMy" : "dMMM")
+        return formatter.string(from: date)
     }
 
     private static func clock(_ date: Date, calendar: Calendar, locale: Locale) -> String {

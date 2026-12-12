@@ -383,7 +383,6 @@
 "password_too_short_error" = "يجب ألا تقل كلمة المرور عن 8 أحرف.";
 "password_too_weak_error" = "يجب أن تحتوي كلمة المرور على أحرف وأرقام.";
 "attach_gallery" = "المعرض";
-"attach_audio" = "صوت";
 "attach_file" = "ملف";
 "attach_location" = "الموقع";
 "file_send_to_group" = "إرسال إلى مجموعة";
@@ -528,8 +527,6 @@
 "group_invite_friend_failed" = "تعذر إرسال الدعوة.";
 "group_invite_friend_not_found" = "لم يتم العثور على الصديق.";
 "group_error_password" = "كلمة مرور المجموعة غير صحيحة.";
-"group_file_attach" = "ملف";
-"group_share_location" = "مشاركة الموقع";
 "group_live_media_not_connected" = "المجموعة غير متصلة. انتظر حتى تصبح المجموعة متصلة ثم أعد المحاولة.";
 "group_live_media_start_failed" = "تعذر بدء البث المباشر في هذه المجموعة.";
 "group_live_video_simulator_unavailable" = "الفيديو المباشر للمجموعة غير متاح في المحاكي. استخدم جهازا حقيقيا.";
@@ -550,11 +547,7 @@
 "group_peer_kick" = "إزالة من المجموعة";
 "group_peer_kick_failed" = "تعذر إزالة العضو.";
 "group_peer_kick_not_found" = "العضو غير موجود في المجموعة.";
-"group_leave_action" = "مغادرة المجموعة";
 "group_leave_failed" = "تعذرت مغادرة المجموعة.";
-"group_clear_history_action" = "مسح سجل المحادثة";
-"group_delete_chat_title" = "حذف محادثة المجموعة";
-"group_delete_chat_message" = "مسح الرسائل محليا أم مغادرة المجموعة نهائيا؟";
 "group_danger_footer_with_system_format" = "مسح السجل يحذف الرسائل محليا. يمكن حذف %ld رسالة نظام بشكل منفصل.";
 "group_delete_system_msgs_count_format" = "%ld رسالة";
 "group_delete_system_msgs_title" = "حذف رسائل النظام";
@@ -1828,3 +1821,18 @@
 "air_group_ask_inviter_format" = "إن لم تُفتح المجموعة، فاطلب من %@ أن يدعوك من جديد.";
 
 "air_group_ask_member" = "إن لم تُفتح المجموعة، فاطلب من أحد الأعضاء أن يدعوك من جديد.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "دعوة لمجموعة";
+
+"air_menu_invite_new_group" = "إلى مجموعة جديدة";
+
+"air_menu_invite_to_group_format" = "إضافة إلى مجموعة '%@'";
+
+"air_menu_invite_already_member_format" = "%@ (في المجموعة بالفعل)";
+
+"air_menu_copy_group_id" = "نسخ معرّف المجموعة";
+
+"air_group_delete_title_format" = "حذف %@؟";
+
+"air_group_delete_message" = "تُحذف المجموعة ورسائلها وملفاتها من هذا الجهاز. وإن كنت ما زلت فيها فستغادرها.";

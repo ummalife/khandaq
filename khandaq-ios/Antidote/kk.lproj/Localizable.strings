@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Галерея";
 
-"attach_audio" = "Аудио";
-
 "attach_file" = "Файл";
 
 "attach_location" = "Орналасқан жер";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Топ құпиясөзі қате.";
 
-"group_file_attach" = "Файл";
-
-"group_share_location" = "Орналасқан жермен бөлісу";
-
 "group_live_audio_toggle" = "Тікелей аудио";
 
 "group_live_video_toggle" = "Тікелей бейне";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Қатысушы топта табылмады.";
 
-"group_leave_action" = "Топтан шығу";
-
 "group_leave_failed" = "Топтан шығу мүмкін болмады.";
-
-"group_clear_history_action" = "Чат тарихын тазалау";
-
-"group_delete_chat_title" = "Топ чатын жою";
-
-"group_delete_chat_message" = "Жергілікті хабарларды тазалайсыз ба, әлде топтан толық шығасыз ба?";
 
 "group_danger_footer_with_system_format" = "Тарихты тазалау хабарларды осы құрылғыдан жояды. %ld жүйелік хабарды бөлек жоюға болады.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Топ ашылмаса, %@ деген адамнан сізді қайта шақыруын сұраңыз.";
 
 "air_group_ask_member" = "Топ ашылмаса, қатысушылардың бірінен сізді қайта шақыруын сұраңыз.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Топқа шақыру";
+
+"air_menu_invite_new_group" = "Жаңа топқа";
+
+"air_menu_invite_to_group_format" = "«%@» тобына шақыру";
+
+"air_menu_invite_already_member_format" = "%@ (топта бар)";
+
+"air_menu_copy_group_id" = "Топ ID-ін көшіру";
+
+"air_group_delete_title_format" = "%@ жойылсын ба?";
+
+"air_group_delete_message" = "Топ, оның хабарлары мен файлдары осы құрылғыдан жойылады. Әлі топта болсаңыз, одан шығасыз.";

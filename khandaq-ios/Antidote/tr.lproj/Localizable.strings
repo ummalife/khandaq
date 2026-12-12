@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galeri";
 
-"attach_audio" = "Ses";
-
 "attach_file" = "Dosya";
 
 "attach_location" = "Konum";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Geçersiz grup parolası.";
 
-"group_file_attach" = "Dosya";
-
-"group_share_location" = "Konum paylaş";
-
 "group_live_audio_toggle" = "Canlı ses";
 
 "group_live_video_toggle" = "Canlı video";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Üye grupta bulunamadı.";
 
-"group_leave_action" = "Gruptan ayrıl";
-
 "group_leave_failed" = "Gruptan ayrılınamadı.";
-
-"group_clear_history_action" = "Sohbet geçmişini temizle";
-
-"group_delete_chat_title" = "Grup sohbetini sil";
-
-"group_delete_chat_message" = "Yalnızca yerel mesajlar mı temizlensin, yoksa gruptan tamamen mi ayrılınsın?";
 
 "group_danger_footer_with_system_format" = "Geçmişi temizlemek mesajları yalnızca bu cihazdan siler. %ld sistem mesajı ayrıca silinebilir.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Grup açılmazsa %@ adlı kişiden sizi yeniden davet etmesini isteyin.";
 
 "air_group_ask_member" = "Grup açılmazsa bir üyeden sizi yeniden davet etmesini isteyin.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Gruba davet et";
+
+"air_menu_invite_new_group" = "Yeni gruba";
+
+"air_menu_invite_to_group_format" = "“%@” grubuna davet et";
+
+"air_menu_invite_already_member_format" = "%@ (zaten grupta)";
+
+"air_menu_copy_group_id" = "Grup ID’sini kopyala";
+
+"air_group_delete_title_format" = "%@ silinsin mi?";
+
+"air_group_delete_message" = "Grup, mesajları ve dosyaları bu cihazdan silinir. Hâlâ gruptaysanız gruptan ayrılırsınız.";

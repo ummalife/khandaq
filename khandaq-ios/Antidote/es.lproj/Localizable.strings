@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galería";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Archivo";
 
 "attach_location" = "Ubicación";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Contraseña del grupo incorrecta.";
 
-"group_file_attach" = "Archivo";
-
-"group_share_location" = "Compartir ubicación";
-
 "group_live_audio_toggle" = "Audio en vivo";
 
 "group_live_video_toggle" = "Video en vivo";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "No se ha encontrado al miembro en el grupo.";
 
-"group_leave_action" = "Salir del grupo";
-
 "group_leave_failed" = "No se ha podido salir del grupo.";
-
-"group_clear_history_action" = "Vaciar historial del chat";
-
-"group_delete_chat_title" = "Eliminar chat de grupo";
-
-"group_delete_chat_message" = "¿Borrar los mensajes locales o salir del grupo por completo?";
 
 "group_danger_footer_with_system_format" = "Vaciar el historial elimina los mensajes de este dispositivo. %ld mensajes del sistema se pueden eliminar por separado.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Si el grupo no se abre, pide a %@ que te invite de nuevo.";
 
 "air_group_ask_member" = "Si el grupo no se abre, pide a un miembro que te invite de nuevo.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Invitar a un grupo";
+
+"air_menu_invite_new_group" = "A un grupo nuevo";
+
+"air_menu_invite_to_group_format" = "Invitar al grupo «%@»";
+
+"air_menu_invite_already_member_format" = "%@ (ya está en el grupo)";
+
+"air_menu_copy_group_id" = "Copiar el ID del grupo";
+
+"air_group_delete_title_format" = "¿Eliminar %@?";
+
+"air_group_delete_message" = "El grupo, sus mensajes y sus archivos se eliminan de este dispositivo. Si sigues en el grupo, saldrás de él.";

@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "गैलरी";
 
-"attach_audio" = "ऑडियो";
-
 "attach_file" = "फ़ाइल";
 
 "attach_location" = "लोकेशन";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "ग्रुप का पासवर्ड ग़लत है।";
 
-"group_file_attach" = "फ़ाइल";
-
-"group_share_location" = "लोकेशन शेयर करें";
-
 "group_live_audio_toggle" = "लाइव ऑडियो";
 
 "group_live_video_toggle" = "लाइव वीडियो";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "ग्रुप में सदस्य नहीं मिला।";
 
-"group_leave_action" = "ग्रुप छोड़ें";
-
 "group_leave_failed" = "ग्रुप छोड़ा नहीं जा सका।";
-
-"group_clear_history_action" = "चैट हिस्ट्री साफ़ करें";
-
-"group_delete_chat_title" = "ग्रुप चैट डिलीट करें";
-
-"group_delete_chat_message" = "इस डिवाइस के मैसेज साफ़ करें या ग्रुप पूरी तरह छोड़ दें?";
 
 "group_danger_footer_with_system_format" = "हिस्ट्री साफ़ करने से मैसेज सिर्फ़ इस डिवाइस से हटते हैं। %ld सिस्टम मैसेज अलग से डिलीट किए जा सकते हैं।";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "अगर ग्रुप न खुले, तो %@ से आपको फिर से आमंत्रित करने को कहें।";
 
 "air_group_ask_member" = "अगर ग्रुप न खुले, तो किसी सदस्य से आपको फिर से आमंत्रित करने को कहें।";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "ग्रुप में आमंत्रित करें";
+
+"air_menu_invite_new_group" = "नए ग्रुप में";
+
+"air_menu_invite_to_group_format" = "“%@” ग्रुप में आमंत्रित करें";
+
+"air_menu_invite_already_member_format" = "%@ (पहले से ग्रुप में)";
+
+"air_menu_copy_group_id" = "ग्रुप ID कॉपी करें";
+
+"air_group_delete_title_format" = "%@ डिलीट करें?";
+
+"air_group_delete_message" = "ग्रुप, उसके मैसेज और फ़ाइलें इस डिवाइस से डिलीट हो जाएँगे। अगर आप अभी भी ग्रुप में हैं, तो आप उसे छोड़ देंगे।";

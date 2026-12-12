@@ -1548,6 +1548,12 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
             file.pausedBy = OCTMessageFilePausedByNone;
             file.transferredBytes = 0;
         }];
+               // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 3.3): a file of ours is delivered when its transfer ends.
+               if ([operation isKindOfClass:[OCTFileUploadOperation class]] && ! message.isInvalidated &&
+                   message.senderUniqueIdentifier == nil) {
+                   KQRecordFileDelivery(message.chatUniqueIdentifier, message.uniqueIdentifier,
+                                        [[NSDate date] timeIntervalSince1970]);
+               }
     };
 }
 

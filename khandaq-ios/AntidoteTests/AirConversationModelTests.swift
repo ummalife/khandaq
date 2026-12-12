@@ -1337,6 +1337,23 @@ final class GroupMessageMenuTests: XCTestCase, GroupScreenTesting {
                         .map { String(localized: $0) })
     }
 
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.2): where we may only read, the menu has no Reply; it was offered,
+    /// and its tap did nothing (startReply returns where the field is not there).
+    func testWhereWeMayOnlyReadTheMenuHasNoReply() throws {
+        let (chat, realmManager) = try group()
+        try store("Fine by me", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let reply = String(localized: "chat_reply_action")
+        XCTAssertTrue(try menu(on: "Fine by me", in: screen).map { $0.title }.contains(reply), "a member who writes replies")
+        for right in [AirGroupComposeRight.observer, .moderatorsOnly, .founderOnly] {
+            screen.groupComposeRight = right
+            let titles = try menu(on: "Fine by me", in: screen).map { $0.title }
+            XCTAssertFalse(titles.contains(reply), "\(right): \(titles)")
+            XCTAssertTrue(titles.contains(String(localized: "chat_copy_text_action")), "\(right): \(titles)")
+        }
+    }
+
     func testDeleteAsksAndYourOwnTextGoesForEveryoneOrOnlyFromThisPhone() throws {
         let (chat, realmManager) = try group()
         let mine = try store("See you at six", at: lastRead - 20, in: chat, realmManager, messageId: 41)

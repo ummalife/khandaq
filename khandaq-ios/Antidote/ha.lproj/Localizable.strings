@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Kundin hotuna";
 
-"attach_audio" = "Sauti";
-
 "attach_file" = "Fayil";
 
 "attach_location" = "Wuri";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Kalmar sirrin rukuni ba daidai ba ce.";
 
-"group_file_attach" = "Fayil";
-
-"group_share_location" = "Raba wuri";
-
 "group_live_audio_toggle" = "Sauti kai tsaye";
 
 "group_live_video_toggle" = "Bidiyo kai tsaye";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Ba a sami memban a rukuni ba.";
 
-"group_leave_action" = "Fita daga rukuni";
-
 "group_leave_failed" = "Ba a iya fita daga rukuni ba.";
-
-"group_clear_history_action" = "Share tarihin hira";
-
-"group_delete_chat_title" = "Goge hirar rukuni";
-
-"group_delete_chat_message" = "A share saƙonni a wannan naʼura, ko a fita daga rukunin gaba ɗaya?";
 
 "group_danger_footer_with_system_format" = "“Share tarihi” yana cire saƙonni a wannan naʼura. Ana iya goge saƙonnin tsarin %ld dabam.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Idan rukunin bai buɗe ba, ku roƙi %@ ya sake gayyatar ku.";
 
 "air_group_ask_member" = "Idan rukunin bai buɗe ba, ku roƙi wani memba ya sake gayyatar ku.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Gayyata zuwa rukuni";
+
+"air_menu_invite_new_group" = "Zuwa sabon rukuni";
+
+"air_menu_invite_to_group_format" = "Gayyata zuwa rukunin “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (yana cikin rukunin tuni)";
+
+"air_menu_copy_group_id" = "Kwafi ID na rukuni";
+
+"air_group_delete_title_format" = "A goge %@?";
+
+"air_group_delete_message" = "Za a goge rukunin, saƙonninsa da fayilolinsa daga wannan naʼura. Idan har yanzu kuna cikin rukunin, za ku fita daga ciki.";

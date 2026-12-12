@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "ギャラリー";
 
-"attach_audio" = "オーディオ";
-
 "attach_file" = "ファイル";
 
 "attach_location" = "位置情報";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "グループのパスワードが正しくありません。";
 
-"group_file_attach" = "ファイル";
-
-"group_share_location" = "位置情報を共有";
-
 "group_live_audio_toggle" = "ライブ音声";
 
 "group_live_video_toggle" = "ライブビデオ";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "グループにこのメンバーが見つかりません。";
 
-"group_leave_action" = "グループを退出";
-
 "group_leave_failed" = "グループを退出できませんでした。";
-
-"group_clear_history_action" = "チャット履歴を消去";
-
-"group_delete_chat_title" = "グループチャットを削除";
-
-"group_delete_chat_message" = "この端末のメッセージを消去しますか？それともグループを完全に退出しますか？";
 
 "group_danger_footer_with_system_format" = "「履歴を消去」はこの端末のメッセージを削除します。システムメッセージ%ld件は別に削除できます。";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "グループが開かない場合は、%@ にもう一度招待してもらってください。";
 
 "air_group_ask_member" = "グループが開かない場合は、メンバーにもう一度招待してもらってください。";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "グループに招待";
+
+"air_menu_invite_new_group" = "新しいグループへ";
+
+"air_menu_invite_to_group_format" = "グループ「%@」に招待";
+
+"air_menu_invite_already_member_format" = "%@（参加済み）";
+
+"air_menu_copy_group_id" = "グループIDをコピー";
+
+"air_group_delete_title_format" = "%@を削除しますか？";
+
+"air_group_delete_message" = "グループ、そのメッセージとファイルがこの端末から削除されます。まだグループに参加している場合は、退出します。";

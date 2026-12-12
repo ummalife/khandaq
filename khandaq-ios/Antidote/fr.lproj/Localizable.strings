@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galerie";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Fichier";
 
 "attach_location" = "Localisation";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Mot de passe du groupe incorrect.";
 
-"group_file_attach" = "Fichier";
-
-"group_share_location" = "Partager la position";
-
 "group_live_audio_toggle" = "Audio en direct";
 
 "group_live_video_toggle" = "Vidéo en direct";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Membre introuvable dans le groupe.";
 
-"group_leave_action" = "Quitter le groupe";
-
 "group_leave_failed" = "Impossible de quitter le groupe.";
-
-"group_clear_history_action" = "Effacer l’historique";
-
-"group_delete_chat_title" = "Supprimer la discussion de groupe";
-
-"group_delete_chat_message" = "Effacer les messages sur cet appareil ou quitter complètement le groupe ?";
 
 "group_danger_footer_with_system_format" = "Effacer l’historique supprime les messages sur cet appareil. %ld messages système peuvent être supprimés séparément.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Si le groupe ne s’ouvre pas, demandez à %@ de vous inviter à nouveau.";
 
 "air_group_ask_member" = "Si le groupe ne s’ouvre pas, demandez à un membre de vous inviter à nouveau.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Inviter dans un groupe";
+
+"air_menu_invite_new_group" = "Vers un nouveau groupe";
+
+"air_menu_invite_to_group_format" = "Inviter dans le groupe « %@ »";
+
+"air_menu_invite_already_member_format" = "%@ (déjà dans le groupe)";
+
+"air_menu_copy_group_id" = "Copier l’ID du groupe";
+
+"air_group_delete_title_format" = "Supprimer %@ ?";
+
+"air_group_delete_message" = "Le groupe, ses messages et ses fichiers sont supprimés de cet appareil. Si vous êtes encore dans le groupe, vous le quittez.";

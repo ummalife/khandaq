@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galerie";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Datei";
 
 "attach_location" = "Standort";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Ungültiges Gruppenpasswort.";
 
-"group_file_attach" = "Datei";
-
-"group_share_location" = "Standort teilen";
-
 "group_live_audio_toggle" = "Live-Audio";
 
 "group_live_video_toggle" = "Live-Video";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Mitglied nicht in der Gruppe gefunden.";
 
-"group_leave_action" = "Gruppe verlassen";
-
 "group_leave_failed" = "Die Gruppe konnte nicht verlassen werden.";
-
-"group_clear_history_action" = "Chatverlauf leeren";
-
-"group_delete_chat_title" = "Gruppenchat löschen";
-
-"group_delete_chat_message" = "Nachrichten nur lokal löschen oder die Gruppe ganz verlassen?";
 
 "group_danger_footer_with_system_format" = "„Chatverlauf leeren“ löscht Nachrichten nur auf diesem Gerät. %ld Systemmeldungen lassen sich separat löschen.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Wenn sich die Gruppe nicht öffnet, bitten Sie %@, Sie erneut einzuladen.";
 
 "air_group_ask_member" = "Wenn sich die Gruppe nicht öffnet, bitten Sie ein Mitglied, Sie erneut einzuladen.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "In Gruppe einladen";
+
+"air_menu_invite_new_group" = "In neue Gruppe";
+
+"air_menu_invite_to_group_format" = "In Gruppe „%@“ einladen";
+
+"air_menu_invite_already_member_format" = "%@ (bereits in der Gruppe)";
+
+"air_menu_copy_group_id" = "Gruppen-ID kopieren";
+
+"air_group_delete_title_format" = "%@ löschen?";
+
+"air_group_delete_message" = "Die Gruppe, ihre Nachrichten und ihre Dateien werden von diesem Gerät gelöscht. Wenn Sie noch in der Gruppe sind, verlassen Sie sie.";

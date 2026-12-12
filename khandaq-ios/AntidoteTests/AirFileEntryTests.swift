@@ -1640,19 +1640,21 @@ class PickedFileConfirmationTests: XCTestCase {
     }
 
     /// KHANDAQ (wave 1, 30.11.2026; task 14, 03.12.2026): the library of a group picks up to twenty photos and videos at
-    /// once.
+    /// once. KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): it opens from Gallery of the menu of the paperclip, the one
+    /// of a chat with a person, with the group's limit over the items (it was the system's sheet).
     func testTheGroupLibraryPicksUpToTwenty() throws {
         let (screen, _, presenter) = try groupScreen()
 
         screen.chatInputViewCameraButtonPressed(ChatInputView(theme: try defaultTheme()), cameraView: UIView())
-        let sheet = try XCTUnwrap(presenter.presentedViewController as? UIAlertController, "no attach sheet")
-        // A tapped action of a sheet runs once the sheet went. The sheet comes animated: dismissed while it is still
-        // coming (a loaded machine), it stays, and the library is not shown over it.
-        runMainLoop { presenter.transitionCoordinator == nil && !sheet.isBeingPresented }
-        presenter.dismiss(animated: false, completion: nil)
-        runMainLoop { presenter.presentedViewController == nil }
-        try tap("Photo Library", on: sheet)
-        runMainLoop { presenter.presentedViewController is PHPickerViewController }
+        let menu = try XCTUnwrap(presenter.presentedViewController as? AttachmentMenuController, "no attach menu")
+        // The menu comes animated: tapped while it is still coming (a loaded machine), it stays.
+        runMainLoop { presenter.transitionCoordinator == nil && !menu.isBeingPresented }
+        XCTAssertNotNil(PickedFileConfirmationTests.view(identifiedBy: "air.attach.note", in: menu.view),
+                        "no limit of the group over the items")
+        let gallery = try XCTUnwrap(PickedFileConfirmationTests.view(identifiedBy: "air.attach.gallery", in: menu.view)
+                                        as? UIControl, "no Gallery")
+        gallery.sendActions(for: .touchUpInside)
+        runMainLoop(seconds: 10) { presenter.presentedViewController is PHPickerViewController }
 
         let picker = try XCTUnwrap(presenter.presentedViewController as? PHPickerViewController, "no library")
         XCTAssertEqual(picker.configuration.selectionLimit, 20)
@@ -1661,6 +1663,19 @@ class PickedFileConfirmationTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// The view of `view`, or under it, with the accessibility identifier `identifier`.
+    private static func view(identifiedBy identifier: String, in view: UIView) -> UIView? {
+        if view.accessibilityIdentifier == identifier {
+            return view
+        }
+        for subview in view.subviews {
+            if let found = PickedFileConfirmationTests.view(identifiedBy: identifier, in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
 
     /// A file as the Files browser hands it over, `bytes` long.
     private func pickedFile(named name: String, bytes: Int) throws -> URL {

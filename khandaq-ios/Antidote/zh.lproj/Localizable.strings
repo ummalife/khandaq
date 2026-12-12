@@ -383,7 +383,6 @@
 "password_too_short_error" = "密码至少需要 8 个字符。";
 "password_too_weak_error" = "密码必须包含字母和数字。";
 "attach_gallery" = "相册";
-"attach_audio" = "音频";
 "attach_file" = "文件";
 "attach_location" = "位置";
 "file_send_to_group" = "发送到群组";
@@ -528,8 +527,6 @@
 "group_invite_friend_failed" = "邀请好友失败。";
 "group_invite_friend_not_found" = "未找到该好友。";
 "group_error_password" = "群组密码不正确。";
-"group_file_attach" = "文件";
-"group_share_location" = "发送位置";
 "group_live_media_not_connected" = "群组未连接。请等待群组上线后再试。";
 "group_live_media_start_failed" = "无法在该群组中开启实时媒体。";
 "group_live_video_simulator_unavailable" = "模拟器不支持群组实时视频，请使用真机。";
@@ -550,11 +547,7 @@
 "group_peer_kick" = "移出群组";
 "group_peer_kick_failed" = "无法移出该成员。";
 "group_peer_kick_not_found" = "群里没有找到该成员。";
-"group_leave_action" = "退出群组";
 "group_leave_failed" = "退出群组失败。";
-"group_clear_history_action" = "清空聊天记录";
-"group_delete_chat_title" = "删除群聊";
-"group_delete_chat_message" = "只清除本机消息，还是直接退出群组？";
 "group_danger_footer_with_system_format" = "清空记录只删除本机消息。%ld 条系统消息可以单独删除。";
 "group_delete_system_msgs_count_format" = "%ld 条消息";
 "group_delete_system_msgs_title" = "删除系统消息";
@@ -1828,3 +1821,18 @@
 "air_group_ask_inviter_format" = "如果群组打不开，请让 %@ 再次邀请您。";
 
 "air_group_ask_member" = "如果群组打不开，请让一位成员再次邀请您。";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "邀请加入群组";
+
+"air_menu_invite_new_group" = "到新建群组";
+
+"air_menu_invite_to_group_format" = "邀请进入群聊 '%@'";
+
+"air_menu_invite_already_member_format" = "%@（已在群组中）";
+
+"air_menu_copy_group_id" = "复制群组 ID";
+
+"air_group_delete_title_format" = "删除 %@？";
+
+"air_group_delete_message" = "群组及其消息和文件会从本设备删除。如果你仍在群组中，就会退出该群组。";

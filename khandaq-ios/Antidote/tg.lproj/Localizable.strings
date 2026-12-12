@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Галерея";
 
-"attach_audio" = "Аудио";
-
 "attach_file" = "Файл";
 
 "attach_location" = "Ҷойгиршавӣ";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Пароли гурӯҳ нодуруст аст.";
 
-"group_file_attach" = "Файл";
-
-"group_share_location" = "Мубодилаи ҷойгиршавӣ";
-
 "group_live_audio_toggle" = "Аудиои зинда";
 
 "group_live_video_toggle" = "Видеои зинда";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Аъзо дар гурӯҳ ёфт нашуд.";
 
-"group_leave_action" = "Баромадан аз гурӯҳ";
-
 "group_leave_failed" = "Аз гурӯҳ баромадан нашуд.";
-
-"group_clear_history_action" = "Тоза кардани таърихи чат";
-
-"group_delete_chat_title" = "Нест кардани чати гурӯҳӣ";
-
-"group_delete_chat_message" = "Паёмҳоро дар ин дастгоҳ тоза кунед ё аз гурӯҳ пурра бароед?";
 
 "group_danger_footer_with_system_format" = "Тоза кардани таърих паёмҳоро танҳо дар ин дастгоҳ нест мекунад. %ld паёми системавиро алоҳида нест кардан мумкин аст.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Агар гурӯҳ кушода нашавад, аз %@ хоҳиш кунед, ки шуморо боз даъват кунад.";
 
 "air_group_ask_member" = "Агар гурӯҳ кушода нашавад, аз яке аз аъзоён хоҳиш кунед, ки шуморо боз даъват кунад.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Даъват ба гурӯҳ";
+
+"air_menu_invite_new_group" = "Ба гурӯҳи нав";
+
+"air_menu_invite_to_group_format" = "Даъват ба гурӯҳи «%@»";
+
+"air_menu_invite_already_member_format" = "%@ (аллакай дар гурӯҳ)";
+
+"air_menu_copy_group_id" = "Нусха бардоштани ID-и гурӯҳ";
+
+"air_group_delete_title_format" = "%@ нест карда шавад?";
+
+"air_group_delete_message" = "Гурӯҳ, паёмҳо ва файлҳои он аз ин дастгоҳ нест карда мешаванд. Агар шумо ҳанӯз дар гурӯҳ бошед, аз он мебароед.";

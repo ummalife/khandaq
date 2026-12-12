@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Matunzio";
 
-"attach_audio" = "Sauti";
-
 "attach_file" = "Faili";
 
 "attach_location" = "Mahali";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Nenosiri la kikundi si sahihi.";
 
-"group_file_attach" = "Faili";
-
-"group_share_location" = "Shiriki mahali";
-
 "group_live_audio_toggle" = "Sauti ya moja kwa moja";
 
 "group_live_video_toggle" = "Video ya moja kwa moja";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Mwanachama hajapatikana kwenye kikundi.";
 
-"group_leave_action" = "Ondoka kwenye kikundi";
-
 "group_leave_failed" = "Imeshindwa kuondoka kwenye kikundi.";
-
-"group_clear_history_action" = "Futa historia ya gumzo";
-
-"group_delete_chat_title" = "Futa gumzo la kikundi";
-
-"group_delete_chat_message" = "Ungependa kufuta jumbe kwenye kifaa hiki tu au kuondoka kabisa kwenye kikundi?";
 
 "group_danger_footer_with_system_format" = "Kufuta historia huondoa jumbe kwenye kifaa hiki. Jumbe %ld za mfumo zinaweza kufutwa kando.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Ikiwa kikundi hakifunguki, mwombe %@ akualike tena.";
 
 "air_group_ask_member" = "Ikiwa kikundi hakifunguki, mwombe mwanachama akualike tena.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Alika kwenye kikundi";
+
+"air_menu_invite_new_group" = "Kwenye kikundi kipya";
+
+"air_menu_invite_to_group_format" = "Alika kwenye kikundi “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (tayari yuko kwenye kikundi)";
+
+"air_menu_copy_group_id" = "Nakili ID ya kikundi";
+
+"air_group_delete_title_format" = "Ungependa kufuta %@?";
+
+"air_group_delete_message" = "Kikundi, jumbe zake na faili zake vitafutwa kwenye kifaa hiki. Ikiwa bado uko kwenye kikundi, utaondoka.";

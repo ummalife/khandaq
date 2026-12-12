@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Sawirrada";
 
-"attach_audio" = "Maqal";
-
 "attach_file" = "Fayl";
 
 "attach_location" = "Goobta";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Erayga sirta ah ee kooxda waa khaldan yahay.";
 
-"group_file_attach" = "Fayl";
-
-"group_share_location" = "La wadaag goobta";
-
 "group_live_audio_toggle" = "Cod toos ah";
 
 "group_live_video_toggle" = "Muuqaal toos ah";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Xubinta lagama helin kooxda.";
 
-"group_leave_action" = "Ka bax kooxda";
-
 "group_leave_failed" = "Lagama bixi karin kooxda.";
-
-"group_clear_history_action" = "Nadiifi taariikhda wada-sheekaysiga";
-
-"group_delete_chat_title" = "Tirtir wada-sheekaysiga kooxda";
-
-"group_delete_chat_message" = "Ma nadiifisaa fariimaha qalabkan, mise gebi ahaanba waad ka baxaysaa kooxda?";
 
 "group_danger_footer_with_system_format" = "Nadiifinta taariikhdu waxay fariimaha ka tirtirtaa qalabkan oo keliya. %ld fariimood oo nidaam ah ayaa si gooni ah loo tirtiri karaa.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Haddii kooxdu aanay furmin, ka codso %@ inuu mar kale ku casuumo.";
 
 "air_group_ask_member" = "Haddii kooxdu aanay furmin, ka codso xubin inuu mar kale ku casuumo.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Ku casuun koox";
+
+"air_menu_invite_new_group" = "Koox cusub";
+
+"air_menu_invite_to_group_format" = "Ku casuun kooxda “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (horay ugu jiray kooxda)";
+
+"air_menu_copy_group_id" = "Koobiyee ID-ga kooxda";
+
+"air_group_delete_title_format" = "Ma tirtirtaa %@?";
+
+"air_group_delete_message" = "Kooxda, fariimaheeda iyo faylasheeda waa laga tirtirayaa qalabkan. Haddii aad weli kooxda ku jirto, waad ka baxaysaa.";

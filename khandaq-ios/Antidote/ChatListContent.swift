@@ -215,26 +215,20 @@ enum ChatListContent {
         }
     }
 
-    /// Clear the history, or leave the group and remove it; the caller presents the sheet (E21: from
-    /// below on the phone).
-    static func groupDeleteAlert(for chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> UIAlertController {
-        let alert = UIAlertController(title: String(localized: "group_delete_chat_title"),
-                                      message: String(localized: "group_delete_chat_message"),
-                                      preferredStyle: .actionSheet)
-
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        alert.addAction(UIAlertAction(title: String(localized: "group_clear_history_action"), style: .default) { [weak submanagerGroups] _ in
-            ResumePlaceStore.chatGone(chat.uniqueIdentifier) // KHANDAQ (inbox #123): and its place
-            submanagerGroups?.removeAllMessages(in: chat, removeChat: false, leaveGroup: false)
-        })
-        alert.addAction(UIAlertAction(title: String(localized: "group_leave_action"), style: .destructive) { [weak submanagerGroups] _ in
-            guard let submanagerGroups = submanagerGroups else {
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1; docs/GROUP-SETTINGS.md section 8, rule 5): Delete of a group asks
+    /// once, "Delete %1?": the group, its messages and its files go from this device, left first while we are a member.
+    /// It asked to clear the history or to leave the group. The caller presents the sheet (E21: from below on the phone).
+    static func groupDeleteQuestion(for chat: OCTChat, submanagerGroups: OCTSubmanagerGroups, source: UIView?) -> UIAlertController {
+        let name = NameDisplay.isolate(groupTitle(for: chat))
+        return AirConfirm.sheet(title: String(localized: "air_group_delete_title_format", name),
+                                message: String(localized: "air_group_delete_message"),
+                                verb: String(localized: "alert_delete"),
+                                source: source) { [weak submanagerGroups] in
+            guard let submanagerGroups = submanagerGroups, !chat.isInvalidated else {
                 return
             }
             leaveAndRemove(chat, submanagerGroups: submanagerGroups)
-        })
-
-        return alert
+        }
     }
 
     // KHANDAQ (Figma): mass delete from the multi-select edit mode. 1:1 chats are removed with their
@@ -345,7 +339,8 @@ enum ChatListContent {
                                      chatKey: ChatWallpaperTarget.key(of: chat))
     }
 
-    private static func leaveAndRemove(_ chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) {
+    /// The group is left (when toxcore still has it) and goes from this device with what it kept here.
+    static func leaveAndRemove(_ chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) {
         // Read while the chat is still there: removing it below invalidates it.
         KhandaqCommunity.willLeave(chat)
         // KHANDAQ (mute for a time, 30.11.2026): and its muted_until and sound on this device.

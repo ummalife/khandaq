@@ -1250,6 +1250,18 @@ extension ActiveSessionCoordinator: PrimaryIpadControllerDelegate {
         showGroupInfo(chat)
     }
 
+    func primaryIpadController(_ controller: PrimaryIpadController, didRequestPersonInfo chat: OCTChat) {
+        showChat(chat)
+        (iPadDetailController() as? ChatPrivateController)?.opensDossierOnAppear()
+    }
+
+    func primaryIpadController(_ controller: PrimaryIpadController, didRequestNewGroupWith friend: OCTFriend) {
+        guard !friend.isInvalidated else {
+            return
+        }
+        iPad.chatsCoordinator.presentCreateGroupAlert(from: controller, isPrivate: false, chosen: [friend.publicKey])
+    }
+
     func primaryIpadControllerShowFriends(_ controller: PrimaryIpadController) {
         iPad.splitController.showDetailViewController(friendsCoordinator.navigationController, sender: nil)
     }
@@ -1412,7 +1424,8 @@ private extension ActiveSessionCoordinator {
                     self?.showChat(chat)
                 }
 
-                let primaryController = PrimaryIpadController(theme: theme, submanagerChats: toxManager.chats, submanagerGroups: toxManager.groups, submanagerObjects: toxManager.objects)
+                let primaryController = PrimaryIpadController(theme: theme, submanagerChats: toxManager.chats, submanagerGroups: toxManager.groups, submanagerObjects: toxManager.objects,
+                                                              submanagerFriends: toxManager.friends)
                 primaryController.delegate = self
                 splitController.viewControllers = [KhandaqNavigationController(rootViewController: primaryController)]
 

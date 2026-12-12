@@ -14,6 +14,8 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
     var onCancel: (() -> Void)?
 
     private let candidates: [AirInviteCandidate]
+    /// The keys of the contacts chosen when the sheet opens.
+    private let chosenAtStart: [String]
     private let nameField = AirFramedTextView(role: .body, placeholder: String(localized: "air_new_group_name_placeholder"), minHeight: KQSize.targetIos)
     private let nameNote = AirKit.note(String(localized: "air_new_group_name_note"))
     private var privacy: AirGroupPrivacy
@@ -27,9 +29,10 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
     /// unless the founder closes it.
     private static let privacyOptions: [AirGroupPrivacy] = [.openById, .inviteOnly]
 
-    /// `inviteOnly` is the answer chosen when the sheet opens.
-    init(candidates: [AirInviteCandidate], inviteOnly: Bool = false) {
+    /// `inviteOnly` is the answer chosen when the sheet opens; `chosen`, the keys of the contacts chosen then.
+    init(candidates: [AirInviteCandidate], inviteOnly: Bool = false, chosen: [String] = []) {
         self.candidates = candidates
+        self.chosenAtStart = chosen
         self.privacy = inviteOnly ? .inviteOnly : .openById
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "air_new_group_title")
@@ -76,6 +79,7 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
 
         // Whom to invite.
         listView.configure(candidates: candidates)
+        listView.choose(keys: chosenAtStart)
         listView.onChange = { [weak self] in
             self?.updateButton()
         }

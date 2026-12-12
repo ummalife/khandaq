@@ -1364,6 +1364,8 @@ private final class ListUpdates: AirListDataSourceDelegate {
 
     func airList(_ list: AirListDataSource, didSelectChat chat: OCTChat) {}
     func airList(_ list: AirListDataSource, didRequestGroupInfo chat: OCTChat) {}
+    func airList(_ list: AirListDataSource, didRequestPersonInfo chat: OCTChat) {}
+    func airList(_ list: AirListDataSource, didRequestNewGroupWith friend: OCTFriend) {}
     func airList(_ list: AirListDataSource, present controller: UIViewController) {}
     func airListDidUpdate(_ list: AirListDataSource) {
         updates += 1

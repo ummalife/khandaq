@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Галерея";
 
-"attach_audio" = "Аудіо";
-
 "attach_file" = "Файл";
 
 "attach_location" = "Геопозиція";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Неправильний пароль групи.";
 
-"group_file_attach" = "Файл";
-
-"group_share_location" = "Поділитися геопозицією";
-
 "group_live_audio_toggle" = "Аудіо наживо";
 
 "group_live_video_toggle" = "Відео наживо";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Учасника не знайдено в групі.";
 
-"group_leave_action" = "Вийти з групи";
-
 "group_leave_failed" = "Не вдалося вийти з групи.";
-
-"group_clear_history_action" = "Очистити історію чату";
-
-"group_delete_chat_title" = "Видалити груповий чат";
-
-"group_delete_chat_message" = "Очистити повідомлення на пристрої чи повністю вийти з групи?";
 
 "group_danger_footer_with_system_format" = "Очищення історії видаляє повідомлення лише на пристрої. Окремо можна видалити %ld системного повідомлення.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Якщо група не відкриється, попросіть %@ запросити вас знову.";
 
 "air_group_ask_member" = "Якщо група не відкриється, попросіть когось з учасників запросити вас знову.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Запросити до групи";
+
+"air_menu_invite_new_group" = "До нової групи";
+
+"air_menu_invite_to_group_format" = "Запросити до групи «%@»";
+
+"air_menu_invite_already_member_format" = "%@ (уже в групі)";
+
+"air_menu_copy_group_id" = "Копіювати ID групи";
+
+"air_group_delete_title_format" = "Видалити %@?";
+
+"air_group_delete_message" = "Групу, її повідомлення й файли буде видалено з цього пристрою. Якщо ви ще в групі, ви з неї вийдете.";

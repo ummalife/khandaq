@@ -309,6 +309,11 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
     [OCTProfileDefaults setObject:all forKey:kKQDeliveredMomentsKey];
 }
 
+void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval at)
+{
+    KQRecordDelivery(chatId, messageId, at);
+}
+
 @implementation OCTSubmanagerChatsImpl
 @synthesize dataSource = _dataSource;
 @synthesize groupHiddenMemberKeys = _groupHiddenMemberKeys;

@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "ګالري";
 
-"attach_audio" = "آډیو";
-
 "attach_file" = "فایل";
 
 "attach_location" = "موقعیت";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "د ګروپ پاسورډ ناسم دی.";
 
-"group_file_attach" = "فایل";
-
-"group_share_location" = "موقعیت شریک کړئ";
-
 "group_live_audio_toggle" = "ژوندی غږ";
 
 "group_live_video_toggle" = "ژوندۍ ویډیو";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "غړی په ګروپ کې ونه موندل شو.";
 
-"group_leave_action" = "له ګروپ څخه وتل";
-
 "group_leave_failed" = "له ګروپ څخه وتل ونه شول.";
-
-"group_clear_history_action" = "د چټ تاریخچه پاکه کړئ";
-
-"group_delete_chat_title" = "ګروپي چټ ړنګ کړئ";
-
-"group_delete_chat_message" = "پیغامونه یوازې په دې وسیله کې پاک کړئ که په بشپړه توګه له ګروپ څخه ووځئ؟";
 
 "group_danger_footer_with_system_format" = "د تاریخچې پاکول پیغامونه یوازې په دې وسیله کې لرې کوي. %ld سیسټمي پیغامونه جلا ړنګېدای شي.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "که ګروپ خلاص نه شو، له %@ وغواړئ چې بیا مو راوبولي.";
 
 "air_group_ask_member" = "که ګروپ خلاص نه شو، له یوه غړي وغواړئ چې بیا مو راوبولي.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "ګروپ ته بلنه";
+
+"air_menu_invite_new_group" = "نوي ګروپ ته";
+
+"air_menu_invite_to_group_format" = "«%@» ګروپ ته بلنه";
+
+"air_menu_invite_already_member_format" = "%@ (له مخکې په ګروپ کې)";
+
+"air_menu_copy_group_id" = "د ګروپ ID کاپي کړئ";
+
+"air_group_delete_title_format" = "%@ ړنګ شي؟";
+
+"air_group_delete_message" = "ګروپ، د هغه پیغامونه او فایلونه له دې وسیلې ړنګېږي. که لا هم په ګروپ کې یاست، له هغه څخه وځئ.";

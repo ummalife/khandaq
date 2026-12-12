@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "گیلری";
 
-"attach_audio" = "آڈیو";
-
 "attach_file" = "فائل";
 
 "attach_location" = "ٹکاݨا";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "گروپ دا پاس ورڈ غلط اے۔";
 
-"group_file_attach" = "فائل";
-
-"group_share_location" = "ٹکاݨا سانجھا کرو";
-
 "group_live_audio_toggle" = "لائیو آڈیو";
 
 "group_live_video_toggle" = "لائیو ویڈیو";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "ممبر گروپ وچ نہیں لبھیا۔";
 
-"group_leave_action" = "گروپ چھڈو";
-
 "group_leave_failed" = "گروپ نہیں چھڈیا جا سکیا۔";
-
-"group_clear_history_action" = "چیٹ ہسٹری صاف کرو";
-
-"group_delete_chat_title" = "گروپ چیٹ مٹاؤ";
-
-"group_delete_chat_message" = "ایس ڈیوائس دے سنیہے صاف کرنے نیں یا گروپ پورا چھڈݨا اے؟";
 
 "group_danger_footer_with_system_format" = "ہسٹری صاف کرن نال سنیہے صرف ایس ڈیوائس توں مٹدے نیں۔ %ld سسٹم سنیہے وکھرے مٹائے جا سکدے نیں۔";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "جے گروپ نہ کھلے تاں %@ نوں آکھو کہ تہانوں فیر سدے۔";
 
 "air_group_ask_member" = "جے گروپ نہ کھلے تاں کسے ممبر نوں آکھو کہ تہانوں فیر سدے۔";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "گروپ وچ سدّا دیو";
+
+"air_menu_invite_new_group" = "نویں گروپ وچ";
+
+"air_menu_invite_to_group_format" = "گروپ “%@” وچ سدّا دیو";
+
+"air_menu_invite_already_member_format" = "%@ (پہلاں ای گروپ وچ)";
+
+"air_menu_copy_group_id" = "گروپ ID کاپی کرو";
+
+"air_group_delete_title_format" = "%@ مٹاؤ؟";
+
+"air_group_delete_message" = "گروپ، ایہدے سنیہے تے فائلاں ایس ڈیوائس توں مٹ جاندیاں نیں۔ جے تسیں اجے گروپ وچ او، تاں تسیں ایہنوں چھڈ دیو گے۔";

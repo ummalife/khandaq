@@ -247,7 +247,6 @@
 "photo_from_photo_library" = "Photo Library";
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Gallery";
-"attach_audio" = "Audio";
 "attach_file" = "File";
 "attach_location" = "Location";
 /* Error while converting avatar image */
@@ -528,8 +527,6 @@
 "group_invite_friend_failed" = "Could not invite friend.";
 "group_invite_friend_not_found" = "Friend not found.";
 "group_error_password" = "Invalid group password.";
-"group_file_attach" = "File";
-"group_share_location" = "Share location";
 "group_live_audio_toggle" = "Live audio";
 "group_live_video_toggle" = "Live video";
 "group_live_video_quality_toggle" = "Video quality";
@@ -565,11 +562,7 @@
 "group_peer_kick" = "Remove from group";
 "group_peer_kick_failed" = "Could not remove member.";
 "group_peer_kick_not_found" = "Member not found in group.";
-"group_leave_action" = "Leave group";
 "group_leave_failed" = "Could not leave group.";
-"group_clear_history_action" = "Clear chat history";
-"group_delete_chat_title" = "Delete group chat";
-"group_delete_chat_message" = "Clear local messages or leave the group entirely?";
 "group_danger_footer_with_system_format" = "Clear history removes messages locally. %ld system messages can be deleted separately.";
 "group_delete_system_msgs_count_format" = "%ld messages";
 "group_delete_system_msgs_title" = "Delete system messages";
@@ -1843,3 +1836,18 @@
 "air_group_ask_inviter_format" = "If the group does not open, ask %@ to invite you again.";
 
 "air_group_ask_member" = "If the group does not open, ask a member to invite you again.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Invite to group";
+
+"air_menu_invite_new_group" = "To new group";
+
+"air_menu_invite_to_group_format" = "Invite to group '%@'";
+
+"air_menu_invite_already_member_format" = "%@ (already in the group)";
+
+"air_menu_copy_group_id" = "Copy Group ID";
+
+"air_group_delete_title_format" = "Delete %@?";
+
+"air_group_delete_message" = "The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.";

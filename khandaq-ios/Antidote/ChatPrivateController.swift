@@ -167,6 +167,9 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var stripsHalfConstraint: Constraint?
     fileprivate var isKeyboardUp = false
     fileprivate var dossierView: AirDossierView?
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Info of the row of the chat opened it: the dossier opens as it
+    /// shows.
+    fileprivate var openDossierOnAppear = false
     fileprivate var searchButton: UIBarButtonItem!
     fileprivate var filesButton: UIBarButtonItem?
     /// The messages in the tray, oldest first; the log leaves them out.
@@ -722,6 +725,11 @@ class ChatPrivateController: PortraitChatController {
             _ = chatInputView.becomeFirstResponder()
         }
 
+        if openDossierOnAppear {
+            openDossierOnAppear = false
+            openDossier()
+        }
+
         scrollToGlobalSearchTargetIfNeeded()
         scrollToFirstUnreadIfNeeded()
         // KHANDAQ (inbox #123): the place put back as the screen showed, set again where the layout moved it since.
@@ -1263,6 +1271,13 @@ extension ChatPrivateController {
                 MediaAlbumActions.showAll(tiles: tiles)
             case .sendAgain:
                 MediaAlbumActions.sendAgainAll(tiles: tiles)
+            case .cancelSending:
+                MediaAlbumActions.cancelSendingAll(tiles: tiles)
+            case .translate:
+                // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1, item 7): the album's caption.
+                if let caption = album.captionText {
+                    ChatMessageTranslation.present(EmojiRules.typed(caption), from: self)
+                }
             case .forward:
                 MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: cell)
             case .delete:
@@ -2450,6 +2465,9 @@ extension ChatPrivateController {
         facts.copied = copied
         facts.link = copied.link(pressed: pressedLink)
         facts.canTranslate = ChatMessageTranslation.isAvailable
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1): Forward only for a file that is here.
+        facts.isFile = message.messageFile != nil
+        facts.isHere = ChatMessageMenu.isHere(message)
         // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
         let album = cell is ChatAlbumCell ? album(anchoredAt: message) : nil
         let tiles = (cell as? ChatAlbumCell)?.gridView.tiles.filter { !$0.isHidden }.map { $0.model } ?? []
@@ -2499,7 +2517,7 @@ extension ChatPrivateController {
                     break
                 case .select:
                     self.chatMovableDateCellMorePressed(cell)
-                case .copyCaption, .saveAll, .downloadAll, .showAll, .sendAgain:
+                case .copyCaption, .saveAll, .downloadAll, .showAll, .sendAgain, .cancelSending:
                     break
             }
         }
@@ -2519,7 +2537,8 @@ private extension ChatPrivateController {
     /// KHANDAQ (wave 1, 30.11.2026): the footer of the menu of our own message: when the person read it or it reached
     /// them, as the mark of the message in the log says (ChatMessageMenuFooter). None in the Saved chat.
     func menuFooter(for message: OCTMessageAbstract, cell: ChatMovableDateCell) -> ChatMessageMenuFooter? {
-        guard !message.isInvalidated, message.isOutgoing(), !chat.isSavedMessages else {
+        guard !message.isInvalidated,
+              ChatMessageMenuFooter.isShown(ours: message.isOutgoing(), inGroup: false, inSavedMessages: chat.isSavedMessages) else {
             return nil
         }
         let status: AirEntryStatus
@@ -4970,6 +4989,16 @@ extension ChatPrivateController {
         else {
             openDossier()
         }
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): the dossier of the person opens with the chat (Info of its row),
+    /// at once when the chat is on the screen already.
+    func opensDossierOnAppear() {
+        guard isViewLoaded, view.window != nil else {
+            openDossierOnAppear = true
+            return
+        }
+        openDossier()
     }
 
     fileprivate func openDossier() {

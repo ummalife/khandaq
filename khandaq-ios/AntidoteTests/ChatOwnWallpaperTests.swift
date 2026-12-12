@@ -821,9 +821,10 @@ final class ChatOwnWallpaperTests: XCTestCase {
         XCTAssertNil(gone, "the group's dossier outlived its test")
     }
 
-    /// "Wallpaper" stands in the menu of a person's and a group's row, after Pin and before Mute notifications, and opens
-    /// the chat's screen; Saved Messages has none. With a folder, a screenshot of the open menu is asked for.
-    func testWallpaperStandsInTheChatsMenuAfterPinBeforeMute() throws {
+    /// "Wallpaper" stands in the menu of a person's and a group's row and opens the chat's screen; Saved Messages has
+    /// none. KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): after Pin, Mute notifications and Add to favorites (the
+    /// desktop's order); it stood before Mute notifications.
+    func testWallpaperStandsInTheChatsMenuAfterFavorites() throws {
         try open(["mode": "light"])
         let profile = try makeProfile()
         let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
@@ -860,10 +861,10 @@ final class ChatOwnWallpaperTests: XCTestCase {
             }
             let at = try XCTUnwrap(titles.firstIndex(of: wallpaper))
             let pin = try XCTUnwrap(titles.firstIndex { $0 == String(localized: "chat_pin_action") || $0 == String(localized: "air_pin_remove") })
-            XCTAssertEqual(at, pin + 1, "after Pin: \(titles)")
             let mute = try XCTUnwrap(elements.firstIndex { ($0 as? UIMenu)?.identifier.rawValue == "chat.notify" },
                                      "no Mute notifications: \(titles)")
-            XCTAssertEqual(mute, at + 1, "before Mute notifications: \(titles)")
+            let favorite = try XCTUnwrap(titles.firstIndex(of: String(localized: "chat_filter_add_favorite")), "\(titles)")
+            XCTAssertEqual([pin, mute, favorite, at], [0, 1, 2, 3], "Pin, Mute, Add to favorites, Wallpaper: \(titles)")
             let action = try XCTUnwrap(elements[at] as? UIAction)
             try perform(action)
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
@@ -873,6 +874,137 @@ final class ChatOwnWallpaperTests: XCTestCase {
             XCTAssertTrue(navigation.topViewController === holder, "Back returns to the list: \(navigation.viewControllers)")
         }
         XCTAssertNil(ChatWallpaperMenu.action(for: saved, from: table))
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): the menu of each kind of row, in the words and the order of the
+    /// contract: a person (Info, Invite to group, Rename, Delete and Remove contact), a group that shares its key (Copy
+    /// Group ID, Leave the group, Delete) and Saved Messages (Pin, Select, Delete); what cannot be undone stands last,
+    /// after a line, in the danger colour. A person had no Info and no Invite to group, a group no Copy Group ID and no
+    /// Leave the group, and its Delete asked whether to clear its history or to leave it.
+    func testTheMenuOfEachRowIsTheOneOfTheContract() throws {
+        // The pins are the app's, in its defaults: none for this test, so Saved Messages stands pinned by itself and the
+        // others not; the device's are put back after it.
+        let pinKeys = ["user-info/pinned-chat-keys", "user-info/saved-unpinned"]
+        let storedPins = pinKeys.map { UserDefaults.standard.object(forKey: $0) }
+        pinKeys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
+        defer {
+            for (key, value) in zip(pinKeys, storedPins) {
+                UserDefaults.standard.set(value, forKey: key)
+            }
+        }
+        try open(["mode": "light"])
+        let profile = try makeProfile()
+        let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
+        let group = try groupChat(profile)
+        let saved = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        saved.isSavedMessages = true
+        saved.lastActivityDateInterval = 1
+        profile.manager.add(saved)
+        let table = UITableView()
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.realm
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(), tableView: table, submanagerChats: chats,
+                                     submanagerGroups: groups, submanagerObjects: objects, submanagerFriends: friends)
+        kept += [table, chats, groups, objects, friends, list]
+        let holder = UIViewController()
+        holder.view.addSubview(table)
+        table.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        let window = try keyWindow(root: UINavigationController(rootViewController: holder))
+        windows.append(window)
+
+        func words(_ keys: [String]) -> [String] {
+            return keys.map { String(localized: $0) }
+        }
+        let common = ["chat_pin_action", "chat_notify_mute", "chat_filter_add_favorite", "chat_wallpaper_item",
+                      "group_info_button", "air_menu_select"]
+        let expected: [(OCTChat, [String], [String])] = [
+            (amina.chat, words(common + ["air_menu_invite_to_group", "air_dossier_rename"]),
+             words(["alert_delete", "air_menu_remove_contact"])),
+            // A member may change the name while the founder has not locked the topic (objcTox).
+            (group, words(common + ["air_menu_copy_group_id", "air_dossier_rename"]), words(["air_group_leave", "alert_delete"])),
+            (saved, words(["air_pin_remove", "air_menu_select"]), words(["alert_delete"])),
+        ]
+        for (chat, plain, last) in expected {
+            let elements = try menu(of: chat.uniqueIdentifier, in: list, table: table)
+            let danger = try XCTUnwrap(elements.last as? UIMenu, "no part after a line: \(elements.map { $0.title })")
+            XCTAssertTrue(danger.options.contains(.displayInline))
+            XCTAssertEqual(Array(elements.dropLast()).map { $0.title }, plain)
+            XCTAssertEqual(danger.children.map { $0.title }, last)
+            for item in danger.children {
+                XCTAssertTrue((item as? UIAction)?.attributes.contains(.destructive) ?? false, "\(item.title) not in danger")
+            }
+        }
+
+        // Invite to group: To new group, then each group, by its name.
+        let personItems = try menu(of: amina.chat.uniqueIdentifier, in: list, table: table)
+        let invite = try XCTUnwrap(personItems.first { $0.title == String(localized: "air_menu_invite_to_group") } as? UIMenu)
+        XCTAssertEqual(invite.children.first?.title, String(localized: "air_menu_invite_new_group"))
+        let groupsPart = try XCTUnwrap(invite.children.last as? UIMenu)
+        XCTAssertEqual(groupsPart.children.map { $0.title },
+                       [String(localized: "air_menu_invite_to_group_format", NameDisplay.isolate("Book club"))])
+
+        // Copy Group ID puts the group's key on the pasteboard.
+        let groupItems = try menu(of: group.uniqueIdentifier, in: list, table: table)
+        let copy = try XCTUnwrap(groupItems.first { $0.title == String(localized: "air_menu_copy_group_id") } as? UIAction)
+        let before = UIPasteboard.general.string
+        defer {
+            UIPasteboard.general.string = before
+        }
+        try perform(copy)
+        XCTAssertEqual(UIPasteboard.general.string, ChatOwnWallpaperTests.group.lowercased())
+
+        // A group by invitation only gives no key.
+        profile.realm.beginWriteTransaction()
+        group.groupPrivacyState = Int32(OCTToxGroupPrivacyState.private.rawValue)
+        try profile.realm.commitWriteTransaction()
+        XCTAssertFalse(try menu(of: group.uniqueIdentifier, in: list, table: table).map { $0.title }
+                        .contains(String(localized: "air_menu_copy_group_id")))
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1; docs/GROUP-SETTINGS.md section 8, rule 5): Delete of a group asks
+    /// once, "Delete Book club?", with Delete in the danger colour, and the group goes; Leave the group asks the question
+    /// of the dossier. Delete asked whether to clear the history or to leave.
+    func testDeleteAndLeaveOfAGroupsRowAskOnce() throws {
+        try open(["mode": "light"])
+        let profile = try makeProfile()
+        let group = try groupChat(profile)
+        let table = UITableView()
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.realm
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(), tableView: table, submanagerChats: chats,
+                                     submanagerGroups: groups, submanagerObjects: objects, submanagerFriends: friends)
+        let presented = PresentedQuestions()
+        list.delegate = presented
+        kept += [table, chats, groups, objects, friends, list, presented]
+        let holder = UIViewController()
+        holder.view.addSubview(table)
+        table.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        let window = try keyWindow(root: UINavigationController(rootViewController: holder))
+        windows.append(window)
+
+        let elements = try menu(of: group.uniqueIdentifier, in: list, table: table)
+        let danger = try XCTUnwrap(elements.last as? UIMenu)
+        for (verb, title, message) in [
+            ("alert_delete", String(localized: "air_group_delete_title_format", NameDisplay.isolate("Book club")),
+             String(localized: "air_group_delete_message")),
+            ("air_group_leave", String(localized: "air_group_leave_title_format", NameDisplay.isolate("Book club")),
+             String(localized: "air_group_leave_message")),
+        ] {
+            let item = try XCTUnwrap(danger.children.first { $0.title == String(localized: verb) } as? UIAction)
+            try perform(item)
+            let question = try XCTUnwrap(presented.controllers.last as? UIAlertController, "\(verb) did not ask")
+            XCTAssertEqual(question.title, title)
+            XCTAssertEqual(question.message, message)
+            XCTAssertEqual(question.actions.map { $0.title ?? "" }, [String(localized: verb), String(localized: "alert_cancel")])
+            XCTAssertEqual(question.actions.first?.style, .destructive)
+        }
+        XCTAssertFalse(group.isInvalidated, "the group went before the question was answered")
     }
 
     /// With a folder only: the menu of a person's row open in the list, in English and Arabic, as the system draws it.
@@ -1329,4 +1461,20 @@ private final class QuietOwnWallpaperConversation: ChatPrivateControllerDelegate
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+/// KHANDAQ (X-1): what the list asks its screen to present (the questions of a row's menu).
+private final class PresentedQuestions: AirListDataSourceDelegate {
+    var controllers: [UIViewController] = []
+
+    func airList(_ list: AirListDataSource, didSelectChat chat: OCTChat) {}
+    func airList(_ list: AirListDataSource, didRequestGroupInfo chat: OCTChat) {}
+    func airList(_ list: AirListDataSource, didRequestPersonInfo chat: OCTChat) {}
+    func airList(_ list: AirListDataSource, didRequestNewGroupWith friend: OCTFriend) {}
+    func airList(_ list: AirListDataSource, present controller: UIViewController) {
+        controllers.append(controller)
+    }
+    func airListDidUpdate(_ list: AirListDataSource) {}
+    func airListSelectionDidChange(_ list: AirListDataSource) {}
+    func airList(_ list: AirListDataSource, didRequestSelectionStartingAt indexPath: IndexPath) {}
 }

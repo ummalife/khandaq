@@ -483,6 +483,17 @@ final class AirInviteListView: UIView {
         return candidates.filter { selected.contains($0.publicKey) }
     }
 
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): chooses the contacts of `keys` that can be invited, as a tap on
+    /// their rows does (To new group of a contact's row).
+    func choose(keys: [String]) {
+        let wanted = Set(keys.map { $0.uppercased() })
+        for candidate in candidates where candidate.canInvite && wanted.contains(candidate.publicKey.uppercased()) {
+            selected.insert(candidate.publicKey)
+        }
+        reload()
+        onChange?()
+    }
+
     private func reload() {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let shown = AirInviteList.arranged(candidates, query: search.text)

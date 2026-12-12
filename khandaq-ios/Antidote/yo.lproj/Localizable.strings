@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Àkójọ àwòrán";
 
-"attach_audio" = "Ọ́díò";
-
 "attach_file" = "Fáìlì";
 
 "attach_location" = "Ibùdó";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Ọ̀rọ̀ aṣínà ẹgbẹ́ kò tọ̀nà.";
 
-"group_file_attach" = "Fáìlì";
-
-"group_share_location" = "Pín ibùdó";
-
 "group_live_audio_toggle" = "Ohùn lójú-ẹsẹ̀";
 
 "group_live_video_toggle" = "Fídíò lójú-ẹsẹ̀";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "A kò rí ọmọ ẹgbẹ́ náà nínú ẹgbẹ́.";
 
-"group_leave_action" = "Fi ẹgbẹ́ sílẹ̀";
-
 "group_leave_failed" = "A kò lè fi ẹgbẹ́ sílẹ̀.";
-
-"group_clear_history_action" = "Pa ìtàn ìjíròrò rẹ́";
-
-"group_delete_chat_title" = "Pa ìjíròrò ẹgbẹ́ rẹ́";
-
-"group_delete_chat_message" = "Ṣé kí a pa àwọn ìfiránṣẹ́ orí ẹ̀rọ yìí rẹ́, tàbí kí ẹ fi ẹgbẹ́ sílẹ̀ pátápátá?";
 
 "group_danger_footer_with_system_format" = "Píparẹ́ ìtàn ń pa àwọn ìfiránṣẹ́ rẹ́ lórí ẹ̀rọ yìí nìkan. A lè pa ìfiránṣẹ́ sístẹ́mù %ld rẹ́ lọ́tọ̀.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Tí ẹgbẹ́ náà kò bá ṣí, ẹ ní kí %@ tún pè yín.";
 
 "air_group_ask_member" = "Tí ẹgbẹ́ náà kò bá ṣí, ẹ ní kí ọmọ ẹgbẹ́ kan tún pè yín.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Ké sí i sínú ẹgbẹ́";
+
+"air_menu_invite_new_group" = "Sí ẹgbẹ́ tuntun";
+
+"air_menu_invite_to_group_format" = "Ké sí i sínú ẹgbẹ́ “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (ó ti wà nínú ẹgbẹ́)";
+
+"air_menu_copy_group_id" = "Ṣe ẹ̀dà ID ẹgbẹ́";
+
+"air_group_delete_title_format" = "Pa %@ rẹ́?";
+
+"air_group_delete_message" = "A ó pa ẹgbẹ́ náà, àwọn ìfiránṣẹ́ rẹ̀ àti fáìlì rẹ̀ rẹ́ lórí ẹ̀rọ yìí. Tí ẹ bá ṣì wà nínú ẹgbẹ́ náà, ẹ ó fi í sílẹ̀.";

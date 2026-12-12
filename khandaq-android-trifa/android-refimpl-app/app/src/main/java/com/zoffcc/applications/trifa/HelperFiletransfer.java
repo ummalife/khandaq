@@ -3066,6 +3066,13 @@ public class HelperFiletransfer
         {
             return LargeFileRules.decodesAvif() ? "image/avif" : "application/octet-stream";
         }
+        // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): a HEIC or a HEIF is a picture from Android 9, a file before;
+        // the system's table names it from one version and not another.
+        final String heif = LargeFileRules.heifExtension(file_name);
+        if (heif != null)
+        {
+            return LargeFileRules.decodesHeif() ? "image/" + heif : "application/octet-stream";
+        }
 
         try
         {

@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galeri";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "File";
 
 "attach_location" = "Lokasi";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Kata sandi grup tidak valid.";
 
-"group_file_attach" = "File";
-
-"group_share_location" = "Bagikan lokasi";
-
 "group_live_audio_toggle" = "Audio langsung";
 
 "group_live_video_toggle" = "Video langsung";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Anggota tidak ditemukan di grup.";
 
-"group_leave_action" = "Keluar dari grup";
-
 "group_leave_failed" = "Tidak dapat keluar dari grup.";
-
-"group_clear_history_action" = "Hapus riwayat chat";
-
-"group_delete_chat_title" = "Hapus chat grup";
-
-"group_delete_chat_message" = "Hapus pesan lokal atau keluar sepenuhnya dari grup?";
 
 "group_danger_footer_with_system_format" = "Hapus riwayat menghapus pesan secara lokal. %ld pesan sistem bisa dihapus secara terpisah.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Jika grup tidak terbuka, minta %@ mengundang Anda lagi.";
 
 "air_group_ask_member" = "Jika grup tidak terbuka, minta salah satu anggota mengundang Anda lagi.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Undang ke grup";
+
+"air_menu_invite_new_group" = "Ke grup baru";
+
+"air_menu_invite_to_group_format" = "Undang ke grup “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (sudah ada di grup)";
+
+"air_menu_copy_group_id" = "Salin ID grup";
+
+"air_group_delete_title_format" = "Hapus %@?";
+
+"air_group_delete_message" = "Grup beserta pesan dan file-nya akan dihapus dari perangkat ini. Jika Anda masih ada di grup, Anda akan keluar.";

@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "ማዕከለ-ስዕላት";
 
-"attach_audio" = "ኦዲዮ";
-
 "attach_file" = "ፋይል";
 
 "attach_location" = "አካባቢ";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "ልክ ያልሆነ የቡድን የይለፍ ቃል።";
 
-"group_file_attach" = "ፋይል";
-
-"group_share_location" = "አካባቢ አጋራ";
-
 "group_live_audio_toggle" = "ቀጥታ ድምፅ";
 
 "group_live_video_toggle" = "ቀጥታ ቪዲዮ";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "አባሉ በቡድኑ ውስጥ አልተገኘም።";
 
-"group_leave_action" = "ከቡድኑ ውጣ";
-
 "group_leave_failed" = "ከቡድኑ መውጣት አልተቻለም።";
-
-"group_clear_history_action" = "የውይይት ታሪክ አጽዳ";
-
-"group_delete_chat_title" = "የቡድን ውይይት ሰርዝ";
-
-"group_delete_chat_message" = "በዚህ መሣሪያ ላይ ያሉትን መልእክቶች ያጽዱ ወይስ ከቡድኑ ሙሉ በሙሉ ይውጡ?";
 
 "group_danger_footer_with_system_format" = "ታሪክን ማጽዳት መልእክቶችን ከዚህ መሣሪያ ብቻ ያስወግዳል። %ld የስርዓት መልእክቶች ለብቻቸው ሊሰረዙ ይችላሉ።";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "ቡድኑ ካልተከፈተ፣ %@ እንደገና እንዲጋብዝዎት ይጠይቁ።";
 
 "air_group_ask_member" = "ቡድኑ ካልተከፈተ፣ አንድ አባል እንደገና እንዲጋብዝዎት ይጠይቁ።";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "ወደ ቡድን ጋብዝ";
+
+"air_menu_invite_new_group" = "ወደ አዲስ ቡድን";
+
+"air_menu_invite_to_group_format" = "ወደ «%@» ቡድን ጋብዝ";
+
+"air_menu_invite_already_member_format" = "%@ (አስቀድሞ በቡድኑ ውስጥ)";
+
+"air_menu_copy_group_id" = "የቡድን ID ቅዳ";
+
+"air_group_delete_title_format" = "%@ ይሰረዝ?";
+
+"air_group_delete_message" = "ቡድኑ፣ መልእክቶቹ እና ፋይሎቹ ከዚህ መሣሪያ ይሰረዛሉ። አሁንም በቡድኑ ውስጥ ካሉ ከቡድኑ ይወጣሉ።";

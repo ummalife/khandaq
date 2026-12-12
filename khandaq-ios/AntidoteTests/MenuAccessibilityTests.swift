@@ -27,9 +27,11 @@ final class MenuAccessibilityTests: XCTestCase {
         menu.loadViewIfNeeded()
 
         let rows = menu.view.descendantButtons.filter { $0.accessibilityIdentifier?.hasPrefix("air.attach.") == true }
-        XCTAssertEqual(rows.map { $0.accessibilityLabel ?? "" }, ["Gallery", "Audio", "File", "Location"])
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): no Audio; File takes an audio file as it takes any file.
+        XCTAssertEqual(rows.map { $0.accessibilityLabel ?? "" },
+                       ["attach_gallery", "attach_file", "attach_location"].map { String(localized: $0) })
         XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" },
-                       ["air.attach.gallery", "air.attach.audio", "air.attach.file", "air.attach.location"])
+                       ["air.attach.gallery", "air.attach.file", "air.attach.location"])
         for row in rows {
             let name = row.accessibilityLabel ?? ""
             XCTAssertTrue(row.isAccessibilityElement, "\(name) is not an element")
@@ -54,7 +56,27 @@ final class MenuAccessibilityTests: XCTestCase {
         XCTAssertFalse(dim.isAccessibilityElement, "the dim is an element without a name")
         let elements = menu.view.descendantButtons.filter { $0.isAccessibilityElement }
         XCTAssertEqual(elements.map { $0.accessibilityIdentifier ?? "" },
-                       ["air.attach.gallery", "air.attach.audio", "air.attach.file", "air.attach.location"])
+                       ["air.attach.gallery", "air.attach.file", "air.attach.location"])
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): a group has the same menu, with its limit over the items: a line
+    /// VoiceOver reads and nobody chooses. It was the system's sheet, Camera first, "Photo Library", "Share location".
+    func testTheAttachMenuOfAGroupIsTheSameWithItsLimitOverIt() throws {
+        let menu = try attachMenu(note: "A group takes files up to 200 MB")
+        menu.loadViewIfNeeded()
+
+        let rows = menu.view.descendantButtons.filter { $0.accessibilityIdentifier?.hasPrefix("air.attach.") == true }
+        XCTAssertEqual(rows.map { $0.accessibilityLabel ?? "" },
+                       ["attach_gallery", "attach_file", "attach_location"].map { String(localized: $0) })
+        let note = try XCTUnwrap(menu.view.descendants.first { $0.accessibilityIdentifier == "air.attach.note" }, "no line")
+        let words = try XCTUnwrap(note.descendants.compactMap { $0 as? UILabel }.first)
+        XCTAssertEqual(words.text, "A group takes files up to 200 MB")
+        XCTAssertFalse(note is UIControl, "the line can be chosen")
+        menu.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        menu.view.layoutIfNeeded()
+        let rowsTop = try XCTUnwrap(rows.map { $0.convert($0.bounds, to: menu.view).minY }.min())
+        XCTAssertLessThan(note.convert(note.bounds, to: menu.view).minY, rowsTop, "the line stands over the items")
+        XCTAssertEqual(ChatAttachMenu.items(camera: true, location: true), [.gallery, .camera, .file, .location])
     }
 
     func testTheEscapeGestureClosesTheAttachMenu() throws {
@@ -103,16 +125,11 @@ final class MenuAccessibilityTests: XCTestCase {
     }
 
     /// As the conversation fills it on a phone without a camera (the simulator).
-    private func attachMenu() throws -> AttachmentMenuController {
+    private func attachMenu(note: String? = nil) throws -> AttachmentMenuController {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
         let theme = try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
-        let items: [AttachmentMenuController.Item] = [
-            .init(title: "Gallery", systemImage: "photo.on.rectangle", identifier: "air.attach.gallery") {},
-            .init(title: "Audio", systemImage: "music.note", identifier: "air.attach.audio") {},
-            .init(title: "File", systemImage: "doc", identifier: "air.attach.file") {},
-            .init(title: "Location", systemImage: "location", identifier: "air.attach.location") {},
-        ]
-        return AttachmentMenuController(theme: theme, items: items, sourceView: UIView())
+        let items = AttachmentMenuController.items(for: ChatAttachMenu.items(camera: false, location: true)) { _ in }
+        return AttachmentMenuController(theme: theme, items: items, note: note, sourceView: UIView())
     }
 }
 

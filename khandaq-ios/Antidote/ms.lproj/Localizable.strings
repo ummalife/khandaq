@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galeri";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Fail";
 
 "attach_location" = "Lokasi";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Kata laluan kumpulan tidak sah.";
 
-"group_file_attach" = "Fail";
-
-"group_share_location" = "Kongsi lokasi";
-
 "group_live_audio_toggle" = "Audio langsung";
 
 "group_live_video_toggle" = "Video langsung";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Ahli tidak ditemui dalam kumpulan.";
 
-"group_leave_action" = "Keluar kumpulan";
-
 "group_leave_failed" = "Tidak dapat keluar daripada kumpulan.";
-
-"group_clear_history_action" = "Kosongkan sejarah sembang";
-
-"group_delete_chat_title" = "Padam sembang kumpulan";
-
-"group_delete_chat_message" = "Kosongkan mesej setempat atau keluar terus daripada kumpulan?";
 
 "group_danger_footer_with_system_format" = "“Kosongkan sejarah” memadam mesej pada peranti ini. %ld mesej sistem boleh dipadam secara berasingan.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Jika kumpulan tidak terbuka, minta %@ menjemput anda semula.";
 
 "air_group_ask_member" = "Jika kumpulan tidak terbuka, minta seorang ahli menjemput anda semula.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Jemput ke kumpulan";
+
+"air_menu_invite_new_group" = "Ke kumpulan baharu";
+
+"air_menu_invite_to_group_format" = "Jemput ke kumpulan “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (sudah dalam kumpulan)";
+
+"air_menu_copy_group_id" = "Salin ID kumpulan";
+
+"air_group_delete_title_format" = "Padam %@?";
+
+"air_group_delete_message" = "Kumpulan, mesej dan failnya dipadam daripada peranti ini. Jika anda masih dalam kumpulan, anda akan keluar daripadanya.";

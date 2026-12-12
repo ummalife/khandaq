@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galerija";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Datoteka";
 
 "attach_location" = "Lokacija";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Pogrešna lozinka grupe.";
 
-"group_file_attach" = "Datoteka";
-
-"group_share_location" = "Podijeli lokaciju";
-
 "group_live_audio_toggle" = "Audio uživo";
 
 "group_live_video_toggle" = "Video uživo";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Član nije pronađen u grupi.";
 
-"group_leave_action" = "Napusti grupu";
-
 "group_leave_failed" = "Napuštanje grupe nije uspjelo.";
-
-"group_clear_history_action" = "Očisti historiju razgovora";
-
-"group_delete_chat_title" = "Izbriši grupni razgovor";
-
-"group_delete_chat_message" = "Očistiti poruke na ovom uređaju ili potpuno napustiti grupu?";
 
 "group_danger_footer_with_system_format" = "„Očisti historiju“ briše poruke na ovom uređaju. %ld sistemskih poruka može se izbrisati zasebno.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Ako se grupa ne otvori, zamolite %@ da vas ponovo pozove.";
 
 "air_group_ask_member" = "Ako se grupa ne otvori, zamolite nekog člana da vas ponovo pozove.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Pozovi u grupu";
+
+"air_menu_invite_new_group" = "U novu grupu";
+
+"air_menu_invite_to_group_format" = "Pozovi u grupu „%@“";
+
+"air_menu_invite_already_member_format" = "%@ (već je u grupi)";
+
+"air_menu_copy_group_id" = "Kopiraj ID grupe";
+
+"air_group_delete_title_format" = "Izbrisati „%@“?";
+
+"air_group_delete_message" = "Grupa, njene poruke i datoteke brišu se s ovog uređaja. Ako ste još u grupi, napuštate je.";

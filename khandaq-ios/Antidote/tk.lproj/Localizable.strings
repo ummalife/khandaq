@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galereýa";
 
-"attach_audio" = "Ses faýly";
-
 "attach_file" = "Faýl";
 
 "attach_location" = "Ýerleşýän ýer";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Toparyň paroly nädogry.";
 
-"group_file_attach" = "Faýl";
-
-"group_share_location" = "Ýerleşýän ýeri paýlaş";
-
 "group_live_audio_toggle" = "Göni ses";
 
 "group_live_video_toggle" = "Göni wideo";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Agza toparda tapylmady.";
 
-"group_leave_action" = "Topardan çyk";
-
 "group_leave_failed" = "Topardan çykyp bolmady.";
-
-"group_clear_history_action" = "Çatyň taryhyny arassala";
-
-"group_delete_chat_title" = "Topar çatyny poz";
-
-"group_delete_chat_message" = "Enjamdaky habarlar arassalansynmy ýa-da topardan doly çykmalymy?";
 
 "group_danger_footer_with_system_format" = "“Çatyň taryhyny arassala” habarlary diňe bu enjamda aýyrýar. %ld ulgam habaryny aýratyn pozup bolýar.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Topar açylmasa, %@ atly adamdan sizi täzeden çagyrmagyny haýyş ediň.";
 
 "air_group_ask_member" = "Topar açylmasa, agzalaryň birinden sizi täzeden çagyrmagyny haýyş ediň.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Topara çagyr";
+
+"air_menu_invite_new_group" = "Täze topara";
+
+"air_menu_invite_to_group_format" = "“%@” toparyna çagyr";
+
+"air_menu_invite_already_member_format" = "%@ (eýýäm toparda)";
+
+"air_menu_copy_group_id" = "Toparyň ID-sini göçür";
+
+"air_group_delete_title_format" = "%@ pozulsynmy?";
+
+"air_group_delete_message" = "Topar, onuň habarlary we faýllary bu enjamdan pozulýar. Entek toparda bolsaňyz, ondan çykýarsyňyz.";

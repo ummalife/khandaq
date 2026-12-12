@@ -548,6 +548,8 @@ private final class IpadRecorder: PrimaryIpadControllerDelegate {
 
     func primaryIpadController(_ controller: PrimaryIpadController, didSelectChat chat: OCTChat) {}
     func primaryIpadController(_ controller: PrimaryIpadController, didRequestGroupInfo chat: OCTChat) {}
+    func primaryIpadController(_ controller: PrimaryIpadController, didRequestPersonInfo chat: OCTChat) {}
+    func primaryIpadController(_ controller: PrimaryIpadController, didRequestNewGroupWith friend: OCTFriend) {}
     func primaryIpadControllerShowFriends(_ controller: PrimaryIpadController) {}
     func primaryIpadControllerShowSettings(_ controller: PrimaryIpadController) {
         settings += 1

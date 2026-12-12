@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galeria";
 
-"attach_audio" = "Áudio";
-
 "attach_file" = "Arquivo";
 
 "attach_location" = "Localização";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Senha do grupo inválida.";
 
-"group_file_attach" = "Arquivo";
-
-"group_share_location" = "Compartilhar localização";
-
 "group_live_audio_toggle" = "Áudio ao vivo";
 
 "group_live_video_toggle" = "Vídeo ao vivo";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Membro não encontrado no grupo.";
 
-"group_leave_action" = "Sair do grupo";
-
 "group_leave_failed" = "Não foi possível sair do grupo.";
-
-"group_clear_history_action" = "Limpar histórico da conversa";
-
-"group_delete_chat_title" = "Excluir conversa em grupo";
-
-"group_delete_chat_message" = "Limpar as mensagens locais ou sair do grupo de vez?";
 
 "group_danger_footer_with_system_format" = "Limpar o histórico remove as mensagens neste dispositivo. %ld mensagens do sistema podem ser excluídas separadamente.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Se o grupo não abrir, peça a %@ para convidar você de novo.";
 
 "air_group_ask_member" = "Se o grupo não abrir, peça a um membro para convidar você de novo.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Convidar para grupo";
+
+"air_menu_invite_new_group" = "Para um novo grupo";
+
+"air_menu_invite_to_group_format" = "Convidar para o grupo “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (já está no grupo)";
+
+"air_menu_copy_group_id" = "Copiar ID do grupo";
+
+"air_group_delete_title_format" = "Excluir %@?";
+
+"air_group_delete_message" = "O grupo, as mensagens e os arquivos dele são excluídos deste dispositivo. Se você ainda estiver no grupo, você sai dele.";

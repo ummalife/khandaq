@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galerî";
 
-"attach_audio" = "Deng";
-
 "attach_file" = "Pel";
 
 "attach_location" = "Cih";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Şîfreya komê ne derbasdar e.";
 
-"group_file_attach" = "Pel";
-
-"group_share_location" = "Cihê xwe parve bikin";
-
 "group_live_audio_toggle" = "Dengê zindî";
 
 "group_live_video_toggle" = "Vîdyoya zindî";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Endam di komê de nehat dîtin.";
 
-"group_leave_action" = "Ji komê derkevin";
-
 "group_leave_failed" = "Derketina ji komê bi ser neket.";
-
-"group_clear_history_action" = "Dîroka sohbetê paqij bikin";
-
-"group_delete_chat_title" = "Sohbeta komê jê bibin";
-
-"group_delete_chat_message" = "Peyamên li ser vê amûrê paqij bikin an bi tevahî ji komê derkevin?";
 
 "group_danger_footer_with_system_format" = "Paqijkirina dîrokê peyaman tenê li ser vê amûrê radike. %ld peyamên pergalê dikarin cuda werin jêbirin.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Heke kom venebe, ji %@ bixwazin ku we dîsa vexwîne.";
 
 "air_group_ask_member" = "Heke kom venebe, ji endamekî bixwazin ku we dîsa vexwîne.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Vexwînin komê";
+
+"air_menu_invite_new_group" = "Bo komeke nû";
+
+"air_menu_invite_to_group_format" = "Vexwînin koma «%@»";
+
+"air_menu_invite_already_member_format" = "%@ (jixwe di komê de ye)";
+
+"air_menu_copy_group_id" = "ID-ya komê kopî bikin";
+
+"air_group_delete_title_format" = "%@ jê bibin?";
+
+"air_group_delete_message" = "Kom, peyam û pelên wê ji vê amûrê tên jêbirin. Heke hûn hîn di komê de bin, hûn jê derdikevin.";

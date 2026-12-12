@@ -7,6 +7,10 @@ import UIKit
 protocol AirListDataSourceDelegate: class {
     func airList(_ list: AirListDataSource, didSelectChat chat: OCTChat)
     func airList(_ list: AirListDataSource, didRequestGroupInfo chat: OCTChat)
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Info of a person's row: the chat with its dossier open.
+    func airList(_ list: AirListDataSource, didRequestPersonInfo chat: OCTChat)
+    /// KHANDAQ (X-1, section 5.1): Invite to group > To new group: New group with the contact chosen on it.
+    func airList(_ list: AirListDataSource, didRequestNewGroupWith friend: OCTFriend)
     func airList(_ list: AirListDataSource, present controller: UIViewController)
     /// The counts, the empty state or what can be selected changed.
     func airListDidUpdate(_ list: AirListDataSource)
@@ -1109,26 +1113,6 @@ private extension AirListDataSource {
         return chat.friends.lastObject() as? OCTFriend
     }
 
-    /// KHANDAQ (0.2.60): "Rename" in the menu of a contact's row: users looked for it there, not in the dossier of
-    /// the chat. The dossier's own screen, as a sheet: Done, Return or swiping it away keeps what was typed.
-    func presentRename(of friend: OCTFriend) {
-        guard !friend.isInvalidated else {
-            return
-        }
-        weak var navigation: UINavigationController?
-        let controller = TextEditController(theme: theme, title: String(localized: "nickname"), defaultValue: friend.cleanName, validatesName: true, changeTextHandler: { [weak self] newValue in
-            guard let self = self, !friend.isInvalidated else {
-                return
-            }
-            self.submanagerObjects.change(friend, nickname: newValue)
-        }, userFinishedEditing: {
-            navigation?.dismiss(animated: true, completion: nil)
-        })
-        let sheet = PortraitNavigationController(rootViewController: controller)
-        navigation = sheet
-        delegate?.airList(self, present: sheet)
-    }
-
     func toggleFavorite(_ chat: OCTChat) {
         guard !chat.isInvalidated else {
             return
@@ -1153,7 +1137,7 @@ private extension AirListDataSource {
     }
 
     /// The title and the icon of Pin or Unpin for a row.
-    private static func pinAction(pinned: Bool) -> (title: String, icon: UIImage?) {
+    static func pinAction(pinned: Bool) -> (title: String, icon: UIImage?) {
         return (String(localized: pinned ? "air_pin_remove" : "chat_pin_action"), AirIcon.image("pin"))
     }
 
@@ -1163,9 +1147,8 @@ private extension AirListDataSource {
             return
         }
         if chat.isGroup {
-            let alert = ChatListContent.groupDeleteAlert(for: chat, submanagerGroups: submanagerGroups)
-            AirConfirm.place(alert, at: source)
-            delegate?.airList(self, present: alert)
+            delegate?.airList(self, present: ChatListContent.groupDeleteQuestion(for: chat, submanagerGroups: submanagerGroups,
+                                                                                source: source))
             return
         }
         // E21: a sheet from below, what happens in one sentence, the verb on the button.
@@ -1201,6 +1184,482 @@ private extension AirListDataSource {
             AirContactRemoval.remove(friend, submanagerChats: self.submanagerChats, submanagerFriends: self.submanagerFriends)
         }
         delegate?.airList(self, present: sheet)
+    }
+}
+
+// MARK: - The menu of a row
+
+/// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): the menu of a row of the chat list, as each kind of row has it:
+/// Pin, Mute notifications, Add to favorites, Wallpaper, Info, Select, Invite to group or Copy Group ID, Rename, then
+/// Leave the group, Delete and Remove contact. Pure, so the tests read the cases of tools/message-menu against it.
+enum ChatRowMenuItem: String {
+    case pin
+    case unpin
+    case mute
+    case favorite
+    case unfavorite
+    case wallpaper
+    case info
+    case select
+    case inviteToGroup
+    case copyGroupId
+    case rename
+    case leaveGroup
+    case delete
+    case removeContact
+
+    /// Leave the group, Delete and Remove contact stand last, after a line, in the danger colour.
+    var isDestructive: Bool {
+        return self == .leaveGroup || self == .delete || self == .removeContact
+    }
+}
+
+/// What the menu of a row knows of it.
+struct ChatRowMenuFacts: Equatable {
+    enum Kind: String {
+        case person
+        /// A contact with no conversation yet.
+        case contact
+        case group
+        case community
+        case saved
+    }
+
+    var kind: Kind
+    var pinned = false
+    var favorite = false
+    /// We are a member of the group (a group left with its history stays listed, docs/GROUP-SETTINGS.md section 8).
+    var joined = true
+    /// Our role may change the group's name.
+    var renames = false
+    /// The group shares its key: it is not by invitation only.
+    var sharesKey = false
+
+    init(kind: Kind) {
+        self.kind = kind
+    }
+}
+
+enum ChatRowMenu {
+    static func items(for facts: ChatRowMenuFacts) -> [ChatRowMenuItem] {
+        let kind = facts.kind
+        if kind == .contact {
+            return [.inviteToGroup, .rename, .removeContact]
+        }
+        var items: [ChatRowMenuItem] = []
+        // Khandaq Community is pinned by the product: no Pin, no Unpin.
+        if kind != .community {
+            items.append(facts.pinned ? .unpin : .pin)
+        }
+        if kind == .saved {
+            return items + [.select, .delete]
+        }
+        let present = kind == .person || facts.joined
+        if present {
+            items.append(.mute)
+        }
+        items.append(facts.favorite ? .unfavorite : .favorite)
+        if present {
+            items.append(.wallpaper)
+        }
+        items += [.info, .select]
+        if kind == .person {
+            items.append(.inviteToGroup)
+        }
+        if (kind == .group || kind == .community) && present && facts.sharesKey {
+            items.append(.copyGroupId)
+        }
+        if kind == .person || (kind == .group && present && facts.renames) {
+            items.append(.rename)
+        }
+        if (kind == .group || kind == .community) && present {
+            items.append(.leaveGroup)
+        }
+        items.append(.delete)
+        if kind == .person {
+            items.append(.removeContact)
+        }
+        return items
+    }
+}
+
+/// KHANDAQ (X-1): what a list of chats gives the menu of its rows (ChatRowMenu.menu): the list of the iPhone
+/// (AirListDataSource) and the one of the iPad (ChatListTableManager).
+protocol ChatRowMenuHost: AnyObject {
+    var rowMenuTheme: Theme { get }
+    var rowMenuGroups: OCTSubmanagerGroups? { get }
+    var rowMenuObjects: OCTSubmanagerObjects? { get }
+    /// The list: where the screen of a wallpaper, a question and a toast stand.
+    var rowMenuTable: UITableView { get }
+    /// Whether the list can start choosing several chats (Select, CNT-07).
+    var rowMenuSelects: Bool { get }
+    /// Whether the list can remove a contact.
+    var rowMenuRemovesContacts: Bool { get }
+    func rowMenuPresent(_ controller: UIViewController)
+    func rowMenuTogglePin(_ chat: OCTChat)
+    func rowMenuToggleFavorite(_ chat: OCTChat)
+    /// Info: a group's dossier, or a person's chat with its dossier open.
+    func rowMenuShowInfo(_ chat: OCTChat)
+    func rowMenuSelect(entryId: String)
+    /// To new group: New group with the contact chosen on it.
+    func rowMenuNewGroup(with friend: OCTFriend)
+    func rowMenuDelete(_ chat: OCTChat, from source: UIView?)
+    func rowMenuRemoveContact(_ friend: OCTFriend, from source: UIView?)
+}
+
+extension ChatRowMenu {
+    /// What the menu of the row of `chat` (nil for a contact with no conversation) knows of it.
+    static func facts(for chat: OCTChat?, pinned: Bool, favorite: Bool, groups: OCTSubmanagerGroups?) -> ChatRowMenuFacts {
+        guard let chat = chat else {
+            return ChatRowMenuFacts(kind: .contact)
+        }
+        var facts: ChatRowMenuFacts
+        if chat.isSavedMessages {
+            facts = ChatRowMenuFacts(kind: .saved)
+        }
+        else if chat.isGroup {
+            let community = KhandaqCommunity.isCommunity(chat)
+            facts = ChatRowMenuFacts(kind: community ? .community : .group)
+            // iOS leaves a group and removes it at once: a group listed is one we are in.
+            facts.joined = true
+            if let groups = groups {
+                facts.renames = chat.groupNumber >= 0 && !community && groups.canEditGroupTopic(in: chat)
+                var error: NSError?
+                facts.sharesKey = !(chat.groupChatIdHex ?? "").isEmpty
+                    && AirGroupPrivacy(state: groups.groupPrivacyState(for: chat, error: &error)) == .openById
+            }
+        }
+        else {
+            facts = ChatRowMenuFacts(kind: .person)
+        }
+        facts.pinned = pinned
+        facts.favorite = favorite
+        return facts
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): the menu of a row, in the order of `items(for:)`; an item the list
+    /// or the chat has nothing for (a mute or a wallpaper it cannot take, Select on a list that chooses none) is left
+    /// out. What cannot be undone stands last, after a line: Leave the group, Delete, then Remove contact.
+    static func menu(for facts: ChatRowMenuFacts, entryId: String, chat: OCTChat?, friend: OCTFriend?,
+                     host: ChatRowMenuHost, source: @escaping () -> UIView?) -> UIMenu {
+        var children: [UIMenuElement] = []
+        var destructive: [UIMenuElement] = []
+        for item in items(for: facts) {
+            guard let element = element(item, entryId: entryId, chat: chat, friend: friend, host: host, source: source) else {
+                continue
+            }
+            if item.isDestructive {
+                destructive.append(element)
+            }
+            else {
+                children.append(element)
+            }
+        }
+        guard !destructive.isEmpty else {
+            return UIMenu(children: children)
+        }
+        return UIMenu(children: children + [UIMenu(title: "", options: .displayInline, children: destructive)])
+    }
+
+    private static func element(_ item: ChatRowMenuItem, entryId: String, chat: OCTChat?, friend: OCTFriend?,
+                                host: ChatRowMenuHost, source: @escaping () -> UIView?) -> UIMenuElement? {
+        switch item {
+            case .pin, .unpin:
+                guard let chat = chat, ChatPinsStore.canToggle(chat: chat) else {
+                    return nil
+                }
+                let look = AirListDataSource.pinAction(pinned: item == .unpin)
+                return UIAction(title: look.title, image: look.icon) { [weak host] _ in
+                    host?.rowMenuTogglePin(chat)
+                }
+            case .mute:
+                // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
+                guard let chat = chat else {
+                    return nil
+                }
+                return ChatMuteMenu.submenu(for: chat, groups: host.rowMenuGroups, present: { [weak host] controller in
+                    host?.rowMenuPresent(controller)
+                })
+            case .favorite, .unfavorite:
+                guard let chat = chat else {
+                    return nil
+                }
+                let title = String(localized: item == .unfavorite ? "chat_filter_remove_favorite" : "chat_filter_add_favorite")
+                return UIAction(title: title, image: AirIcon.image("bookmark")) { [weak host] _ in
+                    host?.rowMenuToggleFavorite(chat)
+                }
+            case .wallpaper:
+                // KHANDAQ (task 16, stage 3, part 2): a person's or a group's own wallpaper.
+                return chat.flatMap { ChatWallpaperMenu.action(for: $0, from: host.rowMenuTable) }
+            case .info:
+                guard let chat = chat else {
+                    return nil
+                }
+                return UIAction(title: String(localized: "group_info_button"), image: AirIcon.image("users")) { [weak host] _ in
+                    guard !chat.isInvalidated else {
+                        return
+                    }
+                    host?.rowMenuShowInfo(chat)
+                }
+            case .select:
+                guard host.rowMenuSelects else {
+                    return nil
+                }
+                return UIAction(title: String(localized: "air_menu_select"), image: AirIcon.image("check")) { [weak host] _ in
+                    host?.rowMenuSelect(entryId: entryId)
+                }
+            case .inviteToGroup:
+                return friend.map { inviteMenu(for: $0, host: host) }
+            case .copyGroupId:
+                guard let chat = chat else {
+                    return nil
+                }
+                return UIAction(title: String(localized: "air_menu_copy_group_id"), image: AirIcon.image("copy")) { [weak host] _ in
+                    guard let host = host, !chat.isInvalidated, let key = chat.groupChatIdHex, !key.isEmpty else {
+                        return
+                    }
+                    UIPasteboard.general.string = key
+                    AirToast.show(String(localized: "air_group_key_copied"), in: host.rowMenuTable.superview ?? host.rowMenuTable)
+                }
+            case .rename:
+                let image = UIImage(systemName: "pencil")
+                if let chat = chat, chat.isGroup {
+                    return UIAction(title: String(localized: "air_dossier_rename"), image: image) { [weak host] _ in
+                        if let host = host {
+                            ChatRowMenu.presentRename(ofGroup: chat, host: host)
+                        }
+                    }
+                }
+                guard let friend = friend else {
+                    return nil
+                }
+                return UIAction(title: String(localized: "air_dossier_rename"), image: image) { [weak host] _ in
+                    if let host = host {
+                        ChatRowMenu.presentRename(of: friend, host: host)
+                    }
+                }
+            case .leaveGroup:
+                guard let chat = chat else {
+                    return nil
+                }
+                return UIAction(title: String(localized: "air_group_leave"),
+                                image: UIImage(systemName: "rectangle.portrait.and.arrow.right"),
+                                attributes: .destructive) { [weak host] _ in
+                    if let host = host {
+                        ChatRowMenu.confirmLeaveGroup(chat, host: host, from: source())
+                    }
+                }
+            case .delete:
+                guard let chat = chat else {
+                    return nil
+                }
+                // KHANDAQ (0.2.65, tester feedback): a sideways swipe on the list changes the folder, which also closes
+                // the row's swipe actions it opened, so deleting a chat has a place in this menu too.
+                return UIAction(title: String(localized: "alert_delete"), image: AirIcon.image("trash"),
+                                attributes: .destructive) { [weak host] _ in
+                    host?.rowMenuDelete(chat, from: source())
+                }
+            case .removeContact:
+                guard let friend = friend, host.rowMenuRemovesContacts else {
+                    return nil
+                }
+                return UIAction(title: String(localized: "air_menu_remove_contact"), image: AirIcon.image("trash"),
+                                attributes: .destructive) { [weak host] _ in
+                    host?.rowMenuRemoveContact(friend, from: source())
+                }
+        }
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Invite to group: To new group, then each group, as the desktop
+    /// has it; a group the contact is in already is shown and cannot be chosen. The invitation goes as the dossier's
+    /// Invite sends it, offline too (AirOutgoingInvites).
+    private static func inviteMenu(for friend: OCTFriend, host: ChatRowMenuHost) -> UIMenu {
+        var children: [UIMenuElement] = [
+            UIAction(title: String(localized: "air_menu_invite_new_group"), image: AirIcon.image("user-plus")) { [weak host] _ in
+                guard !friend.isInvalidated else {
+                    return
+                }
+                host?.rowMenuNewGroup(with: friend)
+            },
+        ]
+        var groups: [UIMenuElement] = []
+        if let submanagerGroups = host.rowMenuGroups, let objects = host.rowMenuObjects {
+            let key = friend.publicKey.uppercased()
+            let chats = objects.chats()
+            for index in 0..<chats.count {
+                let group = chats[index]
+                guard !group.isInvalidated, group.isGroup, !group.isSavedMessages else {
+                    continue
+                }
+                let member = AirInviteCandidates.load(for: group, submanagerGroups: submanagerGroups, submanagerObjects: objects)
+                    .first { $0.publicKey.uppercased() == key }?.isMember ?? false
+                let name = NameDisplay.isolate(ChatListContent.groupTitle(for: group))
+                let title = String(localized: "air_menu_invite_to_group_format", name)
+                let shown = member ? String(localized: "air_menu_invite_already_member_format", title) : title
+                groups.append(UIAction(title: shown, attributes: member ? .disabled : []) { [weak host] _ in
+                    if let host = host {
+                        ChatRowMenu.invite(friend, to: group, host: host)
+                    }
+                })
+            }
+        }
+        if !groups.isEmpty {
+            children.append(UIMenu(title: "", options: .displayInline, children: groups))
+        }
+        return UIMenu(title: String(localized: "air_menu_invite_to_group"), image: AirIcon.image("user-plus"),
+                      children: children)
+    }
+
+    private static func invite(_ friend: OCTFriend, to group: OCTChat, host: ChatRowMenuHost) {
+        guard !friend.isInvalidated, !group.isInvalidated, let groups = host.rowMenuGroups else {
+            return
+        }
+        let tally = AirOutgoingInvites.invite([friend], to: group, submanagerGroups: groups)
+        if let text = tally.toastText {
+            AirToast.show(text, in: host.rowMenuTable.superview ?? host.rowMenuTable)
+        }
+    }
+
+    /// KHANDAQ (0.2.60): "Rename" in the menu of a contact's row: users looked for it there, not in the dossier of the
+    /// chat. The dossier's own screen, as a sheet: Done, Return or swiping it away keeps what was typed.
+    static func presentRename(of friend: OCTFriend, host: ChatRowMenuHost) {
+        guard !friend.isInvalidated else {
+            return
+        }
+        weak var navigation: UINavigationController?
+        let controller = TextEditController(theme: host.rowMenuTheme, title: String(localized: "nickname"),
+                                            defaultValue: friend.cleanName, validatesName: true,
+                                            changeTextHandler: { [weak host] newValue in
+            guard !friend.isInvalidated else {
+                return
+            }
+            host?.rowMenuObjects?.change(friend, nickname: newValue)
+        }, userFinishedEditing: {
+            navigation?.dismiss(animated: true, completion: nil)
+        })
+        let sheet = PortraitNavigationController(rootViewController: controller)
+        navigation = sheet
+        host.rowMenuPresent(sheet)
+    }
+
+    /// Rename of a group's row: the group's name as its settings change it (the topic of NGC), on a sheet.
+    static func presentRename(ofGroup chat: OCTChat, host: ChatRowMenuHost) {
+        guard !chat.isInvalidated, chat.groupNumber >= 0, let groups = host.rowMenuGroups, groups.canEditGroupTopic(in: chat) else {
+            return
+        }
+        let words = AirGroupTopicWords(chat: chat)
+        let topic = (try? groups.groupTopic(for: chat)) ?? chat.groupTopic ?? ""
+        let field = AirGroupFieldController(kind: words.fieldKind, value: words.initialValue(topic: topic, chat: chat),
+                                            chat: chat, submanagerGroups: groups)
+        let sheet = PortraitNavigationController(rootViewController: field)
+        field.onSaved = { [weak host, weak sheet] text in
+            sheet?.dismiss(animated: true) {
+                guard let host = host else {
+                    return
+                }
+                AirToast.show(text, in: host.rowMenuTable.superview ?? host.rowMenuTable)
+            }
+        }
+        host.rowMenuPresent(sheet)
+    }
+
+    /// Leave the group of a row: the question of Leave the group in the dossier, then the group is left and goes from
+    /// this device, as there.
+    static func confirmLeaveGroup(_ chat: OCTChat, host: ChatRowMenuHost, from source: UIView? = nil) {
+        guard !chat.isInvalidated else {
+            return
+        }
+        let name = NameDisplay.isolate(ChatListContent.groupTitle(for: chat))
+        let sheet = AirConfirm.sheet(title: String(localized: "air_group_leave_title_format", name),
+                                     message: String(localized: "air_group_leave_message"),
+                                     verb: String(localized: "air_group_leave"),
+                                     source: source) { [weak host] in
+            guard let groups = host?.rowMenuGroups, !chat.isInvalidated else {
+                return
+            }
+            ChatListContent.leaveAndRemove(chat, submanagerGroups: groups)
+        }
+        host.rowMenuPresent(sheet)
+    }
+}
+
+extension AirListDataSource: ChatRowMenuHost {
+    var rowMenuTheme: Theme {
+        return theme
+    }
+
+    var rowMenuGroups: OCTSubmanagerGroups? {
+        return submanagerGroups
+    }
+
+    var rowMenuObjects: OCTSubmanagerObjects? {
+        return submanagerObjects
+    }
+
+    var rowMenuTable: UITableView {
+        return tableView
+    }
+
+    var rowMenuSelects: Bool {
+        return true
+    }
+
+    var rowMenuRemovesContacts: Bool {
+        return true
+    }
+
+    func rowMenuPresent(_ controller: UIViewController) {
+        delegate?.airList(self, present: controller)
+    }
+
+    func rowMenuTogglePin(_ chat: OCTChat) {
+        togglePin(chat)
+    }
+
+    func rowMenuToggleFavorite(_ chat: OCTChat) {
+        toggleFavorite(chat)
+    }
+
+    func rowMenuShowInfo(_ chat: OCTChat) {
+        if chat.isGroup {
+            delegate?.airList(self, didRequestGroupInfo: chat)
+        }
+        else {
+            delegate?.airList(self, didRequestPersonInfo: chat)
+        }
+    }
+
+    func rowMenuSelect(entryId: String) {
+        guard let path = indexPath(ofEntryId: entryId) else {
+            return
+        }
+        delegate?.airList(self, didRequestSelectionStartingAt: path)
+    }
+
+    func rowMenuNewGroup(with friend: OCTFriend) {
+        delegate?.airList(self, didRequestNewGroupWith: friend)
+    }
+
+    func rowMenuDelete(_ chat: OCTChat, from source: UIView?) {
+        confirmDeleteChat(chat, from: source)
+    }
+
+    func rowMenuRemoveContact(_ friend: OCTFriend, from source: UIView?) {
+        confirmRemoveContact(friend, from: source)
+    }
+
+    /// The menu of the row at `indexPath` (ChatRowMenu).
+    func rowMenu(for entry: AirEntry, chat: OCTChat?, friend: OCTFriend?, at indexPath: IndexPath) -> UIMenu {
+        let facts = ChatRowMenu.facts(for: chat, pinned: entry.pinOrder != nil, favorite: entry.isFavorite,
+                                      groups: submanagerGroups)
+        return ChatRowMenu.menu(for: facts, entryId: entry.id, chat: chat, friend: friend, host: self) { [weak self] in
+            self?.tableView.cellForRow(at: indexPath)
+        }
+    }
+
+    /// KHANDAQ (0.2.60): "Rename" in the menu of a contact's row (ChatRowMenu.presentRename).
+    func presentRename(of friend: OCTFriend) {
+        ChatRowMenu.presentRename(of: friend, host: self)
     }
 }
 
@@ -1439,72 +1898,7 @@ extension AirListDataSource: UITableViewDelegate {
             guard let self = self else {
                 return nil
             }
-            var children: [UIMenuElement] = []
-            // What cannot be undone stands last: Delete, then Remove contact.
-            var destructive: [UIMenuElement] = []
-
-            if let chat = chat {
-                // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin first, then "Mute notifications", as Telegram has it; Khandaq
-                // Community has no Pin.
-                if ChatPinsStore.canToggle(chat: chat) {
-                    let look = AirListDataSource.pinAction(pinned: entry.pinOrder != nil)
-                    children.append(UIAction(title: look.title, image: look.icon) { [weak self] _ in
-                        self?.togglePin(chat)
-                    })
-                }
-                // KHANDAQ (task 16, stage 3, part 2): "Wallpaper", a person's or a group's own, before "Mute notifications".
-                if let wallpaper = ChatWallpaperMenu.action(for: chat, from: self.tableView) {
-                    children.append(wallpaper)
-                }
-                // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
-                if let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups, present: { [weak self] controller in
-                    guard let self = self else {
-                        return
-                    }
-                    self.delegate?.airList(self, present: controller)
-                }) {
-                    children.append(mute)
-                }
-                if !chat.isSavedMessages {
-                    let title = entry.isFavorite ? String(localized: "chat_filter_remove_favorite") : String(localized: "chat_filter_add_favorite")
-                    children.append(UIAction(title: title, image: AirIcon.image("bookmark")) { [weak self] _ in
-                        self?.toggleFavorite(chat)
-                    })
-                }
-                if chat.isGroup {
-                    children.append(UIAction(title: String(localized: "group_info_button"), image: AirIcon.image("users")) { [weak self] _ in
-                        guard let self = self else {
-                            return
-                        }
-                        self.delegate?.airList(self, didRequestGroupInfo: chat)
-                    })
-                }
-                children.append(UIAction(title: String(localized: "air_menu_select"), image: AirIcon.image("check")) { [weak self] _ in
-                    guard let self = self, let path = self.indexPath(ofEntryId: entry.id) else {
-                        return
-                    }
-                    self.delegate?.airList(self, didRequestSelectionStartingAt: path)
-                })
-                // KHANDAQ (0.2.65, tester feedback): a sideways swipe on the list changes the folder, which also
-                // closes the row's swipe actions it opened, so deleting a chat has a place in this menu too.
-                destructive.append(UIAction(title: String(localized: "alert_delete"),
-                                            image: AirIcon.image("trash"),
-                                            attributes: .destructive) { [weak self] _ in
-                    self?.confirmDeleteChat(chat, from: tableView.cellForRow(at: indexPath))
-                })
-            }
-
-            if let friend = friend {
-                children.append(UIAction(title: String(localized: "air_dossier_rename"), image: UIImage(systemName: "pencil")) { [weak self] _ in
-                    self?.presentRename(of: friend)
-                })
-                destructive.append(UIAction(title: String(localized: "air_menu_remove_contact"),
-                                            image: AirIcon.image("trash"),
-                                            attributes: .destructive) { [weak self] _ in
-                    self?.confirmRemoveContact(friend, from: tableView.cellForRow(at: indexPath))
-                })
-            }
-            return UIMenu(children: children + destructive)
+            return self.rowMenu(for: entry, chat: chat, friend: friend, at: indexPath)
         }
     }
 

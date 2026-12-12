@@ -26,6 +26,8 @@ struct MediaAlbumTileModel {
     /// it.
     var showsOnTap = false
     var retryHandle: (() -> Void)?
+    /// KHANDAQ (X-1): the Cancel of the item's own cell, which Cancel sending of the album's menu takes.
+    var cancelHandle: (() -> Void)?
     var openHandle: (() -> Void)?
     /// KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): what a picture a new member got as a preview
     /// says to VoiceOver; nil for any other.
@@ -53,6 +55,7 @@ struct MediaAlbumTileModel {
         self.startLoadingHandle = model.startLoadingHandle
         self.showsOnTap = model.showsOnTap
         self.retryHandle = model.retryHandle
+        self.cancelHandle = model.cancelHandle
         self.openHandle = model.openHandle
         self.previewOnlyNote = model.previewOnlyNote
     }

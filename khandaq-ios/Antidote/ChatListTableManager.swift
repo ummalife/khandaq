@@ -9,6 +9,12 @@ protocol ChatListTableManagerDelegate: class {
     func chatListTableManager(_ manager: ChatListTableManager, presentAlertController controller: UIAlertController)
     func chatListTableManagerWasUpdated(_ manager: ChatListTableManager)
     func chatListTableManager(_ manager: ChatListTableManager, didRequestGroupInfo chat: OCTChat)
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Info of a person's row: the chat with its dossier open.
+    func chatListTableManager(_ manager: ChatListTableManager, didRequestPersonInfo chat: OCTChat)
+    /// KHANDAQ (X-1): Invite to group > To new group: New group with the contact chosen on it.
+    func chatListTableManager(_ manager: ChatListTableManager, didRequestNewGroupWith friend: OCTFriend)
+    /// KHANDAQ (X-1): a question or a sheet of a row's menu.
+    func chatListTableManager(_ manager: ChatListTableManager, present controller: UIViewController)
     // KHANDAQ (Figma): multi-select edit mode — row (de)selection changed while editing.
     func chatListTableManagerSelectionDidChange(_ manager: ChatListTableManager)
 }
@@ -38,6 +44,8 @@ class ChatListTableManager: NSObject {
     fileprivate weak var submanagerChats: OCTSubmanagerChats!
     fileprivate weak var submanagerGroups: OCTSubmanagerGroups!
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
+    /// KHANDAQ (X-1): Remove contact of a row's menu, once the screen gives it.
+    weak var submanagerFriends: OCTSubmanagerFriends?
 
     fileprivate let chats: Results<OCTChat>
     fileprivate var chatsToken: RLMNotificationToken?
@@ -448,11 +456,6 @@ extension ChatListTableManager: UITableViewDelegate {
     func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
         let chat = chatAtFilteredRow(indexPath.row)
         let isFavorite = ChatFavoritesStore.isFavorite(chat: chat)
-        let favoriteTitle = isFavorite
-            ? String(localized: "chat_filter_remove_favorite")
-            : String(localized: "chat_filter_add_favorite")
-        let canPin = ChatPinsStore.canToggle(chat: chat)
-        let pinTitle = String(localized: ChatPinsStore.isPinned(chat: chat) ? "air_pin_remove" : "chat_pin_action")
 
         // KHANDAQ (#13): show a read-only preview of the conversation when peeking a chat row.
         // ChatPreviewController is self-contained and has no side effects (does not mark read).
@@ -462,28 +465,18 @@ extension ChatListTableManager: UITableViewDelegate {
                 return self?.makeChatPreviewController(for: chat)
             }
         ) { [weak self] _ in
-            let favoriteAction = UIAction(title: favoriteTitle, image: UIImage(systemName: isFavorite ? "star.slash" : "star")) { _ in
-                self?.toggleFavorite(chat)
+            // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): the menu of the iPhone's list (ChatRowMenu); this list chooses
+            // no several chats, so it has no Select.
+            guard let self = self, !chat.isInvalidated else {
+                return nil
             }
-            var children: [UIMenuElement] = []
-            // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin first, then "Mute notifications", as Telegram has it; Khandaq
-            // Community has no Pin.
-            if canPin {
-                children.append(UIAction(title: pinTitle, image: AirIcon.image("pin")) { _ in
-                    self?.togglePin(chat)
-                })
+            let friend = chat.isGroup || chat.isSavedMessages ? nil : chat.friends.lastObject() as? OCTFriend
+            let facts = ChatRowMenu.facts(for: chat, pinned: ChatPinsStore.isPinned(chat: chat), favorite: isFavorite,
+                                          groups: self.submanagerGroups)
+            return ChatRowMenu.menu(for: facts, entryId: chat.uniqueIdentifier, chat: chat, friend: friend, host: self) {
+                [weak tableView] in
+                tableView?.cellForRow(at: indexPath)
             }
-            // KHANDAQ (task 16, stage 3, part 2): "Wallpaper", a person's or a group's own, before "Mute notifications".
-            if let wallpaper = ChatWallpaperMenu.action(for: chat, from: tableView) {
-                children.append(wallpaper)
-            }
-            // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
-            if let self = self, let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups,
-                                                                present: ChatMuteMenu.presenter(from: tableView)) {
-                children.append(mute)
-            }
-            children.append(favoriteAction)
-            return UIMenu(children: children)
         }
     }
 
@@ -735,7 +728,8 @@ private extension ChatListTableManager {
     }
 
     func presentGroupDeleteOptions(for chat: OCTChat) {
-        delegate?.chatListTableManager(self, presentAlertController: ChatListContent.groupDeleteAlert(for: chat, submanagerGroups: submanagerGroups))
+        delegate?.chatListTableManager(self, presentAlertController: ChatListContent.groupDeleteQuestion(for: chat, submanagerGroups: submanagerGroups,
+                                                                                                         source: nil))
     }
 
     func lastMessage(in chat: OCTChat, friend: OCTFriend?) -> String {
@@ -819,5 +813,106 @@ private extension ChatListTableManager {
 
     func unreadMessageCount(for chat: OCTChat) -> Int {
         return ChatListContent.unreadCount(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
+    }
+}
+
+// MARK: - The menu of a row
+
+/// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): what this list gives the menu of its rows (ChatRowMenu).
+extension ChatListTableManager: ChatRowMenuHost {
+    var rowMenuTheme: Theme {
+        return theme
+    }
+
+    var rowMenuGroups: OCTSubmanagerGroups? {
+        return submanagerGroups
+    }
+
+    var rowMenuObjects: OCTSubmanagerObjects? {
+        return submanagerObjects
+    }
+
+    var rowMenuTable: UITableView {
+        return tableView
+    }
+
+    var rowMenuSelects: Bool {
+        return false
+    }
+
+    var rowMenuRemovesContacts: Bool {
+        return submanagerFriends != nil
+    }
+
+    func rowMenuPresent(_ controller: UIViewController) {
+        delegate?.chatListTableManager(self, present: controller)
+    }
+
+    func rowMenuTogglePin(_ chat: OCTChat) {
+        togglePin(chat)
+    }
+
+    func rowMenuToggleFavorite(_ chat: OCTChat) {
+        toggleFavorite(chat)
+    }
+
+    func rowMenuShowInfo(_ chat: OCTChat) {
+        if chat.isGroup {
+            delegate?.chatListTableManager(self, didRequestGroupInfo: chat)
+        }
+        else {
+            delegate?.chatListTableManager(self, didRequestPersonInfo: chat)
+        }
+    }
+
+    func rowMenuSelect(entryId: String) {
+        // This list chooses no several chats (rowMenuSelects).
+    }
+
+    func rowMenuNewGroup(with friend: OCTFriend) {
+        delegate?.chatListTableManager(self, didRequestNewGroupWith: friend)
+    }
+
+    /// The questions of the iPhone's list: one for a group (ChatListContent.groupDeleteQuestion), the conversation's
+    /// for a person and Saved Messages.
+    func rowMenuDelete(_ chat: OCTChat, from source: UIView?) {
+        guard !chat.isInvalidated else {
+            return
+        }
+        if chat.isGroup {
+            rowMenuPresent(ChatListContent.groupDeleteQuestion(for: chat, submanagerGroups: submanagerGroups, source: source))
+            return
+        }
+        let sheet = AirConfirm.sheet(title: String(localized: "air_delete_chat_title"),
+                                     message: String(localized: "air_delete_chat_message"),
+                                     verb: String(localized: "alert_delete"),
+                                     source: source) { [weak self] in
+            guard let self = self, !chat.isInvalidated else {
+                return
+            }
+            // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+            ChatNotifications.chatWillBeDeleted(chat)
+            self.submanagerChats.removeAllMessages(in: chat, removeChat: true)
+            self.delegate?.chatListTableManagerWasUpdated(self)
+        }
+        rowMenuPresent(sheet)
+    }
+
+    /// The question of Remove in the dossier, as the iPhone's list asks it.
+    func rowMenuRemoveContact(_ friend: OCTFriend, from source: UIView?) {
+        guard !friend.isInvalidated, let friends = submanagerFriends else {
+            return
+        }
+        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(friend.displayName)),
+                                     message: String(localized: "air_dossier_remove_message"),
+                                     verb: String(localized: "alert_delete"),
+                                     source: source) { [weak self, weak friends] in
+            guard let self = self, let friends = friends else {
+                return
+            }
+            AirContactRemoval.remove(friend, submanagerChats: self.submanagerChats, submanagerFriends: friends)
+            self.delegate?.chatListTableManagerWasUpdated(self)
+        }
+        rowMenuPresent(sheet)
     }
 }

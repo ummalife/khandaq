@@ -248,7 +248,6 @@
 "photo_from_photo_library" = "Медиатека";
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Галерея";
-"attach_audio" = "Аудио";
 "attach_file" = "Файл";
 "attach_location" = "Геолокация";
 /* Error while converting avatar image */
@@ -528,8 +527,6 @@
 "group_invite_unknown_friend" = "Контакт";
 "group_invite_friend_failed" = "Не удалось пригласить друга.";
 "group_invite_friend_not_found" = "Друг не найден.";
-"group_file_attach" = "Файл";
-"group_share_location" = "Поделиться геопозицией";
 "group_live_audio_toggle" = "Живое аудио";
 "group_live_video_toggle" = "Живое видео";
 "group_live_video_quality_toggle" = "Качество видео";
@@ -565,11 +562,7 @@
 "group_peer_kick" = "Исключить из группы";
 "group_peer_kick_failed" = "Не удалось исключить участника.";
 "group_peer_kick_not_found" = "Участник не найден в группе.";
-"group_leave_action" = "Выйти из группы";
 "group_leave_failed" = "Не удалось выйти из группы.";
-"group_clear_history_action" = "Очистить историю";
-"group_delete_chat_title" = "Удалить групповой чат";
-"group_delete_chat_message" = "Очистить локальные сообщения или полностью выйти из группы?";
 "group_danger_footer_with_system_format" = "Очистка истории удаляет сообщения локально. Можно отдельно удалить %ld системных сообщений.";
 "group_delete_system_msgs_count_format" = "%ld сообщ.";
 "group_delete_system_msgs_title" = "Удалить системные сообщения";
@@ -1844,3 +1837,18 @@
 "air_group_ask_inviter_format" = "Если группа не откроется, попросите %@ пригласить вас снова.";
 
 "air_group_ask_member" = "Если группа не откроется, попросите кого-нибудь из участников пригласить вас снова.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Пригласить в группу";
+
+"air_menu_invite_new_group" = "В новую группу";
+
+"air_menu_invite_to_group_format" = "Пригласить в группу '%@'";
+
+"air_menu_invite_already_member_format" = "%@ (уже в группе)";
+
+"air_menu_copy_group_id" = "Копировать ID группы";
+
+"air_group_delete_title_format" = "Удалить %@?";
+
+"air_group_delete_message" = "Группа, её сообщения и файлы удалятся с этого устройства. Если вы ещё в группе, вы из неё выйдете.";

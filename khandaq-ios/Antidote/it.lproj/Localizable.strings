@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galleria";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "File";
 
 "attach_location" = "Posizione";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Password del gruppo non valida.";
 
-"group_file_attach" = "File";
-
-"group_share_location" = "Condividi posizione";
-
 "group_live_audio_toggle" = "Audio dal vivo";
 
 "group_live_video_toggle" = "Video dal vivo";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Membro non trovato nel gruppo.";
 
-"group_leave_action" = "Esci dal gruppo";
-
 "group_leave_failed" = "Impossibile uscire dal gruppo.";
-
-"group_clear_history_action" = "Cancella cronologia chat";
-
-"group_delete_chat_title" = "Elimina chat di gruppo";
-
-"group_delete_chat_message" = "Cancellare i messaggi locali o uscire del tutto dal gruppo?";
 
 "group_danger_footer_with_system_format" = "“Cancella cronologia” rimuove i messaggi da questo dispositivo. %ld messaggi di sistema possono essere eliminati a parte.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Se il gruppo non si apre, chiedi a %@ di invitarti di nuovo.";
 
 "air_group_ask_member" = "Se il gruppo non si apre, chiedi a un membro di invitarti di nuovo.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Invita nel gruppo";
+
+"air_menu_invite_new_group" = "In un nuovo gruppo";
+
+"air_menu_invite_to_group_format" = "Invita nel gruppo “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (già nel gruppo)";
+
+"air_menu_copy_group_id" = "Copia ID del gruppo";
+
+"air_group_delete_title_format" = "Eliminare %@?";
+
+"air_group_delete_message" = "Il gruppo, i suoi messaggi e i suoi file vengono eliminati da questo dispositivo. Se sei ancora nel gruppo, ne esci.";

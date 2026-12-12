@@ -5,9 +5,46 @@
 import UIKit
 import SnapKit
 
+/// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): the items of the attach menu of a phone, in their order: Gallery,
+/// Camera where the device has a camera the app can use, File, Location; the same in a chat with a person, in a group
+/// and in Saved Messages, a group with its limit over them. No Audio: File takes an audio file as it takes any file.
+/// Pure, so the tests read the cases of tools/message-menu against it.
+enum ChatAttachMenu {
+    enum Item: String {
+        case gallery
+        case camera
+        case file
+        case location
+    }
+
+    static func items(camera: Bool, location: Bool) -> [Item] {
+        var items: [Item] = [.gallery]
+        if camera {
+            items.append(.camera)
+        }
+        items.append(.file)
+        if location {
+            items.append(.location)
+        }
+        return items
+    }
+
+    /// The line of the group's limit over the items (DESIGN.md, "A group takes files up to").
+    static func showsGroupLimit(inGroup: Bool) -> Bool {
+        return inGroup
+    }
+
+    /// Whether the device has a camera the app can use.
+    static var deviceHasCamera: Bool {
+        return UIImagePickerController.isSourceTypeAvailable(.camera)
+    }
+}
+
 /// KHANDAQ design (Figma): the chat "+" opens a small rounded popup anchored above it
 /// (Галерея / Камера / Аудио / Геолокация), instead of a native bottom action sheet.
 // KHANDAQ (02.12.2026, inbox #104): a menu over the conversation, which stays in front under it.
+// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): in a group too, with the group's limit over the items (`note`); it was
+// the system's sheet there.
 final class AttachmentMenuController: UIViewController, AirPartCover {
     struct Item {
         let title: String
@@ -20,12 +57,35 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
 
     private let theme: Theme
     private let items: [Item]
+    /// A line over the items that is no item: the limit of a group's files.
+    private let note: String?
 
     private let card = UIView()
 
-    init(theme: Theme, items: [Item], sourceView: UIView) {
+    /// The rows of `kinds`, in their words, each calling `perform` with its kind.
+    static func items(for kinds: [ChatAttachMenu.Item], perform: @escaping (ChatAttachMenu.Item) -> Void) -> [Item] {
+        return kinds.map { kind in
+            switch kind {
+                case .gallery:
+                    return Item(title: String(localized: "attach_gallery"), systemImage: "photo.on.rectangle",
+                                identifier: "air.attach.gallery") { perform(.gallery) }
+                case .camera:
+                    return Item(title: String(localized: "photo_from_camera"), systemImage: "camera",
+                                identifier: "air.attach.camera") { perform(.camera) }
+                case .file:
+                    return Item(title: String(localized: "attach_file"), systemImage: "doc",
+                                identifier: "air.attach.file") { perform(.file) }
+                case .location:
+                    return Item(title: String(localized: "attach_location"), systemImage: "location",
+                                identifier: "air.attach.location") { perform(.location) }
+            }
+        }
+    }
+
+    init(theme: Theme, items: [Item], note: String? = nil, sourceView: UIView) {
         self.theme = theme
         self.items = items
+        self.note = note
 
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
@@ -72,6 +132,14 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
         card.addSubview(stack)
         stack.snp.makeConstraints { $0.edges.equalTo(card) }
 
+        if let note = note {
+            stack.addArrangedSubview(makeNote(note))
+            let separator = UIView()
+            separator.backgroundColor = KQColor.line
+            stack.addArrangedSubview(separator)
+            separator.snp.makeConstraints { $0.height.equalTo(0.5) }
+        }
+
         for (index, item) in items.enumerated() {
             let row = makeRow(item, index: index)
             stack.addArrangedSubview(row)
@@ -90,6 +158,26 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
             $0.leading.equalTo(view).offset(12.0)
             $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-56.0)
         }
+    }
+
+    /// The line over the items, in the meta ink: read by VoiceOver, never chosen.
+    private func makeNote(_ text: String) -> UIView {
+        let holder = UIView()
+        holder.accessibilityIdentifier = "air.attach.note"
+        let label = UILabel()
+        label.text = text
+        label.font = KQFont.font(.caption)
+        label.textColor = KQColor.ink2
+        label.numberOfLines = 0
+        label.accessibilityTraits = UIAccessibilityTraitStaticText
+        holder.addSubview(label)
+        label.snp.makeConstraints {
+            $0.leading.equalTo(holder).offset(18.0)
+            $0.trailing.equalTo(holder).offset(-16.0)
+            $0.top.equalTo(holder).offset(KQSpace.x12)
+            $0.bottom.equalTo(holder).offset(-KQSpace.x12)
+        }
+        return holder
     }
 
     private func makeRow(_ item: Item, index: Int) -> UIButton {

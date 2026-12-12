@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galereya";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Fayl";
 
 "attach_location" = "Joylashuv";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Guruh paroli notoʻgʻri.";
 
-"group_file_attach" = "Fayl";
-
-"group_share_location" = "Joylashuvni ulashish";
-
 "group_live_audio_toggle" = "Jonli audio";
 
 "group_live_video_toggle" = "Jonli video";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Guruhda bunday a’zo topilmadi.";
 
-"group_leave_action" = "Guruhni tark etish";
-
 "group_leave_failed" = "Guruhni tark etib boʻlmadi.";
-
-"group_clear_history_action" = "Chat tarixini tozalash";
-
-"group_delete_chat_title" = "Guruh chatini oʻchirish";
-
-"group_delete_chat_message" = "Qurilmadagi xabarlarni tozalaysizmi yoki guruhni butunlay tark etasizmi?";
 
 "group_danger_footer_with_system_format" = "«Tarixni tozalash» xabarlarni faqat shu qurilmadan oʻchiradi. %ld ta tizim xabarini alohida oʻchirish mumkin.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Guruh ochilmasa, %@ ismli kishidan sizni qayta taklif qilishini soʻrang.";
 
 "air_group_ask_member" = "Guruh ochilmasa, a’zolardan biridan sizni qayta taklif qilishini soʻrang.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Guruhga taklif qilish";
+
+"air_menu_invite_new_group" = "Yangi guruhga";
+
+"air_menu_invite_to_group_format" = "«%@» guruhiga taklif qilish";
+
+"air_menu_invite_already_member_format" = "%@ (allaqachon guruhda)";
+
+"air_menu_copy_group_id" = "Guruh ID’sini nusxalash";
+
+"air_group_delete_title_format" = "%@ oʻchirilsinmi?";
+
+"air_group_delete_message" = "Guruh, uning xabarlari va fayllari shu qurilmadan oʻchiriladi. Agar hali guruhda boʻlsangiz, uni tark etasiz.";

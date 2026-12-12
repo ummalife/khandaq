@@ -8,6 +8,10 @@ import UIKit
 protocol ChatListControllerDelegate: class {
     func chatListController(_ controller: ChatListController, didSelectChat chat: OCTChat)
     func chatListController(_ controller: ChatListController, didRequestGroupInfo chat: OCTChat)
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Info of a person's row: the chat with its dossier open.
+    func chatListController(_ controller: ChatListController, didRequestPersonInfo chat: OCTChat)
+    /// KHANDAQ (X-1, section 5.1): Invite to group > To new group: New group with the contact chosen on it.
+    func chatListController(_ controller: ChatListController, didRequestNewGroupWith friend: OCTFriend)
     func chatListControllerDidRequestCreateGroup(_ controller: ChatListController)
     func chatListControllerDidRequestCreatePrivateGroup(_ controller: ChatListController)
     func chatListControllerDidRequestJoinGroup(_ controller: ChatListController)
@@ -742,6 +746,15 @@ extension ChatListController: AirListDataSourceDelegate {
 
     func airList(_ list: AirListDataSource, didRequestGroupInfo chat: OCTChat) {
         delegate?.chatListController(self, didRequestGroupInfo: chat)
+    }
+
+    func airList(_ list: AirListDataSource, didRequestPersonInfo chat: OCTChat) {
+        header.commandField.textField.resignFirstResponder()
+        delegate?.chatListController(self, didRequestPersonInfo: chat)
+    }
+
+    func airList(_ list: AirListDataSource, didRequestNewGroupWith friend: OCTFriend) {
+        delegate?.chatListController(self, didRequestNewGroupWith: friend)
     }
 
     func airList(_ list: AirListDataSource, present controller: UIViewController) {

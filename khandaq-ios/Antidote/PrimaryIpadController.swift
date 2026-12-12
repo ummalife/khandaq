@@ -7,6 +7,10 @@ import Foundation
 protocol PrimaryIpadControllerDelegate: class {
     func primaryIpadController(_ controller: PrimaryIpadController, didSelectChat chat: OCTChat)
     func primaryIpadController(_ controller: PrimaryIpadController, didRequestGroupInfo chat: OCTChat)
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Info of a person's row: the chat with its dossier open.
+    func primaryIpadController(_ controller: PrimaryIpadController, didRequestPersonInfo chat: OCTChat)
+    /// KHANDAQ (X-1): Invite to group > To new group: New group with the contact chosen on it.
+    func primaryIpadController(_ controller: PrimaryIpadController, didRequestNewGroupWith friend: OCTFriend)
     func primaryIpadControllerShowFriends(_ controller: PrimaryIpadController)
     func primaryIpadControllerShowSettings(_ controller: PrimaryIpadController)
     func primaryIpadControllerShowProfile(_ controller: PrimaryIpadController)
@@ -58,12 +62,16 @@ class PrimaryIpadController: UIViewController {
     fileprivate var friendsButton: iPadFriendsButton!
 
     fileprivate var tableManager: ChatListTableManager!
+    fileprivate weak var submanagerFriends: OCTSubmanagerFriends?
 
-    init(theme: Theme, submanagerChats: OCTSubmanagerChats, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects) {
+    /// KHANDAQ (X-1): `submanagerFriends` gives the menu of a person's row its Remove contact.
+    init(theme: Theme, submanagerChats: OCTSubmanagerChats, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects,
+         submanagerFriends: OCTSubmanagerFriends? = nil) {
         self.theme = theme
         self.submanagerChats = submanagerChats
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
+        self.submanagerFriends = submanagerFriends
 
         super.init(nibName: nil, bundle: nil)
 
@@ -112,6 +120,8 @@ extension PrimaryIpadController: ChatListTableManagerDelegate {
     }
 
     func chatListTableManager(_ manager: ChatListTableManager, presentAlertController controller: UIAlertController) {
+        // An action sheet on an iPad needs a source: the list's screen, from below, when the question has none.
+        AirConfirm.placeIfLoose(controller, at: view)
         present(controller, animated: true, completion: nil)
     }
 
@@ -121,6 +131,20 @@ extension PrimaryIpadController: ChatListTableManagerDelegate {
 
     func chatListTableManager(_ manager: ChatListTableManager, didRequestGroupInfo chat: OCTChat) {
         delegate?.primaryIpadController(self, didRequestGroupInfo: chat)
+    }
+
+    func chatListTableManager(_ manager: ChatListTableManager, didRequestPersonInfo chat: OCTChat) {
+        delegate?.primaryIpadController(self, didRequestPersonInfo: chat)
+    }
+
+    func chatListTableManager(_ manager: ChatListTableManager, didRequestNewGroupWith friend: OCTFriend) {
+        delegate?.primaryIpadController(self, didRequestNewGroupWith: friend)
+    }
+
+    func chatListTableManager(_ manager: ChatListTableManager, present controller: UIViewController) {
+        // A sheet on an iPad needs a source: the list's screen, from below, when it has none.
+        AirConfirm.placeIfLoose(controller, at: view)
+        present(controller, animated: true, completion: nil)
     }
 
     func chatListTableManagerSelectionDidChange(_ manager: ChatListTableManager) {
@@ -182,6 +206,7 @@ private extension PrimaryIpadController {
 
         tableManager = ChatListTableManager(theme: theme, tableView: tableView, submanagerChats: submanagerChats, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         tableManager.delegate = self
+        tableManager.submanagerFriends = submanagerFriends
     }
 
     func installConstraints() {

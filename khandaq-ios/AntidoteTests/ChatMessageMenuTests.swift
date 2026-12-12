@@ -65,6 +65,7 @@ final class ChatMessageMenuTests: XCTestCase {
     func testAPhotoCopiesItselfAndItsCaptionCopiesTheWords() {
         var photo = ChatMessageMenuFacts()
         photo.copied = .photo(path: "/tmp/photo.jpg")
+        photo.isFile = true
         photo.canTranslate = true
         XCTAssertEqual(ChatMessageMenu.items(for: photo), [.reply, .pin, .copyPhoto, .forward, .delete, .select])
 
@@ -75,6 +76,7 @@ final class ChatMessageMenuTests: XCTestCase {
     /// A voice message or a file without words: no Copy and no Translate.
     func testAFileWithoutWordsHasNoCopyAndNoTranslate() {
         var facts = ChatMessageMenuFacts()
+        facts.isFile = true
         facts.canTranslate = true
 
         XCTAssertEqual(ChatMessageMenu.items(for: facts), [.reply, .pin, .forward, .delete, .select])
@@ -125,6 +127,28 @@ final class ChatMessageMenuTests: XCTestCase {
                         "Выделить"])
         XCTAssertEqual(ChatMessageMenuItem.copyPhoto.title, "Копировать фото")
         XCTAssertEqual(ChatMessageMenuItem.unpin.title, "Открепить")
+    }
+
+    // MARK: - Forward (X-1)
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1, item 8): Forward only for what can go on: a file not here (offered
+    /// and not taken, still coming, stopped, deleted from the disk) has none, where the picker refused it with a toast;
+    /// a text without words to show has none either.
+    func testForwardIsOfferedOnlyForWhatIsHere() {
+        var file = ChatMessageMenuFacts()
+        file.isFile = true
+        file.isHere = false
+        XCTAssertEqual(ChatMessageMenu.items(for: file), [.reply, .pin, .delete, .select])
+        file.isHere = true
+        XCTAssertEqual(ChatMessageMenu.items(for: file), [.reply, .pin, .forward, .delete, .select])
+
+        var captioned = text("From the trip")
+        captioned.isFile = true
+        captioned.isHere = false
+        XCTAssertEqual(ChatMessageMenu.items(for: captioned), [.reply, .pin, .copyText, .translate, .delete, .select])
+
+        XCTAssertEqual(ChatMessageMenu.items(for: ChatMessageMenuFacts()), [.reply, .pin, .delete, .select],
+                       "a text with no words to show")
     }
 
     // MARK: - What Copy takes
@@ -310,9 +334,47 @@ final class ChatMessageMenuTests: XCTestCase {
     func testTheFooterOfAMessageOnItsWay() {
         XCTAssertEqual(footer(.sent), ChatMessageMenuFooter(status: .sent, text: "sent"))
         XCTAssertEqual(footer(.sending), ChatMessageMenuFooter(status: .sending, text: "sending"))
-        XCTAssertEqual(footer(.transit), ChatMessageMenuFooter(status: .sending, text: "sending"))
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 3.2): the amber clock of the log for one that waits for the person.
+        XCTAssertEqual(footer(.transit), ChatMessageMenuFooter(status: .transit, text: "sending"))
         XCTAssertNil(footer(.failed), "a failed message offers Retry in the log, not a line in the menu")
         XCTAssertNil(footer(.none))
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 3.2): the line starts with the mark of the log in its colour: the amber
+    /// clock of a message that waits for the person (it drew the faint one), the faint clock of one leaving now.
+    func testTheLineStartsWithTheMarkOfTheLogInItsColour() throws {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let window = UIWindow(frame: host.frame)
+        window.addSubview(host)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        for (status, colour) in [(AirEntryStatus.transit, KQColor.transit), (.seen, KQColor.markSeen)] {
+            let popup = ChatReactionPopup()
+            let footer = try XCTUnwrap(ChatMessageMenuFooter.make(status: status, seenAt: nil, deliveredAt: nil))
+            popup.presentMenu(in: host, aroundRect: CGRect(x: 40, y: 300, width: 200, height: 60), currentEmoji: nil,
+                              dark: false, actions: [], footer: footer, onPick: { _ in })
+            defer {
+                popup.dismiss(animated: false)
+            }
+            let row = try XCTUnwrap(ChatMessageMenuTests.view(identified: "chat.menu.footer", in: host), "no line")
+            let mark = try XCTUnwrap(row.subviews.compactMap { $0 as? UIImageView }.first)
+            XCTAssertEqual(mark.tintColor?.resolvedColor(with: host.traitCollection),
+                           colour.resolvedColor(with: host.traitCollection), "\(status)")
+        }
+    }
+
+    private static func view(identified identifier: String, in view: UIView) -> UIView? {
+        if view.accessibilityIdentifier == identifier {
+            return view
+        }
+        for subview in view.subviews {
+            if let found = self.view(identified: identifier, in: subview) {
+                return found
+            }
+        }
+        return nil
     }
 
     func testTheFooterInRussian() {
@@ -723,5 +785,231 @@ private extension UIView {
     /// Every view under this one, hidden ones included.
     var descendants: [UIView] {
         return subviews + subviews.flatMap { $0.descendants }
+    }
+}
+
+/**
+ KHANDAQ (X-1, docs/MESSAGE-MENU.md section 6): every case of tools/message-menu/message_menu_vectors.json iOS has, against
+ its own models: the menu of a message (ChatMessageMenu), the line under it (ChatMessageMenuFooter), the attach menu of
+ a phone (ChatAttachMenu) and the menu of a chat's row (ChatRowMenu), the facts of each case mapped to iOS's.
+ */
+final class MessageMenuVectorsTests: XCTestCase {
+    private var vectors: [String: Any] = [:]
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        AppLanguage.set("en")
+        vectors = try AppearanceCascadeTests.json("tools/message-menu/message_menu_vectors.json")
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    private func cases(_ kind: String) throws -> [[String: Any]] {
+        let all = try XCTUnwrap(vectors["cases"] as? [String: Any])
+        return try XCTUnwrap(all[kind] as? [[String: Any]], "no \(kind) cases")
+    }
+
+    func testEveryMenuCaseGivesItsItems() throws {
+        let cases = try self.cases("menu")
+        XCTAssertGreaterThanOrEqual(cases.count, 31)
+        for vector in cases {
+            let name = vector["name"] as? String ?? "?"
+            let facts = try XCTUnwrap(vector["facts"] as? [String: Any], name)
+            let expect = try XCTUnwrap(vector["expect"] as? [String: Any], name)
+            let flag = { (key: String) -> Bool in facts[key] as? Bool ?? false }
+            let chat = facts["chat"] as? String ?? "person"
+            let kind = facts["kind"] as? String ?? "text"
+            let ours = chat == "saved" || flag("ours")
+            let words = flag("words")
+            let here = kind == "text" || flag("here")
+
+            var menu = ChatMessageMenuFacts()
+            menu.canReply = facts["canWrite"] as? Bool ?? true
+            menu.canEdit = ours && flag("editable")
+            menu.isPinned = flag("pinned")
+            if words {
+                menu.copied = .text("Salam https://khandaq.org")
+            }
+            else if kind == "photo" && here {
+                menu.copied = .photo(path: "/tmp/photo.jpg")
+            }
+            menu.link = words && flag("link") ? "https://khandaq.org" : nil
+            menu.canTranslate = flag("translates")
+            menu.canReport = chat == "group" && !ours
+            menu.isFile = kind == "photo" || kind == "file"
+            menu.isHere = here
+            if kind == "album" {
+                let album = facts["album"] as? [String: Bool] ?? [:]
+                // The album's own items come from its cells: Send again and Cancel sending only from ours.
+                menu.album = ChatMessageMenuAlbum(caption: words ? "Trip" : nil,
+                                                  canSave: album["savable"] ?? false,
+                                                  canDownload: album["waiting"] ?? false,
+                                                  canShowAll: false,
+                                                  canSendAgain: ours && (album["failed"] ?? false),
+                                                  isHere: here,
+                                                  canCancelSending: ours && (album["going"] ?? false))
+            }
+            let expected = try XCTUnwrap(expect["items"] as? [String], name)
+            XCTAssertEqual(ChatMessageMenu.items(for: menu).map { MessageMenuVectorsTests.key(of: $0) }, expected, name)
+            XCTAssertEqual(expect["reactions"] as? Bool, true, name)
+        }
+    }
+
+    func testEveryFooterCaseGivesItsLine() throws {
+        let cases = try self.cases("footer")
+        XCTAssertGreaterThanOrEqual(cases.count, 23)
+        let words = try XCTUnwrap(vectors["footerWords"] as? [String: String])
+        for vector in cases {
+            let name = vector["name"] as? String ?? "?"
+            let facts = try XCTUnwrap(vector["facts"] as? [String: Any], name)
+            let expect = try XCTUnwrap(vector["expect"] as? [String: Any], name)
+            let chat = facts["chat"] as? String ?? "person"
+            let zone = try XCTUnwrap(facts["zone"] as? Int, name)
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: zone * 60), name)
+            let moment = { (key: String) -> Date? in
+                let ms = (facts[key] as? NSNumber)?.int64Value ?? 0
+                return ms > 0 ? Date(timeIntervalSince1970: TimeInterval(ms) / 1000) : nil
+            }
+            let now = try XCTUnwrap(moment("nowMs"), name)
+            let status = try XCTUnwrap(MessageMenuVectorsTests.status(of: facts["mark"] as? String ?? "none"), name)
+            let shown = ChatMessageMenuFooter.isShown(ours: facts["ours"] as? Bool ?? false, inGroup: chat == "group",
+                                                      inSavedMessages: chat == "saved")
+            let line = shown ? ChatMessageMenuFooter.line(status: status, seenAt: moment("readAtMs"),
+                                                          deliveredAt: moment("deliveredAtMs"), now: now,
+                                                          calendar: calendar) : nil
+            XCTAssertEqual(line.map { MessageMenuVectorsTests.state(of: $0) } ?? "none", expect["state"] as? String, name)
+            XCTAssertEqual(line.map { MessageMenuVectorsTests.mark(of: $0.status) }, expect["mark"] as? String, name)
+            XCTAssertEqual(line?.words.rawValue, expect["words"] as? String, name)
+            XCTAssertEqual(line?.day?.rawValue, expect["day"] as? String, name)
+            let local = DateFormatter()
+            local.locale = Locale(identifier: "en_US_POSIX")
+            local.timeZone = calendar.timeZone
+            local.dateFormat = "yyyy-MM-dd HH:mm"
+            XCTAssertEqual(line?.at.map { local.string(from: $0) }, expect["local"] as? String, name)
+
+            // The English words of the line are the vectors' (section 3.5), the time and the day as the language
+            // writes them.
+            guard let line = line, let template = words[line.words.rawValue] else {
+                continue
+            }
+            let english = Locale(identifier: "en_GB")
+            let time = line.at.map { at -> String in
+                let formatter = DateFormatter()
+                formatter.locale = english
+                formatter.timeZone = calendar.timeZone
+                formatter.setLocalizedDateFormatFromTemplate("jmm")
+                return formatter.string(from: at)
+            } ?? ""
+            let day = line.at.map { at -> String in
+                let formatter = DateFormatter()
+                formatter.locale = english
+                formatter.timeZone = calendar.timeZone
+                formatter.setLocalizedDateFormatFromTemplate(line.day == .otherYear ? "yMMMd" : "dMMM")
+                return formatter.string(from: at)
+            } ?? ""
+            let filled = template.contains("%2")
+                ? template.replacingOccurrences(of: "%1", with: day).replacingOccurrences(of: "%2", with: time)
+                : template.replacingOccurrences(of: "%1", with: time)
+            XCTAssertEqual(ChatMessageMenuFooter.text(of: line, calendar: calendar, locale: english), filled, name)
+        }
+    }
+
+    func testEveryAttachCaseOfAPhoneGivesItsItems() throws {
+        var seen = 0
+        for vector in try cases("attach") {
+            let name = vector["name"] as? String ?? "?"
+            let facts = try XCTUnwrap(vector["facts"] as? [String: Any], name)
+            let expect = try XCTUnwrap(vector["expect"] as? [String: Any], name)
+            // iOS is a phone whose camera takes a photo and a video: the cases of a computer and of Android's camera
+            // are the others'.
+            guard facts["device"] as? String == "phone", !(facts["cameraOneKind"] as? Bool ?? false) else {
+                continue
+            }
+            seen += 1
+            let items = ChatAttachMenu.items(camera: facts["camera"] as? Bool ?? false,
+                                             location: facts["location"] as? Bool ?? false)
+            XCTAssertEqual(items.map { $0.rawValue }, expect["items"] as? [String], name)
+            XCTAssertEqual(ChatAttachMenu.showsGroupLimit(inGroup: facts["chat"] as? String == "group"),
+                           expect["groupLimit"] as? Bool, name)
+        }
+        XCTAssertEqual(seen, 4)
+    }
+
+    func testEveryRowCaseGivesItsItems() throws {
+        let cases = try self.cases("row")
+        XCTAssertGreaterThanOrEqual(cases.count, 11)
+        for vector in cases {
+            let name = vector["name"] as? String ?? "?"
+            let facts = try XCTUnwrap(vector["facts"] as? [String: Any], name)
+            let kind = try XCTUnwrap(ChatRowMenuFacts.Kind(rawValue: facts["kind"] as? String ?? ""), name)
+            var row = ChatRowMenuFacts(kind: kind)
+            row.pinned = facts["pinned"] as? Bool ?? false
+            row.favorite = facts["favorite"] as? Bool ?? false
+            row.joined = facts["joined"] as? Bool ?? true
+            row.renames = facts["renames"] as? Bool ?? false
+            row.sharesKey = facts["sharesKey"] as? Bool ?? false
+            XCTAssertEqual(ChatRowMenu.items(for: row).map { $0.rawValue }, vector["expect"] as? [String], name)
+        }
+    }
+
+    /// The key of an item in the vectors; Show all stands for Download all, where a client holds files of Khandaq
+    /// Community until their tap.
+    private static func key(of item: ChatMessageMenuItem) -> String {
+        switch item {
+            case .reply: return "reply"
+            case .edit: return "edit"
+            case .pin: return "pin"
+            case .unpin: return "unpin"
+            case .copyText: return "copyText"
+            case .copyLink: return "copyLink"
+            case .copyPhoto: return "copyPhoto"
+            case .translate: return "translate"
+            case .forward: return "forward"
+            case .delete: return "delete"
+            case .report: return "report"
+            case .select: return "select"
+            case .copyCaption: return "copyCaption"
+            case .saveAll: return "saveAll"
+            case .downloadAll, .showAll: return "downloadAll"
+            case .sendAgain: return "sendAgain"
+            case .cancelSending: return "cancelSending"
+        }
+    }
+
+    private static func status(of mark: String) -> AirEntryStatus? {
+        let marks: [String: AirEntryStatus] = ["none": .none, "transit": .transit, "sending": .sending, "sent": .sent,
+                                               "delivered": .delivered, "seen": .seen, "failed": .failed]
+        return marks[mark]
+    }
+
+    private static func mark(of status: AirEntryStatus) -> String {
+        switch status {
+            case .none: return "none"
+            case .transit: return "transit"
+            case .sending: return "sending"
+            case .sent: return "sent"
+            case .delivered: return "delivered"
+            case .seen: return "seen"
+            case .failed: return "failed"
+        }
+    }
+
+    private static func state(of line: ChatMessageMenuFooter.Line) -> String {
+        switch line.words {
+            case .sending: return "sending"
+            case .sent: return "sent"
+            case .delivered, .deliveredToday, .deliveredYesterday, .deliveredOn: return "delivered"
+            case .read, .readToday, .readYesterday, .readOn: return "read"
+        }
     }
 }

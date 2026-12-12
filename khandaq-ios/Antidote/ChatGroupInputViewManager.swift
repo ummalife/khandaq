@@ -173,46 +173,44 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {
-        // KHANDAQ (redesign stage 3, E8): the size a group takes is said before a file is chosen, not
-        // only in the refusal after it.
-        let alert = UIAlertController(title: nil, message: AirFileLimits.groupHint, preferredStyle: .actionSheet)
-        alert.popoverPresentationController?.sourceView = cameraView
-        alert.popoverPresentationController?.sourceRect = CGRect(x: cameraView.frame.size.width / 2,
-                                                                 y: cameraView.frame.size.height / 2,
-                                                                 width: 1.0,
-                                                                 height: 1.0)
-
-        if UIImagePickerController.isSourceTypeAvailable(.camera) {
-            alert.addAction(UIAlertAction(title: String(localized: "photo_from_camera"), style: .default) { [unowned self] _ in
-                MediaPermission.requestCameraAccess(from: self.presentingViewController) { granted in
-                    guard granted else {
-                        return
-                    }
-
-                    let controller = UIImagePickerController()
-                    controller.delegate = self
-                    controller.sourceType = .camera
-                    controller.mediaTypes = [kUTTypeImage as String, kUTTypeMovie as String]
-                    controller.videoQuality = .typeMedium
-                    self.presentingViewController.present(controller, animated: true, completion: nil)
-                }
-            })
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): the menu of the paperclip of a chat with a person, Gallery,
+        // Camera, File, Location; it was the system's sheet, Camera first. KHANDAQ (redesign stage 3, E8): the size a
+        // group takes is said over the items, before a file is chosen, not only in the refusal after it.
+        let kinds = ChatAttachMenu.items(camera: ChatAttachMenu.deviceHasCamera, location: true)
+        let items = AttachmentMenuController.items(for: kinds) { [weak self] kind in
+            guard let self = self else {
+                return
+            }
+            switch kind {
+                case .gallery:
+                    self.presentPhotoLibraryPicker()
+                case .camera:
+                    self.presentCameraPicker()
+                case .file:
+                    self.presentDocumentPicker()
+                case .location:
+                    LocationSharingCoordinator.shared.shareCurrentLocationOnce(to: self)
+            }
         }
+        let note = ChatAttachMenu.showsGroupLimit(inGroup: true) ? AirFileLimits.groupHint : nil
+        let menu = AttachmentMenuController(theme: ThemeAppearance.resolvedTheme(), items: items, note: note,
+                                            sourceView: cameraView)
+        presentingViewController.present(menu, animated: true, completion: nil)
+    }
 
-        alert.addAction(UIAlertAction(title: String(localized: "photo_from_photo_library"), style: .default) { [unowned self] _ in
-            self.presentPhotoLibraryPicker()
-        })
+    private func presentCameraPicker() {
+        MediaPermission.requestCameraAccess(from: presentingViewController) { [weak self] granted in
+            guard granted, let self = self else {
+                return
+            }
 
-        alert.addAction(UIAlertAction(title: String(localized: "group_file_attach"), style: .default) { [unowned self] _ in
-            self.presentDocumentPicker()
-        })
-
-        alert.addAction(UIAlertAction(title: String(localized: "group_share_location"), style: .default) { [unowned self] _ in
-            LocationSharingCoordinator.shared.shareCurrentLocationOnce(to: self)
-        })
-
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        presentingViewController.present(alert, animated: true, completion: nil)
+            let controller = UIImagePickerController()
+            controller.delegate = self
+            controller.sourceType = .camera
+            controller.mediaTypes = [kUTTypeImage as String, kUTTypeMovie as String]
+            controller.videoQuality = .typeMedium
+            self.presentingViewController.present(controller, animated: true, completion: nil)
+        }
     }
 
     func chatInputViewSendButtonPressed(_ view: ChatInputView) {

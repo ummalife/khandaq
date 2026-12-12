@@ -7,6 +7,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/**
+ * KHANDAQ (X-1, docs/MESSAGE-MENU.md section 3.3): our file `messageId` of the chat with a person `chatId` went whole at
+ * `at`, the person has it all: it was delivered then (the line under the menu of a message). The first moment counts.
+ */
+FOUNDATION_EXPORT void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval at);
+
 @interface OCTSubmanagerChatsImpl : NSObject <OCTSubmanagerChats, OCTSubmanagerProtocol>
 
 /**

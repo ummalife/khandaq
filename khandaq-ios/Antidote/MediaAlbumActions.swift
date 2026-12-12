@@ -9,11 +9,18 @@ import UIKit
 enum MediaAlbumActions {
     /// What the menu knows of `album`, whose grid shows `tiles`.
     static func menuFacts(for album: MediaAlbumLog.Album, tiles: [MediaAlbumTileModel]) -> ChatMessageMenuAlbum {
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 1): an album is here when every item of it is: none missing, none
+        // still coming or offered, none of Khandaq Community waiting for its tap.
+        let isHere = !tiles.isEmpty && !album.items.contains { $0 == nil } && tiles.allSatisfy { tile in
+            !tile.isEmpty && tile.path != nil && (tile.state == .done || !tile.incoming) && showHandle(of: tile) == nil
+        }
         return ChatMessageMenuAlbum(caption: album.captionText,
                                     canSave: tiles.contains { $0.path != nil },
                                     canDownload: tiles.contains { downloadHandle(of: $0) != nil },
                                     canShowAll: tiles.contains { showHandle(of: $0) != nil },
-                                    canSendAgain: tiles.contains { sendAgainHandle(of: $0) != nil })
+                                    canSendAgain: tiles.contains { sendAgainHandle(of: $0) != nil },
+                                    isHere: isHere,
+                                    canCancelSending: tiles.contains { cancelSendingHandle(of: $0) != nil })
     }
 
     /// The menu's facts of `album`: what it copies, saves and downloads, and the link Copy Link takes from its caption,
@@ -68,6 +75,15 @@ enum MediaAlbumActions {
         }
     }
 
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.2): Cancel sending: every item of ours that still goes or waits to
+    /// go stops, as the Cancel of its own cell stops it. What stops is read first: each one stopped redraws the album.
+    static func cancelSendingAll(tiles: [MediaAlbumTileModel]) {
+        let handles = tiles.compactMap { cancelSendingHandle(of: $0) }
+        for cancel in handles {
+            cancel()
+        }
+    }
+
     /// Save all: the system's sheet with every item that is here (Save N Images, Save to Files, another app), as the
     /// viewer saves the one it shows.
     static func presentSaveAll(tiles: [MediaAlbumTileModel], from controller: UIViewController, sourceView: UIView) {
@@ -106,6 +122,19 @@ enum MediaAlbumActions {
             return nil
         }
         return tile.retryHandle
+    }
+
+    /// The Cancel of the cell of an item of ours that still goes, or waits for the person or the connection to go.
+    private static func cancelSendingHandle(of tile: MediaAlbumTileModel) -> (() -> Void)? {
+        guard !tile.incoming, !tile.isEmpty else {
+            return nil
+        }
+        switch tile.state {
+            case .waitingConfirmation, .waitingConnection, .loading, .paused:
+                return tile.cancelHandle
+            case .cancelled, .done:
+                return nil
+        }
     }
 
     private static func showHandle(of tile: MediaAlbumTileModel) -> (() -> Void)? {

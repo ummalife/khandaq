@@ -512,16 +512,23 @@ final class MediaAlbumMenuTests: XCTestCase {
         facts.copied = .photo(path: "/tmp/photo.jpg")
         facts.canForward = true
         facts.album = ChatMessageMenuAlbum(caption: "Trip", canSave: true, canDownload: true)
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1): Download all before Save all; no Forward while an item of it
+        // waits to come (an album is here when every item of it is).
         XCTAssertEqual(ChatMessageMenu.items(for: facts),
-                       [.reply, .pin, .copyCaption, .forward, .saveAll, .downloadAll, .delete, .select])
+                       [.reply, .pin, .copyCaption, .downloadAll, .saveAll, .delete, .select])
+        facts.album = ChatMessageMenuAlbum(caption: "Trip", canSave: true, isHere: true)
+        facts.canTranslate = true
+        XCTAssertEqual(ChatMessageMenu.items(for: facts),
+                       [.reply, .pin, .copyCaption, .translate, .forward, .saveAll, .delete, .select],
+                       "an album here goes on whole, and its caption translates")
     }
 
     func testAnAlbumWithoutCaptionOrFilesHasNothingToCopySaveOrDownload() {
         var facts = ChatMessageMenuFacts()
         facts.copied = .text("Trip")
         facts.album = ChatMessageMenuAlbum(caption: nil, canSave: false, canDownload: false)
-        // Nor the words of the row the menu was opened on: an album's copy is its caption.
-        XCTAssertEqual(ChatMessageMenu.items(for: facts), [.reply, .pin, .forward, .delete, .select])
+        // Nor the words of the row the menu was opened on: an album's copy is its caption. Nothing of it here: no Forward.
+        XCTAssertEqual(ChatMessageMenu.items(for: facts), [.reply, .pin, .delete, .select])
     }
 
     /// The link Copy Link takes is the caption's, the words the menu copies: the one the long press was on, else the
@@ -536,17 +543,18 @@ final class MediaAlbumMenuTests: XCTestCase {
             MediaAlbumActions.fill(&facts, with: try album(caption: caption), tiles: [], pressedLink: pressed)
             return (ChatMessageMenu.items(for: facts), facts.link)
         }
+        // No item of the album is here (no tiles): no Forward (MESSAGE-MENU.md section 2.1).
         let first = try items(words, pressed: nil)
-        XCTAssertEqual(first.items, [.reply, .pin, .copyCaption, .copyLink, .forward, .delete, .select])
+        XCTAssertEqual(first.items, [.reply, .pin, .copyCaption, .copyLink, .delete, .select])
         XCTAssertEqual(first.link, "https://example.com/old")
         XCTAssertEqual(try items(words, pressed: link).link, link)
         XCTAssertEqual(try items(words, pressed: "https://example.com/other").link, "https://example.com/old",
                        "a link of other words is not one of the caption's")
         let plain = try items("Trip to Alanya", pressed: nil)
-        XCTAssertEqual(plain.items, [.reply, .pin, .copyCaption, .forward, .delete, .select])
+        XCTAssertEqual(plain.items, [.reply, .pin, .copyCaption, .delete, .select])
         XCTAssertNil(plain.link)
         let none = try items(nil, pressed: link)
-        XCTAssertEqual(none.items, [.reply, .pin, .forward, .delete, .select])
+        XCTAssertEqual(none.items, [.reply, .pin, .delete, .select])
         XCTAssertNil(none.link)
     }
 
@@ -736,8 +744,50 @@ final class MediaAlbumMenuTests: XCTestCase {
         var menu = ChatMessageMenuFacts()
         menu.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canDownload: true, canShowAll: false, canSendAgain: true)
         XCTAssertEqual(ChatMessageMenu.items(for: menu),
-                       [.reply, .pin, .forward, .saveAll, .downloadAll, .sendAgain, .delete, .select])
+                       [.reply, .pin, .downloadAll, .saveAll, .sendAgain, .delete, .select])
         XCTAssertEqual(ChatMessageMenuItem.sendAgain.title, String(localized: "air_file_retry_outgoing"))
+    }
+
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md sections 1 and 2.2): an album is here when every item of it is, so Forward
+    /// takes it whole; Cancel sending stops every item of ours that still goes or waits to go, as the Cancel of its own
+    /// cell does, and nothing of theirs, nothing that went and nothing that failed.
+    func testAnAlbumHereGoesOnAndCancelSendingStopsOursOnTheirWay() throws {
+        var stopped: [String] = []
+        func tile(_ id: String, _ state: ChatGenericFileCellModel.State, incoming: Bool = false,
+                  path: String? = "/tmp/item.jpg") -> MediaAlbumTileModel {
+            var tile = MediaAlbumTileModel()
+            tile.messageId = id
+            tile.state = state
+            tile.incoming = incoming
+            tile.path = path
+            tile.cancelHandle = { stopped.append(id) }
+            return tile
+        }
+        let album = try self.album(caption: nil)
+        let ours = [tile("a", .done), tile("b", .loading), tile("c", .waitingConfirmation), tile("d", .cancelled)]
+        let facts = MediaAlbumActions.menuFacts(for: album, tiles: ours)
+        XCTAssertTrue(facts.isHere, "every item of ours is here")
+        XCTAssertTrue(facts.canCancelSending)
+        MediaAlbumActions.cancelSendingAll(tiles: ours)
+        XCTAssertEqual(stopped, ["b", "c"])
+
+        stopped = []
+        let theirs = [tile("a", .done, incoming: true), tile("b", .loading, incoming: true, path: nil)]
+        let theirFacts = MediaAlbumActions.menuFacts(for: album, tiles: theirs)
+        XCTAssertFalse(theirFacts.isHere, "an item still coming is not here")
+        XCTAssertFalse(theirFacts.canCancelSending, "Cancel sending for items of theirs")
+        MediaAlbumActions.cancelSendingAll(tiles: theirs)
+        XCTAssertEqual(stopped, [])
+        XCTAssertTrue(MediaAlbumActions.menuFacts(for: album, tiles: [tile("a", .done, incoming: true),
+                                                                     tile("b", .done, incoming: true)]).isHere)
+        XCTAssertFalse(MediaAlbumActions.menuFacts(for: album, tiles: [tile("a", .done), .empty]).isHere,
+                       "an album still moving into its cells")
+
+        var menu = ChatMessageMenuFacts()
+        menu.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canSendAgain: true, isHere: true, canCancelSending: true)
+        XCTAssertEqual(ChatMessageMenu.items(for: menu),
+                       [.reply, .pin, .forward, .saveAll, .sendAgain, .cancelSending, .delete, .select])
+        XCTAssertEqual(ChatMessageMenuItem.cancelSending.title, String(localized: "air_tray_cancel"))
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.5): Send again of the menu in each language, the words of a file's
@@ -805,7 +855,7 @@ final class MediaAlbumMenuTests: XCTestCase {
         var menu = ChatMessageMenuFacts()
         menu.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canDownload: true, canShowAll: true)
         XCTAssertEqual(ChatMessageMenu.items(for: menu),
-                       [.reply, .pin, .forward, .saveAll, .showAll, .downloadAll, .delete, .select])
+                       [.reply, .pin, .downloadAll, .showAll, .saveAll, .delete, .select])
         XCTAssertEqual(ChatMessageMenuItem.showAll.title, String(localized: "media_album_show_all"))
 
         // A cell of a group's album is filled as the item's own entry is (ChatGroupController.albumTile).

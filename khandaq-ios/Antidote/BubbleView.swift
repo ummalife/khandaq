@@ -1783,7 +1783,9 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         row.accessibilityIdentifier = "chat.menu.footer"
         let tint = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.55)
         let mark = UIImageView(image: footer.status.iconName.flatMap { AirIcon.image($0) })
-        mark.tintColor = footer.status == .seen ? KQColor.markSeen : tint
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 3.2): the mark in the colour the log gives it: the checks of a read
+        // message, the amber clock of one that waits for the person.
+        mark.tintColor = footer.status == .seen ? KQColor.markSeen : footer.status == .transit ? KQColor.transit : tint
         mark.contentMode = .scaleAspectFit
         let label = UILabel()
         label.text = footer.text

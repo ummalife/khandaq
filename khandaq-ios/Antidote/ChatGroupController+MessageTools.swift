@@ -128,9 +128,10 @@ extension ChatGroupController {
     /// Whether Reply is offered on `message`. KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a reply
     /// into the group would quote private words to everyone, so a private entry is answered privately, to the other
     /// one of the two, while they are in the group and you may write to them.
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.2): not where we may only read, where startReply did nothing.
     func canReply(to message: OCTMessageAbstract) -> Bool {
         guard message.groupPrivateMessage else {
-            return quoteText(for: message) != nil
+            return groupComposeRight == .write && quoteText(for: message) != nil
         }
         return groupComposeRight.canWritePrivately && privateAnswerPeer(for: message) != nil
     }
@@ -799,6 +800,9 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept is not
         // the person's to pass on.
         facts.canForward = KhandaqCommunity.fileHold(of: message, in: chat) == .none
+        // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1): Forward only for a file that is here.
+        facts.isFile = message.messageFile != nil
+        facts.isHere = ChatMessageMenu.isHere(message)
         // KHANDAQ (0.2.57, SPEC-community item 5): a message or a file someone else sent can be reported.
         facts.canReport = !message.isOutgoing()
         // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
@@ -836,6 +840,13 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                         self.menuPasteboard.string = link
                     }
                 case .translate:
+                    // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1, item 7): an album translates its caption.
+                    if let album = album {
+                        if let caption = album.captionText {
+                            ChatMessageTranslation.present(EmojiRules.typed(caption), from: self)
+                        }
+                        return
+                    }
                     if case .text(let words) = copied {
                         ChatMessageTranslation.present(words, from: self)
                     }
@@ -872,6 +883,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                     MediaAlbumActions.showAll(tiles: tiles)
                 case .sendAgain:
                     MediaAlbumActions.sendAgainAll(tiles: tiles)
+                case .cancelSending:
+                    MediaAlbumActions.cancelSendingAll(tiles: tiles)
             }
         }
     }

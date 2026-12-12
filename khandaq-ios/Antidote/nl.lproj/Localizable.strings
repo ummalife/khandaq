@@ -369,8 +369,6 @@
 /* Attachment menu items (Figma) */
 "attach_gallery" = "Galerij";
 
-"attach_audio" = "Audio";
-
 "attach_file" = "Bestand";
 
 "attach_location" = "Locatie";
@@ -843,10 +841,6 @@
 
 "group_error_password" = "Ongeldig groepswachtwoord.";
 
-"group_file_attach" = "Bestand";
-
-"group_share_location" = "Locatie delen";
-
 "group_live_audio_toggle" = "Live-audio";
 
 "group_live_video_toggle" = "Live-video";
@@ -917,15 +911,7 @@
 
 "group_peer_kick_not_found" = "Lid niet gevonden in de groep.";
 
-"group_leave_action" = "Groep verlaten";
-
 "group_leave_failed" = "De groep verlaten is mislukt.";
-
-"group_clear_history_action" = "Chatgeschiedenis wissen";
-
-"group_delete_chat_title" = "Groepschat verwijderen";
-
-"group_delete_chat_message" = "Lokale berichten wissen of de groep helemaal verlaten?";
 
 "group_danger_footer_with_system_format" = "Geschiedenis wissen verwijdert berichten lokaal. %ld systeemberichten kunnen apart worden verwijderd.";
 
@@ -3337,3 +3323,18 @@
 "air_group_ask_inviter_format" = "Als de groep niet opent, vraag %@ om je opnieuw uit te nodigen.";
 
 "air_group_ask_member" = "Als de groep niet opent, vraag een lid om je opnieuw uit te nodigen.";
+
+/* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
+"air_menu_invite_to_group" = "Uitnodigen voor groep";
+
+"air_menu_invite_new_group" = "Naar nieuwe groep";
+
+"air_menu_invite_to_group_format" = "Uitnodigen voor groep “%@”";
+
+"air_menu_invite_already_member_format" = "%@ (al in de groep)";
+
+"air_menu_copy_group_id" = "Groeps-ID kopiëren";
+
+"air_group_delete_title_format" = "%@ verwijderen?";
+
+"air_group_delete_message" = "De groep, de berichten en de bestanden worden van dit apparaat verwijderd. Zit je nog in de groep, dan verlaat je hem.";

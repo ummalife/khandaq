@@ -125,6 +125,18 @@ extension ChatsTabCoordinator: ChatListControllerDelegate {
         showGroupInfo(chat, animated: true)
     }
 
+    func chatListController(_ controller: ChatListController, didRequestPersonInfo chat: OCTChat) {
+        showChat(chat, animated: true)
+        activeChatController()?.opensDossierOnAppear()
+    }
+
+    func chatListController(_ controller: ChatListController, didRequestNewGroupWith friend: OCTFriend) {
+        guard !friend.isInvalidated else {
+            return
+        }
+        presentCreateGroupAlert(from: controller, isPrivate: false, chosen: [friend.publicKey])
+    }
+
     func chatListControllerDidRequestCreateGroup(_ controller: ChatListController) {
         presentCreateGroupAlert(from: controller, isPrivate: false)
     }
@@ -303,6 +315,45 @@ extension ChatsTabCoordinator {
         // and how joining works are said before anything is sent.
         presentJoinGroupSheet(key: chatIdHex, from: presenter ?? alertPresentingController())
     }
+
+    /// KHANDAQ (redesign stage 3, E15): "New group" as a sheet the height of the screen: the name, who can
+    /// join, the contacts to invite, then "Create group". Who can join is chosen on the sheet, so both
+    /// entries of the old menu open the same sheet with their choice preselected. A password is set later
+    /// in the group settings: everyone invited would need it too.
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): `chosen`, the keys of the contacts chosen when it opens (To new
+    /// group of a contact's row).
+    func presentCreateGroupAlert(from controller: UIViewController, isPrivate: Bool, chosen: [String] = []) {
+        submanagerGroups.setGroupBackgroundWorkPaused(true)
+
+        let candidates = AirInviteCandidates.load(from: submanagerObjects, memberKeys: [])
+        let newGroup = AirNewGroupController(candidates: candidates, inviteOnly: isPrivate, chosen: chosen)
+        let navigation = PortraitNavigationController(rootViewController: newGroup)
+        newGroup.onCancel = { [weak self, weak navigation] in
+            self?.submanagerGroups.setGroupBackgroundWorkPaused(false)
+            navigation?.dismiss(animated: true, completion: nil)
+        }
+        newGroup.onCreate = { [weak self, weak navigation] name, inviteOnly, invite in
+            guard let self = self else {
+                return
+            }
+            self.submanagerGroups.setGroupBackgroundWorkPaused(false)
+            let friends = invite.compactMap { candidate -> OCTFriend? in
+                let found = self.submanagerObjects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", candidate.publicKey))
+                return found.count > 0 ? found.firstObject : nil
+            }
+            navigation?.dismiss(animated: true) {
+                self.createGroupAndOpen(isPrivate: inviteOnly, groupName: name, password: nil, inviteFriends: friends)
+            }
+        }
+        navigation.modalPresentationStyle = .formSheet
+        if let sheet = navigation.sheetPresentationController {
+            sheet.detents = [.large()]
+            sheet.prefersGrabberVisible = true
+        }
+        // Swiping the sheet away is a cancel too.
+        navigation.presentationController?.delegate = newGroup
+        controller.present(navigation, animated: true, completion: nil)
+    }
 }
 
 private extension ChatsTabCoordinator {
@@ -333,43 +384,6 @@ private extension ChatsTabCoordinator {
         // instead of the real profile. Fall back to the active profile name before the app name.
         return GroupJoinHelper.peerName(userName: submanagerUser.userName(), // names: raw (the name toxcore announces, §3.5)
                                         profileName: UserDefaultsManager().lastActiveProfile)
-    }
-
-    /// KHANDAQ (redesign stage 3, E15): "New group" as a sheet the height of the screen: the name, who can
-    /// join, the contacts to invite, then "Create group". Who can join is chosen on the sheet, so both
-    /// entries of the old menu open the same sheet with their choice preselected. A password is set later
-    /// in the group settings: everyone invited would need it too.
-    func presentCreateGroupAlert(from controller: UIViewController, isPrivate: Bool) {
-        submanagerGroups.setGroupBackgroundWorkPaused(true)
-
-        let candidates = AirInviteCandidates.load(from: submanagerObjects, memberKeys: [])
-        let newGroup = AirNewGroupController(candidates: candidates, inviteOnly: isPrivate)
-        let navigation = PortraitNavigationController(rootViewController: newGroup)
-        newGroup.onCancel = { [weak self, weak navigation] in
-            self?.submanagerGroups.setGroupBackgroundWorkPaused(false)
-            navigation?.dismiss(animated: true, completion: nil)
-        }
-        newGroup.onCreate = { [weak self, weak navigation] name, inviteOnly, invite in
-            guard let self = self else {
-                return
-            }
-            self.submanagerGroups.setGroupBackgroundWorkPaused(false)
-            let friends = invite.compactMap { candidate -> OCTFriend? in
-                let found = self.submanagerObjects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", candidate.publicKey))
-                return found.count > 0 ? found.firstObject : nil
-            }
-            navigation?.dismiss(animated: true) {
-                self.createGroupAndOpen(isPrivate: inviteOnly, groupName: name, password: nil, inviteFriends: friends)
-            }
-        }
-        navigation.modalPresentationStyle = .formSheet
-        if let sheet = navigation.sheetPresentationController {
-            sheet.detents = [.large()]
-            sheet.prefersGrabberVisible = true
-        }
-        // Swiping the sheet away is a cancel too.
-        navigation.presentationController?.delegate = newGroup
-        controller.present(navigation, animated: true, completion: nil)
     }
 
     func createGroupAndOpen(isPrivate: Bool, groupName: String, password: String?, inviteFriends: [OCTFriend] = []) {

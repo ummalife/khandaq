@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.util.Log;
 import android.util.TypedValue;
@@ -10,11 +11,14 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.khandaq.messenger.R;
@@ -163,8 +167,17 @@ final class AirReactionBar
      * The pill of the seven quick reactions, {@code own} (ours on the message, or null) marked; a tap is
      * {@code pick}'s. KHANDAQ (wave 1, 30.11.2026): also over the menu of a message held down (AirMessagePopup).
      */
-    @SuppressLint("ClickableViewAccessibility")
     static LinearLayout pill(final Context context, final String own, final Pick pick)
+    {
+        return pill(context, own, pick, null);
+    }
+
+    /**
+     * As {@link #pill(Context, String, Pick)}, with {@code expand} the button at the end of the seven, which opens the
+     * full list of reactions (KHANDAQ MSG-07, 12.12.2026: as iOS's, AirReactionList); none without it.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    static LinearLayout pill(final Context context, final String own, final Pick pick, @Nullable final Runnable expand)
     {
         final Resources res = context.getResources();
         final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
@@ -200,7 +213,27 @@ final class AirReactionBar
             cell.setOnClickListener(v -> pick.picked(emoji));
             plate.addView(cell, new LinearLayout.LayoutParams(0, target, 1f));
         }
+        if (expand != null)
+        {
+            final ImageView more = new ImageView(plate.getContext());
+            more.setImageResource(R.drawable.kq_ic_chevron_down);
+            ImageViewCompat.setImageTintList(more, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_2)));
+            more.setScaleType(ImageView.ScaleType.CENTER);
+            more.setBackgroundResource(R.drawable.air_bg_icon_button);
+            more.setContentDescription(context.getString(R.string.emoji));
+            more.setClickable(true);
+            more.setFocusable(true);
+            AirUi.markAsButton(more);
+            more.setOnClickListener(v -> expand.run());
+            plate.addView(more, new LinearLayout.LayoutParams(0, target, 1f));
+        }
         return plate;
+    }
+
+    /** The cells of the pill: the quick reactions, and the button of the full list when the pill has one. */
+    static int cells(final boolean expand)
+    {
+        return HelperMessageReaction.quickReactions().length + (expand ? 1 : 0);
     }
 
     private void pick(final String emoji)

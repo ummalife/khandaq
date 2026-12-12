@@ -128,6 +128,14 @@ final class AirMessagePopup
      */
     private boolean handled = false;
     private boolean closing = false;
+    /** KHANDAQ (MSG-07): the seven quick reactions and the card, which the full list of reactions takes the place of. */
+    @Nullable
+    private View reactionsShown = null;
+    @Nullable
+    private View cardShown = null;
+    /** The full list of reactions once its button was tapped (AirReactionList), else null. */
+    @Nullable
+    private View fullList = null;
 
     /** The message held down, as the menu needs it. */
     private static final class Held
@@ -395,18 +403,21 @@ final class AirMessagePopup
         {
             final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
             final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
+            // KHANDAQ (MSG-07, 12.12.2026): the button at the end of the seven opens the full list (AirReactionList).
             reactions = AirReactionBar.pill(activity, HelperMessageReaction.ownEmojiOf(held.group, held.reactedId()),
-                                            this::react);
+                                            this::react, this::openFullList);
             final int room = res.getDisplayMetrics().widthPixels - 2 * side;
             reactionParams = new LinearLayout.LayoutParams(
-                    AirReactionBar.width(HelperMessageReaction.quickReactions().length, target, padding, room),
-                    target + 2 * padding);
+                    AirReactionBar.width(AirReactionBar.cells(true), target, padding, room), target + 2 * padding);
             reactionParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         }
         root = layers(activity, scrim, reactions, reactionParams, card(), held.atEnd, side,
                       activity.getString(R.string.air_msg_menu_title), this::close);
         root.setAlpha(0f);
         column = (LinearLayout) root.getChildAt(0);
+        // The card stands last in the column, under the reactions.
+        reactionsShown = reactions;
+        cardShown = column.getChildAt(column.getChildCount() - 1);
         column.setVisibility(View.INVISIBLE);
 
         window = new PopupWindow(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true);
@@ -487,15 +498,13 @@ final class AirMessagePopup
         root.post(this::placeAndEnter);
     }
 
-    /** Once the column has its size: under or above the message, then in, as the motion tokens say. */
-    private void placeAndEnter()
+    /**
+     * Where the column stands for its height now: under the message held down, or above it where there is no room
+     * (AirMessageMenu.top), in the visible room of the window.
+     */
+    private int columnTop()
     {
-        if (closing || !window.isShowing())
-        {
-            return;
-        }
-        final Resources res = activity.getResources();
-        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
         final int[] rootAt = new int[2];
         root.getLocationOnScreen(rootAt);
         final Rect room = new Rect();
@@ -511,8 +520,36 @@ final class AirMessagePopup
             rowTop = rowAt[1] - rootAt[1];
             rowBottom = rowTop + held.row.getHeight();
         }
-        final int top = AirMessageMenu.top(rowTop, rowBottom, column.getHeight(), gap, roomTop, roomBottom);
+        return AirMessageMenu.top(rowTop, rowBottom, column.getHeight(), gap, roomTop, roomBottom);
+    }
+
+    /** The bottom of the message held down in the root's coordinates, or the top of the room when it is not there. */
+    private int rowBottom()
+    {
+        final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        final int[] rootAt = new int[2];
+        root.getLocationOnScreen(rootAt);
+        if (held.row != null && held.row.isAttachedToWindow())
+        {
+            final int[] rowAt = new int[2];
+            held.row.getLocationOnScreen(rowAt);
+            return rowAt[1] - rootAt[1] + held.row.getHeight();
+        }
+        final Rect room = new Rect();
+        decor.getWindowVisibleDisplayFrame(room);
+        return room.top - rootAt[1] + gap;
+    }
+
+    /** Once the column has its size: under or above the message, then in, as the motion tokens say. */
+    private void placeAndEnter()
+    {
+        if (closing || !window.isShowing())
+        {
+            return;
+        }
+        final int top = columnTop();
         column.setTranslationY(top);
+        final int rowBottom = rowBottom();
 
         final Interpolator out = AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out);
         column.setPivotX(held.atEnd ? column.getWidth() : 0f);
@@ -524,6 +561,59 @@ final class AirMessagePopup
         column.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(motion.inMs).setInterpolator(out).start();
         root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out).start();
         column.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+    }
+
+    /**
+     * KHANDAQ (MSG-07, 12.12.2026): the button at the end of the quick reactions: the full list of reactions takes the
+     * place of the seven and the card, under the message (or above it, as the card stands), over the same dim, as on
+     * iOS (B2): one surface at a time. A pick is the reaction and closes it all (react); a tap on the dim beside it
+     * closes it (the scrim's close). With no emoji set to draw, the menu stays as it is.
+     */
+    private void openFullList()
+    {
+        if (closing || fullList != null || !window.isShowing())
+        {
+            return;
+        }
+        final Resources res = activity.getResources();
+        final int room = res.getDisplayMetrics().widthPixels - 2 * res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final View list = AirReactionList.make(activity, room, this::react);
+        if (list == null)
+        {
+            return;
+        }
+        fullList = list;
+        if (reactionsShown != null)
+        {
+            reactionsShown.setVisibility(View.GONE);
+        }
+        if (cardShown != null)
+        {
+            cardShown.setVisibility(View.GONE);
+        }
+        // A tap on the list is the list's, never the dim's under it.
+        list.setClickable(true);
+        column.animate().cancel();
+        column.setScaleX(1f);
+        column.setScaleY(1f);
+        column.setAlpha(1f);
+        list.setAlpha(0f);
+        column.addView(list, new LinearLayout.LayoutParams(list.getLayoutParams()));
+        root.post(this::placeFullList);
+    }
+
+    /** Once the list has its size: where the card would stand, then in with a fade in the state time. */
+    private void placeFullList()
+    {
+        final View list = fullList;
+        if (closing || list == null || !window.isShowing())
+        {
+            return;
+        }
+        column.setTranslationY(columnTop());
+        list.animate().alpha(1f).setDuration(motion.inMs)
+            .setInterpolator(AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out)).start();
+        list.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
     }
 
     /** The menu goes, faded in the tap time (at most the reduced time with reduced motion). */

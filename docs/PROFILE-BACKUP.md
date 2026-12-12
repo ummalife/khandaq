@@ -547,6 +547,12 @@ Export profile writes version 2 only; Import profile reads both, at the first st
 - The identity is checked by its first bytes only before the swap (one toxcore runs in a process); the first start
   loads it, re-anchored once.
 
+Not tested, and a risk: a profile with a very long history. The export reads each chat once and keeps what it laid out
+until meta, which comes first with the counts, is written (`BackupExport.write`), and each chat's rows are read whole
+(`AndroidBackupSource`): a chat of hundreds of thousands of messages needs tens of megabytes at once and more, and on a
+phone with a small heap the backup can end out of memory. Never tested beyond the demo world (29 messages) on the
+emulator and the vectors.
+
 ### 10.2 The desktop
 
 What changes:

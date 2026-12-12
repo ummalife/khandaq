@@ -12,10 +12,11 @@ import java.util.Map;
 /**
  * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4 and 7): the content of a version 2 backup laid out from what a client
  * holds ({@link Source}): meta first with its counts, the identity, the profile, the avatar, the look, the per-chat
- * map and its pictures, one section a chat, then one section a file by its SHA-256. Two passes over the chats: the
- * first counts the lines and hashes the files the lines name (meta comes first and holds the counts), the second
- * writes. A file larger than the memory is never loaded whole. Plain Java; the JVM tests read what it writes with the
- * reader every client passes the vectors with.
+ * map and its pictures, one section a chat, then one section a file by its SHA-256. The chats are read once: each is
+ * laid out, its lines counted and the files they name hashed, and kept until meta, which comes first and holds the
+ * counts, is written (docs/PROFILE-BACKUP.md 10.1 names what that costs on a long history). A file larger than the
+ * memory is never loaded whole. Plain Java; the JVM tests read what it writes with the reader every client passes
+ * the vectors with.
  */
 final class BackupExport
 {
@@ -30,7 +31,7 @@ final class BackupExport
         InputStream open() throws IOException;
     }
 
-    /** One chat: its first line and its message lines, read again for the second pass. */
+    /** One chat: its first line and its message lines, read once. */
     interface Chat
     {
         Map<String, Object> header();

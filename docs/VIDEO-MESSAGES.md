@@ -155,6 +155,10 @@ pauses it (iOS, and the voice note of Android and of the desktop since 12.12.202
 of Android and of the desktop, its camera taking the place); a muted autoplay, which makes no sound, may go on.
 Sound follows the voice note's way of playing on each platform (iOS the playback session it uses; Android the
 media stream; the desktop OpenAL).
+**One of ours is here while it goes** (its file is on the device): a tap plays it as above, the ring of its transfer
+under its play mark until it plays; nothing on the tile stops its sending, the menu's Delete does (`MESSAGE-MENU.md`
+2.2); one that failed is sent again by a tap (iOS `ChatCircleCell.middleAction`, Android
+`AirFileEntry.circleBinding`; the desktop since 12.12.2026, where a tap had stopped it).
 
 **One after another** (task 29, 10.12.2026): a circle or a voice note that plays to its end on its own starts the
 next voice note or circle below in the conversation, as `docs/PLAY-NEXT.md` says (MED-24).

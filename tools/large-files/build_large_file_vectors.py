@@ -216,7 +216,8 @@ def reoffer_budget(events):
 
 
 # KHANDAQ (task 24, section 11): what a file of a person or a group is before its bytes are here, told by its name.
-PHOTO_NAMES = ("jpg", "jpeg", "png", "gif", "webp", "heic", "heif")
+# AVIF (12.12.2026): a photo for a client that can decode it; one that cannot shows it as a file (section 11.1).
+PHOTO_NAMES = ("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "avif")
 VIDEO_NAMES = ("mp4", "mov", "m4v", "3gp", "3gpp", "webm", "mkv", "avi")
 # The box of a picture whose shape is not known yet: width by height.
 PHOTO_BOX = (4, 3)
@@ -531,7 +532,8 @@ LONG_SEND_ASK_CASES = [
 
 FILE_KIND_CASES = ["IMG_2041.JPG", "photo.jpeg", "scan.png", "a.gif", "pic.webp", "IMG_0001.HEIC", "x.heif",
                    "how to get round the blocks.mp4", "clip.MOV", "v.m4v", "call.3gp", "w.webm", "film.mkv",
-                   "old.avi", "notes.pdf", "voice.file.m4a", "mp4", ".mp4", "archive.mp4.zip", "noname"]
+                   "old.avi", "notes.pdf", "voice.file.m4a", "mp4", ".mp4", "archive.mp4.zip", "noname",
+                   "photo_7f3a91c0.AVIF"]
 
 STOPPED_CASES = [
     # stopped here, under way as the app closed, its sender online now
@@ -663,7 +665,7 @@ HAND = {
     "beginLength": 6 + 2 + 32 + 4 + 255 + 8 + 4 + 4 + 32 + 8,
     "autoDownload": ["auto", "tap", "tap", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "tap",
                      "refuse", "refuse", "auto", "tap", "auto", "auto", "tap", "auto", "tap"],
-    "fileKind": ["photo"] * 7 + ["video"] * 7 + ["file"] * 6,
+    "fileKind": ["photo"] * 7 + ["video"] * 7 + ["file"] * 6 + ["photo"],
     "fileBox.video": [16, 9],
     "stoppedNote": ["byYou", "byYou", "appClosed", "appClosed", "senderOffline", "silence"],
     "beginTailLength": 315 + 15 + 682,

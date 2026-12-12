@@ -505,8 +505,17 @@ enum class TheirKind
     File,
 };
 
-/** By the letters after the last dot of the name, in any case (vectors: fileKind). */
+/**
+ * By the letters after the last dot of the name, in any case (vectors: fileKind). KHANDAQ (12.12.2026, section 11.1):
+ * an AVIF is a photo only where this computer decodes it (decodesAvif), a file with its name otherwise.
+ */
 TheirKind kindBeforeBytes(const QString& name);
+
+/** As kindBeforeBytes(name) on a computer that decodes AVIF (avifDecodes) or not. */
+TheirKind kindBeforeBytes(const QString& name, bool avifDecodes);
+
+/** Whether Qt reads AVIF here: an image format plugin for it (Qt 5 has none of its own). */
+bool decodesAvif();
 
 /** The box of a photo or a video whose shape is not known yet, width by height; empty: a file. */
 QSize boxBeforeShape(TheirKind kind);

@@ -23,6 +23,7 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QStorageInfo>
 #include <QtEndian>
 
@@ -620,12 +621,23 @@ LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 
 namespace Air {
 namespace LargeFiles {
 
+bool decodesAvif()
+{
+    return QImageReader::supportedImageFormats().contains(QByteArrayLiteral("avif"));
+}
+
 TheirKind kindBeforeBytes(const QString& name)
 {
+    return kindBeforeBytes(name, decodesAvif());
+}
+
+TheirKind kindBeforeBytes(const QString& name, bool avifDecodes)
+{
+    static const QString avif = QStringLiteral("avif");
     static const QStringList photos{QStringLiteral("jpg"),  QStringLiteral("jpeg"),
                                     QStringLiteral("png"),  QStringLiteral("gif"),
                                     QStringLiteral("webp"), QStringLiteral("heic"),
-                                    QStringLiteral("heif")};
+                                    QStringLiteral("heif"), avif};
     static const QStringList videos{QStringLiteral("mp4"),  QStringLiteral("mov"),
                                     QStringLiteral("m4v"),  QStringLiteral("3gp"),
                                     QStringLiteral("3gpp"), QStringLiteral("webm"),
@@ -637,7 +649,7 @@ TheirKind kindBeforeBytes(const QString& name)
     }
     const QString ext = trimmed.mid(dot + 1).toLower();
     if (photos.contains(ext)) {
-        return TheirKind::Photo;
+        return (ext == avif && !avifDecodes) ? TheirKind::File : TheirKind::Photo;
     }
     return videos.contains(ext) ? TheirKind::Video : TheirKind::File;
 }

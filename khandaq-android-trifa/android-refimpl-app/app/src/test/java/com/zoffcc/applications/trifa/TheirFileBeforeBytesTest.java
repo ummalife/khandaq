@@ -50,6 +50,8 @@ public class TheirFileBeforeBytesTest
     @Test
     public void the_kind_of_a_file_before_its_bytes_and_its_box_are_those_of_the_vectors()
     {
+        // The vectors are those of a phone that draws AVIF (AvifPhotoTest has the others).
+        LargeFileRules.avifDrawn = Boolean.TRUE;
         int checked = 0;
         for (final JsonElement element : vectors.getAsJsonArray("fileKind"))
         {
@@ -73,6 +75,7 @@ public class TheirFileBeforeBytesTest
             }
             checked++;
         }
+        LargeFileRules.avifDrawn = null;
         assertTrue(checked >= 20);
     }
 

@@ -37,7 +37,7 @@ final class PushPreviewPayload
     /** The voice note naming every client uses. */
     private static final String VOICE_SUFFIX = ".file.m4a";
     private static final String[] VIDEO_EXTENSIONS = {"mp4", "mov", "m4v", "webm", "mkv", "3gp", "avi"};
-    private static final String[] PHOTO_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "heic", "heif", "webp"};
+    private static final String[] PHOTO_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "avif"};
 
     final String kind;
     String body;

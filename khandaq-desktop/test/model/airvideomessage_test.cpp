@@ -153,7 +153,7 @@ void TestAirVideoMessage::everySectionIsRead()
 {
     checkCount(QStringLiteral("tags_written"), 4);
     checkCount(QStringLiteral("tags_read"), 17);
-    checkCount(QStringLiteral("kinds"), 16);
+    checkCount(QStringLiteral("kinds"), 17);
     checkCount(QStringLiteral("names"), 3);
     checkCount(QStringLiteral("recordings"), 9);
     checkCount(QStringLiteral("budgets"), 7);

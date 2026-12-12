@@ -31,7 +31,8 @@
    "gif",
    "heic",
    "heif",
-   "webp"
+   "webp",
+   "avif"
   ]
  },
  "tags_written": [
@@ -251,6 +252,14 @@
   {
    "case": "a photo",
    "name": "IMG_0002.HEIC",
+   "size": 900000,
+   "id": "0000000000000000000000000000000000000000000000000000000000000000",
+   "kind": "photo",
+   "duration_ms": null
+  },
+  {
+   "case": "an AVIF photo",
+   "name": "photo_7f3a91c0.avif",
    "size": 900000,
    "id": "0000000000000000000000000000000000000000000000000000000000000000",
    "kind": "photo",

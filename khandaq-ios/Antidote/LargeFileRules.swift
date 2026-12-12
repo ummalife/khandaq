@@ -354,19 +354,36 @@ extension LargeFileRules {
         case file
     }
 
-    static let photoNames: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "heic", "heif"]
+    static let photoNames: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "heic", "heif", avif]
     static let videoNames: Set<String> = ["mp4", "mov", "m4v", "3gp", "3gpp", "webm", "mkv", "avi"]
+
+    /// KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF is a photo only where it can be decoded, iOS 16 and later
+    /// (ImageIO reads it there); iOS 15 shows it as a file with its name, before and after its bytes, never as a box that
+    /// stays empty.
+    static let avif = "avif"
+
+    static var decodesAVIF: Bool {
+        if #available(iOS 16.0, *) {
+            return true
+        }
+        return false
+    }
 
     /// By the letters after the last dot of the name, in any case; a name without a dot, or of a dot alone before
     /// them, is a file.
     static func kindBeforeBytes(of name: String?) -> TheirFileKind {
+        kindBeforeBytes(of: name, decodesAVIF: decodesAVIF)
+    }
+
+    /// As `kindBeforeBytes(of:)` on a device that decodes AVIF (`decodesAVIF`) or not.
+    static func kindBeforeBytes(of name: String?, decodesAVIF: Bool) -> TheirFileKind {
         let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard let dot = trimmed.lastIndex(of: "."), dot != trimmed.startIndex else {
             return .file
         }
         let ext = trimmed[trimmed.index(after: dot)...].lowercased()
         if photoNames.contains(ext) {
-            return .photo
+            return (ext == avif && !decodesAVIF) ? .file : .photo
         }
         return videoNames.contains(ext) ? .video : .file
     }

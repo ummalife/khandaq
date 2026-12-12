@@ -214,7 +214,7 @@ FileKind fileKindOf(const QString& fileName)
     static const QStringList photos{QStringLiteral("jpg"),  QStringLiteral("jpeg"),
                                     QStringLiteral("png"),  QStringLiteral("gif"),
                                     QStringLiteral("heic"), QStringLiteral("heif"),
-                                    QStringLiteral("webp")};
+                                    QStringLiteral("webp"), QStringLiteral("avif")};
     const int dot = fileName.lastIndexOf(QLatin1Char('.'));
     if (dot <= 0) {
         return FileKind::File;

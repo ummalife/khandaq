@@ -290,7 +290,8 @@ static NSInteger OCTTailKindOfName(NSString *name)
         return 0;
     }
     NSString *ext = [[trimmed substringFromIndex:dot.location + 1] lowercaseString];
-    if ([@[@"jpg", @"jpeg", @"png", @"gif", @"webp", @"heic", @"heif"] containsObject:ext]) {
+    // KHANDAQ (12.12.2026): avif too, as the vectors say; whether it is drawn is the app's (LargeFileRules.swift).
+    if ([@[@"jpg", @"jpeg", @"png", @"gif", @"webp", @"heic", @"heif", @"avif"] containsObject:ext]) {
         return OCTBeginTailKindPhoto;
     }
     if ([@[@"mp4", @"mov", @"m4v", @"3gp", @"3gpp", @"webm", @"mkv", @"avi"] containsObject:ext]) {

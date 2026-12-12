@@ -35,7 +35,8 @@ LIMITS = {
 # The kinds of a file by its name, as docs/PUSH_PREVIEWS.md and every client's file kind name them.
 VOICE_SUFFIX = ".file.m4a"
 VIDEO_EXTENSIONS = ("mp4", "mov", "m4v", "webm", "mkv", "3gp", "avi")
-PHOTO_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "heic", "heif", "webp")
+# AVIF (12.12.2026, docs/LARGE-FILES.md 11.1): a photo by its name; a client that cannot decode it draws it as a file.
+PHOTO_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "avif")
 NAME = re.compile(r"circle_[0-9a-f]{8}\.mp4")
 
 

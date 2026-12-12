@@ -54,8 +54,9 @@ final class VideoMessages
     static final String VOICE_SUFFIX = ".file.m4a";
     static final List<String> VIDEO_EXTENSIONS = Collections.unmodifiableList(
             Arrays.asList("mp4", "mov", "m4v", "webm", "mkv", "3gp", "avi"));
+    /** KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): avif too, a photo by its name (its drawing is LargeFileRules'). */
     static final List<String> PHOTO_EXTENSIONS = Collections.unmodifiableList(
-            Arrays.asList("jpg", "jpeg", "png", "gif", "heic", "heif", "webp"));
+            Arrays.asList("jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "avif"));
     /** The name of a circle: "circle_", 8 lower-case hex digits, ".mp4". */
     static final String NAME_PREFIX = "circle_";
     static final String NAME_SUFFIX = ".mp4";

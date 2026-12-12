@@ -70,6 +70,7 @@ KINDS = [
     ("an album item: a video, the album's rules", "IMG_0001.mp4", 1600000, ALBUM_ID),
     ("a voice note", "voice_0a0b0c0d.file.m4a", 300000, bytes(32)),
     ("a photo", "IMG_0002.HEIC", 900000, bytes(32)),
+    ("an AVIF photo", "photo_7f3a91c0.avif", 900000, bytes(32)),
     ("a document", "report.pdf", 900000, bytes(32)),
     ("an audio file that is not a voice note", "song.m4a", 900000, bytes(32)),
     ("no extension", "README", 900, bytes(32)),

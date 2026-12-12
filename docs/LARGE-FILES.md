@@ -465,10 +465,16 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
 ### 11.1 Media before its bytes
 
 - **Kind by name.** Before its bytes are here, a file of theirs (a person's or a group's) is a photo or a video by the
-  letters after the last dot of its name, in any case: photo `jpg`, `jpeg`, `png`, `gif`, `webp`, `heic`, `heif`;
-  video `mp4`, `mov`, `m4v`, `3gp`, `3gpp`, `webm`, `mkv`, `avi`. Anything else, a name without a dot, and a voice
-  note (`.file.m4a`) are files. Once the bytes are here, each client keeps its own reading of the file (a picture its
-  system cannot decode is drawn as a file then). Vectors: `fileKind`.
+  letters after the last dot of its name, in any case: photo `jpg`, `jpeg`, `png`, `gif`, `webp`, `heic`, `heif`,
+  `avif`; video `mp4`, `mov`, `m4v`, `3gp`, `3gpp`, `webm`, `mkv`, `avi`. Anything else, a name without a dot, and a
+  voice note (`.file.m4a`) are files. Once the bytes are here, each client keeps its own reading of the file (a
+  picture its system cannot decode is drawn as a file then). Vectors: `fileKind`.
+- **AVIF** (12.12.2026; a HEIF or an AVIF photo goes as `photo_*.avif` when its brand is `avif`, MEDIA-METADATA.md):
+  a photo only on a client that can decode it, and from its offer on; one that cannot (whether it can is the
+  client's: Android 12 and later whose decoder draws a small 10-bit AVIF it is asked once per start, iOS 16 and later,
+  a desktop whose Qt reads AVIF) shows it as a file with its name,
+  before and after its bytes, never as a box that stays empty or a broken picture. The vectors say `photo`, as for a
+  client that decodes it.
 - **The tile.** Such a file is drawn as media from its offer on, never as a file row: a box as wide as a picture of
   the chat, 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`, `box`), on the plate of
   a picture, with one mark in its middle: a play mark for a video and a picture mark for a photo while it waits for a

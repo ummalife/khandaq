@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import UIKit
+import UniformTypeIdentifiers
 import XCTest
 @testable import Antidote
 
@@ -472,6 +473,48 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertEqual(green, Int(0.52 * 255 * 0.8), accuracy: 12, "#\(String(top, radix: 16))")
         XCTAssertEqual(blue, Int(0.67 * 255 * 0.8), accuracy: 12, "#\(String(top, radix: 16))")
         XCTAssertNil(OCTBeginTail.tail(path: url.path, name: "notes.pdf"), "a file has no tail")
+    }
+
+    // MARK: - AVIF (12.12.2026, docs/LARGE-FILES.md 11.1)
+
+    /// An AVIF of 16 by 12 pixels, made with libheif 1.23 (`heif-enc -A`): what goes as `photo_*.avif`.
+    private static let avifHex =
+        "0000001c6674797061766966000000006d696631617669666d696166000000e86d657461000000000000002168646c72" +
+        "0000000000000000706963740000000000000000000000000000000022696c6f63000000004440000100010000000001" +
+        "0c000100000000000000300000002369696e6600000000000100000015696e6665020000000001000061763031000000" +
+        "000e7069746d0000000000010000006869707270000000496970636f0000000c6176314381004c0000000013636f6c72" +
+        "6e636c780001000d000680000000146973706500000000000000100000000c0000000e7069786900000000010a000000" +
+        "1769706d61000000000000000100010481020304000000386d64617412000a09180cfedaa021a0d08032211947878621" +
+        "89a69a66804180bed04382c7d31e9f9fab980d91fce9faadda2588dc"
+
+    /// An AVIF photo came as a file on every client: no list of photo names held avif. It is a photo where the device
+    /// decodes it, iOS 16 and later, from its offer on; iOS 15 shows it as a file with its name.
+    func testAnAVIFIsAPhotoWhereTheDeviceDecodesIt() throws {
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "photo_7f3a91c0.avif", decodesAVIF: true), .photo)
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: " Holiday.AVIF ", decodesAVIF: true), .photo)
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "photo_7f3a91c0.avif", decodesAVIF: false), .file)
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "x.webp", decodesAVIF: false), .photo)
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "notes.avif.txt", decodesAVIF: true), .file)
+        // This simulator runs iOS 16 or later: it decodes AVIF, and the gallery takes one.
+        XCTAssertTrue(LargeFileRules.decodesAVIF)
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "photo_7f3a91c0.avif"), .photo)
+        XCTAssertTrue(FilePreviewControllerDataSource.isImageFile("photo_7f3a91c0.avif"))
+        // Its bytes here: the system names it an image (the cells ask kUTTypeImage) and decodes it.
+        // The same table as UTTypeCreatePreferredIdentifierForTag and UTTypeConformsTo of the cells.
+        XCTAssertTrue(try XCTUnwrap(UTType(filenameExtension: "avif")).conforms(to: .image))
+        var data = Data()
+        var at = LargeFileRulesTests.avifHex.startIndex
+        while at < LargeFileRulesTests.avifHex.endIndex {
+            let next = LargeFileRulesTests.avifHex.index(at, offsetBy: 2)
+            data.append(try XCTUnwrap(UInt8(LargeFileRulesTests.avifHex[at..<next], radix: 16)))
+            at = next
+        }
+        let image = try XCTUnwrap(UIImage(data: data))
+        XCTAssertEqual(image.size.width * image.scale, 16)
+        XCTAssertEqual(image.size.height * image.scale, 12)
+        // A name by its kind, as every client names it (tools/video-messages, docs/PUSH_PREVIEWS.md).
+        XCTAssertTrue(VideoMessage.photoExtensions.contains("avif"))
+        XCTAssertEqual(OCTPushPreview.kind(forFileName: "photo_7f3a91c0.avif"), kOCTPushPreviewKindPhoto)
     }
 
 }

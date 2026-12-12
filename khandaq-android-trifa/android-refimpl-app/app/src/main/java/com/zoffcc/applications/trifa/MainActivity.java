@@ -9802,8 +9802,9 @@ public class MainActivity extends KqActivity
         // served again (NgcHistoryServeLedger). Before the serves below.
         NgcHistoryServeLedger.onPeerJoined(temp_group_identifier, group_peer_pubkey, System.currentTimeMillis(),
                                            SystemClock.uptimeMillis());
-        int privacy_state = tox_group_get_privacy_state(group_number);
-        if (privacy_state == ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)
+        // KHANDAQ (12.12.2026, docs/DESIGN-history-new-members.md rule 38): a public group whose shared state this
+        // device has; toxcore's public before the state came is its default (NgcHistoryPrivacy).
+        if (NgcHistoryPrivacy.servesRecent(group_number))
         {
             send_ngch_request(temp_group_identifier, tox_group_peer_get_public_key__wrapper(group_number, peer_id));
             sync_group_message_history(group_number, peer_id);
@@ -10436,8 +10437,9 @@ public class MainActivity extends KqActivity
             if ((data[6] == (byte)0x1) && (data[7] == (byte)0x1))
             {
                 // HelperGeneric.logI(TAG, "group_custom_private_packet_cb: got ngch_request");
-                int privacy_state = tox_group_get_privacy_state(group_number);
-                if (privacy_state == ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)
+                // KHANDAQ (12.12.2026, rule 38): a member's 01 01 may come as soon as it shook hands with us, before
+                // the group's shared state: only a public group whose state this device has answers it.
+                if (NgcHistoryPrivacy.servesRecent(group_number))
                 {
                     // KHANDAQ (0.2.56): the member asked; its next serve is full unless it had one a few minutes
                     // ago (NgcHistoryServeLedger). Noted before the serve, which the request cooldown may drop.

@@ -1059,6 +1059,16 @@ public class GroupRelayedHistoryTest
             return n;
         }
 
+        /**
+         * KHANDAQ (12.12.2026, rule 38): the group has its shared state here (toxcore knows its name), so its privacy is
+         * read; toxcore's public before the state came would be its default and count as unreadable.
+         */
+        @Implementation
+        protected static String tox_group_get_name(final long group_number)
+        {
+            return group_number == group ? "Family" : null;
+        }
+
         @Implementation
         protected static long tox_group_self_get_peer_id(final long group_number)
         {

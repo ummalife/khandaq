@@ -42,6 +42,13 @@ import static org.junit.Assert.assertTrue;
  * (InMemoryOrma), with toxcore the stand-in {@link Tox}: in a private group, or one whose privacy cannot be read, no
  * {@code 01 02} goes out; the same path in a public group serves. And the other side: a {@code 01 02} or a {@code 02 02}
  * in a group that is not public is dropped, unless it comes from the server of our open session (rule 27).
+ *
+ * <p>And the order of toxcore's events (12.12.2026): a member's {@code 01 01} comes as soon as it shook hands with us,
+ * before the group's shared state (toxcore hands on a custom packet of a peer it has not confirmed, and sends the
+ * state only in the answer to our sync request). Until then toxcore holds its defaults, public among them: a group
+ * this device left with its history and was let into again, joined again by its ID or with a password, or restored,
+ * answered the request with its last 130 minutes, a private group's too. The privacy is read only once the state came
+ * (the group's name is known); before, it cannot be read, so nothing is served and nothing taken.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupHistoryPrivacyTest.Tox.class})
@@ -181,6 +188,89 @@ public class GroupHistoryPrivacyTest
         assertFalse(NgcHistoryPrivacy.takesRecent(PRIVATE, false));
         assertFalse(NgcHistoryPrivacy.takesRecent(NgcHistoryPrivacy.UNREADABLE, false));
         assertFalse(NgcHistoryPrivacy.isPublic(-99));
+    }
+
+    @Test
+    public void a_request_that_comes_before_the_group_state_is_answered_with_nothing()
+    {
+        // A member shook hands with us and asks (the member's own text goes to anyone but its author); toxcore holds no
+        // state of the group yet: no name, its default privacy.
+        Tox.name = "";
+        Tox.privacy = PUBLIC;
+        ask(RELAY);
+        sleep(QUIET_MS);
+        assertEquals("nothing before the state of the group came", 0, Tox.history());
+        assertEquals(NgcHistoryPrivacy.UNREADABLE, NgcHistoryPrivacy.stateOf(Tox.group));
+        assertFalse(NgcHistoryPrivacy.servesRecent(Tox.group));
+        // The state came: the group is private.
+        Tox.name = "Family";
+        Tox.privacy = PRIVATE;
+        ask(RELAY);
+        sleep(QUIET_MS);
+        assertEquals("nothing in the private group either", 0, Tox.history());
+        // A public group whose state came answers the same request.
+        Tox.privacy = PUBLIC;
+        ask(RELAY);
+        assertTrue("a public group with its state serves", Tox.awaitHistory(5_000L));
+    }
+
+    @Test
+    public void the_serves_by_themselves_wait_for_the_group_state()
+    {
+        Tox.name = "";
+        Tox.privacy = PUBLIC;
+        HelperGroup.sync_group_message_history_to_all_peers(Tox.group);
+        HelperGroup.sync_group_message_history(Tox.group, RELAY);
+        sleep(QUIET_MS);
+        assertEquals(0, Tox.history());
+        Tox.name = "Family";
+        HelperGroup.sync_group_message_history(Tox.group, RELAY);
+        assertTrue(Tox.awaitHistory(5_000L));
+    }
+
+    @Test
+    public void rows_of_history_that_come_before_the_group_state_are_dropped()
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 1800L;
+        Tox.name = "";
+        Tox.privacy = PUBLIC;
+        handOver(RELAY, MEMBER_KEY, 0x0F000001, ts, "Amina", "Before the state");
+        assertTrue(rows(0x0F000001).isEmpty());
+        assertFalse(NgcHistoryPrivacy.takesRecent(Tox.group, false));
+        final byte[] msgId = bigEndian(0x0F000002);
+        final String verdict = NgcSignedHistory.verifiedRowKey(group, msgId, HelperGeneric.hex_to_bytes(MEMBER_KEY));
+        assertNotNull(verdict);
+        signedCopy(RELAY, msgId, now() - 600L, "Signed before the state");
+        assertNull("no verdict before the state", HelperGeneric.get_g_opts(verdict));
+        Tox.name = "Family";
+        handOver(RELAY, MEMBER_KEY, 0x0F000003, ts, "Amina", "After the state");
+        assertEquals(1, rows(0x0F000003).size());
+    }
+
+    @Test
+    public void a_member_who_joins_and_one_who_asks_go_through_the_rule() throws IOException
+    {
+        final String privacy = read("NgcHistoryPrivacy.java");
+        final int state = privacy.indexOf("static int stateOf(final long groupNumber)");
+        assertTrue(state > 0 && privacy.indexOf("!HelperGroup.group_synced(groupNumber)", state) > state);
+        final String main = read("MainActivity.java");
+        final int join = main.indexOf("static void android_tox_callback_group_peer_join_cb_method(");
+        final int packet = main.indexOf("static void android_tox_callback_group_custom_private_packet_cb_method(");
+        assertTrue(join > 0 && packet > 0);
+        final int joinRule = main.indexOf("if (NgcHistoryPrivacy.servesRecent(group_number))", join);
+        assertTrue(joinRule > join && joinRule < main.indexOf("send_ngch_request(temp_group_identifier", join));
+        final int askRule = main.indexOf("if (NgcHistoryPrivacy.servesRecent(group_number))", packet);
+        assertTrue(askRule > packet && askRule < main.indexOf("NgcHistoryServeLedger.onHistoryRequested(", packet));
+        // No serve of the history reads toxcore's privacy by itself any more.
+        assertEquals(-1, main.indexOf("int privacy_state = tox_group_get_privacy_state(group_number);"));
+    }
+
+    /** A member's 01 01, the request of the last 130 minutes, as toxcore hands it to the app. */
+    private static void ask(final long fromPeer)
+    {
+        final byte[] packet = {0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35, 0x01, 0x01};
+        MainActivity.android_tox_callback_group_custom_private_packet_cb_method(Tox.group, fromPeer, packet,
+                                                                               packet.length);
     }
 
     // ---- what this phone takes ----
@@ -440,6 +530,8 @@ public class GroupHistoryPrivacyTest
         static volatile long group = -1L;
         static volatile int privacy = PRIVATE;
         static volatile boolean throwOnPrivacy = false;
+        /** The group's name: empty while toxcore has no shared state of the group (it holds its defaults then). */
+        static volatile String name = "Family";
         private static volatile byte[] chatId = new byte[32];
         private static final Map<Long, String> KEYS = new ConcurrentHashMap<>();
         private static final Map<Long, String> NAMES = new ConcurrentHashMap<>();
@@ -452,6 +544,7 @@ public class GroupHistoryPrivacyTest
             chatId = id.clone();
             privacy = PRIVATE;
             throwOnPrivacy = false;
+            name = "Family";
             KEYS.clear();
             NAMES.clear();
             HISTORY.clear();
@@ -486,6 +579,12 @@ public class GroupHistoryPrivacyTest
                 throw new IllegalStateException("toxcore is gone");
             }
             return group_number == group ? privacy : -1;
+        }
+
+        @Implementation
+        protected static String tox_group_get_name(final long group_number)
+        {
+            return group_number == group ? name : null;
         }
 
         @Implementation

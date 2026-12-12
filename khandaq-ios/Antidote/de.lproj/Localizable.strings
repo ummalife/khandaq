@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Der Statustext ist zu lang";
 
 /* Error */
-"error_contact_request_too_long" = "Die Nachricht ist zu lang";
-
-/* Error */
 "error_contact_request_no_message" = "Keine Nachricht angegeben";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Anfrage bereits gesendet. Wenn die andere Person sie nicht erhalten hat, sorgen Sie dafür, dass beide online sind, und versuchen Sie es erneut";
-
-/* Error */
-"error_contact_request_bad_checksum" = "Die ID enthält einen Tippfehler oder wurde nicht vollständig kopiert. Kopieren Sie sie noch einmal.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Dieser Kontakt hat einen neuen Anti-Spam-Wert: Prüfen Sie die ID noch einmal";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "Noch %d Zeichen.";
 
 "air_nc_verdict_bad" = "Die Prüfsumme stimmt nicht: Die ID enthält einen Tippfehler oder wurde nicht vollständig kopiert. Kopieren Sie sie noch einmal.";
+
+"air_nc_id_not_valid" = "Die ID ist ungültig: Sie enthält einen Tippfehler oder wurde nicht vollständig kopiert.";
 
 "air_nc_verdict_own" = "Das ist Ihre eigene ID: Sie senden sie an andere, statt sie hinzuzufügen.";
 

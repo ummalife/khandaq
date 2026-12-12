@@ -254,15 +254,11 @@
 "error_status_message_too_long" = "状态信息过长";
 
 /* Error */
-"error_contact_request_too_long" = "消息过长";
-/* Error */
 "error_contact_request_no_message" = "未选中消息";
 /* Error */
 "error_contact_request_own_key" = "你不能添加自己为联系人";
 /* Error */
 "error_contact_request_already_sent" = "联系人请求已发送";
-/* Error */
-"error_contact_request_bad_checksum" = "ID 有错字或没有完整复制。请重新复制。";
 /* Error */
 "error_contact_request_new_nospam" = "该联系人已更换防骚扰码，请核对 ID";
 
@@ -909,6 +905,7 @@
 "air_nc_verdict_empty" = "空格、换行和 tox: 前缀都可以保留，输入框会自动清理。";
 "air_nc_verdict_left" = "还差 %d 个字符。";
 "air_nc_verdict_bad" = "校验不符：ID 有错字或没有完整复制。请重新复制。";
+"air_nc_id_not_valid" = "ID 无效：有输入错误，或没有完整复制。";
 "air_nc_verdict_own" = "这是您自己的 ID：应把它发给对方，而不是添加。";
 "air_nc_key_own" = "这是你自己的密钥。";
 "air_nc_key_contact_format" = "「%@」已在你的联系人中。";

@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Peyama rewşê pir dirêj e";
 
 /* Error */
-"error_contact_request_too_long" = "Peyam pir dirêj e";
-
-/* Error */
 "error_contact_request_no_message" = "Tu peyam nehatiye nivîsandin";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Daxwaz jixwe hatiye şandin. Heke kesê din ew negirtibe, piştrast bibin ku herdu jî serhêl in û dîsa biceribînin";
-
-/* Error */
-"error_contact_request_bad_checksum" = "Di ID-yê de şaşiyek heye an jî bi tevahî nehatiye kopîkirin. Wê dîsa kopî bikin.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Dijspama vê têkiliyê nû ye: ID-yê dîsa kontrol bikin";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d tîp man.";
 
 "air_nc_verdict_bad" = "Berhevoka kontrolê li hev nayê: di ID-yê de şaşiyek heye an jî bi tevahî nehatiye kopîkirin. Wê dîsa kopî bikin.";
+
+"air_nc_id_not_valid" = "ID ne derbasdar e: şaşiyek tê de heye an bi tevahî nehatiye kopîkirin.";
 
 "air_nc_verdict_own" = "Ev ID-ya we bi xwe ye: hûn wê ji yên din re dişînin, hûn wê zêde nakin.";
 

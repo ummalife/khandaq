@@ -66,6 +66,16 @@ enum AirToxId {
         return check[0] == bytes[bytes.count - 2] && check[1] == bytes[bytes.count - 1]
     }
 
+    /// Whether toxcore takes the key of an ID (CNT-13): the last of its 32 bytes is under 0x80 (crypto_core.c,
+    /// public_key_valid). A key with that bit set never comes from a key pair, and toxcore refuses a request to it with
+    /// the error of a failed check (Messenger.c, m_addfriend), so the check alone cannot tell.
+    static func keyUsable(_ hex: String) -> Bool {
+        guard hex.count >= keyLength, let byte = bytes(String(hex.prefix(keyLength)))?.last else {
+            return false
+        }
+        return byte < 0x80
+    }
+
     /// What the command line holds when it reads as an ID: a run of 12 or more hex characters and
     /// nothing else (spaces, line breaks and a "tox:" prefix aside). Nil for names and sentences.
     static func commandCandidate(_ raw: String) -> String? {
@@ -120,6 +130,8 @@ enum AirIdVerdict: Equatable {
     /// Characters still missing.
     case partial(left: Int)
     case badCheck
+    /// The check holds but toxcore refuses the key (its last byte is 0x80 or more): the ID is not valid.
+    case badKey
     case own
     /// Already in contacts (also one whose request is still on its way): "Open chat" instead of sending.
     case contact(publicKey: String)
@@ -164,6 +176,9 @@ enum AirIdVerdict: Equatable {
         }
         guard AirToxId.checkMatches(hex) else {
             return .badCheck
+        }
+        guard AirToxId.keyUsable(hex) else {
+            return .badKey
         }
         let key = String(hex.prefix(AirToxId.keyLength))
         if key == AirToxId.clean(ownAddress).prefix(AirToxId.keyLength) {

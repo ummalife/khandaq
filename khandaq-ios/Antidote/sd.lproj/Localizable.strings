@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "حالت جو پيغام تمام ڊگھو آهي";
 
 /* Error */
-"error_contact_request_too_long" = "پيغام تمام ڊگھو آهي";
-
-/* Error */
 "error_contact_request_no_message" = "ڪوبه پيغام نه لکيو ويو";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "درخواست اڳ ئي موڪلي وئي آهي. جيڪڏهن ٻئي ماڻهوءَ کي نه ملي، ته پڪ ڪريو ته ٻئي آن لائين آهيو ۽ ٻيهر ڪوشش ڪريو";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID ۾ ٽائيپ جي غلطي آهي يا اها پوري ڪاپي نه ٿي. ان کي ٻيهر ڪاپي ڪريو.";
 
 /* Error */
 "error_contact_request_new_nospam" = "هن رابطي جو اسپام کان بچاءُ نئون آهي: ID ٻيهر جانچيو";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d اکر باقي.";
 
 "air_nc_verdict_bad" = "چيڪ سم نٿو ملي: ID ۾ ٽائيپ جي غلطي آهي يا اها پوري ڪاپي نه ٿي. ان کي ٻيهر ڪاپي ڪريو.";
+
+"air_nc_id_not_valid" = "ID صحيح ناهي: ان ۾ ٽائيپ جي غلطي آهي يا اها پوري ڪاپي نه ٿي.";
 
 "air_nc_verdict_own" = "هي اوهان جي پنهنجي ID آهي: اها اوهان ٻين کي موڪليو ٿا، پاڻ شامل نٿا ڪريو.";
 

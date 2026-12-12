@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Statusna poruka je preduga";
 
 /* Error */
-"error_contact_request_too_long" = "Poruka je preduga";
-
-/* Error */
 "error_contact_request_no_message" = "Poruka nije unesena";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Zahtjev je već poslan. Ako ga druga osoba nije primila, provjerite da ste oboje na mreži i pokušajte ponovo";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID ima grešku u upisu ili nije kopiran cijeli. Kopirajte ga ponovo.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Ovaj kontakt ima novu zaštitu od spama: ponovo provjerite ID";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "Preostalo je %d znakova.";
 
 "air_nc_verdict_bad" = "Kontrolni zbir se ne podudara: ID ima grešku u upisu ili nije kopiran cijeli. Kopirajte ga ponovo.";
+
+"air_nc_id_not_valid" = "ID nije ispravan: ima grešku u upisu ili nije kopiran cijeli.";
 
 "air_nc_verdict_own" = "Ovo je vaš vlastiti ID: njega šaljete drugima, a ne dodajete ga.";
 

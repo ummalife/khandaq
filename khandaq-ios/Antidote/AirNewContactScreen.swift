@@ -670,6 +670,9 @@ final class AirNewContactController: AirScrollController {
             case .badCheck:
                 verdictLabel.text = String(localized: "air_nc_verdict_bad")
                 verdictLabel.textColor = KQColor.danger
+            case .badKey:
+                verdictLabel.text = String(localized: "air_nc_id_not_valid")
+                verdictLabel.textColor = KQColor.danger
             case .own:
                 verdictLabel.text = String(localized: "air_nc_verdict_own")
                 verdictLabel.textColor = KQColor.danger
@@ -699,7 +702,7 @@ final class AirNewContactController: AirScrollController {
         switch verdict {
             case .own:
                 whyLabel.text = String(localized: "air_nc_why_own")
-            case .badCheck:
+            case .badCheck, .badKey:
                 whyLabel.text = String(localized: "air_nc_why_fix")
             case .contact:
                 whyLabel.text = String(localized: "air_nc_why_contact")
@@ -726,7 +729,7 @@ final class AirNewContactController: AirScrollController {
         switch verdict {
             case .empty, .partial:
                 return 0
-            case .badCheck:
+            case .badCheck, .badKey:
                 return 1
             case .own:
                 return 2
@@ -1033,7 +1036,9 @@ final class AirCommandIdRow: UIControl {
         switch AirIdVerdict.of(hex: hex, ownAddress: ownAddress, isContact: isContact, hasRequest: { _ in false }, isBlocked: { _ in false }) {
             case .empty, .partial:
                 return String(localized: "air_cmd_id_left", max(0, AirToxId.length - hex.count))
-            case .badCheck:
+            // The command line's one short note for an ID that cannot go, as on Android and the desktop; New contact
+            // says which (.badKey).
+            case .badCheck, .badKey:
                 return String(localized: "air_cmd_id_bad")
             case .own:
                 return String(localized: "air_cmd_id_own")

@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "اسٹیٹس پیغام بہت لمبا ہے";
 
 /* Error */
-"error_contact_request_too_long" = "پیغام بہت لمبا ہے";
-
-/* Error */
 "error_contact_request_no_message" = "کوئی پیغام نہیں لکھا گیا";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "درخواست پہلے ہی بھیجی جا چکی ہے۔ اگر دوسرے شخص کو نہیں ملی تو یقینی بنائیں کہ دونوں آن لائن ہیں اور دوبارہ کوشش کریں";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID میں ٹائپنگ کی غلطی ہے یا وہ پوری کاپی نہیں ہوئی۔ اسے دوبارہ کاپی کریں۔";
 
 /* Error */
 "error_contact_request_new_nospam" = "اس رابطے کا اینٹی اسپام نیا ہے: ID دوبارہ چیک کریں";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d حروف باقی ہیں۔";
 
 "air_nc_verdict_bad" = "چیک سم میل نہیں کھاتا: ID میں ٹائپنگ کی غلطی ہے یا وہ پوری کاپی نہیں ہوئی۔ اسے دوبارہ کاپی کریں۔";
+
+"air_nc_id_not_valid" = "ID درست نہیں: اس میں ٹائپنگ کی غلطی ہے یا یہ پوری کاپی نہیں ہوئی۔";
 
 "air_nc_verdict_own" = "یہ آپ کی اپنی ID ہے: یہ آپ دوسروں کو بھیجتے ہیں، خود شامل نہیں کرتے۔";
 

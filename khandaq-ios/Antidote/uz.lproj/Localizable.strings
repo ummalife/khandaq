@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Holat xabari juda uzun";
 
 /* Error */
-"error_contact_request_too_long" = "Xabar juda uzun";
-
-/* Error */
 "error_contact_request_no_message" = "Xabar kiritilmagan";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Soʻrov allaqachon yuborilgan. Agar suhbatdoshingiz uni olmagan boʻlsa, ikkalangiz ham onlayn ekaningizga ishonch hosil qiling va qayta urinib koʻring";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID’da xato bor yoki u toʻliq nusxalanmagan. Uni qayta nusxalang.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Bu kontaktda yangi antispam bor: ID’ni qayta tekshiring";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d ta belgi qoldi.";
 
 "air_nc_verdict_bad" = "Nazorat summasi mos kelmadi: ID’da xato bor yoki u toʻliq nusxalanmagan. Uni qayta nusxalang.";
+
+"air_nc_id_not_valid" = "ID yaroqsiz: unda xato bor yoki u toʻliq nusxalanmagan.";
 
 "air_nc_verdict_own" = "Bu oʻz ID’ingiz: uni boshqalarga yuborasiz, qoʻshmaysiz.";
 

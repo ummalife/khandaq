@@ -440,7 +440,7 @@ extension OCTToxErrorFriendAdd {
         switch self {
             case .tooLong:
                 return (String(localized: "error_title"),
-                        String(localized: "error_contact_request_too_long"))
+                        String(localized: "air_nc_message_too_long"))
             case .noMessage:
                 return (String(localized: "error_title"),
                         String(localized: "error_contact_request_no_message"))
@@ -451,8 +451,10 @@ extension OCTToxErrorFriendAdd {
                 return (String(localized: "error_title"),
                         String(localized: "error_contact_request_already_sent"))
             case .badChecksum:
+                // KHANDAQ (CNT-13): toxcore says this for a failed check and for a key it refuses alike (Messenger.c,
+                // m_addfriend): words true of both, as on Android and the desktop.
                 return (String(localized: "error_title"),
-                        String(localized: "error_contact_request_bad_checksum"))
+                        String(localized: "air_nc_id_not_valid"))
             case .setNewNospam:
                 return (String(localized: "error_title"),
                         String(localized: "error_contact_request_new_nospam"))

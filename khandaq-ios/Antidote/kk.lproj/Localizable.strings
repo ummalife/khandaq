@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Күй хабары тым ұзын";
 
 /* Error */
-"error_contact_request_too_long" = "Хабар тым ұзын";
-
-/* Error */
 "error_contact_request_no_message" = "Хабар көрсетілмеген";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Сұрау бұрын жіберілген. Егер ол адам оны алмаса, екеуіңіз де желіде екеніңізге көз жеткізіп, қайталап көріңіз";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID-де қате бар немесе ол толық көшірілмеген. Оны қайта көшіріңіз.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Бұл контактінің антиспам коды жаңа: ID-ді қайта тексеріңіз";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d таңба қалды.";
 
 "air_nc_verdict_bad" = "Бақылау сомасы сәйкес келмейді: ID-де қате бар немесе ол толық көшірілмеген. Оны қайта көшіріңіз.";
+
+"air_nc_id_not_valid" = "ID жарамсыз: онда қате бар немесе ол толық көшірілмеген.";
 
 "air_nc_verdict_own" = "Бұл сіздің өз ID-іңіз: оны басқаларға жібересіз, қоспайсыз.";
 

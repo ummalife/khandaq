@@ -254,15 +254,11 @@
 "error_status_message_too_long" = "الرسالة في الحالة طويلة جداً";
 
 /* Error */
-"error_contact_request_too_long" = "الرسالة طويلة جداً";
-/* Error */
 "error_contact_request_no_message" = "لا يوجد رسائل محددة";
 /* Error */
 "error_contact_request_own_key" = "لا يمكن إضافة نفس حسابي في قائمة الاتصال الخاصة بي";
 /* Error */
 "error_contact_request_already_sent" = "طلب الإضافة قد تم ارسالها مسبقاً";
-/* Error */
-"error_contact_request_bad_checksum" = "في المعرّف خطأ أو لم يُنسخ كاملًا. انسخه مرة أخرى.";
 /* Error */
 "error_contact_request_new_nospam" = "لدى جهة الاتصال هذه مضاد إزعاج جديد: تحقق من المعرّف مرة أخرى";
 
@@ -909,6 +905,7 @@
 "air_nc_verdict_empty" = "يمكن ترك المسافات وفواصل الأسطر والبادئة tox: فالحقل ينظّفها بنفسه.";
 "air_nc_verdict_left" = "بقي %d رمز.";
 "air_nc_verdict_bad" = "لم يتطابق التحقق: في المعرّف خطأ أو لم يُنسخ كاملًا. انسخه مرة أخرى.";
+"air_nc_id_not_valid" = "المعرّف غير صالح: فيه خطأ مطبعي أو لم يُنسخ كاملًا.";
 "air_nc_verdict_own" = "هذا معرّفك أنت: تُرسله إلى الآخرين ولا تضيفه.";
 "air_nc_key_own" = "هذا مفتاحك أنت.";
 "air_nc_key_contact_format" = "«%@» ضمن جهات اتصالك.";

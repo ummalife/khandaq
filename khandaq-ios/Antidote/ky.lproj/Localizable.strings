@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Абал жазуусу өтө узун";
 
 /* Error */
-"error_contact_request_too_long" = "Билдирүү өтө узун";
-
-/* Error */
 "error_contact_request_no_message" = "Билдирүү жазылган жок";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Сурам мурунтан эле жөнөтүлгөн. Эгер ал адам аны албаса, экөөңүз тең онлайн экениңизди текшерип, кайра аракет кылыңыз";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID’де ката бар же ал толук көчүрүлгөн эмес. Аны кайра көчүрүңүз.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Бул контакттын антиспам коду жаңырган: ID’ни кайра текшериңиз";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d белги калды.";
 
 "air_nc_verdict_bad" = "Текшерүү суммасы дал келбейт: ID’де ката бар же ал толук көчүрүлгөн эмес. Аны кайра көчүрүңүз.";
+
+"air_nc_id_not_valid" = "ID жараксыз: анда ката бар же ал толук көчүрүлгөн эмес.";
 
 "air_nc_verdict_own" = "Бул өзүңүздүн ID’ңиз: аны башкаларга жөнөтөсүз, кошпойсуз.";
 

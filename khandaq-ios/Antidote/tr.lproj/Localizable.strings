@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Durum mesajı çok uzun";
 
 /* Error */
-"error_contact_request_too_long" = "Mesaj çok uzun";
-
-/* Error */
 "error_contact_request_no_message" = "Mesaj girilmedi";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "İstek zaten gönderildi. Karşı taraf almadıysa ikinizin de çevrimiçi olduğundan emin olup yeniden deneyin";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID’de yazım hatası var ya da tamamı kopyalanmamış. Yeniden kopyalayın.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Bu kişinin spam koruması değişmiş: ID’yi yeniden kontrol edin";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d karakter kaldı.";
 
 "air_nc_verdict_bad" = "Sağlama toplamı tutmuyor: ID’de yazım hatası var ya da tamamı kopyalanmamış. Yeniden kopyalayın.";
+
+"air_nc_id_not_valid" = "ID geçerli değil: yazım hatası var ya da tamamı kopyalanmamış.";
 
 "air_nc_verdict_own" = "Bu sizin kendi ID’niz: onu başkalarına gönderirsiniz, eklemezsiniz.";
 

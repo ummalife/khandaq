@@ -171,6 +171,7 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
         const bool quoteRound = chatMessage->setQuoteCircle(look.quoteCircle, look.quoteCirclePath);
         // KHANDAQ (B1): what the message it quotes says now.
         const bool quoteWords = chatMessage->setQuoteWords(look.quoteWords);
+        chatMessage->setQuoteNameInInk(look.namesInInk);
         return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged
                || quoteRound || quoteWords;
     }
@@ -1503,6 +1504,17 @@ void ChatWidget::setOwnNames(std::function<QString(const ChatLogItem& item)> nam
 void ChatWidget::setPreviewFiles(std::function<bool(const QByteArray& fileId)> isPreview)
 {
     previewFiles = std::move(isPreview);
+}
+
+void ChatWidget::setColorizedNames(bool enable)
+{
+    // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): a new choice reaches every name on the
+    // screen at once.
+    if (colorizeNames == enable) {
+        return;
+    }
+    colorizeNames = enable;
+    refreshNamedParts();
 }
 
 void ChatWidget::refreshNamedParts()
@@ -3056,10 +3068,10 @@ void ChatWidget::setTypingNotification()
 void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colorizeNames_,
                             ChatLine::Ptr& chatMessage)
 {
-    // Every author has a tone of their own in the redesign, so the colorized names option has
-    // nothing left to switch.
-    std::ignore = colorizeNames_;
-    const ChatMessage::AirLook look = lookOf(idx, item);
+    ChatMessage::AirLook look = lookOf(idx, item);
+    // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): Colored names in groups off puts the author
+    // over a run and the name of a quote in the bubble's ink; the tiles keep their tones.
+    look.namesInInk = groupChat && !colorizeNames_;
 
     switch (item.getContentType()) {
     case ChatLogItem::ContentType::message: {

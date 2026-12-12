@@ -79,10 +79,16 @@ QString entryTime(const QDateTime& date)
                : QString();
 }
 
-/** The ink of an author's name: their tone, or ink-2 for none. */
+/**
+ * The ink of an author's name: their tone, or ink-2 for none. KHANDAQ (X-6, docs/TEXT-FORMATTING.md
+ * section 7): the bubble's ink in a group while Colored names in groups is off.
+ */
 AirLabel::Ink authorInk(const ChatMessage::AirLook& look)
 {
-    return look.tone < 0 ? AirLabel::Ink::Ink2 : AirLabel::Ink::Tone;
+    if (look.tone < 0) {
+        return AirLabel::Ink::Ink2;
+    }
+    return look.namesInInk ? AirLabel::Ink::Ink : AirLabel::Ink::Tone;
 }
 
 /**
@@ -121,6 +127,7 @@ AirQuote* quoteOf(const ChatMessage::AirLook& look, const QString& preview,
     quoted->setDeleted(look.quoteDeleted);
     quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
     quoted->setNamed(look.quoteNamed);
+    quoted->setNameInInk(look.namesInInk);
     quoted->followMessageSize(settings);
     return quoted;
 }
@@ -306,6 +313,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     const Air::MessageText read = Air::readMessageText(rawMessage);
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look, settings), ColumnFormat());
+    msg->drawnStyle = static_cast<int>(settings.getStylePreference());
     msg->addColumn(createBody(rawMessage, sender, type, false, msg->bodyStart, msg->startEnd,
                               msg->hiddenUnits, msg->mentions, documentCache, smileyPack, settings,
                               style),
@@ -559,10 +567,14 @@ bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
     bool resized = updateMarks(marks);
     // KHANDAQ (#102): the line of a forward is in the language of now.
     resized = showForward() || resized;
-    if ((rawMessage == rawText && type == messageType && known == mentions)
+    // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): a new choice of Text formatting draws the
+    // words again, at once.
+    const int formatting = static_cast<int>(settings.getStylePreference());
+    if ((rawMessage == rawText && type == messageType && known == mentions && formatting == drawnStyle)
         || getLayout() != Layout::AirEntry) {
         return resized;
     }
+    drawnStyle = formatting;
     // Its author changed the words, or the members it mentions are known now (KHANDAQ, names,
     // 30.11.2026): the text is drawn again, and so is the quote it opens with.
     rawText = rawMessage;
@@ -613,6 +625,7 @@ bool ChatMessage::showWholeText(SmileyPack& smileyPack)
         return false;
     }
     wholeText = true;
+    drawnStyle = static_cast<int>(settings.getStylePreference());
     replaceContent(1, createBody(rawText, senderName, messageType, wholeText, bodyStart, startEnd,
                                  hiddenUnits, mentions, documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
@@ -702,6 +715,14 @@ void ChatMessage::setQuoteNamed(bool named)
     auto* const quote = qobject_cast<AirQuote*>(quotePart());
     if (quote) {
         quote->setNamed(named);
+    }
+}
+
+void ChatMessage::setQuoteNameInInk(bool inInk)
+{
+    auto* const quote = qobject_cast<AirQuote*>(quotePart());
+    if (quote) {
+        quote->setNameInInk(inInk);
     }
 }
 

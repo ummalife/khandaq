@@ -1344,7 +1344,18 @@ void AirQuote::setBubbleInks(const AirBubble::Inks& inks)
 
 QColor AirQuote::nameColor() const
 {
-    return author.tone >= 0 ? air().tone(author.tone) : air().color(colors.meta);
+    if (author.tone < 0) {
+        return air().color(colors.meta);
+    }
+    return nameInInk ? air().color(colors.ink) : air().tone(author.tone);
+}
+
+void AirQuote::setNameInInk(bool inInk)
+{
+    if (nameInInk != inInk) {
+        nameInInk = inInk;
+        update();
+    }
 }
 
 AirEntryNotes::AirEntryNotes(const Air::EntryMarks& marks, const SmileyPack* smileys_)

@@ -360,7 +360,10 @@ void Settings::loadGlobal()
             else
                 style = "None";
         }
-        nameColors = s.value("nameColors", false).toBool();
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Colored names in groups, on by default, as
+        // every client draws the names of a group. The old "nameColors" is not read: nothing drew from
+        // it since the redesign, and nearly every file holds the false written by default.
+        nameColors = s.value("coloredNamesInGroups", true).toBool();
         // KHANDAQ (K5, X-2): a whole number until 0.2.109, a decimal since (87.5 is XS); both read as they were kept.
         bool number = false;
         const double storedScale = s.value("interfaceScale", 100).toDouble(&number);
@@ -1067,7 +1070,7 @@ void Settings::saveGlobal()
         s.setValue("recordsCircles", recordsCircles);
         s.setValue("recordSwitchSaid", recordSwitchSaid);
         s.setValue("style", style);
-        s.setValue("nameColors", nameColors);
+        s.setValue("coloredNamesInGroups", nameColors);
         s.setValue("showGroupJoinLeaveMessages", showGroupJoinLeaveMessages);
         s.setValue("spellCheckingEnabled", spellCheckingEnabled);
     }

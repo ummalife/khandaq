@@ -191,7 +191,7 @@ public:
     void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
 
-    void setColorizedNames(bool enable) { colorizeNames = enable; };
+    void setColorizedNames(bool enable);
     void jumpToDate(QDate date);
     void jumpToIdx(ChatLogIdx idx);
     /**
@@ -1205,7 +1205,8 @@ private:
     void sayNext(bool circle);
 
     IChatLog& chatLog;
-    bool colorizeNames = false;
+    /** KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): Colored names in groups, on by default. */
+    bool colorizeNames = true;
     SearchPos searchPos;
     const Core& core;
     bool scrollMonitoringEnabled = true;
